@@ -284,8 +284,8 @@ await workbench(assistant, async ({ home, page, command, status, picker }) => {
   const lines = page.locator(".monaco-editor .view-line:visible");
   await lines.filter({ hasText: "Updated" }).first().click();
   await page.keyboard.press("End");
-  await page.keyboard.insertText(" locally");
-  const edit = lines.filter({ hasText: "Updated locally" }).first();
+  await page.keyboard.insertText("LocalEdit");
+  const edit = lines.filter({ hasText: "LocalEdit" }).first();
   await edit.waitFor();
   await home.removeAutomation();
   await status("No longer editable");
