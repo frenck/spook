@@ -197,13 +197,21 @@ def value_windows(
             return floor_to(moment, HOURLY_STEP)
         return floor_to(moment, STATISTICS_STEP)
 
-    # Rounded first, so the window right before In the last lines up with
-    # it, and is just as long.
+    # A calendar period is compared from its own boundaries. Rounded to the
+    # hour first, midnight in a half hour time zone would fall on the day
+    # before, and the period before would start a month early.
+    calendar_start, calendar_end = start, end
+
+    # In the last is rounded first, so the window right before it lines up
+    # with it, and is just as long.
     start, end = _round(start), _round(end)
 
     earlier = None
     if compared_to is not None:
-        earlier = _earlier(window, compared_to, start, end)
+        if WINDOW_IN_THE_LAST in window:
+            earlier = _earlier(window, compared_to, start, end)
+        else:
+            earlier = _earlier(window, compared_to, calendar_start, calendar_end)
 
     return Windows(
         start=start,

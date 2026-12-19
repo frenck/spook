@@ -142,6 +142,24 @@ class TestWindow:
         assert windows.start == datetime(2026, 4, 30, 18, 0, tzinfo=UTC)
         assert windows.end == datetime(2026, 5, 31, 18, 0, tzinfo=UTC)
 
+    def test_a_half_hour_time_zone_compares_with_the_month_before(self) -> None:
+        """Test the month before last month is April, not March, in India.
+
+        Rounded to the hour, the first of May in India falls on the 30th of
+        April, and the month before that one would be March.
+        """
+        dt_util.set_default_time_zone(ZoneInfo("Asia/Kolkata"))
+
+        windows = _windows({"period": "last_month"}, "period_before")
+
+        # The first of April in India is 18:30 UTC on the 31st of March, the
+        # first of May is 18:30 on the 30th of April. Both are old, so whole
+        # hours.
+        assert windows.earlier == (
+            datetime(2026, 3, 31, 18, 0, tzinfo=UTC),
+            datetime(2026, 4, 30, 18, 0, tzinfo=UTC),
+        )
+
     def test_within_kept_a_half_hour_time_zone_keeps_its_half_hour(self) -> None:
         """Test within what is kept, midnight in India stays at half past."""
         dt_util.set_default_time_zone(ZoneInfo("Asia/Kolkata"))
