@@ -45,6 +45,34 @@ export async function checkMovieNight(page, home) {
     const before = await stored();
     assert.equal(before.sequence[0].target.entity_id, "light.hallway");
     await open("light.hallway");
+    // Light actions have no response. Correct the draft before publishing
+    // and verify the full saved object below, including the original data.
+    await target("light.hallway").click();
+    await page.keyboard.press("ControlOrMeta+Home");
+    await page.keyboard.press("ArrowDown");
+    await page.keyboard.press("ArrowDown");
+    await page.keyboard.press("End");
+    await page.keyboard.press("Enter");
+    await page.keyboard.press("Shift+Home");
+    await page.keyboard.insertText("    response_variable: unexpected");
+    const assignment = lines
+      .filter({ hasText: "response_variable: unexpected" })
+      .first();
+    await assignment.waitFor();
+    await page
+      .locator(".monaco-editor .squiggly-error:visible")
+      .first()
+      .waitFor();
+    await page.keyboard.press("Home");
+    await page.keyboard.press("ArrowRight");
+    await page.keyboard.press("ControlOrMeta+.");
+    await page
+      .locator(".action-widget .monaco-list-row:visible")
+      .filter({ hasText: "Remove unsupported response_variable" })
+      .first()
+      .click();
+    await assignment.waitFor({ state: "hidden" });
+    console.log("Removed an unsupported light response with Quick Fix");
     await target("light.hallway").click();
     await page.keyboard.press("End");
     for (const char of "hallway") await page.keyboard.press("Shift+ArrowLeft");
