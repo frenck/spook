@@ -113,7 +113,8 @@ export function registerDocuments(
     if (kind === "automation" || kind === "script") return kind;
     if (source && !kind) return "package";
   });
-  const updateTree = registerExplorer(context, lookup, openReference);
+  const moveFile = registerCategoryChange(context, current, lookup);
+  const updateTree = registerExplorer(context, lookup, openReference, moveFile);
 
   function refreshExplorer() {
     updateTree(connected, data?.icons);
@@ -302,7 +303,6 @@ export function registerDocuments(
   const updateDiagnostics = registerDiagnostics(context);
   registerOperations(context, current);
   registerDashboardNavigation(context, lookup);
-  registerCategoryChange(context, current, lookup);
   registerLabelChange(context, current, lookup);
   const investigate = registerEntityInvestigation(
     context,

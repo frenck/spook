@@ -102,7 +102,17 @@ export function registerLiveEditor(
       const range = doc.lineAt(mark.line).range;
       const hoverMessage = cardMarkdown({
         kind: mark.icon ?? mark.kind,
-        title: mark.description,
+        title: mark.icon ? mark.description + " now" : mark.description,
+        description: mark.rule,
+        facts: mark.icon
+          ? [
+              {
+                label: "Live check",
+                value:
+                  "Uses current Home Assistant states. No actions are run.",
+              },
+            ]
+          : undefined,
       });
       const after = mark.label
         ? {
@@ -111,13 +121,18 @@ export function registerLiveEditor(
             color: new ThemeColor(colors[mark.color]),
           }
         : undefined;
-      if (mark.icon)
+      if (mark.icon) {
+        // Keep one gutter glyph. A separate range gives the whole YAML block
+        // a hover without repeating the glyph on each input line.
+        labels.push({
+          range: range.union(doc.lineAt(mark.endLine).range),
+          hoverMessage,
+        });
         conditions[mark.icon].push({
           range,
-          hoverMessage,
           renderOptions: after && { after },
         });
-      else labels.push({ range, hoverMessage, renderOptions: { after } });
+      } else labels.push({ range, hoverMessage, renderOptions: { after } });
       if (mark.highlight)
         highlights.push({ range: range.union(doc.lineAt(mark.endLine).range) });
     }

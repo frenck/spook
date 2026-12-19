@@ -72,7 +72,31 @@ const fallback = new Map(
   }),
 );
 
+// These integrations publish operations but no domain icon. Use their
+// panel or feature symbol so the group is recognizable across sections.
+const features = new Map(
+  Object.entries({
+    assist_pipeline: "mdi:account-voice",
+    backup: "mdi:backup-restore",
+    blueprint: "mdi:file-document-edit-outline",
+    ffmpeg: "mdi:filmstrip",
+    frontend: "mdi:palette-swatch",
+    http: "mdi:web",
+    labs: "mdi:flask",
+    logbook: "mdi:format-list-bulleted-type",
+    logger: "mdi:bug-check",
+    lovelace: "mdi:view-dashboard",
+    media_source: "mdi:folder-play",
+    recorder: "mdi:database",
+    repairs: "mdi:wrench",
+    shopping_list: "mdi:cart",
+    spook: "spook:ghost",
+    system_log: "mdi:format-list-bulleted",
+    vibration: "mdi:vibrate",
+  }),
+);
+
 export function fallbackDomainIcon(domain: string) {
   const name = fallback.get(domain);
-  return name && "mdi:" + name;
+  return name ? "mdi:" + name : features.get(domain);
 }

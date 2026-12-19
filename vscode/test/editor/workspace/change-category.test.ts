@@ -29,7 +29,7 @@ const expected = {
   registry_id: "entry",
   current,
 };
-const ref = { kind: "automation", id: expected.entity_id };
+const ref = { kind: "automation", id: expected.entity_id } as const;
 function fixture() {
   const calls: unknown[] = [];
   const errors: string[] = [];
@@ -74,13 +74,23 @@ function fixture() {
   } as unknown as Remote;
   const draft = { home: remote.home, key: "42", revision: "abc", ref } as Draft;
   let active: Remote | undefined = remote;
-  registerCategoryChange(
+  const move = registerCategoryChange(
     { subscriptions: [] } as unknown as ExtensionContext,
     () => active,
     () => draft,
   );
   return {
     run,
+    move,
+    file: {
+      ref,
+      remote,
+      traceKey: "42",
+      label: "Hall",
+      filename: "hall.yaml",
+      icon: "",
+      fallback: "zap",
+    },
     remote,
     draft,
     calls,
@@ -166,4 +176,72 @@ test("refresh guidance for rejected, interrupted or malformed changes, without r
     assert.equal(statuses.length, 0);
     assert.match(errors[0], /Refresh/);
   }
+});
+
+test("folder moves skip the picker but still confirm the live assignment and home", async () => {
+  for (const destination of [selected, null]) {
+    const { move, file, calls, responses, confirmations, statuses } = fixture();
+    window.showQuickPick = () => assert.fail("Unexpected picker");
+    responses.change = { entity_id: expected.entity_id, category: destination };
+    await move(file, destination);
+    assert.deepEqual(calls, [
+      ["spook/editor/category_options", { entity_id: expected.entity_id }],
+      ["spook/editor/change_category", { ...expected, category: destination }],
+    ]);
+    assert.ok(
+      confirmations[0].includes(
+        "Night → " + (destination?.name ?? "No category"),
+      ),
+    );
+    assert.equal(statuses.length, 1);
+  }
+});
+
+test("reject stale or ambiguous folders and skip moves to the existing folder", async () => {
+  for (const destination of [
+    current,
+    null,
+    { ...current, name: "Before rename" },
+    { id: "gone", name: "Day" },
+    selected,
+  ]) {
+    const { move, file, calls, responses, errors, confirmations } = fixture();
+    if (destination === null)
+      responses.options = { ...expected, current: null, categories: [] };
+    if (destination === selected)
+      responses.options = {
+        ...expected,
+        categories: [current, selected, selected],
+      };
+    await move(file, destination);
+    assert.equal(calls.length, 1);
+    assert.equal(confirmations.length, 0);
+    if (destination === current || destination === null)
+      assert.deepEqual(errors, []);
+    else assert.match(errors[0], /Refresh/);
+  }
+});
+
+test("cancelled moves and stale Explorer files cannot change the registry", async () => {
+  const { move, file, calls, confirmations } = fixture();
+  window.showWarningMessage = () => undefined;
+  await move(file, selected);
+  await move({ ...file, traceKey: "old" }, selected);
+  await move({ ...file, remote: { ...file.remote } }, selected);
+  assert.equal(confirmations.length, 0);
+  assert.deepEqual(
+    calls.map((call) => (call as string[])[0]),
+    ["spook/editor/category_options", "spook/editor/category_options"],
+  );
+});
+
+test("an empty category picker points to New Folder for the document kind", async () => {
+  const { run, responses } = fixture();
+  responses.options = { ...expected, current: null, categories: [] };
+  let guidance = "";
+  window.showInformationMessage = (text: string) => {
+    guidance = text;
+  };
+  await run();
+  assert.match(guidance, /Right-click Automations.*New Folder/);
 });

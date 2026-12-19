@@ -206,3 +206,24 @@ test("pending readings say so and results describe what they observe", async () 
   );
   live.dispose();
 });
+
+test("live verdicts describe the exact draft rule and move with its entire block", async () => {
+  const { live, calls } = fixture();
+  live.update(text.replace("sensor.hall", "input_number.hallway_lux"));
+  await Promise.resolve();
+  calls[1].emit({ result: true });
+  const mark = live.indicators[1];
+  assert.equal(mark.rule, "Hallway lux must be below 20.");
+  assert.equal(mark.endLine - mark.line, 2);
+  assert.equal(mark.tone, "pass");
+  live.update(
+    "conditions:\n  - condition: numeric_state\n    entity_id: sensor.hall\n    above: 0\n    below: 30",
+  );
+  assert.equal(live.indicators[0].rule, "Hall must be above 0 and below 30.");
+  assert.equal(live.indicators[0].pending, true);
+  live.update(
+    "conditions:\n  - condition: state\n    entity_id: [light.hall, light.garden]\n    state: 'off'",
+  );
+  assert.equal(live.indicators[0].rule, "Both entities must be “off”.");
+  live.dispose();
+});

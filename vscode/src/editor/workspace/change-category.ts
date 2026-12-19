@@ -31,6 +31,8 @@ function options(value: unknown, id: string) {
     !value.revision ||
     !Array.isArray(value.categories) ||
     !value.categories.every(category) ||
+    new Set(value.categories.map((item) => item.id)).size !==
+      value.categories.length ||
     (value.current !== null && !category(value.current))
   )
     return;
@@ -106,7 +108,10 @@ export function registerCategoryChange(
   current: () => Remote | undefined,
   lookup: (uri: Uri) => Draft | undefined,
 ) {
-  async function change(source?: ExplorerFile | Uri) {
+  async function change(
+    source?: ExplorerFile | Uri,
+    destination?: Category | null,
+  ) {
     const remote = current();
     if (
       !remote ||
@@ -156,23 +161,39 @@ export function registerCategoryChange(
         "This document has changed. Refresh the Explorer or reload the document before changing its category.",
       );
     const { categories, ...expected } = available;
-    const items = choices(categories, expected.current);
     const host = homeHost(remote.home);
     const address = remote.home === studioHome ? host : remote.home;
-    if (!items.length) {
-      void window.showInformationMessage(
-        `No ${ref.kind} categories exist on ${host}. Create one in Home Assistant first.`,
-      );
-      return;
+    if (destination === undefined) {
+      const items = choices(categories, expected.current);
+      if (!items.length) {
+        const folder = ref.kind === "automation" ? "Automations" : "Scripts";
+        void window.showInformationMessage(
+          `No ${ref.kind} categories exist on ${host}. Right-click ${folder} in the Explorer and choose New Folder.`,
+        );
+        return;
+      }
+      const picked = await window.showQuickPick(items, {
+        title: `Change category · ${id} · ${host}`,
+        placeHolder: expected.current
+          ? "Current category · " + expected.current.name
+          : "Choose a category",
+      });
+      if (!picked || !here()) return;
+      destination = picked.category;
     }
-    const picked = await window.showQuickPick(items, {
-      title: `Change category · ${id} · ${host}`,
-      placeHolder: expected.current
-        ? "Current category · " + expected.current.name
-        : "Choose a category",
-    });
-    if (!picked || !here()) return;
-    const selected = picked.category;
+    // A folder may have been renamed or removed since the tree was drawn.
+    const selected =
+      destination === null
+        ? null
+        : categories.find(
+            (item) =>
+              item.id === destination?.id && item.name === destination.name,
+          );
+    if (selected === undefined)
+      throw new Error(
+        "This folder changed in Home Assistant. Refresh the Explorer and try again.",
+      );
+    if (selected?.id === expected.current?.id) return;
     const confirm = selected ? "Change Category" : "Remove Category";
     const answer = await window.showWarningMessage(
       `Change the category of ${id} on ${remote.name}?`,
@@ -190,20 +211,28 @@ export function registerCategoryChange(
         3500,
       );
   }
+
+  async function run(
+    source?: ExplorerFile | Uri,
+    destination?: Category | null,
+  ) {
+    try {
+      await change(source, destination);
+    } catch (error) {
+      void window.showErrorMessage(
+        error instanceof Error
+          ? error.message
+          : "Could not change this category.",
+      );
+    }
+  }
+
   context.subscriptions.push(
     commands.registerCommand(
       "spook.changeCategory",
-      async (source?: ExplorerFile | Uri) => {
-        try {
-          await change(source);
-        } catch (error) {
-          void window.showErrorMessage(
-            error instanceof Error
-              ? error.message
-              : "Could not change this category.",
-          );
-        }
-      },
+      (source?: ExplorerFile | Uri) => run(source),
     ),
   );
+  return (file: ExplorerFile, destination: Category | null) =>
+    run(file, destination);
 }

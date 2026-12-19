@@ -27,8 +27,9 @@ like any other Explorer view. **Spook: Show Home in Explorer** brings it back.
 Explorer uses the document’s configured icon when the home supplies it.
 Automations and scripts appear in folders named after their Home Assistant
 categories. Unassigned files stay directly under **Automations** or **Scripts**.
-Right-click a file and choose **Change Category…** to move it to an existing
-category or remove its assignment. The filename and open tabs stay the same.
+Drag a file onto a category to move it. Drop it back on **Automations** or
+**Scripts** to remove its category. You can also right-click the file and
+choose **Change Category…**. The filename and open tabs stay the same.
 Older versions of Spook can show a flat list.
 
 Search by category name in **Spook: Open…**, **Spook: Open Automation** or
@@ -888,8 +889,9 @@ to skip the trigger flash.
 
 Visible automations listen for simple state triggers and show the current
 result of state and numeric state conditions in the gutter. A check means
-the condition passes, a cross means it fails. Hover over the condition
-line to see whether the result reflects a draft. The entire trigger block
+the condition passes, a cross means it fails. Hover anywhere in the condition’s YAML
+block to see the live result, the rule being checked and whether it reflects
+a draft. VS Code shows this hover over the text, including its indentation. The entire trigger block
 flashes when it matches. This does not confirm that the automation ran.
 
 Hover over a template in an action value to see its current result.

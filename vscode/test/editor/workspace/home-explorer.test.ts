@@ -18,6 +18,7 @@ export const window={
   onDidChangeActiveTextEditor(){},
 };
 export class EventEmitter {fire(){}}
+export class DataTransferItem {}
 export class ThemeIcon {}
 export class TreeItem {constructor(label,state){this.label=label;this.state=state}}
 export const TreeItemCollapsibleState={Collapsed:1,Expanded:2};

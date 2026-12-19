@@ -1,3 +1,4 @@
+import { conditionRule } from "./condition-rule.ts";
 import type { EditorClient } from "../../protocol/client.ts";
 import { observers, type Observer, type SourceLines } from "./observers.ts";
 
@@ -10,9 +11,11 @@ type Reading = {
   pending?: boolean;
 };
 
-export type Indicator = SourceLines & Reading & { kind: Observer["kind"] };
+export type Indicator = SourceLines &
+  Reading & { kind: Observer["kind"]; rule?: string };
 type Watch = {
   kind: Observer["kind"];
+  rule?: string;
   locations: SourceLines[];
   reading: Reading;
   stop?: () => void;
@@ -131,14 +134,19 @@ export class LiveDraft {
 
   get indicators(): Indicator[] {
     return Array.from(this.watches.values()).flatMap(
-      ({ kind, locations, reading }) =>
-        locations.map((location) => ({ ...location, ...reading, kind })),
+      ({ kind, locations, reading, rule }) =>
+        locations.map((location) => ({ ...location, ...reading, kind, rule })),
     );
   }
 
   private start(key: string, observer: Observer, locations: SourceLines[]) {
     const initial = pending(observer.kind, false);
-    const watch: Watch = { kind: observer.kind, locations, reading: initial };
+    const watch: Watch = {
+      kind: observer.kind,
+      locations,
+      rule: conditionRule(observer.fields.condition),
+      reading: initial,
+    };
     this.watches.set(key, watch);
     const current = () => this.watches.get(key) === watch;
     const event = (value: unknown) => {

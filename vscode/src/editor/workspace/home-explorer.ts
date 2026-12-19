@@ -1,3 +1,4 @@
+import { categoryDrag } from "./categories/drag.ts";
 import { categoryFolders, registerNewFolder } from "./categories/folders.ts";
 import {
   commands,
@@ -85,6 +86,7 @@ export function registerExplorer(
   context: ExtensionContext,
   lookup: (uri: Uri) => Draft | undefined,
   open: (remote: Remote, ref: DocumentRef) => Promise<unknown>,
+  move?: Parameters<typeof categoryDrag>[1],
 ) {
   const change = new EventEmitter<void>();
   let current: Remote | undefined;
@@ -100,6 +102,7 @@ export function registerExplorer(
   let categories: ReturnType<typeof loadCategories> | undefined;
 
   const view = window.createTreeView<Node>("spook.home", {
+    dragAndDropController: move ? categoryDrag(() => roots, move) : undefined,
     treeDataProvider: {
       onDidChangeTreeData: change.event,
       getChildren(node) {

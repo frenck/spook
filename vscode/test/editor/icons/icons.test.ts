@@ -278,4 +278,7 @@ test("domains without entity components use Home Assistant's frontend icons", as
   }))
     assert.equal(await icon(domain), "mdi:" + name);
   assert.equal(await icon("constructor"), undefined);
+  assert.equal(await icon("spook"), "spook:ghost");
+  assert.equal(await icon("vibration"), "mdi:vibrate");
+  assert.equal(await icon("backup"), "mdi:backup-restore");
 });
