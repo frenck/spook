@@ -117,6 +117,18 @@
         "command": "spook.pickIcon",
         "title": "Pick Icon…",
         "category": "Spook"
+      },
+      {
+        "command": "spook.inspect",
+        "title": "Inspect in Home Assistant",
+        "category": "Spook",
+        "icon": "$(inspect)"
+      },
+      {
+        "command": "spook.stopInspection",
+        "title": "Stop Inspecting in Home Assistant",
+        "category": "Spook",
+        "icon": "$(debug-stop)"
       }
     ],
     "menus": {
@@ -168,6 +180,14 @@
         {
           "command": "spook.pickIcon",
           "when": "resourceScheme == spook"
+        },
+        {
+          "command": "spook.inspect",
+          "when": "resourceScheme == spook && resourcePath =~ /\\/(automations|dashboards)\\//"
+        },
+        {
+          "command": "spook.stopInspection",
+          "when": "spook.inspecting"
         }
       ],
       "editor/title": [
@@ -205,6 +225,16 @@
           "command": "spook.checkTemplates",
           "when": "resourceScheme == spook",
           "group": "1_spook"
+        },
+        {
+          "command": "spook.inspect",
+          "when": "resourceScheme == spook && resourcePath =~ /\\/(automations|dashboards)\\//",
+          "group": "navigation@13"
+        },
+        {
+          "command": "spook.stopInspection",
+          "when": "spook.inspecting && resourceScheme == spook",
+          "group": "navigation@14"
         }
       ],
       "editor/context": [

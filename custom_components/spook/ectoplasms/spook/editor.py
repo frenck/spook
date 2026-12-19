@@ -83,8 +83,10 @@ def negotiate(
             (STRUCTURE, "yaml.structure"),
             (TARGET_REGISTRY, "target.registry"),
             (ICONS, "icons.catalog"),
+            ("spook/editor/inspect", "editor.inspect"),
         )
         if command in commands
+        and (command != "spook/editor/inspect" or "spook/editor/point" in commands)
     ]
 
 

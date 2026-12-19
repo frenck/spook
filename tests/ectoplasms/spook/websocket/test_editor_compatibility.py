@@ -93,6 +93,7 @@ async def test_compatibility(
             "yaml.structure",
             "target.registry",
             "icons.catalog",
+            "editor.inspect",
         ],
     }
 

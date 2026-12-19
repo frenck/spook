@@ -67,7 +67,14 @@ import("./browser-tab")
       isSettingsNotLoaded,
       isNotLoaded,
     });
-    return pageConnection().then(({ conn }) => startIconProvider(conn));
+    return pageConnection().then(({ conn }) => {
+      startIconProvider(conn);
+      const session = new URLSearchParams(location.search).get("spook_inspect");
+      if (session && /^[a-f0-9]{32}$/.test(session))
+        return import("./inspection").then(({ inspectPage }) =>
+          inspectPage(conn, session),
+        );
+    });
   })
   .catch(() => {
     // Not loaded, nothing followed: the tab stays Home Assistant's own.

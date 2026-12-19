@@ -20,6 +20,7 @@ import {
   type Draft,
   type EditorAPI,
 } from "./draft.ts";
+import { registerInspection } from "./inspect-editor.ts";
 import { showDashboard } from "./dashboard-browser.ts";
 import { dashboardCursor } from "./dashboard-position.ts";
 import { dashboardLinks } from "./dashboard-routes.ts";
@@ -36,6 +37,7 @@ export function registerDocuments(context: ExtensionContext, api: EditorAPI) {
   const { attach, file, persist, comparison, lookup } = registerFiles(context);
   const live = registerLiveEditor(context, lookup);
   let connected: Remote | undefined;
+  const inspection = registerInspection(context, api, () => connected);
   let data: HomeData | undefined;
   let stopWatching: (() => void) | undefined;
   function dataFor(doc: TextDocument) {
@@ -151,6 +153,7 @@ export function registerDocuments(context: ExtensionContext, api: EditorAPI) {
     );
     if (!(await workspace.applyEdit(edit)))
       throw new Error("Could not replace the draft.");
+    inspection.changed(doc);
     draft.reset(item);
     await persist(doc.uri, draft);
     if (!doc.isClosed) await doc.save();
@@ -169,6 +172,7 @@ export function registerDocuments(context: ExtensionContext, api: EditorAPI) {
     }
     const submitted = doc.getText();
     const result = await draft.publish(api, submitted);
+    inspection.changed(doc);
     // A closed editor may already have been reopened with a newer local draft.
     if (!doc.isClosed) {
       live.paint(doc);
@@ -266,6 +270,7 @@ export function registerDocuments(context: ExtensionContext, api: EditorAPI) {
     command("openAutomation", "automation"),
     command("openScript", "script"),
     command("openDashboard", "dashboard"),
+    command("inspect", inspection.start),
     command("viewDashboard", dashboard("beside")),
     command("openDashboardExternal", dashboard("external")),
     command("copyDashboardLink", dashboard("copy")),
@@ -276,6 +281,7 @@ export function registerDocuments(context: ExtensionContext, api: EditorAPI) {
   return (remote?: Remote) => {
     stopWatching?.();
     data?.platforms.dispose();
+    inspection.stop();
     connected = remote;
     data = remote && homeData(remote.client, remote.client.result.capabilities);
     stopWatching = remote && data && watchHome(remote.client, data);
