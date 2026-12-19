@@ -1,3 +1,9 @@
+import {
+  gestureAction,
+  gestureDocs as actions,
+  gestureFields,
+} from "../dashboards/gestures/catalog.ts";
+import { gesturePosition } from "../dashboards/gestures/position.ts";
 import { isMap, isScalar, isSeq, parseDocument, type YAMLMap } from "yaml";
 import { overKey, type HoverCard } from "./hover-card.ts";
 
@@ -7,7 +13,6 @@ const views = "/dashboards/views/";
 const sections = "/dashboards/sections/";
 const cards = "/dashboards/cards/";
 const gestureKey = /^(icon_)?(tap|hold|double_tap)_action$/;
-const actions = "/dashboards/actions/";
 
 const layout: Record<Slot, Record<string, Help>> = {
   dashboard: {
@@ -158,18 +163,7 @@ const layout: Record<Slot, Record<string, Help>> = {
       cards,
     ],
   },
-  gesture: {
-    action: [
-      "Gesture action",
-      "Choose what happens for this gesture, such as opening more information, navigating or running an action.",
-      actions,
-    ],
-    confirmation: [
-      "Confirm action",
-      "Ask for confirmation before carrying out this gesture.",
-      actions,
-    ],
-  },
+  gesture: {},
 };
 
 function help(slot: Slot, row: YAMLMap, key: string): Help | undefined {
@@ -214,57 +208,11 @@ function help(slot: Slot, row: YAMLMap, key: string): Help | undefined {
     }
   }
   if (slot !== "gesture") return;
-  switch (row.get("action")) {
-    case "perform-action":
-      if (key === "perform_action")
-        return [
-          "Home Assistant action",
-          "Run this action when the gesture occurs.",
-          actions,
-        ];
-      if (key === "target")
-        return [
-          "Action target",
-          "Choose which entities, devices or areas receive the action.",
-          actions,
-        ];
-      if (key === "data")
-        return [
-          "Action inputs",
-          "Supply the fields accepted by the selected action.",
-          actions,
-        ];
-      break;
-    case "navigate":
-      if (key === "navigation_path")
-        return [
-          "Navigation destination",
-          "Open this path inside Home Assistant.",
-          actions,
-        ];
-      if (key === "navigation_replace")
-        return [
-          "Replace current page",
-          "Replace the current entry in the browser history instead of adding a new one.",
-          actions,
-        ];
-      break;
-    case "url":
-      if (key === "url_path")
-        return [
-          "Web address",
-          "Open this URL when the gesture occurs.",
-          actions,
-        ];
-      break;
-    case "more-info":
-      if (key === "entity")
-        return [
-          "More info entity",
-          "Open details for this entity instead of the card's entity.",
-          actions,
-        ];
-  }
+  const action = row.get("action");
+  const field = gestureFields(
+    typeof action === "string" ? action : undefined,
+  ).find((field) => field.key === key);
+  if (field) return [field.title, field.description, actions];
 }
 
 function stack(type: unknown) {
@@ -288,7 +236,29 @@ function child(slot: Slot, row: YAMLMap, key: string): Slot | undefined {
 }
 
 export function dashboardHover(text: string, offset: number) {
-  if (!overKey(text, offset)) return;
+  if (!overKey(text, offset)) {
+    if (
+      !text.includes("_action") ||
+      !/\baction['"]?\s*:\s*['"]?[a-z-]*$/.test(
+        text.slice(Math.max(0, offset - 80), offset),
+      )
+    )
+      return;
+    const slot = gesturePosition(text, offset);
+    if (slot?.kind !== "value" || offset >= slot.end || offset < slot.start)
+      return;
+    const value = text.slice(slot.start, slot.end);
+    const row = gestureAction(value);
+    if (!row) return;
+    const card: HoverCard = {
+      kind: "option",
+      title: row.title,
+      id: value,
+      description: row.description,
+      docs: actions,
+    };
+    return { start: slot.start, end: slot.end, card };
+  }
   const doc = parseDocument(text, {
     stringKeys: true,
     prettyErrors: false,
@@ -301,6 +271,7 @@ export function dashboardHover(text: string, offset: number) {
       !row.range ||
       offset < row.range[0] ||
       offset >= row.range[1] ||
+      row.has("strategy") ||
       row.anchor ||
       row.tag
     )

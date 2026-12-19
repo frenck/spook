@@ -1,3 +1,4 @@
+import { gestureProblems } from "./gestures/problems.ts";
 import {
   Diagnostic,
   DiagnosticSeverity,
@@ -31,11 +32,7 @@ export function registerNavigationChecks(
   let revision = 0;
   async function checkNavigation(doc: TextDocument, request: number) {
     const draft = lookup(doc.uri);
-    if (
-      draft &&
-      (draft.kind !== "dashboard" || draft.isNew || draft.accessIssue)
-    )
-      return;
+    if (draft && (draft.kind !== "dashboard" || draft.accessIssue)) return;
     const source = draft ? undefined : await projects.get(doc);
     if (request !== revision || doc.isClosed || (source && !source.current()))
       return;
@@ -48,12 +45,17 @@ export function registerNavigationChecks(
           (row) => row.file === source.path && row.start === 0 && row.end === 0,
         )
         ?.path.slice(1);
-    if (!id) return;
+    if (!id && !draft?.isNew) return;
     const open = draft && openDashboards(draft.home, lookup);
     const text = doc.getText();
-    const found = navigationProblems(text, id, (key) =>
-      open ? open.get(key)?.getText() : source?.data.dashboardViews(key),
-    );
+    const found = [
+      ...gestureProblems(text),
+      ...(!draft?.isNew && id
+        ? navigationProblems(text, id, (key) =>
+            open ? open.get(key)?.getText() : source?.data.dashboardViews(key),
+          )
+        : []),
+    ];
     navigation.set(
       doc.uri,
       found.map(({ start, end, code, message, replacement }) => {

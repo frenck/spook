@@ -20,7 +20,8 @@ export function registerNavigationFixes(problems: DiagnosticCollection) {
           []) as readonly ViewIssue[]) {
           if (
             issue.source !== "Spook" ||
-            issue.code !== "dashboard.missing_view" ||
+            (issue.code !== "dashboard.missing_view" &&
+              issue.code !== "dashboard.unknown_action") ||
             !issue.replacement ||
             !context.diagnostics.some(
               (item) =>
@@ -34,7 +35,9 @@ export function registerNavigationFixes(problems: DiagnosticCollection) {
           )
             continue;
           const fix = new CodeAction(
-            "Change view link to " + issue.replacement,
+            (issue.code === "dashboard.unknown_action"
+              ? "Change gesture action to "
+              : "Change view link to ") + issue.replacement,
             CodeActionKind.QuickFix,
           );
           fix.diagnostics = [issue];

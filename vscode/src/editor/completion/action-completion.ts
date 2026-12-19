@@ -1,3 +1,4 @@
+import { gestureItems } from "../dashboards/gestures/completion.ts";
 import { directScript } from "../scripts/identities.ts";
 import { inputDocumentation } from "../home/documentation.ts";
 import {
@@ -87,6 +88,8 @@ export function registerActionCompletion(
         const span = await positionFor(doc, source, offset);
         if (stale()) return;
         if (!span) {
+          if (kind === "dashboard")
+            return gestureItems(doc, text, start, offset);
           if (!kind || !data) return;
           const items = await structureItems(
             doc,

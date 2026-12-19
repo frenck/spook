@@ -167,3 +167,28 @@ test("a superseded linked project read cannot overwrite current diagnostics or r
   await Promise.resolve();
   assert.equal(issues.size, 0);
 });
+
+test("check gestures even while a new dashboard has no saved route", async (t) => {
+  const doc = document(
+    "new",
+    "views: [{cards: [{type: button, tap_action: {action: navigat}}]}]",
+  );
+  register(
+    t,
+    doc,
+    async () => undefined,
+    new Map([
+      [
+        doc.uri,
+        { kind: "dashboard", isNew: true, ref: { id: "new" }, home: "test" },
+      ],
+    ]),
+  );
+  t.mock.timers.tick(500);
+  const [issue] = issues.get(doc.uri)! as {
+    code: string;
+    replacement?: string;
+  }[];
+  assert.equal(issue.code, "dashboard.unknown_action");
+  assert.equal(issue.replacement, "navigate");
+});

@@ -1094,6 +1094,11 @@ an integrated browser open the link externally by default.
 Entity suggestions, hover and Go to Definition work
 in common card layouts, including sections, stacks, badges and entity lists.
 
+- Under `tap_action`, `hold_action` or `double_tap_action`, use **Ctrl+Space**
+  on `action:` to pick a behavior. Hover over the value for help. On the next
+  line Spook suggests fields for that behavior, such as `navigation_path`
+  for `navigate`. This works offline and also covers icon gestures.
+  Spook warns about missing destinations and suggests fixes for typos.
 - In a card gesture, choose a `perform_action` from the connected home.
   Its target and data fields use the same live suggestions as scripts.
   Legacy `call-service` gestures are supported too.

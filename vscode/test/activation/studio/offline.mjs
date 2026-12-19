@@ -78,6 +78,19 @@ export async function offline(page) {
   }
   await page.keyboard.press("Escape");
 
+  await lines.filter({ hasText: "action: navigate" }).first().click();
+  await page.keyboard.press("End");
+  for (let i = 0; i < 4; i++) await page.keyboard.press("ArrowLeft");
+  await page.keyboard.press("Control+Space");
+  await page
+    .locator(".suggest-widget .monaco-list-row:visible")
+    .filter({ hasText: "Navigate" })
+    .first()
+    .waitFor();
+  await page.keyboard.press("Escape");
+  console.log("Suggested a dashboard tap action offline");
+  await lines.filter({ hasText: "navigation_path:" }).first().click();
+
   // A typo in the same file should offer the unopened view as a correction.
   await page.keyboard.press("End");
   await page.keyboard.press("Backspace");

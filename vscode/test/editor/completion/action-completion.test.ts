@@ -73,3 +73,59 @@ test("offline linked navigation resolves titles and paths only in navigation slo
   assert.doesNotMatch(result.contents.value, /popup/);
   assert.equal(reads, 2);
 });
+
+test("dashboard gestures complete offline and explain quoted actions without moving the range", async () => {
+  let text = `views:
+  - cards:
+      - type: button
+        hold_action:
+          action: 'navigate'
+          nav`;
+  const start = 21;
+  const doc = { positionAt: (i: number) => i, offsetAt: (i: number) => i };
+  languages.completion = undefined;
+  registerActionCompletion(
+    () => undefined,
+    async () => ({ text, start, kind: "dashboard", current: () => true }),
+  );
+  const complete = (i: number) =>
+    languages.completion.provideCompletionItems(doc, start + i, {});
+  const field = await complete(text.length);
+  assert.ok(
+    field.some(
+      (item: { insertText: string }) => item.insertText === "navigation_path: ",
+    ),
+  );
+  assert.ok(
+    !field.some(
+      (item: { insertText: string }) => item.insertText === "action: ",
+    ),
+  );
+  text = text.replace("          nav", "          navigation_path: /rooms");
+  const key = text.indexOf("navigation_path");
+  const keys = await complete(key + 2);
+  assert.ok(
+    keys.some(
+      (item: { insertText: string }) => item.insertText === "navigation_path",
+    ),
+  );
+  const at = text.indexOf("navigate");
+  const values = await complete(at + 2);
+  assert.equal(values.length, 7);
+  const option = values.find(
+    (item: { insertText: string }) => item.insertText === "more-info",
+  );
+  assert.deepEqual(
+    [option.range.start, option.range.end],
+    [start + at, start + at + 8],
+  );
+  const hover = await languages.hover.provideHover(doc, start + at + 2, {});
+  assert.deepEqual(
+    [hover.range.start, hover.range.end],
+    [start + at, start + at + 8],
+  );
+  assert.match(hover.contents[0].value, /Navigate/);
+  assert.match(hover.contents[1].value, /Home Assistant documentation/);
+  text = text.replace("button", "custom:button");
+  assert.equal(await complete(text.indexOf("navigate") + 2), undefined);
+});
