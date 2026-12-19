@@ -46,6 +46,15 @@ function scriptFieldAt(text: string, kind: DocumentKind, offset: number) {
   }
 }
 
+function fieldLocation(target: TextDocument, name: string) {
+  const span = scriptFieldRange(target.getText(), name);
+  if (!span) return;
+  return new Location(
+    target.uri,
+    new Range(target.positionAt(span.start), target.positionAt(span.end)),
+  );
+}
+
 export function registerDefinitions(
   context: ExtensionContext,
   api: EditorAPI,
@@ -54,6 +63,25 @@ export function registerDefinitions(
   dataFor: (doc: TextDocument) => HomeData | undefined,
 ) {
   const variableDefinition = registerVariableTools(context, lookup);
+
+  // A renamed entity and a direct action can have different IDs. If either
+  // identity is already open, both must identify the same published script.
+  function openScript(home: string, entity: string, action: string) {
+    let match: TextDocument | undefined;
+    for (const doc of workspace.textDocuments) {
+      if (doc.isClosed) continue;
+      const script = lookup(doc.uri);
+      if (script?.home !== home || script.kind !== "script") continue;
+      const byEntity = script.ref.id === entity;
+      const byKey = "script." + script.key === action;
+      if (!byEntity && !byKey) continue;
+      if (match || !byEntity || !byKey || script.accessIssue || script.isNew)
+        return false;
+      match = doc;
+    }
+    return match;
+  }
+
   return languages.registerDefinitionProvider(
     { scheme: "spook" },
     {
@@ -89,11 +117,15 @@ export function registerDefinitions(
           if (field) {
             if (draft.accessIssue || stale()) return;
             const scripts = await dataFor(doc)?.scripts();
-            if (!scripts || stale()) return;
+            if (!scripts || stale() || draft.accessIssue) return;
             const { action, entity } = field.call;
             fieldAction = entity ? scripts.action(entity) : action;
-            const target = fieldAction && scripts.entity(fieldAction);
+            if (!fieldAction) return;
+            const target = scripts.entity(fieldAction);
             if (!target || (entity && entity !== target)) return;
+            const open = openScript(draft.home, target, fieldAction);
+            if (open === false) return;
+            if (open) return fieldLocation(open, field.name);
             ref = entityReference(target);
           } else if (id) {
             const dashboards = await dataFor(doc)?.dashboard.dashboards();
@@ -132,30 +164,16 @@ export function registerDefinitions(
             const target = await workspace.openTextDocument(uri);
             if (stale()) return;
             const scripts = await dataFor(doc)?.scripts();
-            const destination = lookup(target.uri);
             if (
               stale() ||
               draft.accessIssue ||
               target.isClosed ||
+              !fieldAction ||
               scripts?.action(ref.id) !== fieldAction ||
-              !destination ||
-              destination.home !== draft.home ||
-              destination.kind !== "script" ||
-              destination.ref.id !== ref.id ||
-              destination.key !== item.key ||
-              destination.accessIssue ||
-              destination.isNew
+              openScript(draft.home, ref.id, fieldAction) !== target
             )
               return;
-            const span = scriptFieldRange(target.getText(), field.name);
-            if (!span) return;
-            return new Location(
-              uri,
-              new Range(
-                target.positionAt(span.start),
-                target.positionAt(span.end),
-              ),
-            );
+            return fieldLocation(target, field.name);
           }
           if (link) {
             const target = await workspace.openTextDocument(uri);

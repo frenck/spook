@@ -1410,8 +1410,17 @@ Press **F12** on an input key to open its declaration in the called script.
 This works for direct calls in local configuration files and for managed
 calls, including a single `script.turn_on` target confirmed by Home Assistant.
 
-With action checks enabled, Spook compares calls with the fields registered
-on the connected home. A missing required input is a warning because scripts
+When you edit a managed script’s fields, other managed drafts use the open
+script for completions, hovers and input warnings. **Unsaved script** marks
+these suggestions. Press **F12** on a caller’s input key to jump straight to
+the new declaration. Changing the field name here does not update callers.
+
+Home Assistant still uses the saved script. If you validate a caller before
+saving the script, Spook points out that difference. Save the script first,
+then validate the caller again. If the editor cannot identify the script or
+read its fields safely, it falls back to the connected home’s catalog.
+
+With action checks enabled, Spook checks literal calls against these fields. A missing required input is a warning because scripts
 can run without it. Use **Quick Fix** to insert blank inputs or correct a
 likely typo. Spook leaves other variables alone. Reload local script changes
 in Home Assistant to update the registered fields.

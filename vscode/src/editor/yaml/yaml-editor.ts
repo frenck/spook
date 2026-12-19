@@ -55,6 +55,7 @@ export function registerYamlEditor(
   resolve: ResolveSource,
   linked: ReturnType<typeof registerLinkedEditor>["resolve"],
   projects: ReturnType<typeof configurationProjects>,
+  invalidateScripts: () => void = () => {},
 ) {
   const problems = syntaxProblems(languages, "spook");
   const { preview, refreshIcons } = registerIconPreview(context, resolve);
@@ -106,8 +107,10 @@ export function registerYamlEditor(
     if (!data) return capabilities.set(doc);
     const version = doc.version;
     const request = catalogRevision;
+    const scriptRequest = text.includes("script.") ? scriptRevision : undefined;
     const cancelled = () =>
       request !== catalogRevision ||
+      (scriptRequest !== undefined && scriptRequest !== scriptRevision) ||
       doc.isClosed ||
       doc.version !== version ||
       dataFor(doc) !== data;
@@ -177,6 +180,27 @@ export function registerYamlEditor(
     );
   }
 
+  // The file provider can release a draft before our close handler runs.
+  let scriptRevision = 0;
+  const scripts = new WeakSet(
+    workspace.textDocuments.filter((doc) => lookup(doc.uri)?.kind === "script"),
+  );
+  function refreshCallers(doc: TextDocument) {
+    if (!scripts.has(doc) && lookup(doc.uri)?.kind !== "script") return;
+    scripts.add(doc);
+    scriptRevision++;
+    invalidateScripts();
+    for (const caller of workspace.textDocuments) {
+      if (
+        caller !== doc &&
+        !caller.isClosed &&
+        dataFor(caller) &&
+        caller.getText().includes("script.")
+      )
+        schedule(caller);
+    }
+  }
+
   function refreshActions() {
     catalogRevision++;
     refreshConfiguration();
@@ -199,14 +223,19 @@ export function registerYamlEditor(
     registerTargetPicker(resolve),
     registerScriptCalls(resolve),
     registerFormatting(lookup, () => connected, projects),
-    workspace.onDidOpenTextDocument(check),
+    workspace.onDidOpenTextDocument((doc) => {
+      refreshCallers(doc);
+      void check(doc);
+    }),
     workspace.onDidChangeTextDocument(({ document: doc, contentChanges }) => {
       if (!contentChanges.length || !lookup(doc.uri)) return;
       schedule(doc);
+      refreshCallers(doc);
     }),
     workspace.onDidCloseTextDocument((doc) => {
       capabilities.set(doc);
       if (doc.uri.scheme !== "spook") return;
+      refreshCallers(doc);
       cancel(doc);
       problems.delete(doc.uri);
     }),

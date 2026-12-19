@@ -157,3 +157,13 @@ test("scriptFieldRange rejects ambiguous key declarations", () => {
     undefined,
   );
 });
+
+test("a single action mapping is valid but a script dictionary is ambiguous", () => {
+  const text = "fields: {room: {}}\nsequence: {action: light.turn_on}\n";
+  assert.deepEqual(scriptFieldRange(text, "room"), { start: 9, end: 13 });
+  for (const value of ["sequence: []", "use_blueprint: {path: a.yaml}"])
+    assert.equal(
+      scriptFieldRange(text.replace("action: light.turn_on", value), "room"),
+      undefined,
+    );
+});

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { homeData } from "../../../src/editor/home/home-data.ts";
+import { homeData, type HomeData } from "../../../src/editor/home/home-data.ts";
 import { scriptInputProblems } from "../../../src/editor/scripts/input-check.ts";
 
 function home() {
@@ -103,4 +103,42 @@ test("allow undeclared variables, skip unresolved identities and discard cancell
     [],
   );
   assert.equal(requests.length, count);
+});
+function drafted(data: HomeData, ...scripts: string[]): HomeData {
+  return {
+    ...data,
+    async actions() {
+      return { ...(await data.actions()), draftScripts: new Set(scripts) };
+    },
+  };
+}
+test("unsaved script fields are marked for direct and renamed calls, and only for that script", async () => {
+  const { data } = home();
+  const text = launch + "\n    data:\n      variables:\n        'rom': hall";
+  const messages = (issues: { message: string }[]) =>
+    issues.map((issue) => issue.message);
+  const unsaved = drafted(data, "script.welcome");
+  assert.deepEqual(
+    messages(
+      await scriptInputProblems(
+        [section(direct), section(text, 80)],
+        unsaved,
+        () => false,
+      ),
+    ),
+    [
+      "Unsaved script · script.welcome marks “room” as required. This call leaves it out. Home Assistant still uses the saved script.",
+      "Unsaved script · “rom” is not declared by script.welcome. Did you mean the required input “room”? Home Assistant still uses the saved script.",
+    ],
+  );
+  assert.deepEqual(
+    messages(
+      await scriptInputProblems(
+        [section(direct)],
+        drafted(data, "script.other"),
+        () => false,
+      ),
+    ),
+    ["script.welcome marks “room” as required. This call leaves it out."],
+  );
 });

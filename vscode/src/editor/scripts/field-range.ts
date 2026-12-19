@@ -81,8 +81,17 @@ export function scriptFieldRange(text: string, name: string): Span | undefined {
   const rootEntries = entries(root);
   if (!rootEntries) return;
 
-  const sequence = rootEntries.get("sequence");
-  if (!sequence || !isSeq(sequence.value)) return;
+  // A single action can omit the list. A nested sequence here may instead
+  // be a script dictionary containing a script named "sequence".
+  const sequence = rootEntries.get("sequence")?.value;
+  if (isMap(sequence)) {
+    if (
+      !sequence.items.length ||
+      sequence.has("sequence") ||
+      sequence.has("use_blueprint")
+    )
+      return;
+  } else if (!isSeq(sequence)) return;
 
   const fields = rootEntries.get("fields");
   if (!fields || !isMap(fields.value)) return;

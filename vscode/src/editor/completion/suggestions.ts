@@ -20,6 +20,7 @@ import {
   type Source,
 } from "./target-fields.ts";
 import { hasEntityOptions } from "./entity-options.ts";
+import { directScript } from "../scripts/identities.ts";
 import type { HomeData } from "../home/home-data.ts";
 import { fieldItem, optionItem, type Suggestion } from "./completion-items.ts";
 import type { PlatformContext } from "./platform-position.ts";
@@ -42,6 +43,30 @@ function isDashboardReference(
     context.kind === "theme" ||
     context.kind === "registry"
   );
+}
+
+// Fields in an unsaved script still show in the editor, but a call runs the
+// saved script. The services already include the unsaved fields, so say so.
+const unsavedNote =
+  "Home Assistant uses the saved fields until the script is saved.";
+
+function unsavedScript(
+  draftScripts: ReadonlySet<string> | undefined,
+  action: string,
+) {
+  return directScript(action) && draftScripts?.has(action) === true;
+}
+
+function unsavedFact() {
+  return { label: "Unsaved script", value: unsavedNote };
+}
+
+function unsavedField(item: Suggestion): Suggestion {
+  return {
+    ...item,
+    detail: ["Unsaved script", item.detail].filter(Boolean).join(" · "),
+    description: [unsavedNote, item.description].filter(Boolean).join("\n\n"),
+  };
 }
 
 export async function describe(
@@ -67,7 +92,7 @@ export async function describe(
     );
   }
   if (context.kind === "action") {
-    const { actions, services } = await data.actions();
+    const { actions, draftScripts, services } = await data.actions();
     const action = actions.find((action) => action.id === id);
     if (!action) return;
     const fields = fieldSuggestions(services, id, [], await data.schema(id));
@@ -97,6 +122,8 @@ export async function describe(
         });
       }
     }
+    if (unsavedScript(draftScripts, id))
+      card.facts = [unsavedFact(), ...(card.facts ?? [])];
     return {
       card,
       detail: action.name || id,
@@ -109,7 +136,7 @@ export async function describe(
     };
   }
   if (context.kind === "field" || context.kind === "option") {
-    const { services } = await data.actions();
+    const { draftScripts, services } = await data.actions();
     const key = context.kind === "field" ? id : context.field;
     const metadata = fieldsOf(services, context.action).get(key);
     if (context.kind === "option") {
@@ -156,6 +183,8 @@ export async function describe(
         });
       }
     }
+    if (unsavedScript(draftScripts, context.action))
+      card.facts = [unsavedFact(), ...(card.facts ?? [])];
     return { ...fieldItem(field), card };
   }
   return (await targetItems(data, "entity", "", undefined, id))[0];
@@ -200,13 +229,16 @@ export async function suggestions(
       context.existing,
       schema,
     );
-    return targetFields(
+    const items = await targetFields(
       data,
       source,
       context.action,
       fields,
       fieldsOf(services, context.action),
     );
+    return unsavedScript(catalog?.draftScripts, context.action)
+      ? items.map(unsavedField)
+      : items;
   }
   if (context.kind === "option") {
     const selector = fieldsOf(services, context.action).get(

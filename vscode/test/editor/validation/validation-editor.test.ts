@@ -1,0 +1,260 @@
+import assert from "node:assert/strict";
+import { registerHooks } from "node:module";
+import test from "node:test";
+import type { Diagnostic, ExtensionContext, TextDocument } from "vscode";
+import type { Remote } from "../../../src/connection/session.ts";
+import type { Draft } from "../../../src/editor/drafts/draft.ts";
+import type { HomeData } from "../../../src/editor/home/home-data.ts";
+
+const api =
+  "data:text/javascript," +
+  encodeURIComponent(`
+  export const commands={}, languages={}, window={}, workspace={};
+  export const CodeAction={}, CodeActionKind={}, Selection={}, WorkspaceEdit={}, ProgressLocation={};
+  export const DiagnosticSeverity={Error:0,Warning:1,Information:2};
+  export class Diagnostic {constructor(range,message,severity){Object.assign(this,{range,message,severity})}}
+  export class Range {constructor(start,end){Object.assign(this,{start,end})}}
+  export class TabInputText {constructor(uri){this.uri=uri}}
+  export class TabInputTextDiff {}
+`);
+const { commands, languages, window, workspace, TabInputText } = await import(
+  api
+);
+const hooks = registerHooks({
+  resolve(name, ctx, next) {
+    return name === "vscode"
+      ? { url: api, shortCircuit: true }
+      : next(name, ctx);
+  },
+});
+const { registerValidation } =
+  await import("../../../src/editor/validation/validation-editor.ts");
+hooks.deregister();
+
+const text = `actions:
+  - action: "script.greet"
+  - action: script.turn_on
+    target: {entity_id: script.renamed}
+  - action: script.turn_on
+    target: {entity_id: script.greet}
+  - action: script.other`;
+
+function fixture() {
+  const draft = {
+    home: "https://one.test",
+    kind: "automation",
+    key: "test",
+    ref: { kind: "automation", id: "automation.test" },
+  } as Draft;
+  const doc = {
+    uri: { scheme: "spook", toString: () => "spook://test" },
+    version: 1,
+    getText: () => text,
+    positionAt: (i: number) => i,
+  } as unknown as TextDocument;
+  function script(key: string) {
+    const source = {
+      ...doc,
+      uri: { scheme: "spook", toString: () => "spook://" + key },
+      getText: () => "fields: {message: {required: true}}\nsequence: []",
+    };
+    const owner = {
+      home: draft.home,
+      kind: "script",
+      key,
+      original: "sequence: []",
+    };
+    return { source, owner };
+  }
+  const greet = script("greet");
+  const other = script("other");
+  const changed = new Set(["script.greet"]);
+  const messages: string[] = [];
+  const published: Diagnostic[][] = [];
+  const payloads: unknown[] = [];
+  const issues: unknown[] = [];
+  const remote = {
+    home: draft.home,
+    client: {
+      result: { capabilities: ["editor.validate"] },
+      async request(_type: string, payload: unknown) {
+        payloads.push(payload);
+        return { issues, truncated: false };
+      },
+    },
+  } as unknown as Remote;
+  const data = {
+    async actions() {
+      return {
+        draftScripts: changed,
+        services: { privateField: true },
+      };
+    },
+    async scripts() {
+      return {
+        action: (id: string) =>
+          id === "script.renamed" ? "script.greet" : undefined,
+      };
+    },
+  };
+  languages.createDiagnosticCollection = () => ({
+    delete() {},
+    set(_uri: unknown, items: Diagnostic[]) {
+      published.push(items);
+    },
+  });
+  languages.registerCodeActionsProvider = () => {};
+  Object.assign(workspace, {
+    textDocuments: [doc, greet.source, other.source],
+    onDidChangeTextDocument(handler: unknown) {
+      workspace.edit = handler;
+    },
+    onDidCloseTextDocument(handler: unknown) {
+      workspace.close = handler;
+    },
+    onDidChangeConfiguration() {},
+  });
+  let batch!: () => Promise<void>;
+  commands.registerCommand = (_name: string, run: typeof batch) => {
+    batch = run;
+  };
+  commands.executeCommand = () => {};
+  window.tabGroups = {
+    all: [{ tabs: [{ input: new TabInputText(doc.uri) }] }],
+  };
+  window.withProgress = (_opts: unknown, run: Function) =>
+    run({ report() {} }, {});
+  window.setStatusBarMessage = (message: string) => messages.push(message);
+  const validation = registerValidation(
+    { subscriptions: [] } as unknown as ExtensionContext,
+    (uri) =>
+      uri === doc.uri
+        ? draft
+        : ([greet, other].find((item) => item.source.uri === uri)
+            ?.owner as unknown as Draft),
+    () => remote,
+    () => data as unknown as HomeData,
+  );
+  return {
+    issues,
+    greet,
+    other,
+    changed,
+    refresh: validation.refreshScriptNotes,
+    manual: () => validation.manual(doc, draft),
+    batch,
+    doc,
+    data,
+    published,
+    messages,
+    payloads,
+  };
+}
+
+test("manual and batch checks note changed script fields only at resolved call sites", async () => {
+  const h = fixture();
+  await h.manual();
+  await h.batch();
+  assert.equal(h.published.length, 2);
+  for (const issues of h.published) {
+    assert.deepEqual(
+      issues.map(({ range }) =>
+        text.slice(Number(range.start), Number(range.end)),
+      ),
+      ["script.greet", "script.turn_on"],
+    );
+    for (const note of issues) {
+      assert.equal(note.severity, 2);
+      assert.equal(note.code, "script.draft_fields");
+      assert.match(note.message, /saved version of script\.greet/);
+    }
+  }
+  assert.ok(
+    h.messages.every((message) => message.includes("2 validation findings")),
+  );
+  assert.equal(h.payloads.length, 2);
+  assert.doesNotMatch(JSON.stringify(h.payloads), /privateField|draftScripts/);
+});
+
+test("missing ownership still permits direct-call notes and stale checks publish nothing", async () => {
+  const h = fixture();
+  h.data.scripts = async () => {
+    throw new Error("unavailable");
+  };
+  await h.manual();
+  assert.equal(h.published[0].length, 1);
+  h.data.actions = async () => {
+    Object.assign(h.doc, { version: 2 });
+    throw new Error("changed");
+  };
+  await h.manual();
+  assert.equal(h.published.length, 1);
+});
+
+test("unavailable local field metadata never hides a remote error", async () => {
+  const h = fixture();
+  h.issues.push({
+    severity: "error",
+    code: "invalid_config",
+    path: ["actions", 0, "action"],
+    message: "Invalid action",
+  });
+  h.data.actions = async () => {
+    throw new Error("offline");
+  };
+  await h.manual();
+  assert.deepEqual(
+    h.published[0].map((issue) => issue.code),
+    ["invalid_config"],
+  );
+});
+
+test("saving a script removes only its caller notes and preserves server findings", async () => {
+  const h = fixture();
+  h.changed.add("script.other");
+  h.issues.push({
+    severity: "warning",
+    code: "legacy",
+    path: ["actions"],
+    message: "Check syntax",
+  });
+  await h.manual();
+  assert.equal(h.published[0].length, 4);
+  h.greet.owner.original = h.greet.source.getText();
+  h.refresh();
+  const remaining = h.published.at(-1)!;
+  assert.deepEqual(
+    remaining.map((item) => item.code),
+    ["legacy", "script.draft_fields"],
+  );
+  assert.match(remaining[1].message, /script\.other/);
+  h.refresh();
+  assert.equal(h.published.length, 2);
+  Object.assign(h.other.source, {
+    version: 2,
+    getText: () => h.other.owner.original,
+  });
+  workspace.edit({ document: h.other.source, contentChanges: [{}] });
+  assert.deepEqual(
+    h.published.at(-1)!.map((item) => item.code),
+    ["legacy"],
+  );
+  assert.equal(h.payloads.length, 1);
+});
+
+test("closing the script or saving during ownership lookup cannot leave stale notes", async () => {
+  const h = fixture();
+  await h.manual();
+  Object.assign(h.greet.source, { isClosed: true });
+  workspace.close(h.greet.source);
+  assert.deepEqual(h.published.at(-1), []);
+  const pending = fixture();
+  const scripts = pending.data.scripts;
+  pending.data.scripts = async () => {
+    pending.greet.owner.original = pending.greet.source.getText();
+    pending.refresh();
+    return scripts();
+  };
+  await pending.manual();
+  assert.deepEqual(pending.published, [[]]);
+});

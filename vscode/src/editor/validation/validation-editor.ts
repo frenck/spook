@@ -16,6 +16,9 @@ import {
 } from "vscode";
 import type { Remote } from "../../connection/session.ts";
 import type { Draft } from "../drafts/draft.ts";
+import type { HomeData } from "../home/home-data.ts";
+import { changedFields } from "../scripts/draft-catalog.ts";
+import { scriptCallSites } from "../scripts/input-sites.ts";
 import type { SyntaxFix } from "./modern-syntax.ts";
 import { registerValidateOpen } from "./validate-open.ts";
 import { diagnostics as localProblems } from "../yaml/diagnostics.ts";
@@ -28,6 +31,7 @@ const severity = {
 };
 type Reason = "manual" | "edit" | "rejected" | "batch";
 type Span = { start: number; end: number };
+type ScriptNote = { action: string; note: Diagnostic };
 
 function range(doc: TextDocument, span: Span) {
   return new Range(doc.positionAt(span.start), doc.positionAt(span.end));
@@ -67,20 +71,101 @@ export function syntaxActions(
   return actions;
 }
 
+// Remote validation receives one document. Local script fields can inform
+// completions in its callers, but are never part of that request.
+async function scriptFieldNotes(
+  doc: TextDocument,
+  draft: Draft,
+  data: HomeData,
+  active: () => boolean,
+) {
+  const text = doc.getText();
+  if (!text.includes("script.")) return [];
+  const calls = scriptCallSites({
+    kind: draft.kind,
+    text,
+    start: 0,
+    end: text.length,
+  });
+  if (!calls.length) return [];
+  const catalog = await data.actions().catch(() => undefined);
+  const changed = catalog?.draftScripts;
+  if (!changed?.size || !active()) return [];
+  const scripts = calls.some((call) => call.entity)
+    ? await data.scripts().catch(() => undefined)
+    : undefined;
+  if (!active()) return [];
+  const notes: ScriptNote[] = [];
+  for (const call of calls) {
+    const action = call.entity ? scripts?.action(call.entity) : call.action;
+    if (!action || !changed.has(action)) continue;
+    const note = new Diagnostic(
+      range(doc, call),
+      `Home Assistant uses the saved version of ${action}. Save the script’s field changes and validate again.`,
+      DiagnosticSeverity.Information,
+    );
+    note.source = "Spook";
+    note.code = "script.draft_fields";
+    notes.push({ action, note });
+  }
+  return notes;
+}
+
 export function registerValidation(
   context: ExtensionContext,
   lookup: (uri: Uri) => Draft | undefined,
   current: () => Remote | undefined,
+  homeData?: (doc: TextDocument) => HomeData | undefined,
 ) {
   const diagnostics = languages.createDiagnosticCollection("spook.validation");
   const pending = new Map<TextDocument, ReturnType<typeof setTimeout>>();
   const requests = new WeakMap<TextDocument, object>();
   const suggestions = new WeakMap<TextDocument, SyntaxFix[]>();
+  const callers = new Map<
+    TextDocument,
+    { findings: Diagnostic[]; notes: ScriptNote[] }
+  >();
+
+  // A script save can advance its baseline without changing either buffer.
+  // Keep the remote findings and notes for other scripts intact.
+  function changedScripts() {
+    const home = current()?.home;
+    const result = new Set<string>();
+    for (const doc of workspace.textDocuments) {
+      if (doc.uri.scheme !== "spook" || doc.isClosed) continue;
+      const script = lookup(doc.uri);
+      if (
+        script?.kind === "script" &&
+        script.home === home &&
+        !script.isNew &&
+        !script.accessIssue &&
+        changedFields(doc, script.original)
+      )
+        result.add("script." + script.key);
+    }
+    return result;
+  }
+
+  function refreshScriptNotes() {
+    if (!callers.size) return;
+    const changed = changedScripts();
+    for (const [doc, entry] of callers) {
+      const notes = entry.notes.filter(({ action }) => changed.has(action));
+      if (notes.length === entry.notes.length) continue;
+      if (notes.length) entry.notes = notes;
+      else callers.delete(doc);
+      diagnostics.set(
+        doc.uri,
+        entry.findings.concat(notes.map(({ note }) => note)),
+      );
+    }
+  }
 
   function clear(doc: TextDocument) {
     clearTimeout(pending.get(doc));
     pending.delete(doc);
     requests.delete(doc);
+    callers.delete(doc);
     suggestions.delete(doc);
     diagnostics.delete(doc.uri);
   }
@@ -126,6 +211,19 @@ export function registerValidation(
         item.code = finding.code;
         return item;
       });
+      const data =
+        reason === "manual" || reason === "batch" ? homeData?.(doc) : undefined;
+      if (data) {
+        const candidates = await scriptFieldNotes(doc, draft, data, active);
+        if (!active()) return;
+        // A script may have been saved while resolving a renamed target.
+        const changed = candidates.length ? changedScripts() : undefined;
+        const notes = candidates.filter(({ action }) => changed?.has(action));
+        if (notes.length) {
+          callers.set(doc, { findings: issues.slice(), notes });
+          issues.push(...notes.map(({ note }) => note));
+        }
+      }
       diagnostics.set(doc.uri, issues);
       suggestions.set(doc, fixes);
       if (reason === "edit" || reason === "batch")
@@ -173,7 +271,6 @@ export function registerValidation(
   }
 
   function schedule(doc: TextDocument) {
-    if (doc.uri.scheme !== "spook") return;
     clear(doc);
     const draft = lookup(doc.uri);
     const remote = current();
@@ -219,10 +316,15 @@ export function registerValidation(
       { providedCodeActionKinds: [CodeActionKind.QuickFix] },
     ),
     workspace.onDidChangeTextDocument(({ document, contentChanges }) => {
-      if (contentChanges.length) schedule(document);
+      if (!contentChanges.length || document.uri.scheme !== "spook") return;
+      schedule(document);
+      if (callers.size && lookup(document.uri)?.kind === "script")
+        refreshScriptNotes();
     }),
     workspace.onDidCloseTextDocument((doc) => {
-      if (doc.uri.scheme === "spook") clear(doc);
+      if (doc.uri.scheme !== "spook") return;
+      clear(doc);
+      refreshScriptNotes();
     }),
     workspace.onDidChangeConfiguration((event) => {
       if (event.affectsConfiguration("spook.validation.checkOnEdit")) refresh();
@@ -235,6 +337,7 @@ export function registerValidation(
   );
   return {
     refresh,
+    refreshScriptNotes,
     manual: async (doc: TextDocument, draft: Draft) => {
       await check(doc, draft, "manual");
     },

@@ -1,3 +1,5 @@
+import { checkMixed, installMixed } from "../adoption/mixed.mjs";
+import { checkDraftPair, installDraftPair } from "../adoption/two-drafts.mjs";
 import { checkIntegration } from "../adoption/actions.mjs";
 import { installIntegration } from "../adoption/integration.mjs";
 import { checkLostReply } from "./lost-reply.mjs";
@@ -169,6 +171,8 @@ async function managed(page, home, rollback = false) {
   await checkCompeting(page, home);
   await checkRuns(page, home);
   await checkHallway(page, home);
+  await checkMixed(page);
+  await checkDraftPair(page, home);
 }
 
 let browser, home;
@@ -241,6 +245,7 @@ lovelace:
   if (previous) use(previous);
   use("dist/spook.vsix");
   browser = await chromium.launch();
+  installMixed(project);
   await run(browser, offline);
   const formatted = source.replace("alias:   ", "alias: ");
   assert.equal(readFileSync(file, "utf8"), formatted);
@@ -262,6 +267,7 @@ lovelace:
   home = await assistant(root, (config) => {
     installHallway(config);
     installIntegration(config);
+    installDraftPair(config);
   });
   await run(browser, (page) => managed(page, home), home);
   writeFileSync(

@@ -25,7 +25,7 @@ export async function scriptInputProblems(
     section.text.includes("script.") ? scriptCallSites(section) : [],
   );
   if (!calls.length) return [];
-  const [{ services }, scripts] = await Promise.all([
+  const [{ services, draftScripts }, scripts] = await Promise.all([
     data.actions(),
     calls.some((call) => call.entity)
       ? data.scripts().catch(() => undefined)
@@ -49,6 +49,12 @@ export async function scriptInputProblems(
         : [],
     );
     if (!missing.length) continue;
+
+    // Home Assistant runs the saved script, so the warning must say the
+    // unsaved fields are not what the call will get.
+    const unsaved = draftScripts?.has(action) === true;
+    const prefix = unsaved ? "Unsaved script · " : "";
+    const note = unsaved ? " Home Assistant still uses the saved script." : "";
     const corrected = new Set<string>();
     if (call.fields.length <= 128 && missing.length <= 128)
       for (const field of call.fields) {
@@ -80,7 +86,7 @@ export async function scriptInputProblems(
           start: field.start,
           end: field.end,
           code: "script.input_typo",
-          message: `“${field.id}” is not declared by ${action}. Did you mean the required input “${replacement}”?`,
+          message: `${prefix}“${field.id}” is not declared by ${action}. Did you mean the required input “${replacement}”?${note}`,
           replacement,
         });
       }
@@ -90,7 +96,7 @@ export async function scriptInputProblems(
         start: call.start,
         end: call.end,
         code: "script.missing_input",
-        message: `${action} marks ${remaining.map((id) => "“" + id + "”").join(", ")} as required. This call leaves ${remaining.length === 1 ? "it" : "them"} out.`,
+        message: `${prefix}${action} marks ${remaining.map((id) => "“" + id + "”").join(", ")} as required. This call leaves ${remaining.length === 1 ? "it" : "them"} out.${note}`,
         missing: remaining,
       });
   }

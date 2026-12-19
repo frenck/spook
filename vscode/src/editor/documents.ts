@@ -1,3 +1,4 @@
+import { draftCatalog } from "./scripts/draft-catalog.ts";
 import { registerEntitySummary } from "./navigation/entities/summary.ts";
 import { registerInspectionActions } from "./templates/inspection-actions.ts";
 import { registerNavigationChecks } from "./dashboards/navigation-checks.ts";
@@ -99,6 +100,8 @@ export function registerDocuments(
 ) {
   let connected: Remote | undefined;
   let data: HomeData | undefined;
+  let editorData: HomeData | undefined;
+  let scriptVersion = 0;
   let stopWatching: (() => void) | undefined;
   const current = () => connected;
   const files = registerFiles(context, api, startup);
@@ -172,7 +175,7 @@ export function registerDocuments(
   }
 
   const live = registerLiveEditor(context, lookup, linked.resolve);
-  const validation = registerValidation(context, lookup, current);
+  const validation = registerValidation(context, lookup, current, dataFor);
   const inspection = registerInspection(context, api, current);
   const drafts = registerLocalDrafts(context, files, current, api);
   const sync = documentSync(
@@ -197,7 +200,8 @@ export function registerDocuments(
   );
 
   function dataFor(doc: TextDocument) {
-    if (connected && lookup(doc.uri)?.home === connected.home) return data;
+    if (connected && lookup(doc.uri)?.home === connected.home)
+      return editorData;
   }
   const resolveSource: ResolveSource = async (doc, offset) => {
     if (doc.uri.scheme !== "spook") return linked.at(doc, offset);
@@ -205,6 +209,7 @@ export function registerDocuments(
     if (!draft) return;
     const version = doc.version;
     const home = dataFor(doc);
+    const scripts = scriptVersion;
     return {
       data: home,
       readBlueprint: home && connected ? sharedBlueprint(connected) : undefined,
@@ -215,6 +220,7 @@ export function registerDocuments(
         !doc.isClosed &&
         version === doc.version &&
         dataFor(doc) === home &&
+        scripts === scriptVersion &&
         lookup(doc.uri) === draft,
     };
   };
@@ -232,6 +238,9 @@ export function registerDocuments(
     resolveSource,
     linked.resolve,
     projects,
+    () => {
+      scriptVersion++;
+    },
   );
   const recordings = registerHistory(context, current, reopenDraft, sourceUri);
   const refreshOutline = registerOutline(context, resolveSource, current, {
@@ -345,6 +354,7 @@ export function registerDocuments(
     refreshExplorer(scriptChanged) {
       if (scriptChanged) {
         data?.invalidateActions();
+        validation.refreshScriptNotes();
         yaml.refreshActions();
         actions.refresh();
       }
@@ -519,7 +529,7 @@ export function registerDocuments(
       dispose: () => {
         stopWatching?.();
         data?.platforms.dispose();
-        data = undefined;
+        data = editorData = undefined;
       },
     },
     openCommand("localDrafts", recovery.pick),
@@ -573,6 +583,10 @@ export function registerDocuments(
     data =
       remote &&
       homeData(remote.client, remote.client.result.capabilities, env.language);
+    editorData =
+      data && remote
+        ? draftCatalog(data, remote.home, () => workspace.textDocuments, lookup)
+        : undefined;
     refreshExplorer();
     actions.connect(remote, data);
     icons.connect(remote, data);

@@ -86,7 +86,11 @@ export function homeData(
   let targets = loadTargets();
   let entities = loadEntities();
   let actionCache = loadActions();
-  async function actions(): ReturnType<typeof actionCache> {
+  async function actions(): Promise<
+    Awaited<ReturnType<typeof actionCache>> & {
+      draftScripts?: ReadonlySet<string>;
+    }
+  > {
     // A service can disappear during get_services. Join the new catalog
     // once, then withhold suggestions and warnings if it changes again.
     for (let attempt = 0; attempt < 2; attempt++) {

@@ -1,0 +1,111 @@
+import type { TextDocument, Uri } from "vscode";
+import { mapping } from "../../protocol/values.ts";
+import type { Draft } from "../drafts/draft.ts";
+import type { HomeData } from "../home/home-data.ts";
+import { directScript } from "./identities.ts";
+import { scriptDraftFields } from "./draft-fields.ts";
+
+type Fields = ReturnType<typeof scriptDraftFields>;
+const cache = new WeakMap<
+  TextDocument,
+  { version: number; original?: string; fields: Fields }
+>();
+
+export function changedFields(doc: TextDocument, original: string | undefined) {
+  const prior = cache.get(doc);
+  if (prior && prior.version === doc.version && prior.original === original)
+    return prior.fields;
+  const text = doc.getText();
+  let fields = text !== original ? scriptDraftFields(text) : undefined;
+  if (
+    fields &&
+    original !== undefined &&
+    JSON.stringify(fields) === JSON.stringify(scriptDraftFields(original))
+  )
+    fields = undefined;
+  cache.set(doc, { version: doc.version, original, fields });
+  return fields;
+}
+
+// Only managed editor providers see unpublished inputs. The action browser,
+// linked files, remote validation and execution keep the server catalog.
+export function draftCatalog(
+  data: HomeData,
+  home: string,
+  documents: () => readonly TextDocument[],
+  lookup: (uri: Uri) => Draft | undefined,
+): HomeData {
+  return {
+    ...data,
+    async actions() {
+      const saved = await data.actions();
+      const services = saved.services;
+      if (!mapping(services) || !mapping(services.script)) return saved;
+      if (
+        !documents().some((doc) => {
+          if (doc.isClosed || doc.uri.scheme !== "spook") return false;
+          const script = lookup(doc.uri);
+          return (
+            script?.home === home &&
+            script.kind === "script" &&
+            !script.isNew &&
+            (doc.isDirty ||
+              script.snapshot ||
+              doc.getText() !== script.original)
+          );
+        })
+      )
+        return saved;
+      const identities = await data.scripts().catch(() => undefined);
+      if (!identities) return saved;
+      // Resolve duplicates after the asynchronous ownership read.
+      const candidates = new Map<
+        string,
+        { doc: TextDocument; draft: Draft } | undefined
+      >();
+      for (const doc of documents()) {
+        if (doc.isClosed || doc.uri.scheme !== "spook") continue;
+        const draft = lookup(doc.uri);
+        if (
+          !draft ||
+          draft.home !== home ||
+          draft.kind !== "script" ||
+          draft.isNew
+        )
+          continue;
+        const action = "script." + draft.key;
+        if (!directScript(action) || !Object.hasOwn(services.script, draft.key))
+          continue;
+        candidates.set(
+          action,
+          candidates.has(action) ? undefined : { doc, draft },
+        );
+      }
+
+      const draftScripts = new Set<string>();
+      const changes: Record<string, unknown> = {};
+      for (const [action, entry] of candidates) {
+        if (!entry) continue;
+        const { doc, draft } = entry;
+        if (draft.accessIssue || identities.entity(action) !== draft.ref.id)
+          continue;
+        const metadata = services.script[draft.key];
+        if (!mapping(metadata)) continue;
+        const fields = changedFields(doc, draft.original);
+        if (!fields) continue;
+        changes[draft.key] = { ...metadata, fields };
+        draftScripts.add(action);
+      }
+      return draftScripts.size
+        ? {
+            ...saved,
+            draftScripts,
+            services: {
+              ...services,
+              script: { ...services.script, ...changes },
+            },
+          }
+        : saved;
+    },
+  };
+}

@@ -443,3 +443,98 @@ test("signed decimal hovers preserve the literal and the numeric action field", 
     }
   }
 });
+
+test("unsaved direct scripts say which fields Home Assistant uses, and nothing else changes", async () => {
+  const scriptServices = {
+    ...services,
+    script: {
+      morning: {
+        name: "Morning",
+        fields: {
+          level: { required: true, selector: { number: { min: 0, max: 5 } } },
+          notify: { selector: { boolean: {} } },
+        },
+      },
+      turn_on: { description: "Start a script in the background." },
+    },
+  };
+  const saved = homeData({
+    async request<T>() {
+      return scriptServices as T;
+    },
+  });
+  const unsaved = {
+    ...saved,
+    async actions() {
+      return {
+        ...(await saved.actions()),
+        draftScripts: new Set(["script.morning", "script.turn_on"]),
+      };
+    },
+  };
+  const call = (line: string) => {
+    const draft = "actions:\n  - action: script.morning\n    " + line;
+    const result = completionPosition(
+      draft.replace("|", ""),
+      draft.indexOf("|"),
+    );
+    assert.ok(result);
+    return result;
+  };
+  const note =
+    "Home Assistant uses the saved fields until the script is saved.";
+  const action = { kind: "action" } as const;
+
+  const actionHover = await describe(unsaved, action, "script.morning");
+  const savedActionHover = await describe(saved, action, "script.morning");
+  assert.deepEqual(actionHover?.card?.facts?.[0], {
+    label: "Unsaved script",
+    value: note,
+  });
+  assert.deepEqual(
+    actionHover?.card?.facts?.slice(1),
+    savedActionHover?.card?.facts,
+  );
+  assert.equal(actionHover?.description, savedActionHover?.description);
+
+  const fieldHover = await describe(unsaved, call("data:\n      |"), "level");
+  const savedFieldHover = await describe(
+    saved,
+    call("data:\n      |"),
+    "level",
+  );
+  assert.equal(fieldHover?.card?.facts?.[0].label, "Unsaved script");
+  assert.deepEqual(
+    fieldHover?.card?.facts?.slice(1),
+    savedFieldHover?.card?.facts,
+  );
+  assert.equal(
+    fieldHover?.card?.description,
+    savedFieldHover?.card?.description,
+  );
+
+  const [fields, savedFields] = await Promise.all([
+    suggestions(unsaved, call("data:\n      |"), ""),
+    suggestions(saved, call("data:\n      |"), ""),
+  ]);
+  const level = fields.find((item) => item.label === "level");
+  const savedLevel = savedFields.find((item) => item.label === "level");
+  assert.equal(savedLevel?.detail, "Required · number 0–5");
+  assert.equal(level?.detail, "Unsaved script · " + savedLevel?.detail);
+  assert.equal(level?.description, note);
+  assert.equal(savedLevel?.description, undefined);
+  assert.deepEqual(
+    fields.map((item) => item.insertText),
+    savedFields.map((item) => item.insertText),
+  );
+
+  // Other scripts and the script.turn_on control keep their normal responses.
+  assert.deepEqual(
+    await describe(unsaved, action, "script.turn_on"),
+    await describe(saved, action, "script.turn_on"),
+  );
+  assert.deepEqual(
+    await describe(unsaved, action, "custom.set_mode"),
+    await describe(saved, action, "custom.set_mode"),
+  );
+});
