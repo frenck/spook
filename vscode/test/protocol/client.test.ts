@@ -365,6 +365,7 @@ test("slow lookups, searches and traces cannot interrupt a save", async (t) => {
   const reads = [
     "call_service",
     "spook/editor/shared_yaml",
+    "spook/editor/redeem",
     "blueprint/list",
     "spook/editor/category_options",
     "spook/editor/change_category",

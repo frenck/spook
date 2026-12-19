@@ -2125,6 +2125,7 @@
   },
   "activationEvents": [
     "onFileSystem:spook",
+    "onUri",
     "onStartupFinished"
   ]
 }

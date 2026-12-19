@@ -112,6 +112,7 @@ async def test_compatibility(
             "linked.runs",
             "target.registry",
             "icons.catalog",
+            "editor.handoff",
             "editor.change_category",
             "editor.change_labels",
             "xray.browse",

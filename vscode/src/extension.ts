@@ -211,6 +211,7 @@ export function register(context: ExtensionContext, host: ConnectionHost) {
     startup,
     linked,
     recent,
+    host.registerHandoff,
   );
   start();
   return disconnect;

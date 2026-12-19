@@ -2,6 +2,7 @@ import { registerLabelChange } from "./workspace/labels/change-labels.ts";
 import { registerReplacement } from "./targets/refactor/command.ts";
 import { registerCategoryChange } from "./workspace/change-category.ts";
 import { registerDashboardEditing } from "./dashboards/editing/editor.ts";
+import type { ConnectionHost } from "../connection/controller.ts";
 import { registerSharedBrowser } from "./shared-files/browser.ts";
 import { registerDashboardNavigation } from "./dashboards/navigation.ts";
 import type { recentDocuments } from "./workspace/recent.ts";
@@ -41,7 +42,6 @@ import {
   type DocumentKind,
   type DocumentRef,
   type Draft,
-  type ManagedDocument,
   type EditorAPI,
 } from "./drafts/draft.ts";
 import { documentManagement } from "./drafts/manage-editor.ts";
@@ -76,6 +76,7 @@ export function registerDocuments(
   startup: (() => Promise<unknown>) | undefined,
   connectLinked: (home: string) => Promise<Remote | undefined>,
   recent: ReturnType<typeof recentDocuments>,
+  handoff?: ConnectionHost["registerHandoff"],
 ) {
   let connected: Remote | undefined;
   let data: HomeData | undefined;
@@ -213,16 +214,22 @@ export function registerDocuments(
       await commands.executeCommand("spook.linkConfiguration");
   }
 
-  async function openReference(remote: Remote, ref: DocumentRef) {
+  handoff?.(context, current, openReference);
+
+  async function openReference(
+    remote: Remote,
+    ref: DocumentRef,
+    expectedKey?: string,
+  ) {
     if (!remote || connected !== remote) return;
     const item = await api.open(remote.home, ref);
     if (connected !== remote) return;
-    return show(remote.home, ref, item);
-  }
-
-  async function show(home: string, ref: DocumentRef, item: ManagedDocument) {
-    const uri = await attach(home, ref, item);
+    if (expectedKey !== undefined && item.key !== expectedKey)
+      throw new Error("The saved item changed.");
+    const uri = await attach(remote.home, ref, item);
+    if (connected !== remote) return;
     const doc = await workspace.openTextDocument(uri);
+    if (connected !== remote) return;
     await window.showTextDocument(doc, { preview: false });
     return doc;
   }

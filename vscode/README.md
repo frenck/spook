@@ -15,6 +15,18 @@ If you need to finish in Home Assistant, follow the link and choose
 **Retry Connection** in VS Code to continue the original command.
 Switching homes keeps the previous connection until the new home is ready.
 
+## Open a saved item from Home Assistant
+
+Connect VS Code desktop to the same home with the same administrator account.
+In Home Assistant, open the full YAML editor for a saved automation, script
+or storage dashboard. Choose **Open in VS Code** on the editor toolbar, then
+choose VS Code or VS Code Insiders. Your browser may ask to open the app.
+
+Spook opens the saved item and keeps unsaved browser edits in Home Assistant.
+The link carries a single-use ticket that expires after one minute. It cannot
+change the connected home or save anything. If it expires or opens in the
+wrong window, reconnect in the intended editor and try again from Home Assistant.
+
 ## Browse a home in Explorer
 
 Connect to Home Assistant and open Explorer (⌘⇧E or Ctrl+Shift+E).

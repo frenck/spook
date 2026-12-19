@@ -31,6 +31,8 @@ LABEL_OPTIONS: Final = "spook/editor/label_options"
 CHANGE_LABELS: Final = "spook/editor/change_labels"
 DOCUMENT_CATEGORIES: Final = "spook/editor/document_categories"
 FILES: Final = "spook/editor/files"
+HANDOFF: Final = "spook/editor/handoff"
+REDEEM: Final = "spook/editor/redeem"
 SHARED_YAML: Final = "spook/editor/shared_yaml"
 OWNERSHIP: Final = "spook/editor/ownership"
 AUTOMATION_CATEGORIES: Final = "spook/editor/automation_categories"
@@ -117,6 +119,8 @@ def negotiate(
         )
         if command in commands
     ]
+    if HANDOFF in commands and REDEEM in commands:
+        capabilities.append("editor.handoff")
     if CATEGORY_OPTIONS in commands and CHANGE_CATEGORY in commands:
         capabilities.append("editor.change_category")
     if LABEL_OPTIONS in commands and CHANGE_LABELS in commands:

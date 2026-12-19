@@ -8866,6 +8866,13 @@
       }
     },
     "code_editor": {
+      "vscode": {
+        "label": "Open in VS Code",
+        "insiders": "Open in VS Code Insiders",
+        "tooltip": "Open the saved version in a connected VS Code desktop window. Unsaved YAML stays here.",
+        "error": "Could not open the saved version. Check your connection and try again.",
+        "close": "Close"
+      },
       "states_hint": {
         "message": "Use {replacement} here: it keeps working while {entity_id} is missing.",
         "replace": "Replace"

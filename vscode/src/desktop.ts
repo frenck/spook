@@ -1,3 +1,4 @@
+import { registerHandoff } from "./desktop/handoff/receiver.ts";
 import { studioConnection } from "./desktop/studio.ts";
 import { Homes } from "./desktop/homes.ts";
 import { probeWebSocket } from "./desktop/diagnosis.ts";
@@ -95,6 +96,7 @@ export function activate(context: ExtensionContext) {
 
   const disconnect = register(context, {
     desktop: true,
+    registerHandoff,
     probe: probeWebSocket,
     signIn,
     async pick() {

@@ -1,3 +1,4 @@
+import type { registerHandoff } from "../desktop/handoff/receiver.ts";
 import { setup } from "./onboarding.ts";
 import {
   commands,
@@ -22,6 +23,7 @@ import type { HomeWorkspace } from "../editor/workspace/home-workspace.ts";
 
 export type ConnectionHost = {
   desktop: boolean;
+  registerHandoff?: typeof registerHandoff;
   signIn(
     address: string,
     name?: string,
