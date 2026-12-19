@@ -102,6 +102,8 @@ def write_extension(
             "media/icons.css",
             "media/icons.js",
             "syntaxes/jinja.tmLanguage.json",
+            "syntaxes/home-assistant.tmLanguage.json",
+            "syntaxes/language-configuration.json",
         ):
             if name != without:
                 extension.write(editor_package.EDITOR / name, "extension/" + name)
@@ -187,6 +189,8 @@ def test_verify_unexpected_file(checkout: Path, name: str) -> None:
         "media/icons.css",
         "media/icons.js",
         "syntaxes/jinja.tmLanguage.json",
+        "syntaxes/home-assistant.tmLanguage.json",
+        "syntaxes/language-configuration.json",
     ],
 )
 def test_verify_missing_media(checkout: Path, missing: str) -> None:

@@ -1,8 +1,10 @@
 import {
+  commands,
   Disposable,
   languages,
   Range,
   TextEdit,
+  window,
   workspace,
   type CancellationToken,
   type TextDocument,
@@ -11,6 +13,7 @@ import {
 import type { Remote } from "../../connection/session.ts";
 import type { Draft } from "../drafts/draft.ts";
 import type { ConfigurationFile } from "../configuration/file-providers.ts";
+import type { configurationProjects } from "../configuration/workspace.ts";
 import {
   formatConfiguration,
   formatConfigurationRange,
@@ -36,7 +39,50 @@ async function formattedTemplate(remote: Remote, template: string) {
 export function registerFormatting(
   lookup: (uri: Uri) => Draft | undefined,
   current: () => Remote | undefined,
+  projects: ReturnType<typeof configurationProjects>,
 ) {
+  // Use Spook's local formatter directly, regardless of the default YAML
+  // formatter. This command never sends the document's templates to a home.
+  async function formatActive() {
+    const editor = window.activeTextEditor;
+    if (!editor || !workspace.isTrusted) return;
+    const doc = editor.document;
+    const version = doc.version;
+    const managed = doc.uri.scheme === "spook";
+    const draft = managed ? lookup(doc.uri) : undefined;
+    const source = managed ? undefined : await projects.get(doc);
+    if (
+      editor !== window.activeTextEditor ||
+      doc.isClosed ||
+      doc.version !== version ||
+      !workspace.isTrusted ||
+      (source && !source.current())
+    )
+      return;
+    if (!source && !draft) {
+      void window.showInformationMessage(
+        "Open a Home Assistant configuration file or a managed Spook draft.",
+      );
+      return;
+    }
+    const text = doc.getText();
+    const output = draft ? formatYaml(text) : formatConfiguration(text);
+    if (output === undefined) {
+      void window.showInformationMessage(
+        "Spook could not safely format this YAML. The document was left unchanged.",
+      );
+      return;
+    }
+    if (output === text) return;
+    const range = new Range(doc.positionAt(0), doc.positionAt(text.length));
+    const applied = await editor.edit((edit) => edit.replace(range, output), {
+      undoStopBefore: true,
+      undoStopAfter: true,
+    });
+    if (!applied)
+      void window.showWarningMessage("Spook could not apply the formatting.");
+  }
+
   async function edits(
     doc: TextDocument,
     token: CancellationToken,
@@ -99,6 +145,7 @@ export function registerFormatting(
   }
   const selector = { scheme: "spook" };
   return Disposable.from(
+    commands.registerCommand("spook.formatConfiguration", formatActive),
     languages.registerDocumentFormattingEditProvider(selector, {
       provideDocumentFormattingEdits: (doc, _, token) => edits(doc, token),
     }),

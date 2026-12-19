@@ -1,0 +1,138 @@
+import assert from "node:assert/strict";
+import { registerHooks } from "node:module";
+import test from "node:test";
+import type { Draft } from "../../../src/editor/drafts/draft.ts";
+import type { configurationProjects } from "../../../src/editor/configuration/workspace.ts";
+
+const api =
+  "data:text/javascript," +
+  encodeURIComponent(`
+  export const commands = {}, window = {}, workspace = {};
+  export const languages = {
+    registerDocumentFormattingEditProvider() {},
+    registerDocumentRangeFormattingEditProvider() {},
+  };
+  export const Disposable = {from() {}}, TextEdit = {};
+  export class Range { constructor(start, end) { this.start = start; this.end = end; } }
+`);
+const { commands, window, workspace } = await import(api);
+const hooks = registerHooks({
+  resolve(name, context, next) {
+    return name === "vscode"
+      ? { shortCircuit: true, url: api }
+      : next(name, context);
+  },
+});
+const { registerFormatting } =
+  await import("../../../src/editor/yaml/format-provider.ts").finally(() =>
+    hooks.deregister(),
+  );
+
+function fixture(scheme: string, text: string) {
+  const calls: unknown[] = [];
+  const messages: string[] = [];
+  const doc = {
+    uri: { scheme },
+    version: 1,
+    isClosed: false,
+    getText: () => text,
+    positionAt: (offset: number) => offset,
+  };
+  const editor = {
+    document: doc,
+    async edit(apply: (edit: unknown) => void, options: unknown) {
+      calls.push(options);
+      apply({
+        replace({ start, end }: { start: number; end: number }, value: string) {
+          calls.push({ start, end, value });
+        },
+      });
+      return true;
+    },
+  };
+  workspace.isTrusted = true;
+  window.activeTextEditor = editor;
+  window.showInformationMessage = (message: string) => messages.push(message);
+  const state = { recognized: true, current: true, reads: 0 };
+  const projects = {
+    async get(target: unknown) {
+      assert.equal(target, doc);
+      state.reads++;
+      if (state.recognized) return { current: () => state.current };
+    },
+  } as unknown as ReturnType<typeof configurationProjects>;
+  let run!: () => Promise<void>;
+  commands.registerCommand = (name: string, command: typeof run) => {
+    assert.equal(name, "spook.formatConfiguration");
+    run = command;
+  };
+  registerFormatting(
+    () => (state.recognized ? ({ kind: "automation" } as Draft) : undefined),
+    () => assert.fail("explicit formatting must stay local"),
+    projects,
+  );
+  return { run, doc, state, calls, messages };
+}
+
+test("format the active configuration in one undoable edit, preserving tags and line endings", async () => {
+  const text = "-   alias:   Hall\r\n    actions: !include actions.yaml\r\n";
+  for (const scheme of ["file", "vscode-remote"]) {
+    const { run, calls, state } = fixture(scheme, text);
+    await run();
+    assert.equal(state.reads, 1);
+    assert.deepEqual(calls, [
+      { undoStopBefore: true, undoStopAfter: true },
+      {
+        start: 0,
+        end: text.length,
+        value: "- alias: Hall\r\n  actions: !include actions.yaml\r\n",
+      },
+    ]);
+  }
+});
+
+test("managed drafts use local draft formatting without sending templates or reading the workspace", async () => {
+  const text = "variables:\n    lamp:   '{{states(\"light.hall\")}}'\n";
+  const { run, calls, state } = fixture("spook", text);
+  await run();
+  assert.equal(state.reads, 0);
+  assert.deepEqual(calls[1], {
+    start: 0,
+    end: text.length,
+    value: "variables:\n  lamp: '{{states(\"light.hall\")}}'\n",
+  });
+});
+
+test("ignore unknown, unsafe and unchanged documents", async () => {
+  for (const scheme of ["spook", "file"]) {
+    const other = fixture(scheme, "alias:   Hall");
+    other.state.recognized = false;
+    await other.run();
+    assert.deepEqual(other.calls, []);
+    assert.equal(other.messages.length, 1);
+    for (const text of ["alias: Hall\n", "alias: [", "a: &a 1\nb: *a"]) {
+      const { run, calls } = fixture(scheme, text);
+      await run();
+      assert.deepEqual(calls, []);
+    }
+  }
+});
+
+test("a stale source, changed tab, closed document or revoked trust prevents edits", async () => {
+  for (const stale of ["source", "version", "editor", "closed", "trust"]) {
+    const { run, calls, state, doc } = fixture("file", "alias:   Hall");
+    const pending = run();
+    if (stale === "source") state.current = false;
+    if (stale === "version") doc.version++;
+    if (stale === "editor") window.activeTextEditor = undefined;
+    if (stale === "closed") doc.isClosed = true;
+    if (stale === "trust") workspace.isTrusted = false;
+    await pending;
+    assert.deepEqual(calls, [], stale);
+  }
+  const { run, state, calls } = fixture("file", "alias:   Hall");
+  workspace.isTrusted = false;
+  await run();
+  assert.equal(state.reads, 0);
+  assert.deepEqual(calls, []);
+});

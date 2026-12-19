@@ -29,12 +29,13 @@ export const workspace={
   onDidCloseTextDocument(listener){this.closed=listener},
   async openTextDocument(uri){
     const text=new TextDecoder().decode(await this.provider.readFile(uri));
-    const document={uri,isDirty:false,getText:()=>text};
+    const document={uri,isClosed:false,isDirty:false,getText:()=>text};
     this.textDocuments.push(document);
     this.opened(document);
     return document;
   },
   close(doc){
+    doc.isClosed=true;
     this.textDocuments=this.textDocuments.filter(item=>item!==doc);
     this.closed(doc);
   },
@@ -257,4 +258,18 @@ test("a draft can be discarded after closing its editor, without discarding a re
   workspace.close(reopened);
   await files.discard(doc.uri, current);
   assert.deepEqual((await files.localChanges()).found, []);
+});
+
+test("switching YAML language mode keeps the same draft and its save location", async () => {
+  const { files, calls } = fixture();
+  const doc = await files.openNew(home, "automation", submitted);
+  const draft = files.lookup(doc.uri)!;
+  workspace.closed(doc);
+  workspace.opened(doc);
+  assert.equal(files.lookup(doc.uri), draft);
+  await write(doc.uri, edited);
+  assert.equal((await files.localChanges()).found[0].key, draft.key);
+  assert.deepEqual(calls, []);
+  workspace.close(doc);
+  assert.equal(files.lookup(doc.uri), undefined);
 });

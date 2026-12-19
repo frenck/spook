@@ -841,6 +841,11 @@
         "title": "Delete Empty Folder…",
         "icon": "$(trash)",
         "category": "Spook"
+      },
+      {
+        "command": "spook.formatConfiguration",
+        "title": "Format Home Assistant YAML",
+        "category": "Spook"
       }
     ],
     "menus": {
@@ -1352,6 +1357,10 @@
         {
           "command": "spook.refreshSharedYaml",
           "when": "spook.connected && isWorkspaceTrusted && resourceScheme == spook-shared"
+        },
+        {
+          "command": "spook.formatConfiguration",
+          "when": "isWorkspaceTrusted && !editorReadonly && (resourceScheme == spook || spook.configurationFile)"
         }
       ],
       "editor/title": [
@@ -1631,6 +1640,11 @@
           "command": "spook.firmwareImpact",
           "when": "spook.connected && isWorkspaceTrusted && resourcePath =~ /\\/esphome\\/.+[.]ya?ml$/",
           "group": "spook@1"
+        },
+        {
+          "command": "spook.formatConfiguration",
+          "when": "isWorkspaceTrusted && !editorReadonly && (resourceScheme == spook || spook.configurationFile)",
+          "group": "1_modification"
         }
       ],
       "view/title": [
@@ -2155,6 +2169,12 @@
           "default": "all",
           "scope": "application",
           "description": "How much live feedback Spook shows for triggers, conditions and templates in open drafts."
+        },
+        "spook.yaml.registerFileFormatter": {
+          "type": "boolean",
+          "default": true,
+          "scope": "resource",
+          "markdownDescription": "Offer Spook in **Format Document** and **Format Selection** for recognized Home Assistant configuration files. Turn this off to keep your usual YAML formatter. **Spook: Format Home Assistant YAML** remains available. Managed drafts keep their formatter."
         }
       }
     },
@@ -2253,8 +2273,24 @@
         "scopeName": "spook.injection.jinja",
         "path": "./syntaxes/jinja.tmLanguage.json",
         "injectTo": [
-          "source.yaml"
+          "source.yaml",
+          "source.yaml.spook"
         ]
+      },
+      {
+        "language": "spook-yaml",
+        "scopeName": "source.yaml.spook",
+        "path": "./syntaxes/home-assistant.tmLanguage.json"
+      }
+    ],
+    "languages": [
+      {
+        "id": "spook-yaml",
+        "aliases": [
+          "Home Assistant YAML (Spook)",
+          "spook-yaml"
+        ],
+        "configuration": "./syntaxes/language-configuration.json"
       }
     ]
   },
@@ -2285,7 +2321,8 @@
     "dist/desktop.cjs",
     "syntaxes/*.tmLanguage.json",
     "media/icons.css",
-    "media/icons.js"
+    "media/icons.js",
+    "syntaxes/language-configuration.json"
   ],
   "extensionKind": [
     "ui",

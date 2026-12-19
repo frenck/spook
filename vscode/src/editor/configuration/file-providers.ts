@@ -2,6 +2,7 @@ import { registerAuthoring } from "./authoring/providers.ts";
 import {
   Disposable,
   RelativePattern,
+  workspace,
   type DocumentSelector,
   type TextDocument,
 } from "vscode";
@@ -27,6 +28,34 @@ export type ConfigurationFile = {
   selector: DocumentSelector;
   source: (target: TextDocument) => Promise<ConfigurationSource | undefined>;
 };
+
+// A disabled provider must be unregistered so VS Code can offer another
+// formatter. Each recognized file follows its own folder's setting.
+function fileFormatter(local: ConfigurationFile) {
+  const { doc } = local;
+  let formatter: Disposable | undefined;
+  function refresh() {
+    const enabled = workspace
+      .getConfiguration("spook.yaml", doc.uri)
+      .get("registerFileFormatter", true);
+    if (enabled && !doc.isClosed) {
+      formatter ??= registerConfigurationFormatting(local);
+    } else {
+      formatter?.dispose();
+      formatter = undefined;
+    }
+  }
+  refresh();
+  return Disposable.from(
+    workspace.onDidChangeConfiguration((event) => {
+      if (
+        event.affectsConfiguration("spook.yaml.registerFileFormatter", doc.uri)
+      )
+        refresh();
+    }),
+    new Disposable(() => formatter?.dispose()),
+  );
+}
 
 // Register only for recognized files. A global YAML provider can displace
 // formatters and color pickers belonging to unrelated projects.
@@ -58,7 +87,7 @@ export function fileProviders(
       doc,
       Disposable.from(
         registerAuthoring(local),
-        registerConfigurationFormatting(local),
+        fileFormatter(local),
         registerColors(local),
         registerConfigurationOutline(local),
         registerSelection(local),

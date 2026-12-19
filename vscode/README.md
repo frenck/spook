@@ -441,6 +441,27 @@ template values. It preserves tag references, scalar spelling and block
 text. Spook skips unsafe edits, including anchors, aliases, merge keys
 and multiple YAML documents. Select complete lines for range formatting.
 
+### Use Spook alongside other YAML extensions
+
+Choose **Spook: Format Home Assistant YAML** to format the current file once,
+even when another extension is your default formatter. This command works
+locally, including on managed drafts. It leaves template formatting to
+**Format Document** and never contacts Home Assistant.
+
+To keep your usual formatter for workspace files, turn off
+**Spook › YAML: Register File Formatter** in that folder. Managed drafts
+still have the Spook formatter. Spook leaves your file associations,
+default formatter and other extensions' settings alone.
+
+If another YAML extension flags Home Assistant tags or offers competing
+suggestions, use **Change Language Mode** in the status bar and choose
+**Home Assistant YAML (Spook)** for that editor. Choose **YAML** to switch
+back. This mode keeps YAML and Jinja highlighting. It does not link a
+folder or grant access to files. Spook continues to check recognized
+configuration files and managed drafts. In standard YAML mode Spook
+hides its copy of a parser error when another provider reports the same
+message and severity at the same position.
+
 ### Work with blueprints
 
 Open a definition under `blueprints/automation/`, `blueprints/script/`

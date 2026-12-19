@@ -180,6 +180,7 @@ export function registerDocuments(
     dataFor,
     resolveSource,
     linked.resolve,
+    projects,
   );
   const recordings = registerHistory(context, current, reopenDraft, sourceUri);
   const refreshOutline = registerOutline(context, resolveSource, current, {

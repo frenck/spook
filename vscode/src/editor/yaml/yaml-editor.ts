@@ -1,3 +1,4 @@
+import { syntaxProblems } from "./syntax-problems.ts";
 import { registerTargetPicker } from "../validation/capabilities/picker.ts";
 import { checkCapabilities } from "../validation/capabilities/check.ts";
 import { visibleCapabilities } from "../validation/capabilities/visible.ts";
@@ -35,7 +36,10 @@ import type { Draft } from "../drafts/draft.ts";
 import { registerFormatting } from "./format-provider.ts";
 import { registerTemplateChecks } from "../templates/template-problems.ts";
 import { registerIconPreview } from "../icons/icon-preview.ts";
-import { folderOf } from "../configuration/workspace.ts";
+import {
+  folderOf,
+  type configurationProjects,
+} from "../configuration/workspace.ts";
 import type { registerLinkedEditor } from "../configuration/linked-editor.ts";
 import { registerIconCompletion } from "../icons/icon-completion.ts";
 
@@ -45,8 +49,9 @@ export function registerYamlEditor(
   dataFor: (doc: TextDocument) => HomeData | undefined,
   resolve: ResolveSource,
   linked: ReturnType<typeof registerLinkedEditor>["resolve"],
+  projects: ReturnType<typeof configurationProjects>,
 ) {
-  const problems = languages.createDiagnosticCollection("spook");
+  const problems = syntaxProblems(languages, "spook");
   const { preview, refreshIcons } = registerIconPreview(context, resolve);
   const timers = new Map<TextDocument, ReturnType<typeof setTimeout>>();
   let connected: Remote | undefined;
@@ -174,7 +179,7 @@ export function registerYamlEditor(
     registerInputFixes(resolve),
     registerTargetPicker(resolve),
     registerScriptCalls(resolve),
-    registerFormatting(lookup, () => connected),
+    registerFormatting(lookup, () => connected, projects),
     workspace.onDidOpenTextDocument(check),
     workspace.onDidChangeTextDocument(({ document: doc, contentChanges }) => {
       if (!contentChanges.length || !lookup(doc.uri)) return;

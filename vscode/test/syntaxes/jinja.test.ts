@@ -3,6 +3,7 @@ import { readFileSync, readdirSync } from "node:fs";
 import { createRequire } from "node:module";
 import { join } from "node:path";
 import test from "node:test";
+import mode from "../../syntaxes/home-assistant.tmLanguage.json" with { type: "json" };
 import grammar from "../../syntaxes/jinja.tmLanguage.json" with { type: "json" };
 
 test("recognize Jinja delimiters, whitespace control and unfinished YAML values", () => {
@@ -56,7 +57,7 @@ test(
     const require = createRequire(import.meta.url);
     const textmate = require("vscode-textmate");
     const onig = require("vscode-oniguruma");
-    const grammars = [grammar];
+    const grammars = [grammar, mode];
     for (const file of readdirSync(directory!)) {
       if (file.endsWith(".tmLanguage.json")) {
         grammars.push(JSON.parse(readFileSync(join(directory!, file), "utf8")));
@@ -70,50 +71,57 @@ test(
       loadGrammar: async (scope: string) =>
         grammars.find((g) => g.scopeName === scope),
       getInjections: (scope: string) =>
-        scope === "source.yaml" ? [grammar.scopeName] : [],
+        scope === "source.yaml" || scope === mode.scopeName
+          ? [grammar.scopeName]
+          : [],
     });
-    const yaml = await registry.loadGrammar("source.yaml");
-    let stack = textmate.INITIAL;
-    function check(line: string, expected: Record<string, string>) {
-      const result = yaml.tokenizeLine(line, stack);
-      stack = result.ruleStack;
-      for (const [part, scope] of Object.entries(expected)) {
-        const index = line.indexOf(part);
-        const token = result.tokens.find(
-          (t: { startIndex: number; endIndex: number }) =>
-            t.startIndex <= index && index < t.endIndex,
-        );
-        assert.equal(token?.scopes.at(-1), scope, line);
+    for (const id of ["source.yaml", mode.scopeName]) {
+      const yaml = await registry.loadGrammar(id);
+      let stack = textmate.INITIAL;
+      function check(line: string, expected: Record<string, string>) {
+        const result = yaml.tokenizeLine(line, stack);
+        stack = result.ruleStack;
+        for (const [part, scope] of Object.entries(expected)) {
+          const index = line.indexOf(part);
+          const token = result.tokens.find(
+            (t: { startIndex: number; endIndex: number }) =>
+              t.startIndex <= index && index < t.endIndex,
+          );
+          assert.equal(token?.scopes.at(-1), scope, line);
+        }
       }
+      check("message: \"{{ states('sensor.room') | int }}\"", {
+        states: "support.function.jinja",
+        int: "support.function.filter.jinja",
+      });
+      check("single: '{{ states(''sensor.room'') }}'", {
+        sensor: "string.quoted.single.jinja",
+      });
+      check('workflow: "${{ github.ref }}"', {
+        github: "string.quoted.double.yaml",
+      });
+      check("folded: >-", {});
+      check("  {%- if is_state(", { if: "keyword.control.jinja" });
+      check('    "a", "b") -%}', { '"a"': "string.quoted.double.jinja" });
+      check("  {# {{ ignore }} #}{{ value }}", {
+        ignore: "comment.block.jinja",
+        value: "variable.other.jinja",
+      });
+      check("literal: |", {});
+      check('  {{ items | join(", ") }}', {
+        join: "support.function.filter.jinja",
+        '", "': "string.quoted.double.jinja",
+      });
+      check("  {{ incomplete(", { incomplete: "support.function.jinja" });
+      check('"{{ key }}": "{{ trigger"', {
+        key: "entity.name.tag.yaml",
+        trigger: "variable.other.jinja",
+      });
+      check("next: true # {{ untouched }}", {
+        next: "entity.name.tag.yaml",
+        untouched: "comment.line.number-sign.yaml",
+      });
     }
-    check("message: \"{{ states('sensor.room') | int }}\"", {
-      states: "support.function.jinja",
-      int: "support.function.filter.jinja",
-    });
-    check("single: '{{ states(''sensor.room'') }}'", {
-      sensor: "string.quoted.single.jinja",
-    });
-    check("folded: >-", {});
-    check("  {%- if is_state(", { if: "keyword.control.jinja" });
-    check('    "a", "b") -%}', { '"a"': "string.quoted.double.jinja" });
-    check("  {# {{ ignore }} #}{{ value }}", {
-      ignore: "comment.block.jinja",
-      value: "variable.other.jinja",
-    });
-    check("literal: |", {});
-    check('  {{ items | join(", ") }}', {
-      join: "support.function.filter.jinja",
-      '", "': "string.quoted.double.jinja",
-    });
-    check("  {{ incomplete(", { incomplete: "support.function.jinja" });
-    check('"{{ key }}": "{{ trigger"', {
-      key: "entity.name.tag.yaml",
-      trigger: "variable.other.jinja",
-    });
-    check("next: true # {{ untouched }}", {
-      next: "entity.name.tag.yaml",
-      untouched: "comment.line.number-sign.yaml",
-    });
     registry.dispose();
   },
 );

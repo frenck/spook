@@ -1,3 +1,4 @@
+import { syntaxProblems } from "../yaml/syntax-problems.ts";
 import {
   includeDiagnostics,
   includeSummary,
@@ -98,7 +99,7 @@ export function registerConfiguration(
     projects,
     async (doc) => (await options.live?.(doc))?.data,
   );
-  const problems = languages.createDiagnosticCollection("spook.includes");
+  const problems = syntaxProblems(languages, "spook.includes");
   const selector = { pattern: "**/*.{yaml,yml}" };
   const watcher = workspace.createFileSystemWatcher(selector.pattern);
   let timer: ReturnType<typeof setTimeout> | undefined;
@@ -137,16 +138,16 @@ export function registerConfiguration(
         message,
       } of errors) {
         const first = Math.max(0, Math.min(start, length - 1));
-        diagnostics.push(
-          new Diagnostic(
-            new Range(
-              doc.positionAt(first),
-              doc.positionAt(Math.max(first + 1, end)),
-            ),
-            message,
-            DiagnosticSeverity.Error,
+        const issue = new Diagnostic(
+          new Range(
+            doc.positionAt(first),
+            doc.positionAt(Math.max(first + 1, end)),
           ),
+          message,
+          DiagnosticSeverity.Error,
         );
+        issue.code = "yaml.syntax";
+        diagnostics.push(issue);
       }
     } else {
       for (const result of authoring(

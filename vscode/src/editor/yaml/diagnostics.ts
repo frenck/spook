@@ -1,19 +1,20 @@
 import { isMap, isNode, isScalar, isSeq, parseDocument, visit } from "yaml";
 import type { DocumentKind } from "../drafts/draft.ts";
 
-type Problem = { start: number; end: number; message: string };
+type Problem = { start: number; end: number; message: string; code?: string };
 
 export function diagnostics(text: string, kind: DocumentKind): Problem[] {
   const doc = parseDocument(text, { stringKeys: true, prettyErrors: false });
   const problems: Problem[] = [];
-  function report(start: number, end: number, message: string) {
+  function report(start: number, end: number, message: string, code?: string) {
     // At EOF the YAML parser may point one character past the document.
     start = Math.max(0, Math.min(start, text.length - 1));
     end = Math.min(text.length, Math.max(start + 1, end));
-    problems.push({ start, end, message });
+    problems.push({ start, end, message, ...(code && { code }) });
   }
-  for (const { pos, message } of [...doc.errors, ...doc.warnings])
-    report(pos[0], pos[1], message);
+  for (const { pos, message } of doc.errors)
+    report(pos[0], pos[1], message, "yaml.syntax");
+  for (const { pos, message } of doc.warnings) report(pos[0], pos[1], message);
   if (problems.length) return problems;
 
   const root = doc.contents;

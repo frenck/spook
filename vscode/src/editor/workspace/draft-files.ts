@@ -394,6 +394,8 @@ export function registerFiles(
       void storage.remember(tabKey(uri), address(uri, draft));
     }),
     workspace.onDidCloseTextDocument((doc) => {
+      // Changing language mode reopens the same, still-live document.
+      if (doc.isClosed === false) return;
       const key = doc.uri.toString();
       if (doc.uri.scheme === "spook-saved") comparisons.delete(key);
       if (doc.uri.scheme === "spook") {

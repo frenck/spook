@@ -1,0 +1,17 @@
+{
+  "comments": { "lineComment": "#" },
+  "brackets": [
+    ["{", "}"],
+    ["[", "]"],
+    ["(", ")"]
+  ],
+  "autoClosingPairs": [
+    ["{", "}"],
+    ["[", "]"],
+    ["(", ")"],
+    ["'", "'"],
+    ["\"", "\""]
+  ],
+  "folding": { "offSide": true },
+  "indentationRules": { "increaseIndentPattern": "^\\s*(?:.*:|-)\\s*(?:#.*)?$" }
+}

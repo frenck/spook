@@ -9,7 +9,7 @@
     },
     {
       "name": "meta.embedded.inline.jinja",
-      "begin": "\\{\\{[-+]?",
+      "begin": "(?<!\\$)\\{\\{[-+]?",
       "end": "[-+]?\\}\\}|(?=[\"']\\s*(?:$|#(?!\\})[^\"']*$))",
       "captures": { "0": { "name": "punctuation.section.embedded.jinja" } },
       "patterns": [{ "include": "#expression" }]
