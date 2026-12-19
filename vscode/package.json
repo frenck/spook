@@ -365,7 +365,7 @@
         },
         {
           "command": "spook.linkConfiguration",
-          "when": "isWorkspaceTrusted && resourceScheme != spook && (resourceExtname == .yaml || resourceExtname == .yml)"
+          "when": "resourceScheme != spook && (resourceExtname == .yaml || resourceExtname == .yml)"
         },
         {
           "command": "spook.disconnect",

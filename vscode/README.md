@@ -68,7 +68,9 @@ configuration validation.
 ### Use suggestions from your home
 
 Open `configuration.yaml` or an included file and run **Spook: Link
-Configuration to Home Assistant…**. Confirm the folder and the home.
+Configuration to Home Assistant…**. In Restricted Mode, choose **Manage
+Workspace Trust**. If you trust the folder, enable trust and run the command
+again. Confirm the folder and the home.
 Each workspace folder remembers its own link in VS Code. Switching to
 another home pauses these features until you reconnect to the linked home.
 The language status menu next to the editor’s language mode shows **Local

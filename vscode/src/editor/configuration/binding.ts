@@ -1,4 +1,10 @@
-import { languages, window, workspace, type ExtensionContext } from "vscode";
+import {
+  commands,
+  languages,
+  window,
+  workspace,
+  type ExtensionContext,
+} from "vscode";
 import type { Remote } from "../../connection/session.ts";
 import { openCommand } from "../workspace/document-commands.ts";
 import type {
@@ -57,6 +63,16 @@ export function registerBindings(
   }
 
   async function configure(link: boolean) {
+    if (!workspace.isTrusted) {
+      const manage = "Manage Workspace Trust";
+      const choice = await window.showInformationMessage(
+        "Spook needs a trusted folder to follow configuration includes. If you trust this folder, enable workspace trust and run the command again.",
+        manage,
+      );
+      if (choice === manage)
+        await commands.executeCommand("workbench.trust.manage");
+      return;
+    }
     const doc = window.activeTextEditor?.document;
     const source = doc && (await projects.get(doc));
     if (!source || !workspace.isTrusted)
