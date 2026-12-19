@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { parse } from "yaml";
 import { completionPosition } from "../../../src/editor/completion/action-position.ts";
+import { numberRange } from "../../../src/editor/hover/number-range.ts";
 import { homeData, watchHome } from "../../../src/editor/home/home-data.ts";
 import {
   describe,
@@ -400,4 +401,45 @@ test("action examples stay typed, optional and labeled in completion and hover",
   assert.equal((await values("name"))[0].insertText, '"off"');
   assert.deepEqual(await values("password"), []);
   assert.doesNotMatch(JSON.stringify(items), /private/);
+});
+
+test("signed decimal hovers preserve the literal and the numeric action field", async () => {
+  const data = homeData({
+    async request<T>(type: string) {
+      assert.equal(type, "get_services");
+      return {
+        custom: {
+          set_mode: {
+            fields: {
+              offset: {
+                name: "Temperature offset",
+                selector: { number: { min: -10, max: 10, step: 0.25 } },
+              },
+            },
+          },
+        },
+      } as T;
+    },
+  });
+  for (const literal of ["-2.50", "+1.25"]) {
+    const prefix = step + "data:\n      offset: ";
+    const text = prefix + literal + " # adjustment";
+    for (const cursor of [
+      prefix.length,
+      prefix.length + literal.indexOf("."),
+    ]) {
+      const field = completionPosition(text, cursor);
+      assert.equal(field?.kind, "option");
+      const range = numberRange(text, cursor);
+      assert.ok(range);
+      const entry = await describe(
+        data,
+        field,
+        text.slice(range.start, range.end),
+      );
+      assert.equal(entry?.card?.kind, "option");
+      assert.equal(entry.card.title, "Temperature offset");
+      assert.equal(entry.card.value, literal);
+    }
+  }
 });

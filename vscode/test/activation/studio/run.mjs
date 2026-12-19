@@ -165,7 +165,7 @@ try {
   );
   writeFileSync(
     join(project, "scripts", "arrival.yaml"),
-    "sequence:\n  - action: script.welcome\n    data:\n      room: kitchen\n",
+    "sequence:\n  - action: script.welcome\n    data:\n      room: kitchen\n  - delay:\n      seconds: 5\n",
   );
   mkdirSync(join(profile, "User"), { recursive: true });
   writeFileSync(settings, JSON.stringify(preferences));

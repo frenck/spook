@@ -1,3 +1,5 @@
+import { numberRange } from "../hover/number-range.ts";
+import { durationPosition, durationKeys } from "./duration.ts";
 import { gestureItems } from "../dashboards/gestures/completion.ts";
 import { directScript } from "../scripts/identities.ts";
 import { inputDocumentation } from "../home/documentation.ts";
@@ -85,6 +87,22 @@ export function registerActionCompletion(
         const stale = () => token.isCancellationRequested || !source.current();
         if (stale()) return;
         const offset = cursor - start;
+        const duration = kind && durationPosition(text, offset, kind);
+        if (duration) {
+          const keys = await durationKeys(duration, data).catch(() => []);
+          if (stale()) return;
+          if (keys.length)
+            return keys.map((key) => {
+              const item = new CompletionItem(key, CompletionItemKind.Property);
+              item.range = new Range(
+                doc.positionAt(start + duration.start),
+                doc.positionAt(start + duration.end),
+              );
+              item.insertText = key + ": ";
+              item.detail = "Duration";
+              return item;
+            });
+        }
         const span = await positionFor(doc, source, offset);
         if (stale()) return;
         if (!span) {
@@ -236,16 +254,21 @@ export function registerActionCompletion(
         );
       }
       if (!data) return;
-      const range =
+      const scalar =
         span.kind === "theme"
-          ? new Range(
-              doc.positionAt(start + span.start),
-              doc.positionAt(start + span.end),
-            )
-          : doc.getWordRangeAtPosition(
-              position,
-              /[\p{L}\p{N}_-]+(?:\.[\p{L}\p{N}_-]+)?/u,
-            );
+          ? span
+          : span.kind === "option"
+            ? numberRange(text, offset)
+            : undefined;
+      const range = scalar
+        ? new Range(
+            doc.positionAt(start + scalar.start),
+            doc.positionAt(start + scalar.end),
+          )
+        : doc.getWordRangeAtPosition(
+            position,
+            /[\p{L}\p{N}_-]+(?:\.[\p{L}\p{N}_-]+)?/u,
+          );
       if (!range) return;
       const id = doc.getText(range);
       const entry = await describe(data, span, id, {

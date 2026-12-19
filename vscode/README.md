@@ -1185,7 +1185,13 @@ Hover over the key and value separately. In `action: light.turn_on`,
 `action` explains what the YAML key does. The `light.turn_on` card shows
 the action description, available fields and the current state of a single
 literal entity target when known. Hover over `brightness_pct` to see the
-input description and range. Spook asks Home Assistant for translations
+input description and range. Numeric hints include units and step size when
+available. A form default describes what the editor suggests. Leaving a
+field out of YAML does not guarantee that Home Assistant applies that value.
+Inside a delay, wait timeout or supported duration field, use **Ctrl+Space**
+on an indented line to see the remaining time units.
+
+Spook asks Home Assistant for translations
 in VS Code’s language and uses the available metadata if translations are
 unavailable.
 

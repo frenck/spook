@@ -103,3 +103,19 @@ export function safeActionExample(
   }
   if (matches(example, selector)) return example;
 }
+
+// A form default describes the visual editor. It is not a YAML fallback or
+// a suggestion to insert an optional value.
+export function safeFormDefault(
+  id: string,
+  field?: Record<string, unknown>,
+  input?: InputField,
+): string | undefined {
+  if (!field || !Object.hasOwn(field, "default") || id === "entity_id") return;
+  const value = safeActionExample(
+    id,
+    { ...field, example: field.default },
+    input,
+  );
+  if (value !== undefined) return JSON.stringify(value);
+}

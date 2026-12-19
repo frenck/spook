@@ -1,5 +1,6 @@
 import { directScript } from "../scripts/identities.ts";
 import { mapping } from "../../protocol/values.ts";
+import { safeFormDefault } from "../completion/action-example.ts";
 import { optionItem, type Suggestion } from "../completion/completion-items.ts";
 import { entityDomains } from "../home/entities.ts";
 import type { InputField } from "../validation/input-schema.ts";
@@ -89,6 +90,9 @@ export function inputCard(
   const facts = [];
   const detail = fieldDetail(meta?.selector, input);
   if (detail) facts.push({ label: "Input", value: detail });
+  const initial = safeFormDefault(id, meta, input);
+  if (initial !== undefined)
+    facts.push({ label: "Form default", value: initial });
   const options = selectorOptions(meta?.selector, input);
   if (options.length)
     facts.push({
@@ -128,7 +132,12 @@ export function inputValue(
       input?.type === "number" ||
       input?.type === "integer" ||
       (mapping(selector) && mapping(selector.number));
-    if (!numeric || !/^-?\d+(?:\.\d+)?$/.test(value)) return;
+    if (
+      !numeric ||
+      !/^[+-]?(?:\d+(?:\.\d*)?|\.\d+)$/.test(value) ||
+      !Number.isFinite(Number(value))
+    )
+      return;
   }
   return {
     ...optionItem(option ?? { value, type: "number" }, ""),

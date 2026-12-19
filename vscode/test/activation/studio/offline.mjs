@@ -55,6 +55,19 @@ export async function offline(page) {
   await page.keyboard.press("ControlOrMeta+p");
   await input.fill("arrival.yaml");
   await rows.filter({ hasText: "arrival.yaml" }).first().click();
+  await lines.filter({ hasText: "seconds: 5" }).first().click();
+  await page.keyboard.press("Home");
+  await page.keyboard.press("ArrowRight");
+  await page.keyboard.press("ArrowRight");
+  await requestSuggestions(
+    page,
+    page
+      .locator(".suggest-widget .monaco-list-row:visible")
+      .filter({ hasText: "milliseconds" })
+      .first(),
+  );
+  await page.keyboard.press("Escape");
+  console.log("Offered duration units inside a script delay offline");
   await lines.filter({ hasText: "room: kitchen" }).first().click();
   await page.keyboard.press("Home");
   await page.keyboard.press("ArrowRight");
@@ -84,17 +97,7 @@ export async function offline(page) {
     .locator(".suggest-widget .monaco-list-row:visible")
     .filter({ hasText: "/rooms-board/kitchen" })
     .first();
-  // Providers are registered once the opened file is recognized.
-  for (let attempt = 0; ; attempt++) {
-    await page.keyboard.press("Control+Space");
-    try {
-      await suggestion.waitFor({ timeout: 1000 });
-      break;
-    } catch (error) {
-      if (attempt === 5 || error.name !== "TimeoutError") throw error;
-      await page.keyboard.press("Escape");
-    }
-  }
+  await requestSuggestions(page, suggestion);
   await page.keyboard.press("Escape");
 
   await lines.filter({ hasText: "action: navigate" }).first().click();
@@ -164,4 +167,18 @@ export async function offline(page) {
   console.log(
     "Verified offline completion, navigation and references between YAML dashboards",
   );
+}
+
+async function requestSuggestions(page, suggestion) {
+  // Providers are registered once the opened file is recognized.
+  for (let attempt = 0; ; attempt++) {
+    await page.keyboard.press("Control+Space");
+    try {
+      await suggestion.waitFor({ timeout: 1000 });
+      break;
+    } catch (error) {
+      if (attempt === 5 || error.name !== "TimeoutError") throw error;
+      await page.keyboard.press("Escape");
+    }
+  }
 }

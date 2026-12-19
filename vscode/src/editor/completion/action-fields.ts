@@ -1,4 +1,5 @@
-import { safeActionExample } from "./action-example.ts";
+import { durationUnits } from "./duration-options.ts";
+import { safeActionExample, safeFormDefault } from "./action-example.ts";
 import { hasEntityOptions } from "./entity-options.ts";
 import { mapping } from "../../protocol/values.ts";
 import { actionMetadata } from "../home/action-catalog.ts";
@@ -46,18 +47,31 @@ export function fieldsOf(services: unknown, action: string) {
   return fields;
 }
 
-function selectorDetail(selector: unknown) {
-  if (!mapping(selector)) return "";
-  const [kind, settings] = Object.entries(selector)[0] ?? [];
-  if (kind !== "number" || !mapping(settings)) return kind;
-  const { min, max, unit_of_measurement } = settings;
+// Home Assistant uses signed 64-bit extremes for unbounded controls. Keep
+// the useful side of the range without rounding the other end in JavaScript.
+function limit(value: unknown) {
+  return typeof value === "number" && Math.abs(value) <= Number.MAX_SAFE_INTEGER
+    ? value
+    : undefined;
+}
+
+function numberDetail(settings: Record<string, unknown>, input?: InputField) {
+  const minimum = limit(settings.min) ?? limit(input?.minimum);
+  const maximum = limit(settings.max) ?? limit(input?.maximum);
+  const type = input?.type === "integer" ? "integer" : "number";
   const range =
-    Number.isFinite(min) &&
-    Number.isFinite(max) &&
-    Math.abs(Number(max)) <= Number.MAX_SAFE_INTEGER
-      ? `${min}–${max}`
-      : "";
-  return [kind, range, text(unit_of_measurement)].filter(Boolean).join(" ");
+    minimum !== undefined && maximum !== undefined && minimum > maximum
+      ? type
+      : inputHint({ required: false, type, minimum, maximum });
+  const unit = text(settings.unit_of_measurement);
+  const step = limit(settings.step);
+  // A step controls the selector, not validation of typed YAML.
+  return [
+    [range, unit].filter(Boolean).join(" "),
+    step !== undefined && step > 0 && "step " + step,
+  ]
+    .filter(Boolean)
+    .join(" · ");
 }
 
 // Entity services validate target selectors alongside data on the server.
@@ -72,12 +86,30 @@ export const reservedActionFields = new Set([
 ]);
 
 export function fieldDetail(selector: unknown, input?: InputField) {
+  const [kind, value] = mapping(selector)
+    ? (Object.entries(selector)[0] ?? [])
+    : [];
+  const settings = mapping(value) ? value : {};
+  if (kind === "number") return numberDetail(settings, input);
+  if (kind === "color_temp")
+    return numberDetail(
+      {
+        min: settings.min ?? settings.min_mireds,
+        max: settings.max ?? settings.max_mireds,
+        unit_of_measurement: settings.unit === "kelvin" ? "K" : "mired",
+      },
+      input,
+    );
+  if (kind === "duration") {
+    const units = durationUnits(selector);
+    return units.length
+      ? "duration mapping · " + units.join(", ")
+      : "duration mapping";
+  }
   const hint = input && inputHint(input);
-  const detail = selectorDetail(selector);
-  if (!hint || detail === hint || detail?.startsWith(hint + " ")) return detail;
-  if (!detail || detail === input.type) return hint;
-  if (detail === "number" && input.type === "integer") return hint;
-  return detail + " · " + hint;
+  if (!hint || hint === kind) return kind ?? "";
+  if (!kind || kind === input.type) return hint;
+  return kind + " · " + hint;
 }
 
 export function fieldSuggestions(
@@ -94,17 +126,19 @@ export function fieldSuggestions(
     reservedActionFields,
   );
   for (const field of fields) {
-    const value = fieldExample(
-      action,
-      field.id,
-      metadata.get(field.id),
-      schema.get(field.id),
-    );
-    if (value === undefined) continue;
-    field.description = [field.description, "Example: " + JSON.stringify(value)]
+    const meta = metadata.get(field.id);
+    const input = schema.get(field.id);
+    const value = fieldExample(action, field.id, meta, input);
+    const initial = safeFormDefault(field.id, meta, input);
+    if (initial === undefined && value === undefined) continue;
+    field.description = [
+      field.description,
+      initial !== undefined && "Form default: " + initial,
+      value !== undefined && "Example: " + JSON.stringify(value),
+    ]
       .filter(Boolean)
       .join("\n\n");
-    field.suggestValues = true;
+    if (value !== undefined) field.suggestValues = true;
   }
   return fields;
 }

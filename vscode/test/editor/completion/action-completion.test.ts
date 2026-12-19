@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { registerHooks } from "node:module";
 import test from "node:test";
+import type { CompletionSource } from "../../../src/editor/completion/source.ts";
 
 const stub =
   "data:text/javascript," +
@@ -128,4 +129,81 @@ test("dashboard gestures complete offline and explain quoted actions without mov
   assert.match(hover.contents[1].value, /Home Assistant documentation/);
   text = text.replace("button", "custom:button");
   assert.equal(await complete(text.indexOf("navigate") + 2), undefined);
+});
+
+function durationProvider(source: Omit<CompletionSource, "current">) {
+  const doc = { positionAt: (i: number) => i, offsetAt: (i: number) => i };
+  languages.completion = undefined;
+  registerActionCompletion(
+    () => undefined,
+    async () => ({ ...source, current: () => true }),
+  );
+  return () =>
+    languages.completion.provideCompletionItems(
+      doc,
+      source.start + source.text.length,
+      {},
+    );
+}
+
+function checkSeconds(
+  items:
+    | {
+        label: string;
+        insertText: string;
+        range: { start: number; end: number };
+      }[]
+    | undefined,
+  start: number,
+  end: number,
+) {
+  const seconds = items?.find((item) => item.label === "seconds");
+  assert.ok(seconds, "Expected a seconds completion");
+  assert.equal(seconds.insertText, "seconds: ");
+  assert.deepEqual([seconds.range.start, seconds.range.end], [start, end]);
+}
+
+test("offline delay completion replaces just the partial unit in a linked script", async () => {
+  const text = "sequence:\n  - delay:\n      minutes: 5\n      se";
+  const start = 87;
+  const complete = durationProvider({ text, start, kind: "script" });
+  const items = await complete();
+  const end = start + text.length;
+  checkSeconds(items, end - 2, end);
+  assert.ok(!items.some((item: { label: string }) => item.label === "minutes"));
+});
+
+test("action duration completions use the registered selector for that field", async () => {
+  const { homeData } = await import("../../../src/editor/home/home-data.ts");
+  const data = homeData({
+    async request<T>(type: string) {
+      assert.equal(type, "get_services");
+      return {
+        timer: {
+          start: {
+            fields: {
+              duration: {
+                selector: { duration: { enable_millisecond: true } },
+              },
+              message: { selector: { text: {} } },
+            },
+          },
+        },
+      } as T;
+    },
+  });
+  const source = {
+    text: "actions:\n  - action: timer.start\n    data:\n      duration:\n        ",
+    start: 0,
+    kind: "automation" as const,
+    data,
+  };
+  const complete = durationProvider(source);
+  const items = await complete();
+  checkSeconds(items, source.text.length, source.text.length);
+  assert.ok(
+    items.some((item: { label: string }) => item.label === "milliseconds"),
+  );
+  source.text = source.text.replace("duration:", "message:");
+  assert.ok(!(await complete())?.length);
 });
