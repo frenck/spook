@@ -20,7 +20,7 @@ function watchRelease(page, url) {
   const { version } = JSON.parse(readFileSync("dist/release.json", "utf8"));
   assert.match(version, /^\d+\.\d+\.\d+$/);
   const endpoint = url.replace("http:", "ws:") + "/api/websocket";
-  let extension, integration;
+  let extension, integration, connected;
   function message(payload) {
     try {
       return JSON.parse(payload);
@@ -48,6 +48,7 @@ function watchRelease(page, url) {
         socket.off("framereceived", reply);
         if (response.success !== true || response.result?.reason !== null)
           return;
+        connected = socket;
         extension = matches;
         integration = response.result.version === version;
       }
@@ -71,6 +72,7 @@ function watchRelease(page, url) {
     console.log(
       "Verified extension and integration versions against release " + version,
     );
+    return connected;
   };
 }
 
@@ -103,7 +105,7 @@ await workbench(testHome, async ({ home, page, command, status, picker }) => {
   await login.locator("input[type=text]").first().fill(home.username);
   await login.locator("input[type=password]").press("Enter");
   await status("Test Home");
-  verifyRelease();
+  const firstConnection = verifyRelease();
   function responseFor(path) {
     return page.context().waitForEvent("response", {
       timeout: 30000,
@@ -113,11 +115,16 @@ await workbench(testHome, async ({ home, page, command, status, picker }) => {
         response.ok(),
     });
   }
+  // The home name stays visible until the replacement connection is ready.
+  // Wait for Session.switchTo to retire the previous WebSocket.
+  const nextConnection = watchRelease(page, home.url);
   await Promise.all([
+    firstConnection.waitForEvent("close", { timeout: 30000 }),
     responseFor("/auth/token"),
     command("Reconnect to Home Assistant"),
   ]);
   await status("Test Home");
+  const restored = nextConnection();
   await checkFindEntity(page, home);
   await command("Find Entity…");
   await picker.getByText("Find entity · Test Home", { exact: true }).waitFor();
@@ -375,6 +382,7 @@ await workbench(testHome, async ({ home, page, command, status, picker }) => {
     await changed.waitFor({ state: "hidden" });
   }
   await Promise.all([
+    restored.waitForEvent("close", { timeout: 30000 }),
     responseFor("/auth/token"),
     command("Reconnect to Home Assistant"),
   ]);
