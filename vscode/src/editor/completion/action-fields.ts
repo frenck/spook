@@ -1,3 +1,5 @@
+import { safeActionExample } from "./action-example.ts";
+import { hasEntityOptions } from "./entity-options.ts";
 import { mapping } from "../../protocol/values.ts";
 import { actionMetadata } from "../home/action-catalog.ts";
 import type { TargetKind } from "../targets/target-registry.ts";
@@ -84,12 +86,37 @@ export function fieldSuggestions(
   existing: string[],
   schema: InputFields = new Map(),
 ): Field[] {
-  return inputSuggestions(
-    fieldsOf(services, action),
+  const metadata = fieldsOf(services, action);
+  const fields = inputSuggestions(
+    metadata,
     existing,
     schema,
     reservedActionFields,
   );
+  for (const field of fields) {
+    const value = fieldExample(
+      action,
+      field.id,
+      metadata.get(field.id),
+      schema.get(field.id),
+    );
+    if (value === undefined) continue;
+    field.description = [field.description, "Example: " + JSON.stringify(value)]
+      .filter(Boolean)
+      .join("\n\n");
+    field.suggestValues = true;
+  }
+  return fields;
+}
+
+export function fieldExample(
+  action: string,
+  id: string,
+  field?: Record<string, unknown>,
+  input?: InputField,
+) {
+  if (!field || hasEntityOptions(action, id) || id === "entity_id") return;
+  return safeActionExample(id, field, input);
 }
 
 export function selectorKind(selector: unknown): TargetKind | undefined {
@@ -145,10 +172,24 @@ export function optionSuggestions(
   field: string,
   input?: InputField,
 ): Option[] {
-  return selectorOptions(
-    fieldsOf(services, action).get(field)?.selector,
-    input,
-  );
+  const meta = fieldsOf(services, action).get(field);
+  const choices = selectorOptions(meta?.selector, input);
+  const value = fieldExample(action, field, meta, input);
+  if (value === undefined) return choices;
+  if (choices.length) {
+    const choice = choices.find(
+      (item) =>
+        item.value === String(value) &&
+        (item.type ?? "string") === typeof value,
+    );
+    if (choice)
+      choice.label = choice.label ? choice.label + " · Example" : "Example";
+    return choices;
+  }
+  const example: Option = { value: String(value), label: "Example" };
+  if (typeof value !== "string")
+    example.type = typeof value === "boolean" ? "boolean" : "number";
+  return [example];
 }
 
 export function selectorOptions(value: unknown, input?: InputField): Option[] {

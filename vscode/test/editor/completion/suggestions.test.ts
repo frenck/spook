@@ -356,3 +356,48 @@ test("action hover adds one live target reading and survives a state lookup fail
     assert.deepEqual(requests, ["get_services", "get_states"]);
   }
 });
+
+test("action examples stay typed, optional and labeled in completion and hover", async () => {
+  const catalog = {
+    custom: {
+      set_mode: {
+        fields: {
+          amount: { example: 0, selector: { number: { min: 0, max: 20 } } },
+          enabled: { example: false, selector: { boolean: {} } },
+          name: { example: "off", selector: { text: {} } },
+          password: { example: "private", selector: { text: {} } },
+        },
+      },
+    },
+  };
+  const data = homeData({
+    async request<T>(type: string) {
+      return (type === "get_services" ? catalog : {}) as T;
+    },
+  });
+  const field = context("data:\n      |");
+  const items = await suggestions(data, field, "");
+  const amount = items.find((item) => item.label === "amount");
+  assert.equal(amount?.insertText, "amount: ");
+  assert.equal(amount?.suggestValues, true);
+  assert.match(amount!.description!, /Example: 0/);
+  const enabled = await describe(data, field, "enabled");
+  assert.ok(
+    enabled?.card?.facts?.some(
+      (f) => f.label === "Example" && f.value === "false",
+    ),
+  );
+  const values = (key: string) =>
+    suggestions(data, context("data:\n      " + key + ": |"), "");
+  assert.deepEqual(
+    (await values("enabled")).map((i) => [i.insertText, i.detail]),
+    [
+      ["true", undefined],
+      ["false", "Example"],
+    ],
+  );
+  assert.equal((await values("amount"))[0].insertText, "0");
+  assert.equal((await values("name"))[0].insertText, '"off"');
+  assert.deepEqual(await values("password"), []);
+  assert.doesNotMatch(JSON.stringify(items), /private/);
+});

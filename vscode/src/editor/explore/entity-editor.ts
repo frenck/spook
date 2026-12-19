@@ -293,6 +293,7 @@ export function registerEntities(
     command("showEntities", async () =>
       commands.executeCommand("spook.entities.focus"),
     ),
+    command("filterEntities", async () => tree.filter()),
     command("groupEntities", async () => tree.group()),
     command("refreshEntities", async () => tree.reload()),
     command("findEntity", (remote) => choose(remote, "find")),

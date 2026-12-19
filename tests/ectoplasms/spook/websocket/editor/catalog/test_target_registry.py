@@ -25,7 +25,7 @@ if TYPE_CHECKING:
 async def test_target_registry(
     hass: HomeAssistant, hass_ws_client: WebSocketGenerator, editor_home: ConfigEntry
 ) -> None:
-    """Expose names and links, including disabled entities, without private fields."""
+    """Expose names and links, including disabled and hidden entities, without private fields."""
     client = await hass_ws_client(hass)
     await ask(client, CHECK)
     floor = fr.async_get(hass).async_create("Ground", aliases={"Downstairs"})
@@ -58,6 +58,7 @@ async def test_target_registry(
         aliases=["Book light"],
         labels={label.label_id},
         disabled_by=er.RegistryEntryDisabler.USER,
+        hidden_by=er.RegistryEntryHider.USER,
     )
 
     result = (await ask(client, TARGET_REGISTRY))["result"]
@@ -91,9 +92,13 @@ async def test_target_registry(
         "aliases": ["Book light"],
         "labels": [label.label_id],
         "disabled": True,
+        "hidden": True,
     } in result["entities"]
-    entities.async_update_entity(entity.entity_id, area_id=area.id, disabled_by=None)
+    entities.async_update_entity(
+        entity.entity_id, area_id=area.id, disabled_by=None, hidden_by=None
+    )
     refreshed = (await ask(client, TARGET_REGISTRY))["result"]["entities"]
     updated = next(item for item in refreshed if item["id"] == entity.entity_id)
     assert updated["area_id"] == area.id
     assert "disabled" not in updated
+    assert "hidden" not in updated

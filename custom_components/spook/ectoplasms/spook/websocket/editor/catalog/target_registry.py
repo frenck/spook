@@ -58,6 +58,7 @@ def _snapshot(hass: HomeAssistant) -> dict[str, list[dict[str, Any]]]:
                 device_id=entry.device_id,
                 labels=sorted(entry.labels),
                 disabled=entry.disabled,
+                hidden=entry.hidden,
                 integrations=[entry.platform],
             )
             for entry in er.async_get(hass).entities.values()

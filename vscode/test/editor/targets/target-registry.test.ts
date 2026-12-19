@@ -60,6 +60,25 @@ test("search includes the entity's aliases, inherited location and labels", () =
   assert.equal(registry.lookup("entity", "sensor.power")?.disabled, true);
 });
 
+test("preserve hidden only when true, separate from disabled", () => {
+  const targets = targetRegistry({
+    entities: [
+      { id: "light.hidden", hidden: true },
+      { id: "light.shown", hidden: false },
+      { id: "light.plain" },
+      { id: "light.off", disabled: true },
+    ],
+  });
+  const hidden = targets.lookup("entity", "light.hidden");
+  assert.equal(hidden?.hidden, true);
+  assert.equal(hidden?.disabled, undefined);
+  assert.equal(targets.lookup("entity", "light.shown")?.hidden, undefined);
+  assert.equal(targets.lookup("entity", "light.plain")?.hidden, undefined);
+  const off = targets.lookup("entity", "light.off");
+  assert.equal(off?.hidden, undefined);
+  assert.equal(off?.disabled, true);
+});
+
 test("filter named groups by known member domains and retain uncertain groups", () => {
   const lights = ["light"];
   assert.deepEqual(

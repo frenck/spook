@@ -51,3 +51,38 @@ test("ignore non-mapping drafts and do not follow recursive aliases", () => {
   const groups = outline("actions: &steps [{parallel: *steps}]", "automation");
   assert.deepEqual(groups[0].children[0].children, []);
 });
+
+test("script inputs select field IDs and metadata keys without showing their values", () => {
+  const text = `alias: 🌙
+fields:
+  "room":
+    name: Room
+    description: private_description
+    selector: {text: {}}
+    example: private_example
+    required: true
+    default: {sequence: [{action: hidden.example}]}
+  brightness: {name: Brightness, required: false}
+sequence: []`.replaceAll("\n", "\r\n");
+  const groups = outline(text, "script");
+  checkRanges(groups, 0, text.length);
+  const selected = (item: OutlineItem) =>
+    text.slice(item.selectionStart, item.selectionEnd);
+  assert.deepEqual(groups.map(selected), ["fields", "sequence"]);
+  const fields = groups[0].children;
+  assert.deepEqual(fields.map(selected), ['"room"', "brightness"]);
+  assert.deepEqual(fields[0].children.map(selected), [
+    "name",
+    "description",
+    "selector",
+    "example",
+    "required",
+    "default",
+  ]);
+  assert.equal(
+    fields[1].children[1].selectionStart,
+    text.lastIndexOf("required"),
+  );
+  assert.doesNotMatch(JSON.stringify(groups), /private_|hidden\.example/);
+  assert.deepEqual(outline(text, "automation").map(selected), ["sequence"]);
+});

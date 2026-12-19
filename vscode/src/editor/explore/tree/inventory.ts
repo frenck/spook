@@ -21,6 +21,7 @@ export type Leaf = {
   detail?: string;
   search: string;
   disabled?: boolean;
+  hidden?: boolean;
   entity?: Entity;
   source?: "template" | "helper" | "scene" | "managed";
   device?: string;
@@ -107,6 +108,7 @@ export function inventory(
       entity,
       search: search.includes(name) ? search : search + " " + name,
       disabled: target?.disabled,
+      hidden: target?.hidden,
       source: definitionSource(id, target?.integrations),
       detail: target?.detail,
       labels: [],

@@ -38,6 +38,20 @@ const icons = {
   label: "tag",
 };
 
+const filterKey = "spook.entityFilters";
+const filters = [
+  { key: "hidden", label: "Hidden", description: "Hidden in Home Assistant" },
+  {
+    key: "disabled",
+    label: "Disabled",
+    description: "Disabled in the entity registry",
+  },
+  {
+    key: "unavailable",
+    label: "Unavailable",
+    description: "Current state is unavailable",
+  },
+] as const;
 const groupingKey = "spook.entityGrouping";
 const groupings = [
   {
@@ -59,7 +73,7 @@ const groupings = [
 
 // A device may span several areas, and an entity can appear under many labels.
 // Each appearance needs a stable path and must receive watch updates.
-function hierarchy(roots: Branch[]) {
+function hierarchy(roots: Branch[], include?: (entry: Leaf) => boolean) {
   const nodes = new WeakSet<Node>();
   const leaves = new Map<string, Node[]>();
   function visit(value: Branch | Leaf, parent?: Node): Node {
@@ -70,14 +84,41 @@ function hierarchy(roots: Branch[]) {
       const rows = leaves.get(value.id);
       if (rows) rows.push(node);
       else leaves.set(value.id, [node]);
-    } else node.children = value.children.map((child) => visit(child, node));
+    } else {
+      node.children = children(value.children, node);
+      if (include) {
+        const count = node.children.reduce(
+          (sum, child) =>
+            sum + (child.value.kind === "entity" ? 1 : child.value.count),
+          0,
+        );
+        node.value = { ...value, count };
+      }
+    }
     return node;
   }
-  return { roots: roots.map((root) => visit(root)), leaves, nodes };
+  function children(values: (Branch | Leaf)[], parent?: Node) {
+    const result: Node[] = [];
+    for (const value of values) {
+      if (include && value.kind === "entity" && !include(value)) continue;
+      const node = visit(value, parent);
+      if (include && node.value.kind !== "entity" && !node.value.count)
+        continue;
+      result.push(node);
+    }
+    return result;
+  }
+  return { roots: children(roots), leaves, nodes };
 }
 
 export function entityTree(context: ExtensionContext) {
   const changes = new EventEmitter<Node | Node[] | undefined>();
+  const excluded = context.globalState.get(filterKey);
+  let exclusions = new Set(
+    filters
+      .filter(({ key }) => Array.isArray(excluded) && excluded.includes(key))
+      .map(({ key }) => key),
+  );
   const saved = context.globalState.get(groupingKey);
   let grouping: Grouping =
     groupings.find((g) => g.mode === saved)?.mode ?? "location";
@@ -150,7 +191,9 @@ export function entityTree(context: ExtensionContext) {
       (entry.source !== "helper" || entry.entity?.editable === false)
     )
       row.contextValue += ".yaml";
-    row.description = reading(entry);
+    row.description = entry.hidden
+      ? reading(entry) + " · Hidden"
+      : reading(entry);
     const fallback = entry.disabled
       ? "circle-slash"
       : !entry.entity || entry.entity.state === "unavailable"
@@ -200,14 +243,25 @@ export function entityTree(context: ExtensionContext) {
           path: "watch/" + id,
           value: leaf(id)!,
         });
-      changes.fire(undefined);
+      if (exclusions.has("unavailable") && catalog) regroup();
+      else changes.fire(undefined);
       watchChanges.fire();
       return;
     }
-    if ((!view.visible && !watchVisible) || timer) return;
+    if (
+      (!view.visible && !watchVisible && !exclusions.has("unavailable")) ||
+      timer
+    )
+      return;
     timer = setTimeout(() => {
       timer = undefined;
       watchChanges.fire();
+      if (exclusions.has("unavailable")) {
+        for (const id of pins.keys()) {
+          const entry = catalog?.entities.get(id);
+          if (entry && include(entry) !== tree.leaves.has(id)) return regroup();
+        }
+      }
       if (!view.visible || !pins.size) return;
       const updated = [...pins.keys()].flatMap(
         (id) => tree.leaves.get(id) ?? [],
@@ -216,9 +270,48 @@ export function entityTree(context: ExtensionContext) {
     }, 150);
   }
 
+  function include(entry: Leaf) {
+    if (exclusions.has("hidden") && entry.hidden) return false;
+    if (exclusions.has("disabled") && entry.disabled) return false;
+    const states = watched.states();
+    const entity = states.has(entry.id) ? states.get(entry.id) : entry.entity;
+    return !exclusions.has("unavailable") || entity?.state !== "unavailable";
+  }
+
   function regroup() {
-    tree = hierarchy(catalog?.groupedBy(grouping) ?? []);
+    tree = hierarchy(
+      catalog?.groupedBy(grouping) ?? [],
+      exclusions.size ? include : undefined,
+    );
+    view.description =
+      exclusions.size && catalog && active
+        ? active.name +
+          " · Filtered · " +
+          tree.leaves.size +
+          " of " +
+          catalog.entities.size
+        : active?.name;
     changes.fire(undefined);
+  }
+
+  async function filter() {
+    const expected = generation;
+    const result = await window.showQuickPick(
+      filters.map((option) => ({
+        ...option,
+        picked: exclusions.has(option.key),
+      })),
+      {
+        title: "Hide in Entity Tree",
+        placeHolder:
+          "Select which entities to hide. Clear all to show every entity. Watch is unchanged.",
+        canPickMany: true,
+      },
+    );
+    if (!result || expected !== generation) return;
+    exclusions = new Set(result.map(({ key }) => key));
+    regroup();
+    await context.globalState.update(filterKey, [...exclusions]);
   }
 
   async function group() {
@@ -305,6 +398,7 @@ export function entityTree(context: ExtensionContext) {
   return {
     load,
     group,
+    filter,
     leaf,
     watched,
     watchChanges: watchChanges.event,
@@ -331,6 +425,20 @@ export function entityTree(context: ExtensionContext) {
       return refresh();
     },
     async reveal(id: string) {
+      if (
+        !tree.leaves.has(id) &&
+        catalog?.entities.has(id) &&
+        exclusions.size
+      ) {
+        const expected = generation;
+        const choice = await window.showInformationMessage(
+          id + " is hidden by the entity tree filters.",
+          "Filter Entities…",
+        );
+        if (!choice || expected !== generation) return;
+        await filter();
+        if (expected !== generation) return;
+      }
       const node = tree.leaves.get(id)?.[0];
       if (node) await view.reveal(node, { select: true, focus: true });
     },

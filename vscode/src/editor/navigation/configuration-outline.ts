@@ -9,7 +9,7 @@ import {
 } from "yaml";
 import { placeholders } from "../configuration/tags.ts";
 import { trimOutline } from "./outline.ts";
-import { flowOutline } from "./flow-outline.ts";
+import { flowOutline, scriptOutline } from "./flow-outline.ts";
 import { outlineItem, type OutlineItem } from "./outline-item.ts";
 
 function label(node: unknown) {
@@ -22,7 +22,12 @@ function label(node: unknown) {
     return node;
 }
 
-function flow(map: YAMLMap, fallback: string, key?: unknown) {
+function flow(
+  map: YAMLMap,
+  fallback: string,
+  structure: OutlineItem[],
+  key?: unknown,
+) {
   const alias = label(map.get("alias", true));
   const id = label(key) ?? label(map.get("id", true));
   const blueprint = map.get("blueprint", true);
@@ -35,7 +40,7 @@ function flow(map: YAMLMap, fallback: string, key?: unknown) {
     title ?? label(map.items[0]?.key) ?? map,
     title?.value ?? fallback,
     "group",
-    flowOutline(map),
+    structure,
     title !== id ? id?.value : undefined,
   );
   // A script ID lives outside the script mapping even when its alias is selected.
@@ -46,7 +51,9 @@ function flow(map: YAMLMap, fallback: string, key?: unknown) {
 function automations(node: unknown) {
   const items = isSeq(node) ? node.items : [node];
   return items.flatMap((item, index) =>
-    isMap(item) ? [flow(item, `Automation ${index + 1}`)] : [],
+    isMap(item)
+      ? [flow(item, `Automation ${index + 1}`, flowOutline(item))]
+      : [],
   );
 }
 
@@ -60,7 +67,7 @@ function scripts(node: unknown) {
     (isMap(sequence) && !sequence.has("sequence")) ||
     (isMap(instance) && instance.has("path"))
   )
-    return [flow(node, "Script")];
+    return [flow(node, "Script", scriptOutline(node))];
 
   const items: OutlineItem[] = [];
   for (const { key, value } of node.items) {
@@ -68,7 +75,7 @@ function scripts(node: unknown) {
     if (!id || !isNode(value)) continue;
     items.push(
       isMap(value)
-        ? flow(value, id.value, id)
+        ? flow(value, id.value, scriptOutline(value), id)
         : outlineItem(value, id, id.value, "group"),
     );
   }

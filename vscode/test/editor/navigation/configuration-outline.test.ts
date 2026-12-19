@@ -99,3 +99,35 @@ test("avoid reference names and unrelated data values in automation labels", () 
   );
   assert.doesNotMatch(JSON.stringify(items), /private_/);
 });
+
+test("script fields stay in source order inside linked scripts and packages", () => {
+  const text = `script:
+  evening:
+    sequence: []
+    fields:
+      room:
+        default: !secret private_room
+        selector: {area: {}}
+`;
+  const items = configurationOutline(text, undefined);
+  check(items, 0, text.length);
+  const groups = items[0].children[0].children;
+  assert.deepEqual(
+    groups.map((item) => item.name),
+    ["Sequence", "Fields"],
+  );
+  const [field] = groups[1].children;
+  assert.equal(field.name, "room");
+  assert.deepEqual(
+    field.children.map((item) =>
+      text.slice(item.selectionStart, item.selectionEnd),
+    ),
+    ["default", "selector"],
+  );
+  assert.doesNotMatch(JSON.stringify(items), /private_room/);
+  const [script] = configurationOutline(
+    "fields: {room: {required: true}}\nsequence: []",
+    "script",
+  );
+  assert.equal(script.children[0].children[0].name, "room");
+});

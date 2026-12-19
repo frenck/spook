@@ -7,6 +7,7 @@ export type Target = {
   detail?: string;
   search: string;
   disabled?: boolean;
+  hidden?: boolean;
   integrations?: string[];
 };
 
@@ -45,6 +46,7 @@ function entries(value: unknown, entity = false) {
     );
     if (integrations.length) target.integrations = integrations;
     if (row.disabled === true) target.disabled = true;
+    if (entity && row.hidden === true) target.hidden = true;
     result.set(row.id, {
       target,
       aliases: strings(row.aliases),

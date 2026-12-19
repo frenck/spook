@@ -170,3 +170,50 @@ export function flowOutline(root: YAMLMap): OutlineItem[] {
     sequence: "step",
   });
 }
+
+const metadata = new Set([
+  "name",
+  "description",
+  "selector",
+  "example",
+  "required",
+  "default",
+  "advanced",
+]);
+
+export function scriptOutline(root: YAMLMap): OutlineItem[] {
+  const items = flowOutline(root);
+  for (const { key, value } of root.items) {
+    if (
+      !isScalar(key) ||
+      key.tag ||
+      key.value !== "fields" ||
+      !isMap(value) ||
+      value.tag
+    )
+      continue;
+    const inputs: OutlineItem[] = [];
+    for (const { key: id, value: field } of value.items) {
+      const name = label(id);
+      if (!name || !isScalar(id) || id.tag || !isNode(field)) continue;
+      const children: OutlineItem[] = [];
+      // Link to the keys. Examples, defaults and selector settings can
+      // contain arbitrary data and are never labels or nested steps.
+      if (isMap(field) && !field.tag)
+        for (const { key, value } of field.items) {
+          if (
+            !isScalar(key) ||
+            key.tag ||
+            typeof key.value !== "string" ||
+            !metadata.has(key.value) ||
+            !isNode(value)
+          )
+            continue;
+          children.push(outlineItem(value, key, title(key.value), "group"));
+        }
+      inputs.push(outlineItem(field, id, name, "group", children));
+    }
+    items.push(outlineItem(value, key, "Fields", "group", inputs));
+  }
+  return items.sort((a, b) => a.start - b.start);
+}

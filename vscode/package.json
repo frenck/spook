@@ -593,6 +593,12 @@
         "icon": "$(layout-sidebar-left)"
       },
       {
+        "command": "spook.filterEntities",
+        "title": "Filter Entities…",
+        "category": "Spook",
+        "icon": "$(filter)"
+      },
+      {
         "command": "spook.groupEntities",
         "title": "Group Entities By…",
         "category": "Spook",
@@ -1301,6 +1307,10 @@
           "when": "false"
         },
         {
+          "command": "spook.filterEntities",
+          "when": "spook.connected"
+        },
+        {
           "command": "spook.groupEntities",
           "when": "spook.connected"
         },
@@ -1950,6 +1960,11 @@
           "command": "spook.refreshEntities",
           "when": "view == spook.entities && spook.connected",
           "group": "navigation@2"
+        },
+        {
+          "command": "spook.filterEntities",
+          "when": "view == spook.entities && spook.connected",
+          "group": "navigation@1.4"
         },
         {
           "command": "spook.groupEntities",

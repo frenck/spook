@@ -1,7 +1,7 @@
 import { isMap, parseDocument } from "yaml";
 import { dashboardOutline } from "./dashboard-outline.ts";
 import type { DocumentKind } from "../drafts/draft.ts";
-import { flowOutline } from "./flow-outline.ts";
+import { flowOutline, scriptOutline } from "./flow-outline.ts";
 import type { OutlineItem } from "./outline-item.ts";
 
 export function outline(text: string, kind: DocumentKind): OutlineItem[] {
@@ -12,7 +12,11 @@ export function outline(text: string, kind: DocumentKind): OutlineItem[] {
   });
   if (!isMap(contents)) return [];
   const items =
-    kind === "dashboard" ? dashboardOutline(contents) : flowOutline(contents);
+    kind === "dashboard"
+      ? dashboardOutline(contents)
+      : kind === "script"
+        ? scriptOutline(contents)
+        : flowOutline(contents);
   return trimOutline(text, items);
 }
 

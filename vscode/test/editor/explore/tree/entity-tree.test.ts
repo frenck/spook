@@ -69,6 +69,7 @@ function host(saved = new Map<string, unknown>()) {
   const changes: unknown[] = [];
   const view = {
     visible: false,
+    description: undefined as string | undefined,
     onDidChangeVisibility(run: () => void) {
       visibility = run;
     },
@@ -125,6 +126,7 @@ function host(saved = new Map<string, unknown>()) {
     changes,
     subscriptions,
     revealed: () => revealed,
+    view,
     visible(value: boolean) {
       view.visible = value;
       visibility();
@@ -309,4 +311,157 @@ test("late grouping and icon resolution cannot cross a home switch", async () =>
   await tree.load();
   assert.equal((await pending).command, undefined);
   assert.equal(provider.getTreeItem(provider.getChildren()[0]).label, "north");
+});
+
+function chooseFilters(...keys: string[]) {
+  window.showQuickPick = (
+    items: { key: string }[],
+    options: { canPickMany: boolean },
+  ) => {
+    assert.equal(options.canPickMany, true);
+    return items.filter(({ key }) => keys.includes(key));
+  };
+}
+
+test("filters prune empty branches, count visible rows and leave the full inventory available", async () => {
+  const saved = new Map<string, unknown>();
+  const h = host(saved);
+  const { tree, provider } = h;
+  const data = {
+    ...h.data,
+    targets: async () =>
+      targetRegistry({
+        floors: [{ id: "north" }],
+        areas: [{ id: "deck", floor_id: "north", labels: ["outside"] }],
+        devices: [{ id: "panel", area_id: "deck" }],
+        entities: [
+          {
+            id: "switch.one",
+            device_id: "panel",
+            hidden: true,
+            labels: ["lights"],
+          },
+          { id: "switch.two", device_id: "panel", disabled: true },
+          { id: "light.three", device_id: "panel" },
+          { id: "sensor.four", device_id: "panel" },
+        ],
+        labels: [{ id: "lights" }, { id: "outside" }],
+      }),
+    entities: async () => [
+      states[0],
+      { id: "light.three", state: "unavailable" },
+      { id: "sensor.four", state: "unknown" },
+    ],
+  };
+  tree.connect(h.remote("house"), data);
+  const catalog = await tree.load();
+  function counts() {
+    return provider
+      .getChildren()
+      .map((node) => provider.getTreeItem(node).description);
+  }
+  assert.deepEqual(counts(), ["4"]);
+  await tree.reveal("switch.one");
+  assert.equal(provider.getTreeItem(h.revealed()).description, "off · Hidden");
+  chooseFilters("hidden");
+  await tree.filter();
+  assert.equal(tree.selected(h.revealed()), undefined);
+  assert.deepEqual(counts(), ["3"]);
+  assert.equal(tree.leaf("switch.one")?.hidden, true);
+  chooseFilters("hidden", "disabled", "unavailable");
+  await tree.filter();
+  assert.equal(h.view.description, "house · Filtered · 1 of 4");
+  let [node] = provider.getChildren();
+  for (const name of ["north", "deck", "panel"]) {
+    assert.equal(provider.getTreeItem(node).label, name);
+    assert.equal(provider.getTreeItem(node).description, "1");
+    [node] = provider.getChildren(node);
+  }
+  assert.equal(tree.selected(node), "sensor.four");
+  assert.equal(catalog?.roots[0].count, 4);
+  for (const mode of ["label", "domain"]) {
+    window.showQuickPick = (items: { mode: string }[]) =>
+      items.find((x) => x.mode === mode);
+    await tree.group();
+    assert.deepEqual(counts(), ["1"]);
+  }
+  const reopened = host(saved);
+  reopened.tree.connect(reopened.remote("house"), data);
+  await reopened.tree.load();
+  assert.equal(reopened.view.description, "house · Filtered · 1 of 4");
+  window.showQuickPick = (items: { picked: boolean }[]) => {
+    assert.ok(items.every((item) => item.picked));
+    return undefined;
+  };
+  await tree.filter();
+  assert.deepEqual(counts(), ["1"]);
+  chooseFilters();
+  await tree.filter();
+  assert.equal(h.view.description, "house");
+  assert.deepEqual(counts().sort(), ["1", "1", "2"]);
+});
+
+test("filtering unavailable entities tracks live Watch changes without removing pins or subscriptions", async (t) => {
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  const h = host();
+  const { tree, provider } = h;
+  tree.connect(h.remote("house"), h.data);
+  h.visible(true);
+  await tree.load();
+  tree.watchVisible(true);
+  await tree.watched.toggle("switch.one");
+  const [pin] = tree.watchPins();
+  const feed = h.subscriptions[0];
+  chooseFilters("unavailable");
+  await tree.filter();
+  feed.send({ a: { "switch.one": { s: "unavailable" } } });
+  t.mock.timers.tick(250);
+  assert.equal(
+    provider.getTreeItem(provider.getChildren()[0]).description,
+    "1",
+  );
+  assert.equal(tree.selected(pin), "switch.one");
+  assert.equal(provider.getTreeItem(pin).description, "unavailable");
+  assert.equal(feed.stopped, false);
+  feed.send({ c: { "switch.one": { "+": { s: "on" } } } });
+  t.mock.timers.tick(250);
+  assert.equal(
+    provider.getTreeItem(provider.getChildren()[0]).description,
+    "2",
+  );
+  assert.equal(provider.getTreeItem(pin).description, "on");
+  assert.equal(h.subscriptions.length, 1);
+});
+
+test("a late filter choice cannot cross a home switch", async () => {
+  const h = host();
+  h.tree.connect(h.remote("first"), h.data);
+  await h.tree.load();
+  chooseFilters("disabled");
+  const pending = h.tree.filter();
+  h.tree.connect(h.remote("next"), h.data);
+  await pending;
+  await h.tree.load();
+  assert.equal(h.view.description, "next");
+});
+
+test("revealing a filtered entity offers a way back from an empty tree", async () => {
+  const h = host();
+  h.tree.connect(h.remote("house"), {
+    ...h.data,
+    entities: async () =>
+      states.map(({ id }) => ({ id, state: "unavailable" })),
+  });
+  await h.tree.load();
+  chooseFilters("unavailable");
+  await h.tree.filter();
+  assert.deepEqual(h.provider.getChildren(), []);
+  assert.equal(h.view.description, "house · Filtered · 0 of 2");
+  window.showInformationMessage = (message: string, choice: string) => {
+    assert.match(message, /switch.one/);
+    return choice;
+  };
+  chooseFilters();
+  await h.tree.reveal("switch.one");
+  assert.equal(h.tree.selected(h.revealed()), "switch.one");
 });

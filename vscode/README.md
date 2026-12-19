@@ -180,7 +180,9 @@ Assistant is not configured to emit system log events.
 ### Explore entities and follow them into YAML
 
 In **Home**, use **Group Entities By…** to browse by domain, label or
-location. The location tree includes floors, areas and devices. Use **Spook: Find Entity…** to search across the home by name, ID,
+location. The location tree includes floors, areas and devices.
+Use **Filter Entities…** to hide disabled, hidden or unavailable entities
+independently. Your Watch list stays visible. Use **Spook: Find Entity…** to search across the home by name, ID,
 alias, label, location or state. Combine words such as `kitchen unavailable`
 to narrow the results. The picker shows up to 250 matches at a time.
 
@@ -786,6 +788,10 @@ edits before either operation. A newer revision in Home Assistant blocks
 the operation.
 
 ## Editing
+
+When Home Assistant supplies a compatible example for an action field,
+Spook labels it **Example** in suggestions and on hover. You choose whether
+to insert it. Script fields and their settings also appear in the outline.
 
 Spook checks trigger and condition options and action fields under `data`
 and `data_template` as you type. It marks unknown keys as errors only when

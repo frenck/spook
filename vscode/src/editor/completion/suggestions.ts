@@ -1,6 +1,7 @@
 import { actionMetadata } from "../home/action-catalog.ts";
 import { inputCard, inputValue, operationCard } from "../hover/input-cards.ts";
 import {
+  fieldExample,
   fieldSuggestions,
   fieldsOf,
   selectorKind,
@@ -123,6 +124,14 @@ export async function describe(
     );
     if (!field) return;
     const card = inputCard("action", key, metadata, schema.get(key));
+    const example = fieldExample(
+      context.action,
+      key,
+      metadata,
+      schema.get(key),
+    );
+    if (example !== undefined)
+      card.facts?.push({ label: "Example", value: JSON.stringify(example) });
     if (source && (metadata?.filter || hasEntityOptions(context.action, key))) {
       const entities = await selectedEntities(
         data,
