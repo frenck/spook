@@ -154,3 +154,109 @@ test("permission failures, invalid responses and cross-entity data never create 
   await readXray(remote, { kind: "entity", id: lamp });
   assert.deepEqual(calls, []);
 });
+
+test("hub consumers stay indirect unless they also name the hub", async () => {
+  const other = "c".repeat(32);
+  const { remote } = fixture({
+    thing: { entity_id: null, device_id: hub },
+    uses: { automation: [{ id: automation, device: true, roles: ["starts"] }] },
+    behind: {
+      devices: [bulb],
+      another_network: [other],
+      uses: {
+        automation: [
+          {
+            id: automation,
+            devices: [bulb],
+            entities: [lamp],
+            roles: ["does"],
+          },
+        ],
+        script: [
+          {
+            id: "script.dawn",
+            devices: [other],
+            device: true,
+            another_network: true,
+          },
+        ],
+      },
+      reached: {
+        scene: [
+          {
+            id: "scene.dusk",
+            devices: [bulb],
+            through: [{ kind: "area", name: "Hall" }],
+          },
+        ],
+        script: [{ id: "script.unrelated", devices: [hub], device: true }],
+      },
+    },
+  });
+  const registry = targetRegistry({ devices: [{ id: bulb, name: "Bulb" }] });
+  const { groups } = await readXray(remote, { kind: "device", id: hub }, {
+    targets: async () => registry,
+  } as HomeData);
+  const direct = groups.get("Used by")!;
+  assert.equal(direct.length, 1);
+  assert.equal(direct[0].source, "target");
+  assert.match(direct[0].evidence, /Trigger.*Via Bulb.*Action/);
+  const indirect = groups.get("Indirect consumers")!;
+  assert.deepEqual(
+    indirect.map((link) => link.target.id),
+    ["script.dawn", "scene.dusk"],
+  );
+  assert.ok(indirect.every((link) => !link.source));
+  assert.match(indirect[0].evidence, /another route/);
+  assert.match(indirect[1].evidence, /Via Bulb.*Via area Hall/);
+});
+
+test("use registry names for scopes and helper members and keep missing script IDs", async () => {
+  const { remote } = fixture(
+    {
+      thing: { entity_id: automation },
+      uses: {
+        helper: [
+          {
+            id: "sensor.first, sensor.second",
+            name: "Shared",
+            entities: [automation],
+          },
+        ],
+      },
+    },
+    {
+      place: { id: automation },
+      entities: [{ entity_id: lamp, roles: ["checks"] }],
+      calls: [{ id: "script.gone", known: false }],
+      devices: { [bulb]: { how: ["area:hall"], roles: ["does"] } },
+      hubs: { [hub]: 2 },
+    },
+  );
+  const registry = targetRegistry({
+    entities: [
+      { id: "sensor.first", name: "First" },
+      { id: "sensor.second", name: "Second" },
+      { id: "script.gone", name: "Other script" },
+    ],
+    areas: [{ id: "hall", name: "Entrance" }],
+  });
+  const { groups } = await readXray(
+    remote,
+    { kind: "entity", id: automation },
+    { targets: async () => registry } as HomeData,
+  );
+  assert.deepEqual(
+    groups.get("Used by")?.map((link) => link.name),
+    ["First", "Second"],
+  );
+  assert.equal(groups.get("Calls")?.[0].name, "script.gone");
+  assert.equal(groups.get("Calls")?.[0].source, "focus");
+  assert.equal(groups.get("Uses")?.[0].source, "focus");
+  assert.equal(groups.get("Targets devices")?.[0].source, undefined);
+  assert.equal(
+    groups.get("Targets devices")?.[0].evidence,
+    "Via area Entrance · Action",
+  );
+  assert.match(groups.get("Depends on hubs")![0].evidence, /2 devices/);
+});

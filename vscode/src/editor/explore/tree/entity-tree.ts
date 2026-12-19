@@ -129,6 +129,7 @@ export function entityTree(context: ExtensionContext) {
         TreeItemCollapsibleState.Collapsed,
       );
       root.id = path;
+      if (value.kind === "device") root.contextValue = "spook.device";
       if (value.kind === "domain")
         root.tooltip = value.name + " (" + value.id + ")";
       root.iconPath = new ThemeIcon(icons[value.kind]);
@@ -305,6 +306,11 @@ export function entityTree(context: ExtensionContext) {
       watched.visible(value);
     },
     selected,
+    selectedDevice(value: unknown) {
+      const node = value as Node;
+      if (node?.value?.kind === "device" && valid(node))
+        return { id: node.value.id, name: node.value.name };
+    },
     refresh() {
       pending = undefined;
       previous = undefined;

@@ -11,6 +11,7 @@ import { registerIconExplorer } from "./icons/icon-explorer.ts";
 import { registerOperations } from "./operations/operations.ts";
 import { registerDiagnostics } from "./diagnostics/diagnostics.ts";
 import { registerOutline } from "./outline/outline.ts";
+import { revealEvidence } from "./explore/xray/reveal.ts";
 import { registerEntities } from "./explore/entity-editor.ts";
 import { registerDocumentation } from "./hover/hover-markdown.ts";
 import {
@@ -317,6 +318,16 @@ export function registerDocuments(
     recordings.open,
   );
   const entities = registerEntities(context, current, resolveSource, {
+    async evidence(remote, owner, target) {
+      if (remote !== connected) return;
+      const item = await api.open(remote.home, owner);
+      if (remote !== connected) return;
+      const uri = await attach(remote.home, owner, item);
+      if (remote !== connected) return;
+      const doc = await workspace.openTextDocument(uri);
+      if (remote === connected)
+        await revealEvidence(doc, owner, target, () => remote === connected);
+    },
     original: (uri) => lookup(uri)?.original,
     runs: investigate,
     references: search.references,

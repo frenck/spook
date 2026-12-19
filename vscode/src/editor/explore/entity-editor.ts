@@ -1,4 +1,6 @@
 import { registerWatch } from "../watch/watch.ts";
+import { registerGraph } from "./xray/graph/panel.ts";
+import type { Focus } from "./xray/relationships.ts";
 import { browseXray } from "./xray/browser.ts";
 import type { HomeData } from "../home/home-data.ts";
 import { commands, env, Uri, window, type ExtensionContext } from "vscode";
@@ -16,6 +18,11 @@ import { pickDocumentEntity, pickEntityUse } from "./document-entities.ts";
 import { registerEntityDrop } from "./tree/entity-drop.ts";
 
 type Actions = {
+  evidence: (
+    remote: Remote,
+    owner: DocumentRef,
+    target: Focus,
+  ) => Promise<void>;
   original: (uri: Uri) => string | undefined;
   data: () => HomeData | undefined;
   hasFolders: () => boolean;
@@ -31,6 +38,7 @@ export function registerEntities(
   resolve: ResolveSource,
   actions: Actions,
 ) {
+  const graph = registerGraph(context);
   const tree = entityTree(context);
   const { watched } = tree;
   const watch = registerWatch(context, current, tree, resolve);
@@ -82,6 +90,25 @@ export function registerEntities(
       throw new Error("Could not open Home Assistant in your browser.");
   }
 
+  async function diagram(
+    remote: Remote,
+    id: string,
+    deviceName?: string,
+  ): Promise<void> {
+    await graph.open({
+      remote,
+      id,
+      kind: deviceName === undefined ? "entity" : "device",
+      name: deviceName ?? tree.leaf(id)?.name,
+      data: actions.data(),
+      current: () => current() === remote,
+      inspect: (entity) => inspect(remote, entity),
+      dashboard: (dashboard) =>
+        actions.open(remote, { kind: "dashboard", id: dashboard }),
+      source: (owner, target) => actions.evidence(remote, owner, target),
+    });
+  }
+
   async function xray(remote: Remote, id: string): Promise<void> {
     if (current() !== remote) return;
     const entity = await browseXray(
@@ -112,6 +139,8 @@ export function registerEntities(
     );
     if (current() !== remote) return;
     switch (result) {
+      case "graph":
+        return diagram(remote, id);
       case "xray":
         return xray(remote, id);
       case "openEntity":
@@ -157,7 +186,7 @@ export function registerEntities(
 
   async function choose(
     remote: Remote,
-    mode: "find" | "inspect" | "watch" | "xray",
+    mode: "find" | "inspect" | "watch" | "xray" | "graph",
   ) {
     const selected = mode !== "find" && (await selection());
     if (remote !== current()) return;
@@ -179,6 +208,7 @@ export function registerEntities(
             mode === "watch" ? "Toggle watch" : "Find entity",
           );
     if (!id || remote !== current()) return;
+    if (mode === "graph") return diagram(remote, id);
     if (mode === "xray") return xray(remote, id);
     return mode === "watch" ? toggle(remote, id) : inspect(remote, id);
   }
@@ -259,6 +289,13 @@ export function registerEntities(
       const id = tree.selected(node);
       if (id) return toggle(remote, id);
     }),
+    command("xrayGraph", async (remote, node) => {
+      if (!node) return choose(remote, "graph");
+      const device = tree.selectedDevice(node);
+      if (device) return diagram(remote, device.id, device.name);
+      const id = tree.selected(node);
+      if (id) return diagram(remote, id);
+    }),
     command("xray", async (remote, node) => {
       if (!node) return choose(remote, "xray");
       const id = tree.selected(node);
@@ -279,6 +316,7 @@ export function registerEntities(
   );
   return {
     connect(remote?: Remote, source?: HomeData) {
+      graph.clear();
       tree.connect(remote, source);
       watch.update(remote);
     },

@@ -151,7 +151,15 @@ to narrow the results. The picker shows up to 250 matches at a time.
 Use **Explore Dependencies with X-ray…** from an entity to see what
 uses it and which devices it depends on. Follow an automation or script
 to inspect its targets, open a linked dashboard, or go back one step.
-X-ray describes relationships in the home’s saved configuration.
+Right-click an entity or a device in the sidebar and choose **Open X-ray
+Dependency Graph** to keep the relationships beside your YAML. Press `/`
+to filter by name, ID or role. Follow a card to explore its connections,
+including devices behind a hub. Use **Back** to retrace your steps.
+
+X-ray describes the home’s saved configuration. **Show in YAML** looks
+for the exact reference in the current draft. If several lines match,
+choose one. Edited drafts and indirect relationships may have no literal
+match. **Refresh** reads the latest saved relationships.
 
 ## Open a dedicated home workspace
 

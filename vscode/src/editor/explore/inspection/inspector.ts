@@ -7,6 +7,7 @@ import { recentStates, historyHours } from "./history.ts";
 import type { Leaf } from "../tree/inventory.ts";
 
 type Action =
+  | "graph"
   | "xray"
   | "openEntity"
   | "openDevice"
@@ -89,10 +90,16 @@ function choices(
     });
   const { capabilities } = remote.client.result;
   if (capabilities.includes("xray.browse"))
-    items.push({
-      action: "xray",
-      label: "$(type-hierarchy) Explore dependencies with X-ray…",
-    });
+    items.push(
+      {
+        action: "graph",
+        label: "$(type-hierarchy) Open X-ray graph beside editor",
+      },
+      {
+        action: "xray",
+        label: "$(type-hierarchy) Explore dependencies with X-ray…",
+      },
+    );
   if (capabilities.includes("editor.search"))
     items.push({
       action: "references",

@@ -683,6 +683,12 @@
         "icon": "$(clippy)"
       },
       {
+        "command": "spook.xrayGraph",
+        "title": "Open X-ray Dependency Graph",
+        "icon": "$(type-hierarchy)",
+        "category": "Spook"
+      },
+      {
         "command": "spook.xray",
         "title": "Explore Dependencies with X-ray…",
         "icon": "$(type-hierarchy)",
@@ -1161,6 +1167,10 @@
         {
           "command": "spook.copyDashboardCardYaml",
           "when": "resourceScheme == spook && resourcePath =~ /\\/dashboards\\/[^\\/]+[.]yaml$/"
+        },
+        {
+          "command": "spook.xrayGraph",
+          "when": "spook.connected"
         },
         {
           "command": "spook.xray",
@@ -1788,6 +1798,11 @@
           "command": "spook.openDiagnosticsInHome",
           "when": "view == spook.diagnostics",
           "group": "1_diagnostics"
+        },
+        {
+          "command": "spook.xrayGraph",
+          "when": "view == spook.entities && (viewItem == spook.entity || viewItem == spook.watched || viewItem == spook.device)",
+          "group": "1_entity@3"
         },
         {
           "command": "spook.xray",

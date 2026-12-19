@@ -12,6 +12,7 @@ export type Relationship = {
   name: string;
   evidence: string;
   missing?: boolean;
+  source?: "focus" | "target";
 };
 
 function rows(value: unknown) {
@@ -42,7 +43,13 @@ function consumerIds(kind: string, id: unknown): Destination[] {
     .map((id) => ({ kind: "entity", id }));
 }
 
-function consumers(uses: Record<string, unknown>, focus: Focus, add: Add) {
+function consumers(
+  uses: Record<string, unknown>,
+  focus: Focus,
+  registry: Registry,
+  add: Add,
+  downstream?: Set<string>,
+) {
   for (const kind of [
     "automation",
     "script",
@@ -53,32 +60,64 @@ function consumers(uses: Record<string, unknown>, focus: Focus, add: Add) {
     "dashboard",
   ]) {
     for (const row of rows(uses[kind])) {
+      const entities = Array.isArray(row.entities)
+        ? row.entities.filter((id): id is string => validLinkId("entity", id))
+        : [];
       const named =
-        Array.isArray(row.entities) &&
-        (focus.kind === "entity"
-          ? row.entities.includes(focus.id)
-          : row.entities.some((id) => validLinkId("entity", id)));
-      const through = rows(row.through).flatMap(({ kind, name }) => {
+        focus.kind === "entity"
+          ? entities.includes(focus.id)
+          : entities.length > 0;
+      const through = rows(row.through).flatMap(({ kind, name, id }) => {
         if (kind !== "area" && kind !== "floor" && kind !== "label") return [];
-        return ["Via " + kind + " " + displayName(name, "")];
+        const label = displayName(name, displayName(id, ""));
+        return label ? ["Via " + kind + " " + label] : [];
       });
-      // Naming a device does not imply use of any particular entity on it.
-      const direct = named || (focus.kind === "device" && row.device === true);
-      if (!direct && row.device !== true && !through.length) continue;
+      // Behind a hub, the IDs and roles describe the downstream devices.
+      const devices = Array.isArray(row.devices)
+        ? row.devices.filter((id): id is string => downstream?.has(id) === true)
+        : [];
+      if (downstream && !devices.length) continue;
+      const direct =
+        !downstream &&
+        (named || (focus.kind === "device" && row.device === true));
+      if (!downstream && !direct && row.device !== true && !through.length)
+        continue;
       const group = direct ? "Used by" : "Indirect consumers";
+      const deviceName =
+        devices.length === 1 && registry?.lookup("device", devices[0])?.name;
       const evidence = [
-        !named && row.device === true && "Names the device",
-        named && focus.kind === "device" && "Via an entity",
+        downstream &&
+          (deviceName
+            ? "Via " + displayName(deviceName, "")
+            : devices.length === 1
+              ? "Via a downstream device"
+              : "Via " + devices.length + " downstream devices"),
+        downstream && row.another_network === true && "May have another route",
+        !downstream && row.device === true && "Names the device",
+        !downstream &&
+          named &&
+          focus.kind === "device" &&
+          (entities.length === 1
+            ? "Via " + entities[0]
+            : "Via " + entities.length + " entities"),
         ...through,
-        roles(row.roles),
+        roles(row.roles) ||
+          (named && focus.kind === "entity" && "Names the entity"),
         row.off === "switched_off" && "Off",
         row.off === "disabled" && "Disabled",
         row.off === "failed_to_load" && "Failed to load",
       ]
         .filter(Boolean)
         .join(" · ");
-      for (const target of consumerIds(kind, row.id))
-        add(group, target, evidence, row.name);
+      const targets = consumerIds(kind, row.id);
+      for (const target of targets)
+        add(group, target, evidence, {
+          label: targets.length === 1 ? row.name : undefined,
+          source:
+            direct && (focus.kind === "entity" || row.device === true)
+              ? "target"
+              : undefined,
+        });
     }
   }
 }
@@ -87,23 +126,28 @@ type Add = (
   group: string,
   target: Destination,
   evidence: string,
-  name?: unknown,
-  missing?: boolean,
+  options?: {
+    label?: unknown;
+    missing?: boolean;
+    source?: Relationship["source"];
+  },
 ) => void;
 
-function dependencies(reach: Record<string, unknown>, add: Add) {
+function dependencies(
+  reach: Record<string, unknown>,
+  registry: Registry,
+  add: Add,
+) {
   const calls = new Set<string>();
   for (const call of rows(reach.calls)) {
     if (!validLinkId("entity", call.id) || !call.id.startsWith("script."))
       continue;
     calls.add(call.id);
-    add(
-      "Calls",
-      { kind: "entity", id: call.id },
-      "Script",
-      call.name,
-      call.known === false,
-    );
+    add("Calls", { kind: "entity", id: call.id }, "Script", {
+      label: call.name,
+      missing: call.known === false,
+      source: "focus",
+    });
   }
   for (const row of rows(reach.entities)) {
     if (!validLinkId("entity", row.entity_id) || calls.has(row.entity_id))
@@ -111,9 +155,8 @@ function dependencies(reach: Record<string, unknown>, add: Add) {
     add(
       "Uses",
       { kind: "entity", id: row.entity_id },
-      roles(row.roles),
-      undefined,
-      row.known === false,
+      roles(row.roles) || "Names the entity",
+      { missing: row.known === false, source: "focus" },
     );
   }
   if (mapping(reach.devices))
@@ -124,22 +167,49 @@ function dependencies(reach: Record<string, unknown>, add: Add) {
         !validLinkId("device", id)
       )
         continue;
-      const how = device.how.filter(
-        (value): value is string =>
-          typeof value === "string" &&
-          /^(area|label|floor):[a-z0-9_-]+$/.test(value),
-      );
-      if (device.how.includes("device") || how.length)
+      const how = device.how.flatMap((way) => {
+        if (typeof way !== "string") return [];
+        const [kind, id, extra] = way.split(":");
+        if (
+          (kind !== "area" && kind !== "floor" && kind !== "label") ||
+          !id ||
+          !/^[\p{L}\p{N}\p{M}_-]+$/u.test(id) ||
+          extra !== undefined
+        )
+          return [];
+        return [
+          "Via " +
+            kind +
+            " " +
+            displayName(registry?.lookup(kind, id)?.name, id),
+        ];
+      });
+      const direct = device.how.includes("device");
+      if (direct || how.length)
         add(
           "Targets devices",
           { kind: "device", id },
-          [roles(device.roles), ...how].filter(Boolean).join(" · "),
+          [direct && "Names the device", ...how, roles(device.roles)]
+            .filter(Boolean)
+            .join(" · "),
+          { source: direct ? "focus" : undefined },
         );
     }
   if (mapping(reach.hubs))
-    for (const id of Object.keys(reach.hubs))
-      if (validLinkId("device", id))
-        add("Depends on hubs", { kind: "device", id }, "Hub");
+    for (const [id, count] of Object.entries(reach.hubs))
+      if (
+        validLinkId("device", id) &&
+        typeof count === "number" &&
+        Number.isSafeInteger(count) &&
+        count > 0
+      )
+        add(
+          "Depends on hubs",
+          { kind: "device", id },
+          count === 1
+            ? "1 device connects through this hub"
+            : count + " devices connect through this hub",
+        );
 }
 
 function devices(
@@ -155,11 +225,13 @@ function devices(
     return;
   }
   if (mapping(impact.behind)) {
+    const downstream = new Set<string>();
     for (const field of ["devices", "another_network"]) {
       const ids = impact.behind[field];
       if (!Array.isArray(ids)) continue;
       for (const id of ids)
-        if (validLinkId("device", id))
+        if (validLinkId("device", id) && id !== focus.id) {
+          downstream.add(id);
           add(
             "Downstream devices",
             { kind: "device", id },
@@ -167,6 +239,11 @@ function devices(
               ? "Behind this hub"
               : "Via another network · May have another route",
           );
+        }
+    }
+    for (const field of ["uses", "reached"]) {
+      const uses = impact.behind[field];
+      if (mapping(uses)) consumers(uses, focus, registry, add, downstream);
     }
   }
   if (registry)
@@ -197,20 +274,42 @@ export async function readXray(remote: Remote, focus: Focus, data?: HomeData) {
       : undefined,
     data?.targets().catch(() => undefined),
   ]);
-  const add: Add = (group, target, evidence, label, missing) => {
+  const seen = new Map<string, Relationship>();
+  const add: Add = (
+    group,
+    target,
+    evidence,
+    { label, missing, source } = {},
+  ) => {
     if (target.id === focus.id && target.kind === focus.kind) return;
+    // A consumer can use both the hub itself and something behind it.
+    const relation = group === "Indirect consumers" ? "Used by" : group;
+    const key = [relation, target.kind, target.id].join("/");
+    const previous = seen.get(key);
+    if (previous) {
+      if (previous.evidence !== evidence) previous.evidence += " / " + evidence;
+      return;
+    }
     const fallback =
       target.kind === "dashboard"
         ? undefined
         : registry?.lookup(target.kind, target.id)?.name;
-    const name = displayName(label, displayName(fallback, target.id));
+    // A missing script action can share its old ID with a different entity.
+    const name = missing
+      ? target.id
+      : displayName(
+          label === target.id ? undefined : label,
+          displayName(fallback, target.id),
+        );
     const links = groups.get(group) ?? [];
-    links.push({ target, name, evidence, missing });
+    const link = { target, name, evidence, missing, source };
+    seen.set(key, link);
+    links.push(link);
     groups.set(group, links);
   };
   if (outgoing) {
     if (mapping(reach) && mapping(reach.place) && reach.place.id === focus.id) {
-      dependencies(reach, add);
+      dependencies(reach, registry, add);
       if (Array.isArray(reach.place.unsure) && reach.place.unsure.length)
         notes.push("Some targets are unresolved.");
     } else notes.push("Dependencies unavailable.");
@@ -222,7 +321,7 @@ export async function readXray(remote: Remote, focus: Focus, data?: HomeData) {
     (focus.kind === "entity" || impact.thing.entity_id === null) &&
     mapping(impact.uses)
   ) {
-    consumers(impact.uses, focus, add);
+    consumers(impact.uses, focus, registry, add);
     devices(impact, focus, registry, add);
     const unread = impact.not_read;
     if (
