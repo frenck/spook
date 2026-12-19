@@ -1,4 +1,5 @@
 import {
+  commands,
   languages,
   Range,
   Selection,
@@ -75,6 +76,46 @@ export async function selectionSession(
   let timer: ReturnType<typeof setTimeout> | undefined;
   let previous = "";
   let restore: ReturnType<typeof setTimeout> | undefined;
+  function selected(active: TextEditor, offset?: number) {
+    return inspectionPath(
+      doc.getText(),
+      offset ?? doc.offsetAt(active.selection.start),
+      saved,
+      kind,
+    );
+  }
+  async function reveal() {
+    const active = window.activeTextEditor;
+    if (
+      !activeSession() ||
+      active?.document !== doc ||
+      draft.revision !== revision
+    )
+      return;
+    const path = selected(active);
+    if (!path.length) {
+      window.setStatusBarMessage(
+        "$(info) Select an item that matches the saved configuration",
+        3500,
+      );
+      return;
+    }
+    clearTimeout(restore);
+    clearTimeout(timer);
+    previous = JSON.stringify(path);
+    try {
+      await client.request("spook/editor/point", {
+        ...fields,
+        path,
+        reveal: true,
+      });
+    } catch {
+      if (activeSession())
+        void window.showWarningMessage(
+          "Could not reach the paired browser. Open Inspect in Home Assistant again.",
+        );
+    }
+  }
   function follow(hover?: number) {
     clearTimeout(restore);
     clearTimeout(timer);
@@ -85,14 +126,7 @@ export async function selectionSession(
         return;
       }
       const active = window.visibleTextEditors.find((e) => e.document === doc);
-      const path = active
-        ? inspectionPath(
-            doc.getText(),
-            hover ?? doc.offsetAt(active.selection.start),
-            saved,
-            kind,
-          )
-        : [];
+      const path = active ? selected(active, hover) : [];
       // VS Code has no hover-ended event. Return to the caret after a peek.
       if (hover !== undefined) restore = setTimeout(() => follow(), 1800);
       const next = JSON.stringify(path);
@@ -126,8 +160,24 @@ export async function selectionSession(
       },
     ),
   ];
+  const canReveal = client.result.capabilities.includes("editor.reveal");
+  if (canReveal) {
+    const changed = () =>
+      void commands.executeCommand(
+        "setContext",
+        "spook.canReveal",
+        window.activeTextEditor?.document === doc,
+      );
+    subscriptions.push(
+      commands.registerCommand("spook.revealInspection", reveal),
+      window.onDidChangeActiveTextEditor(changed),
+    );
+    changed();
+  }
   follow();
   return () => {
+    if (canReveal)
+      void commands.executeCommand("setContext", "spook.canReveal", false);
     clearTimeout(timer);
     clearTimeout(restore);
     unsubscribe();

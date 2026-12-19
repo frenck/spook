@@ -135,6 +135,12 @@
         "title": "Preview Draft Card in Home Assistant",
         "category": "Spook",
         "icon": "$(preview)"
+      },
+      {
+        "command": "spook.revealInspection",
+        "title": "Reveal in Home Assistant",
+        "category": "Spook",
+        "icon": "$(target)"
       }
     ],
     "menus": {
@@ -189,7 +195,7 @@
         },
         {
           "command": "spook.inspect",
-          "when": "resourceScheme == spook && resourcePath =~ /\\/(automations|dashboards)\\//"
+          "when": "resourceScheme == spook && resourcePath =~ /\\/(automations|scripts|dashboards)\\//"
         },
         {
           "command": "spook.stopInspection",
@@ -198,6 +204,10 @@
         {
           "command": "spook.previewCard",
           "when": "resourceScheme == spook && resourceFilename =~ /^dashboard[.]/"
+        },
+        {
+          "command": "spook.revealInspection",
+          "when": "spook.canReveal && resourceScheme == spook"
         }
       ],
       "editor/title": [
@@ -238,7 +248,7 @@
         },
         {
           "command": "spook.inspect",
-          "when": "resourceScheme == spook && resourcePath =~ /\\/(automations|dashboards)\\//",
+          "when": "resourceScheme == spook && resourcePath =~ /\\/(automations|scripts|dashboards)\\// && !spook.canReveal",
           "group": "navigation@13"
         },
         {
@@ -250,6 +260,11 @@
           "command": "spook.previewCard",
           "when": "resourceScheme == spook && resourceFilename =~ /^dashboard[.]/",
           "group": "navigation@12"
+        },
+        {
+          "command": "spook.revealInspection",
+          "when": "spook.canReveal && resourceScheme == spook",
+          "group": "navigation@13"
         }
       ],
       "editor/context": [

@@ -105,12 +105,14 @@ The local YAML pass still works offline or in Restricted Mode.
 | `spook.templates.format`      | On      | Include supported Jinja values when formatting YAML.                                                    |
 | `spook.templates.preview`     | On      | Subscribe to supported action template results for hover previews.                                      |
 
-## Inspect an automation or dashboard
+## Inspect an automation, script or dashboard
 
-Place the cursor on a saved automation step or dashboard card and choose
+Place the cursor on a saved automation step, script step or dashboard card and choose
 **Spook: Inspect in Home Assistant**. Sign in as the same administrator in
 the browser if prompted. Spook pairs this tab with the current draft. Moving
 the caret outlines the matching item. Hover briefly to peek at another item.
+For a step or card outside the viewport, run **Spook: Reveal in Home Assistant**
+to scroll to it once. Editing and hovering leave the scroll position alone.
 
 In the paired tab, choose **Inspect** and click a highlighted item to select
 its YAML. **Esc** cancels picking. Outside picking mode the page controls
@@ -119,7 +121,8 @@ the picker and outline.
 
 The page shows the saved configuration. Inspection sends paths between
 the two clients, never draft values. It works with visible native cards,
-sections, badges, entity rows and automation triggers, conditions and actions.
+sections, badges, entity rows, script sequences and automation triggers,
+conditions and actions.
 Hidden or collapsed rows, custom layouts and ambiguous draft edits may have
 no match. Start inspection again after publishing, switching views or
 reconnecting. Only one draft is paired per VS Code window.

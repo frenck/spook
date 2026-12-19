@@ -92,6 +92,10 @@ function identity(node: unknown) {
     const value = node.get(key);
     return typeof value === "string" ? [[key, value]] : [];
   });
+  // An unlabelled if can still be matched by its unchanged predicate.
+  // Never identify it by then/else, where the user is editing the steps.
+  if (!values.length && node.has("if"))
+    return JSON.stringify(["if", node.get("if", true)]);
   return values.length ? JSON.stringify(values) : undefined;
 }
 

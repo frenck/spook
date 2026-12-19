@@ -1,6 +1,11 @@
 type Path = (string | number)[];
 type Targets = Map<Element, Path>;
-type Kind = "automation" | "dashboard";
+const hosts = {
+  automation: "manual-automation-editor",
+  script: "manual-script-editor",
+  dashboard: "hui-root",
+};
+type Kind = keyof typeof hosts;
 
 interface Host extends Element {
   config?: Record<string, unknown>;
@@ -82,7 +87,7 @@ function collect(host: Host, targets: Targets) {
 }
 
 export function inspectionElements(root: Document, kind: Kind): Targets {
-  const name = kind === "dashboard" ? "hui-root" : "manual-automation-editor";
+  const name = hosts[kind];
   const targets: Targets = new Map();
   for (const element of descendants(root)) {
     if (element.localName === name) {

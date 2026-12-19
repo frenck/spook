@@ -156,11 +156,29 @@ def async_point(
             msg["id"], "not_subscribed", "Subscribe before selecting a path."
         )
         return
-    if side == "editor":
-        sender.path = msg["path"]
     other = "browser" if side == "editor" else "editor"
-    if peer := endpoints.get((user, session, other)):
-        peer.send(path=msg["path"])
+    peer = endpoints.get((user, session, other))
+    reveal = msg.get("reveal", False)
+    if reveal and (
+        side != "editor"
+        or sender.preview
+        or not peer
+        or not peer.connection.user.is_admin
+    ):
+        connection.send_error(
+            msg["id"],
+            "not_subscribed",
+            "Pair an inspection browser before revealing a path.",
+        )
+        return
+    if side == "editor":
+        # A later browser can follow the selection, but must never scroll on replay.
+        sender.path = msg["path"]
+    if peer:
+        if reveal:
+            peer.send(path=msg["path"], reveal=True)
+        else:
+            peer.send(path=msg["path"])
     connection.send_result(msg["id"])
 
 

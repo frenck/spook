@@ -160,3 +160,71 @@ test("dashboard edits with a stable saved path keep focus, moved views do not", 
     [],
   );
 });
+
+test("script inspection follows shorthand conditions and nested sequence steps", () => {
+  const text = `fields:
+  room: {description: Where to turn on lights}
+sequence:
+  - if: "{{ ready }}"
+    then:
+      - parallel:
+          - sequence:
+              - action: light.turn_on
+                target: {entity_id: light.hall}
+          - delay: 5
+    else: {stop: Skipped}`;
+  check(text, "ready", "script", ["sequence", 0, "if"]);
+  const branch = ["sequence", 0, "then", 0, "parallel"];
+  check(text, "light.hall", "script", [...branch, 0, "sequence", 0]);
+  check(text, "delay", "script", [...branch, 1]);
+  check(text, "Skipped", "script", ["sequence", 0, "else"]);
+  assert.deepEqual(
+    inspectionPath(text, text.indexOf("room"), text, "script"),
+    [],
+  );
+  assert.equal(
+    inspectionRange(text, ["actions", 0], text, "script"),
+    undefined,
+  );
+});
+
+test("script steps keep focus across value edits but not moved or replaced steps", () => {
+  const saved = `sequence:
+  - alias: Hallway
+    if: "{{ ready }}"
+    then:
+      - action: light.turn_on
+        data: {brightness: 70}
+      - action: light.turn_off`;
+  const path = ["sequence", 0, "then", 0];
+  check(saved.replace("70", "42"), "42", "script", path, saved);
+  for (const draft of [
+    saved.replace("Hallway", "Bedroom"),
+    saved.replace("then:", "then:\n      - delay: 1"),
+    saved.replace("turn_off", "turn_on").replace("turn_on", "turn_off"),
+  ]) {
+    assert.deepEqual(
+      inspectionPath(draft, draft.indexOf("brightness"), saved, "script"),
+      [],
+    );
+    assert.equal(inspectionRange(draft, path, saved, "script"), undefined);
+  }
+});
+
+test("match an unlabelled branch only while its predicate stays unique", () => {
+  const branch = `  - if: [{condition: state, entity_id: light.hall, state: "on"}]
+    then:
+      - action: light.turn_on
+        data: {brightness: 70}`;
+  const saved = "sequence:\n" + branch;
+  const draft = saved.replace("70", "42");
+  check(draft, "42", "script", ["sequence", 0, "then", 0], saved);
+  for (const [text, base] of [
+    [draft.replace("hall", "kitchen"), saved],
+    [draft + "\n" + branch, saved + "\n" + branch],
+  ])
+    assert.deepEqual(
+      inspectionPath(text, text.indexOf("42"), base, "script"),
+      [],
+    );
+});

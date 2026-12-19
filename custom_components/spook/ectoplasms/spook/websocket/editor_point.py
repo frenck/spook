@@ -30,6 +30,7 @@ class SpookWebSocketCommand(AbstractSpookWebSocketCommand):
     admin_only = True
     schema = {
         **PAIR,
+        vol.Optional("reveal"): bool,
         vol.Required("path"): vol.All(
             list,
             vol.Length(max=64),

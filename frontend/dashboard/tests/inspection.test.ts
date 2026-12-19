@@ -93,3 +93,20 @@ it("clears highlights, cancels picking on escape and releases the page on close"
   control.click();
   expect(sendMessagePromise).not.toHaveBeenCalled();
 });
+
+it("scrolls only on explicit reveal and never when picking", async () => {
+  const { card, deliver, button } = await pair();
+  const scrollIntoView = vi.fn();
+  Object.assign(card, { scrollIntoView });
+  const path = ["views", 0, "cards", 0];
+  deliver({ path });
+  expect(scrollIntoView).not.toHaveBeenCalled();
+  deliver({ path, reveal: true });
+  expect(scrollIntoView).toHaveBeenCalledWith(
+    expect.objectContaining({ block: "center" }),
+  );
+  button.click();
+  deliver({ path, reveal: true });
+  button.click();
+  expect(scrollIntoView).toHaveBeenCalledOnce();
+});

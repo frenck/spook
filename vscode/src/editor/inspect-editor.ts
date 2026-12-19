@@ -43,8 +43,11 @@ export function registerInspection(
       throw new Error("Update Spook in Home Assistant to use inspection.");
     const client = remote.client;
     const kind = draft.kind;
-    if (kind === "script")
-      throw new Error("Select an automation or dashboard.");
+    if (
+      kind === "script" &&
+      !client.result.capabilities.includes("script.inspect")
+    )
+      throw new Error("Update Spook in Home Assistant to inspect scripts.");
     if (
       preview &&
       (kind !== "dashboard" ||
@@ -61,13 +64,13 @@ export function registerInspection(
     if (id !== generation || editor?.document !== doc) return;
     const key = draft.key;
     if (
-      kind === "automation" &&
+      kind !== "dashboard" &&
       (!key || key === "." || key === ".." || /[/?#\\]/.test(key))
     )
-      throw new Error("Cannot open this automation ID in the browser.");
+      throw new Error("Cannot open this " + kind + " ID in the browser.");
     const route =
-      kind === "automation"
-        ? "config/automation/edit/" + encodeURIComponent(key)
+      kind !== "dashboard"
+        ? "config/" + kind + "/edit/" + encodeURIComponent(key)
         : (savedViewPath(
             doc.getText(),
             doc.offsetAt(editor.selection.active),

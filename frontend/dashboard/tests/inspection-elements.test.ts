@@ -85,3 +85,21 @@ describe("inspectionElements", () => {
     expect(inspectionElements(root, "automation").size).toBe(0);
   });
 });
+
+it("maps script steps to sequence paths and ignores dirty script editors", () => {
+  const { root, shell } = page();
+  const action = { delay: 2 };
+  const editor = append(shell, "manual-script-editor", {
+    config: { sequence: [{ then: [action] }] },
+  });
+  const row = append(editor, "ha-automation-action-row", { action });
+  expect(inspectionElements(root, "script").get(row)).toEqual([
+    "sequence",
+    0,
+    "then",
+    0,
+  ]);
+  expect(inspectionElements(root, "automation").size).toBe(0);
+  Object.assign(editor, { dirty: true });
+  expect(inspectionElements(root, "script").size).toBe(0);
+});

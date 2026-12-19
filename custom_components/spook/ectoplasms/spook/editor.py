@@ -87,7 +87,9 @@ def negotiate(
         if command in commands
     ]
     if "spook/editor/inspect" in commands and "spook/editor/point" in commands:
-        capabilities.append("editor.inspect")
+        capabilities.extend(("editor.inspect", "editor.reveal"))
+        if OPEN_SCRIPT in commands:
+            capabilities.append("script.inspect")
         if "spook/editor/preview_card" in commands:
             capabilities.append("editor.preview_card")
     return capabilities

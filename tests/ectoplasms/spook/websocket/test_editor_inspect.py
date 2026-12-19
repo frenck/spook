@@ -148,6 +148,9 @@ async def test_card_preview(
     tab = await _ask(browser, preview)
     assert tab["success"]
     assert (await editor.receive_json())["event"] == {"ready": True}
+    assert (await _ask(editor, {**POINT, "reveal": True}))["error"][
+        "code"
+    ] == "not_subscribed"
     await _negotiate(browser)
     assert (await _ask(browser, request))["error"]["code"] == "not_subscribed"
     other = await hass_ws_client(hass)
@@ -189,3 +192,33 @@ async def test_inspection_without_preview(
         "card": {},
     }
     assert (await _ask(editor, request))["error"]["code"] == "not_subscribed"
+
+
+async def test_reveal(hass: HomeAssistant, hass_ws_client: WebSocketGenerator) -> None:
+    """Only an editor can ask its current inspection browser to scroll once."""
+    editor = await hass_ws_client(hass)
+    browser = await hass_ws_client(hass)
+    await _negotiate(editor)
+    assert (await _ask(editor, EDITOR))["success"]
+    reveal = {**POINT, "reveal": True}
+    assert (await _ask(editor, reveal))["error"]["code"] == "not_subscribed"
+    tab = await _ask(browser, BROWSER)
+    assert tab["success"]
+    assert (await _ask(browser, {**reveal, "side": "browser"}))["error"][
+        "code"
+    ] == "not_subscribed"
+    assert (await _ask(editor, {**POINT, "reveal": 1}))["error"][
+        "code"
+    ] == "invalid_format"
+    assert (await _ask(editor, reveal))["success"]
+    assert (await browser.receive_json())["event"] == {
+        "path": POINT["path"],
+        "reveal": True,
+    }
+    assert (
+        await _ask(browser, {"type": "unsubscribe_events", "subscription": tab["id"]})
+    )["success"]
+    assert (await _ask(browser, BROWSER))["success"]
+    assert (await browser.receive_json())["event"] == {"path": POINT["path"]}
+    assert (await _ask(editor, {**POINT, "reveal": False}))["success"]
+    assert (await browser.receive_json())["event"] == {"path": POINT["path"]}

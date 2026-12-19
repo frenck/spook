@@ -2,7 +2,8 @@ import type { HomeAssistant } from "@spook/shared/hass";
 import { inspectionElements } from "./inspection-elements";
 
 type Path = (string | number)[];
-type Update = { path: Path } | { closed: true } | { not_loaded: true };
+type Update =
+  { path: Path; reveal?: boolean } | { closed: true } | { not_loaded: true };
 type Connection = HomeAssistant["connection"] & {
   sendMessagePromise(message: Record<string, unknown>): Promise<unknown>;
 };
@@ -39,7 +40,9 @@ export async function inspectPage(
   const route = location.pathname;
   const kind = route.includes("/config/automation/edit/")
     ? "automation"
-    : "dashboard";
+    : route.includes("/config/script/edit/")
+      ? "script"
+      : "dashboard";
   const button = picker();
   const controller = new AbortController();
   const options = { capture: true, signal: controller.signal };
@@ -62,7 +65,7 @@ export async function inspectPage(
     button.remove();
   }
 
-  function follow(attempt = 0) {
+  function follow(reveal = false, attempt = 0) {
     clear();
     if (picking || !selected.length || controller.signal.aborted) return;
     if (location.pathname !== route) {
@@ -75,12 +78,22 @@ export async function inspectPage(
         path.length === selected.length &&
         path.every((part, i) => part === selected[i])
       ) {
+        if (reveal)
+          element.scrollIntoView({
+            block: "center",
+            inline: "nearest",
+            behavior: window.matchMedia("(prefers-reduced-motion: reduce)")
+              .matches
+              ? "instant"
+              : "smooth",
+          });
         highlight = outline(element);
         return;
       }
     }
     // The first selection can arrive before Home Assistant renders its rows.
-    if (attempt < 12) retry = setTimeout(() => follow(attempt + 1), 250);
+    if (attempt < 12)
+      retry = setTimeout(() => follow(reveal, attempt + 1), 250);
   }
 
   function toggle(active: boolean) {
@@ -115,7 +128,7 @@ export async function inspectPage(
         return;
       }
       selected = event.path;
-      if (!picking) follow();
+      if (!picking) follow(event.reveal);
     },
     { type: "spook/editor/inspect", ...fields },
     { resubscribe: false },
