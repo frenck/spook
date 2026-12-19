@@ -148,3 +148,73 @@ test("only retain known measurements and show an update distinct from the state 
   assert.equal(sensor.deviceClass, undefined);
   assert.doesNotMatch(JSON.stringify([light, sensor]), /private/);
 });
+
+test("feature masks preserve zero and high bits without coercing malformed attributes", () => {
+  for (const mask of [0, 2 ** 40 + 1, -1, 1.5, 2 ** 53, Infinity, "3", null]) {
+    const [entity] = entityCatalog([
+      {
+        entity_id: "cover.window",
+        state: "open",
+        attributes: { supported_features: mask },
+      },
+    ]);
+    assert.equal(
+      entity.supportedFeatures,
+      mask === 0 || mask === 2 ** 40 + 1 ? mask : undefined,
+    );
+  }
+});
+
+test("retain only bounded literal choices for the entity's domain", () => {
+  const [fan, select] = entityCatalog([
+    {
+      entity_id: "fan.hall",
+      state: "off",
+      attributes: {
+        source_list: ["private source"],
+        media_title: "private media",
+        preset_modes: [
+          "low",
+          null,
+          2,
+          {},
+          "",
+          " ",
+          "line\nbreak",
+          "a\u202eb",
+          "$(warning)",
+          "{{ expression }}",
+          "{% statement %}",
+          "x".repeat(256),
+          "low",
+          "High speed",
+        ],
+      },
+    },
+    {
+      entity_id: "select.hall",
+      state: "0",
+      attributes: {
+        options: Array.from({ length: 1000 }, (_, i) => String(i)),
+      },
+    },
+  ]);
+  assert.deepEqual(fan.actionOptions, { preset_modes: ["low", "High speed"] });
+  assert.doesNotMatch(JSON.stringify(fan), /private/);
+  assert.equal(select.options?.length, 256);
+  assert.equal(select.options?.at(-1), "255");
+});
+
+test("only lights advertise color modes, separate from selectable effects", () => {
+  const attributes = {
+    supported_color_modes: ["rgb", "color_temp", 1, "rgb", "bad\nmode"],
+    effect_list: ["Pulse"],
+  };
+  const [light, sensor] = entityCatalog([
+    { entity_id: "light.hall", state: "off", attributes },
+    { entity_id: "sensor.hall", state: "on", attributes },
+  ]);
+  assert.deepEqual(light.colorModes, ["rgb", "color_temp"]);
+  assert.deepEqual(light.actionOptions, { effect_list: ["Pulse"] });
+  assert.equal(sensor.colorModes, undefined);
+});

@@ -13,7 +13,7 @@ import {
   optionItem,
   type Suggestion,
 } from "./completion-items.ts";
-import { entityDomains, stateChoices } from "../home/entities.ts";
+import { stateChoices } from "../home/entities.ts";
 import type { HomeData } from "../home/home-data.ts";
 import type { PlatformContext } from "./platform-position.ts";
 
@@ -128,13 +128,7 @@ export async function platformSuggestions(
             }),
           ];
     if (context.kind === "option" && context.field === "entity_id")
-      return targetItems(
-        data,
-        "entity",
-        quote,
-        entityDomains(meta?.target),
-        hover,
-      );
+      return targetItems(data, "entity", quote, meta?.target, hover);
     return [];
   }
   if (modern && !section) {
@@ -160,7 +154,13 @@ export async function platformSuggestions(
       return hover ? [] : triggerOptions(context.triggerIds, quote);
     const selector = metadata.get(context.field)?.selector;
     if (platform === "zone" && context.field === "zone")
-      return targetItems(data, "entity", quote, ["zone"], hover);
+      return targetItems(
+        data,
+        "entity",
+        quote,
+        { entity: { domain: "zone" } },
+        hover,
+      );
     const kind =
       selectorKind(selector) ??
       (context.field === "entity_id"
@@ -168,8 +168,7 @@ export async function platformSuggestions(
         : platform === "device" && context.field === "device_id"
           ? "device"
           : undefined);
-    if (kind)
-      return targetItems(data, kind, quote, entityDomains(selector), hover);
+    if (kind) return targetItems(data, kind, quote, selector, hover);
     if (platform === "state" || platform === "numeric_state") {
       const items = await stateOptions(data, context, quote);
       if (items.length) return items;

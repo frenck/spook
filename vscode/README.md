@@ -973,8 +973,19 @@ for each channel. These warnings apply to literal numbers in the first
 16 distinct actions, triggers and conditions per category with numeric inputs. Templates and quoted strings
 are left to Home Assistant. Missing schemas leave selector suggestions intact.
 
-Use block YAML for lists and mappings. Domain filtering does not check every
-device capability. Action listings are cached for up to 15 seconds, translations for five minutes,
+With explicit entity targets, Spook suggests effects, modes, media sources
+and select options reported by those entities. For example, pick a light
+under `target.entity_id`, then complete `data.effect`. With multiple lights,
+only effects shared by all of them appear. Hover over the field to see a
+short list of choices.
+
+Target suggestions use Home Assistant’s domain, device class, integration
+and feature filters. For a mixed area, the editor shows how many registered
+entities match. The count describes registry matches. Actual execution can differ.
+Optional fields can also depend on features or color modes. If the editor
+cannot verify support, it keeps the field available.
+
+Use block YAML for lists and mappings. Action listings are cached for up to 15 seconds, translations for five minutes,
 schemas for 30 seconds and entity states for 5 seconds. Action registration
 and removal events invalidate the action caches. Registry changes refresh
 target names on the next lookup, with a one-minute cache as a fallback.

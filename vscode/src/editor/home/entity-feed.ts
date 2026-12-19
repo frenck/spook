@@ -1,17 +1,19 @@
 import { mapping } from "../../protocol/values.ts";
-import { entityCatalog, type Entity } from "./entities.ts";
+import { optionAttributes } from "../completion/entity-options.ts";
+import { entityCatalog, optionValues, type Entity } from "./entities.ts";
 
 function timestamp(seconds: unknown) {
   if (typeof seconds === "number" && Math.abs(seconds) <= 8.64e12)
     return new Date(seconds * 1000).toISOString();
 }
 
-// Keep only the attributes used by the watch rows and entity cards.
+// Only retain attributes used by the editor.
 const attributes = [
   "friendly_name",
   "unit_of_measurement",
   "icon",
   "device_class",
+  "supported_features",
   "min",
   "max",
   "step",
@@ -34,7 +36,12 @@ type Snapshot = {
 
 // subscribe_entities sends one complete snapshot, then compact patches.
 // A new last_changed also resets last_updated unless explicitly supplied.
-function patch(value: unknown, previous?: Snapshot, removed?: unknown) {
+function patch(
+  id: string,
+  value: unknown,
+  previous?: Snapshot,
+  removed?: unknown,
+) {
   if (!mapping(value)) return;
   const state = value.s ?? previous?.state;
   if (typeof state !== "string") return;
@@ -45,6 +52,12 @@ function patch(value: unknown, previous?: Snapshot, removed?: unknown) {
       if (typeof field === "string" || typeof field === "number")
         attrs[key] = field;
       else if (Object.hasOwn(value.a, key)) delete attrs[key];
+    }
+    for (const key of optionAttributes(id)) {
+      if (!Object.hasOwn(value.a, key)) continue;
+      const choices = optionValues(value.a[key]);
+      if (choices) attrs[key] = choices;
+      else delete attrs[key];
     }
   }
   if (Array.isArray(removed))
@@ -74,10 +87,11 @@ export function entityFeed(
       let next: Snapshot | undefined;
       if (removed.includes(id)) next = undefined;
       else if (added && (Object.hasOwn(added, id) || !states.has(id)))
-        next = patch(added[id]);
+        next = patch(id, added[id]);
       else if (mapping(delta) && values.has(id))
         next = patch(
-          delta["+"],
+          id,
+          delta["+"] ?? {},
           values.get(id),
           mapping(delta["-"]) ? delta["-"].a : undefined,
         );

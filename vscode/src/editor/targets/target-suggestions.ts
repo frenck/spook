@@ -8,6 +8,7 @@ import {
   type Suggestion,
 } from "../completion/completion-items.ts";
 import { targetCard } from "../hover/hover-card.ts";
+import { entityMatch } from "./entity-filter.ts";
 import { entityDomains } from "../home/entities.ts";
 import type { HomeData } from "../home/home-data.ts";
 import { targetFields, type TargetContext } from "./target-position.ts";
@@ -25,39 +26,100 @@ function registryItem(target: Target, quote: string): Suggestion {
   };
 }
 
+type Inventory = NonNullable<Awaited<ReturnType<HomeData["inventory"]>>>;
+
+function groupMatches(
+  inventory: Inventory,
+  kind: TargetKind,
+  target: Target,
+  selector: unknown,
+) {
+  const { registry, states } = inventory;
+  const ids = registry.members?.(kind, target.id);
+  if (!ids?.length) return;
+  let matches = 0;
+  let unknown = 0;
+  let total = 0;
+  for (const id of ids) {
+    const entry = registry.lookup("entity", id);
+    if (entry?.disabled) continue;
+    total++;
+    const state = states.get(id);
+    const result = state ? entityMatch(selector, state, entry) : "unknown";
+    if (result === "yes") matches++;
+    if (result === "unknown") unknown++;
+  }
+  if (!total || unknown === total) return;
+  return { matches, unknown, total };
+}
+
+async function groupItems(
+  data: HomeData,
+  kind: TargetKind,
+  quote: string,
+  selector: unknown,
+  hover?: string,
+) {
+  const registry = await data.targets();
+  if (!registry) return [];
+  const selected = hover ? registry.lookup(kind, hover) : undefined;
+  const groups = hover
+    ? selected
+      ? [selected]
+      : []
+    : registry.list(kind, entityDomains(selector));
+  const inventory =
+    groups.length &&
+    registry.complete &&
+    registry.members &&
+    mapping(selector) &&
+    selector.entity
+      ? await data.inventory().catch(() => undefined)
+      : undefined;
+  const items: Suggestion[] = [];
+  for (const group of groups) {
+    if (!hover && group.disabled) continue;
+    const item = registryItem(group, quote);
+    if (hover) item.card = targetCard(kind, group);
+    if (inventory?.registry === registry) {
+      const counts = groupMatches(inventory, kind, group, selector);
+      if (counts) {
+        const { matches, total, unknown } = counts;
+        if (!hover && !matches && !unknown) continue;
+        const summary =
+          `${matches} of ${total} match` +
+          (unknown ? ` · ${unknown} unknown` : "");
+        item.detail = [item.detail, summary].filter(Boolean).join(" · ");
+        if (item.card)
+          item.card.facts = [{ label: "Registered entities", value: summary }];
+      }
+    }
+    items.push(item);
+  }
+  return items;
+}
+
 export async function targetItems(
   data: HomeData,
   kind: TargetKind,
   quote: string,
-  domains?: string[],
+  selector?: unknown,
   hover?: string,
 ): Promise<Suggestion[]> {
+  if (kind !== "entity") return groupItems(data, kind, quote, selector, hover);
   const [registry, states] = await Promise.all([
     data.targets(),
-    kind === "entity" ? data.entities() : [],
+    data.entities(),
   ]);
-  if (kind !== "entity") {
-    if (hover) {
-      const target = registry?.lookup(kind, hover);
-      return target
-        ? [{ ...registryItem(target, quote), card: targetCard(kind, target) }]
-        : [];
-    }
-    return (registry?.list(kind, domains) ?? [])
-      .filter((target) => !target.disabled)
-      .map((target) => registryItem(target, quote));
-  }
-
   const items: Suggestion[] = [];
   for (const state of states) {
+    if (hover && state.id !== hover) continue;
+    const target = registry?.lookup("entity", state.id);
     if (
-      hover
-        ? state.id !== hover
-        : domains && !domains.includes(state.id.split(".")[0])
+      !hover &&
+      (target?.disabled || entityMatch(selector, state, target) === "no")
     )
       continue;
-    const target = registry?.lookup("entity", state.id);
-    if (target?.disabled && !hover) continue;
     const name = state.name ?? target?.name;
     items.push({
       kind: "entity",
@@ -122,7 +184,6 @@ export async function targetSuggestions(
     return items;
   }
   const kind = context.field.slice(0, -3) as TargetKind;
-  const domains = entityDomains(meta?.target);
-  const items = await targetItems(data, kind, quote, domains, hover);
+  const items = await targetItems(data, kind, quote, meta?.target, hover);
   return hover ? items : items.filter((item) => !existing.includes(item.label));
 }

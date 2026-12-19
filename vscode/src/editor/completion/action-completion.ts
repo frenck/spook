@@ -88,7 +88,9 @@ export function registerActionCompletion(
         }
         const quote = text[span.start - 1];
         const items = data
-          ? await suggestions(data, span, quote).catch(() => [])
+          ? await suggestions(data, span, quote, { text, offset }).catch(
+              () => [],
+            )
           : "triggerIds" in span && span.triggerIds
             ? triggerOptions(span.triggerIds, quote)
             : [];

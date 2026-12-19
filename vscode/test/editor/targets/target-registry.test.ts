@@ -127,3 +127,52 @@ test("selector integrations come from the home and exclude malformed domains", (
     "matter",
   ]);
 });
+
+test("group members respect entity area overrides without losing the device", () => {
+  assert.deepEqual(registry.members?.("device", "d1"), [
+    "light.bulb",
+    "sensor.lux",
+  ]);
+  assert.deepEqual(registry.members?.("area", "study"), ["light.bulb"]);
+  assert.deepEqual(registry.members?.("floor", "upper"), ["light.bulb"]);
+  assert.deepEqual(registry.members?.("area", "porch"), [
+    "sensor.lux",
+    "sensor.power",
+  ]);
+  assert.deepEqual(registry.members?.("floor", "lower"), [
+    "sensor.lux",
+    "sensor.power",
+  ]);
+});
+
+test("label membership combines entity, device and effective area assignments once", () => {
+  assert.deepEqual(registry.members?.("label", "night"), ["light.bulb"]);
+  assert.deepEqual(registry.members?.("label", "work"), [
+    "light.bulb",
+    "sensor.lux",
+  ]);
+  assert.deepEqual(registry.members?.("label", "quiet"), ["light.bulb"]);
+  const targets = targetRegistry({
+    entities: [
+      { id: "light.one", device_id: "d", labels: ["shared"] },
+      { id: "light.two", area_id: "a" },
+    ],
+    devices: [{ id: "d", area_id: "a", labels: ["shared"] }],
+    areas: [{ id: "a", floor_id: "f", labels: ["shared"] }],
+    floors: [{ id: "f", labels: ["other"] }],
+    labels: [{ id: "shared" }, { id: "other" }],
+  });
+  assert.deepEqual(targets.members?.("label", "shared"), [
+    "light.one",
+    "light.two",
+  ]);
+  assert.deepEqual(targets.members?.("label", "other"), []);
+});
+
+test("distinguish empty groups from unknown or incomplete membership", () => {
+  assert.deepEqual(registry.members?.("area", "empty"), []);
+  assert.equal(registry.members?.("area", "missing"), undefined);
+  assert.equal(registry.members?.("entity", "light.bulb"), undefined);
+  const partial = targetRegistry({ devices: [{ id: "d" }] });
+  assert.equal(partial.members?.("device", "d"), undefined);
+});

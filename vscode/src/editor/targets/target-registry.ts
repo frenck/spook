@@ -18,6 +18,7 @@ type Entry = {
   area?: string;
   floor?: string;
   domains: Set<string>;
+  members?: Set<string>;
 };
 
 function text(value: unknown) {
@@ -57,7 +58,15 @@ function entries(value: unknown, entity = false) {
   return result;
 }
 
-export function targetRegistry(raw: unknown) {
+type Registry = Omit<ReturnType<typeof buildRegistry>, "members"> & {
+  members?(kind: TargetKind, id: string): string[] | undefined;
+};
+
+export function targetRegistry(raw: unknown): Registry {
+  return buildRegistry(raw);
+}
+
+function buildRegistry(raw: unknown) {
   const source = mapping(raw) ? raw : {};
   const registry = {
     entity: entries(source.entities, true),
@@ -96,14 +105,21 @@ export function targetRegistry(raw: unknown) {
       const words = new Set<string>();
       const domain = kind === "entity" ? target.id.split(".")[0] : undefined;
       for (const member of [entry, ...parents]) {
-        if (domain) member.domains.add(domain);
+        if (domain) {
+          member.domains.add(domain);
+          if (member !== entry) (member.members ??= new Set()).add(target.id);
+        }
         words.add(member.target.id);
         if (member.target.name) words.add(member.target.name);
         for (const alias of member.aliases) words.add(alias);
         for (const id of member.labels) {
           const label = registry.label.get(id);
           if (!label) continue;
-          if (domain) label.domains.add(domain);
+          // Home Assistant expands labels on entities, devices and areas.
+          if (domain && member !== floor) {
+            label.domains.add(domain);
+            (label.members ??= new Set()).add(target.id);
+          }
           words.add(id);
           if (label.target.name) words.add(label.target.name);
         }
@@ -112,14 +128,20 @@ export function targetRegistry(raw: unknown) {
     }
   }
 
+  const complete = [
+    [source.entities, registry.entity.size],
+    [source.devices, registry.device.size],
+    [source.areas, registry.area.size],
+    [source.floors, registry.floor.size],
+    [source.labels, registry.label.size],
+  ].every(([rows, count]) => Array.isArray(rows) && rows.length === count);
   return {
-    complete: [
-      [source.entities, registry.entity.size],
-      [source.devices, registry.device.size],
-      [source.areas, registry.area.size],
-      [source.floors, registry.floor.size],
-      [source.labels, registry.label.size],
-    ].every(([rows, count]) => Array.isArray(rows) && rows.length === count),
+    complete,
+    members(kind: TargetKind, id: string) {
+      if (!complete || kind === "entity") return;
+      const group = registry[kind].get(id);
+      if (group) return [...(group.members ?? [])];
+    },
     *targets(kind: TargetKind) {
       for (const { target } of registry[kind].values()) yield target;
     },

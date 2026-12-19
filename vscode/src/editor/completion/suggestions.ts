@@ -11,7 +11,14 @@ import {
   type DashboardReference,
 } from "../dashboards/dashboard-suggestions.ts";
 import { actionTarget, type Context } from "./action-position.ts";
-import { targetDomains } from "../home/entities.ts";
+import {
+  fieldSupport,
+  selectedEntities,
+  sharedOptions,
+  targetFields,
+  type Source,
+} from "./target-fields.ts";
+import { hasEntityOptions } from "./entity-options.ts";
 import type { HomeData } from "../home/home-data.ts";
 import { fieldItem, optionItem, type Suggestion } from "./completion-items.ts";
 import type { PlatformContext } from "./platform-position.ts";
@@ -40,7 +47,7 @@ export async function describe(
   data: HomeData,
   context: EditorContext,
   id: string,
-  source?: { text: string; offset: number },
+  source?: Source,
 ) {
   if ("scriptEntity" in context && context.scriptEntity) {
     const action = (await data.scripts()).action(context.scriptEntity);
@@ -115,10 +122,32 @@ export async function describe(
       (field) => field.id === key,
     );
     if (!field) return;
-    return {
-      ...fieldItem(field),
-      card: inputCard("action", key, metadata, schema.get(key)),
-    };
+    const card = inputCard("action", key, metadata, schema.get(key));
+    if (source && (metadata?.filter || hasEntityOptions(context.action, key))) {
+      const entities = await selectedEntities(
+        data,
+        source,
+        context.action,
+        true,
+      );
+      const support = fieldSupport(metadata?.filter, entities);
+      if (support) card.facts?.push({ label: "Target", value: support.label });
+      const choices = sharedOptions(context.action, key, entities);
+      if (choices) {
+        const preview = choices
+          .slice(0, 5)
+          .map((choice) => choice.value)
+          .join(", ");
+        card.facts = card.facts?.filter((fact) => fact.label !== "Choices");
+        card.facts?.push({
+          label: "Target choices",
+          value: preview
+            ? preview + (choices.length > 5 ? "…" : "")
+            : "No shared choices",
+        });
+      }
+    }
+    return { ...fieldItem(field), card };
   }
   return (await targetItems(data, "entity", "", undefined, id))[0];
 }
@@ -127,6 +156,7 @@ export async function suggestions(
   data: HomeData,
   context: EditorContext,
   quote: string,
+  source?: Source,
 ): Promise<Suggestion[]> {
   if ("scriptEntity" in context && context.scriptEntity) {
     const action = (await data.scripts()).action(context.scriptEntity);
@@ -155,24 +185,36 @@ export async function suggestions(
   ]);
   const services = catalog?.services;
   if (context.kind === "field") {
-    return fieldSuggestions(
+    const fields = fieldSuggestions(
       services,
       context.action,
       context.existing,
       schema,
-    ).map(fieldItem);
+    );
+    return targetFields(
+      data,
+      source,
+      context.action,
+      fields,
+      fieldsOf(services, context.action),
+    );
   }
   if (context.kind === "option") {
-    const kind = selectorKind(
-      fieldsOf(services, context.action).get(context.field)?.selector,
-    );
-    if (kind)
-      return targetItems(
+    const selector = fieldsOf(services, context.action).get(
+      context.field,
+    )?.selector;
+    const kind = selectorKind(selector);
+    if (kind) return targetItems(data, kind, quote, selector);
+    if (source && hasEntityOptions(context.action, context.field)) {
+      const entities = await selectedEntities(
         data,
-        kind,
-        quote,
-        targetDomains(services, context.action, context.field),
+        source,
+        context.action,
+        false,
       );
+      const choices = sharedOptions(context.action, context.field, entities);
+      if (choices) return choices.map((option) => optionItem(option, quote));
+    }
     return optionSuggestions(
       services,
       context.action,
@@ -180,6 +222,6 @@ export async function suggestions(
       schema?.get(context.field),
     ).map((option) => optionItem(option, quote));
   }
-  const domains = action ? targetDomains(services, action) : undefined;
-  return targetItems(data, "entity", quote, domains);
+  const target = action ? actionMetadata(services, action)?.target : undefined;
+  return targetItems(data, "entity", quote, target);
 }

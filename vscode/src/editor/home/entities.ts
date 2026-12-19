@@ -1,4 +1,5 @@
 import { iconId } from "../icons/icon-catalog.ts";
+import { optionAttributes } from "../completion/entity-options.ts";
 import { fieldsOf } from "../completion/action-fields.ts";
 import { mapping } from "../../protocol/values.ts";
 import { actionMetadata } from "./action-catalog.ts";
@@ -16,6 +17,9 @@ export type Entity = {
   bounds?: { min: number; max: number; step?: number };
   attributeNames?: string[];
   options?: string[];
+  actionOptions?: Record<string, string[]>;
+  supportedFeatures?: number;
+  colorModes?: string[];
 };
 
 function property(value: unknown, key: string): unknown {
@@ -78,6 +82,22 @@ function reading(id: string, attributes: Record<string, unknown>) {
   }
 }
 
+// Keep option values literal and bounded even for very large device lists.
+export function optionValues(raw: unknown) {
+  if (!Array.isArray(raw)) return;
+  const values = new Set<string>();
+  for (const value of raw.slice(0, 256)) {
+    if (
+      typeof value === "string" &&
+      value.length <= 255 &&
+      value.trim() &&
+      !/[\p{Cc}\p{Cf}\p{Zl}\p{Zp}]|\$\(|\{[\{%#]/u.test(value)
+    )
+      values.add(value);
+  }
+  return [...values];
+}
+
 export function entityCatalog(states: unknown): Entity[] {
   if (!Array.isArray(states)) return [];
   const entities: Entity[] = [];
@@ -119,10 +139,20 @@ export function entityCatalog(states: unknown): Entity[] {
       entity.attributeNames = Object.keys(attributes).filter((name) =>
         /^[a-zA-Z0-9_.-]+$/.test(name),
       );
-      if (Array.isArray(attributes.options))
-        entity.options = attributes.options.filter(
-          (v): v is string => typeof v === "string",
-        );
+      const features = attributes.supported_features;
+      if (
+        typeof features === "number" &&
+        Number.isSafeInteger(features) &&
+        features >= 0
+      )
+        entity.supportedFeatures = features;
+      for (const key of optionAttributes(id)) {
+        const choices = optionValues(attributes[key]);
+        if (!choices) continue;
+        if (key === "options") entity.options = choices;
+        else if (key === "supported_color_modes") entity.colorModes = choices;
+        else (entity.actionOptions ??= {})[key] = choices;
+      }
     }
     const icon = property(attributes, "icon");
     if (iconId(icon)) entity.icon = icon;
