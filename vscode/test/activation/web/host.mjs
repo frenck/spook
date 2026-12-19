@@ -18,6 +18,36 @@ try {
   mkdirSync(tests);
   mkdirSync(folder);
   mkdirSync(join(folder, "packages"));
+  mkdirSync(join(folder, "blueprints/template/homeassistant"), {
+    recursive: true,
+  });
+  writeFileSync(
+    join(
+      folder,
+      "blueprints/template/homeassistant/inverted_binary_sensor.yaml",
+    ),
+    `blueprint:
+  name: Invert a binary sensor
+  domain: template
+  input:
+    reference_entity:
+      name: Binary sensor to be inverted
+      selector:
+        entity:
+          domain: binary_sensor
+variables:
+  reference_entity: !input reference_entity
+`,
+  );
+  writeFileSync(
+    join(folder, "packages/hallway.yaml"),
+    `template:
+  - use_blueprint:
+      path: homeassistant/inverted_binary_sensor.yaml
+      input:
+        reference_entity: binary_sensor.front_door
+`,
+  );
   writeFileSync(
     join(folder, "scripts.yaml"),
     `welcome:

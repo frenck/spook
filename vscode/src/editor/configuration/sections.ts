@@ -1,3 +1,4 @@
+import { integrationMaps } from "./package-scope.ts";
 import type { TextDocument } from "vscode";
 import { isMap, isScalar, parseDocument, visit, type YAMLMap } from "yaml";
 import { rows } from "../completion/action-position.ts";
@@ -84,7 +85,11 @@ function project(
   domain: string | undefined,
   doc: Parsed,
 ): Section[] {
-  if (domain && domain !== "automation" && domain !== "script") return [];
+  if (
+    domain &&
+    !["automation", "script", "homeassistant", "packages"].includes(domain)
+  )
+    return [];
   // A field name being typed is still an unambiguous mapping key.
   if (
     doc.errors.some(
@@ -131,13 +136,9 @@ function project(
   }
   if (domain === "automation" || domain === "script")
     collect(domain, doc.contents);
-  else if (isMap(doc.contents)) {
-    packageSections(doc.contents);
-    const home = doc.contents.get("homeassistant", true);
-    const packages = isMap(home) && home.get("packages", true);
-    if (isMap(packages))
-      for (const pair of packages.items) packageSections(pair.value);
-  }
+  else
+    for (const map of integrationMaps(doc.contents, domain))
+      packageSections(map);
   return result;
 }
 

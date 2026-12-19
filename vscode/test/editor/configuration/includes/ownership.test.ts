@@ -5,7 +5,7 @@ import { shape } from "../../../../src/editor/configuration/includes/shape.ts";
 import type { Link } from "../../../../src/editor/configuration/project.ts";
 import { readTags } from "../../../../src/editor/configuration/tags.ts";
 
-function scan(files: Record<string, string>) {
+async function scan(files: Record<string, string>) {
   const links = new Map<string, Link[]>();
   for (const [path, text] of Object.entries(files))
     links.set(
@@ -15,13 +15,13 @@ function scan(files: Record<string, string>) {
         targets: [link.path],
       })),
     );
-  inferOwnership(links, (path) => shape(files[path]));
+  await inferOwnership(links, (path) => shape(files[path]));
   return (path: string) => links.get(path)!;
 }
 
-test("propagate through forwarding files and root list items in either scan order", () => {
+test("propagate through forwarding files and root list items in either scan order", async () => {
   for (const domain of ["automation", "template"]) {
-    const links = scan({
+    const links = await scan({
       "item.yaml": "!include final.yaml",
       "list.yaml":
         "- !include item.yaml\n- actions:\n    - !include fragment.yaml",
@@ -37,8 +37,8 @@ test("propagate through forwarding files and root list items in either scan orde
   }
 });
 
-test("only forward a whole script or helper area, never nested fragments", () => {
-  const links = scan({
+test("only forward a whole script or helper area, never nested fragments", async () => {
+  const links = await scan({
     "configuration.yaml":
       "script: !include scripts.yaml\ninput_boolean: !include helpers.yaml",
     "scripts.yaml": "!include script-body.yaml",
@@ -52,9 +52,9 @@ test("only forward a whole script or helper area, never nested fragments", () =>
   assert.equal(links("more.yaml")[0].area, undefined);
 });
 
-test("wait for all owners, including unknown and indirect parents", () => {
+test("wait for all owners, including unknown and indirect parents", async () => {
   for (const other of ["automation", "script", "template", "sensor", "scene"]) {
-    const links = scan({
+    const links = await scan({
       "configuration.yaml": `automation: !include common.yaml\n${other} other: !include parent.yaml`,
       "common.yaml": "!include child.yaml",
       "parent.yaml": "!include common.yaml",
@@ -67,8 +67,8 @@ test("wait for all owners, including unknown and indirect parents", () => {
   }
 });
 
-test("do not infer across cycles, invalid shapes or a named helper's filename", () => {
-  const links = scan({
+test("do not infer across cycles, invalid shapes or a named helper's filename", async () => {
+  const links = await scan({
     "configuration.yaml":
       "automation: !include relay.yaml\ntemplate: !include broken.yaml\ninput_number: !include_dir_named named",
     "relay.yaml": "!include loop.yaml",

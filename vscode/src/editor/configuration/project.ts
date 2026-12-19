@@ -82,6 +82,47 @@ export function project(
     return link.domain === "script" && link.tag === "!include_dir_named";
   }
 
+  function index(
+    path: string,
+    text: string,
+    owner: Domain | undefined,
+    named: boolean,
+    area: string | undefined,
+  ): ParsedFile {
+    const file = {
+      shape: shape(text),
+      length: text.length,
+      area,
+      dashboards:
+        path === configuration && text.includes("lovelace")
+          ? dashboardFiles(text)
+          : [],
+      domain: owner,
+      named,
+      ...configurationIndex(
+        text,
+        owner ??
+          (area === "package" || area === "root"
+            ? undefined
+            : (area ?? "fragment")),
+        path,
+        named,
+      ),
+      blueprints: instanceIndex(text, area ?? "fragment"),
+      ...(text.includes("!include") || text.includes("!secret")
+        ? readTags(text, undefined, area ?? "fragment")
+        : { includes: [], secrets: [] }),
+    };
+    // The symbol index skips files without entity-like words. Directory
+    // includes still need line positions for Find References.
+    if (!file.lines.lineStarts.length) {
+      file.lines.addNewLine(0);
+      for (const match of text.matchAll(/\n/g))
+        file.lines.addNewLine(match.index + 1);
+    }
+    return file;
+  }
+
   // Only keep fresh buffers until this scan has resolved every owner.
   const buffers = new Map<string, string>();
   const active = new Set<string>();
@@ -97,36 +138,14 @@ export function project(
       return;
     }
     let file = parsed.get(path);
-    if (!file || file.named !== named || file.area !== area) {
+    if (!file) {
       const text = await files.read(path);
       if (text.length > 1_000_000 || characters + text.length > 4_000_000) {
         limited = true;
         return;
       }
       buffers.set(path, text);
-      file = {
-        shape: shape(text),
-        length: text.length,
-        area,
-        dashboards:
-          path === configuration && text.includes("lovelace")
-            ? dashboardFiles(text)
-            : [],
-        domain: owner,
-        named,
-        ...configurationIndex(text, owner, path, named),
-        blueprints: instanceIndex(text),
-        ...(text.includes("!include") || text.includes("!secret")
-          ? readTags(text, undefined, area)
-          : { includes: [], secrets: [] }),
-      };
-      // The symbol index skips files without entity-like words. Directory
-      // includes still need line positions for Find References.
-      if (!file.lines.lineStarts.length) {
-        file.lines.addNewLine(0);
-        for (const match of text.matchAll(/\n/g))
-          file.lines.addNewLine(match.index + 1);
-      }
+      file = index(path, text, owner, named, area);
       parsed.set(path, file);
     }
     characters += file.length;
@@ -247,7 +266,7 @@ export function project(
   async function load() {
     let incomplete = false;
     if ((await entry(configuration))?.directory === false)
-      await scan(configuration);
+      await scan(configuration, undefined, false, "root");
     const dashboards = new Set(parsed.get(configuration)?.dashboards);
     for (const path of dashboards) {
       if (limited || paths.limited) break;
@@ -269,37 +288,76 @@ export function project(
       }
     }
     for (const key of parsed.keys()) if (!links.has(key)) parsed.delete(key);
-    if (!limited && !paths.limited)
-      inferOwnership(links, (path) => parsed.get(path)?.shape);
-    const findings = audit(links, resolvedShape, () => {
-      limited = true;
-    });
-    const symbols: Flow[] = [];
-    for (const [path, original] of parsed) {
-      const owners = parents(path).map(({ link }) => link);
-      const owner = owners[0]?.domain;
+    // A cached child may have a new owner after just its parent changed.
+    // Reclassify its outgoing links before propagating to the next level.
+    async function prepare(path: string) {
+      let file = parsed.get(path);
+      if (!file) return;
+      const owner = domain(path);
+      const section = area(path);
+      const named = section === "script:named";
+      const refs = links.get(path)!;
       if (
-        owners.some(
-          (link) =>
-            link.domain !== owner || namedScript(link) !== original.named,
-        )
-      )
-        continue;
-      let file = original;
-      // A forwarding include may acquire or lose its owner when only a
-      // parent changes. Keep the cached index tied to its effective domain.
-      if (file.domain !== owner) {
+        file.domain !== owner ||
+        file.area !== section ||
+        file.named !== named
+      ) {
         const text =
           buffers.get(path) ?? (await files.read(path).catch(() => undefined));
         if (text === undefined || text.length !== file.length) {
           limited = true;
           parsed.delete(path);
-          continue;
+          return;
         }
-        const index = configurationIndex(text, owner, path, file.named);
-        file = { ...file, ...index, lines: file.lines, domain: owner };
+        file = index(path, text, owner, named, section);
+        // The text may change on disk between collecting edges and reindexing.
+        if (
+          file.includes.length !== refs.length ||
+          file.includes.some(
+            (ref, i) =>
+              ref.tag !== refs[i].tag ||
+              ref.path !== refs[i].path ||
+              ref.start !== refs[i].start ||
+              ref.end !== refs[i].end,
+          )
+        ) {
+          limited = true;
+          parsed.delete(path);
+          return;
+        }
         parsed.set(path, file);
       }
+      for (const [i, ref] of file.includes.entries()) {
+        refs[i].area = ref.area;
+        refs[i].domain = ref.domain;
+      }
+    }
+    if (!limited && !paths.limited) {
+      // Only a resolved parent may assign ownership during this scan.
+      for (const [path, refs] of links) {
+        if (path === configuration) continue;
+        for (const ref of refs) {
+          delete ref.domain;
+          delete ref.area;
+        }
+      }
+      await inferOwnership(links, (path) => parsed.get(path)?.shape, prepare);
+    }
+    const findings = audit(links, resolvedShape, () => {
+      limited = true;
+    });
+    const symbols: Flow[] = [];
+    for (const [path, file] of parsed) {
+      const owners = parents(path).map(({ link }) => link);
+      const owner = owners[0]?.domain;
+      if (
+        file.area !== area(path) ||
+        owners.some(
+          (link) => link.domain !== owner || namedScript(link) !== file.named,
+        )
+      )
+        continue;
+
       scripts.add(path, file.scripts, file.entities, file.lines);
       if (file.named) scripts.named(path);
       for (const symbol of file.symbols)

@@ -6,48 +6,59 @@ import {
   languages,
   MarkdownString,
   Range,
-  type TextDocument,
 } from "vscode";
+import type { ConfigurationSource } from "../workspace.ts";
 import type { ConfigurationFile } from "../file-providers.ts";
-import { configuration } from "../paths.ts";
+
 import { configurationTag } from "./configuration-tag.ts";
-import { configurationKey } from "./configuration-key.ts";
+import {
+  configurationKey,
+  configurationSuggestions,
+} from "./configuration-key.ts";
 import { hoverContents } from "../../hover/hover-markdown.ts";
 import { authoring } from "./analysis.ts";
 
+function context({ data, path }: ConfigurationSource) {
+  return data.area(path) ?? "fragment";
+}
+
 export function registerAuthoring(local: ConfigurationFile) {
-  async function results(doc: TextDocument) {
-    const source = await local.source(doc);
-    if (!source?.current()) return [];
-    return authoring(doc, source.data.area(source.path), source.path);
-  }
   return Disposable.from(
     languages.registerCompletionItemProvider(
       local.selector,
       {
         async provideCompletionItems(doc, position, token) {
-          const analyses = await results(doc);
-          if (token.isCancellationRequested) return;
+          const source = await local.source(doc);
+          if (!source?.current() || token.isCancellationRequested) return;
+          const area = context(source);
           const offset = doc.offsetAt(position);
           const line = doc.lineAt(position.line).text;
           const match = /[\w-]*$/.exec(line.slice(0, position.character))!;
           const suffix = line.slice(position.character);
           if (/^[\w-]/.test(suffix)) return;
-          for (const result of analyses) {
-            const items = result.suggestions(offset);
-            if (!items.length) continue;
-            return items.map(({ key, description }) => {
-              const item = new CompletionItem(key, CompletionItemKind.Property);
-              item.range = new Range(
-                doc.positionAt(offset - match[0].length),
-                position,
-              );
-              item.insertText = key + (/^\s*:/.test(suffix) ? "" : ": ");
-              item.documentation = description;
-              item.detail = "Home Assistant";
-              return item;
-            });
-          }
+          const candidates = configurationSuggestions(
+            doc.getText(),
+            offset,
+            area,
+          );
+          const items = candidates.length
+            ? candidates
+            : authoring(doc, source.data.area(source.path), source.path)
+                .map((result) => result.suggestions(offset))
+                .find((values) => values.length);
+          if (!items) return;
+
+          return items.map(({ key, description }) => {
+            const item = new CompletionItem(key, CompletionItemKind.Property);
+            item.range = new Range(
+              doc.positionAt(offset - match[0].length),
+              position,
+            );
+            item.insertText = key + (/^\s*:/.test(suffix) ? "" : ": ");
+            item.documentation = description;
+            item.detail = "Home Assistant";
+            return item;
+          });
         },
       },
       " ",
@@ -61,9 +72,7 @@ export function registerAuthoring(local: ConfigurationFile) {
         const text = doc.getText();
         const field =
           configurationTag(text, offset) ??
-          (source.path === configuration
-            ? configurationKey(text, offset)
-            : undefined);
+          configurationKey(text, offset, context(source));
         if (field)
           return new Hover(
             hoverContents(field.card),

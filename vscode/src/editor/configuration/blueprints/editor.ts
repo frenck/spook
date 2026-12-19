@@ -1,3 +1,4 @@
+import { entityHover } from "./entity-hover.ts";
 import {
   CodeAction,
   CodeActionKind,
@@ -33,7 +34,7 @@ import type { HomeData } from "../../home/home-data.ts";
 import { localPosition } from "./position.ts";
 import { blueprintDomain } from "../paths.ts";
 import { scalarText } from "../tags.ts";
-import { blueprint, type BlueprintInput } from "./inputs.ts";
+import { blueprint, type Blueprint, type BlueprintInput } from "./inputs.ts";
 import {
   selectorField,
   inputKey,
@@ -68,6 +69,16 @@ function card(name: string, input: BlueprintInput) {
     body.appendMarkdown("\n\n");
     body.appendText(input.description.slice(0, 400));
   }
+  return body;
+}
+
+function pathCard(path: string, model: Blueprint) {
+  const body = new MarkdownString("$(file-code) **Blueprint**", true);
+  if (model.name)
+    body.appendMarkdown("  ·  ").appendText(model.name.slice(0, 120));
+  body.appendMarkdown("\n\n").appendText(path);
+  if (model.description)
+    body.appendMarkdown("\n\n").appendText(model.description.slice(0, 400));
   return body;
 }
 
@@ -114,7 +125,7 @@ async function at(
     if (!field && !contains(item)) continue;
     const target = await resolveBlueprint(source, item);
     if (!target?.model || !source.current()) return;
-    if (!field) return { path: target.path, span: item };
+    if (!field) return { path: target.path, model: target.model, span: item };
     const [name, span] = field;
     const input = target.model.inputs.get(name);
     if (input) return { name, input, path: target.path, span };
@@ -152,9 +163,10 @@ async function suggestions(
     });
   }
   if (!text.includes("use_blueprint")) return;
-  const hit = instancePosition(text, offset);
+  const area = source.data.area(source.path) ?? "fragment";
+  const hit = instancePosition(text, offset, area);
   if (!hit) {
-    const local = localPosition(text, offset);
+    const local = localPosition(text, offset, area);
     if (!local) return;
     const { item, position } = local;
     if (position.kind !== "field" && position.kind !== "value") return;
@@ -197,6 +209,11 @@ async function suggestions(
       const item = new CompletionItem(name, CompletionItemKind.Field);
       item.range = replace;
       item.insertText = inputKey(name) + ": ";
+      if (input.selectorConfig)
+        item.command = {
+          command: "editor.action.triggerSuggest",
+          title: "Suggest blueprint input values",
+        };
       item.documentation = card(name, input);
       item.detail = input.required ? "Required" : "Optional";
       item.sortText = (input.required ? "0" : "1") + name;
@@ -238,7 +255,12 @@ export function registerBlueprints(
           if (!item) return;
           const target = await resolveBlueprint(source, item);
           if (!source.current() || !target?.model) return;
-          const plan = requiredInputs(doc.getText(), item, target.model);
+          const plan = requiredInputs(
+            doc.getText(),
+            item,
+            target.model,
+            source.data.area(source.path),
+          );
           if (!plan) return;
           const snippet = new SnippetString().appendText(plan.prefix);
           for (const field of plan.fields)
@@ -311,17 +333,26 @@ export function registerBlueprints(
       },
     }),
     languages.registerHoverProvider(selector, {
-      async provideHover(doc, position) {
+      async provideHover(doc, position, token) {
+        const version = doc.version;
         const source = await projects.get(doc);
         if (!source) return;
+        const current = () =>
+          source.current() &&
+          doc.version === version &&
+          !token?.isCancellationRequested;
+        if (!current()) return;
         const hit = await at(doc, source, doc.offsetAt(position));
-        if (!hit || !source.current()) return;
+        if (!current()) return;
+        if (!hit)
+          return live
+            ? entityHover(doc, position, source, live, current).catch(
+                () => undefined,
+              )
+            : undefined;
         const body = hit.input
           ? card(hit.name, hit.input)
-          : new MarkdownString(
-              "$(file-code) **Blueprint**\n\n",
-              true,
-            ).appendText(hit.path);
+          : pathCard(hit.path, hit.model);
         return new Hover(body, range(doc, hit.span));
       },
     }),
@@ -356,6 +387,7 @@ export function registerBlueprints(
       },
       " ",
       "/",
+      ".",
       '"',
       "'",
     ),

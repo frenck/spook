@@ -1,3 +1,4 @@
+import { integrationMaps } from "../configuration/package-scope.ts";
 import {
   LineCounter,
   isMap,
@@ -63,9 +64,10 @@ export function configurationIndex(
   const symbols: ConfigurationSymbol[] = [];
   const entities: EntityLink[] = [];
   const result = { symbols, scripts: references.links, lines, entities };
-  const flow = domain
-    ? domain === "automation" || domain === "script"
-    : /automation|script/.test(text);
+  const flow =
+    domain && domain !== "packages" && domain !== "homeassistant"
+      ? domain === "automation" || domain === "script"
+      : /automation|script/.test(text);
   if (!flow && !/[a-z0-9_]\.[a-z0-9_]/.test(text)) return result;
   // IDs such as 0012 are strings. Never resolve a reference to find a label.
   const doc = parseDocument(text, {
@@ -169,14 +171,7 @@ export function configurationIndex(
   const root = doc.contents;
   if (domain === "automation") automations(root);
   else if (domain === "script") scripts(root, true);
-  else if (isMap(root) && !root.tag) {
-    configuration(root);
-    const home = root.get("homeassistant", true);
-    const packages = isMap(home) && !home.tag && home.get("packages", true);
-    if (isMap(packages) && !packages.tag) {
-      for (const { value } of packages.items) configuration(value);
-    }
-  }
+  else for (const map of integrationMaps(root, domain)) configuration(map);
   return result;
 }
 

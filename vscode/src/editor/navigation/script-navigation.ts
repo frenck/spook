@@ -1,3 +1,4 @@
+import { flowContext } from "../configuration/package-scope.ts";
 import {
   CompletionItem,
   CompletionItemKind,
@@ -47,14 +48,14 @@ export function registerScriptNavigation(
         async provideCompletionItems(doc, position, token) {
           const source = await local.source(doc);
           if (!source || token.isCancellationRequested) return;
-          const { data, path } = source;
+          const { data } = source;
           const scripts = data.symbols.filter(
             (item) => item.kind === "script" && item.id,
           );
           if (!scripts.length) return;
           const span = scriptPosition(
             doc.getText(),
-            data.domain(path),
+            flowContext(source),
             doc.offsetAt(position),
           );
           if (!span) return;

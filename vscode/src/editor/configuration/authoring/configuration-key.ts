@@ -1,7 +1,8 @@
 import { isMap, isScalar, parseDocument, type YAMLMap } from "yaml";
 import type { HoverCard } from "../../hover/hover-card.ts";
+import { templateKeys } from "./template-keys.ts";
 
-type Fields = Record<
+export type Fields = Record<
   string,
   [title: string, description: string, docs?: string]
 >;
@@ -323,21 +324,63 @@ const settings: Record<string, Fields> = {
   },
 };
 
-export function configurationKey(
-  text: string,
-  offset: number,
-): Match | undefined {
+const packageSettings: Fields = {
+  customize: settings.homeassistant.customize,
+  customize_domain: settings.homeassistant.customize_domain,
+  customize_glob: settings.homeassistant.customize_glob,
+};
+
+type Scope = { map: YAMLMap; fields: Fields; domain?: string };
+
+function* scopes(node: unknown, area: string): Generator<Scope> {
+  if (area === "template") {
+    yield* templateKeys(node);
+    return;
+  }
+  if (!isMap(node) || node.tag) return;
+  if (area === "root" || area === "package") {
+    yield { map: node, fields: sections };
+  } else if (area === "homeassistant" || area === "frontend") {
+    yield { map: node, fields: settings[area], domain: area };
+    if (area === "homeassistant")
+      yield* scopes(node.get("packages", true), "packages");
+    return;
+  } else if (area !== "packages") return;
+
+  for (const { key, value } of node.items) {
+    if (
+      !isScalar(key) ||
+      key.tag ||
+      typeof key.value !== "string" ||
+      key.value === "<<"
+    )
+      continue;
+    if (area === "packages") {
+      yield* scopes(value, "package");
+      continue;
+    }
+    const domain = key.value.split(" ")[0];
+    if (domain === "template") yield* templateKeys(value);
+    else if (domain === "homeassistant" && area === "root")
+      yield* scopes(value, domain);
+    else if (Object.hasOwn(settings, domain) && isMap(value) && !value.tag)
+      yield {
+        map: value,
+        domain,
+        fields: domain === "homeassistant" ? packageSettings : settings[domain],
+      };
+  }
+}
+
+function lookup(text: string, offset: number, area: string) {
   const doc = parseDocument(text, {
     stringKeys: true,
     logLevel: "error",
     prettyErrors: false,
   });
-  if (doc.errors.length || !isMap(doc.contents)) return;
-
-  function lookup(map: YAMLMap, parent?: string): Match | undefined {
-    if (map.tag) return;
-    const fields = parent ? settings[parent] : sections;
-    for (const { key, value } of map.items) {
+  if (doc.errors.length) return;
+  for (const scope of scopes(doc.contents, area)) {
+    for (const { key } of scope.map.items) {
       if (
         !isScalar(key) ||
         key.tag ||
@@ -345,34 +388,59 @@ export function configurationKey(
         typeof key.value !== "string"
       )
         continue;
-      // A label distinguishes repeated integration blocks, never individual settings.
-      const name = parent ? key.value : key.value.split(" ")[0];
-      if (!Object.hasOwn(fields, name)) continue;
       const [start, end] = key.range;
       if (start <= offset && offset < end) {
-        const [title, description, docs] = fields[name];
-        const domain = parent ?? name;
-        return {
-          start,
-          end,
-          card: {
-            kind: "field",
-            title,
-            description,
-            docs: docs ?? sections[domain][2] ?? `/integrations/${domain}/`,
-          },
-        };
+        // Only integration keys take a label after the domain.
+        const name = scope.domain ? key.value : key.value.split(" ")[0];
+        return { ...scope, start, end, name };
       }
-      if (
-        !parent &&
-        Object.hasOwn(settings, name) &&
-        isMap(value) &&
-        value.range &&
-        offset >= value.range[0] &&
-        offset < value.range[1]
-      )
-        return lookup(value, name);
     }
   }
-  return lookup(doc.contents);
+}
+
+export function configurationKey(
+  text: string,
+  offset: number,
+  area = "root",
+): Match | undefined {
+  const found = lookup(text, offset, area);
+  if (!found || !Object.hasOwn(found.fields, found.name)) return;
+  const { start, end, fields, name, domain = name } = found;
+  const [title, description, docs] = fields[name];
+  return {
+    start,
+    end,
+    card: {
+      kind: "field",
+      title,
+      description,
+      docs: docs ?? sections[domain][2] ?? `/integrations/${domain}/`,
+    },
+  };
+}
+
+export function configurationSuggestions(
+  text: string,
+  offset: number,
+  area = "root",
+): { key: string; description: string }[] {
+  const line = text.lastIndexOf("\n", offset - 1) + 1;
+  const prefix = /^ *(?:- +)?([\w-]*)$/.exec(text.slice(line, offset));
+  const tail = text.slice(offset).split(/\r?\n/, 1)[0];
+  if (!prefix || !/^ *(?::(?: |$)|(?:#.*)?$)/.test(tail)) return [];
+  // Parse a temporary key so empty and partially typed lines use the same
+  // scopes as hover. Inside block scalars the probe remains part of a value.
+  const start = offset - prefix[1].length;
+  const probe = "__spook_key__";
+  const source =
+    text.slice(0, start) +
+    probe +
+    (/^ *:/.test(tail) ? "" : ": ") +
+    text.slice(offset);
+  const found = lookup(source, start, area);
+  if (!found || found.name !== probe || found.start !== start || found.map.flow)
+    return [];
+  return Object.entries(found.fields)
+    .filter(([key]) => !found.map.has(key))
+    .map(([key, [, description]]) => ({ key, description }));
 }

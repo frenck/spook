@@ -1,3 +1,4 @@
+import { flowContext } from "../configuration/package-scope.ts";
 import {
   CompletionItem,
   CompletionItemKind,
@@ -192,7 +193,7 @@ export function registerConfigurationVariables(local: ConfigurationFile) {
     const version = doc.version;
     const source = await local.source(doc);
     if (!source?.current() || version !== doc.version) return;
-    return lookup(doc, source.data.domain(source.path))(doc.offsetAt(position));
+    return lookup(doc, flowContext(source))(doc.offsetAt(position));
   }
 
   return Disposable.from(
@@ -216,7 +217,7 @@ export function registerConfigurationVariables(local: ConfigurationFile) {
         )
           return;
         const offset = doc.offsetAt(position);
-        const domain = source.data.domain(source.path);
+        const domain = flowContext(source);
         if (!lookup(doc, domain)(offset)) return;
         const changes = planConfigurationRename(doc, domain, offset, newName);
         if (changes) return renameEdit(doc, changes);

@@ -24,6 +24,8 @@ export type BlueprintInput = Span & {
 };
 export type Blueprint = {
   domain: string;
+  name?: string;
+  description?: string;
   inputs: Map<string, BlueprintInput>;
   refs: (Span & { name: string })[];
   problems: BlueprintProblem[];
@@ -176,7 +178,14 @@ export function blueprint(text: string): Blueprint | undefined {
           kind: "unused",
         });
   }
-  return { domain, inputs, refs, problems };
+  return {
+    domain,
+    name: literal(meta.get("name", true)),
+    description: literal(meta.get("description", true)),
+    inputs,
+    refs,
+    problems,
+  };
 }
 
 function fromMapping(node: unknown): BlueprintInstance | undefined {
@@ -241,21 +250,51 @@ function documentRows(node: unknown, domain?: string): BlueprintInstance[] {
   });
 }
 
-// Only inspect document slots. Action data can contain an unrelated map
-// named use_blueprint, and must never trigger a file lookup.
+// A package map adds exactly one level of package names. Never recursively
+// search arbitrary action data for a key that happens to say use_blueprint.
+function packages(node: unknown): BlueprintInstance[] {
+  if (!isMap(node) || node.tag) return [];
+  return node.items.flatMap(({ key, value }) =>
+    keyAt(key) && isMap(value) && !value.tag ? sections(value, "package") : [],
+  );
+}
+
+function sections(doc: YAMLMap, area?: string): BlueprintInstance[] {
+  return doc.items.flatMap(({ key, value }) => {
+    const name = literal(key)?.split(" ")[0];
+    if (name === "automation" || name === "script" || name === "template")
+      return documentRows(value, name);
+    if (
+      name === "homeassistant" &&
+      area !== "package" &&
+      isMap(value) &&
+      !value.tag
+    )
+      return packages(value.get("packages", true));
+    // A standalone script dictionary has script IDs in place of domains.
+    return area ? [] : (fromMapping(value) ?? []);
+  });
+}
+
 export function instances(
   text: string,
   lineCounter?: LineCounter,
+  area?: string,
 ): BlueprintInstance[] {
   const doc = root(text, lineCounter);
-  if (!isMap(doc) || doc.has("use_blueprint")) return documentRows(doc);
-  return doc.items.flatMap(({ key, value }) => {
-    const domain = /^(automation|script|template)(?: |$)/.exec(
-      literal(key) ?? "",
-    )?.[1];
-    if (domain) return documentRows(value, domain);
-    return fromMapping(value) ?? [];
-  });
+  if (area === "packages") return packages(doc);
+  if (area === "homeassistant")
+    return isMap(doc) && !doc.tag ? packages(doc.get("packages", true)) : [];
+  if (area === "script:named") {
+    const item = fromMapping(doc);
+    return item ? [{ ...item, domain: "script" }] : [];
+  }
+  if (area === "automation" || area === "template" || area === "script")
+    return documentRows(doc, area);
+  if (area && area !== "root" && area !== "package") return [];
+  if (!area && (!isMap(doc) || doc.has("use_blueprint")))
+    return documentRows(doc);
+  return isMap(doc) && !doc.tag ? sections(doc, area) : [];
 }
 
 export function instanceProblems(
@@ -279,9 +318,9 @@ export function instanceProblems(
 }
 
 // Keep source coordinates for Find All References without keeping the YAML.
-export function instanceIndex(text: string) {
+export function instanceIndex(text: string, area?: string) {
   if (!text.includes("use_blueprint")) return;
   const lines = new LineCounter();
-  const items = instances(text, lines);
+  const items = instances(text, lines, area);
   if (items.length) return { items, lines };
 }

@@ -1,3 +1,4 @@
+import { flowContext } from "../configuration/package-scope.ts";
 import {
   CodeAction,
   CodeActionKind,
@@ -55,8 +56,7 @@ export function registerConfigurationTriggers(
 ): Disposable {
   return providers(local.selector, async (doc) => {
     const source = await local.source(doc);
-    if (source?.current())
-      return localScopes(doc, source.data.domain(source.path));
+    if (source?.current()) return localScopes(doc, flowContext(source));
   });
 }
 

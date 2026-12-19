@@ -550,3 +550,116 @@ test("include navigation reaches a declared dashboard and its card fragments", a
   assert.equal(data.parents("wall/cards/light.yaml")[0].path, "wall/home.yaml");
   assert.equal(data.findings[0].code, "include.shape");
 });
+
+test("package directories retain domains through dictionaries, list items and forwarded files", async () => {
+  for (const merged of [false, true]) {
+    const body = [
+      "automation morning:",
+      "  - !include ../rule.yaml",
+      "template: !include ../templates.yaml",
+      "script: !include ../scripts.yaml",
+      "script backups: !include_dir_named ../named",
+      "sensor: !include ../other.yaml",
+    ];
+    const files = {
+      [configuration]: "homeassistant: !include home.yaml",
+      "home.yaml": "packages: !include relay.yaml",
+      "relay.yaml":
+        "!include_dir_" + (merged ? "merge_named" : "named") + " packages",
+      "packages/room.yaml": merged
+        ? "room:\n" + body.map((line) => "  " + line).join("\n")
+        : body.join("\n"),
+      "rule.yaml": "alias: Morning\nactions:\n  - !include action.yaml",
+      "action.yaml": "action: light.turn_off",
+      "templates.yaml": "- !include entity.yaml",
+      "entity.yaml": "use_blueprint: {path: sample.yaml}",
+      "scripts.yaml": "night: !include night.yaml",
+      "night.yaml": "use_blueprint: {path: sample.yaml}",
+      "named/wake.yaml": "sequence: []",
+      "other.yaml":
+        "template: !include unrelated.yaml\nscript: !include fake.yaml",
+      "unrelated.yaml": "- sensor: []",
+      "fake.yaml": "one: {sequence: []}",
+    };
+    const reads: string[] = [];
+    const parsed = new Map<string, ParsedFile>();
+    const data = await fixture(files, reads, parsed);
+    assert.deepEqual(reads, Object.keys(files));
+    assert.equal(data.area("home.yaml"), "homeassistant");
+    assert.equal(data.area("relay.yaml"), "packages");
+    assert.equal(
+      data.area("packages/room.yaml"),
+      merged ? "packages" : "package",
+    );
+    for (const [name, kind] of [
+      ["rule.yaml", "automation"],
+      ["templates.yaml", "template"],
+      ["entity.yaml", "template"],
+      ["scripts.yaml", "script"],
+      ["night.yaml", "script"],
+    ]) {
+      assert.equal(data.area(name), kind, name);
+      assert.equal(data.domain(name), kind, name);
+    }
+    assert.equal(data.area("named/wake.yaml"), "script:named");
+    assert.equal(
+      data.instanceIndex("entity.yaml")?.items[0].domain,
+      "template",
+    );
+    assert.equal(data.instanceIndex("night.yaml")?.items[0].domain, "script");
+    for (const name of ["action.yaml", "unrelated.yaml", "fake.yaml"]) {
+      assert.equal(data.area(name), undefined, name);
+      assert.equal(data.domain(name), undefined, name);
+    }
+    assert.ok(!data.symbols.some((s) => s.id === "script.one"));
+    assert.ok(data.symbols.some((s) => s.id === "script.wake"));
+    reads.length = 0;
+    const repeated = await fixture(files, reads, parsed);
+    assert.deepEqual(reads, []);
+    assert.deepEqual(repeated.symbols, data.symbols);
+  }
+});
+
+test("reclassify cached forwarded package and blueprint links after a parent changes", async () => {
+  const files = {
+    [configuration]: "",
+    "first.yaml": "!include common.yaml",
+    "common.yaml":
+      "room:\n  template: !include body.yaml\n  automation:\n    - use_blueprint: {path: simple.yaml}",
+    "body.yaml": "- use_blueprint: {path: other.yaml}",
+  };
+  const parsed = new Map<string, ParsedFile>();
+  const root = "homeassistant:\n  packages: !include first.yaml";
+  const other = "sensor: !include common.yaml";
+  for (const entry of [
+    root,
+    root + "\n" + other,
+    other + "\n" + root,
+    other,
+    root,
+  ]) {
+    files[configuration] = entry;
+    parsed.delete(configuration);
+    const data = await fixture(files, [], parsed);
+    const packageOnly = entry === root;
+    assert.equal(
+      data.area("common.yaml"),
+      packageOnly ? "packages" : undefined,
+    );
+    assert.equal(
+      data.domain("body.yaml"),
+      packageOnly ? "template" : undefined,
+    );
+    assert.equal(
+      data.instanceIndex("common.yaml")?.items[0]?.domain,
+      packageOnly ? "automation" : undefined,
+    );
+    assert.equal(
+      data.instanceIndex("body.yaml")?.items[0]?.domain,
+      packageOnly ? "template" : undefined,
+    );
+    const reads: string[] = [];
+    await fixture(files, reads, parsed);
+    assert.deepEqual(reads, []);
+  }
+});

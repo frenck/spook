@@ -1,6 +1,9 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { configurationKey } from "../../../../src/editor/configuration/authoring/configuration-key.ts";
+import {
+  configurationKey,
+  configurationSuggestions,
+} from "../../../../src/editor/configuration/authoring/configuration-key.ts";
 import { documentationUrl } from "../../../../src/editor/home/documentation.ts";
 
 function hover(source: string, key: string, docs: string) {
@@ -106,4 +109,120 @@ test("ignore unknown keys, comments, values, malformed YAML and unrelated childr
       undefined,
       source,
     );
+});
+
+function suggestions(source: string, area = "root") {
+  return configurationSuggestions(
+    source.replace("⌖", ""),
+    source.indexOf("⌖"),
+    area,
+  ).map(({ key }) => key);
+}
+
+test("scope settings and labeled integrations to package contents", () => {
+  for (const [area, prefix, indent] of [
+    ["root", "homeassistant:\n  packages:\n    lights:\n", "      "],
+    ["homeassistant", "packages:\n  lights:\n", "    "],
+    ["packages", "lights:\n", "  "],
+    ["package", "", ""],
+  ]) {
+    const source =
+      prefix +
+      indent +
+      "template upstairs:\r\n" +
+      indent +
+      "  - sensor:\r\n" +
+      indent +
+      "      - state: '{{ 1 }}'";
+    for (const key of ["template upstairs", "sensor", "state"]) {
+      const match = configurationKey(source, source.indexOf(key), area);
+      assert.ok(match);
+      assert.equal(source.slice(match.start, match.end), key);
+      assert.equal(match.card.docs, "/integrations/template/");
+    }
+    assert.ok(suggestions(prefix + indent + "tem⌖", area).includes("template"));
+    assert.deepEqual(
+      suggestions(prefix + indent + "homeassistant:\n" + indent + "  ⌖", area),
+      ["customize", "customize_domain", "customize_glob"],
+    );
+    assert.ok(
+      suggestions(
+        prefix + indent + "http test:\n" + indent + "  server⌖",
+        area,
+      ).includes("server_port"),
+    );
+  }
+  assert.deepEqual(suggestions("foo:\n⌖", "packages"), []);
+  assert.deepEqual(suggestions("homeassistant:\n  packages:\n    ⌖"), []);
+  assert.equal(configurationKey("automation: {}", 0, "packages"), undefined);
+  assert.equal(
+    configurationKey("homeassistant: {name: foo}", 16, "package"),
+    undefined,
+  );
+});
+
+test("offer template blueprints and their settings, leaving input names alone", () => {
+  const block =
+    "template:\n  - use_blueprint:\n      path: author/sample.yaml\n      input:\n        name: test";
+  for (const key of ["use_blueprint", "path", "input"]) {
+    hover(block, key, "/integrations/template/");
+    assert.ok(suggestions(block.replace(key, key + "⌖")).includes(key));
+  }
+  assert.equal(configurationKey(block, block.indexOf("name")), undefined);
+  assert.deepEqual(suggestions(block.replace("name", "⌖")), []);
+  assert.ok(suggestions("- use_⌖", "template").includes("use_blueprint"));
+  assert.deepEqual(
+    suggestions(
+      "- use_blueprint:\n    path: author/sample.yaml\n    ⌖",
+      "template",
+    ),
+    ["input"],
+  );
+});
+
+test("template keys follow the block, platform and entity being edited", () => {
+  const block =
+    "template:\n  - triggers: []\n    binary_sensor:\n      - name: Test\n        ⌖";
+  const keys = suggestions(block);
+  for (const key of [
+    "state",
+    "availability",
+    "icon",
+    "device_class",
+    "auto_off",
+    "conditions",
+  ])
+    assert.ok(keys.includes(key), key);
+  for (const key of ["name", "state_class", "sensor", "template"])
+    assert.ok(!keys.includes(key), key);
+  assert.ok(
+    !suggestions(block.replace("triggers: []\n    ", "")).includes("auto_off"),
+  );
+  assert.ok(
+    suggestions("template:\n  - sensor:\n      - ⌖").includes("state_class"),
+  );
+  assert.ok(suggestions("template:\n  light:\n    ⌖").includes("state"));
+  assert.ok(suggestions("template:\n  - ⌖").includes("use_blueprint"));
+  assert.ok(
+    !suggestions("template:\n  - trigger: []\n    ⌖").includes("triggers"),
+  );
+  assert.ok(suggestions("frontend:\n  the⌖ # comment").includes("themes"));
+  assert.ok(!suggestions("script: {}\r\n⌖").includes("script"));
+});
+
+test("skip unrelated mappings, values, malformed YAML and tagged subtrees", () => {
+  for (const text of [
+    "script:\n  ⌖",
+    "template:\n  - variables:\n      ⌖",
+    "template:\n  - triggers:\n      - ⌖",
+    "template:\n  sensor:\n    attributes:\n      ⌖",
+    "template: !unknown\n  ⌖",
+    "template:\n  - sensor:\n      - state: |\n          te⌖",
+    "homeassistant: ⌖",
+    "# ⌖",
+    "⌖\nother: [",
+    "- ⌖",
+  ])
+    assert.deepEqual(suggestions(text), [], text);
+  assert.deepEqual(suggestions("⌖", "scene"), []);
 });

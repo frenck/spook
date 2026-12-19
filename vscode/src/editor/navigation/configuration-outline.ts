@@ -113,6 +113,11 @@ export function configurationOutline(
       ? automations(contents)
       : domain === "script"
         ? scripts(contents)
-        : groups(contents, "root");
+        : groups(
+            contents,
+            domain === "packages" || domain === "homeassistant"
+              ? domain
+              : "root",
+          );
   return trimOutline(text, items);
 }

@@ -13,6 +13,9 @@ import type { Analysis } from "./types.ts";
 
 const containers = new Set([
   "root",
+  "automation",
+  "script",
+  "template",
   "package",
   "packages",
   "homeassistant",

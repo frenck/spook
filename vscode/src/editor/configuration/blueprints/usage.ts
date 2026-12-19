@@ -117,7 +117,8 @@ export async function blueprintProblems(
   if (!text.includes("use_blueprint")) return [];
   const problems: BlueprintProblem[] = [];
   const definitions = new Map<number, Field[]>();
-  for (const item of instances(text)) {
+  const area = source.data.area(source.path) ?? "fragment";
+  for (const item of instances(text, undefined, area)) {
     const target = await resolveBlueprint(source, item);
     if (!target) continue;
     if (target.problem)
@@ -142,14 +143,14 @@ export async function blueprintProblems(
 
 // Parse a temporary valid key or path. The probe must land at the cursor
 // inside use_blueprint, including when nested in a list or script mapping.
-export function instancePosition(text: string, offset: number) {
+export function instancePosition(text: string, offset: number, area?: string) {
   const cursor = lineAround(text, offset);
   const { start: line, prefix, suffix } = cursor;
   const path = pathPosition(cursor);
   if (path) {
     const probe =
       text.slice(0, path.start) + "candidate.yaml" + text.slice(path.end);
-    const item = instances(probe).find(
+    const item = instances(probe, undefined, area).find(
       (i) => i.start === path.start && i.path === "candidate.yaml",
     );
     if (item) return { ...path, item };
@@ -161,7 +162,7 @@ export function instancePosition(text: string, offset: number) {
   const start = line + key[1].length;
   const probe =
     text.slice(0, start) + "spook_candidate: null" + text.slice(offset);
-  const item = instances(probe).find(
+  const item = instances(probe, undefined, area).find(
     (i) => i.inputs.get("spook_candidate")?.start === start,
   );
   if (item) {
@@ -185,6 +186,7 @@ export function requiredInputs(
   text: string,
   item: BlueprintInstance,
   model: Blueprint,
+  area?: string,
 ) {
   const missing = [...model.inputs].filter(
     ([key, input]) => input.required && !item.inputs.has(key),
@@ -215,7 +217,7 @@ export function requiredInputs(
   const offset = start + line.length;
   const probe =
     text.slice(0, offset) + prefix + fields.join("") + text.slice(offset);
-  const updated = instances(probe).find(
+  const updated = instances(probe, undefined, area).find(
     (row) => row.bodyStart === item.bodyStart && row.path === item.path,
   );
   if (

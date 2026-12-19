@@ -1,3 +1,4 @@
+import { flowContext } from "./package-scope.ts";
 import { aliasAnalysis } from "../yaml/anchors/aliases.ts";
 import { anchorProblems } from "../yaml/anchors/index.ts";
 import { syntaxProblems } from "../yaml/syntax-problems.ts";
@@ -185,7 +186,7 @@ export function registerConfiguration(
           );
         }
       }
-      const domain = source.data.domain(source.path);
+      const domain = flowContext(source);
       diagnostics.push(
         ...configurationTriggerIssues(doc, domain),
         ...configurationSyntaxIssues(doc, domain),

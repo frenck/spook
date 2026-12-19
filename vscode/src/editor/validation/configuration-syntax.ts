@@ -1,3 +1,4 @@
+import { flowContext } from "../configuration/package-scope.ts";
 import {
   CodeActionKind,
   Diagnostic,
@@ -49,7 +50,7 @@ export function registerConfigurationSyntax(
           version !== doc.version
         )
           return;
-        const fixes = suggestions(doc, source.data.domain(source.path));
+        const fixes = suggestions(doc, flowContext(source));
         return syntaxActions(doc, selection, fixes, "file");
       },
     },

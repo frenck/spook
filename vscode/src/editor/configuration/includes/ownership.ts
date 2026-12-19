@@ -44,12 +44,14 @@ function context(link: Link) {
   if (link.domain || link.area) return { domain: link.domain, area: link.area };
 }
 
-export function inferOwnership(
+export async function inferOwnership(
   links: Map<string, Link[]>,
   shapeFor: (path: string) => Shape | undefined,
-): void {
+  prepare?: (path: string) => Promise<void>,
+): Promise<void> {
   const { parents, ordered, pending } = orderedParents(links);
   for (const path of ordered) {
+    if (prepare) await prepare(path);
     const refs = links.get(path)!;
     const owners = parents.get(path);
     if (!owners || !refs.length) continue;

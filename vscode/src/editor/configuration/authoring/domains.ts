@@ -1,4 +1,5 @@
 import { isMap, isScalar } from "yaml";
+import type { Domain } from "../paths.ts";
 
 const direct = new Set([
   "scene",
@@ -19,6 +20,7 @@ export function configurationSections(
   root: unknown,
   emit: (domain: string, node: unknown) => void,
   container = "root",
+  flow?: (domain: Domain, node: unknown) => void,
 ) {
   function collect(
     node: unknown,
@@ -39,7 +41,13 @@ export function configurationSections(
         }
       } else if (scope === "frontend") {
         if (name === "themes") emit(name, value);
-      } else if (direct.has(name)) emit(name, value);
+      } else if (
+        name === "automation" ||
+        name === "script" ||
+        name === "template"
+      )
+        flow?.(name, value);
+      else if (direct.has(name)) emit(name, value);
       else if (name === "frontend" || name === "homeassistant") {
         if (isMap(value)) collect(value, name);
         else emit(name, value);

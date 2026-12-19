@@ -311,6 +311,17 @@ send these files to Home Assistant.
   and duplicate filenames in named includes. It skips ambiguous YAML and
   leaves the choice of which definition wins to Home Assistant.
 
+Package files follow their include context. With
+`homeassistant.packages: !include_dir_named packages`, start each file with
+integration keys such as `automation`, `script` or `template`. With
+`!include_dir_merge_named`, put those keys under each package name.
+Hover over a key for help, or press **Ctrl+Space** for suggestions.
+
+For template blueprints, Spook reads the definition under
+`blueprints/template/` in this workspace. Hover over the path or an input
+name, or use **F12** to open its definition. A linked home adds live
+entity details and selector-aware suggestions.
+
 Spook understands `!include_dir_list`, `!include_dir_named`,
 `!include_dir_merge_list` and `!include_dir_merge_named`. Directory includes
 recurse through visible `.yaml` files. Include navigation skips secrets files, hidden

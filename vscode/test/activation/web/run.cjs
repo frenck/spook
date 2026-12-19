@@ -205,6 +205,7 @@ exports.run = async function () {
   await commands.executeCommand("undo");
   await eventually("Stale duplicate key problem", () => !hasDuplicate());
   await checkAnchors(await open("scripts.yaml"));
+  await checkPackage(await open("packages/hallway.yaml"), expectHelp);
   const dashboard = await open("dashboard.yaml");
   await window.showTextDocument(dashboard);
   const position = dashboard.positionAt(dashboard.getText().indexOf("tile"));
@@ -308,4 +309,69 @@ async function checkAnchors(doc) {
   await eventually("Missing alias had no error", flagged);
   await commands.executeCommand("undo");
   await eventually("Stale missing alias error", () => !flagged());
+}
+
+async function checkPackage(doc, expectHelp) {
+  const { commands, window } = vscode;
+  const editor = await window.showTextDocument(doc);
+  const before = doc.getText();
+  for (const key of ["template", "use_blueprint", "path", "input"])
+    await expectHelp(doc, key);
+  for (const [word, name] of [
+    ["inverted_binary_sensor", "Invert a binary sensor"],
+    ["reference_entity", "Binary sensor to be inverted"],
+  ]) {
+    const pos = doc.positionAt(before.indexOf(word) + 2);
+    const hovers = await commands.executeCommand(
+      "vscode.executeHoverProvider",
+      doc.uri,
+      pos,
+    );
+    check(
+      hovers.some((h) => h.contents.some((c) => c.value?.includes(name))),
+      "Missing local blueprint hover for " + word,
+    );
+    const locations = await commands.executeCommand(
+      "vscode.executeDefinitionProvider",
+      doc.uri,
+      pos,
+    );
+    check(
+      locations.some((loc) =>
+        loc.uri?.path.endsWith(
+          "blueprints/template/homeassistant/inverted_binary_sensor.yaml",
+        ),
+      ),
+      "Missing template blueprint definition for " + word,
+    );
+  }
+  for (const [line, label] of [
+    ["auto", "automation"],
+    ["template:\n  - use_", "use_blueprint"],
+    ["template:\n  - sensor:\n      - sta", "state"],
+    [
+      "template:\n  - use_blueprint:\n      path: homeassistant/inverted_binary_sensor.yaml\n      input:\n        ref",
+      "reference_entity",
+    ],
+  ]) {
+    await editor.edit((edit) =>
+      edit.replace(
+        new vscode.Range(doc.positionAt(0), doc.positionAt(before.length)),
+        line,
+      ),
+    );
+    await eventually("Missing package completion for " + label, async () => {
+      const result = await commands.executeCommand(
+        "vscode.executeCompletionItemProvider",
+        doc.uri,
+        doc.positionAt(line.length),
+      );
+      return result.items.some(
+        (item) =>
+          item.label === label && item.insertText?.startsWith?.(label + ":"),
+      );
+    });
+    await commands.executeCommand("undo");
+    check(doc.getText() === before, "Undo failed on package probe");
+  }
 }

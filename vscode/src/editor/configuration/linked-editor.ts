@@ -1,3 +1,4 @@
+import { flowContext } from "./package-scope.ts";
 import { linkedSource } from "./source/linked-source.ts";
 import { workspace, type ExtensionContext, type TextDocument } from "vscode";
 import type { Remote } from "../../connection/session.ts";
@@ -39,7 +40,8 @@ export function registerLinkedEditor(
       domain,
       dashboard: source.data.area(source.path) === "dashboard",
       documentEntities: () => source.data.documentEntities(source.path),
-      sections: documentSections(doc, domain),
+      sections: documentSections(doc, flowContext(source)),
+      authoringArea: source.data.area(source.path),
       current: () =>
         source.current() &&
         (!home || (home === data && binding.matches(source))),
@@ -66,7 +68,14 @@ export function registerLinkedEditor(
         data,
         current,
       };
-    if (!section && !data) return;
+    if (
+      !section &&
+      !data &&
+      !["package", "packages", "template", "root", "homeassistant"].includes(
+        result.authoringArea ?? "",
+      )
+    )
+      return;
     // Jinja is also useful outside automation and script sections.
     return {
       data,

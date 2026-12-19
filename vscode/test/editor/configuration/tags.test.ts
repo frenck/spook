@@ -135,3 +135,55 @@ test("mark direct root sequence items only for project scans", () => {
     undefined,
   );
 });
+
+test("trace integrations inside packages without recognizing nested action data", () => {
+  const text = `homeassistant:
+  packages:
+    kitchen:
+      template evening:
+        - !include template.yaml
+      script:
+        wake: !include wake.yaml
+        sleep:
+          sequence:
+            - !include step.yaml
+      automation:
+        - actions:
+            - data:
+                template: !include data.yaml
+    room: !include room.yaml`;
+  assert.deepEqual(
+    includes(text).map(({ path, area, domain }) => [path, area, domain]),
+    [
+      ["template.yaml", "template", "template"],
+      ["wake.yaml", "script", "script"],
+      ["step.yaml", undefined, undefined],
+      ["data.yaml", undefined, undefined],
+      ["room.yaml", "package", undefined],
+    ],
+  );
+  assert.ok(
+    readTags(text, undefined, "fragment").includes.every(
+      (link) => !link.domain && !link.area,
+    ),
+  );
+});
+
+test("package directories require mappings and retain their container when forwarded", () => {
+  for (const tag of ["!include_dir_list", "!include_dir_merge_list"]) {
+    assert.equal(
+      includes("homeassistant:\n  packages: " + tag + " rooms")[0].area,
+      undefined,
+    );
+    assert.equal(
+      readTags(tag + " rooms", undefined, "packages").includes[0].area,
+      undefined,
+    );
+  }
+  for (const scope of ["homeassistant", "package", "packages"])
+    assert.equal(
+      readTags("!include_dir_merge_named rooms", undefined, scope).includes[0]
+        .area,
+      scope,
+    );
+});

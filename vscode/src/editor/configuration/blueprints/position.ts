@@ -15,6 +15,7 @@ function probe(prefix: string, next: string | undefined) {
 export function localPosition(
   text: string,
   offset: number,
+  area?: string,
 ): { item: BlueprintInstance; position: BlueprintPosition } | undefined {
   if (!text.includes("use_blueprint") || offset < 0 || offset > text.length)
     return;
@@ -22,7 +23,7 @@ export function localPosition(
   const prefix = text.slice(line, offset);
   const insert = probe(prefix, text[offset]);
   const candidate = text.slice(0, offset) + insert + text.slice(offset);
-  const item = instances(candidate).find(
+  const item = instances(candidate, undefined, area).find(
     ({ inputStart, inputEnd }) =>
       inputStart !== undefined &&
       inputEnd !== undefined &&

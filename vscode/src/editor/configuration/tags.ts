@@ -1,5 +1,5 @@
 import { configurationSections } from "./authoring/domains.ts";
-import { parseDocument, visit, isPair, isScalar, isSeq } from "yaml";
+import { parseDocument, visit, isMap, isScalar, isSeq } from "yaml";
 
 import type { Domain } from "./paths.ts";
 
@@ -46,12 +46,49 @@ export function readTags(text: string, cursor?: number, container?: string) {
   const includes: Include[] = [];
   const secrets: SecretRef[] = [];
   const areas = new Map<unknown, string>();
-  if (cursor === undefined)
+  const domains = new Map<unknown, Domain>();
+  function flow(domain: Domain, node: unknown) {
+    domains.set(node, domain);
+    if (domain === "script" && isMap(node) && !node.tag) {
+      for (const { key, value } of node.items)
+        if (isScalar(key) && !key.tag) domains.set(value, domain);
+    } else if (domain !== "script" && isSeq(node) && !node.tag) {
+      for (const item of node.items) domains.set(item, domain);
+    }
+  }
+  if (cursor === undefined) {
+    const root = doc.contents;
     configurationSections(
-      doc.contents,
+      root,
       (name, node) => areas.set(node, name),
       container,
+      flow,
     );
+    // A script dictionary may delegate each script to its own file. Never
+    // treat a single script's sequence or variables as another script.
+    if (
+      container === "script" &&
+      isMap(root) &&
+      !root.has("sequence") &&
+      !root.has("use_blueprint") &&
+      !root.has("alias")
+    )
+      flow("script", root);
+    if (isScalar(root) && root.tag?.startsWith("!include_dir_") && container) {
+      if (
+        container === "packages" ||
+        container === "package" ||
+        container === "homeassistant"
+      )
+        areas.set(root, container);
+      if (
+        container === "script" ||
+        container === "automation" ||
+        container === "template"
+      )
+        domains.set(root, container);
+    }
+  }
   visit(doc, {
     Scalar(key, node, parents) {
       const { tag, range, type } = node;
@@ -90,28 +127,24 @@ export function readTags(text: string, cursor?: number, container?: string) {
         return;
       if (tag === "!secret") secrets.push({ name: value, start, end });
       else {
-        const owner = parents[2];
-        const domain =
-          isPair(owner) && isScalar(owner.key)
-            ? String(owner.key.value).split(" ")[0]
-            : undefined;
-        const direct =
-          parents.length === 3 ||
-          (parents.length === 4 && isSeq(parents[3])) ||
-          (domain === "script" && parents.length === 5);
-        const area = areas.get(node);
+        const domain = domains.get(node);
+        let area = areas.get(node) ?? domain;
+        // A packages map needs names, supplied by a directory or in each file.
+        if (
+          (area === "packages" ||
+            area === "package" ||
+            area === "homeassistant") &&
+          tag !== "!include" &&
+          tag !== "!include_dir_merge_named" &&
+          !(area === "packages" && tag === "!include_dir_named")
+        )
+          area = undefined;
         includes.push({
           ...(cursor === undefined && parents.length === 2 && isSeq(parents[1])
             ? { rootItem: true as const }
             : {}),
           ...(area ? { area } : {}),
-          ...(cursor === undefined &&
-          direct &&
-          (domain === "automation" ||
-            domain === "script" ||
-            domain === "template")
-            ? { domain }
-            : {}),
+          ...(domain ? { domain } : {}),
           tag,
           directory: tag !== "!include",
           path: value,

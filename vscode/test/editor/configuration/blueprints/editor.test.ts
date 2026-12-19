@@ -1,0 +1,259 @@
+import assert from "node:assert/strict";
+import { registerHooks } from "node:module";
+import test from "node:test";
+import type { ExtensionContext } from "vscode";
+import type { HomeData } from "../../../../src/editor/home/home-data.ts";
+import { project } from "../../../../src/editor/configuration/project.ts";
+import { instances } from "../../../../src/editor/configuration/blueprints/inputs.ts";
+import {
+  blueprintProblems,
+  instanceReferences,
+  requiredInputs,
+  resolveBlueprint,
+} from "../../../../src/editor/configuration/blueprints/usage.ts";
+
+// A small VS Code host for the real local providers. Positions are offsets.
+const api =
+  "data:text/javascript," +
+  encodeURIComponent(`
+export const CompletionItemKind={}, Disposable={}, FileType={}, FileSystemError={}, Diagnostic={}, DiagnosticSeverity={}, CodeAction={}, CodeActionKind={QuickFix:{}}, SnippetString={}, SnippetTextEdit={}, WorkspaceEdit={};
+export const ColorThemeKind={},window={},commands={},env={},languages = {}, workspace = {}, Uri = {joinPath: (_, ...parts) => parts.join("/")};
+export class CompletionItem { constructor(label) {this.label=label} }
+export class Position {}
+export class Location { constructor(uri,range){Object.assign(this,{uri,range})} }
+export class Range { constructor(start,end) {Object.assign(this,{start,end})} }
+export class MarkdownString {
+  constructor(value){this.value=value}
+  appendText(text){this.value+=text;return this}
+  appendMarkdown(text){return this.appendText(text)}
+}
+export class Hover { constructor(contents, range){Object.assign(this,{contents,range})} }
+`);
+const { languages, workspace } = await import(api);
+const hooks = registerHooks({
+  resolve(name, context, next) {
+    return name === "vscode"
+      ? { shortCircuit: true, url: api }
+      : next(name, context);
+  },
+});
+const { registerBlueprints } =
+  await import("../../../../src/editor/configuration/blueprints/editor.ts").finally(
+    () => hooks.deregister(),
+  );
+
+const path = "homeassistant/inverted_binary_sensor.yaml";
+const definition = "blueprints/template/" + path;
+const model = `blueprint:
+  name: Invert a binary sensor
+  description: Show the opposite state of a sensor.
+  domain: template
+  input:
+    reference_entity:
+      name: Binary sensor to invert
+      selector:
+        entity:
+          domain: binary_sensor
+variables:
+  reference_entity: !input reference_entity
+`;
+const body = `template:
+  - use_blueprint:
+      path: ${path}
+      input:
+        reference_entity: binary_sensor.front`;
+
+async function fixture(merged: boolean) {
+  const file = "packages/entry.yaml";
+  const text = merged ? "door:\n" + body.replace(/^/gm, "  ") : body;
+  const config =
+    "homeassistant:\n  packages: !include_dir_" +
+    (merged ? "merge_named" : "named") +
+    " packages";
+  const files = new Map([
+    ["configuration.yaml", config],
+    [file, text],
+    [definition, model],
+  ]);
+  const data = await project({
+    async read(name) {
+      return files.get(name)!;
+    },
+    async list(name) {
+      const prefix = name ? name + "/" : "";
+      return [...files.keys()]
+        .filter((f) => f.startsWith(prefix))
+        .map((f) => {
+          const [name, child] = f.slice(prefix.length).split("/");
+          return { name, directory: !!child };
+        });
+    },
+  });
+  const source = {
+    data,
+    path: file,
+    folder: { uri: "root" },
+    current: () => true,
+  };
+  function document(text: string, uri = file) {
+    return {
+      uri,
+      getText: (range?: { start: number; end: number }) =>
+        range ? text.slice(range.start, range.end) : text,
+      getWordRangeAtPosition: () => ({
+        start: text.indexOf("binary_sensor.front"),
+        end: text.length,
+      }),
+      offsetAt: (n: number) => n,
+      positionAt: (n: number) => n,
+      lineAt: (n: number) => ({ text: text.slice(0, n).split("\n").at(-1) }),
+    };
+  }
+  workspace.openTextDocument = async () => document(model, definition);
+  const providers: Record<string, any> = {};
+  for (const kind of [
+    "CodeActions",
+    "Reference",
+    "Definition",
+    "Hover",
+    "CompletionItem",
+  ])
+    languages["register" + kind + "Provider"] = (
+      _: unknown,
+      provider: unknown,
+    ) => {
+      providers[kind] = provider;
+    };
+  registerBlueprints(
+    { subscriptions: [] } as unknown as ExtensionContext,
+    [],
+    { get: async () => source } as unknown as Parameters<
+      typeof registerBlueprints
+    >[2],
+    async () => ({
+      current: () => true,
+      data: {
+        entities: async () => [
+          { id: "binary_sensor.front", state: "off" },
+          { id: "light.hall", state: "on" },
+        ],
+        targets: async () => undefined,
+      } as unknown as HomeData,
+    }),
+  );
+  const complete = (prefix: string) =>
+    providers.CompletionItem.provideCompletionItems(
+      document(prefix),
+      prefix.length,
+      {},
+    );
+  return { source, providers, doc: document(text), text, complete };
+}
+
+for (const merged of [false, true])
+  test(
+    "template blueprint providers in " +
+      (merged ? "a map of packages" : "a package file"),
+    async () => {
+      const { source, providers, doc, text, complete } = await fixture(merged);
+      assert.equal(
+        source.data.area(source.path),
+        merged ? "packages" : "package",
+      );
+      const entity = await providers.Hover.provideHover(
+        doc,
+        text.lastIndexOf("front"),
+      );
+      assert.match(entity.contents.value, /binary_sensor.front/);
+      assert.match(entity.contents.value, /off/);
+      const pathStart = text.indexOf(path);
+      const inputStart = text.indexOf("reference_entity");
+      const files = await complete(text.slice(0, pathStart) + "homeassistant/");
+      assert.equal(files[0].insertText, path);
+      const keys = await complete(text.slice(0, inputStart) + "ref");
+      assert.equal(keys[0].insertText, "reference_entity: ");
+      assert.equal(keys[0].command.command, "editor.action.triggerSuggest");
+      const values = await complete(text.slice(0, text.indexOf("front")));
+      assert.deepEqual(
+        values.map((item: { insertText: string }) => item.insertText),
+        ["binary_sensor.front"],
+      );
+      for (const start of [pathStart, inputStart]) {
+        const hover = await providers.Hover.provideHover(doc, start + 1);
+        assert.equal(hover.range.start, start);
+        assert.ok(
+          hover.contents.value.includes(
+            start === pathStart ? path : "Binary sensor to invert",
+          ),
+        );
+        if (start === pathStart) {
+          assert.match(hover.contents.value, /Invert a binary sensor/);
+          assert.match(hover.contents.value, /opposite state/);
+        } else assert.match(hover.contents.value, /entity · Required/);
+        const target = await providers.Definition.provideDefinition(
+          doc,
+          start + 1,
+        );
+        assert.equal(target.uri, definition);
+        if (start === inputStart)
+          assert.equal(target.range.start, model.indexOf("reference_entity"));
+      }
+      assert.equal(
+        instanceReferences(source.data, definition, "reference_entity")[0].path,
+        source.path,
+      );
+      assert.deepEqual(await blueprintProblems(source, text), []);
+      const wrong = text.replace("reference_entity", "typo");
+      const issues = await blueprintProblems(source, wrong);
+      assert.deepEqual(
+        issues.map(({ start, end }) => wrong.slice(start, end)),
+        ["typo", "input"],
+      );
+      const area = source.data.area(source.path);
+      const [entry] = instances(wrong, undefined, area);
+      const target = await resolveBlueprint(source, entry);
+      assert.ok(requiredInputs(wrong, entry, target!.model!, area));
+    },
+  );
+
+test("only inspect named packages in a package container", () => {
+  const nested = "door:\n" + body.replace(/^/gm, "  ");
+  assert.deepEqual(instances(nested, undefined, "root"), []);
+  assert.deepEqual(instances(nested, undefined, "package"), []);
+  const inline = "packages:\n" + nested.replace(/^/gm, "  ");
+  assert.equal(
+    instances(inline, undefined, "homeassistant")[0].domain,
+    "template",
+  );
+  assert.equal(
+    instances(
+      "homeassistant:\n" + inline.replace(/^/gm, "  "),
+      undefined,
+      "root",
+    )[0].domain,
+    "template",
+  );
+  assert.deepEqual(
+    instances(
+      "action:\n  - data:\n" + nested.replace(/^/gm, "      "),
+      undefined,
+      "root",
+    ),
+    [],
+  );
+});
+
+test("keep unrelated fragments and script variables out of blueprint discovery", () => {
+  assert.deepEqual(instances(body, undefined, "fragment"), []);
+  const script =
+    "variables:\n  use_blueprint: {path: ignored.yaml}\nsequence: []";
+  assert.deepEqual(instances(script, undefined, "script:named"), []);
+  assert.equal(
+    instances(
+      "use_blueprint: {path: script.yaml}",
+      undefined,
+      "script:named",
+    )[0].domain,
+    "script",
+  );
+});

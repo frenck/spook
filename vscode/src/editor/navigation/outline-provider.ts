@@ -1,3 +1,4 @@
+import { flowContext } from "../configuration/package-scope.ts";
 import { authoring } from "../configuration/authoring/analysis.ts";
 import {
   DocumentSymbol,
@@ -69,10 +70,7 @@ export function registerConfigurationOutline(local: ConfigurationFile) {
         const area = source.data.area(source.path);
         if (area === "dashboard")
           return documentSymbols(doc, outline(doc.getText(), "dashboard"));
-        const items = configurationOutline(
-          doc.getText(),
-          source.data.domain(source.path),
-        );
+        const items = configurationOutline(doc.getText(), flowContext(source));
         const symbols = authoring(doc, area, source.path).flatMap(
           (result) => result.symbols,
         );

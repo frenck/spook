@@ -273,8 +273,13 @@ test("let a newer sign-in replace an older one", async (t) => {
   const requests = network(t, tokens);
   const { host, signIn } = setup(t);
   const states: string[] = [];
+  let opened!: () => void;
+  const firstBrowser = new Promise<void>((resolve) => {
+    opened = resolve;
+  });
   host.openExternal = (target) => {
     states.push(new URL(String(target)).searchParams.get("state")!);
+    if (states.length === 1) opened();
     if (states.length === 2) {
       setTimeout(() => {
         // The state of the replaced sign-in is useless now.
@@ -293,7 +298,7 @@ test("let a newer sign-in replace an older one", async (t) => {
   };
 
   const first = signIn(home);
-  await new Promise((resolve) => setImmediate(resolve));
+  await firstBrowser;
   const second = signIn("https://other.example/");
 
   assert.equal(await first, undefined);
