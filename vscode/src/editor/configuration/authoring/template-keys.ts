@@ -24,7 +24,7 @@ export const platforms = [
   "weather",
 ];
 
-const section: Fields = {
+export const section: Fields = {
   triggers: [
     "Template triggers",
     "Update the entities in this block when a trigger fires.",
@@ -116,7 +116,7 @@ const common: Fields = {
     "Define variables for use in this entity’s templates.",
   ],
 };
-function entity(platform: string, triggered: boolean): Fields {
+export function entity(platform: string, triggered: boolean): Fields {
   const fields = { ...common };
   if (triggered)
     fields.conditions = [

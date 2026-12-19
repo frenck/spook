@@ -40,6 +40,23 @@ variables:
 `,
   );
   writeFileSync(
+    join(folder, "packages/door.yaml"),
+    `template:
+  - triggers:
+      - trigger: state
+        entity_id: binary_sensor.front_door
+    variables:
+      room: Kitchen
+    actions:
+      - action: light.turn_on
+        target:
+          entity_id: light.hall
+    sensor:
+      - name: Door
+        state: "{{ room }} {{ trigger.to_state.state }}"
+`,
+  );
+  writeFileSync(
     join(folder, "packages/hallway.yaml"),
     `template:
   - use_blueprint:

@@ -296,10 +296,21 @@ export function triggerMembers(
   const resolved = scope(text, offset);
   if (!resolved) return [];
   const { owner, rows } = resolved;
+  return rowMembers(owner ? [owner] : rows, path);
+}
+
+export function templateTriggerMembers(block: YAMLMap, path: string[]) {
+  const triggers = block.get("triggers", true) ?? block.get("trigger", true);
+  return rowMembers([...triggerRows(triggers)], path, "Template trigger");
+}
+
+function rowMembers(
+  rows: (YAMLMap | undefined)[],
+  path: string[],
+  detail = "Automation trigger",
+) {
   // Trigger-local variables see only the trigger that owns them.
-  const names = new Set(
-    (owner ? [owner] : rows).map((row) => (row ? platformOf(row) : "")),
-  );
+  const names = new Set(rows.map((row) => (row ? platformOf(row) : "")));
   const fields = new Map<string, Map<string, string>>();
   for (const platform of names) {
     for (const [name, description] of Object.entries(
@@ -314,7 +325,7 @@ export function triggerMembers(
     name,
     detail:
       byPlatform.size === names.size
-        ? "Automation trigger"
+        ? detail
         : "Only for " + [...byPlatform.keys()].join(", "),
     description:
       new Set(byPlatform.values()).size === 1

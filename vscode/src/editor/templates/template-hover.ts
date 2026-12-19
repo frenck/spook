@@ -1,13 +1,16 @@
 import type { CompletionSource } from "../completion/source.ts";
 import { referenceCard, type HoverCard } from "../hover/hover-card.ts";
-import { variablesAt } from "../variables/variable-scope.ts";
+import {
+  visibleVariables,
+  templateBinding,
+} from "../variables/template-scope.ts";
 import { argumentChoices } from "./arguments/choices.ts";
 import { members, memberCard } from "./members/catalog.ts";
 import { helperCard, methodCard } from "./documentation/helpers.ts";
 import { jinjaPosition } from "./template-position.ts";
 
 export async function templateHover(source: CompletionSource, offset: number) {
-  const { text, kind, data } = source;
+  const { text, data } = source;
   const position = jinjaPosition(text, offset);
   if (!position) return;
   const { path, start, end, quote, locals } = position;
@@ -24,14 +27,18 @@ export async function templateHover(source: CompletionSource, offset: number) {
     if (option)
       card = option.card ?? referenceCard("field", option.value, option);
   } else {
+    const binding = templateBinding(source, offset);
+    if (binding && source.current())
+      return {
+        start,
+        end,
+        card: { kind: "variable" as const, title: name, value: binding.detail },
+      };
     if (
       position.kind === "function" &&
       (!/^\s*\(/.test(text.slice(end)) ||
         locals?.has(name) ||
-        (kind &&
-          variablesAt(text, start, kind).some(
-            (variable) => variable.name === name,
-          )))
+        visibleVariables(source, start).some((v) => v.name === name))
     )
       return;
     const catalog = await data?.functions().catch(() => []);

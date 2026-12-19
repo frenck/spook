@@ -321,6 +321,12 @@ On a new list item under `template:`, use **Ctrl+Space** to start a sensor,
 binary sensor or blueprint. The Outline lists template entities and blueprint
 instances. Selecting one takes you to its YAML.
 
+In trigger-based template blocks, edit triggers, conditions and actions with
+the same linked Home Assistant suggestions as in automations. Inside a
+sensor state template, complete `trigger.to_state`, hover over a variable
+or press **F12** to jump to its declaration. Spook checks block structure
+and sensor keys even when disconnected.
+
 For template blueprints, Spook reads the definition under
 `blueprints/template/` in this workspace. Hover over the path or an input
 name, or use **F12** to open its definition. A linked home adds live

@@ -206,6 +206,7 @@ exports.run = async function () {
   await eventually("Stale duplicate key problem", () => !hasDuplicate());
   await checkAnchors(await open("scripts.yaml"));
   await checkPackage(await open("packages/hallway.yaml"), expectHelp);
+  await checkTemplateEntity(await open("packages/door.yaml"));
   const dashboard = await open("dashboard.yaml");
   await window.showTextDocument(dashboard);
   const position = dashboard.positionAt(dashboard.getText().indexOf("tile"));
@@ -398,4 +399,60 @@ async function checkPackage(doc, expectHelp) {
     await commands.executeCommand("undo");
     check(doc.getText() === before, "Undo failed on package probe");
   }
+}
+
+async function checkTemplateEntity(doc) {
+  const { commands, window, languages } = vscode;
+  const editor = await window.showTextDocument(doc);
+  const text = doc.getText();
+  for (const word of ["room", "to_state"]) {
+    const pos = doc.positionAt(text.lastIndexOf(word) + 1);
+    await eventually("Missing template entity hover for " + word, async () => {
+      const cards = await commands.executeCommand(
+        "vscode.executeHoverProvider",
+        doc.uri,
+        pos,
+      );
+      return cards.some(
+        (card) => card.range && doc.getText(card.range) === word,
+      );
+    });
+    const items = await commands.executeCommand(
+      "vscode.executeCompletionItemProvider",
+      doc.uri,
+      pos,
+    );
+    check(
+      items.items.some((item) => item.label === word),
+      "Missing entity completion for " + word,
+    );
+  }
+  const definitions = await commands.executeCommand(
+    "vscode.executeDefinitionProvider",
+    doc.uri,
+    doc.positionAt(text.lastIndexOf("room") + 1),
+  );
+  check(
+    definitions.some(
+      (loc) => (loc.range ?? loc.targetSelectionRange)?.start.line === 5,
+    ),
+    "Missing template block variable definition",
+  );
+  const start = text.lastIndexOf("state:");
+  check(
+    await editor.edit((edit) => edit.insert(doc.positionAt(start + 5), "e")),
+    "Cannot edit sensor state key",
+  );
+  const problem = () =>
+    languages
+      .getDiagnostics(doc.uri)
+      .some(
+        (item) =>
+          item.code === "template.configuration" &&
+          item.severity === vscode.DiagnosticSeverity.Error &&
+          doc.getText(item.range) === "statee",
+      );
+  await eventually("Missing template entity error", problem);
+  await commands.executeCommand("undo");
+  await eventually("Stale template entity error", () => !problem());
 }

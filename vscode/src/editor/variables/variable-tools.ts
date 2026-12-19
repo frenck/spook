@@ -1,3 +1,4 @@
+import { templateSource, templateBinding } from "./template-scope.ts";
 import { flowContext } from "../configuration/package-scope.ts";
 import {
   CompletionItem,
@@ -226,7 +227,34 @@ export function registerConfigurationVariables(local: ConfigurationFile) {
     languages.registerDefinitionProvider(local.selector, {
       async provideDefinition(doc, position, token) {
         const match = await at(doc, position);
-        if (!token.isCancellationRequested) return definitionAt(doc, match);
+        if (token.isCancellationRequested) return;
+        if (match) return definitionAt(doc, match);
+        const version = doc.version;
+        const source = await local.source(doc);
+        if (
+          !source?.current() ||
+          version !== doc.version ||
+          token.isCancellationRequested
+        )
+          return;
+        const offset = doc.offsetAt(position);
+        const scope = templateSource(
+          doc,
+          source.data.area(source.path),
+          offset,
+        );
+        const definition = templateBinding(
+          { ...scope, current: source.current },
+          offset - scope.start,
+        )?.definition;
+        if (definition)
+          return new Location(
+            doc.uri,
+            range(doc, {
+              start: scope.start + definition.start,
+              end: scope.start + definition.end,
+            }),
+          );
       },
     }),
   );

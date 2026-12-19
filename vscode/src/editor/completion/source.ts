@@ -8,6 +8,10 @@ export type CompletionSource = {
   text: string;
   start: number;
   kind?: DocumentKind;
+  templateEntity?: ReturnType<
+    typeof import("../variables/template-entities.ts").templateEntityScope
+  >;
+  templateFlow?: boolean;
   data?: HomeData;
   readBlueprint?: (path: string) => Promise<string | undefined>;
   // Linked files can contain several sections. The index uses file offsets.

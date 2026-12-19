@@ -1,3 +1,5 @@
+import { templateFlows } from "./template-flows.ts";
+import { templateSource } from "../variables/template-scope.ts";
 import { flowContext } from "./package-scope.ts";
 import { linkedSource } from "./source/linked-source.ts";
 import { workspace, type ExtensionContext, type TextDocument } from "vscode";
@@ -51,7 +53,14 @@ export function registerLinkedEditor(
     if (!data) return;
     const source = await localSource(doc);
     if (source?.data && source.current())
-      return { ...source, data: source.data };
+      return {
+        ...source,
+        data: source.data,
+        sections: [
+          ...source.sections,
+          ...templateFlows(doc, source.authoringArea),
+        ],
+      };
   }
   const at: ResolveSource = async (doc, offset) => {
     const result = await localSource(doc);
@@ -82,7 +91,7 @@ export function registerLinkedEditor(
       current,
       documentEntities: result.documentEntities,
       readBlueprint: result.readBlueprint,
-      ...(section ?? { text: doc.getText(), start: 0 }),
+      ...(section ?? templateSource(doc, result.authoringArea, offset)),
     };
   };
   return {

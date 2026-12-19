@@ -1,9 +1,13 @@
 import type { CompletionSource } from "../../completion/source.ts";
 import { targetCard, type HoverCard } from "../../hover/hover-card.ts";
-import { variablesAt } from "../../variables/variable-scope.ts";
+import { visibleVariables } from "../../variables/template-scope.ts";
 import { runtimeMembers } from "./runtime.ts";
 import { attributes, stateMembers } from "./states.ts";
-import { triggerEntities, triggerMembers } from "./trigger.ts";
+import {
+  triggerEntities,
+  triggerMembers,
+  templateTriggerMembers,
+} from "./trigger.ts";
 
 type Member = {
   name: string;
@@ -26,10 +30,11 @@ const loopFields = {
 };
 
 export async function members(
-  { text, kind, data }: CompletionSource,
+  source: CompletionSource,
   offset: number,
   path: string[],
 ): Promise<Member[]> {
+  const { text, kind, data } = source;
   const [root, domain] = path;
   if (root === "loop")
     return path.length === 1
@@ -42,7 +47,7 @@ export async function members(
   if (root === "states") {
     if (
       !data ||
-      (kind && variablesAt(text, offset, kind).some((v) => v.name === "states"))
+      visibleVariables(source, offset).some((v) => v.name === "states")
     )
       return [];
     const entities = await data.entities();
@@ -54,6 +59,30 @@ export async function members(
       return { ...choice, card: targetCard("entity", { id }, byId.get(id)) };
     });
   }
+  if (source.templateEntity) {
+    const binding = source.templateEntity.variables.find(
+      (v) => v.name === root,
+    );
+    if (!binding || binding.definition) return [];
+    if (root === "trigger")
+      return templateTriggerMembers(source.templateEntity.block, path);
+    if (root === "this" && path.length === 1)
+      return Object.entries({
+        entity_id: "Entity ID of this template entity.",
+        state: "Previous state of this template entity.",
+        attributes: "Attributes from the previous state.",
+        last_changed: "When the previous state last changed.",
+        last_updated: "When the previous state or attributes last changed.",
+        last_reported: "When the previous state was last reported.",
+        context: "Context associated with the previous state.",
+      }).map(([name, description]) => ({
+        name,
+        description,
+        detail: "Template entity",
+      }));
+    return [];
+  }
+  if (source.templateFlow && root === "this") return [];
   if (!kind || kind === "dashboard") return [];
   if (
     root === "trigger" &&

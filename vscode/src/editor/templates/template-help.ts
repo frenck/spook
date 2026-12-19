@@ -10,7 +10,7 @@ import {
   SnippetString,
 } from "vscode";
 import { yamlSelector, type ResolveSource } from "../completion/source.ts";
-import { variablesAt } from "../variables/variable-scope.ts";
+import { visibleVariables } from "../variables/template-scope.ts";
 import type { HomeData } from "../home/home-data.ts";
 import { members, memberCard } from "./members/catalog.ts";
 import { cardMarkdown } from "../hover/hover-markdown.ts";
@@ -92,7 +92,7 @@ export function registerTemplateHelp(resolve: ResolveSource) {
         const source = await resolve(doc, at);
         if (!source || token.isCancellationRequested || !source.current())
           return;
-        const { data, kind, text, start } = source;
+        const { data, text, start } = source;
         if (!text.includes("{{") && !text.includes("{%")) return;
         const cursor = jinjaPosition(text, at - start);
         if (
@@ -145,11 +145,9 @@ export function registerTemplateHelp(resolve: ResolveSource) {
           !cursor.quote &&
           !/^\s*\(/.test(text.slice(cursor.end, cursor.end + 50))
         ) {
-          const variables = kind
-            ? variablesAt(text, cursor.start, kind).filter(
-                (v) => !cursor.locals?.has(v.name),
-              )
-            : [];
+          const variables = visibleVariables(source, cursor.start).filter(
+            (v) => !cursor.locals?.has(v.name),
+          );
           for (const [name, detail] of cursor.locals ?? [])
             variables.push({ name, detail });
           for (const variable of variables) {

@@ -8,6 +8,7 @@ import {
   registerIncludeCheck,
 } from "./includes/report.ts";
 import { authoring } from "./authoring/analysis.ts";
+import { configurationTemplateProblems } from "./authoring/template-problems.ts";
 import {
   commands,
   CompletionItem,
@@ -171,11 +172,20 @@ export function registerConfiguration(
           diagnostics.push(item);
         }
       }
-      for (const result of authoring(
-        doc,
-        source.data.area(source.path),
-        source.path,
+      const area = source.data.area(source.path);
+      for (const issue of configurationTemplateProblems(
+        syntax.contents,
+        area ?? source.data.domain(source.path),
       )) {
+        const item = new Diagnostic(
+          new Range(doc.positionAt(issue.start), doc.positionAt(issue.end)),
+          issue.message,
+          DiagnosticSeverity.Error,
+        );
+        item.code = "template.configuration";
+        diagnostics.push(item);
+      }
+      for (const result of authoring(doc, area, source.path)) {
         for (const issue of result.issues) {
           diagnostics.push(
             new Diagnostic(
