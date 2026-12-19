@@ -12,6 +12,19 @@ If Spook is already installed, VS Code can open setup or its integration page
 on the selected home. Switching homes keeps the previous connection until
 the new home is ready.
 
+## Create and duplicate
+
+Choose **Spook: New Automation**, **Spook: New Script** or **Spook: New Dashboard**
+in the Command Palette, or select **New** at the bottom of the corresponding
+Open list. Check the home in the prompt. Confirming the name (and URL path for
+a dashboard) creates the item in Home Assistant and opens its YAML.
+
+Use **Spook: Duplicate Current Draft** to copy the YAML in the editor,
+including unsaved changes. The original stays untouched. Automation copies
+start off with `initial_state: false`. When ready, remove that line, save,
+then enable the copy in Home Assistant. New dashboards and copies are
+admin-only and hidden from the sidebar until you change their settings.
+
 ## Editing
 
 - Press **⌘S** or **Ctrl+S** with the Spook YAML editor focused to validate,

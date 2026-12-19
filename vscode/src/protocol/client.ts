@@ -41,6 +41,10 @@ const guidance = {
     "Home Assistant could not access the configuration file. Check its logs.",
   negotiation_required:
     "The Spook connection changed. Reconnect to Home Assistant.",
+  create_conflict:
+    "That name or URL path is already in use. Choose another one.",
+  uncertain_create:
+    "Creation could not be confirmed. Check Home Assistant before trying again.",
   uncertain_save:
     "The save could not be confirmed. Compare with saved before trying again.",
   error: "Home Assistant could not complete the request. Check its logs.",
@@ -58,6 +62,17 @@ const openCommands = new Set([
   "spook/editor/open_script",
   "spook/editor/open_dashboard",
 ]);
+const createCommands = new Set([
+  "spook/editor/create_automation",
+  "spook/editor/create_script",
+  "spook/editor/create_dashboard",
+]);
+
+function requestError(type: string, fallback: string) {
+  if (createCommands.has(type)) return editorError("uncertain_create");
+  return editorError(saveCommands.has(type) ? "uncertain_save" : fallback);
+}
+
 const saveCommands = new Set([
   "spook/editor/save_automation",
   "spook/editor/save_script",
@@ -66,7 +81,11 @@ const saveCommands = new Set([
 
 function validResult(type: string, value: unknown) {
   if (type === "get_states") return Array.isArray(value);
-  if (!saveCommands.has(type) && !openCommands.has(type))
+  if (
+    !saveCommands.has(type) &&
+    !openCommands.has(type) &&
+    !createCommands.has(type)
+  )
     return value !== undefined;
   if (
     !value ||
@@ -76,7 +95,26 @@ function validResult(type: string, value: unknown) {
     !value.revision
   )
     return false;
-  if (saveCommands.has(type)) {
+  const newEntity =
+    createCommands.has(type) && type !== "spook/editor/create_dashboard";
+  if (newEntity) {
+    if (
+      !("key" in value) ||
+      typeof value.key !== "string" ||
+      !value.key ||
+      !("entity_id" in value)
+    )
+      return false;
+    const id = value.entity_id;
+    if (
+      id !== null &&
+      (typeof id !== "string" ||
+        !/^(automation|script)\.[a-z0-9_]+$/.test(id) ||
+        !type.endsWith("_" + id.split(".")[0]))
+    )
+      return false;
+  }
+  if (saveCommands.has(type) || newEntity) {
     return (
       "loaded" in value &&
       typeof value.loaded === "boolean" &&
@@ -139,9 +177,7 @@ export async function connectEditor(
     socket.close();
     for (const entry of pending.values()) {
       clearTimeout(entry.timer);
-      entry.reject(
-        editorError(saveCommands.has(entry.type) ? "uncertain_save" : reason),
-      );
+      entry.reject(requestError(entry.type, reason));
     }
     pending.clear();
     listeners.clear();
@@ -191,12 +227,11 @@ export async function connectEditor(
       return;
     }
     const error = editorError(message.error.code);
-    entry.reject(
-      saveCommands.has(entry.type) &&
-        (error.code === "error" || error.code === "not_found")
-        ? editorError("uncertain_save")
-        : error,
-    );
+    if (createCommands.has(entry.type) && error.code === "conflict")
+      entry.reject(editorError("create_conflict"));
+    else if (error.code === "error" || error.code === "not_found")
+      entry.reject(requestError(entry.type, error.code));
+    else entry.reject(error);
     if (listeners.delete(message.id) || entry.type === "unsubscribe_events")
       return;
     if (error.code === "negotiation_required" || error.code === "unauthorized")

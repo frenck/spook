@@ -1,13 +1,18 @@
-"""Revision-guarded edits of existing storage dashboards."""
+"""Creation and revision-guarded edits of storage dashboards."""
 
 from __future__ import annotations
 
 from hashlib import sha256
 import json
+import math
 from typing import TYPE_CHECKING, Any
 
 from homeassistant.components.lovelace.dashboard import LovelaceStorage
-from homeassistant.exceptions import HomeAssistantError, ServiceValidationError
+from homeassistant.exceptions import (
+    HomeAssistantError,
+    ServiceValidationError,
+    Unauthorized,
+)
 
 from ..writing.config_writing import ConfigConflictError, ConfigStorageError
 from ..writing.managed_editor import (
@@ -16,7 +21,7 @@ from ..writing.managed_editor import (
     NotEditableError,
     SaveResult,
 )
-from .lifecycle import check_config
+from .lifecycle import async_create_dashboard, check_config
 from .tools import async_load, dashboards
 from .writing import writing
 
@@ -42,6 +47,9 @@ def _check_numbers(value: Any) -> None:
     elif isinstance(value, list):
         for child in value:
             _check_numbers(child)
+    elif isinstance(value, float) and not math.isfinite(value):
+        message = "Dashboard numbers must be finite."
+        raise InvalidDraftError(message)
     elif isinstance(value, int) and abs(value) >= 2**53:
         message = "A dashboard integer exceeds the safe range for the editor."
         raise InvalidDraftError(message)
@@ -77,6 +85,39 @@ class DashboardEditor:
         if dashboard is not _storage(hass, url_path):
             raise ConfigConflictError
         return Document(url_path, config, _revision(dashboard, config))
+
+    async def async_create(
+        self,
+        hass: HomeAssistant,
+        url_path: str,
+        title: str,
+        config: dict[str, Any],
+        *,
+        check_access: Callable[[], None],
+    ) -> Document:
+        """Create a private dashboard without replacing an existing one."""
+        _check_numbers(config)
+        settings = {
+            "url_path": url_path,
+            "title": title,
+            "require_admin": True,
+            "show_in_sidebar": False,
+        }
+        try:
+            result = await async_create_dashboard(
+                hass, settings, config, check_access=check_access
+            )
+        except Unauthorized:
+            raise
+        except ServiceValidationError as err:
+            if err.translation_key == "lovelace_url_path_taken":
+                raise ConfigConflictError from err
+            raise InvalidDraftError(str(err)) from err
+        except (HomeAssistantError, OSError) as err:
+            raise ConfigStorageError(str(err)) from err
+        if not result["created"]:
+            raise ConfigConflictError
+        return await self.async_open(hass, result["url_path"])
 
     async def async_save(  # noqa: PLR0913  # pylint: disable=too-many-arguments
         self,

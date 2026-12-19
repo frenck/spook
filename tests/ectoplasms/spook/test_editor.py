@@ -40,6 +40,14 @@ CHECK = {
     "protocol_min": 1,
     "protocol_max": 1,
 }
+CREATE = {
+    "type": "spook/editor/create_automation",
+    "config": {"alias": "My copy", "triggers": [], "conditions": [], "actions": []},
+}
+CREATE_SCRIPT = {
+    "type": "spook/editor/create_script",
+    "config": {"alias": "My copy", "sequence": []},
+}
 OPEN = {"type": "spook/editor/open_automation", "entity_id": "automation.hallway"}
 SAVE = {
     "type": "spook/editor/save_automation",
@@ -129,6 +137,8 @@ async def _ask(
     "command",
     [
         OPEN,
+        CREATE,
+        CREATE_SCRIPT,
         SAVE,
         OPEN_SCRIPT,
         SAVE_SCRIPT,
@@ -724,3 +734,60 @@ async def test_linked_runs(
         ],
     ):
         assert (await _ask(client, parent))["result"] == {"runs": [], "limited": True}
+
+
+@pytest.mark.parametrize(
+    ("command", "opener", "entity_id"),
+    [
+        (CREATE, OPEN, "automation.my_copy"),
+        (CREATE_SCRIPT, OPEN_SCRIPT, "script.my_copy"),
+    ],
+)
+async def test_create(
+    hass: HomeAssistant,
+    hass_ws_client: WebSocketGenerator,
+    command: dict[str, Any],
+    opener: dict[str, Any],
+    entity_id: str,
+) -> None:
+    """A new item opens with the returned identity and revision."""
+    client = await hass_ws_client(hass)
+    await _ask(client, CHECK)
+    created = (await _ask(client, command))["result"]
+    assert created["loaded"]
+    assert created["entity_id"] == entity_id
+    opened = (await _ask(client, {**opener, "entity_id": entity_id}))["result"]
+    assert opened["key"] == created["key"]
+    assert opened["revision"] == created["revision"]
+    assert opened["config"] == command["config"]
+
+
+@pytest.mark.parametrize("alias", ["Hall", "Handmade", "turn_on"])
+async def test_create_conflict(
+    hass: HomeAssistant, hass_ws_client: WebSocketGenerator, alias: str
+) -> None:
+    """Do not shadow another script, a package or a built-in service."""
+    client = await hass_ws_client(hass)
+    await _ask(client, CHECK)
+    command = {**CREATE_SCRIPT, "config": {"alias": alias, "sequence": []}}
+    with patch.object(config_writing, "async_write") as write:
+        assert (await _ask(client, command))["error"]["code"] == "conflict"
+    write.assert_not_called()
+
+
+async def test_duplicate_automation(
+    hass: HomeAssistant, hass_ws_client: WebSocketGenerator
+) -> None:
+    """Copy the draft with a fresh ID without activating a second trigger."""
+    client = await hass_ws_client(hass)
+    await _ask(client, CHECK)
+    source = (await _ask(client, OPEN))["result"]
+    draft = {**source["config"], "alias": "Hallway copy"}
+    assert (await _ask(client, {**CREATE, "config": draft}))["error"][
+        "code"
+    ] == "invalid_config"
+    draft["initial_state"] = False
+    result = (await _ask(client, {**CREATE, "config": draft}))["result"]
+    assert result["key"] != source["key"]
+    assert hass.states.is_state(result["entity_id"], "off")
+    assert (await _ask(client, OPEN))["result"] == source

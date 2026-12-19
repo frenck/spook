@@ -437,3 +437,31 @@ test("an older home must update before installing Spook", async () => {
   await assert.rejects(s.ready, { code: "home_assistant_too_old" });
   assert.equal(s.sent.length, 2);
 });
+
+test("creation never suggests comparing a source draft on conflict", async () => {
+  const s = session();
+  const client = await s.connect();
+  const request = client.request("spook/editor/create_script");
+  s.failure(2, "conflict");
+  await assert.rejects(request, { code: "create_conflict" });
+  client.close();
+});
+
+test("a malformed or missing creation reply cannot be retried silently", async () => {
+  for (const kind of ["automation", "script", "dashboard"]) {
+    const s = session();
+    const client = await s.connect();
+    const request = client.request("spook/editor/create_" + kind);
+    if (kind === "script") client.close();
+    else
+      s.success(2, {
+        key: "new",
+        entity_id: "script.wrong",
+        revision: "abc",
+        loaded: true,
+        load_error: null,
+      });
+    await assert.rejects(request, { code: "uncertain_create" });
+    assert.equal(s.sent.length, 3);
+  }
+});

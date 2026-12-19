@@ -11,6 +11,8 @@ import {
 import { Session, connectHome, type Remote } from "./connection/session.ts";
 import { homeURL, type Home } from "./connection/home.ts";
 import { manualAddress } from "./connection/address.ts";
+import { canCreate } from "./editor/create.ts";
+import { newCommand } from "./editor/create-editor.ts";
 import { registerDocuments } from "./editor/documents.ts";
 import type { DocumentKind } from "./editor/draft.ts";
 import { documentItems, editorAPI } from "./editor/api.ts";
@@ -117,6 +119,8 @@ export function register(
       ),
       kind,
     );
+    if (canCreate(remote, kind))
+      items.push({ label: `$(add) New ${kind}…`, description: "" });
     if (!items.length) {
       void window.showInformationMessage(
         `No ${kind}s found in ${remote.name}.`,
@@ -131,8 +135,12 @@ export function register(
           : "Search by name or entity ID",
       matchOnDescription: true,
     });
-    if (selected && session.current === remote)
-      return { home: remote.home, ref: { kind, id: selected.description } };
+    if (!selected || session.current !== remote) return;
+    if (!selected.description) {
+      await commands.executeCommand(newCommand(kind));
+      return;
+    }
+    return { home: remote.home, ref: { kind, id: selected.description } };
     return;
   }
 
@@ -192,6 +200,7 @@ export function register(
   const updateLiveHome = registerDocuments(
     context,
     editorAPI(() => session.current, choose),
+    select,
   );
   return (home: string) => session.disconnect(home);
 }

@@ -30,10 +30,13 @@ if TYPE_CHECKING:
     from ...dashboards.editor import DashboardEditor
 
 OPEN: Final = "spook/editor/open_automation"
+CREATE: Final = "spook/editor/create_automation"
 SAVE: Final = "spook/editor/save_automation"
 OPEN_SCRIPT: Final = "spook/editor/open_script"
+CREATE_SCRIPT: Final = "spook/editor/create_script"
 SAVE_SCRIPT: Final = "spook/editor/save_script"
 OPEN_DASHBOARD: Final = "spook/editor/open_dashboard"
+CREATE_DASHBOARD: Final = "spook/editor/create_dashboard"
 SAVE_DASHBOARD: Final = "spook/editor/save_dashboard"
 LINKED_RUNS: Final = "spook/editor/linked_runs"
 ENTITY_RUNS: Final = "spook/editor/entity_runs"
@@ -71,10 +74,13 @@ def negotiate(
         capability
         for command, capability in (
             (OPEN, "automation.open"),
+            (CREATE, "automation.create"),
             (SAVE, "automation.save"),
             (OPEN_SCRIPT, "script.open"),
+            (CREATE_SCRIPT, "script.create"),
             (SAVE_SCRIPT, "script.save"),
             (OPEN_DASHBOARD, "dashboard.open"),
+            (CREATE_DASHBOARD, "dashboard.create"),
             (SAVE_DASHBOARD, "dashboard.save"),
             (MDI_PATHS, "mdi.paths"),
             ("spook/template/check", "template.check"),
@@ -193,5 +199,28 @@ class SaveCommand(AbstractSpookWebSocketCommand):
                 msg["config"],
                 connection.context(msg),
                 check_access=check,
+            )
+            connection.send_result(msg["id"], asdict(result))
+
+
+# pylint: disable-next=too-few-public-methods
+class CreateCommand(AbstractSpookWebSocketCommand):
+    """Create one UI-managed document with a server-assigned identity."""
+
+    editor: ManagedEditor
+    schema = {vol.Required("config"): dict}
+
+    @override
+    async def async_handle(
+        self,
+        hass: HomeAssistant,
+        connection: ActiveConnection,
+        msg: dict[str, Any],
+    ) -> None:
+        """Require a compatible editor on the authenticated connection."""
+        with editor_request(hass, connection, msg["id"]) as check:
+            check()
+            result = await self.editor.async_create(
+                hass, msg["config"], connection.context(msg), check_access=check
             )
             connection.send_result(msg["id"], asdict(result))

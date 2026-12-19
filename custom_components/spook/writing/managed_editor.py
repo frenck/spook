@@ -1,4 +1,4 @@
-"""Open and save existing UI-managed automations and scripts by revision."""
+"""Create, open and save UI-managed automations and scripts by revision."""
 
 from __future__ import annotations
 
@@ -9,9 +9,12 @@ import json
 from typing import TYPE_CHECKING, Any, Final
 
 from homeassistant.components.automation import DOMAIN as AUTOMATION_DOMAIN
+from homeassistant.components.automation.const import CONF_INITIAL_STATE
+from homeassistant.components.blueprint import CONF_USE_BLUEPRINT
 from homeassistant.components.script import DOMAIN as SCRIPT_DOMAIN
-from homeassistant.const import CONF_ID
+from homeassistant.const import CONF_ALIAS, CONF_ID, CONF_TRIGGER, CONF_TRIGGERS
 from homeassistant.exceptions import HomeAssistantError
+from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.llm import ToolResult
 
 from . import config_writing
@@ -46,6 +49,14 @@ class SaveResult:
     revision: str
     loaded: bool
     load_error: str | None
+
+
+@dataclass(frozen=True, slots=True)
+class CreateResult(SaveResult):
+    """Report the assigned key even if reload did not register the entity."""
+
+    key: str
+    entity_id: str | None
 
 
 def _check_automation_ids(current: Any) -> None:
@@ -113,6 +124,92 @@ class ManagedEditor:
             raise NotEditableError(entity_id)
         return Document(key, config_writing.without_id(item), self._revision(key, item))
 
+    async def _async_validate(
+        self, hass: HomeAssistant, key: str, draft: dict[str, Any]
+    ) -> str:
+        """Validate a copy, keeping the revision tied to what we will write."""
+        new_revision = self._revision(
+            key,
+            draft if self.kind.domain == SCRIPT_DOMAIN else {CONF_ID: key, **draft},
+        )
+        if (
+            invalid := await config_writing.async_validate(
+                hass, self.kind, key, deepcopy(draft)
+            )
+        ) is not None:
+            raise InvalidDraftError(invalid)
+        return new_revision
+
+    def _check_available(self, hass: HomeAssistant, current: Any, key: str) -> None:
+        """Reject identities already owned by a file, package or integration."""
+        self._check_storage(current)
+        if config_writing.entity_id_of(hass, self.kind, key) is not None:
+            raise config_writing.ConfigConflictError
+        if self.kind.domain == SCRIPT_DOMAIN:
+            entity_id = f"{SCRIPT_DOMAIN}.{key}"
+            if (
+                key in current
+                or er.async_get(hass).async_get(entity_id) is not None
+                or hass.states.get(entity_id) is not None
+                or hass.services.has_service(SCRIPT_DOMAIN, key)
+            ):
+                raise config_writing.ConfigConflictError
+        elif any(str(item[CONF_ID]) == key for item in current):
+            raise config_writing.ConfigConflictError
+
+    async def async_create(
+        self,
+        hass: HomeAssistant,
+        config: dict[str, Any],
+        context: Context,
+        *,
+        check_access: Callable[[], None] | None = None,
+    ) -> CreateResult:
+        """Assign a new identity and never replace an existing document."""
+        alias = config.get(CONF_ALIAS)
+        if CONF_ID in config or not isinstance(alias, str) or not alias.strip():
+            message = "A new document needs a name and cannot specify an ID."
+            raise InvalidDraftError(message)
+        if (
+            self.kind.domain == AUTOMATION_DOMAIN
+            and (
+                config.get(CONF_TRIGGERS)
+                or config.get(CONF_TRIGGER)
+                or CONF_USE_BLUEPRINT in config
+            )
+            and config.get(CONF_INITIAL_STATE) is not False
+        ):
+            message = (
+                "Set initial_state to false when creating an automation with triggers."
+            )
+            raise InvalidDraftError(message)
+        async with config_writing.writing(hass):
+            key = config_writing.new_key(self.kind, config)
+            if not key:
+                message = "The name cannot be used as a script ID."
+                raise InvalidDraftError(message)
+            current = await config_writing.async_current(hass, self.kind)
+            self._check_available(hass, current, key)
+            revision = await self._async_validate(hass, key, config)
+
+            def guard(latest: Any) -> None:
+                if check_access is not None:
+                    check_access()
+                self._check_available(hass, latest, key)
+
+            await config_writing.async_commit(
+                hass, config_writing.Save(self.kind, key, None, config), guard=guard
+            )
+
+        saved = await self._async_reload(hass, key, config, context, revision)
+        return CreateResult(
+            revision,
+            saved.loaded,
+            saved.load_error,
+            key,
+            config_writing.entity_id_of(hass, self.kind, key),
+        )
+
     async def async_save(  # noqa: PLR0913  # pylint: disable=too-many-arguments
         self,
         hass: HomeAssistant,
@@ -134,16 +231,7 @@ class ManagedEditor:
                 message = "The document ID cannot be changed."
                 raise InvalidDraftError(message)
             draft = config_writing.without_id(config)
-            new_revision = self._revision(
-                key,
-                draft if self.kind.domain == SCRIPT_DOMAIN else {CONF_ID: key, **draft},
-            )
-            if (
-                invalid := await config_writing.async_validate(
-                    hass, self.kind, key, deepcopy(draft)
-                )
-            ) is not None:
-                raise InvalidDraftError(invalid)
+            new_revision = await self._async_validate(hass, key, draft)
 
             def guard(latest: Any) -> None:
                 if check_access is not None:

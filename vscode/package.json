@@ -62,6 +62,27 @@
         "category": "Spook"
       },
       {
+        "command": "spook.newAutomation",
+        "title": "New Automation…",
+        "category": "Spook"
+      },
+      {
+        "command": "spook.newScript",
+        "title": "New Script…",
+        "category": "Spook"
+      },
+      {
+        "command": "spook.newDashboard",
+        "title": "New Dashboard…",
+        "category": "Spook"
+      },
+      {
+        "command": "spook.duplicateDocument",
+        "title": "Duplicate Current Draft…",
+        "category": "Spook",
+        "icon": "$(copy)"
+      },
+      {
         "command": "spook.compareDocument",
         "title": "Compare with Saved",
         "category": "Spook",
@@ -297,6 +318,10 @@
         {
           "command": "spook.linkedRuns",
           "when": "resourceScheme == spook-trace"
+        },
+        {
+          "command": "spook.duplicateDocument",
+          "when": "resourceScheme == spook"
         }
       ],
       "editor/title": [
@@ -394,6 +419,11 @@
           "command": "spook.linkedRuns",
           "when": "resourceScheme == spook-trace",
           "group": "1_history@1"
+        },
+        {
+          "command": "spook.duplicateDocument",
+          "when": "resourceScheme == spook",
+          "group": "spook@1"
         }
       ],
       "editor/context": [
@@ -411,6 +441,11 @@
           "command": "spook.linkedRuns",
           "when": "resourceScheme == spook-trace",
           "group": "navigation@9"
+        },
+        {
+          "command": "spook.duplicateDocument",
+          "when": "resourceScheme == spook",
+          "group": "spook@1"
         }
       ]
     },

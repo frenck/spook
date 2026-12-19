@@ -18,6 +18,7 @@ import {
   type DocumentKind,
   type DocumentRef,
   type Draft,
+  type ManagedDocument,
   type EditorAPI,
 } from "./draft.ts";
 import type { RunSource } from "./trace-viewer.ts";
@@ -34,9 +35,14 @@ import { homeData, watchHome, type HomeData } from "./home-data.ts";
 import { registerVariableTools } from "./variable-tools.ts";
 import { registerLiveEditor } from "./live-editor.ts";
 import { registerYamlEditor } from "./yaml-editor.ts";
+import { registerCreation } from "./create-editor.ts";
 import { registerFiles } from "./draft-files.ts";
 
-export function registerDocuments(context: ExtensionContext, api: EditorAPI) {
+export function registerDocuments(
+  context: ExtensionContext,
+  api: EditorAPI,
+  select: () => Promise<Remote | undefined>,
+) {
   const { attach, sourceUri, file, persist, comparison, lookup } =
     registerFiles(context);
   const live = registerLiveEditor(context, lookup);
@@ -121,7 +127,10 @@ export function registerDocuments(context: ExtensionContext, api: EditorAPI) {
     const selection = await api.choose(kind);
     if (!selection) return;
     const { home, ref } = selection;
-    const item = await api.open(home, ref);
+    await show(home, ref, await api.open(home, ref));
+  }
+
+  async function show(home: string, ref: DocumentRef, item: ManagedDocument) {
     const uri = await attach(home, ref, item);
     const doc = await workspace.openTextDocument(uri);
     await window.showTextDocument(doc, { preview: false });
@@ -281,6 +290,7 @@ export function registerDocuments(context: ExtensionContext, api: EditorAPI) {
     });
   }
 
+  const duplicate = registerCreation(context, () => connected, select, show);
   const recordings = registerHistory(
     context,
     () => connected,
@@ -312,6 +322,7 @@ export function registerDocuments(context: ExtensionContext, api: EditorAPI) {
     command("viewDashboard", dashboard("beside")),
     command("openDashboardExternal", dashboard("external")),
     command("copyDashboardLink", dashboard("copy")),
+    command("duplicateDocument", duplicate),
     command("compareDocument", compare),
     command("saveDocument", save),
     command("reloadDocument", reload),

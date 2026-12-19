@@ -79,10 +79,13 @@ async def test_compatibility(
         if case["reason"]
         else [
             "automation.open",
+            "automation.create",
             "automation.save",
             "script.open",
+            "script.create",
             "script.save",
             "dashboard.open",
+            "dashboard.create",
             "dashboard.save",
             "mdi.paths",
             "template.check",

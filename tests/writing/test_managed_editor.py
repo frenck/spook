@@ -295,3 +295,28 @@ async def test_edit_write_failure(
         )
     reload_config.assert_not_called()
     assert _text(hass, "automations.yaml") == before
+
+
+async def test_create_conflict_during_validation(hass: HomeAssistant) -> None:
+    """A competing create wins even if its key has an empty value."""
+    _write(hass, "scripts.yaml", "{}")
+    changed = "hallway:\n"
+    validate = config_writing.async_validate
+
+    async def concurrent_create(*args: Any) -> str | None:
+        invalid = await validate(*args)
+        _write(hass, "scripts.yaml", changed)
+        return invalid
+
+    with (
+        patch.object(config_writing, "async_validate", concurrent_create),
+        patch.object(config_writing, "async_write") as write,
+        patch.object(config_writing, "async_reload") as reload_config,
+        pytest.raises(config_writing.ConfigConflictError),
+    ):
+        await managed_editor.SCRIPTS.async_create(
+            hass, {"alias": "Hallway", "sequence": []}, Context()
+        )
+    write.assert_not_called()
+    reload_config.assert_not_called()
+    assert _text(hass, "scripts.yaml") == changed
