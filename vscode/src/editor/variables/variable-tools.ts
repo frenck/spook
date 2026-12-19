@@ -2,22 +2,26 @@ import {
   CompletionItem,
   CompletionItemKind,
   WorkspaceEdit,
+  Disposable,
   DocumentHighlight,
   DocumentHighlightKind,
   Hover,
   languages,
   Location,
   Range,
+  type DocumentSelector,
   type ExtensionContext,
   type Position,
   type TextDocument,
   type Uri,
 } from "vscode";
+import type { ConfigurationFile } from "../configuration/file-providers.ts";
 import { planVariableRename } from "./variable-rename.ts";
 import { responsePosition } from "./response-variable.ts";
 import type { Draft } from "../drafts/draft.ts";
 import { cardMarkdown } from "../completion/hover-markdown.ts";
 import {
+  configurationVariables,
   variableAt,
   variableBindings,
   variableCard,
@@ -44,10 +48,6 @@ export function registerVariableTools(
       cache.set(doc, data);
     }
     return variableAt(data.bindings, doc.offsetAt(position));
-  }
-
-  function range(doc: TextDocument, { start, end }: Binding["definition"]) {
-    return new Range(doc.positionAt(start), doc.positionAt(end));
   }
 
   const selector = { scheme: "spook" };
@@ -104,10 +104,33 @@ export function registerVariableTools(
         return edit;
       },
     }),
+    navigation(selector, at),
+  );
+  return function definition(doc: TextDocument, position: Position) {
+    return definitionAt(doc, at(doc, position));
+  };
+}
+
+type Match = ReturnType<typeof variableAt>;
+
+function range(doc: TextDocument, { start, end }: Binding["definition"]) {
+  return new Range(doc.positionAt(start), doc.positionAt(end));
+}
+
+function definitionAt(doc: TextDocument, match: Match) {
+  if (match && match.binding.definition !== match.span)
+    return new Location(doc.uri, range(doc, match.binding.definition));
+}
+
+function navigation(
+  selector: DocumentSelector,
+  at: (doc: TextDocument, position: Position) => Match | Promise<Match>,
+) {
+  return Disposable.from(
     languages.registerReferenceProvider(selector, {
-      provideReferences(doc, position, options) {
-        const binding = at(doc, position)?.binding;
-        if (!binding) return;
+      async provideReferences(doc, position, options, token) {
+        const binding = (await at(doc, position))?.binding;
+        if (token.isCancellationRequested || !binding) return;
         const spans = options.includeDeclaration
           ? [binding.definition, ...binding.references]
           : binding.references;
@@ -115,9 +138,9 @@ export function registerVariableTools(
       },
     }),
     languages.registerDocumentHighlightProvider(selector, {
-      provideDocumentHighlights(doc, position) {
-        const binding = at(doc, position)?.binding;
-        if (!binding) return;
+      async provideDocumentHighlights(doc, position, token) {
+        const binding = (await at(doc, position))?.binding;
+        if (token.isCancellationRequested || !binding) return;
         return [
           new DocumentHighlight(
             range(doc, binding.definition),
@@ -134,9 +157,9 @@ export function registerVariableTools(
       },
     }),
     languages.registerHoverProvider(selector, {
-      provideHover(doc, position) {
-        const match = at(doc, position);
-        if (!match) return;
+      async provideHover(doc, position, token) {
+        const match = await at(doc, position);
+        if (token.isCancellationRequested || !match) return;
         const line = doc.positionAt(match.binding.definition.start).line + 1;
         return new Hover(
           cardMarkdown(variableCard(match.binding, line)),
@@ -145,9 +168,36 @@ export function registerVariableTools(
       },
     }),
   );
-  return function definition(doc: TextDocument, position: Position) {
-    const match = at(doc, position);
-    if (match && match.binding.definition !== match.span)
-      return new Location(doc.uri, range(doc, match.binding.definition));
-  };
+}
+
+export function registerConfigurationVariables(local: ConfigurationFile) {
+  let cache:
+    | {
+        version: number;
+        domain?: string;
+        find: ReturnType<typeof configurationVariables>;
+      }
+    | undefined;
+  async function at(doc: TextDocument, position: Position) {
+    const source = await local.source(doc);
+    if (!source?.current()) return;
+    const domain = source.data.domain(source.path);
+    if (cache?.version !== doc.version || cache.domain !== domain)
+      cache = {
+        version: doc.version,
+        domain,
+        find: configurationVariables(doc.getText(), domain),
+      };
+    return cache.find(doc.offsetAt(position));
+  }
+
+  return Disposable.from(
+    navigation(local.selector, at),
+    languages.registerDefinitionProvider(local.selector, {
+      async provideDefinition(doc, position, token) {
+        const match = await at(doc, position);
+        if (!token.isCancellationRequested) return definitionAt(doc, match);
+      },
+    }),
+  );
 }

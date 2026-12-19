@@ -367,3 +367,62 @@ test("script names supplied by a directory include point to the file", async () 
     ],
   );
 });
+
+test("workspace symbols span named directories, packages and automation lists without indexing secrets", async () => {
+  const data = await fixture({
+    [configuration]:
+      "homeassistant:\n  packages: !include_dir_named packages\nautomation: !include automations.yaml\nscript: !include_dir_named scripts",
+    "scripts/morning.yaml": "alias: Wake up\nsequence: []",
+    "automations.yaml": "- alias: Dawn\n  id: 0001\n  actions: []",
+    "packages/porch.yaml":
+      "script:\n  lights:\n    alias: Porch lights\n    sequence: []",
+    "packages/secrets.yaml": "script:\n  hidden:\n    sequence: []",
+    "unrelated.yaml": "script:\n  other:\n    sequence: []",
+  });
+  assert.deepEqual(
+    data.symbols.map((s) => [s.path, s.name, s.id]),
+    [
+      ["packages/porch.yaml", "Porch lights", "script.lights"],
+      ["automations.yaml", "Dawn", "0001"],
+      ["scripts/morning.yaml", "Wake up", "script.morning"],
+    ],
+  );
+});
+
+test("reindex changed include semantics while keeping unchanged files cached", async () => {
+  const parsed = new Map<
+    string,
+    import("../../../src/editor/configuration/project.ts").ParsedFile
+  >();
+  const files: Record<string, string> = {
+    [configuration]: "script: !include_dir_named scripts",
+    "scripts/wake.yaml": "alias: Morning\nsequence: []",
+  };
+  const reads: string[] = [];
+  const load = () =>
+    project(
+      {
+        read: async (path) => {
+          reads.push(path);
+          return files[path];
+        },
+        list: async (path) =>
+          path
+            ? [{ name: "wake.yaml", directory: false }]
+            : [
+                { name: configuration, directory: false },
+                { name: "scripts", directory: true },
+              ],
+      },
+      parsed,
+    );
+  assert.equal((await load()).symbols[0].id, "script.wake");
+  await load();
+  assert.equal(reads.length, 2);
+  files[configuration] = "script: !include scripts/wake.yaml";
+  parsed.delete(configuration);
+  assert.equal((await load()).symbols[0].id, undefined);
+  files[configuration] = "";
+  parsed.delete(configuration);
+  assert.deepEqual((await load()).symbols, []);
+});

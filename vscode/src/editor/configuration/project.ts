@@ -1,4 +1,6 @@
-import { scriptIndex, scriptNavigation } from "../navigation/script-links.ts";
+import { buildCalls, type Flow } from "../navigation/script-calls.ts";
+import { configurationIndex } from "../navigation/configuration-symbols.ts";
+import { scriptNavigation } from "../navigation/script-links.ts";
 import { instanceIndex } from "./blueprints/inputs.ts";
 import { readTags, type Include } from "./tags.ts";
 
@@ -15,9 +17,10 @@ export const configuration = "configuration.yaml";
 export type ParsedFile = {
   length: number;
   domain?: Domain;
-  scripts: ReturnType<typeof scriptIndex>;
+  named: boolean;
   blueprints: ReturnType<typeof instanceIndex>;
-} & ReturnType<typeof readTags>;
+} & ReturnType<typeof readTags> &
+  ReturnType<typeof configurationIndex>;
 
 export function project(
   files: ProjectFiles,
@@ -54,15 +57,19 @@ export function project(
     } else link.problem = "Spook only follows YAML files.";
   }
 
+  function namedScript(link: Link) {
+    return link.domain === "script" && link.tag === "!include_dir_named";
+  }
+
   const active = new Set<string>();
-  async function scan(path: string, owner?: Domain) {
+  async function scan(path: string, owner?: Domain, named = false) {
     if (links.has(path) || limited) return;
     if (links.size >= 512) {
       limited = true;
       return;
     }
     let file = parsed.get(path);
-    if (!file || file.domain !== owner) {
+    if (!file || file.domain !== owner || file.named !== named) {
       const text = await files.read(path);
       if (text.length > 1_000_000 || characters + text.length > 4_000_000) {
         limited = true;
@@ -71,7 +78,8 @@ export function project(
       file = {
         length: text.length,
         domain: owner,
-        scripts: scriptIndex(text, owner),
+        named,
+        ...configurationIndex(text, owner, path, named),
         blueprints: instanceIndex(text),
         ...(text.includes("!include") || text.includes("!secret")
           ? readTags(text)
@@ -102,7 +110,7 @@ export function project(
           } else {
             // A broken sibling must not hide valid files in a directory include.
             try {
-              await scan(target, link.domain);
+              await scan(target, link.domain, namedScript(link));
             } catch {
               link.problem = "Could not read " + target + ".";
             }
@@ -156,26 +164,32 @@ export function project(
     for (const key of parsed.keys()) if (!links.has(key)) parsed.delete(key);
     const scripts = scriptNavigation();
     const ambiguous = new Set<string>();
-    const named = new Map<string, boolean>();
+    const symbols: Flow[] = [];
     for (const refs of links.values()) {
       for (const link of refs) {
         for (const path of link.targets) {
-          const byName =
-            link.domain === "script" && link.tag === "!include_dir_named";
+          const file = parsed.get(path);
           if (
-            parsed.get(path)?.domain !== link.domain ||
-            (named.has(path) && named.get(path) !== byName)
+            file &&
+            (file.domain !== link.domain || file.named !== namedScript(link))
           )
             ambiguous.add(path);
-          named.set(path, byName);
         }
       }
     }
     for (const [path, file] of parsed) {
       if (ambiguous.has(path)) continue;
       if (file.scripts.length) scripts.add(path, file.scripts);
-      if (named.get(path)) scripts.named(path);
+      if (file.named) scripts.named(path);
+      for (const symbol of file.symbols)
+        symbols.push({
+          ...symbol,
+          path,
+          from: file.lines.linePos(symbol.start),
+          to: file.lines.linePos(symbol.end),
+        });
     }
+    let calls: ReturnType<typeof buildCalls> | undefined;
     return {
       links,
       limited: limited || paths.limited,
@@ -188,6 +202,12 @@ export function project(
           return files.read(path);
       },
       suggestions,
+      symbols,
+      calls: () =>
+        (calls ??= buildCalls(
+          symbols,
+          (path) => parsed.get(path)?.scripts ?? [],
+        )),
       scriptLocations: scripts.locations,
       parents,
       instanceIndex: (path: string) => parsed.get(path)?.blueprints,

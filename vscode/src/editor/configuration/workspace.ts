@@ -130,7 +130,7 @@ export type ConfigurationSource = {
 };
 
 export function configurationProjects() {
-  // Retain directory entries and include locations, never source YAML. Each new
+  // Retain file metadata and navigation indexes, never source YAML. Each new
   // scan owns a copy so a late read cannot repopulate an invalidated entry.
   const cache = new Map<
     string,
@@ -161,11 +161,14 @@ export function configurationProjects() {
     }
   }
 
-  async function get(
-    doc: TextDocument,
-  ): Promise<ConfigurationSource | undefined> {
-    const folder = folderOf(doc.uri);
-    if (!folder) return;
+  async function forFolder(folder: WorkspaceFolder) {
+    if (
+      !workspace.isTrusted ||
+      folder.uri.scheme === "spook" ||
+      folder.uri.query ||
+      folder.uri.fragment
+    )
+      return;
     const key = folder.uri.toString();
     let record = cache.get(key);
     if (!record || record.controller.signal.aborted) {
@@ -181,19 +184,28 @@ export function configurationProjects() {
       };
       cache.set(key, record);
     }
-    const version = doc.version;
     const data = await record.task.catch(() => undefined);
     const current = () =>
-      !record.controller.signal.aborted &&
-      !doc.isClosed &&
-      version === doc.version;
+      workspace.isTrusted && !record.controller.signal.aborted;
+    if (data && current()) return { data, current, secrets: record.secrets };
+  }
+
+  async function get(
+    doc: TextDocument,
+  ): Promise<ConfigurationSource | undefined> {
+    const folder = folderOf(doc.uri);
+    if (!folder) return;
+    const version = doc.version;
+    const project = await forFolder(folder);
+    if (!project) return;
+    const { data } = project;
+    const current = () =>
+      project.current() && !doc.isClosed && version === doc.version;
     const path = projectPath(folder, doc.uri);
     const links =
-      data?.links.get(path) ??
-      (data && (await data.isBlueprint(path).catch(() => false))
-        ? []
-        : undefined);
-    if (data && links && current())
+      data.links.get(path) ??
+      ((await data.isBlueprint(path).catch(() => false)) ? [] : undefined);
+    if (links && current())
       return {
         folder,
         path,
@@ -201,8 +213,8 @@ export function configurationProjects() {
         links,
         current,
         secretRefs: data.secretRefs(path),
-        secrets: () => record.secrets.get(path),
+        secrets: () => project.secrets.get(path),
       };
   }
-  return { get, edit, invalidate, dispose: () => invalidate() };
+  return { get, forFolder, edit, invalidate, dispose: () => invalidate() };
 }

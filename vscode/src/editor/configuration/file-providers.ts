@@ -4,7 +4,10 @@ import {
   type DocumentSelector,
   type TextDocument,
 } from "vscode";
+import { registerConfigurationVariables } from "../variables/variable-tools.ts";
+import type { HomeData } from "../home/home-data.ts";
 import { registerConfigurationOutline } from "../navigation/outline-provider.ts";
+import { registerCallHierarchy } from "../navigation/call-hierarchy.ts";
 import { registerScriptNavigation } from "../navigation/script-navigation.ts";
 import { registerSelection } from "../navigation/selection-provider.ts";
 import { registerColors } from "../yaml/colors.ts";
@@ -24,6 +27,7 @@ export type ConfigurationFile = {
 // formatters and color pickers belonging to unrelated projects.
 export function fileProviders(
   projects: ReturnType<typeof configurationProjects>,
+  live: (doc: TextDocument) => Promise<HomeData | undefined>,
 ) {
   const registrations = new Map<TextDocument, Disposable>();
   function remove(doc: TextDocument) {
@@ -52,7 +56,9 @@ export function fileProviders(
         registerColors(local),
         registerConfigurationOutline(local),
         registerSelection(local),
-        registerScriptNavigation(local),
+        registerScriptNavigation(local, live),
+        registerConfigurationVariables(local),
+        registerCallHierarchy(local),
       ),
     );
   }

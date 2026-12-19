@@ -139,12 +139,11 @@ export function registerDocuments(
     resolveSource,
     linked.resolve,
   );
-  registerConfiguration(
-    context,
-    projects,
-    refreshConfiguration,
-    linked.refreshStatus,
-  );
+  registerConfiguration(context, projects, {
+    onChange: refreshConfiguration,
+    onRefresh: linked.refreshStatus,
+    live: async (doc) => (await linked.resolve(doc))?.data,
+  });
 
   async function open(kind?: DocumentKind) {
     const selection = await api.choose(kind);

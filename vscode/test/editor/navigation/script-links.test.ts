@@ -1,7 +1,11 @@
 import assert from "node:assert/strict";
-import { LineCounter } from "yaml";
+import { configurationIndex } from "../../../src/editor/navigation/configuration-symbols.ts";
 import test from "node:test";
-import { scriptLinks } from "../../../src/editor/navigation/script-links.ts";
+import { scriptPosition } from "../../../src/editor/navigation/script-links.ts";
+
+function scriptLinks(text: string, domain?: string) {
+  return configurationIndex(text, domain, "example.yaml", false).scripts;
+}
 
 test("package definitions and nested calls retain literal UTF-16 ranges", () => {
   const text = `# 👻
@@ -93,12 +97,60 @@ sequence:
 });
 
 test("line counter maps script keys and calls for other files", () => {
-  const lines = new LineCounter();
   const [definition, call] = scriptLinks(
     "night:\n  sequence:\n    - action: script.start\n",
     "script",
-    lines,
   );
-  assert.deepEqual(lines.linePos(definition.start), { line: 1, col: 1 });
-  assert.deepEqual(lines.linePos(call.start), { line: 3, col: 15 });
+  assert.deepEqual(definition.from, { line: 1, col: 1 });
+  assert.deepEqual(call.from, { line: 3, col: 15 });
+});
+
+test("local script suggestions preserve quotes and target the nested action only", () => {
+  for (const key of ["action", "service"]) {
+    const text = `# 👻
+automation:
+  - alias: Lights
+    actions:
+      - if: []
+        then:
+          - ${key}: 'script.arrival' # keep
+`.replaceAll("\n", "\r\n");
+    const span = scriptPosition(text, undefined, text.indexOf("arrival"));
+    assert.equal(span?.kind, "action");
+    assert.equal(text.slice(span.start, span.end), "script.arrival");
+  }
+});
+
+test("offer scripts in target lists and exclude existing IDs", () => {
+  for (const action of ["turn_on", "turn_off", "toggle"]) {
+    const text = `evening:
+  sequence:
+    - action: script.${action}
+      target:
+        entity_id: [script.first, "script."]
+`;
+    const span = scriptPosition(
+      text,
+      "script",
+      text.lastIndexOf("script.") + 7,
+    );
+    assert.equal(span?.kind, "entity");
+    assert.deepEqual(span.existing, ["script.first"]);
+    assert.equal(text.slice(span.start, span.end), "script.");
+  }
+});
+
+test("complete empty actions but never unrelated or dynamic values", () => {
+  const text = "- actions:\n    - action: ";
+  assert.equal(scriptPosition(text, "automation", text.length)?.kind, "action");
+  for (const row of [
+    "action: !secret ",
+    "action: light.turn_on\n      target:\n        entity_id: ",
+    "action: script.reload\n      data:\n        entity_id: ",
+    "action: !input script.turn_on\n      target:\n        entity_id: ",
+    "action: notify.test\n      data:\n        action: ",
+  ]) {
+    const value = "- actions:\n    - " + row + "script.";
+    assert.equal(scriptPosition(value, "automation", value.length), undefined);
+  }
 });

@@ -28,6 +28,8 @@ import {
   blueprintDiagnostics,
   registerBlueprints,
 } from "./blueprints/editor.ts";
+import { registerConfigurationSymbols } from "../navigation/workspace-symbols.ts";
+import type { HomeData } from "../home/home-data.ts";
 import { fileProviders } from "./file-providers.ts";
 import { registerPathCommands } from "../navigation/path-commands.ts";
 import { configuration, type Link } from "./project.ts";
@@ -70,10 +72,16 @@ function card(link: Link, limited: boolean) {
 export function registerConfiguration(
   context: ExtensionContext,
   projects = configurationProjects(),
-  onChange?: () => void,
-  onRefresh?: () => void,
+  options: {
+    onChange?: () => void;
+    onRefresh?: () => void;
+    live?: (doc: TextDocument) => Promise<HomeData | undefined>;
+  } = {},
 ) {
-  const providers = fileProviders(projects);
+  const providers = fileProviders(
+    projects,
+    options.live ?? (async () => undefined),
+  );
   const problems = languages.createDiagnosticCollection("spook.includes");
   const selector = { pattern: "**/*.{yaml,yml}" };
   const watcher = workspace.createFileSystemWatcher(selector.pattern);
@@ -113,10 +121,10 @@ export function registerConfiguration(
   }
 
   function refresh() {
-    onChange?.();
+    options.onChange?.();
     clearTimeout(timer);
     timer = setTimeout(() => {
-      onRefresh?.();
+      options.onRefresh?.();
       for (const doc of workspace.textDocuments)
         if (folderOf(doc.uri)) void check(doc);
     }, 350);
@@ -180,6 +188,7 @@ export function registerConfiguration(
     projects,
     providers,
     registerPathCommands(projects),
+    registerConfigurationSymbols(projects),
     problems,
     watcher,
     { dispose: () => clearTimeout(timer) },

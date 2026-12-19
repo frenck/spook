@@ -78,6 +78,20 @@ across included files, including targets of `script.turn_on`. Spook uses
 the current folder’s include graph and open edits. Dynamic calls and
 template strings are skipped.
 
+Use **Go to Symbol in Workspace** (⌘T or Ctrl+T) to find automations
+and scripts by alias or ID across trusted configuration folders. Each result
+shows the file it came from. Type `script.` in an action or script target to
+complete local script IDs, including scripts you have not loaded into Home
+Assistant yet.
+
+Choose **Show Call Hierarchy** on an automation or script to explore callers
+and outgoing calls. Spook follows direct calls and literal `script.turn_on`
+targets. A call to `script.turn_off` is a reference, but it does not start a
+script. A missing or ambiguous definition has no call hierarchy entry.
+
+In a template, hover over a local variable, jump to its definition or find
+its references. Each automation or script has its own variable scope.
+
 Run **Spook: Copy YAML Path** on a field. **Spook: Go to YAML Path…**
 accepts that path or a Home Assistant validation error. If the error uses
 a path relative to one automation or script, put the cursor in that item

@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import {
+  configurationVariables,
   variableAt,
   variableBindings,
   variableCard,
@@ -81,4 +82,55 @@ test("only real response uses count, not earlier steps, strings or attributes", 
     [],
   );
   assert.deepEqual(variableBindings(text + "\ninvalid: [", "script"), []);
+});
+
+test("package variable references stay within their automation or script", () => {
+  const text = `# 👻
+automation:
+  - variables:
+      room: kitchen
+    actions:
+      - delay: "{{ room }}"
+  - variables:
+      room: hallway
+    actions:
+      - delay: "{{ room }}"
+script:
+  lights:
+    fields:
+      room:
+        description: !secret private_description
+    sequence:
+      - stop: "{{ room }}"
+`.replaceAll("\n", "\r\n");
+  const at = configurationVariables(text);
+  for (const match of text.matchAll(/room:/g)) {
+    const definition = at(match.index)!;
+    assert.equal(definition.binding.definition, definition.span);
+    const start = text.indexOf("room }}", match.index);
+    assert.deepEqual(definition.binding.references, [
+      { start, end: start + 4 },
+    ]);
+    assert.equal(at(start)?.binding, definition.binding);
+    assert.equal(definition.binding.description, undefined);
+  }
+  assert.equal(at(text.indexOf("private_description")), undefined);
+});
+
+test("tagged placeholders are not variable declarations or references", () => {
+  const text = `evening:
+  variables:
+    result: !secret room
+  sequence:
+    - action: script.run
+      response_variable: !input output
+    - stop: !secret "{{ result }}"
+      response_variable: !input result
+    - stop: "{{ result }} {{ output }}"
+`;
+  const at = configurationVariables(text, "script");
+  assert.equal(at(text.indexOf("output")), undefined);
+  assert.equal(at(text.lastIndexOf("output")), undefined);
+  assert.equal(at(text.indexOf("result }}")), undefined);
+  assert.equal(at(text.lastIndexOf("result }}"))?.binding.references.length, 1);
 });

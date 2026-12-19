@@ -1,4 +1,6 @@
 import { isMap, isScalar, parseDocument, visit } from "yaml";
+import { placeholders } from "../configuration/tags.ts";
+import { sections } from "../configuration/sections.ts";
 import type { DocumentKind } from "../drafts/draft.ts";
 import type { HoverCard } from "../completion/hover-card.ts";
 import { returnedVariables } from "./response-variable.ts";
@@ -16,12 +18,22 @@ export type Binding = {
   fieldType?: string;
 };
 
-export function variableBindings(text: string, kind: DocumentKind): Binding[] {
+export function variableBindings(
+  text: string,
+  kind: DocumentKind,
+  configuration = false,
+): Binding[] {
   if (kind === "dashboard") return [];
-  const { contents: root, errors } = parseDocument(text, {
+  const {
+    contents: root,
+    errors,
+    warnings,
+  } = parseDocument(text, {
     stringKeys: true,
     prettyErrors: false,
+    customTags: configuration ? placeholders : undefined,
   });
+  if (configuration && warnings.length) return [];
   if (errors.length || !isMap(root) || root.has("use_blueprint")) return [];
   // A name can be assigned more than once, even in a single sequence.
   const bindings = new Map<number, Binding>();
@@ -83,6 +95,35 @@ export function variableBindings(text: string, kind: DocumentKind): Binding[] {
   for (const binding of bindings.values())
     binding.references.sort((a, b) => a.start - b.start);
   return [...bindings.values()];
+}
+
+// Resolve only the section under the cursor. Sibling automations can declare
+// the same names without sharing any bindings.
+export function configurationVariables(text: string, domain?: string) {
+  const items = sections(text, domain);
+  const cache = new Map<number, Binding[]>();
+  return (offset: number) => {
+    const section = items.find(
+      (item) => item.start <= offset && offset <= item.end,
+    );
+    if (!section) return;
+    let bindings = cache.get(section.start);
+    if (!bindings) {
+      const absolute = ({ start, end }: Span) => ({
+        start: start + section.start,
+        end: end + section.start,
+      });
+      bindings = variableBindings(section.text, section.kind, true).map(
+        (binding) => ({
+          ...binding,
+          definition: absolute(binding.definition),
+          references: binding.references.map(absolute),
+        }),
+      );
+      cache.set(section.start, bindings);
+    }
+    return variableAt(bindings, offset);
+  };
 }
 
 export function variableAt(bindings: Binding[], offset: number) {

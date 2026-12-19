@@ -1,16 +1,11 @@
-import {
-  isMap,
-  isScalar,
-  isSeq,
-  parseDocument,
-  LineCounter,
-  type YAMLMap,
-} from "yaml";
+import { isMap, isScalar, isSeq, type LineCounter, type YAMLMap } from "yaml";
 import {
   actionName,
   actionSteps,
-  rows,
+  at,
+  positionAt,
 } from "../completion/action-position.ts";
+import { sections } from "../configuration/sections.ts";
 
 export type ScriptLink = {
   id: string;
@@ -27,23 +22,73 @@ const controls = new Set([
   "script.reload",
 ]);
 
-export function scriptLinks(
-  text: string,
-  domain?: string,
-  lines?: LineCounter,
-): ScriptLink[] {
-  if (domain && domain !== "script" && domain !== "automation") return [];
-  if (domain !== "script" && !text.includes("script")) return [];
-  const doc = parseDocument(text, {
-    lineCounter: lines,
-    stringKeys: true,
-    prettyErrors: false,
-    logLevel: "error",
-  });
-  if (doc.errors.length) return [];
-  const links: ScriptLink[] = [];
+function* scriptSlots(root: YAMLMap) {
+  if (root.tag || root.has("use_blueprint")) return;
+  for (const step of actionSteps(root)) {
+    if (step.tag || (step.has("action") && step.has("service"))) continue;
+    const action = step.get(step.has("action") ? "action" : "service", true);
+    if (!isScalar(action) || action.tag) continue;
+    const name = actionName(step);
+    if (!name || !controls.has(name)) {
+      yield { kind: "action" as const, value: action, invokes: true };
+      continue;
+    }
+    if (name === "script.reload") continue;
+    for (const owner of [
+      step,
+      step.get("target", true),
+      step.get("data", true),
+    ]) {
+      if (!isMap(owner) || owner.tag) continue;
+      const value = owner.get("entity_id", true);
+      if ((isSeq(value) || isScalar(value)) && !value.tag)
+        yield {
+          kind: "entity" as const,
+          value,
+          invokes: name === "script.turn_on",
+        };
+    }
+  }
+}
 
-  function record(node: unknown, definition = false) {
+export function scriptPosition(
+  text: string,
+  domain: string | undefined,
+  cursor: number,
+) {
+  // Most requests come from typing a space elsewhere in a large YAML file.
+  const before = text.slice(text.lastIndexOf("\n", cursor - 1) + 1, cursor);
+  if (!/^ *(?:- +)*(?:(?:action|service|entity_id):[ \t]+|- +)/.test(before))
+    return;
+  const part = sections(text, domain).find(
+    ({ start, end }) => start <= cursor && cursor <= end,
+  );
+  if (!part) return;
+  const span = positionAt(part.text, cursor - part.start, (root, offset) => {
+    for (const { kind, value } of scriptSlots(root)) {
+      if (!at(value, offset)) continue;
+      const existing = isSeq(value)
+        ? value.items.flatMap((item) =>
+            isScalar(item) && !item.tag && !at(item, offset)
+              ? [String(item.value)]
+              : [],
+          )
+        : [];
+      return { kind, existing };
+    }
+  });
+  if (span)
+    return {
+      ...span,
+      start: span.start + part.start,
+      end: span.end + part.start,
+    };
+}
+
+export function collectScriptLinks(text: string, lines: LineCounter) {
+  const links: IndexedLink[] = [];
+
+  function record(node: unknown, definition = false, invokes = false) {
     if (
       !isScalar(node) ||
       node.tag ||
@@ -58,90 +103,33 @@ export function scriptLinks(
     const start = node.range[0] + quote;
     const end = node.range[1] - quote;
     if (text.slice(start, end) === node.value)
-      links.push({ id, definition, start, end });
+      links.push({
+        id,
+        definition,
+        invokes,
+        start,
+        end,
+        from: lines.linePos(start),
+        to: lines.linePos(end),
+      });
   }
 
   function calls(root: YAMLMap) {
-    if (root.tag || root.has("use_blueprint")) return;
-    for (const step of actionSteps(root)) {
-      if (step.tag || (step.has("action") && step.has("service"))) continue;
-      const name = actionName(step);
-      const action = step.get(step.has("action") ? "action" : "service", true);
-      if (!name || !isScalar(action) || action.tag) continue;
-      if (!controls.has(name)) {
-        record(action);
-        continue;
-      }
-      if (name === "script.reload") continue;
-      for (const owner of [
-        step,
-        step.get("target", true),
-        step.get("data", true),
-      ]) {
-        if (!isMap(owner) || owner.tag) continue;
-        const ids = owner.get("entity_id", true);
-        if (isSeq(ids) && !ids.tag) {
-          for (const id of ids.items) record(id);
-        } else record(ids);
-      }
+    for (const { value, invokes } of scriptSlots(root)) {
+      if (isSeq(value))
+        for (const item of value.items) record(item, false, invokes);
+      else record(value, false, invokes);
     }
   }
 
-  function scripts(root: unknown, single = false) {
-    if (!isMap(root) || root.tag) return;
-    // An included file may be one script body rather than a dictionary.
-    const sequence = root.get("sequence", true);
-    if (single && sequence && !(isMap(sequence) && sequence.has("sequence"))) {
-      calls(root);
-      return;
-    }
-    for (const { key, value } of root.items) {
-      if (isScalar(value) && value.tag === "!include") record(key, true);
-      if (
-        !isMap(value) ||
-        value.tag ||
-        !(value.has("sequence") || value.has("use_blueprint"))
-      )
-        continue;
-      record(key, true);
-      calls(value);
-    }
-  }
-
-  function configuration(root: unknown) {
-    if (!isMap(root) || root.tag) return;
-    for (const { key, value } of root.items) {
-      if (!isScalar(key) || key.tag) continue;
-      const kind = String(key.value).split(" ")[0];
-      if (kind === "script") scripts(value);
-      if (kind === "automation") for (const row of rows(value)) calls(row);
-    }
-  }
-
-  if (domain === "script") scripts(doc.contents, true);
-  else if (domain === "automation") {
-    for (const row of rows(doc.contents)) calls(row);
-  } else if (isMap(doc.contents)) {
-    configuration(doc.contents);
-    const home = doc.contents.get("homeassistant", true);
-    const packages = isMap(home) && home.get("packages", true);
-    if (isMap(packages))
-      for (const pair of packages.items) configuration(pair.value);
-  }
-  return links.sort((a, b) => a.start - b.start);
+  return { record, calls, links };
 }
 
-// Cache coordinates, never the source YAML. Edits invalidate only the changed file.
-export function scriptIndex(text: string, domain?: string) {
-  const lines = new LineCounter();
-  return scriptLinks(text, domain, lines).map((item) => ({
-    ...item,
-    from: lines.linePos(item.start),
-    to: lines.linePos(item.end),
-  }));
-}
-
-type IndexedLink = ReturnType<typeof scriptIndex>[number];
+export type IndexedLink = ScriptLink & {
+  from: Position;
+  to: Position;
+  invokes: boolean;
+};
 type Position = { line: number; col: number };
 type Hit = {
   path: string;
