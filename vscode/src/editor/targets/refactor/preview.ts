@@ -1,0 +1,74 @@
+import {
+  commands,
+  EventEmitter,
+  Uri,
+  workspace,
+  type ExtensionContext,
+} from "vscode";
+
+const scheme = "spook-target-preview";
+
+// A handful of reviews at once is plenty. Older ones go first, so a long
+// session of previews never piles up YAML in memory.
+const maximumPreviews = 8;
+
+export function registerPreviews(context: ExtensionContext) {
+  const documents = new Map<string, string>();
+  const changes = new EventEmitter<Uri>();
+  const previews: Uri[][] = [];
+
+  // Tell open editors their text is gone, so a cleared preview shows nothing
+  // instead of a replacement that is no longer on offer.
+  function forget(uris: Uri[]) {
+    for (const uri of uris) {
+      if (documents.delete(uri.toString())) changes.fire(uri);
+    }
+  }
+
+  function clear() {
+    for (const pair of previews.splice(0)) forget(pair);
+  }
+
+  context.subscriptions.push(
+    changes,
+    workspace.registerTextDocumentContentProvider(scheme, {
+      onDidChange: changes.event,
+      provideTextDocumentContent(uri) {
+        return documents.get(uri.toString()) ?? "";
+      },
+    }),
+    workspace.onDidCloseTextDocument((document) => {
+      documents.delete(document.uri.toString());
+    }),
+    { dispose: clear },
+  );
+
+  // The id is random and the path generic: neither the title nor the YAML
+  // ends up in the address, which shows in tabs, history and logs.
+  function snapshot(id: string, side: string, text: string) {
+    const uri = Uri.from({ scheme, authority: id, path: `/${side}.yaml` });
+    documents.set(uri.toString(), text);
+    return uri;
+  }
+
+  async function show(title: string, before: string, after: string) {
+    const id = crypto.randomUUID();
+    const pair = [snapshot(id, "before", before), snapshot(id, "after", after)];
+    previews.push(pair);
+    while (previews.length > maximumPreviews) forget(previews.shift()!);
+
+    try {
+      // Not a preview tab: the review has to survive a look at the file.
+      await commands.executeCommand("vscode.diff", ...pair, title, {
+        preview: false,
+      });
+    } catch (error) {
+      const index = previews.indexOf(pair);
+      if (index >= 0) previews.splice(index, 1);
+      forget(pair);
+      throw error;
+    }
+  }
+
+  return { show, clear };
+}

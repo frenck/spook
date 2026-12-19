@@ -1,3 +1,4 @@
+import { pickReplacement } from "./target-picker.ts";
 import {
   CodeAction,
   CodeActionKind,
@@ -21,13 +22,9 @@ import {
   type EntityRenames,
 } from "./target-health.ts";
 import { type TargetReference } from "./target-references.ts";
-import {
-  repairEdits,
-  repairOptions,
-  type TargetDocument,
-} from "./target-repairs.ts";
+import { repairEdits, type TargetDocument } from "./target-repairs.ts";
 
-type TargetSource = {
+export type TargetSource = {
   kind: TargetDocument;
   data: HomeData;
   refs: TargetReference[];
@@ -74,39 +71,13 @@ export function registerTargetFixes(
     if (!targetIssues([ref], inventory).some(needsRepair))
       throw new Error("This target is now available. No repair is needed.");
     const renamed = renames().lookup(ref);
-    const options = repairOptions(
+    const picked = await pickReplacement(
+      inventory,
       ref,
-      replacements(inventory, ref.kind),
+      refs.length === 1
+        ? "This occurrence"
+        : refs.length + " occurrences in this file",
       renamed,
-    );
-    if (!options.length)
-      throw new Error("No other enabled targets of this kind were found.");
-    const picked = await window.showQuickPick(
-      options.map((target) => {
-        const state =
-          ref.kind === "entity" ? inventory.states.get(target.id) : undefined;
-        const name = state?.name ?? target.name;
-        return {
-          label: name || target.id,
-          description: name ? target.id : undefined,
-          detail: [
-            target.id === renamed ? "Renamed in Home Assistant" : undefined,
-            target.detail,
-            state
-              ? [state.state, state.unit].filter(Boolean).join(" ")
-              : undefined,
-          ]
-            .filter(Boolean)
-            .join(" · "),
-          id: target.id,
-        };
-      }),
-      {
-        title: `Replace ${ref.id} · ${refs.length === 1 ? "This occurrence" : refs.length + " occurrences in this file"}`,
-        placeHolder: "Choose a replacement by name, ID or location",
-        matchOnDescription: true,
-        matchOnDetail: true,
-      },
     );
     if (!picked) return;
     check();
@@ -211,6 +182,14 @@ export function registerTargetFixes(
                 true,
               ),
             );
+          const title = "Review replacements across files…";
+          const review = new CodeAction(title, CodeActionKind.QuickFix);
+          review.command = {
+            title,
+            command: "spook.replaceAcrossFiles",
+            arguments: [doc.uri, version, ref.start],
+          };
+          actions.push(review);
           return actions;
         },
       },

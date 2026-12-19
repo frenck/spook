@@ -1,3 +1,4 @@
+import { registerReplacement } from "./targets/refactor/command.ts";
 import { registerCategoryChange } from "./workspace/change-category.ts";
 import { registerDashboardNavigation } from "./dashboards/navigation.ts";
 import type { recentDocuments } from "./workspace/recent.ts";
@@ -265,6 +266,14 @@ export function registerDocuments(
     () => data?.entities(),
     referenceUri,
   );
+  const clearPreviews = registerReplacement(context, {
+    current,
+    targets,
+    projects,
+    linked: linked.linked,
+    openFiles: search.openFiles,
+    files,
+  });
   const { rename, remove } = documentManagement(
     api,
     current,
@@ -361,6 +370,7 @@ export function registerDocuments(
     command("restorePrevious", restorePrevious),
   );
   return (remote?: Remote) => {
+    clearPreviews();
     stopWatching?.();
     data?.platforms.dispose();
     inspection.stop();

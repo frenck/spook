@@ -364,6 +364,24 @@ A missing ID means it was absent from the registry and live states when
 checked. The home check requires `editor.audit` and reads up to 500 managed
 documents or 4 MiB. It shows up to 1,000 findings and flags partial results.
 
+### Replace a target across files
+
+Place the cursor on a literal entity, area, device, floor or label ID and run
+**Spook: Replace Target Across Files…**. Choose a replacement from the connected
+home. Check the files you want to edit and use the diff button to preview each
+change. Nothing is selected initially. Confirm to apply one workspace edit.
+
+Starting in a managed draft searches the home's managed documents and open
+drafts. Reopen any closed local draft first to include its unpublished edits.
+Save each changed draft to publish it. Starting in a linked configuration
+searches the linked folders for that home. **Auto Save can write linked files
+immediately.** Spook does not reload the home or rename registry entries.
+
+The review covers supported target fields in automations, scripts and
+dashboards. It skips templates, comments, ambiguous YAML and replacements
+that would duplicate a target in a list. A limited search is marked partial.
+If a selected file changes before applying, start a new review.
+
 ## Reconnection and recovery
 
 On desktop, Spook can reuse your saved OAuth session after a connection

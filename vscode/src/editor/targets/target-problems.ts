@@ -23,7 +23,11 @@ import { registerTargetFixes } from "./target-fixes.ts";
 import { yamlSelector } from "../completion/source.ts";
 import { folderOf } from "../configuration/workspace.ts";
 import type { registerLinkedEditor } from "../configuration/linked-editor.ts";
-import { configurationTargets, targetReferences } from "./target-references.ts";
+import {
+  configurationTargets,
+  targetReferences,
+  type TargetReference,
+} from "./target-references.ts";
 
 export function registerTargetProblems(
   context: ExtensionContext,
@@ -51,8 +55,12 @@ export function registerTargetProblems(
       return {
         data: source.data,
         current: source.current,
-        kind: { domain: source.domain },
-        refs: configurationTargets(source.sections),
+        kind: source.dashboard
+          ? ("dashboard" as const)
+          : { domain: source.domain },
+        refs: source.dashboard
+          ? targetReferences(doc.getText(), "dashboard")
+          : configurationTargets(source.sections),
       };
     }
     const draft = lookup(doc.uri);
@@ -185,5 +193,10 @@ export function registerTargetProblems(
     else if (!type.endsWith("_registry_updated")) return;
     refresh();
   }
-  return { update, refreshConfiguration };
+  return {
+    update,
+    refreshConfiguration,
+    resolve,
+    renamed: (ref: TargetReference) => renames.lookup(ref),
+  };
 }

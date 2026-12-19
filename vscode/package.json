@@ -318,6 +318,12 @@
         "icon": "$(symbol-reference)"
       },
       {
+        "command": "spook.replaceAcrossFiles",
+        "title": "Replace Target Across Files…",
+        "category": "Spook",
+        "enablement": "spook.connected"
+      },
+      {
         "command": "spook.checkHomeTargets",
         "title": "Check Home Targets",
         "category": "Spook",
@@ -1204,6 +1210,11 @@
         }
       ],
       "editor/context": [
+        {
+          "command": "spook.replaceAcrossFiles",
+          "when": "spook.connected && (resourceScheme == spook || (isWorkspaceTrusted && resourceScheme != spook && (resourceExtname == .yaml || resourceExtname == .yml)))",
+          "group": "spook@5"
+        },
         {
           "command": "spook.copyYamlPath",
           "when": "resourceScheme == spook || (isWorkspaceTrusted && resourceScheme != spook && (resourceExtname == .yaml || resourceExtname == .yml))",

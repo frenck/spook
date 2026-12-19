@@ -284,6 +284,14 @@ export function project(
           return false;
         return (await entry(path))?.directory === false;
       },
+      dashboards: [...dashboards],
+      async readSource(path: string) {
+        if (
+          links.has(path) ||
+          (dashboards.has(path) && (await entry(path))?.directory === false)
+        )
+          return files.read(path);
+      },
       dashboardSource: (id: string) => findDashboardSource(files, id),
       isBlueprint: async (path: string) =>
         links.has(configuration) && paths.isBlueprint(path),
