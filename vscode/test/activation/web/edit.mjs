@@ -1,3 +1,5 @@
+import { checkHallway } from "../hallway/hallway.mjs";
+import { installHallway } from "../hallway/hallway-fixture.mjs";
 import { renameView } from "../rename-view.mjs";
 import {
   createCategory,
@@ -71,7 +73,8 @@ function watchRelease(page, url) {
   };
 }
 
-await workbench(assistant, async ({ home, page, command, status, picker }) => {
+const testHome = (root) => assistant(root, installHallway);
+await workbench(testHome, async ({ home, page, command, status, picker }) => {
   await checkSchedules(home);
   const label = "Browser routines";
   await labelAutomation(home, label);
@@ -114,6 +117,8 @@ await workbench(assistant, async ({ home, page, command, status, picker }) => {
     command("Reconnect to Home Assistant"),
   ]);
   await status("Test Home");
+  await checkHallway(page, home);
+  await command("View: Close Editor", "");
   for (const kind of ["Automation", "Script", "Dashboard"]) {
     console.log("Testing managed " + kind.toLowerCase());
     assert.equal(await home.read(kind), "Original");

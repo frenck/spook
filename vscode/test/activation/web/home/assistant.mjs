@@ -152,10 +152,11 @@ function documents(url, token) {
   };
 }
 
-export async function assistant(root) {
+export async function assistant(root, customize) {
   const port = await availablePort();
   const url = "http://127.0.0.1:" + port;
   const config = configure(root, port);
+  customize?.(config);
   // Check that our instance owns the port before creating its owner.
   const marker = randomBytes(16).toString("hex");
   mkdirSync(join(config, "www"));

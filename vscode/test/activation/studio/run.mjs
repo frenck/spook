@@ -1,3 +1,5 @@
+import { checkHallway } from "../hallway/hallway.mjs";
+import { installHallway } from "../hallway/hallway-fixture.mjs";
 import { checkCompeting } from "./competing.mjs";
 import { checkDiagnostics } from "./diagnostics.mjs";
 import { checkRuns } from "./runs.mjs";
@@ -155,6 +157,7 @@ async function managed(page, home, rollback = false) {
   assert.equal(await home.read("Automation"), "Studio update");
   await checkCompeting(page, home);
   await checkRuns(page, home);
+  await checkHallway(page, home);
 }
 
 let browser, home;
@@ -241,7 +244,7 @@ lovelace:
   actions: []
 `;
   writeFileSync(file, linked);
-  home = await assistant(root);
+  home = await assistant(root, installHallway);
   await run(browser, (page) => managed(page, home), home);
   if (previous) {
     use(previous);

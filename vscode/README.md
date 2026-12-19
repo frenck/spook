@@ -1616,6 +1616,14 @@ Save shortcut, checks each change through Home Assistant’s own APIs,
 reopens each editor and signs out. It removes the temporary home on exit.
 No existing home, profile or access token is required.
 
+Both `test:home` and `test:studio` exercise a hallway automation with a
+simulated light. At 12 lx, motion requests 100% brightness. Changing the
+draft shows 10% in the template hover while the stored automation still
+says 100%. After saving, the next motion requests 10%. At 30 lx, the
+condition fails and there is no light request. The test checks the trace
+for each motion event, the light service calls and the simulated output,
+then reopens the editor to verify the saved value.
+
 ### Test the Studio Code Server preview
 
 Use the standalone code-server 4.146.0 archive for your platform. Extract
