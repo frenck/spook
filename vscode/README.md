@@ -105,6 +105,25 @@ The local YAML pass still works offline or in Restricted Mode.
 | `spook.templates.format`      | On      | Include supported Jinja values when formatting YAML.                                                    |
 | `spook.templates.preview`     | On      | Subscribe to supported action template results for hover previews.                                      |
 
+## Recorded runs
+
+Open an automation or script and choose **Spook: Show Recorded Runs**.
+Select a run by time, trigger or outcome. Spook opens a read-only YAML
+snapshot of the configuration Home Assistant recorded for that run.
+The last recorded step is selected first.
+
+Use the arrows to step backward or forward, or click the history item in
+the status bar to pick a step. Hover over a marked line for timing and
+recorded decisions, including numeric thresholds when available. Repeated
+steps appear separately in the picker. **Compare Recorded Run with Draft**
+opens a diff with your current YAML.
+
+This reads Home Assistant's retained traces. It never runs actions, attaches
+a debugger or changes the draft. A running trace is a snapshot at the time
+you open it. Missing source locations stay visible in the step list. Raw
+runtime variables and action payloads are omitted from the annotations.
+The recorded configuration can still contain sensitive YAML.
+
 ## Inspect an automation, script or dashboard
 
 Place the cursor on a saved automation step, script step or dashboard card and choose

@@ -2,6 +2,7 @@ import type { Entity } from "./entities.ts";
 import type { Target, TargetKind } from "./target-registry.ts";
 
 const symbols = {
+  history: "history",
   theme: "color-mode",
   navigation: "go-to-file",
   entity: "symbol-property",

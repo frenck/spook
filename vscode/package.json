@@ -141,6 +141,36 @@
         "title": "Reveal in Home Assistant",
         "category": "Spook",
         "icon": "$(target)"
+      },
+      {
+        "command": "spook.runHistory",
+        "title": "Show Recorded Runs",
+        "category": "Spook",
+        "icon": "$(history)"
+      },
+      {
+        "command": "spook.previousTraceStep",
+        "title": "Previous Recorded Step",
+        "category": "Spook",
+        "icon": "$(arrow-left)"
+      },
+      {
+        "command": "spook.traceSteps",
+        "title": "Show Recorded Steps",
+        "category": "Spook",
+        "icon": "$(list-ordered)"
+      },
+      {
+        "command": "spook.nextTraceStep",
+        "title": "Next Recorded Step",
+        "category": "Spook",
+        "icon": "$(arrow-right)"
+      },
+      {
+        "command": "spook.compareTrace",
+        "title": "Compare Recorded Run with Draft",
+        "category": "Spook",
+        "icon": "$(diff)"
       }
     ],
     "menus": {
@@ -208,6 +238,26 @@
         {
           "command": "spook.revealInspection",
           "when": "spook.canReveal && resourceScheme == spook"
+        },
+        {
+          "command": "spook.runHistory",
+          "when": "resourceScheme == spook && resourcePath =~ /\\/(automations|scripts)\\//"
+        },
+        {
+          "command": "spook.previousTraceStep",
+          "when": "resourceScheme == spook-trace"
+        },
+        {
+          "command": "spook.traceSteps",
+          "when": "resourceScheme == spook-trace"
+        },
+        {
+          "command": "spook.nextTraceStep",
+          "when": "resourceScheme == spook-trace"
+        },
+        {
+          "command": "spook.compareTrace",
+          "when": "resourceScheme == spook-trace"
         }
       ],
       "editor/title": [
@@ -265,6 +315,31 @@
           "command": "spook.revealInspection",
           "when": "spook.canReveal && resourceScheme == spook",
           "group": "navigation@13"
+        },
+        {
+          "command": "spook.runHistory",
+          "when": "resourceScheme == spook && resourcePath =~ /\\/(automations|scripts)\\//",
+          "group": "navigation@9"
+        },
+        {
+          "command": "spook.previousTraceStep",
+          "when": "resourceScheme == spook-trace",
+          "group": "navigation@1"
+        },
+        {
+          "command": "spook.traceSteps",
+          "when": "resourceScheme == spook-trace",
+          "group": "navigation@2"
+        },
+        {
+          "command": "spook.nextTraceStep",
+          "when": "resourceScheme == spook-trace",
+          "group": "navigation@3"
+        },
+        {
+          "command": "spook.compareTrace",
+          "when": "resourceScheme == spook-trace",
+          "group": "navigation@4"
         }
       ],
       "editor/context": [

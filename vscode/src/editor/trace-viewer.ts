@@ -1,0 +1,257 @@
+import {
+  commands,
+  Range,
+  Selection,
+  StatusBarAlignment,
+  TextEditorRevealType,
+  ThemeColor,
+  Uri,
+  window,
+  workspace,
+  type DecorationOptions,
+  type ExtensionContext,
+  type TextEditor,
+} from "vscode";
+import { render } from "./draft.ts";
+import { cardMarkdown } from "./hover-markdown.ts";
+import { traceRanges } from "./trace-paths.ts";
+import type { Run, Step } from "./trace-data.ts";
+
+type Snapshot = {
+  source: Uri;
+  text: string;
+  run: Run;
+  steps: Step[];
+  ranges: ReturnType<typeof traceRanges>;
+  index: number;
+};
+
+function elapsed(step: Step, run: Run) {
+  return "+" + Math.max(0, step.time - run.start).toLocaleString() + " ms";
+}
+
+export function registerTraceViewer(context: ExtensionContext) {
+  const snapshots = new Map<string, Snapshot>();
+  const marks = window.createTextEditorDecorationType({});
+  const focus = window.createTextEditorDecorationType({
+    isWholeLine: true,
+    backgroundColor: new ThemeColor("editor.findMatchHighlightBackground"),
+  });
+  const status = window.createStatusBarItem(StatusBarAlignment.Right, 51);
+  status.command = "spook.traceSteps";
+
+  function paint(editor: TextEditor, snapshot: Snapshot) {
+    const { steps, ranges, run } = snapshot;
+    const lines = new Map<number, Step[]>();
+    for (const step of steps) {
+      const span = ranges.get(step.path);
+      if (!span) continue;
+      const line = editor.document.positionAt(span.start).line;
+      const visits = lines.get(line) ?? [];
+      visits.push(step);
+      lines.set(line, visits);
+    }
+    const annotations: DecorationOptions[] = [];
+    for (const [line, visits] of lines) {
+      const selected = steps[snapshot.index];
+      const step = visits.includes(selected) ? selected : visits.at(-1)!;
+      const count = visits.length > 1 ? " ×" + visits.length : "";
+      annotations.push({
+        range: editor.document.lineAt(line).range,
+        hoverMessage: cardMarkdown({
+          kind: "history",
+          title: "Recorded · " + step.outcome,
+          value: elapsed(step, run),
+          id: step.path,
+          description: step.detail,
+          location: new Date(step.time).toLocaleString(),
+        }),
+        renderOptions: {
+          after: {
+            contentText: step.outcome + count,
+            margin: "0 0 0 2em",
+            color: new ThemeColor(
+              step.failed ? "editorError.foreground" : "descriptionForeground",
+            ),
+          },
+        },
+      });
+    }
+    editor.setDecorations(marks, annotations);
+  }
+
+  function select(
+    editor: TextEditor,
+    snapshot: Snapshot,
+    index: number,
+    jump = true,
+  ) {
+    const { steps, ranges, run } = snapshot;
+    const step = steps[index];
+    snapshot.index = index;
+    paint(editor, snapshot);
+    const span = step && ranges.get(step.path);
+    const range =
+      span &&
+      new Range(
+        editor.document.positionAt(span.start),
+        editor.document.positionAt(span.end),
+      );
+    editor.setDecorations(
+      focus,
+      range ? [editor.document.lineAt(range.start).range] : [],
+    );
+    if (range && jump) {
+      editor.selection = new Selection(range.start, range.start);
+      editor.revealRange(range, TextEditorRevealType.InCenterIfOutsideViewport);
+    }
+    status.text =
+      "$(history) " +
+      run.outcome +
+      (step
+        ? " · " +
+          (index + 1) +
+          "/" +
+          steps.length +
+          " · " +
+          step.outcome +
+          (range ? "" : " · No source")
+        : " · No steps");
+    status.tooltip = [
+      new Date(run.start).toLocaleString(),
+      step?.path,
+      step?.detail,
+      "Browse recorded steps",
+    ]
+      .filter(Boolean)
+      .join("\n");
+    status.show();
+  }
+
+  function activate(editor?: TextEditor) {
+    const snapshot = editor && snapshots.get(editor.document.uri.toString());
+    if (!snapshot || !editor) {
+      status.hide();
+      return;
+    }
+    select(editor, snapshot, snapshot.index, false);
+  }
+  function command(
+    name: string,
+    action: (editor: TextEditor, snapshot: Snapshot) => unknown,
+  ) {
+    return commands.registerCommand("spook." + name, () => {
+      const editor = window.activeTextEditor;
+      const snapshot = editor && snapshots.get(editor.document.uri.toString());
+      if (snapshot && editor) return action(editor, snapshot);
+    });
+  }
+  context.subscriptions.push(
+    marks,
+    focus,
+    status,
+    workspace.registerTextDocumentContentProvider("spook-trace", {
+      provideTextDocumentContent(uri) {
+        return snapshots.get(uri.toString())?.text;
+      },
+    }),
+    workspace.onDidCloseTextDocument((doc) => {
+      snapshots.delete(doc.uri.toString());
+    }),
+    window.onDidChangeActiveTextEditor(activate),
+    command("previousTraceStep", (editor, s) =>
+      select(editor, s, Math.max(0, s.index - 1)),
+    ),
+    command("nextTraceStep", (editor, s) =>
+      select(editor, s, Math.max(0, Math.min(s.steps.length - 1, s.index + 1))),
+    ),
+    command("traceSteps", async (editor, s) => {
+      if (!s.steps.length) {
+        void window.showInformationMessage(
+          "Home Assistant recorded no steps for this run.",
+        );
+        return;
+      }
+      const pick = await window.showQuickPick(
+        s.steps.map((step, index) => ({
+          label: index + 1 + ". " + step.outcome,
+          description:
+            elapsed(step, s.run) +
+            " · " +
+            step.path +
+            (s.ranges.has(step.path) ? "" : " · No source"),
+          detail: step.detail,
+          index,
+        })),
+        {
+          title: "Recorded steps · " + s.run.outcome,
+          matchOnDescription: true,
+          matchOnDetail: true,
+        },
+      );
+      if (pick && window.activeTextEditor === editor)
+        select(editor, s, pick.index);
+    }),
+    command("compareTrace", (editor, s) => {
+      if (
+        !workspace.textDocuments.some(
+          (doc) => doc.uri.toString() === s.source.toString(),
+        )
+      ) {
+        void window.showInformationMessage(
+          "Reopen the original draft to compare this run.",
+        );
+        return;
+      }
+      return commands.executeCommand(
+        "vscode.diff",
+        editor.document.uri,
+        s.source,
+        "Recorded run ↔ Draft",
+      );
+    }),
+  );
+
+  return async function show(
+    source: Uri,
+    kind: "automation" | "script",
+    run: Run,
+    trace: { config: Record<string, unknown>; steps: Step[] },
+  ) {
+    const text = render(trace.config);
+    const steps = trace.steps;
+    const ranges = traceRanges(
+      text,
+      kind,
+      steps.map((step) => step.path),
+    );
+    const stamp = new Date(run.start).toLocaleTimeString(undefined, {
+      hour: "2-digit",
+      minute: "2-digit",
+      second: "2-digit",
+      fractionalSecondDigits: 3,
+    });
+    const uri = Uri.from({
+      scheme: "spook-trace",
+      authority: crypto.randomUUID(),
+      path: source.path.replace(/\.yaml$/, " · Run " + stamp + ".yaml"),
+    });
+    const snapshot = {
+      source,
+      text,
+      run,
+      steps,
+      ranges,
+      index: Math.max(0, steps.length - 1),
+    };
+    snapshots.set(uri.toString(), snapshot);
+    try {
+      const doc = await workspace.openTextDocument(uri);
+      const editor = await window.showTextDocument(doc, { preview: false });
+      select(editor, snapshot, snapshot.index);
+    } catch (error) {
+      snapshots.delete(uri.toString());
+      throw error;
+    }
+  };
+}

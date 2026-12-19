@@ -1,0 +1,196 @@
+export type Run = {
+  id: string;
+  start: number;
+  finish?: number;
+  outcome: string;
+  trigger?: string;
+  failed: boolean;
+};
+
+export type Step = {
+  path: string;
+  detail?: string;
+  time: number;
+  outcome: string;
+  failed: boolean;
+};
+
+type Data = Record<string, unknown>;
+
+function record(value: unknown): value is Data {
+  return !!value && typeof value === "object" && !Array.isArray(value);
+}
+
+function source(value: unknown, domain: string, key: string): value is Data {
+  return (
+    (domain === "script" || domain === "automation") &&
+    !!key &&
+    record(value) &&
+    value.domain === domain &&
+    value.item_id === key
+  );
+}
+
+// Several steps can run in one millisecond. Preserve Home Assistant's
+// microseconds while sorting occurrences collected from different paths.
+function timestamp(value: unknown) {
+  if (typeof value !== "string") return;
+  const match =
+    /^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(?:\.(\d+))?(?:Z|[+-]\d\d:\d\d)$/.exec(
+      value,
+    );
+  if (!match) return;
+  const ms = Date.parse(value);
+  if (Number.isFinite(ms))
+    return ms + Number("0." + (match[1]?.slice(3, 6) || "0"));
+}
+
+function status(run: Data) {
+  if (typeof run.error === "string" || run.script_execution === "error")
+    return { outcome: "Failed", failed: true };
+  if (run.not_triggered === true)
+    return { outcome: "Not triggered", failed: false };
+  if (run.state === "running") return { outcome: "Running", failed: false };
+  switch (run.script_execution) {
+    case "finished":
+      return { outcome: "Finished", failed: false };
+    case "failed_conditions":
+      return { outcome: "Conditions not met", failed: false };
+    case "not_triggered":
+      return { outcome: "Not triggered", failed: false };
+    case "cancelled":
+      return { outcome: "Cancelled", failed: false };
+    case "aborted":
+      return { outcome: "Aborted", failed: false };
+    case "failed_single":
+      return { outcome: "Skipped · already running", failed: false };
+    case "failed_max_runs":
+      return { outcome: "Skipped · run limit reached", failed: false };
+    case "disallowed_recursion_detected":
+      return { outcome: "Recursion blocked", failed: true };
+    default:
+      return { outcome: "Unknown outcome", failed: false };
+  }
+}
+
+// Trigger descriptions can include arbitrary payloads, including messages.
+function triggerLabel(value: unknown) {
+  if (typeof value !== "string") return;
+  if (
+    /^(?:(?:numeric )?state of [a-z0-9_]+\.[a-z0-9_]+|time pattern|Home Assistant (?:starting|stopping)|webhook|event '[a-z0-9_.-]+')$/.test(
+      value,
+    )
+  )
+    return value;
+}
+
+export function runs(value: unknown, domain: string, key: string): Run[] {
+  if (!Array.isArray(value)) return [];
+  const result: Run[] = [];
+  for (const entry of value) {
+    if (
+      !source(entry, domain, key) ||
+      typeof entry.run_id !== "string" ||
+      !entry.run_id ||
+      !record(entry.timestamp)
+    )
+      continue;
+    const start = timestamp(entry.timestamp.start);
+    const finish = timestamp(entry.timestamp.finish);
+    if (start === undefined) continue;
+    const trigger = triggerLabel(entry.trigger);
+    result.push({
+      id: entry.run_id,
+      start,
+      ...status(entry),
+      ...(finish !== undefined && finish >= start && { finish }),
+      ...(trigger && { trigger }),
+    });
+  }
+  return result.sort((a, b) => b.start - a.start);
+}
+
+function decision(entry: Data): string {
+  const result = record(entry.result) ? entry.result : {};
+  if (typeof entry.error === "string" || result.error === true) return "Failed";
+  if (Array.isArray(entry.template_errors) && entry.template_errors.length)
+    return "Template error";
+  if (result.enabled === false) return "Disabled";
+  if (result.timeout === true) return "Timed out";
+  if (result.choice === "then") return "Then branch";
+  if (result.choice === "else") return "Else branch";
+  if (result.choice === "default") return "Default branch";
+  if (
+    typeof result.choice === "number" &&
+    Number.isSafeInteger(result.choice) &&
+    result.choice >= 0
+  )
+    return "Choice " + (result.choice + 1);
+  if (typeof result.result === "boolean")
+    return result.result ? "Passed" : "Not passed";
+  if (typeof entry.path === "string" && /^trigger\/\d+$/.test(entry.path))
+    return "Triggered";
+  if (record(result.params)) return "Action reached";
+  return "Recorded";
+}
+
+function comparison(value: unknown) {
+  if (
+    !record(value) ||
+    typeof value.result !== "boolean" ||
+    !Number.isFinite(value.state)
+  )
+    return;
+  const limits = [];
+  if (Number.isFinite(value.wanted_state_above))
+    limits.push("above " + value.wanted_state_above);
+  if (Number.isFinite(value.wanted_state_below))
+    limits.push("below " + value.wanted_state_below);
+  if (limits.length)
+    return "Value " + value.state + " · expected " + limits.join(" and ");
+}
+
+export function recordedRun(
+  value: unknown,
+  domain: string,
+  key: string,
+  id: string,
+): { config: Data; steps: Step[] } | undefined {
+  if (
+    !source(value, domain, key) ||
+    !id ||
+    value.run_id !== id ||
+    !record(value.config) ||
+    !record(value.trace)
+  )
+    return;
+  const config = { ...value.config };
+  if (domain === "automation") {
+    if (config.id !== undefined && config.id !== key) return;
+    delete config.id;
+  }
+  const steps: Step[] = [];
+  for (const [path, entries] of Object.entries(value.trace)) {
+    if (
+      !Array.isArray(entries) ||
+      !path ||
+      !/^[a-z0-9_]+(?:\/[a-z0-9_]+)*$/.test(path)
+    )
+      continue;
+    for (const entry of entries) {
+      if (!record(entry) || entry.path !== path) continue;
+      const time = timestamp(entry.timestamp);
+      if (time === undefined) continue;
+      const outcome = decision(entry);
+      const detail = comparison(entry.result);
+      steps.push({
+        path,
+        time,
+        outcome,
+        ...(detail && { detail }),
+        failed: outcome === "Failed" || outcome === "Template error",
+      });
+    }
+  }
+  return { config, steps: steps.sort((a, b) => a.time - b.time) };
+}

@@ -20,6 +20,7 @@ import {
   type Draft,
   type EditorAPI,
 } from "./draft.ts";
+import { registerHistory } from "./run-history.ts";
 import { registerInspection } from "./inspect-editor.ts";
 import { showDashboard } from "./dashboard-browser.ts";
 import { dashboardCursor } from "./dashboard-position.ts";
@@ -270,6 +271,10 @@ export function registerDocuments(context: ExtensionContext, api: EditorAPI) {
     command("openAutomation", "automation"),
     command("openScript", "script"),
     command("openDashboard", "dashboard"),
+    command(
+      "runHistory",
+      registerHistory(context, () => connected),
+    ),
     command("inspect", inspection.start),
     command("previewCard", inspection.preview),
     command("viewDashboard", dashboard("beside")),
