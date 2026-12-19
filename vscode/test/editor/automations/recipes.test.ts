@@ -146,3 +146,74 @@ test("use the owning domain inside a mixed package", () => {
     undefined,
   );
 });
+
+test("start managed documents, file lists and keyed scripts with editable defaults", () => {
+  function insert(
+    text: string,
+    kind: "automation" | "script" | "package",
+    managed = false,
+  ) {
+    const target = recipePosition(text, text.length, kind, managed)!;
+    const indent = text.slice(text.lastIndexOf("\n") + 1, target.start);
+    const body = target.recipes[0].snippet
+      .replace(/\$\{\d+:([^}]+)\}/g, "$1")
+      .replaceAll("\n", "\n" + indent);
+    return parse(text.slice(0, target.start) + body);
+  }
+  const automation = insert("new", "automation", true);
+  assert.equal("initial_state" in automation, false);
+  assert.equal(automation.triggers[0].trigger, "state");
+  assert.deepEqual(insert("- ne", "automation"), [automation]);
+  assert.deepEqual(insert("automation kitchen:\n  - ", "package"), {
+    "automation kitchen": [automation],
+  });
+  assert.deepEqual(
+    recipePosition("", 0, "script", false)?.recipes.map((item) => item.label),
+    ["New script with ID"],
+  );
+  assert.deepEqual(
+    recipePosition("", 0, "script", true)?.recipes.map((item) => item.label),
+    ["New script"],
+  );
+  const script = insert("", "script", true);
+  assert.equal(script.sequence[0].action, "light.turn_on");
+  assert.deepEqual(insert("new", "script"), { hall_lights: script });
+  assert.deepEqual(
+    insert("script:\n  other:\n    sequence: []\n  ", "package").script
+      .hall_lights,
+    script,
+  );
+});
+
+test("document recipes respect ownership and existing keys", () => {
+  for (const [source, kind, managed] of [
+    ["- ", "automation", true],
+    ["sequence:\n  - action: test.test\n    data:\n      ", "script", false],
+    ["hall_lights:\n  sequence: []\n", "script", false],
+    ["sensor:\n  ", "package", false],
+    ["script:\n  ", "script", true],
+    ["alias: Hall\n", "script", false],
+  ] as const)
+    assert.equal(
+      recipePosition(source, source.length, kind, managed),
+      undefined,
+      source,
+    );
+});
+
+test("offer common patterns in their own sections", () => {
+  for (const [section, labels] of Object.entries({
+    triggers: [
+      "Template trigger",
+      "Time pattern trigger",
+      "Conversation trigger",
+    ],
+    conditions: ["Time condition", "Sun condition", "Logical condition"],
+    actions: ["Wait for template", "If then else", "Parallel actions"],
+  })) {
+    const options = snippet(section + ":\n  - |")!.recipes.map(
+      (recipe) => recipe.label,
+    );
+    for (const label of labels) assert.ok(options.includes(label), label);
+  }
+});

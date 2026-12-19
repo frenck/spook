@@ -26,6 +26,7 @@ import {
 } from "./diagnostics-model.ts";
 
 export type Kind = "repairs" | "logs";
+export type RepairGrouping = "flat" | "severity" | "object";
 type Row = { type: "repair"; item: Repair } | { type: "log"; item: LogEntry };
 export type Node = {
   kind: Kind;
@@ -36,6 +37,8 @@ export type Node = {
   row?: Row;
   locations?: YamlLocation[];
   summary?: string;
+  label?: string;
+  severity?: Severity;
   unavailable?: string;
 };
 
@@ -43,6 +46,19 @@ const groupLabels: Record<Kind, string> = {
   repairs: "Repairs",
   logs: "Recent logs",
 };
+const severityLabels: Record<Severity, string> = {
+  critical: "Critical",
+  error: "Errors",
+  warning: "Warnings",
+};
+
+function objectLabel(item: Repair) {
+  if (item.objectLabel) return item.objectLabel;
+  return item.integration
+    ? "Integration · " + item.integration
+    : "Other repairs";
+}
+
 const tones: Record<Severity, string> = {
   critical: "problemsErrorIcon.foreground",
   error: "problemsErrorIcon.foreground",
@@ -69,6 +85,7 @@ export function diagnosticNodes(
   filters: Filters,
   generation: number,
   now = Date.now(),
+  grouping: RepairGrouping = "flat",
 ) {
   const roots: Node[] = [];
   function node(value: Omit<Node, "generation">) {
@@ -91,18 +108,45 @@ export function diagnosticNodes(
   const { repairs, logs } = snapshot;
   if (repairs.status === "ready") {
     const shown = visibleRepairs(repairs.items, filters);
+    const rows: Node[] = [];
+    // The highest severity in each group determines its position, because
+    // visibleRepairs has already sorted the leaves by severity.
+    const groups = new Map<string, Node[]>();
+    for (const item of shown) {
+      let children = rows;
+      if (grouping !== "flat") {
+        const severity = grouping === "severity" ? item.severity : undefined;
+        const label = severity ? severityLabels[severity] : objectLabel(item);
+        const existing = groups.get(label);
+        if (existing) children = existing;
+        else {
+          children = [];
+          groups.set(label, children);
+          rows.push(
+            node({
+              kind: "repairs",
+              id: "group/" + grouping + "/" + label,
+              label,
+              severity,
+              rows: children,
+            }),
+          );
+        }
+      }
+      children.push(
+        node({
+          kind: "repairs",
+          id: "repairs/" + item.key,
+          row: { type: "repair", item },
+        }),
+      );
+    }
     roots.push(
       node({
         kind: "repairs",
         id: "repairs",
         summary: repairsSummary(repairs.items, shown.length, filters),
-        rows: shown.map((item) =>
-          node({
-            kind: "repairs",
-            id: "repairs/" + item.key,
-            row: { type: "repair", item },
-          }),
-        ),
+        rows,
       }),
     );
   } else {
@@ -137,7 +181,7 @@ export function diagnosticNodes(
 }
 
 export function groupItem(group: Node, filters: Filters) {
-  const label = groupLabels[group.kind];
+  const label = group.label ?? groupLabels[group.kind];
   const empty = !group.rows?.length;
   const item = new TreeItem(
     label,
@@ -148,6 +192,13 @@ export function groupItem(group: Node, filters: Filters) {
         : TreeItemCollapsibleState.Collapsed,
   );
   item.id = group.id;
+  if (group.label) {
+    item.description = String(group.rows?.length);
+    item.iconPath = group.severity
+      ? severityIcon(group.severity)
+      : new ThemeIcon("folder");
+    return item;
+  }
   item.contextValue =
     group.kind === "repairs" ? "spook.repairsGroup" : "spook.logsGroup";
   if (group.unavailable) {

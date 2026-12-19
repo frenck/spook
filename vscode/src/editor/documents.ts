@@ -149,8 +149,12 @@ export function registerDocuments(
     const draft = lookup(doc.uri);
     const source = draft ? undefined : await projects.get(doc);
     const kind = draft?.kind ?? source?.data.domain(source.path);
-    if (kind === "automation" || kind === "script") return kind;
-    if (source && !kind) return "package";
+    if (kind === "automation" || kind === "script")
+      return {
+        type: kind,
+        single: !!draft || source?.data.area(source.path) === "script:named",
+      };
+    if (source && !kind) return { type: "package", single: false };
   });
   const moveFile = registerCategoryChange(context, current, lookup);
   const updateTree = registerExplorer(

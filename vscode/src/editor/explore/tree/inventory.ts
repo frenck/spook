@@ -28,6 +28,8 @@ export type Leaf = {
   area?: string;
   floor?: string;
   labels: string[];
+  integrations?: string[];
+  domainTitles?: DomainTitles;
 };
 
 const names = new Intl.Collator(undefined, {
@@ -101,15 +103,22 @@ export function inventory(
     const entity = byId.get(id);
     const name = entity?.name ?? target?.name ?? id;
     const search = target?.search ?? id;
+    const integrations = target?.integrations;
     const leaf: Leaf = {
       kind: "entity",
       id,
       name,
       entity,
-      search: search.includes(name) ? search : search + " " + name,
+      search: [
+        search,
+        ...(search.includes(name) ? [] : [name]),
+        ...(integrations ?? []).flatMap((id) => [id, domainName(id, titles)]),
+      ].join(" "),
+      integrations,
+      domainTitles: titles,
       disabled: target?.disabled,
       hidden: target?.hidden,
-      source: definitionSource(id, target?.integrations),
+      source: definitionSource(id, integrations),
       detail: target?.detail,
       labels: [],
       ...registry?.membership("entity", id),

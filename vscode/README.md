@@ -169,6 +169,10 @@ a linked file. Expand a repeated entity to jump to each use. In blueprint
 instances, select an input to jump to its key. The view stops following
 entity states when hidden.
 
+Use **Group repairs…** in the filter menu to group issues by severity or
+by the affected entity, dashboard or YAML file. For issues without an
+identified object, look under the integration or **Other repairs**.
+
 Use **Filter by integration…** in **Repairs and Logs** to narrow the
 current results to one integration. Counts reflect your other filters.
 Rows without a known integration stay visible under **All integrations**.
@@ -196,7 +200,8 @@ alias, label, location or state. Combine words such as `kitchen unavailable`
 to narrow the results. The picker shows up to 250 matches at a time.
 
 - Select an entity or run **Spook: Inspect Entity…** with the cursor on its
-  ID. Inspect attributes, copy a state or template, find references or follow
+  ID. The inspector shows the owning integration when available. Search
+  by integration name or ID in the entity picker. Inspect attributes, copy a state or template, find references or follow
   a recorded run. With History available, see up to 100 significant state
   changes from the last three hours.
 - Use **Spook: Toggle Entity Watch** to keep an eye on up to 50 entities per
@@ -212,12 +217,14 @@ to narrow the results. The picker shows up to 250 matches at a time.
 - In a managed automation or script, place the cursor on an action with a
   static target and run **Spook: Explain Target…**. Spook sends the target
   to Home Assistant to show which entities it includes or excludes before
-  action-specific filtering. This does not execute the action. Templates
-  and ambiguous targets cannot be resolved this way.
+  action-specific filtering. This does not execute the action. If part of
+  the target is a template, Spook sends only literal IDs and marks the
+  preview as partial. Select an **Unresolved** row to jump to the template
+  in YAML. Its result can add or remove matches.
 - Use **Compare Target with Saved Version…** on the same step to see
   which entities the draft adds or removes after exclusions. Both sides
-  use today's home inventory. Spook skips comparisons when it cannot
-  match the step to its saved version.
+  use today's home inventory. Spook skips templated targets and cannot
+  compare steps it cannot match to the saved version.
 - On a blank list row or an empty list such as `triggers: []`, run
   **Insert for Target…**. Pick an area, device or entity first. Home
   Assistant lists applicable triggers, conditions or actions for that
@@ -607,6 +614,12 @@ and run **Spook: Insert Snippet…**. You can also type `- ` and press
 **Ctrl+Space**. Use Tab to move through fields in the inserted YAML.
 Nested lists such as `choose` branches and `wait_for_trigger` use the
 appropriate snippets.
+
+Start an empty automation or script with **Insert Snippet…**. In an
+automation list, use a blank list row. For scripts loaded with
+`!include_dir_named`, the filename supplies the ID. In a script mapping,
+the first placeholder is the ID. Snippets also cover time patterns,
+template triggers, sun conditions and waiting for a template.
 
 Run **Spook: Generate ID** on an empty `id:` in a trigger or a file-based
 automation. Spook preserves existing IDs, quotes and comments. Home

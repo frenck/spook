@@ -355,3 +355,34 @@ test("exact domain filters combine with ignored, severity, time and text filters
     [],
   );
 });
+
+test("repair objects use verified IDs, dashboard paths or YAML marks only", () => {
+  const values = [
+    { entity_id: "script.test" },
+    { dashboard: "Rooms", edit: "/dashboard-test/hall?edit=1" },
+    { config_file: "/config/packages/light.yaml", line: 5 },
+    { entity_id: "sensor." + "a".repeat(32) },
+    { dashboard: "Rooms", edit: "https://bad.example/foo?edit=1" },
+    { name: "light.hall" },
+    { entity_id: "light.hall\npassword=bad" },
+  ];
+  const parsed = parseRepairs({
+    issues: values.map((translation_placeholders, index) => ({
+      domain: "spook",
+      issue_id: String(index),
+      translation_placeholders,
+    })),
+  })!;
+  assert.deepEqual(
+    parsed.map((item) => item.objectLabel),
+    [
+      "script.test",
+      "Dashboard · dashboard-test",
+      "YAML · packages/light.yaml",
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+    ],
+  );
+});

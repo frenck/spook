@@ -4,6 +4,7 @@ import {
   compareTargetsAt,
   explanation,
   targetAt,
+  targetPreview,
   targetChange,
 } from "../../../../src/editor/explore/targets/target-explanation.ts";
 
@@ -266,4 +267,25 @@ test("changes count what the target reaches after exclusions", () => {
     removed: [],
     kept: 2,
   });
+});
+
+test("preview distinguishes whole target templates, exclusions and invalid fields", () => {
+  const text = (value: string) =>
+    "triggers:\n  - trigger: light.turned_on\n    target: " + value;
+  const preview = (value: string) =>
+    targetPreview(text(value), text(value).indexOf("light."));
+  const whole = preview("'{{ selection }}'");
+  assert.equal(whole?.unresolved[0].field, "target");
+  assert.equal(whole?.target, undefined);
+  const partial = preview("{area_id: hall, exclude: '{{ skip }}'}");
+  assert.deepEqual(partial?.target, { area_id: ["hall"] });
+  assert.equal(partial?.unresolved[0].exclude, true);
+  for (const bad of [
+    "{area_id: hall, exclude: {entity_id: bad}}",
+    "{area_id: hall, typo: '{{ unknown }}'}",
+    "{area_id: [hall, null]}",
+    "{area_id: hall, exclude: {}}",
+    "{area_id: hall, exclude: !secret skip}",
+  ])
+    assert.equal(preview(bad), undefined);
 });

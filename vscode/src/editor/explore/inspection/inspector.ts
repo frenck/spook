@@ -1,6 +1,7 @@
 import { env, window, type QuickPickItem } from "vscode";
 import { validLinkId } from "../../../connection/entity-link.ts";
 import type { Remote } from "../../../connection/session.ts";
+import { domainName } from "../../home/domain-names.ts";
 import { targetCard, type HoverCard } from "../../hover/hover-card.ts";
 import { attributes, attributeTemplate, display } from "./attributes.ts";
 import { recentStates, historyHours } from "./history.ts";
@@ -30,7 +31,13 @@ function choices(
   local: boolean,
   canOpen: boolean,
 ): Choice[] {
+  const integrations = leaf.integrations?.map(
+    (id) => `${domainName(id, leaf.domainTitles)} (${id})`,
+  );
   const details = [
+    integrations?.length &&
+      (integrations.length === 1 ? "Integration · " : "Integrations · ") +
+        integrations.join(", "),
     card.location,
     card.limits,
     ...(card.facts ?? []).map(({ label, value }) => label + " · " + value),

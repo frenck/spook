@@ -7,6 +7,7 @@ import { browseXray } from "./xray/browser.ts";
 import type { HomeData } from "../home/home-data.ts";
 import {
   commands,
+  Selection,
   env,
   Uri,
   window,
@@ -201,6 +202,7 @@ export function registerEntities(
       return;
     return {
       source,
+      editor,
       uri: doc.uri,
       managed: doc.uri.scheme === "spook",
       offset: offset - source.start,
@@ -270,7 +272,23 @@ export function registerEntities(
       );
       if (actions.original(selected.uri) !== saved) return;
     } else if (mode === "explain") {
-      id = await explainTarget(remote, text, offset, valid, source.data);
+      id = await explainTarget(
+        remote,
+        text,
+        offset,
+        valid,
+        source.data,
+        (start, end) => {
+          const { editor } = selected;
+          if (!valid() || window.activeTextEditor !== editor) return;
+          const doc = editor.document;
+          editor.selection = new Selection(
+            doc.positionAt(source.start + start),
+            doc.positionAt(source.start + end),
+          );
+          editor.revealRange(editor.selection);
+        },
+      );
     } else if (source.documentEntities) {
       id = await pickEntityUse(
         source.documentEntities(),

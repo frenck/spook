@@ -5,6 +5,28 @@ import { automationSlots } from "./automation-rows.ts";
 type Kind = "automation" | "script";
 type Recipe = { label: string; snippet: string };
 
+const automation: Recipe = {
+  label: "New automation",
+  snippet:
+    'alias: "${1:Hall motion}"\ntriggers:\n  - trigger: state\n    entity_id: ${2:binary_sensor.motion}\n    to: "on"\nconditions: []\nactions:\n  - action: ${3:light.turn_on}\n    target:\n      entity_id: ${4:light.hall}\nmode: single',
+};
+
+const script: Recipe = {
+  label: "New script",
+  snippet:
+    'alias: "${1:Hall lights}"\nsequence:\n  - action: ${2:light.turn_on}\n    target:\n      entity_id: ${3:light.hall}\nmode: single',
+};
+
+const keyedScript: Recipe = {
+  label: "New script with ID",
+  snippet:
+    '${1:hall_lights}:\n  alias: "${2:Hall lights}"\n  sequence:\n    - action: ${3:light.turn_on}\n      target:\n        entity_id: ${4:light.hall}\n  mode: single',
+};
+
+function listItem({ label, snippet }: Recipe) {
+  return { label, snippet: "- " + snippet.replaceAll("\n", "\n  ") };
+}
+
 const recipes: Record<"trigger" | "condition" | "step", Recipe[]> = {
   trigger: [
     {
@@ -22,6 +44,15 @@ const recipes: Record<"trigger" | "condition" | "step", Recipe[]> = {
       snippet: "trigger: sun\nevent: ${1|sunset,sunrise|}",
     },
     { label: "Time trigger", snippet: 'trigger: time\nat: "${1:07:00:00}"' },
+    {
+      label: "Time pattern trigger",
+      snippet: 'trigger: time_pattern\nminutes: "/${1:15}"',
+    },
+    {
+      label: "Template trigger",
+      snippet:
+        "trigger: template\nvalue_template: \"{{ is_state('${1:binary_sensor.motion}', '${2:on}') }}\"",
+    },
     {
       label: "Conversation trigger",
       snippet:
@@ -48,6 +79,15 @@ const recipes: Record<"trigger" | "condition" | "step", Recipe[]> = {
       snippet: 'condition: template\nvalue_template: "{{ ${1:true} }}"',
     },
     {
+      label: "Time condition",
+      snippet:
+        'condition: time\nafter: "${1:07:00:00}"\nbefore: "${2:22:00:00}"',
+    },
+    {
+      label: "Sun condition",
+      snippet: "condition: sun\nafter: ${1:sunrise}\nbefore: ${2:sunset}",
+    },
+    {
       label: "Logical condition",
       snippet:
         'condition: ${1|or,and,not|}\nconditions:\n  - condition: state\n    entity_id: ${2:binary_sensor.motion}\n    state: "${3:on}"',
@@ -64,6 +104,16 @@ const recipes: Record<"trigger" | "condition" | "step", Recipe[]> = {
       label: "Wait for trigger",
       snippet:
         'wait_for_trigger:\n  - trigger: state\n    entity_id: ${1:binary_sensor.motion}\n    to: "${2:off}"\ntimeout: "${3:00:05:00}"',
+    },
+    {
+      label: "Wait for template",
+      snippet:
+        "wait_template: \"{{ is_state('${1:binary_sensor.motion}', '${2:off}') }}\"\ntimeout: \"${3:00:05:00}\"\ncontinue_on_timeout: false",
+    },
+    {
+      label: "If then else",
+      snippet:
+        'if:\n  - condition: state\n    entity_id: ${1:binary_sensor.motion}\n    state: "${2:on}"\nthen:\n  - action: ${3:light.turn_on}\n    target:\n      entity_id: ${4:light.hall}\nelse: []',
     },
     {
       label: "Repeat actions",
@@ -131,6 +181,20 @@ function slot(
   }
 
   function find(value: unknown, domain: Kind) {
+    if (key === "sequence") {
+      // A keyed starter must be a sibling of scripts, never of script options.
+      if (domain !== "script" || !isMap(value)) return;
+      const scripts = value.get("script", true) ?? value;
+      if (
+        !isMap(scripts) ||
+        !scripts.items.every(
+          ({ value }) =>
+            isMap(value) &&
+            (value.has("sequence") || value.has("use_blueprint")),
+        )
+      )
+        return;
+    }
     for (const root of documents(value, domain)) {
       if (root.has("use_blueprint")) continue;
       for (const [section, row] of automationSlots(root, domain)) {
@@ -150,11 +214,23 @@ export function recipePosition(
   text: string,
   offset: number,
   kind: Kind | "package",
+  single = false,
 ) {
   const { start, line } = lineAt(text, offset);
   const match = /^( *)(?:- *)?[a-zA-Z_]*$/.exec(line);
   if (!match || offset !== start + line.length) return;
   const from = start + match[1].length;
+  const at = (recipes: Recipe[]) => ({ start: from, end: offset, recipes });
+  const mapping = !line.includes("-");
+  if (
+    mapping &&
+    kind !== "package" &&
+    !text.slice(0, from).trim() &&
+    !text.slice(offset).trim()
+  ) {
+    if (kind === "script") return at(single ? [script] : [keyedScript]);
+    if (single) return at([automation]);
+  }
   const probe = "- spook_recipe: ";
   const found = slot(
     text.slice(0, from) + probe + "true" + text.slice(offset),
@@ -162,18 +238,28 @@ export function recipePosition(
     from + probe.length,
     kind,
   );
+  if (!found && mapping && !single && kind !== "automation") {
+    const prefix = "hall_lights:\n" + match[1] + "  sequence: ";
+    const entry = slot(
+      text.slice(0, from) + prefix + "true" + text.slice(offset),
+      "sequence",
+      from + prefix.length,
+      kind,
+    );
+    if (
+      entry?.domain === "script" &&
+      entry.section === "root" &&
+      entry.row.items.length === 1
+    )
+      return at([keyedScript]);
+  }
   if (!found || found.row.items.length !== 1) return;
+  if (!single && found.domain === "automation" && found.section === "root")
+    return at([listItem(automation)]);
   const { section } = found;
   if (section !== "trigger" && section !== "condition" && section !== "step")
     return;
-  return {
-    start: from,
-    end: offset,
-    recipes: recipes[section].map(({ label, snippet }) => ({
-      label,
-      snippet: "- " + snippet.replaceAll("\n", "\n  "),
-    })),
-  };
+  return at(recipes[section].map(listItem));
 }
 
 export function idPosition(

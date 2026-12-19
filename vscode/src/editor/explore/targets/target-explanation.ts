@@ -19,25 +19,66 @@ type Selection = Partial<Record<Field, string[]>>;
 type Target = Selection & { exclude?: Selection };
 export type Source = { type: TargetKind; id: string };
 
-export function readTarget(
+type Unresolved = {
+  field: Field | "target";
+  exclude: boolean;
+  start: number;
+  end: number;
+};
+
+function dynamic(node: unknown) {
+  return isScalar(node) &&
+    typeof node.value === "string" &&
+    /\{[{%#]/.test(node.value)
+    ? node.range
+    : undefined;
+}
+
+export function readTarget(block: YAMLMap): Target | undefined {
+  return collect(block, false);
+}
+
+// Only the explicit preview tracks unresolved fields. Every other caller
+// requires a complete target, including all exclusions.
+function collect(
   block: YAMLMap,
-  exclude = false,
+  exclude: boolean,
+  unresolved?: Unresolved[],
 ): Target | undefined {
   const target: Target = {};
+  let hasTemplate = false;
   for (const { key, value } of block.items) {
     if (!isScalar(key) || typeof key.value !== "string") return;
     if (key.value === "exclude" && !exclude) {
+      const range = dynamic(value);
+      if (range && unresolved) {
+        unresolved.push({
+          field: "target",
+          exclude: true,
+          start: range[0],
+          end: range[1],
+        });
+        continue;
+      }
       if (!isMap(value)) return;
-      const removed = readTarget(value, true);
+      const removed = collect(value, true, unresolved);
       if (!removed) return;
-      target.exclude = removed;
+      if (Object.keys(removed).length) target.exclude = removed;
       continue;
     }
     const field = targetFields.find((field) => field === key.value);
     if (!field) return;
     const kind = field.slice(0, -3) as TargetKind;
     const ids = new Set<string>();
-    for (const node of isSeq(value) ? value.items : [value]) {
+    const nodes = isSeq(value) ? value.items : [value];
+    if (!nodes.length) return;
+    for (const node of nodes) {
+      const range = dynamic(node);
+      if (range && unresolved) {
+        unresolved.push({ field, exclude, start: range[0], end: range[1] });
+        hasTemplate = true;
+        continue;
+      }
       if (
         !isScalar(node) ||
         typeof node.value !== "string" ||
@@ -48,10 +89,9 @@ export function readTarget(
         return;
       ids.add(node.value);
     }
-    if (!ids.size) return;
-    target[field] = [...ids];
+    if (ids.size) target[field] = [...ids];
   }
-  if (targetFields.some((field) => target[field])) return target;
+  if (hasTemplate || targetFields.some((field) => target[field])) return target;
 }
 
 type Owner = { row: YAMLMap; identity: string };
@@ -118,12 +158,16 @@ function selectedOwner(root: YAMLMap, offset: number) {
       !pair ||
       !isScalar(pair.key) ||
       !pair.key.range ||
-      !isMap(pair.value) ||
+      !(isMap(pair.value) || isScalar(pair.value)) ||
       !pair.value.range
     )
       continue;
     const action =
-      owner.row.get("action", true) ?? owner.row.get("service", true);
+      owner.row.get("action", true) ??
+      owner.row.get("service", true) ??
+      owner.row.get("trigger", true) ??
+      owner.row.get("platform", true) ??
+      owner.row.get("condition", true);
     if (
       (offset >= pair.key.range[0] && offset < pair.value.range[1]) ||
       (isScalar(action) &&
@@ -140,7 +184,31 @@ function selectedOwner(root: YAMLMap, offset: number) {
 export function targetAt(text: string, offset: number) {
   const root = parseTargetDocument(text);
   const selected = root && selectedOwner(root, offset);
-  if (selected) return readTarget(selected.target);
+  if (selected && isMap(selected.target)) return readTarget(selected.target);
+}
+
+export function targetPreview(text: string, offset: number) {
+  const root = parseTargetDocument(text);
+  const selected = root && selectedOwner(root, offset);
+  if (!selected) return;
+  const unresolved: Unresolved[] = [];
+  if (!isMap(selected.target)) {
+    const range = dynamic(selected.target);
+    if (!range) return;
+    unresolved.push({
+      field: "target",
+      exclude: false,
+      start: range[0],
+      end: range[1],
+    });
+    return { target: undefined, unresolved };
+  }
+  const target = collect(selected.target, false, unresolved);
+  if (!target) return;
+  return {
+    target: targetFields.some((field) => target[field]) ? target : undefined,
+    unresolved,
+  };
 }
 
 function locate(
@@ -184,7 +252,8 @@ export function compareTargetsAt(
 ): TargetComparison {
   const root = parseTargetDocument(current);
   const selected = root && selectedOwner(root, offset);
-  const after = selected && readTarget(selected.target);
+  const after =
+    selected && isMap(selected.target) && readTarget(selected.target);
   if (!root || !selected || !after) return { reason: "current" };
 
   const savedRoot = parseTargetDocument(saved);

@@ -49,6 +49,7 @@ type Node = object;
 type Provider = {
   onDidChangeTreeData(listener: (value: unknown) => void): void;
   getChildren(node?: Node): Node[];
+  getParent(node: Node): Node | undefined;
   getTreeItem(node: Node): TreeItem & {
     id?: string;
     description?: string;
@@ -1006,4 +1007,72 @@ test("an integration picked after switching homes cannot filter the new home", a
     h.roots().map((root) => h.rows(root).length),
     [2, 2],
   );
+});
+
+test("repair grouping keeps severity order, leaf actions and filtered counts", async () => {
+  const h = host();
+  const entity = { entity_id: "automation.hall" };
+  h.answers.set("repairs/list_issues", () => ({
+    issues: [
+      ...issues.issues,
+      {
+        domain: "spook",
+        issue_id: "missing_entity",
+        severity: "warning",
+        translation_placeholders: entity,
+      },
+      {
+        domain: "automation",
+        issue_id: "invalid_config",
+        severity: "critical",
+        translation_placeholders: entity,
+      },
+    ],
+  }));
+  h.update(h.remote("one"));
+  h.show(true);
+  await h.settle();
+  const requests = h.requests.length;
+  const filter = h.command("spook.filterDiagnostics");
+  const groups = () => h.rows(h.roots()[0]);
+  const labels = () => groups().map((node) => h.describe(node).label);
+  const logs = () => h.rows(h.roots()[1]).map((node) => h.describe(node).id);
+  const original = labels();
+  const originalLogs = logs();
+  assert.equal(original.length, 4);
+  h.picks.push("Group repairs…", "By object");
+  await filter();
+  assert.deepEqual(labels(), [
+    "automation.hall",
+    "Integration · hue",
+    "Integration · zha",
+  ]);
+  const group = groups()[0];
+  assert.equal(h.describe(group).description, "2");
+  const [first, second] = h.rows(group);
+  assert.equal(h.provider().getParent(group), h.roots()[0]);
+  assert.equal(h.provider().getParent(first), group);
+  assert.equal(h.describe(first).label, "Invalid config");
+  assert.equal(h.describe(second).label, "Missing entity");
+  await h.command("spook.showDiagnostic")(
+    ...h.describe(first).command!.arguments,
+  );
+  assert.equal(h.opened.length, 1);
+  h.picks.push("Group repairs…", "By severity");
+  await filter();
+  assert.deepEqual(labels(), ["Critical", "Errors", "Warnings"]);
+  assert.equal(h.describe(groups()[2]).description, "2");
+  assert.deepEqual(h.rows(group), []);
+  assert.equal(h.describe(first).label, "Disconnected");
+  assert.deepEqual(logs(), originalLogs);
+  h.picks.push("Hide warnings");
+  await filter();
+  assert.deepEqual(labels(), ["Critical", "Errors"]);
+  h.picks.push("Clear filters");
+  await filter();
+  assert.deepEqual(labels(), ["Critical", "Errors", "Warnings"]);
+  h.picks.push("Group repairs…", "No grouping");
+  await filter();
+  assert.deepEqual(labels(), original);
+  assert.equal(h.requests.length, requests);
 });

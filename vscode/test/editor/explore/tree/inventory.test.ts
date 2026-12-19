@@ -25,7 +25,13 @@ test("devices split by room override retain each entity exactly once", () => {
       { id: "stairs", floor_id: "lower", aliases: ["Entry"] },
     ],
     devices: [
-      { id: "multi", name: "Sensors", area_id: "bedroom", labels: ["motion"] },
+      {
+        id: "multi",
+        name: "Sensors",
+        integrations: ["other_device_platform"],
+        area_id: "bedroom",
+        labels: ["motion"],
+      },
     ],
     entities: [
       {
@@ -34,6 +40,7 @@ test("devices split by room override retain each entity exactly once", () => {
         labels: ["motion", "security"],
         name: "Room",
         aliases: ["PIR"],
+        integrations: ["esphome"],
       },
       {
         id: "binary_sensor.steps",
@@ -45,9 +52,12 @@ test("devices split by room override retain each entity exactly once", () => {
     ],
     labels: [{ id: "motion", name: "Occupancy" }],
   });
-  const result = inventory(registry, [
-    { id: "binary_sensor.room", state: "unavailable", name: "Sleep sensor" },
-  ]);
+  const titles = { "component.esphome.title": "ESPHome" };
+  const result = inventory(
+    registry,
+    [{ id: "binary_sensor.room", state: "unavailable", name: "Sleep sensor" }],
+    titles,
+  );
   assert.deepEqual(paths(result.roots), [
     "lower/stairs/multi/binary_sensor.steps",
     "lower/stairs/light.ceiling",
@@ -60,6 +70,11 @@ test("devices split by room override retain each entity exactly once", () => {
   const room = result.entities.get("binary_sensor.room")!;
   assert.equal(room.entity?.state, "unavailable");
   assert.equal(room.name, "Sleep sensor");
+  assert.deepEqual(room.integrations, ["esphome"]);
+  assert.equal(room.domainTitles, titles);
+  assert.match(room.search, /esphome/);
+  assert.match(room.search, /ESPHome/);
+  assert.doesNotMatch(room.search, /other_device_platform/);
   assert.equal(room.detail, "Sensors · Bedroom · Upstairs");
   assert.deepEqual(
     [room.device, room.area, room.floor],
@@ -70,6 +85,7 @@ test("devices split by room override retain each entity exactly once", () => {
     assert.ok(room.search.includes(name));
   const steps = result.entities.get("binary_sensor.steps")!;
   assert.equal(steps.disabled, true);
+  assert.equal(steps.integrations, undefined);
   assert.equal(steps.entity, undefined);
   assert.equal(steps.area, "stairs");
   assert.deepEqual(steps.labels, ["motion"]);

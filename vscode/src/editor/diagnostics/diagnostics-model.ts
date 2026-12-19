@@ -1,3 +1,4 @@
+import { validLinkId } from "../../connection/entity-link.ts";
 import { yamlLocation, type YamlLocation } from "./locations.ts";
 import { mapping } from "../../protocol/values.ts";
 import { clip, headline, redact, safeLink } from "./redaction.ts";
@@ -16,6 +17,7 @@ export interface Repair {
   key: string;
   domain: string;
   issueId: string;
+  objectLabel?: string;
   location?: YamlLocation;
   severity: Severity;
   title: string;
@@ -168,6 +170,20 @@ function severity(value: unknown): Severity {
   return value === "critical" || value === "error" ? value : "warning";
 }
 
+// Only use identifiers reported by the repair. Titles can collide, and
+// descriptions can mention several other objects or include private data.
+function repairObject(values: Record<string, string>, location?: YamlLocation) {
+  const id = values.entity_id;
+  if (validLinkId("entity", id) && redact(id) === id) return id;
+  if (values.dashboard && values.edit) {
+    const path = /^\/([a-z0-9_-]{1,128})\/[^/?#]*\?edit=1$/.exec(
+      values.edit,
+    )?.[1];
+    if (path && redact(path) === path) return "Dashboard · " + path;
+  }
+  if (location) return "YAML · " + location.path;
+}
+
 export function parseRepairs(
   value: unknown,
   translations: Record<string, unknown> = {},
@@ -203,6 +219,7 @@ export function parseRepairs(
       key: index + "/" + base,
       domain: redact(issueDomain || domain),
       issueId: redact(issueId),
+      objectLabel: repairObject(values, location),
       severity: severity(item.severity),
       title: clip(
         redact(

@@ -5,12 +5,15 @@ import { display } from "../inspection/attributes.ts";
 import {
   compareTargetsAt,
   explanation,
-  targetAt,
+  targetPreview,
   targetChange,
   type Source,
 } from "./target-explanation.ts";
 
-type Item = QuickPickItem & { entityId?: string };
+type Item = QuickPickItem & {
+  entityId?: string;
+  location?: { start: number; end: number };
+};
 
 function group(label: string, items: Item[]): Item[] {
   return items.length
@@ -33,19 +36,36 @@ export async function explainTarget(
   offset: number,
   current: () => boolean,
   data?: HomeData,
+  reveal?: (start: number, end: number) => void,
 ): Promise<string | undefined> {
   if (!current()) return;
-  const target = targetAt(text, offset);
-  if (!target)
+  const preview = targetPreview(text, offset);
+  if (!preview)
     throw new Error(
-      "Place the cursor on a static target or its action. Templates, aliases and ambiguous selections cannot be explained.",
+      "Place the cursor on a target or its action. Aliases and ambiguous selections cannot be explained.",
     );
+  const { target, unresolved } = preview;
+  const lines = [0];
+  if (unresolved.length)
+    for (const match of text.matchAll(/\n/g)) lines.push(match.index + 1);
+  let line = 0;
+  const pending: Item[] = unresolved.map((location) => {
+    while (lines[line + 1] <= location.start) line++;
+    const field = location.field.replace("_id", "");
+    return {
+      label: (location.exclude ? "Exclude " : "Include ") + field,
+      description: "Template · Line " + (line + 1),
+      location,
+    };
+  });
   const [raw, inventory] = await Promise.all([
-    request(remote, target, current),
-    data?.inventory().catch(() => undefined),
+    target && request(remote, target, current),
+    target && data?.inventory().catch(() => undefined),
   ]);
   if (!current()) return;
-  const { entities, empty, ineffective } = explanation(raw);
+  const { entities, empty, ineffective } = target
+    ? explanation(raw)
+    : { entities: [], empty: [], ineffective: [] };
   function name({ type, id }: Source) {
     const target = inventory?.registry.lookup(type, id);
     if (
@@ -92,20 +112,26 @@ export async function explainTarget(
   ];
   const result = await window.showQuickPick(
     [
-      ...group("Included", included),
+      ...group("Unresolved", pending),
+      ...group(pending.length ? "Possible matches" : "Included", included),
       ...group("Excluded", excluded),
       ...group("Missing", missing),
       ...group("No effect", unmatched),
     ],
     {
-      title: `Target on ${remote.name} · ${included.length} included · ${excluded.length} excluded`,
-      placeHolder:
-        "Before action-specific filtering. Select an entity to inspect it.",
+      title: pending.length
+        ? `Partial target on ${remote.name} · ${pending.length} unresolved`
+        : `Target on ${remote.name} · ${included.length} included · ${excluded.length} excluded`,
+      placeHolder: pending.length
+        ? "Templates can add or remove matches. Select a template to find it in YAML."
+        : "Before action-specific filtering. Select an entity to inspect it.",
       matchOnDetail: true,
       matchOnDescription: true,
     },
   );
-  return current() ? result?.entityId : undefined;
+  if (!current()) return;
+  if (result?.location) reveal?.(result.location.start, result.location.end);
+  return result?.entityId;
 }
 
 const refusals = {

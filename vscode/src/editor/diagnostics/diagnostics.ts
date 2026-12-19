@@ -35,6 +35,7 @@ import {
   rowItem,
   type Node,
   type Kind,
+  type RepairGrouping,
 } from "./diagnostics-tree.ts";
 
 const scheme = "spook-diagnostic";
@@ -60,7 +61,8 @@ export function registerDiagnostics(
     string,
     { text: string; locations?: YamlLocation[] }
   >();
-  let nodes = new WeakSet<Node>();
+  const parents = new Map<Node, Node | undefined>();
+  let grouping: RepairGrouping = "flat";
   let current: Remote | undefined;
   let generation = 0;
   let revision = 0;
@@ -85,8 +87,15 @@ export function registerDiagnostics(
   function rebuild() {
     clearTimeout(expiry);
     const now = Date.now();
-    roots = snapshot ? diagnosticNodes(snapshot, filters, generation, now) : [];
-    nodes = new WeakSet(roots.flatMap((root) => [root, ...(root.rows ?? [])]));
+    roots = snapshot
+      ? diagnosticNodes(snapshot, filters, generation, now, grouping)
+      : [];
+    parents.clear();
+    function index(node: Node, parent?: Node) {
+      parents.set(node, parent);
+      for (const child of node.rows ?? []) index(child, node);
+    }
+    for (const root of roots) index(root);
     if (!filters.period || !view.visible) return;
     let next = Infinity;
     for (const row of roots.find((root) => root.kind === "logs")?.rows ?? [])
@@ -103,7 +112,7 @@ export function registerDiagnostics(
   function valid(value: Node | undefined): value is Node {
     return (
       !!value &&
-      nodes.has(value) &&
+      parents.has(value) &&
       value.generation === generation &&
       Date.now() < expiresAt(value)
     );
@@ -117,9 +126,7 @@ export function registerDiagnostics(
         return valid(element) ? (element.rows ?? []) : [];
       },
       getParent(element) {
-        if (valid(element) && element.row)
-          return roots.find((group) => group.kind === element.kind);
-        return;
+        return valid(element) ? parents.get(element) : undefined;
       },
       getTreeItem(element) {
         if (!valid(element)) return new TreeItem("Disconnected");
@@ -249,6 +256,8 @@ export function registerDiagnostics(
       current = remote;
       documents.clear();
       filters = noFilters;
+      grouping = "flat";
+      parents.clear();
       snapshot = undefined;
       loading = false;
       roots = [];
@@ -261,9 +270,8 @@ export function registerDiagnostics(
 
   function find(expected: number, id: string) {
     if (expected !== generation) return;
-    for (const group of roots)
-      for (const leaf of group.rows ?? [])
-        if (leaf.id === id && valid(leaf)) return leaf;
+    for (const leaf of parents.keys())
+      if (leaf.row && leaf.id === id && valid(leaf)) return leaf;
   }
 
   function details(leaf: Node) {
@@ -468,12 +476,46 @@ export function registerDiagnostics(
     apply({ ...filters, integration: picked.domain });
   }
 
+  const groupingLabels: Record<RepairGrouping, string> = {
+    flat: "No grouping",
+    object: "By object",
+    severity: "By severity",
+  };
+
+  async function groupRepairs() {
+    const expected = generation;
+    const modes: RepairGrouping[] = ["flat", "object", "severity"];
+    const choice = await window.showQuickPick(
+      modes.map((mode) => ({
+        mode,
+        label: groupingLabels[mode],
+        description: mode === grouping ? "Current" : undefined,
+      })),
+      { title: "Group Repairs" },
+    );
+    if (!choice || expected !== generation || choice.mode === grouping) return;
+    grouping = choice.mode;
+    apply(filters);
+  }
+
   type Choice = QuickPickItem & {
-    action: "warnings" | "ignored" | "time" | "text" | "clear" | "integration";
+    action:
+      | "warnings"
+      | "ignored"
+      | "time"
+      | "text"
+      | "clear"
+      | "integration"
+      | "group";
   };
   async function filter() {
     const expected = generation;
     const choices: Choice[] = [
+      {
+        label: "Group repairs…",
+        description: groupingLabels[grouping],
+        action: "group",
+      },
       {
         label: "Filter by integration…",
         description: filters.integration
@@ -514,6 +556,7 @@ export function registerDiagnostics(
       placeHolder: filterSummary(filters) || "Showing everything",
     });
     if (!choice || expected !== generation) return;
+    if (choice.action === "group") return groupRepairs();
     if (choice.action === "integration") return filterByIntegration();
     if (choice.action === "time") return filterByTime();
     if (choice.action === "warnings")

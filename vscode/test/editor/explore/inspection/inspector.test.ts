@@ -119,3 +119,37 @@ test("open definitions only for managed entities or explicit local matches", asy
     );
   }
 });
+
+test("show the owning integration alongside location even without a current state", async () => {
+  const { remote } = host();
+  const details: string[] = [];
+  window.showQuickPick = (items: { action: string; detail: string }[]) => {
+    details.push(items.find((item) => item.action === "copy")!.detail);
+  };
+  const room = { ...leaf, detail: "Weather station · Patio" };
+  await inspectEntity(
+    remote,
+    {
+      ...room,
+      integrations: ["homeassistant"],
+      domainTitles: { "component.homeassistant.title": "Home Assistant" },
+      entity: undefined,
+      disabled: true,
+    },
+    () => true,
+    false,
+  );
+  await inspectEntity(
+    remote,
+    { ...room, integrations: ["custom_weather"] },
+    () => true,
+    false,
+  );
+  await inspectEntity(remote, room, () => true, false);
+  assert.match(
+    details[0],
+    /Integration · Home Assistant \(homeassistant\) · Weather station · Patio/,
+  );
+  assert.match(details[1], /Integration · Custom weather \(custom_weather\)/);
+  assert.doesNotMatch(details[2], /Integration/);
+});
