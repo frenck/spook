@@ -53,7 +53,13 @@ export async function checkCompeting(page, home) {
     .first()
     .waitFor();
   await line(marker).click();
-  await page.keyboard.press("ControlOrMeta+z");
+  await page.keyboard.press("F1");
+  await picker.locator("input").first().fill(">File: Revert File");
+  await picker
+    .locator(".monaco-list-row:visible")
+    .filter({ hasText: "Revert File" })
+    .first()
+    .click();
   await linked.and(page.locator(".active:not(.dirty)")).waitFor();
   await line(marker).waitFor({ state: "hidden" });
 
