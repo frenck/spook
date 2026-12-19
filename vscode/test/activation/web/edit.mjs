@@ -1,3 +1,4 @@
+import { createCategory, verifyCategory } from "./home/categories.mjs";
 import { checkSchedules } from "./home/schedules.mjs";
 import assert from "node:assert/strict";
 import { setTimeout as delay } from "node:timers/promises";
@@ -6,6 +7,17 @@ import { workbench } from "./workbench.mjs";
 
 await workbench(assistant, async ({ home, page, command, status, picker }) => {
   await checkSchedules(home);
+  const folders = [];
+  for (const kind of ["Automation", "Script"]) {
+    const scope = kind.toLowerCase();
+    const name = kind + " examples";
+    folders.push({
+      kind,
+      scope,
+      name,
+      id: await createCategory(home, scope, name),
+    });
+  }
   await command("Connect to Home Assistant");
   await page.getByPlaceholder("https://home.example.com").fill(home.url);
   const [login] = await Promise.all([
@@ -194,6 +206,37 @@ await workbench(assistant, async ({ home, page, command, status, picker }) => {
 
     await command("View: Close Editor", "");
     await changed.waitFor({ state: "hidden" });
+  }
+  await command("Show Home in Explorer");
+  for (const { kind, scope, name, id } of folders) {
+    console.log("Testing Explorer creation in " + name);
+    const rows = page.locator(".monaco-list-row:visible");
+    const root = rows.filter({ hasText: new RegExp("^" + kind + "s") }).first();
+    await root.waitFor();
+    if ((await root.getAttribute("aria-expanded")) !== "true")
+      await root.locator(".monaco-tl-twistie").click();
+    await rows.filter({ hasText: name }).first().click({ button: "right" });
+    const menu = page.locator(".monaco-menu:visible");
+    await menu
+      .getByText("New " + kind + " from Blueprint…", { exact: true })
+      .first()
+      .waitFor();
+    assert.equal(await menu.getByText(/New Folder/).count(), 0);
+    await menu
+      .getByText("New " + kind + "…", { exact: true })
+      .first()
+      .click();
+    const lines = page.locator(".monaco-editor .view-line:visible");
+    await lines
+      .filter({ hasText: "New " + scope })
+      .first()
+      .waitFor();
+    const alias = "Categorized " + scope;
+    await page.keyboard.insertText(alias);
+    await lines.filter({ hasText: alias }).first().waitFor();
+    await page.keyboard.press("ControlOrMeta+s");
+    await verifyCategory(home, scope, alias, id);
+    await command("View: Close Editor", "");
   }
   await command("Sign Out");
   await Promise.all([

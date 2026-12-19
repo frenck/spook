@@ -209,3 +209,48 @@ test("the sidebar caches closed draft metadata and invalidates it when a live ed
     0,
   );
 });
+
+test("only new scripts and automations retain a pending category", () => {
+  const pendingCategory = { id: "cat_A", name: "Lighting" };
+  const text = "alias: Lights";
+  for (const revision of ["", "creating"]) {
+    const snapshot = readSnapshot(
+      JSON.stringify({ text, revision, pendingCategory }),
+    )!;
+    const draft = new Draft(address.home, address.ref, {
+      key: "new:one",
+      snapshot,
+    });
+    assert.deepEqual(draft.pendingCategory, pendingCategory);
+    assert.deepEqual(draft.recovery?.pendingCategory, pendingCategory);
+    assert.equal(draft.text, text);
+    for (const other of [
+      new Draft(address.home, address.ref, { key: address.key, snapshot }),
+      new Draft(
+        address.home,
+        { kind: "dashboard", id: "demo" },
+        { key: "new:one", snapshot },
+      ),
+    ]) {
+      assert.equal(other.pendingCategory, undefined);
+      assert.equal(other.snapshot?.pendingCategory, undefined);
+    }
+  }
+});
+
+test("bad optional category metadata never prevents recovery of the draft", () => {
+  for (const pendingCategory of [
+    null,
+    {},
+    { id: "bad/id", name: "Lights" },
+    { id: "cat", name: " " },
+    { id: "cat", name: "$(icon)" },
+    { id: "cat", name: 42 },
+  ]) {
+    const saved = readSnapshot(
+      JSON.stringify({ text: "alias: Lights", revision: "", pendingCategory }),
+    );
+    assert.equal(saved?.text, "alias: Lights");
+    assert.equal(saved?.pendingCategory, undefined);
+  }
+});

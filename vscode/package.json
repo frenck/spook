@@ -2040,32 +2040,32 @@
       "view/item/context": [
         {
           "command": "spook.newAutomation",
-          "when": "view == spook.home && viewItem == spook.automationFolder",
+          "when": "view == spook.home && (viewItem == spook.automationFolder || (viewItem == spook.automationCategoryFolder && spook.canCategorize))",
           "group": "inline"
         },
         {
           "command": "spook.newAutomation",
-          "when": "view == spook.home && viewItem == spook.automationFolder",
+          "when": "view == spook.home && (viewItem == spook.automationFolder || (viewItem == spook.automationCategoryFolder && spook.canCategorize))",
           "group": "1_create@1"
         },
         {
           "command": "spook.newAutomationFromBlueprint",
-          "when": "view == spook.home && viewItem == spook.automationFolder",
+          "when": "view == spook.home && (viewItem == spook.automationFolder || (viewItem == spook.automationCategoryFolder && spook.canCategorize))",
           "group": "1_create@2"
         },
         {
           "command": "spook.newScript",
-          "when": "view == spook.home && viewItem == spook.scriptFolder",
+          "when": "view == spook.home && (viewItem == spook.scriptFolder || (viewItem == spook.scriptCategoryFolder && spook.canCategorize))",
           "group": "inline"
         },
         {
           "command": "spook.newScript",
-          "when": "view == spook.home && viewItem == spook.scriptFolder",
+          "when": "view == spook.home && (viewItem == spook.scriptFolder || (viewItem == spook.scriptCategoryFolder && spook.canCategorize))",
           "group": "1_create@1"
         },
         {
           "command": "spook.newScriptFromBlueprint",
-          "when": "view == spook.home && viewItem == spook.scriptFolder",
+          "when": "view == spook.home && (viewItem == spook.scriptFolder || (viewItem == spook.scriptCategoryFolder && spook.canCategorize))",
           "group": "1_create@2"
         },
         {
@@ -2225,17 +2225,17 @@
         },
         {
           "command": "spook.renameCategoryFolder",
-          "when": "view == spook.home && viewItem == spook.categoryFolder && spook.canEditCategory",
+          "when": "view == spook.home && (viewItem == spook.automationCategoryFolder || viewItem == spook.scriptCategoryFolder) && spook.canEditCategory",
           "group": "1_edit@1"
         },
         {
           "command": "spook.changeCategoryIcon",
-          "when": "view == spook.home && viewItem == spook.categoryFolder && spook.canEditCategory",
+          "when": "view == spook.home && (viewItem == spook.automationCategoryFolder || viewItem == spook.scriptCategoryFolder) && spook.canEditCategory",
           "group": "1_edit@2"
         },
         {
           "command": "spook.deleteCategoryFolder",
-          "when": "view == spook.home && viewItem == spook.categoryFolder && spook.canEditCategory",
+          "when": "view == spook.home && (viewItem == spook.automationCategoryFolder || viewItem == spook.scriptCategoryFolder) && spook.canEditCategory",
           "group": "3_delete@1"
         },
         {

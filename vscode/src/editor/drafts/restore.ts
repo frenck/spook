@@ -1,3 +1,4 @@
+import { displayName } from "../../connection/home.ts";
 import { draftTitle } from "../workspace/changes/title.ts";
 import {
   Draft,
@@ -62,6 +63,15 @@ export function readSnapshot(raw: string | undefined): Snapshot | undefined {
   if (raw === undefined) return;
   try {
     const value = JSON.parse(raw);
+    // Invalid optional metadata must not prevent recovery of the edited YAML.
+    const category = value?.pendingCategory;
+    const pendingCategory =
+      typeof category?.id === "string" &&
+      /^[a-zA-Z0-9_-]+$/.test(category.id) &&
+      category.name &&
+      category.name === displayName(category.name, "")
+        ? { id: category.id, name: category.name }
+        : undefined;
     if (
       typeof value?.text === "string" &&
       typeof value.revision === "string" &&
@@ -76,6 +86,7 @@ export function readSnapshot(raw: string | undefined): Snapshot | undefined {
         revision: value.revision,
         base: value.base,
         ...(value.previous && { previous: value.previous }),
+        ...(pendingCategory && { pendingCategory }),
       };
   } catch {
     // Parse errors may include fragments of the private YAML.

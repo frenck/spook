@@ -30,7 +30,8 @@ hooks.deregister();
 
 const kinds = ["automation", "script", "dashboard"] as const;
 const home = "https://example.test/";
-function fixture(connected = true) {
+function fixture(connected = true, categories = false) {
+  const destinations: unknown[][] = [];
   const handlers = new Map<string, (source?: unknown) => Promise<void>>();
   const effects: string[] = [];
   const drafts: Draft[] = [];
@@ -43,12 +44,18 @@ function fixture(connected = true) {
     home,
     client: {
       result: {
-        capabilities: kinds.flatMap((kind) =>
-          ["create", "open", "save"].map((op) => kind + "." + op),
-        ),
+        capabilities: [
+          ...(categories ? ["editor.change_category"] : []),
+          ...kinds.flatMap((kind) =>
+            ["create", "open", "save"].map((op) => kind + "." + op),
+          ),
+        ],
       },
-      request(type: string) {
+      request(type: string, { domain }: { domain: string }) {
         effects.push(type);
+        return {
+          "test/hall.yaml": { metadata: { domain, name: "Hall", input: {} } },
+        };
       },
     },
   } as unknown as Remote;
@@ -58,8 +65,9 @@ function fixture(connected = true) {
   window.showInputBox = () => {
     effects.push("input");
   };
-  window.showQuickPick = () => {
+  window.showQuickPick = (items: unknown[]) => {
     effects.push("picker");
+    return items[0];
   };
   window.showWarningMessage = () => effects.push("confirmation");
   window.showErrorMessage = (message: string) => effects.push(message);
@@ -71,7 +79,8 @@ function fixture(connected = true) {
     { subscriptions: [] } as unknown as ExtensionContext,
     () => active,
     async () => remote,
-    async (home, kind, text, label) => {
+    async (home, kind, text, label, ...destination) => {
+      destinations.push(destination);
       assert.ok(label);
       drafts.push(
         new Draft(
@@ -89,6 +98,7 @@ function fixture(connected = true) {
   return {
     run: (id: string, source?: unknown) => handlers.get("spook." + id)!(source),
     duplicate,
+    destinations,
     remote,
     drafts,
     opened,
@@ -105,8 +115,9 @@ test("new commands open the YAML draft with the editable name selected and no pr
     ["newScript", "script", "New script"],
     ["newDashboard", "dashboard", "Home"],
   ] as const) {
-    const { run, drafts, opened, effects } = fixture();
+    const { run, drafts, opened, effects, destinations } = fixture();
     await run(command);
+    assert.deepEqual(destinations, [[]]);
     assert.deepEqual(effects, []);
     assert.equal(drafts.length, 1);
     const [draft] = drafts;
@@ -195,4 +206,61 @@ test("reject stale Explorer folders, stale home selection and duplication across
     assert.deepEqual(result.drafts, []);
     assert.deepEqual(result.opened, []);
   }
+});
+
+function category(remote: Remote, scope: DocumentKind) {
+  return {
+    kind: "category",
+    id: "hall",
+    label: "Hallway",
+    remote,
+    scope,
+    children: [],
+  };
+}
+
+test("blank and blueprint drafts carry the selected category without writing to the home", async () => {
+  for (const [command, kind] of [
+    ["newAutomation", "automation"],
+    ["newScript", "script"],
+  ] as const) {
+    const h = fixture(true, true);
+    const folder = category(h.remote, kind);
+    await h.run(command, folder);
+    await h.run(command + "FromBlueprint", folder);
+    assert.deepEqual(h.effects, ["blueprint/list", "picker"]);
+    assert.deepEqual(h.destinations, [
+      [{ id: "hall", name: "Hallway" }],
+      [{ id: "hall", name: "Hallway" }],
+    ]);
+    assert.equal(h.opened.length, 2);
+    assert.match(h.drafts[1].text, /use_blueprint:/);
+  }
+});
+
+test("reject unsupported, mismatched and stale categories before opening a picker", async () => {
+  const unsupported = fixture();
+  await unsupported.run("newScript", category(unsupported.remote, "script"));
+  const h = fixture(true, true);
+  await h.run("newScriptFromBlueprint", category(h.remote, "automation"));
+  await h.run("newDashboard", category(h.remote, "dashboard"));
+  await h.run(
+    "newAutomationFromBlueprint",
+    category({ ...h.remote }, "automation"),
+  );
+  for (const result of [unsupported, h]) {
+    assert.deepEqual(result.effects, []);
+    assert.deepEqual(result.drafts, []);
+  }
+});
+
+test("a category cannot follow a blueprint selection to another home", async () => {
+  const h = fixture(true, true);
+  window.showQuickPick = (items: unknown[]) => {
+    h.switchHome();
+    return items[0];
+  };
+  await h.run("newScriptFromBlueprint", category(h.remote, "script"));
+  assert.deepEqual(h.effects, ["blueprint/list"]);
+  assert.deepEqual(h.drafts, []);
 });

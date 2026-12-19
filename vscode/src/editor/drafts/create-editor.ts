@@ -9,11 +9,16 @@ import {
   type TextDocument,
 } from "vscode";
 import { workspaceHome, relativePath } from "../workspace/home-workspace.ts";
-import type { ExplorerFolder } from "../workspace/explorer-model.ts";
+import type {
+  ExplorerCategory,
+  ExplorerFolder,
+} from "../workspace/explorer-model.ts";
 import type { Remote } from "../../connection/session.ts";
-import type { Draft, DocumentKind } from "./draft.ts";
+import type { Draft, DocumentKind, PendingCategory } from "./draft.ts";
 import { canCreate } from "./create.ts";
 import { starter } from "./starter.ts";
+
+type Target = ExplorerFolder | ExplorerCategory | Uri;
 
 export function registerCreation(
   context: ExtensionContext,
@@ -25,8 +30,10 @@ export function registerCreation(
     kind: DocumentKind,
     source?: { doc: TextDocument; draft: Draft },
     fromBlueprint = false,
+    category?: PendingCategory,
   ) {
-    const remote = current() ?? (source ? undefined : await select());
+    const remote =
+      current() ?? (source || category ? undefined : await select());
     if (!remote || (source && source.draft.home !== remote.home)) {
       if (source)
         throw new Error(
@@ -55,7 +62,10 @@ export function registerCreation(
         },
       );
     }
-    const doc = await openNew(remote.home, kind, plan.text, plan.label);
+    const args = [remote.home, kind, plan.text, plan.label] as const;
+    const doc = category
+      ? await openNew(...args, category)
+      : await openNew(...args);
     if (current() !== remote) {
       void window.showInformationMessage(
         `The new ${kind} is in Local Drafts for ${remote.name}.`,
@@ -77,7 +87,8 @@ export function registerCreation(
       kind === "dashboard" ? [command] : [command, command + "FromBlueprint"];
     for (const id of variants) {
       context.subscriptions.push(
-        commands.registerCommand(id, async (folder?: ExplorerFolder | Uri) => {
+        commands.registerCommand(id, async (folder?: Target) => {
+          let category: PendingCategory | undefined;
           if (folder instanceof Uri) {
             const mounted = workspaceHome(context);
             if (
@@ -86,13 +97,23 @@ export function registerCreation(
               relativePath(mounted, folder) !== "/" + kind + "s"
             )
               return;
-          } else if (
-            folder &&
-            (folder.remote !== current() || folder.kind !== kind)
-          )
-            return;
+          } else if (folder) {
+            const remote = current();
+            if (!remote || folder.remote !== remote) return;
+            if (folder.kind === "category") {
+              if (
+                kind === "dashboard" ||
+                folder.scope !== kind ||
+                !remote.client.result.capabilities.includes(
+                  "editor.change_category",
+                )
+              )
+                return;
+              category = { id: folder.id, name: folder.label };
+            } else if (folder.kind !== kind) return;
+          }
           try {
-            await create(kind, undefined, id !== command);
+            await create(kind, undefined, id !== command, category);
           } catch (error) {
             void window.showErrorMessage(
               error instanceof Error

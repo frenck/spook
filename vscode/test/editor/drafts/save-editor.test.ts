@@ -3,7 +3,11 @@ import { registerHooks } from "node:module";
 import test from "node:test";
 import type { TextDocument } from "vscode";
 import { inputFields } from "../../../src/editor/validation/input-schema.ts";
-import { Draft } from "../../../src/editor/drafts/draft.ts";
+import {
+  Draft,
+  type DocumentRef,
+  type ManagedDocument,
+} from "../../../src/editor/drafts/draft.ts";
 
 const stub =
   "data:text/javascript," +
@@ -375,3 +379,140 @@ test("comparison opens a diff without editing or publishing", async () => {
   await f.compare();
   assert.deepEqual(f.calls, ["comparison", "diff"]);
 });
+
+for (const confirmed of [true, false]) {
+  test(`first save adopts the document before category assignment ${confirmed ? "succeeds" : "loses its reply"}`, async () => {
+    const home = "https://one.example/";
+    const category = { id: "cat-1", name: "Lighting" };
+    const config = { alias: "Hall", sequence: [] };
+    const item = {
+      key: "hall_2",
+      revision: "r1",
+      ownership: "managed",
+      config,
+    } as const;
+    const entity_id = "script.hall_2";
+    const text = "alias: Hall\nsequence: []\n";
+    let draft = new Draft(
+      home,
+      { kind: "script", id: "Hall" },
+      {
+        key: "new:hall",
+        snapshot: { text, revision: "", pendingCategory: category },
+      },
+    );
+    const doc = {
+      uri: {},
+      version: 1,
+      isDirty: false,
+      isClosed: false,
+      getText: () => draft.text,
+    } as unknown as TextDocument;
+    const calls: unknown[] = [];
+    const warnings: string[] = [];
+    window.showWarningMessage = (message: string) => {
+      warnings.push(message);
+    };
+    window.setStatusBarMessage = () => {};
+    const expected = {
+      entity_id,
+      key: item.key,
+      revision: item.revision,
+      registry_id: "reg-2",
+      current: null,
+    };
+    const remote = {
+      home,
+      name: "One",
+      client: {
+        result: {
+          capabilities: [
+            "script.create",
+            "script.open",
+            "script.save",
+            "editor.change_category",
+          ],
+        },
+        async request(command: string, fields: unknown) {
+          calls.push([command, fields]);
+          switch (command) {
+            case "spook/editor/create_script":
+              return {
+                entity_id,
+                key: item.key,
+                revision: item.revision,
+                loaded: true,
+              };
+            case "spook/editor/open_script":
+              return item;
+            case "spook/editor/category_options":
+              return { ...expected, categories: [category] };
+            case "spook/editor/change_category":
+              if (!confirmed) throw new Error("Disconnected");
+              return { entity_id, category };
+            default:
+              assert.fail(command);
+          }
+        },
+      },
+    };
+    const options = {
+      current: () => remote,
+      files: {
+        lookup: () => draft,
+        persist: async () => {},
+        async adopt(
+          uri: unknown,
+          previous: Draft,
+          submitted: string,
+          ref: DocumentRef,
+          saved: ManagedDocument,
+        ) {
+          assert.equal(uri, doc.uri);
+          assert.equal(previous, draft);
+          assert.equal(submitted, text);
+          calls.push(["adopt", ref, saved]);
+          draft = new Draft(home, ref, saved);
+        },
+      },
+      api: {
+        open: async () => item,
+        async save(...args: unknown[]) {
+          calls.push(["save", ...args]);
+          return { revision: "r2", loaded: true };
+        },
+      },
+      refreshExplorer() {},
+      adopted() {},
+      paint() {},
+      stopInspection() {},
+    };
+    const edits = draftEdits(
+      options as unknown as Parameters<typeof draftEdits>[0],
+    );
+    await edits.save(doc, draft);
+    assert.equal(draft.isNew, false);
+    assert.equal(draft.pendingCategory, undefined);
+    assert.equal(warnings.length, confirmed ? 0 : 1);
+    if (!confirmed) assert.match(warnings[0], /category|folder/i);
+
+    // A real subsequent edit must use the assigned storage key and revision.
+    draft.text = text.replace("Hall", "Lobby");
+    await edits.save(doc, draft);
+    assert.deepEqual(calls, [
+      ["spook/editor/create_script", { config }],
+      ["spook/editor/open_script", { entity_id }],
+      ["adopt", { kind: "script", id: entity_id }, item],
+      ["spook/editor/category_options", { entity_id }],
+      ["spook/editor/change_category", { ...expected, category }],
+      [
+        "save",
+        home,
+        "script",
+        item.key,
+        item.revision,
+        { ...config, alias: "Lobby" },
+      ],
+    ]);
+  });
+}

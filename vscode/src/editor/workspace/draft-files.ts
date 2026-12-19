@@ -18,6 +18,7 @@ import {
   identity,
   render,
   type ManagedDocument,
+  type PendingCategory,
 } from "../drafts/draft.ts";
 
 import { workspaceHome } from "./home-workspace.ts";
@@ -264,6 +265,7 @@ export function registerFiles(
     kind: DocumentRef["kind"],
     text: string,
     label?: string,
+    pendingCategory?: PendingCategory,
   ) {
     const key = "new:" + crypto.randomUUID();
     const ref = { kind, id: label || "New " + kind };
@@ -271,7 +273,7 @@ export function registerFiles(
     const uri = detachedUri("new-" + id, home, ref);
     const draft = new Draft(home, ref, {
       key,
-      snapshot: { revision: "", text },
+      snapshot: { revision: "", text, pendingCategory },
     });
     await persist(uri, draft);
     paths.set(id, uri);

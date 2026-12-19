@@ -2,7 +2,7 @@ import { commands, window, type ExtensionContext, type Uri } from "vscode";
 import { displayName, homeHost, studioHome } from "../../connection/home.ts";
 import type { Remote } from "../../connection/session.ts";
 import { mapping } from "../../protocol/values.ts";
-import type { Draft } from "../drafts/draft.ts";
+import type { DocumentRef, Draft, ManagedDocument } from "../drafts/draft.ts";
 import type { ExplorerFile } from "./explorer-model.ts";
 
 type Category = { id: string; name: string };
@@ -101,6 +101,52 @@ async function applyCategory(
       : result.category !== null)
   )
     throw new Error(unconfirmed);
+}
+
+// The document is already saved. A missing reply must never retry creation
+// or overwrite an assignment made while the registry entry was appearing.
+export async function assignCreatedCategory(
+  remote: Remote,
+  ref: DocumentRef,
+  item: ManagedDocument,
+  destination: Category,
+  current: () => boolean,
+): Promise<boolean> {
+  const { id, kind } = ref;
+  const { key, revision } = item;
+  const selected = { id: destination.id, name: destination.name };
+  if (
+    kind === "dashboard" ||
+    !id.startsWith(kind + ".") ||
+    !category(selected) ||
+    !current() ||
+    !remote.client.result.capabilities?.includes("editor.change_category")
+  )
+    return false;
+
+  try {
+    const value = await remote.client.request("spook/editor/category_options", {
+      entity_id: id,
+    });
+    const available = options(value, id);
+    if (
+      !current() ||
+      !available ||
+      available.key !== key ||
+      available.revision !== revision
+    )
+      return false;
+    const { categories, ...expected } = available;
+    if (
+      !categories.some((c) => c.id === selected.id && c.name === selected.name)
+    )
+      return false;
+    if (expected.current) return expected.current.id === selected.id;
+    await applyCategory(remote, expected, selected, remote.home);
+    return current();
+  } catch {
+    return false;
+  }
 }
 
 export function registerCategoryChange(

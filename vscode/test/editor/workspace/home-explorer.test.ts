@@ -163,12 +163,12 @@ test("category folders expose their own context and use registry icons or the fo
   );
   const [hall, other] = tree.getChildren(root);
   const item = await tree.getTreeItem(hall);
-  assert.equal(item.contextValue, "spook.categoryFolder");
+  assert.equal(item.contextValue, "spook.scriptCategoryFolder");
   assert.equal(item.id, "script-category/hall");
   assert.ok(item.iconPath.light && item.iconPath.dark);
   assert.notEqual(item.iconPath.light, item.iconPath.dark);
   const plain = await tree.getTreeItem(other);
-  assert.equal(plain.contextValue, "spook.categoryFolder");
+  assert.equal(plain.contextValue, "spook.scriptCategoryFolder");
   assert.equal(plain.iconPath.id, "folder");
   assert.deepEqual(requests, [["custom:lamp"]]);
 });

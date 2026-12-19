@@ -9,6 +9,7 @@ import {
   type Memento,
 } from "vscode";
 import { dashboardDetails } from "../dashboards/dashboard-details.ts";
+import { assignCreatedCategory } from "../workspace/change-category.ts";
 import { firstSave } from "./first-save.ts";
 import { roundTripGuard } from "../roundtrip/guard.ts";
 import type { HomeData } from "../home/home-data.ts";
@@ -301,11 +302,31 @@ export function draftEdits({
       );
       if (!created) return;
       await files.adopt(doc.uri, draft, submitted, created.ref, created.item);
+      const folder = draft.pendingCategory;
+      const assigned =
+        folder &&
+        (await assignCreatedCategory(
+          remote,
+          created.ref,
+          created.item,
+          folder,
+          () => current() === remote,
+        ));
       refreshExplorer();
       adopted();
       if (!doc.isClosed) paint(doc);
+      if (folder && !assigned) {
+        void window.showWarningMessage(
+          `Created ${created.ref.id} on ${remote.name}, but couldn't confirm its category “${folder.name}”. Refresh Explorer and use Change Category if needed.`,
+        );
+        return;
+      }
       window.setStatusBarMessage(
-        "$(check) Created " + created.ref.id + " on " + remote.name,
+        "$(check) Created " +
+          created.ref.id +
+          (folder ? " in " + folder.name : "") +
+          " on " +
+          remote.name,
         4000,
       );
       return;

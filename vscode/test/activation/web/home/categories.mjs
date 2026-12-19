@@ -1,0 +1,59 @@
+import assert from "node:assert/strict";
+import { once } from "node:events";
+import { setTimeout as delay } from "node:timers/promises";
+import WebSocket from "ws";
+
+async function registry({ url, token }, run) {
+  const socket = new WebSocket(url.replace("http:", "ws:") + "/api/websocket");
+  const signal = AbortSignal.timeout(15000);
+  const receive = async () =>
+    JSON.parse((await once(socket, "message", { signal }))[0]);
+  let id = 0;
+  try {
+    assert.equal((await receive()).type, "auth_required");
+    socket.send(JSON.stringify({ type: "auth", access_token: token }));
+    assert.equal((await receive()).type, "auth_ok");
+    return await run(async (type, fields) => {
+      socket.send(JSON.stringify({ id: ++id, type, ...fields }));
+      const reply = await receive();
+      assert.equal(reply.id, id);
+      assert.equal(reply.success, true, "Home Assistant rejected " + type);
+      return reply.result;
+    });
+  } finally {
+    socket.close();
+  }
+}
+
+export async function createCategory(home, scope, name) {
+  return registry(home, async (request) => {
+    const entry = await request("config/category_registry/create", {
+      scope,
+      name,
+    });
+    assert.equal(entry.name, name);
+    assert.ok(entry.category_id);
+    return entry.category_id;
+  });
+}
+
+export async function verifyCategory(home, scope, alias, id) {
+  // Read the registry directly while the first save and assignment settle.
+  await registry(home, async (request) => {
+    const deadline = Date.now() + 10000;
+    do {
+      const entries = await request("config/entity_registry/list");
+      if (
+        entries.some(
+          (entry) =>
+            entry.entity_id.startsWith(scope + ".") &&
+            entry.original_name === alias &&
+            entry.categories[scope] === id,
+        )
+      )
+        return;
+      await delay(200);
+    } while (Date.now() < deadline);
+    assert.fail(`Expected ${scope} "${alias}" in category ${id}`);
+  });
+}

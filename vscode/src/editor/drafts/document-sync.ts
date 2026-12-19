@@ -6,7 +6,7 @@ import {
   type TextDocument,
   type Uri,
 } from "vscode";
-import { homeHost } from "../../connection/home.ts";
+import { displayName, homeHost } from "../../connection/home.ts";
 import type { Remote } from "../../connection/session.ts";
 import type { Draft, EditorAPI } from "./draft.ts";
 import { affectsDraft } from "./incoming.ts";
@@ -46,6 +46,14 @@ export function documentSync(
         status.text = "$(cloud-upload) Save to create " + draft.kind;
         status.tooltip = `Save to Home Assistant to create this ${draft.kind} on ${host}. Auto Save keeps the draft local.`;
         status.command = "spook.saveDocument";
+      }
+      const category = displayName(draft.pendingCategory?.name, "");
+      if (category && draft.revision !== "creating") {
+        const chars = Array.from(category);
+        status.text +=
+          " · " +
+          (chars.length > 24 ? chars.slice(0, 23).join("") + "…" : category);
+        status.tooltip += ` The selected category is “${category}”.`;
       }
     } else if (draft && draft.home === remote?.home && draft.conflict) {
       status.text = "$(compare-changes) Changed in Home Assistant";

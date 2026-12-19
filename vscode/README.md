@@ -65,6 +65,12 @@ Right-click **Automations** or **Scripts** and choose **New Folder…** to
 create a Home Assistant category, even before assigning a document. Each
 category belongs to one of these two folders. Categories cannot be nested.
 
+Use **+** on a category to start a blank draft there, or right-click it to
+start from a blueprint. The draft remembers the folder across restarts.
+On first save, Spook creates the document and then assigns its category.
+If the folder was renamed or removed, the document stays saved. Use
+**Change Category** to choose another folder.
+
 Right-click a category folder to rename it, change its icon or delete it.
 Only empty folders can be deleted. Hidden and disabled entries count too.
 

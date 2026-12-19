@@ -78,7 +78,12 @@ export async function identity(home: string, kind: DocumentKind, key: string) {
 }
 
 type Revision = { text: string; revision: string };
-export type Snapshot = Revision & { base?: string; previous?: Revision };
+export type PendingCategory = { id: string; name: string };
+export type Snapshot = Revision & {
+  base?: string;
+  previous?: Revision;
+  pendingCategory?: PendingCategory;
+};
 
 // Staging changes the local text. Publishing or accepting a remote change
 // advances the revision used to guard the next write.
@@ -88,6 +93,7 @@ export class Draft {
     return this.ref.kind;
   }
   readonly key: string;
+  readonly pendingCategory?: PendingCategory;
   ref: DocumentRef;
   revision: string;
   text: string;
@@ -109,6 +115,9 @@ export class Draft {
       this.text = item.snapshot.text;
       this.baseline = item.snapshot.base;
       this.previous = item.snapshot.previous;
+      const category = item.snapshot.pendingCategory;
+      if (this.isNew && ref.kind !== "dashboard" && category)
+        this.pendingCategory = { id: category.id, name: category.name };
       return;
     }
     if (
@@ -187,7 +196,13 @@ export class Draft {
   get snapshot(): Snapshot | undefined {
     return this.text === this.baseline
       ? undefined
-      : { revision: this.revision, text: this.text };
+      : {
+          revision: this.revision,
+          text: this.text,
+          ...(this.pendingCategory && {
+            pendingCategory: this.pendingCategory,
+          }),
+        };
   }
 
   async remote(api: EditorAPI) {

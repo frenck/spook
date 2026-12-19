@@ -273,3 +273,29 @@ test("switching YAML language mode keeps the same draft and its save location", 
   workspace.close(doc);
   assert.equal(files.lookup(doc.uri), undefined);
 });
+
+test("recover a category only in secret storage until the new entity is adopted", async () => {
+  const { files, reload, state, secrets } = fixture();
+  const category = { id: "cat-1", name: "Evening lights" };
+  const doc = await files.openNew(
+    home,
+    "automation",
+    submitted,
+    "Hall",
+    category,
+  );
+  assert.deepEqual(files.lookup(doc.uri)?.pendingCategory, category);
+  assert.equal(doc.getText(), submitted);
+  await write(doc.uri, edited);
+  workspace.close(doc);
+  assert.doesNotMatch(JSON.stringify([...state]), /cat-1|Evening lights/);
+  const restarted = reload();
+  const { found } = await restarted.localChanges();
+  const restored = await restarted.reopenLocal(found[0]);
+  const draft = restarted.lookup(restored.uri)!;
+  assert.equal(restored.getText(), edited);
+  assert.deepEqual(draft.pendingCategory, category);
+  await restarted.adopt(restored.uri, draft, edited, ref, item);
+  assert.equal(restarted.lookup(restored.uri)?.pendingCategory, undefined);
+  assert.equal(secrets.size, 0);
+});

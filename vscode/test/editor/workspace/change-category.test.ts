@@ -16,7 +16,7 @@ const hooks = registerHooks({
       : next(specifier, context);
   },
 });
-const { registerCategoryChange } =
+const { assignCreatedCategory, registerCategoryChange } =
   await import("../../../src/editor/workspace/change-category.ts");
 hooks.deregister();
 
@@ -65,7 +65,10 @@ function fixture() {
       result: { capabilities: ["editor.change_category"] },
       async request(type: string, fields: unknown) {
         calls.push([type, fields]);
-        if (type === "spook/editor/category_options") return responses.options;
+        if (type === "spook/editor/category_options") {
+          if (responses.options instanceof Error) throw responses.options;
+          return responses.options;
+        }
         assert.equal(type, "spook/editor/change_category");
         if (responses.change instanceof Error) throw responses.change;
         return responses.change;
@@ -244,4 +247,105 @@ test("an empty category picker points to New Folder for the document kind", asyn
   };
   await run();
   assert.match(guidance, /Right-click Automations.*New Folder/);
+});
+
+const created = {
+  key: expected.key,
+  revision: expected.revision,
+  config: { alias: "Hall" },
+  ownership: "managed",
+} as const;
+const available = {
+  ...expected,
+  current: null,
+  categories: [selected, current],
+};
+
+test("first save assigns the exact unassigned registry entry without another prompt", async () => {
+  const { remote, responses, calls, confirmations, statuses, errors } =
+    fixture();
+  responses.options = available;
+  assert.ok(
+    await assignCreatedCategory(remote, ref, created, selected, () => true),
+  );
+  assert.deepEqual(calls, [
+    ["spook/editor/category_options", { entity_id: ref.id }],
+    [
+      "spook/editor/change_category",
+      { ...expected, current: null, category: selected },
+    ],
+  ]);
+  assert.deepEqual([...confirmations, ...statuses, ...errors], []);
+});
+
+test("first save cannot overwrite a category, follow a renamed folder or target a changed document", async () => {
+  for (const options of [
+    { ...available, current },
+    { ...available, key: "different" },
+    { ...available, revision: "new" },
+    { ...available, entity_id: "automation.other" },
+    { ...available, registry_id: "" },
+    { ...available, categories: [{ ...selected, name: "Renamed" }] },
+    { ...available, categories: [{ ...selected, id: "new" }] },
+    { ...available, categories: [selected, selected] },
+    new Error("unavailable"),
+    null,
+  ]) {
+    const { remote, responses, calls } = fixture();
+    responses.options = options;
+    assert.equal(
+      await assignCreatedCategory(remote, ref, created, selected, () => true),
+      false,
+    );
+    assert.equal(calls.length, 1);
+  }
+  const { remote, responses, calls } = fixture();
+  responses.options = { ...available, current: selected };
+  assert.ok(
+    await assignCreatedCategory(remote, ref, created, selected, () => true),
+  );
+  assert.equal(calls.length, 1);
+});
+
+test("first save checks capability and session before reading, writing and reporting success", async () => {
+  for (const limit of [0, 1, 2]) {
+    const { remote, responses, calls } = fixture();
+    responses.options = available;
+    assert.equal(
+      await assignCreatedCategory(
+        remote,
+        ref,
+        created,
+        selected,
+        () => calls.length < limit,
+      ),
+      false,
+    );
+    assert.equal(calls.length, limit);
+  }
+  const { remote, calls } = fixture();
+  remote.client.result.capabilities = [];
+  assert.equal(
+    await assignCreatedCategory(remote, ref, created, selected, () => true),
+    false,
+  );
+  assert.deepEqual(calls, []);
+});
+
+test("first save never retries a rejected or unconfirmed category assignment", async () => {
+  for (const reply of [
+    new Error("lost reply"),
+    Object.assign(new Error(), { code: "conflict" }),
+    null,
+    { entity_id: ref.id, category: current },
+  ]) {
+    const { remote, responses, calls } = fixture();
+    responses.options = available;
+    responses.change = reply;
+    assert.equal(
+      await assignCreatedCategory(remote, ref, created, selected, () => true),
+      false,
+    );
+    assert.equal(calls.length, 2);
+  }
 });
