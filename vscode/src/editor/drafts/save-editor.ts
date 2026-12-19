@@ -64,8 +64,31 @@ export function draftEdits({
           : undefined;
     },
   });
+  function readGuard(doc: TextDocument, draft: Draft) {
+    const remote = current();
+    const { revision, ref } = draft;
+    const version = doc.version;
+    function check(expectedVersion = version, expectedRevision = revision) {
+      if (
+        !remote ||
+        remote.home !== draft.home ||
+        current() !== remote ||
+        lookup(doc.uri) !== draft ||
+        draft.ref !== ref ||
+        doc.isClosed ||
+        doc.version !== expectedVersion ||
+        draft.revision !== expectedRevision
+      )
+        throw new Error("The draft or connection changed. Try again.");
+    }
+    check();
+    return check;
+  }
+
   async function compare(doc: TextDocument, draft: Draft) {
+    const check = readGuard(doc, draft);
     const item = await draft.remote(api);
+    check();
     const uri = comparison(doc.uri, item);
     await commands.executeCommand(
       "vscode.diff",
@@ -76,28 +99,46 @@ export function draftEdits({
   }
 
   async function reload(doc: TextDocument, draft: Draft) {
-    const version = doc.version;
+    const check = readGuard(doc, draft);
     const item = await draft.remote(api);
+    check();
     const choice = await window.showWarningMessage(
       `Replace the draft of ${draft.ref.id} with the saved ${draft.kind} from ${draft.home}?`,
       { modal: true, detail: "Local changes will be discarded." },
       "Reload",
     );
-    if (!choice) return;
-    if (doc.isClosed || version !== doc.version)
-      throw new Error("The draft changed. Reload cancelled.");
-    const edit = new WorkspaceEdit();
-    edit.replace(
-      doc.uri,
-      new Range(doc.positionAt(0), doc.positionAt(doc.getText().length)),
-      render(item.config),
-    );
-    if (!(await workspace.applyEdit(edit)))
-      throw new Error("Could not replace the draft.");
+    if (choice !== "Reload") return;
+    check();
+    const latest = await draft.remote(api);
+    check();
+    if (latest.revision !== item.revision)
+      throw new Error("Home Assistant changed again. Reload cancelled.");
+    const before = doc.getText();
+    const saved = render(item.config);
+    const text = before.includes("\r\n")
+      ? saved.replace(/\r?\n/g, "\r\n")
+      : saved;
+    let version = doc.version;
+    if (before !== text) {
+      const edit = new WorkspaceEdit();
+      edit.replace(
+        doc.uri,
+        new Range(doc.positionAt(0), doc.positionAt(before.length)),
+        text,
+      );
+      if (!(await workspace.applyEdit(edit)))
+        throw new Error("Could not replace the draft.");
+      version++;
+      check(version);
+      if (doc.getText() !== text)
+        throw new Error("The draft changed. Reload cancelled.");
+    }
     stopInspection(doc);
     draft.reset(item);
     await persist(doc.uri, draft);
-    if (!doc.isClosed) await doc.save();
+    check(version, item.revision);
+    if (doc.getText() !== text || !(await doc.save()))
+      throw new Error("Could not confirm the reloaded draft.");
   }
 
   async function restorePrevious(doc: TextDocument, draft: Draft) {

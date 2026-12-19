@@ -1,4 +1,4 @@
-import { parseDocument } from "yaml";
+import { isMap, isScalar, parseDocument } from "yaml";
 import { parseDraft, type DocumentKind } from "./draft.ts";
 import { editsBetween } from "./merge-plan.ts";
 
@@ -11,7 +11,26 @@ export function mergeYaml(
   const edits = editsBetween(parseDraft(text, kind), resolved);
   if (!edits.length) return text;
   const document = parseDocument(text, { stringKeys: true, logLevel: "error" });
-  for (const { path, value } of edits) {
+  for (const edit of edits) {
+    if ("order" in edit) {
+      const node = document.getIn(edit.path, true);
+      if (!isMap(node))
+        throw new Error("Cannot locate the variables to reorder.");
+      const pairs = new Map(
+        node.items.map((pair) => [
+          isScalar(pair.key) ? pair.key.value : pair.key,
+          pair,
+        ]),
+      );
+      node.items = edit.order.map((key) => {
+        const pair = pairs.get(key);
+        if (!pair)
+          throw new Error("Cannot preserve the merged variable order.");
+        return pair;
+      });
+      continue;
+    }
+    const { path, value } = edit;
     if (value === undefined) document.deleteIn(path);
     else
       document.setIn(

@@ -143,7 +143,15 @@ export function registerDocuments(
   const live = registerLiveEditor(context, lookup);
   const validation = registerValidation(context, lookup, current);
   const inspection = registerInspection(context, api, current);
-  const sync = documentSync(context, api, lookup, changed, inspection.changed);
+  const drafts = registerLocalDrafts(context, files, current, api);
+  const sync = documentSync(
+    context,
+    api,
+    lookup,
+    changed,
+    inspection.changed,
+    drafts.refresh,
+  );
   const resolveChanges = registerMerge(
     context,
     api,
@@ -280,11 +288,6 @@ export function registerDocuments(
   }
 
   const command = documentCommands(files, current, openReference, sync.display);
-  const refreshLocalDrafts = registerLocalDrafts(
-    context,
-    files,
-    () => current()?.home,
-  );
   const recovery = draftRecovery(files, inspection.changed);
   const { save, compare, reload, restorePrevious } = draftEdits({
     dataFor,
@@ -477,7 +480,7 @@ export function registerDocuments(
     data?.platforms.dispose();
     inspection.stop();
     connected = remote;
-    refreshLocalDrafts();
+    drafts.refresh();
     data =
       remote &&
       homeData(remote.client, remote.client.result.capabilities, env.language);
@@ -506,6 +509,16 @@ export function registerDocuments(
         if (type.endsWith("_registry_updated")) entities.registryChanged();
         if (type === "entity_registry_updated") yaml.refreshVisible();
         targets.update(type, event);
+        if (
+          [
+            "automation_reloaded",
+            "lovelace_updated",
+            "panels_updated",
+            "service_registered",
+            "service_removed",
+          ].includes(type)
+        )
+          drafts.incoming();
         sync.refresh(type, event);
       });
     live.changeHome(remote);

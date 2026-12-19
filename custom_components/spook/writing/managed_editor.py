@@ -36,7 +36,7 @@ except ImportError:
     get_hidden_fields = None
 
 if TYPE_CHECKING:
-    from collections.abc import Callable
+    from collections.abc import Callable, Iterator
 
     from homeassistant.components.blueprint import Blueprint
     from homeassistant.core import Context, HomeAssistant
@@ -157,6 +157,23 @@ async def _async_check_blueprint_inputs(
         raise InvalidDraftError(message) from err
 
 
+def _variable_orders(value: Any) -> Iterator[list[str]]:
+    """Record variable order in a stable traversal of otherwise unordered mappings."""
+    if isinstance(value, list):
+        for item in value:
+            yield from _variable_orders(item)
+    elif isinstance(value, dict):
+        for key in sorted(value):
+            item = value[key]
+            if (
+                key in {"variables", "trigger_variables"}
+                and isinstance(item, dict)
+                and len(item) > 1
+            ):
+                yield list(item)
+            yield from _variable_orders(item)
+
+
 @dataclass(frozen=True, slots=True)
 class ManagedEditor:
     """Edit one kind of configuration in its Home Assistant editor file."""
@@ -179,6 +196,9 @@ class ManagedEditor:
                 sort_keys=True,
                 allow_nan=False,
             )
+            # A template can refer to an earlier variable in the same mapping.
+            if orders := list(_variable_orders(item)):
+                content += json.dumps(orders)
         except (TypeError, ValueError) as err:
             message = "The configuration cannot be represented as JSON."
             raise InvalidDraftError(message) from err

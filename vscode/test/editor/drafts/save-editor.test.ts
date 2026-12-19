@@ -8,10 +8,12 @@ import { Draft } from "../../../src/editor/drafts/draft.ts";
 const stub =
   "data:text/javascript," +
   encodeURIComponent(`
-  export const commands={},Range={},window={},workspace={},WorkspaceEdit={};
+  export const commands={},window={},workspace={};
+  export class Range {}
+  export class WorkspaceEdit {replace(uri,range,text){this.text=text}}
   export class Selection {constructor(start,end){this.start=start;this.end=end}}
 `);
-const { window } = await import(stub);
+const { commands, window, workspace } = await import(stub);
 const hooks = registerHooks({
   resolve(name, ctx, next) {
     return name === "vscode"
@@ -36,7 +38,7 @@ function fixture(
     key,
     snapshot: { text: "alias: Hall\n", revision },
   });
-  const text =
+  let text =
     source ??
     (kind === "dashboard"
       ? "views: []\n"
@@ -46,6 +48,7 @@ function fixture(
     uri: {},
     version: 1,
     isDirty: true,
+    isClosed: false,
     getText: () => text,
     positionAt: (offset: number) => ({
       line: text.slice(0, offset).split("\n").length - 1,
@@ -95,12 +98,26 @@ function fixture(
       });
     },
   };
-  const remote = { home };
+  let remote = { home };
+  let attached: Draft | undefined = draft;
+  workspace.applyEdit = async (edit: { text: string }) => {
+    calls.push("edit");
+    text = edit.text;
+    doc.version++;
+    return true;
+  };
+  commands.executeCommand = async () => {
+    calls.push("diff");
+  };
   const options = {
     dataFor: () => data,
     current: () => remote,
     files: {
-      lookup: () => draft,
+      lookup: () => attached,
+      comparison: () => {
+        calls.push("comparison");
+        return {};
+      },
       persist: async () => {
         calls.push("persist");
       },
@@ -121,6 +138,15 @@ function fixture(
   );
   return {
     save: () => edits.save(doc as unknown as TextDocument, draft),
+    reload: () => edits.reload(doc as unknown as TextDocument, draft),
+    compare: () => edits.compare(doc as unknown as TextDocument, draft),
+    reconnect: () => {
+      remote = { home };
+    },
+    detach: () => {
+      attached = undefined;
+    },
+    api: options.api,
     doc,
     draft,
     calls,
@@ -278,4 +304,74 @@ test("review dashboard gesture data before publishing", async () => {
   window.showWarningMessage = () => "Review";
   await save();
   assert.deepEqual(calls, ["stage", "light.turn_on", "reveal"]);
+});
+
+test("compare and reload reject stale reads before showing saved content", async () => {
+  for (const operation of ["compare", "reload"] as const) {
+    for (const stale of [
+      "connection",
+      "draft",
+      "closed",
+      "version",
+      "revision",
+      "ref",
+    ]) {
+      const f = fixture();
+      const open = f.api.open;
+      f.api.open = async () => {
+        if (stale === "connection") f.reconnect();
+        if (stale === "draft") f.detach();
+        if (stale === "closed") f.doc.isClosed = true;
+        if (stale === "version") f.doc.version++;
+        if (stale === "revision") f.draft.revision = "changed";
+        if (stale === "ref") f.draft.ref = { kind: "script", id: "script.new" };
+        return open();
+      };
+      window.showWarningMessage = () => assert.fail("stale prompt");
+      await assert.rejects(f[operation](), /changed/);
+      assert.deepEqual(f.calls, []);
+    }
+  }
+});
+
+test("reload rechecks the approved revision and editor before replacing local work", async () => {
+  for (const stale of ["reconnect", "remote", "draft", "edit", "none"]) {
+    const f = fixture();
+    const open = f.api.open;
+    let reads = 0;
+    f.api.open = async () => ({
+      ...(await open()),
+      revision: ++reads === 2 && stale === "remote" ? "newer" : "new",
+    });
+    window.showWarningMessage = () => {
+      if (stale === "reconnect") f.reconnect();
+      return "Reload";
+    };
+    const apply = workspace.applyEdit;
+    workspace.applyEdit = async (edit: unknown) => {
+      await apply(edit);
+      if (stale === "draft") f.detach();
+      if (stale === "edit") f.doc.version++;
+      return true;
+    };
+    if (stale === "none") {
+      await f.reload();
+      assert.equal(f.draft.revision, "new");
+      assert.deepEqual(f.calls, ["edit", "persist", "stage"]);
+    } else {
+      await assert.rejects(f.reload(), /changed/);
+      assert.equal(f.draft.revision, "old");
+      assert.deepEqual(
+        f.calls,
+        stale === "draft" || stale === "edit" ? ["edit"] : [],
+      );
+    }
+    assert.equal(reads, stale === "reconnect" ? 1 : 2);
+  }
+});
+
+test("comparison opens a diff without editing or publishing", async () => {
+  const f = fixture();
+  await f.compare();
+  assert.deepEqual(f.calls, ["comparison", "diff"]);
 });

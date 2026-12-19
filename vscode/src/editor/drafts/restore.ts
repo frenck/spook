@@ -54,6 +54,8 @@ export type LocalDraft = Pick<TabAddress, "home" | "ref" | "key"> & {
   creationPending?: boolean;
   name?: string;
   hasOriginal?: boolean;
+  conflict?: boolean;
+  revision?: string;
 };
 
 export function readSnapshot(raw: string | undefined): Snapshot | undefined {
@@ -106,6 +108,8 @@ export async function localDrafts(
         ...(cache && {
           name: draftTitle(text ?? draft.text, ref.kind),
           hasOriginal: draft.original !== undefined,
+          conflict: draft.conflict,
+          revision: draft.revision,
         }),
         ...(draft.isNew && draft.revision === "creating"
           ? { creationPending: true }
@@ -139,6 +143,7 @@ export async function localDrafts(
             ...(cache && {
               name: draftTitle(snapshot.text, ref.kind),
               hasOriginal: snapshot.base !== undefined,
+              revision: snapshot.revision,
             }),
             ...(key.startsWith("new:") && snapshot.revision === "creating"
               ? { creationPending: true }

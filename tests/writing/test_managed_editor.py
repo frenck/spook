@@ -320,3 +320,29 @@ async def test_create_conflict_during_validation(hass: HomeAssistant) -> None:
     write.assert_not_called()
     reload_config.assert_not_called()
     assert _text(hass, "scripts.yaml") == changed
+
+
+@pytest.mark.parametrize("section", ["variables", "trigger_variables", "actions"])
+async def test_variable_order_conflict(
+    hass: HomeAssistant, hallway: managed_editor.Document, section: str
+) -> None:
+    """Changing variable evaluation order alone invalidates an open draft."""
+    text = _text(hass, "automations.yaml")
+    field = "actions:\n    - variables" if section == "actions" else section
+    indent = "        " if section == "actions" else "    "
+    first = f"{indent}first: 1\n"
+    second = f'{indent}second: "{{{{ first }}}}"\n'
+    before = text[: text.rindex("  actions:")] + f"  {field}:\n" + first + second
+    if section != "actions":
+        before += "  actions: []\n"
+    _write(hass, "automations.yaml", before)
+    opened = await managed_editor.AUTOMATIONS.async_open(
+        hass, "automation.hallway_motion"
+    )
+    after = before.replace(first + second, second + first)
+    _write(hass, "automations.yaml", after)
+    with pytest.raises(config_writing.ConfigConflictError):
+        await managed_editor.AUTOMATIONS.async_save(
+            hass, hallway.key, opened.revision, opened.config, Context()
+        )
+    assert _text(hass, "automations.yaml") == after

@@ -21,12 +21,16 @@ import {
 import { planMerge } from "./merge-plan.ts";
 import { mergeYaml } from "./merge-yaml.ts";
 
-type Review = {
+type Source = {
   doc: TextDocument;
   draft: Draft;
   remote: Remote;
   version: number;
   revision: string;
+  ref: Draft["ref"];
+};
+
+type Review = Source & {
   saved: ManagedDocument;
   text: string;
 };
@@ -41,6 +45,7 @@ async function propose(
   draft: Draft,
   text: string,
   saved: ManagedDocument,
+  check: () => void,
   compare: () => Promise<void>,
 ) {
   const local = parseDraft(text, draft.kind);
@@ -54,6 +59,7 @@ async function propose(
       },
     );
     if (!choice) return;
+    check();
     if (choice === "Compare with Saved") return compare();
     return choice === "Keep Draft" ? text : render(saved.config);
   }
@@ -79,6 +85,7 @@ async function propose(
       },
     );
     if (!pick) return;
+    check();
     if (pick.label === "Compare with Saved") return compare();
     choices.push(pick.label === "Keep Draft" ? "local" : "remote");
   }
@@ -110,15 +117,25 @@ export function registerMerge(
     else status.hide();
   }
 
-  function check(review: Review) {
-    const { doc, draft, remote, version, revision } = review;
-    if (
-      doc.isClosed ||
-      doc.version !== version ||
-      current() !== remote ||
-      lookup(doc.uri) !== draft ||
-      draft.revision !== revision
-    )
+  function valid(
+    review: Source,
+    version = review.version,
+    revision = review.revision,
+  ) {
+    const { doc, draft, remote, ref } = review;
+    return (
+      !doc.isClosed &&
+      doc.version === version &&
+      current() === remote &&
+      remote.home === draft.home &&
+      lookup(doc.uri) === draft &&
+      draft.ref === ref &&
+      draft.revision === revision
+    );
+  }
+
+  function check(review: Source, version = review.version) {
+    if (!valid(review, version))
       throw new Error(
         "The draft or connection changed. Resolve changes again.",
       );
@@ -136,11 +153,12 @@ export function registerMerge(
       check(review);
       const latest = await draft.remote(api);
       check(review);
-      if (!reviews.has(key)) return;
+      if (reviews.get(key) !== review) return;
       if (latest.revision !== saved.revision)
         throw new Error(
           "Home Assistant changed again. Resolve changes again from the draft.",
         );
+      let version = review.version;
       if (doc.getText() !== text) {
         const edit = new WorkspaceEdit();
         edit.replace(
@@ -156,12 +174,16 @@ export function registerMerge(
           throw new Error(
             "Could not apply the merge. Check the draft before saving.",
           );
+        version++;
       }
+      check(review, version);
+      if (reviews.get(key) !== review) return;
       draft.rebase(saved, text);
       reviews.delete(key);
       display();
       changed(doc);
       await persist(doc.uri, draft);
+      if (!valid(review, version, saved.revision)) return;
       const tab = window.tabGroups.all
         .flatMap((group) => group.tabs)
         .find(
@@ -170,6 +192,7 @@ export function registerMerge(
             tab.input.modified.toString() === key,
         );
       if (tab) await window.tabGroups.close(tab);
+      if (!valid(review, version, saved.revision)) return;
       await window.showTextDocument(doc, { preview: false });
       window.setStatusBarMessage(
         draft.snapshot
@@ -190,7 +213,10 @@ export function registerMerge(
     status,
     commands.registerCommand("spook.applyMerge", apply),
     workspace.registerTextDocumentContentProvider("spook-merge", {
-      provideTextDocumentContent: (uri) => reviews.get(uri.toString())?.text,
+      provideTextDocumentContent(uri) {
+        const review = reviews.get(uri.toString());
+        return review && valid(review) ? review.text : undefined;
+      },
     }),
     workspace.onDidCloseTextDocument((doc) =>
       reviews.delete(doc.uri.toString()),
@@ -204,8 +230,11 @@ export function registerMerge(
       throw new Error("Connect to the draft’s home first.");
     const version = doc.version;
     const revision = draft.revision;
+    const source = { doc, draft, remote, version, revision, ref: draft.ref };
+    check(source);
     const local = doc.getText();
     const saved = await draft.remote(api);
+    check(source);
     if (saved.revision === revision) {
       window.setStatusBarMessage(
         "No incoming changes from Home Assistant.",
@@ -213,22 +242,28 @@ export function registerMerge(
       );
       return;
     }
-    const proposed = await propose(draft, local, saved, async () => {
-      if (doc.isClosed) return;
-      await commands.executeCommand(
-        "vscode.diff",
-        comparison(doc.uri, saved),
-        doc.uri,
-        `${draft.ref.id} · ${new URL(draft.home).host} · Saved ↔ Draft`,
-      );
-    });
+    const proposed = await propose(
+      draft,
+      local,
+      saved,
+      () => check(source),
+      async () => {
+        await commands.executeCommand(
+          "vscode.diff",
+          comparison(doc.uri, saved),
+          doc.uri,
+          `${draft.ref.id} · ${new URL(draft.home).host} · Saved ↔ Draft`,
+        );
+      },
+    );
     if (typeof proposed !== "string") return;
     const text = local.includes("\r\n")
       ? proposed.replace(/\r?\n/g, "\r\n")
       : proposed;
-    const review = { doc, draft, remote, version, revision, saved, text };
+    const review = { ...source, saved, text };
     check(review);
     await window.showTextDocument(doc, { preview: false });
+    check(review);
     const uri = doc.uri.with({
       scheme: "spook-merge",
       query: crypto.randomUUID(),
@@ -242,8 +277,10 @@ export function registerMerge(
         `${draft.ref.id} · ${new URL(draft.home).host} · Saved ↔ Proposed draft`,
         { preview: false },
       );
+      check(review);
     } catch (error) {
       reviews.delete(uri.toString());
+      display();
       throw error;
     }
   };

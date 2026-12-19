@@ -5,6 +5,7 @@ import { mkdirSync, writeFileSync } from "node:fs";
 import { createServer } from "node:net";
 import { join } from "node:path";
 import { setTimeout as delay } from "node:timers/promises";
+import { isDeepStrictEqual } from "node:util";
 import { dashboard } from "./dashboard.mjs";
 import { onboard } from "./onboard.mjs";
 
@@ -83,6 +84,49 @@ recorder:
   return config;
 }
 
+function documents(url, token) {
+  async function config(kind, update) {
+    let path;
+    if (kind === "Automation")
+      path = "/api/config/automation/config/1234567890123";
+    else if (kind === "Script")
+      path = "/api/config/script/config/browser_smoke";
+    else throw new Error("Unsupported test document");
+    const response = await fetch(url + path, {
+      signal: AbortSignal.timeout(10000),
+      redirect: "error",
+      headers: {
+        Authorization: "Bearer " + token,
+        "Content-Type": "application/json",
+      },
+      method: update ? "POST" : "GET",
+      body: update ? JSON.stringify(update) : undefined,
+    });
+    if (!response.ok)
+      throw new Error("Test document request failed (" + response.status + ")");
+    const data = await response.json();
+    if (!data || typeof data !== "object" || Array.isArray(data))
+      throw new Error("Invalid test document response");
+    return data;
+  }
+
+  return {
+    async read(kind) {
+      if (kind === "Dashboard") return dashboard(url, token);
+      return (await config(kind)).description;
+    },
+    async changeDescription(kind, description) {
+      const updated = { ...(await config(kind)), description };
+      const result = await config(kind, updated);
+      if (
+        result.result !== "ok" ||
+        !isDeepStrictEqual(await config(kind), updated)
+      )
+        throw new Error("Test document update did not persist as expected");
+    },
+  };
+}
+
 export async function assistant(root) {
   const port = await availablePort();
   const url = "http://127.0.0.1:" + port;
@@ -130,23 +174,7 @@ export async function assistant(root) {
           close,
           username,
           password,
-          async read(kind) {
-            if (kind === "Dashboard") return dashboard(url, token);
-            const path =
-              kind === "Automation"
-                ? "/api/config/automation/config/1234567890123"
-                : "/api/config/script/config/browser_smoke";
-            const response = await fetch(url + path, {
-              signal: AbortSignal.timeout(10000),
-              redirect: "error",
-              headers: { Authorization: "Bearer " + token },
-            });
-            if (!response.ok)
-              throw new Error(
-                "Cannot read saved document (" + response.status + ")",
-              );
-            return (await response.json()).description;
-          },
+          ...documents(url, token),
         };
       }
       await delay(250);

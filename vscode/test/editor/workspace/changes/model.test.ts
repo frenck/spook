@@ -108,3 +108,68 @@ test("keep unsaved changes visible while creation remains unconfirmed", () => {
   );
   assert.doesNotMatch(item.detail, /Saved locally|original/);
 });
+
+test("prioritize unconfirmed creations, then changed and replaced originals before other drafts", () => {
+  const pending = draft({
+    id: "pending",
+    key: "new:night",
+    creationPending: true,
+  });
+  const local = draft({ id: "local", dirty: true, name: "A" });
+  const changed = draft({ id: "changed", conflict: true, name: "B" });
+  const replaced = draft({ id: "replaced", name: "C" });
+  const [group] = draftGroups(
+    [local, replaced, changed, pending],
+    local.home,
+    new Map([["replaced", "replaced"]]),
+  );
+  assert.deepEqual(
+    group.children.map((row) => row.entry.id),
+    ["pending", "changed", "replaced", "local"],
+  );
+  const [, b, c] = group.children;
+  assert.equal(b.revisionState, "changed");
+  assert.match(b.description, /Changed in Home Assistant · Saved locally/);
+  assert.equal(c.revisionState, "replaced");
+  assert.match(c.description, /Replaced in Home Assistant/);
+  assert.match(c.detail, /different document/);
+});
+
+test("explicit checks replace stale conflict hints without claiming local edits are saved remotely", () => {
+  const entry = draft({
+    dirty: true,
+    conflict: true,
+    revision: "private-token",
+  });
+  const [current] = draftGroups(
+    [entry],
+    entry.home,
+    new Map([[entry.id, "current"]]),
+  )[0].children;
+  assert.equal(current.revisionState, "current");
+  assert.match(current.description, /Original unchanged · Unsaved changes/);
+  assert.match(current.detail, /edits are local/);
+  assert.doesNotMatch(current.detail, /private-token|saved to Home Assistant/);
+  const [unknown] = draftGroups(
+    [entry],
+    entry.home,
+    new Map([[entry.id, "unavailable"]]),
+  )[0].children;
+  assert.equal(unknown.revisionState, "unavailable");
+  assert.match(unknown.description, /Check unavailable/);
+  assert.doesNotMatch(unknown.description, /Changed in Home Assistant/);
+});
+
+test("hide revision state for inactive homes, disconnected drafts and new creations", () => {
+  const entry = draft({ conflict: true });
+  for (const [home, item] of [
+    [studioHome, entry],
+    [undefined, entry],
+    [entry.home, draft({ key: "new:example" })],
+  ] as const) {
+    const [row] = draftGroups([item], home, new Map([[item.id, "replaced"]]))[0]
+      .children;
+    assert.equal(row.revisionState, undefined);
+    assert.doesNotMatch(row.description, /Changed|Replaced/);
+  }
+});

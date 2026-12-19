@@ -654,6 +654,13 @@ Use the diff icon to compare with the original, or right-click to discard
 changes after confirmation. A draft marked **Creation unconfirmed** may
 already exist on the home. Check there before creating another copy.
 
+Choose **Check Local Drafts Against Home Assistant** in the view header to
+check the connected home, including closed drafts. The check reads stored
+versions without sending draft text. **Original unchanged** means your
+starting version is still current. **Changed in Home Assistant** lets you
+compare or resolve changes. **Replaced in Home Assistant** means another
+document has taken the same ID. Spook keeps your copy separate.
+
 Use **Spook: Open Local Draft…** or the history icon in Home Assistant’s
 Explorer header to find unpublished work in this workspace, even after
 closing a tab. Search by document ID or home. The list includes unsaved

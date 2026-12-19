@@ -17,6 +17,7 @@ export function documentSync(
   lookup: (uri: Uri) => Draft | undefined,
   changed: (uri: Uri) => void,
   stopInspection: (doc: TextDocument) => void,
+  conflictChanged?: () => void,
 ) {
   let remote: Remote | undefined;
   const queued = new Map<TextDocument, ReturnType<typeof setTimeout>>();
@@ -110,8 +111,10 @@ export function documentSync(
             return;
           }
           if (saved.revision !== revision) stopInspection(doc);
+          const previous = draft.conflict;
           if (draft.receive(saved, doc.getText(), doc.isDirty))
             changed(doc.uri);
+          if (previous !== draft.conflict) conflictChanged?.();
           display();
         } catch {
           // A missing entity or transient read failure must never clear a draft.

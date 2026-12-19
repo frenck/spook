@@ -95,3 +95,69 @@ test("prototype names are ordinary own keys and never traverse inherited propert
     [["__proto__"], ["constructor"], ["toString"]],
   );
 });
+
+test("merge one-sided variable reorders with unrelated edits in either direction", () => {
+  for (const key of ["variables", "trigger_variables"]) {
+    const base = { alias: "Old", [key]: { second: "{{ first }}", first: 1 } };
+    const reordered = { ...base, [key]: { first: 1, second: "{{ first }}" } };
+    const renamed = { ...base, alias: "New" };
+    for (const [left, right] of [
+      [renamed, reordered],
+      [reordered, renamed],
+      [reordered, { ...reordered, alias: "New" }],
+    ]) {
+      const result = planMerge(base, left, right).resolve([]);
+      assert.equal(result.alias, "New");
+      assert.deepEqual(Object.keys(result[key] as object), ["first", "second"]);
+    }
+  }
+});
+
+test("choose competing variable orders as a unit, including additions", () => {
+  const base = { variables: { a: 1, b: 2, c: 3 } };
+  const local = { variables: { b: 2, a: 1, c: 3 } };
+  for (const remote of [
+    { variables: { c: 3, b: 2, a: 1 } },
+    { variables: { a: 1, d: 4, b: 2, c: 3 } },
+  ]) {
+    const plan = planMerge(base, local, remote);
+    assert.deepEqual(
+      plan.conflicts.map((c) => c.path),
+      [["variables"]],
+    );
+    for (const side of ["local", "remote"] as const) {
+      assert.deepEqual(
+        Object.keys(plan.resolve([side]).variables as object),
+        Object.keys((side === "local" ? local : remote).variables),
+      );
+    }
+  }
+  assert.deepEqual(
+    planMerge(
+      base,
+      { variables: { ...base.variables, a: 10 } },
+      { variables: { ...base.variables, b: 20 } },
+    ).resolve([]),
+    { variables: { a: 10, b: 20, c: 3 } },
+  );
+});
+
+test("notice order changes in nested variable actions inside atomic sequences", () => {
+  const config = (variables: object) => ({
+    sequence: [{ if: [], then: [{ variables }] }],
+  });
+  const base = config({ b: "{{ a }}", a: 1 });
+  const remote = config({ a: 1, b: "{{ a }}" });
+  const result = planMerge(base, { ...base, mode: "single" }, remote).resolve(
+    [],
+  );
+  assert.deepEqual(
+    editsBetween(base, result).map((e) => e.path),
+    [["sequence"], ["mode"]],
+  );
+  assert.deepEqual(editsBetween(result, { ...remote, mode: "single" }), []);
+  assert.deepEqual(
+    planMerge(base, { sequence: [] }, remote).conflicts.map((c) => c.path),
+    [["sequence"]],
+  );
+});

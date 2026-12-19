@@ -32,3 +32,29 @@ test("replace an entire sequence and keep string values distinct from booleans",
     config,
   );
 });
+
+test("move variable pairs with their local quotes and comments as dependencies change", () => {
+  const text =
+    "alias: 'Local'\nvariables:\n  result: '{{ source }}' # output\n  source: 1 # input\n";
+  const config = {
+    alias: "Local",
+    variables: { source: 1, result: "{{ source }}" },
+  };
+  const merged = mergeYaml(text, "automation", config);
+  assert.equal(
+    merged,
+    "alias: 'Local'\nvariables:\n  source: 1 # input\n  result: '{{ source }}' # output\n",
+  );
+  assert.equal(mergeYaml(merged, "automation", config), merged);
+});
+
+test("insert a new dependency before its consumer and handle nested sequence order", () => {
+  const text =
+    "trigger_variables: {result: '{{ source }}', old: 1}\nactions:\n  - variables: {y: '{{ x }}', x: 1}\n";
+  const config = {
+    trigger_variables: { source: 1, result: "{{ source }}" },
+    actions: [{ variables: { x: 1, y: "{{ x }}" } }],
+  };
+  const result = mergeYaml(text, "automation", config);
+  assert.equal(JSON.stringify(parseDraft(result)), JSON.stringify(config));
+});

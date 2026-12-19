@@ -978,6 +978,24 @@
         "title": "Show Local Drafts",
         "category": "Spook",
         "icon": "$(edit)"
+      },
+      {
+        "command": "spook.checkDraftRevisions",
+        "title": "Check Local Drafts Against Home Assistant",
+        "icon": "$(cloud-download)",
+        "category": "Spook"
+      },
+      {
+        "command": "spook.compareRemoteDraft",
+        "title": "Compare with Saved in Home Assistant",
+        "icon": "$(compare-changes)",
+        "category": "Spook"
+      },
+      {
+        "command": "spook.resolveLocalDraft",
+        "title": "Resolve Changes…",
+        "icon": "$(merge)",
+        "category": "Spook"
       }
     ],
     "menus": {
@@ -1509,6 +1527,18 @@
         {
           "command": "spook.discardLocalDraft",
           "when": "false"
+        },
+        {
+          "command": "spook.checkDraftRevisions",
+          "when": "spook.connected"
+        },
+        {
+          "command": "spook.compareRemoteDraft",
+          "when": "false"
+        },
+        {
+          "command": "spook.resolveLocalDraft",
+          "when": "false"
         }
       ],
       "editor/title": [
@@ -1970,6 +2000,11 @@
           "command": "spook.refreshLocalChanges",
           "when": "view == spook.localChanges",
           "group": "navigation"
+        },
+        {
+          "command": "spook.checkDraftRevisions",
+          "when": "view == spook.localChanges && spook.connected",
+          "group": "navigation@1"
         }
       ],
       "view/item/context": [
@@ -2180,13 +2215,23 @@
         },
         {
           "command": "spook.compareLocalDraft",
-          "when": "view == spook.localChanges && viewItem == spook.changedLocal",
+          "when": "view == spook.localChanges && viewItem =~ /^spook\\.changedLocal(\\.(connected|conflict))?$/",
           "group": "inline"
         },
         {
           "command": "spook.discardLocalDraft",
-          "when": "view == spook.localChanges && (viewItem == spook.changedLocal || viewItem == spook.newLocal)",
+          "when": "view == spook.localChanges && (viewItem =~ /^spook\\.changedLocal(\\.(connected|conflict))?$/ || viewItem == spook.newLocal)",
           "group": "2_edit"
+        },
+        {
+          "command": "spook.compareRemoteDraft",
+          "when": "view == spook.localChanges && spook.connected && viewItem =~ /^spook\\.(changedLocal|recoveredLocal)\\.(connected|conflict)$/",
+          "group": "1_review@1"
+        },
+        {
+          "command": "spook.resolveLocalDraft",
+          "when": "view == spook.localChanges && spook.connected && viewItem =~ /^spook\\.(changedLocal|recoveredLocal)\\.conflict$/",
+          "group": "inline@1"
         }
       ],
       "explorer/context": [

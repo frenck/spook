@@ -1,4 +1,5 @@
 import { displayName, homeHost } from "../../../connection/home.ts";
+import type { RevisionState } from "./revisions.ts";
 import type { LocalDraft } from "../../drafts/restore.ts";
 
 function homeLabel(home: string) {
@@ -17,7 +18,26 @@ const kinds = {
   dashboard: "Dashboard",
 };
 
-function child(entry: LocalDraft) {
+const revisions = {
+  changed: [
+    "Changed in Home Assistant",
+    "Review the changes in Home Assistant before saving this draft.",
+  ],
+  replaced: [
+    "Replaced in Home Assistant",
+    "A different document now uses this ID in Home Assistant.",
+  ],
+  current: [
+    "Original unchanged",
+    "Home Assistant still has the version this draft started from. Your edits are local.",
+  ],
+  unavailable: [
+    "Check unavailable",
+    "Could not check the version in Home Assistant.",
+  ],
+};
+
+function child(entry: LocalDraft, revisionState?: RevisionState) {
   const { ref, creationPending, dirty } = entry;
   const fresh = entry.key.startsWith("new:");
   const kind = fresh ? "New " + ref.kind : kinds[ref.kind];
@@ -36,8 +56,10 @@ function child(entry: LocalDraft) {
   const reference = caption(ref.id);
   const label = caption(entry.name) ?? reference ?? kind;
   const status = dirty ? "Unsaved changes" : "Saved locally";
+  const revision = revisionState && revisions[revisionState];
   const description = [
     creationPending && "Creation unconfirmed",
+    revision?.[0],
     status,
     label !== kind && kind,
   ]
@@ -45,6 +67,7 @@ function child(entry: LocalDraft) {
     .join(" · ");
   const detail = [
     creationPending && "Check Home Assistant before creating another copy.",
+    revision?.[1],
     !fresh && reference && reference !== label && reference,
     dirty
       ? "This editor has unsaved changes."
@@ -55,14 +78,32 @@ function child(entry: LocalDraft) {
   ]
     .filter(Boolean)
     .join("\n");
-  return { entry, label, description, detail };
+  return {
+    entry,
+    label,
+    description,
+    detail,
+    ...(revisionState && { revisionState }),
+  };
 }
 
-export function draftGroups(found: LocalDraft[], activeHome?: string) {
+function conflict(state?: RevisionState) {
+  return state === "changed" || state === "replaced";
+}
+
+export function draftGroups(
+  found: LocalDraft[],
+  activeHome?: string,
+  checked?: ReadonlyMap<string, RevisionState>,
+) {
   const groups = new Map<string, ReturnType<typeof child>[]>();
   for (const entry of found) {
     const children = groups.get(entry.home) ?? [];
-    children.push(child(entry));
+    const state =
+      entry.home === activeHome && !entry.key.startsWith("new:")
+        ? (checked?.get(entry.id) ?? (entry.conflict ? "changed" : undefined))
+        : undefined;
+    children.push(child(entry, state));
     groups.set(entry.home, children);
   }
   const counts = new Map<string, number>();
@@ -77,6 +118,8 @@ export function draftGroups(found: LocalDraft[], activeHome?: string) {
         (a, b) =>
           Number(!!b.entry.creationPending) -
             Number(!!a.entry.creationPending) ||
+          Number(conflict(b.revisionState)) -
+            Number(conflict(a.revisionState)) ||
           Number(b.entry.dirty) - Number(a.entry.dirty) ||
           a.label.localeCompare(b.label) ||
           a.entry.id.localeCompare(b.entry.id),

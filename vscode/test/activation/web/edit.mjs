@@ -87,6 +87,37 @@ await workbench(assistant, async ({ home, page, command, status, picker }) => {
       await line.filter({ hasText: "Updated" }).first().click();
       console.log("Local Drafts revealed the unpublished automation");
     }
+    if (kind === "Script") {
+      const row = page
+        .locator(".monaco-list-row:visible")
+        .filter({ hasText: "Browser smoke" })
+        .filter({ hasText: "Unsaved changes" })
+        .first();
+      await command("Check Local Drafts Against Home Assistant");
+      await row
+        .filter({ hasText: "Original unchanged" })
+        .waitFor({ timeout: 10000 });
+      await home.changeDescription(kind, "From Home Assistant");
+      await row
+        .filter({ hasText: "Changed in Home Assistant" })
+        .waitFor({ timeout: 12000 });
+      await line.filter({ hasText: "Updated" }).first().click();
+      await command("Resolve Changes…");
+      await picker
+        .locator(".monaco-list-row")
+        .filter({ hasText: "Keep Draft" })
+        .first()
+        .click();
+      await status("Apply to Draft");
+      await command("Apply to Draft");
+      await line.filter({ hasText: "Updated" }).first().waitFor();
+      await row
+        .filter({ hasText: "Changed in Home Assistant" })
+        .waitFor({ state: "hidden", timeout: 10000 });
+      assert.equal(await home.read(kind), "From Home Assistant");
+      await line.filter({ hasText: "Updated" }).first().click();
+      console.log("Reviewed conflicting script edits without publishing");
+    }
     await page.keyboard.press("ControlOrMeta+s");
     for (let i = 0; i < 60 && (await home.read(kind)) !== "Updated"; i++)
       await delay(200);

@@ -9,6 +9,9 @@ import {
   type ExtensionContext,
   type Uri,
 } from "vscode";
+import type { Remote } from "../../../connection/session.ts";
+import type { EditorAPI } from "../../drafts/draft.ts";
+import { checkRevisions, type RevisionState } from "./revisions.ts";
 import type { LocalDraft } from "../../drafts/restore.ts";
 import type { DraftFiles } from "../draft-files.ts";
 import { draftGroups } from "./model.ts";
@@ -23,9 +26,12 @@ export function registerLocalDrafts(
     DraftFiles,
     "localChanges" | "lookup" | "reopenLocal" | "onDraftChange"
   >,
-  activeHome: () => string | undefined,
+  current: () => Remote | undefined,
+  api: Pick<EditorAPI, "open">,
 ) {
   const change = new EventEmitter<void>();
+  let generation = 0;
+  let checked = new Map<string, RevisionState>();
   let groups: Home[] = [];
   let cache = new Map<string, LocalDraft | null>();
   let rows = new Map<number, Row>();
@@ -45,7 +51,7 @@ export function registerLocalDrafts(
           );
           item.iconPath = new ThemeIcon("home");
           item.description = [
-            node.home === activeHome() ? "Connected" : "",
+            node.home === current()?.home ? "Connected" : "",
             node.children.length,
           ]
             .filter(Boolean)
@@ -58,7 +64,9 @@ export function registerLocalDrafts(
         item.description = node.description;
         item.tooltip = node.detail;
         item.iconPath = new ThemeIcon(
-          entry.creationPending
+          entry.creationPending ||
+            node.revisionState === "changed" ||
+            node.revisionState === "replaced"
             ? "warning"
             : entry.dirty
               ? "circle-filled"
@@ -69,6 +77,13 @@ export function registerLocalDrafts(
           : entry.hasOriginal
             ? "spook.changedLocal"
             : "spook.recoveredLocal";
+        if (
+          current()?.home === entry.home &&
+          !entry.key.startsWith("new:") &&
+          node.revisionState !== "replaced"
+        )
+          item.contextValue +=
+            node.revisionState === "changed" ? ".conflict" : ".connected";
         item.command = {
           command: "spook.reopenLocal",
           title: "Open Local Draft",
@@ -81,7 +96,7 @@ export function registerLocalDrafts(
   const monitor = monitorDrafts(
     () => files.localChanges(cache),
     ({ found, unreadable }) => {
-      groups = draftGroups(found, activeHome());
+      groups = draftGroups(found, current()?.home, checked);
       rows = new Map();
       for (const group of groups)
         for (const row of group.children) {
@@ -97,8 +112,47 @@ export function registerLocalDrafts(
       change.fire();
     },
   );
+  function invalidate() {
+    generation++;
+    checked.clear();
+  }
+  async function check() {
+    const remote = current();
+    if (!remote) return;
+    if (!view.visible)
+      await commands.executeCommand("spook.localChanges.focus");
+    if (current() !== remote) return;
+    const request = ++generation;
+    const valid = () => request === generation && remote === current();
+    const fresh = new Map<string, LocalDraft | null>();
+    try {
+      await window.withProgress(
+        { location: { viewId: "spook.localChanges" } },
+        async () => {
+          const { found } = await files.localChanges(fresh);
+          if (!valid()) return;
+          const result = await checkRevisions(remote, found, api, valid);
+          if (!valid()) return;
+          cache = fresh;
+          checked = result;
+          monitor.refresh();
+          if (!result.size)
+            window.setStatusBarMessage(
+              "No existing drafts to check for " + remote.name + ".",
+              4000,
+            );
+        },
+      );
+    } catch {
+      if (valid())
+        void window.showWarningMessage(
+          "Could not check the local drafts. Try again.",
+        );
+    }
+  }
   function visible(show: boolean) {
     if (!show) {
+      invalidate();
       cache = new Map();
       groups = [];
       rows.clear();
@@ -106,19 +160,35 @@ export function registerLocalDrafts(
     monitor.visible(show);
   }
   function changed(uri: Uri) {
-    if (uri.scheme === "spook") monitor.changed();
+    if (uri.scheme === "spook") {
+      invalidate();
+      monitor.changed();
+    }
   }
   async function open(
     row: Row | undefined,
-    action?: "compareOriginal" | "revertLocal",
+    action?:
+      "compareOriginal" | "revertLocal" | "compareDocument" | "resolveChanges",
   ) {
     if (!row || rows.get(handles.get(row)!) !== row) return;
     try {
       const { entry } = row;
+      const remoteAction =
+        action === "compareDocument" || action === "resolveChanges";
+      const remote = current();
+      if (
+        remoteAction &&
+        (!remote ||
+          remote.home !== entry.home ||
+          entry.key.startsWith("new:") ||
+          row.revisionState === "replaced")
+      )
+        return;
       const doc = await files.reopenLocal(entry);
       const valid = () => {
         const draft = files.lookup(doc.uri);
         return (
+          (!remoteAction || current() === remote) &&
           !doc.isClosed &&
           draft?.home === entry.home &&
           draft.kind === entry.ref.kind &&
@@ -142,6 +212,7 @@ export function registerLocalDrafts(
     view,
     change,
     monitor,
+    { dispose: invalidate },
     view.onDidChangeVisibility(({ visible: show }) => visible(show)),
     files.onDraftChange(changed),
     workspace.onDidChangeTextDocument(({ document }) => changed(document.uri)),
@@ -149,6 +220,7 @@ export function registerLocalDrafts(
     workspace.onDidSaveTextDocument((doc) => changed(doc.uri)),
     workspace.onDidCloseTextDocument((doc) => {
       if (doc.uri.scheme === "spook") {
+        invalidate();
         cache = new Map();
         monitor.changed();
       }
@@ -157,7 +229,15 @@ export function registerLocalDrafts(
       await commands.executeCommand("setContext", "spook.panelAvailable", true);
       await commands.executeCommand("spook.localChanges.focus");
     }),
+    commands.registerCommand("spook.checkDraftRevisions", check),
+    commands.registerCommand("spook.compareRemoteDraft", (row: Row) =>
+      open(row, "compareDocument"),
+    ),
+    commands.registerCommand("spook.resolveLocalDraft", (row: Row) =>
+      open(row, "resolveChanges"),
+    ),
     commands.registerCommand("spook.refreshLocalChanges", () => {
+      invalidate();
       cache = new Map();
       monitor.refresh();
     }),
@@ -172,5 +252,17 @@ export function registerLocalDrafts(
     ),
   );
   visible(view.visible);
-  return monitor.refresh;
+  return {
+    refresh() {
+      invalidate();
+      monitor.refresh();
+    },
+    incoming() {
+      generation++;
+      if (checked.size) {
+        checked.clear();
+        monitor.changed();
+      }
+    },
+  };
 }

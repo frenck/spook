@@ -34,6 +34,7 @@ async function host() {
   const entry: LocalDraft = {
     home: "https://kitchen.example",
     ref: { kind: "script", id: "script.greet" },
+    revision: "one",
     id: "digest",
     key: "private-key",
     dirty: true,
@@ -61,6 +62,8 @@ async function host() {
     workspace.onDidCloseTextDocument =
     workspace.onDidSaveTextDocument =
       () => {};
+  const remote = { home: entry.home } as any;
+  window.withProgress = (_: unknown, run: () => unknown) => run();
   registerLocalDrafts(
     { subscriptions: [] } as any,
     {
@@ -76,9 +79,18 @@ async function host() {
       }),
       reopenLocal: async () => doc,
     } as any,
-    () => entry.home,
+    () => remote,
+    {
+      open: async () => ({
+        ownership: "managed",
+        config: {},
+        key: entry.key,
+        revision: "two",
+      }),
+    },
   );
   assert.equal(state.reads, 0);
+  view.visible = true;
   view.visibility({ visible: true });
   await tick();
   const root = view.provider.getChildren()[0];
@@ -98,7 +110,7 @@ async function host() {
 test("open, compare and discard use the selected document and existing command guards", async () => {
   const { row, item, calls, state, command } = await host();
   assert.equal(item.label, "Greeting");
-  assert.equal(item.contextValue, "spook.changedLocal");
+  assert.equal(item.contextValue, "spook.changedLocal.connected");
   assert.ok(!JSON.stringify(item).includes("private-key"));
   await command("reopenLocal", ...item.command.arguments);
   await command("compareLocalDraft", row);
@@ -121,4 +133,23 @@ test("ignore forged, hidden, replaced and stale selections", async () => {
   await command("discardLocalDraft", row);
   assert.equal(state.opened, 0);
   assert.deepEqual(calls, []);
+});
+
+test("an explicit check refreshes the list without opening or writing, and resolves only on request", async () => {
+  const { view, state, command, calls } = await host();
+  await command("checkDraftRevisions");
+  await tick();
+  assert.equal(state.opened, 0);
+  assert.deepEqual(calls, []);
+  const root = view.provider.getChildren()[0];
+  const row = view.provider.getChildren(root)[0];
+  const item = view.provider.getTreeItem(row);
+  assert.equal(item.contextValue, "spook.changedLocal.conflict");
+  assert.match(item.description, /Changed in Home Assistant/);
+  await command("compareRemoteDraft", row);
+  await command("resolveLocalDraft", row);
+  assert.deepEqual(calls, [
+    ["spook.compareDocument", "spook://test"],
+    ["spook.resolveChanges", "spook://test"],
+  ]);
 });
