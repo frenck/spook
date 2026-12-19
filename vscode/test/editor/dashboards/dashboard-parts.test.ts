@@ -121,3 +121,113 @@ test("sidebar cards retain the sidebar breadcrumb and focus range", () => {
   assert.equal(card?.breadcrumb, "Home › Sidebar › Section 1");
   assert.equal(card?.name, "light.study");
 });
+
+test("nested sidebar entries share names, entities and gestures only with their ancestors", () => {
+  const text = `views:
+  - title: Downstairs
+    badges: [sensor.temperature]
+    sidebar:
+      sections:
+        - type: grid
+          cards:
+            - type: vertical-stack
+              cards:
+                - type: entities
+                  title: Desk
+                  entities:
+                    - light.office
+                    - entity: light.desk
+                      name: Reading lamp
+                      tap_action:
+                        action: perform-action
+                        perform_action: light.turn_on
+                        target: {entity_id: [light.desk, light.wall]}
+                      hold_action:
+                        action: navigate
+                        navigation_path: /my-home/café?private=1
+                - type: button
+                  name: Next
+                  icon_double_tap_action:
+                    action: call-service
+                    service: script.next
+  - title: Other
+    subview: true
+    back_path: /my-home/main#private
+    cards: [{type: area, navigation_path: /my-home/map}]`.replaceAll(
+    "\n",
+    "\r\n",
+  );
+  const parts = dashboardParts(text);
+  function words(name: string) {
+    return parts.find((part) => part.name === name)?.search?.split(" · ") ?? [];
+  }
+  for (const name of [
+    "Downstairs",
+    "Sidebar › Section 1",
+    "vertical-stack",
+    "Desk",
+  ]) {
+    const terms = words(name);
+    for (const term of [
+      "Reading lamp",
+      "light.office",
+      "light.desk",
+      "light.wall",
+      "light.turn_on",
+      "/my-home/café",
+    ])
+      assert.ok(terms.includes(term), name + " should include " + term);
+    assert.equal(terms.filter((word) => word === "light.desk").length, 1);
+  }
+  assert.ok(words("Downstairs").includes("sensor.temperature"));
+  assert.ok(words("vertical-stack").includes("Desk"));
+  assert.ok(words("Next").includes("script.next"));
+  assert.ok(!words("Desk").includes("script.next"));
+  assert.ok(!words("Next").includes("light.desk"));
+  assert.deepEqual(words("Other"), ["/my-home/main", "/my-home/map"]);
+  assert.ok(parts.every((part) => !part.search?.includes("private")));
+});
+
+test("omit arbitrary payloads, tagged values and custom options from search", () => {
+  const parts = dashboardParts(`views:
+  - title: Home
+    cards:
+      - type: button
+        name: Button
+        entity: !secret light.private
+        hold_action:
+          action: perform-action
+          perform_action: script.run
+          data:
+            message: private
+            nested: {entity: light.private}
+        tap_action:
+          action: navigate
+          navigation_path: https://private.example/
+      - type: custom:widget
+        options: {entity: light.private}
+      - type: markdown
+        content: private`);
+  assert.ok(parts[0].search?.includes("script.run"));
+  assert.ok(parts.every((part) => !part.search?.includes("private")));
+});
+
+test("skip generated views and focus a custom card as a single unit", () => {
+  const text = `views:
+  - strategy: {type: demo}
+    cards: [{type: tile, entity: light.generated}]
+  - title: Home
+    cards:
+      - type: custom:wrapper
+        name: Weather
+        cards: [{type: tile, entity: light.internal}]`;
+  const parts = dashboardParts(text);
+  assert.deepEqual(
+    parts.map(({ name }) => name),
+    ["Home", "Weather"],
+  );
+  assert.equal(partAt(parts, text, text.indexOf("light.generated")), undefined);
+  assert.equal(partAt(parts, text, text.indexOf("light.internal")), parts[1]);
+  assert.ok(parts.every((part) => !part.search));
+  assert.deepEqual(dashboardParts("strategy: {type: demo}\n" + text), []);
+});

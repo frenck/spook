@@ -1070,7 +1070,8 @@ container empty. Some layouts with inline YAML, aliases or tags cannot
 be changed safely.
 
 Run **Spook: Go to Dashboard Part…** to search the current draft by
-view, section, card or badge. **Spook: Focus Dashboard Part…** folds
+view, section, card or badge. You can also search for an entity ID,
+action or navigation path inside a card. **Spook: Focus Dashboard Part…** folds
 unrelated sections around the cursor. Choose **Show entire dashboard**
 in the picker to expand the document again. Folding leaves the YAML intact.
 
@@ -1115,6 +1116,12 @@ in common card layouts, including sections, stacks, badges and entity lists.
   home, including closed drafts in this workspace. When connected, Spook
   also searches saved dashboards for the path. Unsaved edits take precedence.
   The search skips dynamic paths and custom card settings.
+
+Spook warns about duplicate view paths and broken named view links.
+A Quick Fix suggests a close match when only one view fits. These checks
+use declared dashboards in the same configuration folder or open drafts
+for the same home. A missing entry in the saved view catalog alone never
+triggers a warning.
 
 ### Rename a dashboard view path
 

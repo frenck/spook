@@ -1,0 +1,110 @@
+import {
+  Diagnostic,
+  DiagnosticSeverity,
+  languages,
+  Range,
+  window,
+  workspace,
+  type ExtensionContext,
+  type TextDocument,
+} from "vscode";
+import {
+  folderOf,
+  type configurationProjects,
+} from "../configuration/workspace.ts";
+import type { DraftFiles } from "../workspace/draft-files.ts";
+import { openDashboards } from "./dashboard-navigation.ts";
+import { registerNavigationFixes } from "./navigation-fixes.ts";
+import { navigationProblems } from "./navigation-problems.ts";
+
+// Absence in a capped server catalog cannot prove a broken link. Use only
+// complete YAML documents in the same project or open on the same home.
+export function registerNavigationChecks(
+  context: ExtensionContext,
+  projects: ReturnType<typeof configurationProjects>,
+  lookup: DraftFiles["lookup"],
+) {
+  const navigation = languages.createDiagnosticCollection(
+    "spook.dashboardNavigation",
+  );
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  let revision = 0;
+  async function checkNavigation(doc: TextDocument, request: number) {
+    const draft = lookup(doc.uri);
+    if (
+      draft &&
+      (draft.kind !== "dashboard" || draft.isNew || draft.accessIssue)
+    )
+      return;
+    const source = draft ? undefined : await projects.get(doc);
+    if (request !== revision || doc.isClosed || (source && !source.current()))
+      return;
+    if (source && source.data.area(source.path) !== "dashboard") return;
+    const id =
+      draft?.ref.id ??
+      source?.data
+        .dashboardRoutes()
+        .find(
+          (row) => row.file === source.path && row.start === 0 && row.end === 0,
+        )
+        ?.path.slice(1);
+    if (!id) return;
+    const open = draft && openDashboards(draft.home, lookup);
+    const text = doc.getText();
+    const found = navigationProblems(text, id, (key) =>
+      open ? open.get(key)?.getText() : source?.data.dashboardViews(key),
+    );
+    navigation.set(
+      doc.uri,
+      found.map(({ start, end, code, message, replacement }) => {
+        const issue = new Diagnostic(
+          new Range(doc.positionAt(start), doc.positionAt(end)),
+          message,
+          DiagnosticSeverity.Warning,
+        );
+        issue.source = "Spook";
+        issue.code = code;
+        return Object.assign(issue, {
+          replacement,
+          original: text.slice(start, end),
+        });
+      }),
+    );
+  }
+
+  function refresh() {
+    const request = ++revision;
+    clearTimeout(timer);
+    navigation.clear();
+    timer = setTimeout(() => {
+      for (const doc of new Set(
+        window.visibleTextEditors.map((editor) => editor.document),
+      ))
+        if (folderOf(doc.uri) || lookup(doc.uri)?.kind === "dashboard")
+          void checkNavigation(doc, request);
+    }, 300);
+  }
+  context.subscriptions.push(
+    navigation,
+    registerNavigationFixes(navigation),
+    workspace.onDidChangeTextDocument(({ document, contentChanges }) => {
+      if (contentChanges.length && lookup(document.uri)?.kind === "dashboard")
+        refresh();
+    }),
+    workspace.onDidOpenTextDocument((doc) => {
+      if (lookup(doc.uri)?.kind === "dashboard") refresh();
+    }),
+    workspace.onDidCloseTextDocument((doc) => {
+      if (doc.uri.scheme === "spook") refresh();
+    }),
+    window.onDidChangeVisibleTextEditors(refresh),
+    {
+      dispose() {
+        revision++;
+        clearTimeout(timer);
+      },
+    },
+  );
+  refresh();
+  return refresh;
+}

@@ -77,6 +77,27 @@ export async function offline(page) {
     }
   }
   await page.keyboard.press("Escape");
+
+  // A typo in the same file should offer the unopened view as a correction.
+  await page.keyboard.press("End");
+  await page.keyboard.press("Backspace");
+  const link = lines.filter({ hasText: "navigation_path:" }).first();
+  await page
+    .locator(".monaco-editor .squiggly-warning:visible")
+    .first()
+    .waitFor();
+  await page.keyboard.press("ArrowLeft");
+  await page.keyboard.press("ControlOrMeta+.");
+  const fix = page
+    .locator(".action-widget .monaco-list-row:visible")
+    .filter({ hasText: "Change view link to /rooms-board/kitchen" })
+    .first();
+  await fix.click();
+  await lines.filter({ hasText: "/rooms-board/kitchen" }).first().waitFor();
+  await link.click();
+  await page.keyboard.press("End");
+  await page.keyboard.press("ArrowLeft");
+  console.log("Corrected a missing view link using a dashboard quick fix");
   await page.keyboard.press("F12");
   await page.locator(".tab.active").filter({ hasText: "rooms.yaml" }).waitFor();
   await lines.filter({ hasText: "Kitchen lights" }).first().waitFor();
@@ -86,8 +107,11 @@ export async function offline(page) {
     .first()
     .waitFor();
 
+  await renameView(page, "kitchen", "dining", "entry.yaml", true);
+  console.log("Verified a reviewed F2 rename across YAML dashboard files");
+
   // Search from the declaration, with the cursor inside the path scalar.
-  await lines.filter({ hasText: "path: kitchen" }).first().click();
+  await lines.filter({ hasText: "path: dining" }).first().click();
   await page.keyboard.press("End");
   await page.keyboard.press("ArrowLeft");
   await command("References", "Find All References");
@@ -101,17 +125,10 @@ export async function offline(page) {
   await entry.waitFor();
   if ((await entry.getAttribute("aria-expanded")) === "false")
     await entry.locator(".monaco-tl-twistie").click();
-  const use = results.filter({ hasText: "/rooms-board/kitchen" }).first();
+  const use = results.filter({ hasText: "/rooms-board/dining" }).first();
   await use.waitFor();
   await page.keyboard.press("ControlOrMeta+Shift+e");
   await use.waitFor({ state: "hidden" });
-  await page.locator(".tab.active").filter({ hasText: "rooms.yaml" }).waitFor();
-  await renameView(page, "kitchen", "dining", "entry.yaml", true);
-  await page.keyboard.press("ControlOrMeta+p");
-  await input.fill("entry.yaml");
-  await rows.filter({ hasText: "entry.yaml" }).first().click();
-  await lines.filter({ hasText: "/rooms-board/dining" }).first().waitFor();
-  console.log("Verified a reviewed F2 rename across YAML dashboard files");
   console.log(
     "Verified offline completion, navigation and references between YAML dashboards",
   );

@@ -31,7 +31,10 @@ function choice(part: DashboardPart, doc: TextDocument) {
       (part.detail || part.kind).replaceAll("$(", "\\$("),
       `Line ${line}`,
     ].join(" · "),
-    detail: part.breadcrumb.replaceAll("$(", "\\$("),
+    detail: [part.breadcrumb, part.search]
+      .filter(Boolean)
+      .join(" · ")
+      .replaceAll("$(", "\\$("),
   };
 }
 
@@ -77,7 +80,7 @@ export function registerDashboardNavigation(
         ],
         {
           title: focus ? "Focus Dashboard Part" : "Go to Dashboard Part",
-          placeHolder: "Search by view path, section, card or badge",
+          placeHolder: "Search by title, entity ID, action or navigation path",
           matchOnDescription: true,
           matchOnDetail: true,
         },

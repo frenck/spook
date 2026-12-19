@@ -1,3 +1,4 @@
+import { registerNavigationChecks } from "./dashboards/navigation-checks.ts";
 import { registerViewRename } from "./dashboards/editing/rename-editor.ts";
 import { draftRoutes } from "./dashboards/dashboard-navigation.ts";
 import { registerDraftLinks } from "./dashboards/route-references.ts";
@@ -110,7 +111,9 @@ export function registerDocuments(
     changed,
   } = files;
   const projects = configurationProjects();
+  const refreshNavigation = registerNavigationChecks(context, projects, lookup);
   function refreshConfiguration() {
+    refreshNavigation();
     refreshOutline();
     targets.refreshConfiguration();
     yaml.refreshConfiguration();
@@ -172,7 +175,10 @@ export function registerDocuments(
     lookup,
     changed,
     inspection.changed,
-    drafts.refresh,
+    () => {
+      drafts.refresh();
+      refreshNavigation();
+    },
   );
   const resolveChanges = registerMerge(
     context,

@@ -146,7 +146,7 @@ test("a dashboard lists views and cards without a blueprint", () => {
 
   assert.deepEqual(names(content.structure), [
     "Home",
-    "entities",
+    "Entities",
     "light.hall",
   ]);
   assert.equal(content.blueprint, undefined);
@@ -221,4 +221,96 @@ test("a section covers its own range and a fallback covers nothing", () => {
   assert.ok(!covers(section, 19));
   assert.ok(!covers(section, 31));
   assert.ok(!covers({ ...section, kind: undefined }, 25));
+});
+
+test("dashboard roles point to their own labels in a linked file", () => {
+  const prefix = "# 🌤️\r\n";
+  const text = `views:
+  - title: Upstairs
+    subview: true
+    type: sections
+    header:
+      card: { type: markdown, title: Welcome }
+    badges: [sensor.temperature]
+    sections:
+      - type: grid
+        cards:
+          - type: vertical-stack
+            cards:
+              - type: conditional
+                card: { type: heading, heading: Weather }
+    sidebar:
+      sections:
+        - type: grid
+          title: Lights
+          cards: [{ type: tile, entity: light.desk }]
+`.replaceAll("\n", "\r\n");
+  const { structure } = readContent(
+    source({
+      text,
+      start: prefix.length,
+      kind: "dashboard",
+      documentEntities: () => [],
+    }),
+  );
+  const [view] = structure;
+  const [header, badge, section, sidebar] = view.children;
+  const [stack] = section.children;
+  const [conditional] = stack.children;
+  const rows = [
+    view,
+    header,
+    badge,
+    section,
+    stack,
+    conditional,
+    conditional.children[0],
+    sidebar,
+    sidebar.children[0],
+  ];
+  assert.deepEqual(
+    rows.map((item) => [
+      item.name,
+      item.detail,
+      (prefix + text).slice(item.selectionStart, item.selectionEnd),
+    ]),
+    [
+      ["Upstairs", "Subview · sections", "Upstairs"],
+      ["Header › Welcome", "Card · markdown", "Welcome"],
+      ["sensor.temperature", "Badge", "sensor.temperature"],
+      ["Section 1", "grid", "grid"],
+      ["Vertical stack", "Card", "vertical-stack"],
+      ["Conditional", "Card", "conditional"],
+      ["Weather", "Card · heading", "Weather"],
+      ["Sidebar › Lights", "Section · grid", "Lights"],
+      ["light.desk", "Card · tile", "light.desk"],
+    ],
+  );
+});
+
+test("custom options and strategy layouts cannot invent children or entity uses", () => {
+  const text = `views:
+  - title: Home
+    cards:
+      - type: custom:widget
+        name: Weather
+        cards: [{ type: tile, entity: light.hidden }]
+        entities: [sensor.hidden]
+        value: "{{ states('sensor.fake') }}"
+      - type: tile
+        name: vertical-stack
+        entity: light.desk
+  - title: Generated
+    strategy: { type: custom:layout }
+    cards: [{ type: tile, entity: light.hidden }]
+`;
+  const content = readContent(source({ text, kind: "dashboard" }));
+  assert.deepEqual(names(content.structure), [
+    "Home",
+    "Weather",
+    "vertical-stack",
+  ]);
+  assert.deepEqual(content.uses, [
+    { id: "light.desk", start: text.indexOf("light.desk") },
+  ]);
 });

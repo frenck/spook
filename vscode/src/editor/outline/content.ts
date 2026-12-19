@@ -6,6 +6,7 @@ import { entityUses } from "../explore/entity-at.ts";
 import { configurationOutline } from "../navigation/configuration-outline.ts";
 import { outline } from "../navigation/outline.ts";
 import type { OutlineItem } from "../navigation/outline-item.ts";
+import { dashboardContent } from "./dashboard.ts";
 
 export type Place = { start: number; end: number };
 export type Use = { id: string; start: number };
@@ -108,22 +109,31 @@ function linked(source: CompletionSource): Content {
       id: use.id,
       start: use.start + start,
     })),
-    blueprint: kind === "dashboard" ? undefined : blueprintOf(text, start),
-  };
-}
-
-function managed({ text, kind }: CompletionSource): Content {
-  if (!kind) return { structure: [] };
-  return {
-    structure: outline(text, kind),
-    uses: entityUses(text, kind),
-    blueprint: kind === "dashboard" ? undefined : blueprintOf(text, 0),
+    blueprint: blueprintOf(text, start),
   };
 }
 
 export function readContent(source: CompletionSource): Content {
+  const { text, kind, start } = source;
+  if (kind === "dashboard") {
+    const content = dashboardContent(text);
+    if (!start) return content;
+    return {
+      structure: shiftItems(content.structure, start),
+      uses: content.uses?.map((use) => ({
+        id: use.id,
+        start: use.start + start,
+      })),
+    };
+  }
   // Only linked files carry a file-wide index. A managed draft is one document.
-  return source.documentEntities ? linked(source) : managed(source);
+  if (source.documentEntities) return linked(source);
+  if (!kind) return { structure: [] };
+  return {
+    structure: outline(text, kind),
+    uses: entityUses(text, kind),
+    blueprint: blueprintOf(text, 0),
+  };
 }
 
 // The part of the file this content describes. A cursor inside it needs no

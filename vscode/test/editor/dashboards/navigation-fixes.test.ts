@@ -1,0 +1,110 @@
+import assert from "node:assert/strict";
+import { registerHooks } from "node:module";
+import test from "node:test";
+import type { DiagnosticCollection } from "vscode";
+
+const stub =
+  "data:text/javascript," +
+  encodeURIComponent(`
+  export const CodeActionKind = { QuickFix: "quickfix" };
+  export class CodeAction {
+    constructor(title, kind) { this.title = title; this.kind = kind; }
+  }
+  export class WorkspaceEdit {
+    replace(uri, range, value) { this.uri = uri; this.range = range; this.value = value; }
+  }
+  export const languages = {
+    registerCodeActionsProvider(selector, provider) {
+      this.selector = selector;
+      this.provider = provider;
+      return { dispose() {} };
+    }
+  };
+`);
+const { languages } = await import(stub);
+const hooks = registerHooks({
+  resolve(name, ctx, next) {
+    return name === "vscode"
+      ? { url: stub, shortCircuit: true }
+      : next(name, ctx);
+  },
+});
+const { registerNavigationFixes } =
+  await import("../../../src/editor/dashboards/navigation-fixes.ts");
+hooks.deregister();
+
+const source = "views:\n  - path: old\n";
+const range = {
+  start: { line: 1, character: 10 },
+  end: { line: 1, character: 13 },
+};
+const uri = { scheme: "file", path: "/dashboard.yaml" };
+const document = {
+  uri,
+  getText: (requested?: typeof range) => (requested ? "old" : source),
+};
+
+function diagnostic(code = "dashboard.missing_view", extras = {}) {
+  return {
+    source: "Spook",
+    code,
+    range,
+    ...extras,
+  };
+}
+
+test("offers a quick fix for an owned, current missing-view diagnostic", async () => {
+  const issue = diagnostic("dashboard.missing_view", {
+    replacement: "new",
+    original: "old",
+  });
+  const collection = {
+    get: (requestedUri: typeof uri) =>
+      requestedUri === uri ? [issue] : undefined,
+  };
+  registerNavigationFixes(collection as unknown as DiagnosticCollection);
+
+  const actions = await languages.provider.provideCodeActions(document, range, {
+    diagnostics: [issue],
+  });
+
+  assert.equal(actions.length, 1);
+  assert.equal(actions[0].kind, "quickfix");
+  assert.equal(actions[0].edit.uri, uri);
+  assert.equal(actions[0].edit.range, range);
+  assert.equal(actions[0].edit.value, "new");
+});
+
+test("ignores foreign, stale, and incomplete diagnostics", async () => {
+  const owned = [
+    diagnostic("dashboard.missing_view", {
+      replacement: "new",
+      original: "stale",
+    }),
+    diagnostic("dashboard.missing_view", { original: "old" }),
+    diagnostic("dashboard.missing_view", {
+      source: "Other",
+      replacement: "wrong source",
+      original: "old",
+    }),
+    diagnostic("dashboard.other", {
+      replacement: "wrong code",
+      original: "old",
+    }),
+  ];
+  const foreign = diagnostic("dashboard.missing_view", {
+    replacement: "foreign",
+    original: "old",
+  });
+  const collection = {
+    get: (requestedUri: typeof uri) =>
+      requestedUri === uri ? owned : undefined,
+  };
+  registerNavigationFixes(collection as unknown as DiagnosticCollection);
+
+  const actions = await languages.provider.provideCodeActions(document, range, {
+    diagnostics: [foreign, ...owned],
+  });
+
+  assert.equal(actions, undefined);
+});

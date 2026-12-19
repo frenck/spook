@@ -30,16 +30,16 @@ const text = `views:
       - type: tile
         entity: light.hall`;
 
-function fixture(scheme = "spook", resolve?: ResolveSource) {
-  const cursor = { line: 4, offset: text.indexOf("desk") };
+function fixture(scheme = "spook", resolve?: ResolveSource, yaml = text) {
+  const cursor = { line: 4, offset: yaml.indexOf("desk") };
   const calls: string[] = [];
   const doc = {
     uri: { scheme },
     version: 1,
-    getText: () => text,
+    getText: () => yaml,
     offsetAt: () => cursor.offset,
     positionAt: (offset: number) => ({
-      line: text.slice(0, offset).split("\n").length - 1,
+      line: yaml.slice(0, offset).split("\n").length - 1,
       offset,
     }),
   };
@@ -73,7 +73,7 @@ function fixture(scheme = "spook", resolve?: ResolveSource) {
       (async (document, offset) => {
         assert.equal(document.uri.scheme, scheme);
         assert.equal(offset, cursor.offset);
-        return { kind: "dashboard", start: 0, text, current: () => live };
+        return { kind: "dashboard", start: 0, text: yaml, current: () => live };
       }),
   );
   return {
@@ -168,4 +168,32 @@ test("stop when the document changes during resolution or the dashboard declarat
   };
   await commands["spook.navigateDashboard"]();
   assert.deepEqual(calls, []);
+});
+
+test("search descriptions retain human titles, searchable actions and escaped icon syntax", async () => {
+  const yaml = `views:
+  - title: Home
+    cards:
+      - type: button
+        name: Read $(star)
+        entity: light.desk
+        tap_action: {action: perform-action, perform_action: light.turn_on}
+        hold_action: {action: navigate, navigation_path: /my-home/night}`;
+  const { editor } = fixture("spook", undefined, yaml);
+  window.showQuickPick = (
+    items: { label: string; detail: string }[],
+    options: { matchOnDetail: boolean },
+  ) => {
+    assert.equal(options.matchOnDetail, true);
+    const [view, button] = items;
+    assert.ok(button.label.includes("Read \\$(star)"));
+    assert.ok(view.detail.includes("Read \\$(star)"));
+    for (const term of ["light.desk", "light.turn_on", "/my-home/night"]) {
+      assert.ok(view.detail.includes(term));
+      assert.ok(button.detail.includes(term));
+    }
+    return button;
+  };
+  await commands["spook.navigateDashboard"]();
+  assert.equal(editor.selection.active.offset, yaml.indexOf("Read"));
 });

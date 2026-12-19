@@ -1,18 +1,97 @@
 import type { FoldingRange } from "vscode";
-import { isMap, isScalar, isSeq, parseDocument } from "yaml";
+import { isMap, isScalar, isSeq, parseDocument, type YAMLMap } from "yaml";
 import { dashboardOutline } from "../navigation/dashboard-outline.ts";
 import { trimOutline } from "../navigation/outline.ts";
 import type { OutlineItem } from "../navigation/outline-item.ts";
+import { dashboardActions, dashboardCards } from "./dashboard-position.ts";
 
 export type DashboardPart = {
   kind: "view" | "section" | "card" | "badge";
   name: string;
   detail?: string;
+  search?: string;
   breadcrumb: string;
   start: number;
   end: number;
   anchor: number;
 };
+
+// Index only dashboard fields. In particular, keep Markdown content, service
+// payloads, query strings and arbitrary custom options out of the picker.
+function searchTerms(root: YAMLMap, parts: DashboardPart[]) {
+  const terms: [number, string][] = [];
+  function add(node: unknown, pattern: RegExp, path = false) {
+    if (
+      !isScalar(node) ||
+      node.tag ||
+      !node.range ||
+      typeof node.value !== "string"
+    )
+      return;
+    const value = path
+      ? node.value.split(/[?#]/, 1)[0]
+      : node.value.trim().replace(/\s+/gu, " ");
+    if (value && value.length <= 255 && pattern.test(value))
+      terms.push([node.range[0], value]);
+  }
+  const id = /^[a-z0-9_]+\.[a-z0-9_]+$/;
+  function entities(value: unknown) {
+    if (isSeq(value)) for (const item of value.items) add(item, id);
+    else add(value, id);
+  }
+  function navigation(value: unknown) {
+    add(value, /^\/[\p{L}\p{M}\p{N}_-]+(?:\/[\p{L}\p{M}\p{N}_-]+)*\/?$/u, true);
+  }
+  const views = root.get("views", true);
+  if (isSeq(views))
+    for (const view of views.items) {
+      if (!isMap(view) || view.has("strategy")) continue;
+      const type = view.get("type");
+      if (typeof type === "string" && type.startsWith("custom:")) continue;
+      entities(view.get("badges", true));
+      if (view.get("subview") === true) navigation(view.get("back_path", true));
+    }
+  for (const card of dashboardCards(root, true)) {
+    for (const field of ["title", "name", "heading"])
+      add(card.get(field, true), /^[^{}\[\]]+$/);
+    for (const field of ["entity", "entities", "badges"])
+      entities(card.get(field, true));
+    if (card.get("type") === "area" && !card.get("tap_action"))
+      navigation(card.get("navigation_path", true));
+  }
+  for (const action of dashboardActions(root, true)) {
+    const kind = action.get("action");
+    add(action.get("action", true), /^[a-z-]+$/);
+    if (kind === "navigate") navigation(action.get("navigation_path", true));
+    if (kind === "more-info") entities(action.get("entity", true));
+    if (kind !== "perform-action" && kind !== "call-service") continue;
+    add(
+      action.get(
+        kind === "perform-action" ? "perform_action" : "service",
+        true,
+      ),
+      id,
+    );
+    for (const field of ["target", "data", "service_data"]) {
+      const target = action.get(field, true);
+      if (isMap(target)) entities(target.get("entity_id", true));
+    }
+  }
+
+  // Outline entries are in source order. A nested card also contributes
+  // its terms to its enclosing stack, section and view.
+  terms.sort(([a], [b]) => a - b);
+  let first = 0;
+  for (const part of parts) {
+    while (first < terms.length && terms[first][0] < part.start) first++;
+    const words = new Set<string>();
+    for (let i = first; i < terms.length && terms[i][0] < part.end; i++) {
+      const word = terms[i][1];
+      if (word !== part.name) words.add(word);
+    }
+    if (words.size) part.search = [...words].join(" · ");
+  }
+}
 
 export function dashboardParts(text: string) {
   const parts: DashboardPart[] = [];
@@ -42,7 +121,7 @@ export function dashboardParts(text: string) {
     stringKeys: true,
     prettyErrors: false,
   });
-  if (!isMap(contents)) return [];
+  if (!isMap(contents) || contents.has("strategy")) return [];
   // Associate paths by source position so skipped or malformed views cannot
   // shift a route onto a different view with the same title.
   const routes = new Map<number, string>();
@@ -67,6 +146,7 @@ export function dashboardParts(text: string) {
   }
   for (const view of trimOutline(text, dashboardOutline(contents)))
     visit(view, "", routes.get(view.start));
+  searchTerms(contents, parts);
   return parts;
 }
 

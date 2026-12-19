@@ -1,3 +1,4 @@
+import { viewDeclarations } from "../dashboards/navigation-problems.ts";
 import { entityDefinitions } from "../navigation/entities/definitions.ts";
 import { audit } from "./includes/audit.ts";
 import { shape, type Shape } from "./includes/shape.ts";
@@ -31,6 +32,7 @@ export type ParsedFile = {
   area?: string;
   dashboards: ReturnType<typeof dashboardDeclarations>;
   dashboard?: ReturnType<typeof dashboardIndex>;
+  viewNames?: ReturnType<typeof viewDeclarations>;
   domain?: Domain;
   named: boolean;
   definitions: ReturnType<typeof entityDefinitions>;
@@ -97,6 +99,10 @@ export function project(
     const structure = shape(text);
     const file = {
       shape: structure,
+      viewNames:
+        area === "dashboard" && structure.kind === "mapping"
+          ? viewDeclarations(text)
+          : undefined,
       dashboard:
         area === "dashboard" && structure.kind === "mapping"
           ? dashboardIndex(text)
@@ -440,6 +446,12 @@ export function project(
       },
       dashboards: [...dashboards],
       ...navigation,
+      dashboardViews(id: string) {
+        const root = navigation
+          .dashboardRoutes()
+          .find((row) => row.path === "/" + id);
+        return root ? parsed.get(root.file)?.viewNames : undefined;
+      },
       async readSource(path: string) {
         if (
           links.has(path) ||

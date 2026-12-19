@@ -793,6 +793,8 @@ test("dashboard navigation indexes declared roots, view selections and real navi
     "other.yml": other,
   };
   const data = await fixture(files);
+  assert.deepEqual([...data.dashboardViews("other-wall")!.keys()], ["room"]);
+  assert.equal(data.dashboardViews("unknown"), undefined);
   assert.deepEqual(
     data
       .dashboardRoutes()

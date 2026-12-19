@@ -95,6 +95,10 @@ test("ignore arbitrary custom options, malformed entries and aliases", () => {
   - cards:
       - &original
         type: custom:weather
+        cards: [{type: tile}]
+        card: {type: entities}
+        badges: [sensor.fake]
+        entities: [sensor.fake]
         options:
           cards: [{type: tile}]
           entities: [sensor.fake]
@@ -108,7 +112,10 @@ test("ignore arbitrary custom options, malformed entries and aliases", () => {
     ["custom:weather"],
   );
   assert.deepEqual(view.children[0].children, []);
-  assert.deepEqual(outline("strategy: {type: original-states}"), []);
+  assert.deepEqual(
+    outline("strategy: {type: original-states}\nviews: [{title: Hidden}]"),
+    [],
+  );
 });
 
 test("sidebar grids retain source order and distinguish repeated section names", () => {
@@ -138,7 +145,7 @@ test("sidebar grids retain source order and distinguish repeated section names",
 });
 
 test("ignore sidebar-shaped custom options and non-grid or generated sections", () => {
-  const [custom, panel, generated, home] = outline(`views:
+  const views = outline(`views:
   - type: custom:other
     sidebar: {sections: [{cards: [{type: tile}]}]}
   - panel: true
@@ -152,6 +159,9 @@ test("ignore sidebar-shaped custom options and non-grid or generated sections", 
           cards: [{type: tile}]
         - strategy: {type: demo}
           cards: [{type: tile}]`);
-  for (const view of [custom, panel, generated, home])
-    assert.deepEqual(view.children, []);
+  assert.deepEqual(
+    views.map((view) => view.name),
+    ["View 1", "View 2", "View 4"],
+  );
+  for (const view of views) assert.deepEqual(view.children, []);
 });
