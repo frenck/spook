@@ -2329,6 +2329,11 @@
           "group": "1_entity@3"
         },
         {
+          "command": "spook.entityRuns",
+          "when": "spook.canFindEntityRuns && view == spook.entities && (viewItem =~ /^spook\\.(entity|watched)(\\.(managed|yaml))?$/)",
+          "group": "1_entity@4"
+        },
+        {
           "command": "spook.copyEntityId",
           "when": "view == spook.entities && (viewItem =~ /^spook\\.(entity|watched)(\\.(managed|yaml))?$/)",
           "group": "1_entity@2"
@@ -2486,6 +2491,11 @@
         {
           "command": "spook.entityReferences",
           "when": "view == spook.watch && viewItem =~ /^spook\\.watchPin(\\.managed)?$/",
+          "group": "1_entity@2"
+        },
+        {
+          "command": "spook.entityRuns",
+          "when": "spook.canFindEntityRuns && view == spook.watch && viewItem =~ /^spook\\.watchPin(\\.managed)?$/",
           "group": "1_entity@2"
         },
         {

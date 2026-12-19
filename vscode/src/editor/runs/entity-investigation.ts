@@ -1,8 +1,9 @@
 import { commands, window, type Uri, type ExtensionContext } from "vscode";
 import type { Remote } from "../../connection/session.ts";
+import { display } from "../explore/inspection/attributes.ts";
 import type { Entity } from "../home/entities.ts";
 import { entityRuns, type RunMatch } from "./run-matches.ts";
-import { runTimestamp, type RecordedVisit } from "./trace-data.ts";
+import { runTimestamp, runDuration, type RecordedVisit } from "./trace-data.ts";
 
 const evidence = {
   target: "$(target) Action targeted entity",
@@ -21,6 +22,8 @@ export function registerEntityInvestigation(
     target: RunMatch,
     visit?: RecordedVisit,
   ) => Promise<void>,
+  selected?: (node: unknown) => string | undefined,
+  nameOf?: (id: string) => string | undefined,
 ) {
   async function investigate(remote: Remote, id: string) {
     if (remote !== current()) return;
@@ -43,12 +46,25 @@ export function registerEntityInvestigation(
       return;
     }
     const picked = await window.showQuickPick(
-      matches.map((match) => ({
-        label: evidence[match.evidence],
-        description: match.run.outcome,
-        detail: match.id + " · " + runTimestamp(match.run),
-        match,
-      })),
+      matches.map((match) => {
+        const name = nameOf?.(match.id);
+        const count = match.visits?.length ?? 0;
+        const description = [
+          match.run.outcome,
+          runDuration(match.run),
+          count > 1 ? count + " visits" : undefined,
+          match.visitsLimited ? "Partial visit history" : undefined,
+          match.sharedContext ? "Shares current state context" : undefined,
+        ]
+          .filter(Boolean)
+          .join(" · ");
+        return {
+          label: evidence[match.evidence] + (name ? " · " + display(name) : ""),
+          description,
+          detail: match.id + " · " + runTimestamp(match.run),
+          match,
+        };
+      }),
       {
         title: id + " · " + (limited ? "Partial results" : "Retained runs"),
         placeHolder:
@@ -58,15 +74,62 @@ export function registerEntityInvestigation(
       },
     );
     if (!picked || current() !== remote) return;
-    await open(remote, picked.match, picked.match.visit);
+    const { match } = picked;
+    const visits = match.visits;
+    if (visits && visits.length > 1) {
+      const choice = await window.showQuickPick(
+        visits.map((visit, index) => ({
+          label:
+            "Visit " +
+            (index + 1) +
+            " · " +
+            new Date(visit.time).toLocaleTimeString(undefined, {
+              hour: "2-digit",
+              minute: "2-digit",
+              second: "2-digit",
+              fractionalSecondDigits: 3,
+            }),
+          description: visit.path,
+          visit,
+        })),
+        {
+          title: id + " · " + match.id,
+          placeHolder: match.visitsLimited
+            ? "Only the first " +
+              visits.length +
+              " visits are available. Choose one to inspect."
+            : "Choose the recorded action to inspect.",
+          matchOnDescription: true,
+        },
+      );
+      if (!choice || current() !== remote) return;
+      return open(remote, match, choice.visit);
+    }
+    await open(remote, match, visits?.[0] ?? match.visit);
   }
   context.subscriptions.push(
-    commands.registerCommand("spook.entityRuns", async () => {
+    commands.registerCommand("spook.entityRuns", async (node?: unknown) => {
       const remote = current();
       if (!remote) return;
       try {
+        // The editor context menu can pass its resource URI. A stale tree
+        // selection must never fall back to the current editor.
         const editor = window.activeTextEditor;
         const doc = editor?.document;
+        if (
+          node !== undefined &&
+          !(
+            doc &&
+            typeof node === "object" &&
+            node &&
+            "scheme" in node &&
+            node.toString() === doc.uri.toString()
+          )
+        ) {
+          const id = selected?.(node);
+          if (id) await investigate(remote, id);
+          return;
+        }
         const home = doc && draftHome(doc.uri);
         if (home && home !== remote.home)
           throw new Error("Connect to the home that owns this draft first.");
@@ -85,7 +148,7 @@ export function registerEntityInvestigation(
           (await window.showQuickPick(
             catalog.map(({ id, name }) => ({
               id,
-              label: name || id,
+              label: name ? display(name) : id,
               description: name ? id : undefined,
             })),
             {

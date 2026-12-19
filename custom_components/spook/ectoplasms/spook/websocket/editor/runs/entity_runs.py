@@ -3,7 +3,11 @@
 from __future__ import annotations
 
 from collections.abc import Mapping
-from typing import TYPE_CHECKING, Any, override
+from datetime import datetime
+from heapq import nsmallest
+from operator import itemgetter
+import re
+from typing import TYPE_CHECKING, Any, Final, override
 
 import voluptuous as vol
 
@@ -14,6 +18,8 @@ from ......runs.editor_traces import async_search
 from ....editor.session import ENTITY_RUNS, editor_request
 
 if TYPE_CHECKING:
+    from collections.abc import Iterator
+
     from homeassistant.components.websocket_api import ActiveConnection
     from homeassistant.core import HomeAssistant
 
@@ -64,25 +70,48 @@ def _configured(config: Any, entity_id: str) -> bool:
     return False
 
 
+_VISIT_LIMIT: Final = 25
+_ACTION_PATH: Final = re.compile(
+    r"(?:action|sequence)/[0-9]+(?:/(?:[0-9]+|repeat|sequence|choose|default|then|else|parallel))*"
+)
+
+
+def _visits(trace: dict[str, Any], entity_id: str) -> Iterator[tuple[datetime, str]]:
+    """Read only timed service calls explicitly targeting this entity."""
+    steps = trace.get("trace")
+    if not isinstance(steps, Mapping):
+        return
+    for path, entries in steps.items():
+        if (
+            not isinstance(path, str)
+            or not _ACTION_PATH.fullmatch(path)
+            or not isinstance(entries, list)
+        ):
+            continue
+        for entry in entries:
+            if not isinstance(entry, Mapping):
+                continue
+            result = entry.get("result")
+            params = result.get("params") if isinstance(result, Mapping) else None
+            if not isinstance(params, Mapping) or not any(
+                _targets(params.get(key), entity_id)
+                for key in ("target", "service_data")
+            ):
+                continue
+            stamp = entry.get("timestamp")
+            if isinstance(stamp, str):
+                try:
+                    stamp = datetime.fromisoformat(stamp)
+                except ValueError:
+                    continue
+            if isinstance(stamp, datetime) and stamp.tzinfo is not None:
+                yield stamp, path
+
+
 def _evidence(
     trace: dict[str, Any], entity_id: str, context_id: str | None
 ) -> dict[str, Any] | None:
     """Prefer a recorded target to shared context or configuration alone."""
-    for path, entries in trace.get("trace", {}).items():
-        if not path.startswith(("action/", "sequence/")):
-            continue
-        for entry in entries:
-            result = entry.get("result")
-            params = result.get("params") if isinstance(result, Mapping) else None
-            if isinstance(params, Mapping) and any(
-                _targets(params.get(key), entity_id)
-                for key in ("target", "service_data")
-            ):
-                return {
-                    "evidence": "target",
-                    "path": path,
-                    "step_time": entry.get("timestamp"),
-                }
     context = trace.get("context")
     # Restored traces have a serialized context. Live traces hold a Context.
     run_context = (
@@ -90,7 +119,22 @@ def _evidence(
         if isinstance(context, Mapping)
         else getattr(context, "id", None)
     )
-    if context_id and run_context == context_id:
+    shared = bool(context_id and run_context == context_id)
+    # Traces group entries by path, so visits to different paths can interleave.
+    first = nsmallest(_VISIT_LIMIT + 1, _visits(trace, entity_id), key=itemgetter(0))
+    if first:
+        visits = [
+            {"path": path, "step_time": stamp.isoformat()}
+            for stamp, path in first[:_VISIT_LIMIT]
+        ]
+        return {
+            "evidence": "target",
+            **visits[0],
+            "visits": visits,
+            "visits_limited": len(first) > _VISIT_LIMIT,
+            "shared_context": shared,
+        }
+    if shared:
         return {"evidence": "context"}
     if _configured(trace.get("config"), entity_id):
         return {"evidence": "configured"}

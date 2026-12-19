@@ -44,6 +44,9 @@ async def test_entity_runs(
         "evidence": "target",
         "path": "sequence/0",
         "step_time": run["step_time"],
+        "visits": [{"path": "sequence/0", "step_time": run["step_time"]}],
+        "visits_limited": False,
+        "shared_context": False,
     }
     assert run["step_time"]
     assert run["timestamp"]["start"]
@@ -126,3 +129,73 @@ async def test_entity_run_evidence(
     ]
     assert result["runs"][-1]["step_time"] == "2026-01-01T00:00:01+00:00"
     assert all("error" not in run for run in result["runs"])
+
+
+@pytest.mark.parametrize(("count", "limited"), [(25, False), (26, True)])
+async def test_ordered_target_visits(
+    hass: HomeAssistant,
+    hass_ws_client: WebSocketGenerator,
+    count: int,
+    *,
+    limited: bool,
+) -> None:
+    """Bound visits across paths, retaining shared context but no private data."""
+    assert await async_setup_component(hass, "trace", {})
+    client = await hass_ws_client(hass)
+    await ask(client, CHECK)
+    hass.states.async_set("light.hall", "off")
+    context = hass.states.get("light.hall").context
+    summary = {
+        "domain": "automation",
+        "item_id": "hall",
+        "run_id": "first",
+        "timestamp": {"start": "2026-01-01T00:00:00+00:00"},
+    }
+    params = {
+        "target": {"entity_id": ["light.hall", "light.private"]},
+        "service_data": {"entity_id": "light.hall", "message": "private"},
+    }
+    call = {"result": {"params": params}, "changed_variables": {"private": 1}}
+    steps = {
+        "action/0/repeat/sequence/0": [
+            {**call, "timestamp": f"2026-01-01T00:00:{second:02d}+00:00"}
+            for second in range(1, count)
+        ],
+        "action/1": [
+            {**call, "timestamp": stamp}
+            for stamp in (
+                None,
+                {"private": 1},
+                "2026-02-31T00:00:00Z",
+                "2026-01-01T00:00:00",
+                "2026-01-01T01:00:00+01:00",
+            )
+        ],
+        "action/0/private": [{**call, "timestamp": "2026-01-01T00:00:00Z"}],
+    }
+    module = "custom_components.spook.runs.editor_traces"
+    with (
+        patch(module + ".async_list_traces", side_effect=[[summary], []]),
+        patch(
+            module + ".async_get_trace",
+            return_value={"context": context, "trace": steps},
+        ),
+    ):
+        result = (await ask(client, ENTITY_RUNS))["result"]
+    (run,) = result["runs"]
+    assert run["shared_context"] is True
+    assert run["visits_limited"] is limited
+    assert result["limited"] is False
+    assert run["path"] == "action/1"
+    assert run["step_time"] == "2026-01-01T01:00:00+01:00"
+    assert run["visits"] == [
+        {"path": run["path"], "step_time": run["step_time"]},
+        *[
+            {
+                "path": "action/0/repeat/sequence/0",
+                "step_time": f"2026-01-01T00:00:{second:02d}+00:00",
+            }
+            for second in range(1, 25)
+        ],
+    ]
+    assert "private" not in str(result)

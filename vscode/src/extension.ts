@@ -65,6 +65,11 @@ export function register(context: ExtensionContext, host: ConnectionHost) {
       void commands.executeCommand("setContext", "spook.panelAvailable", true);
     void commands.executeCommand(
       "setContext",
+      "spook.canFindEntityRuns",
+      !!remote?.client.result.capabilities.includes("entity.runs"),
+    );
+    void commands.executeCommand(
+      "setContext",
       "spook.canCategorize",
       !!remote?.client.result.capabilities.includes("editor.change_category"),
     );

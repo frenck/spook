@@ -2,7 +2,10 @@ import assert from "node:assert/strict";
 import { registerHooks } from "node:module";
 import test from "node:test";
 import type { ExtensionContext } from "vscode";
-import type { Step } from "../../../src/editor/runs/trace-data.ts";
+import type {
+  RecordedVisit,
+  Step,
+} from "../../../src/editor/runs/trace-data.ts";
 import type { Recording } from "../../../src/editor/runs/trace-viewer.ts";
 
 const stub =
@@ -51,6 +54,7 @@ async function viewer(
   steps: Step[],
   current?: () =>
     import("../../../src/connection/session.ts").Remote | undefined,
+  visit?: RecordedVisit,
 ) {
   const messages: string[] = [];
   const lines: number[] = [];
@@ -86,7 +90,7 @@ async function viewer(
       ["action/0", { start: 3, end: 4 }],
     ]),
   } as unknown as Recording;
-  await show(recording);
+  await show(recording, visit);
   return {
     lines,
     messages,
@@ -94,6 +98,21 @@ async function viewer(
     previous: commands["spook.previousRunIssue"],
   };
 }
+
+test("open a unique visit, fall back for a missing visit and refuse ambiguous navigation", async () => {
+  const visit = { path: "action/0", time: 1 };
+  const step = { ...visit, failed: false, outcome: "Recorded" };
+  const steps = [step, { ...step, time: 2 }, { ...step, path: "condition/0" }];
+  const unique = await viewer(steps, undefined, visit);
+  assert.deepEqual(unique.lines, [3]);
+  assert.deepEqual(unique.messages, []);
+  const missing = await viewer(steps, undefined, { ...visit, time: 3 });
+  assert.deepEqual(missing.lines, [1]);
+  assert.match(missing.messages[0], /no longer available/);
+  const ambiguous = await viewer([...steps, step], undefined, visit);
+  assert.deepEqual(ambiguous.lines, []);
+  assert.match(ambiguous.messages[0], /Multiple visits.*timestamp/);
+});
 
 test("navigate failures and unmet conditions in visit order without wrapping or inventing a source", async () => {
   const h = await viewer([

@@ -14,14 +14,48 @@ export type RunMatch = {
   run: Run;
 };
 
-type EntityMatch = RunMatch & {
+export type EntityMatch = RunMatch & {
   evidence: "target" | "context" | "configured";
   visit?: RecordedVisit;
+  visits?: RecordedVisit[];
+  visitsLimited?: boolean;
+  sharedContext?: boolean;
 };
 export type LinkedRun = RunMatch & {
   relation: "caller" | "child";
   call: RecordedVisit;
 };
+
+function recordedVisit({ path, step_time }: Record<string, unknown>) {
+  const time = timestamp(step_time);
+  if (
+    time !== undefined &&
+    typeof path === "string" &&
+    /^[a-z0-9_]+(?:\/[a-z0-9_]+)+$/.test(path)
+  )
+    return { path, time };
+}
+
+function targetVisit(visit?: RecordedVisit) {
+  if (visit && /^(action|sequence)\/\d+(?:\/|$)/.test(visit.path)) return visit;
+}
+
+function targetVisits(value: unknown) {
+  if (!Array.isArray(value) || !value.length || value.length > 25) return;
+  const visits: RecordedVisit[] = [];
+  const seen = new Set<string>();
+  for (const entry of value) {
+    if (!mapping(entry)) return;
+    const visit = targetVisit(recordedVisit(entry));
+    if (!visit) return;
+    // Repeats share a path. Only the path and instant together identify a visit.
+    const key = visit.path + ":" + visit.time;
+    if (seen.has(key)) return;
+    seen.add(key);
+    visits.push(visit);
+  }
+  return visits;
+}
 
 function search<T extends RunMatch>(
   value: unknown,
@@ -41,7 +75,7 @@ function search<T extends RunMatch>(
   const matches: T[] = [];
   for (const entry of value.runs) {
     if (!mapping(entry)) continue;
-    const { domain, entity_id: id, item_id: key, path } = entry;
+    const { domain, entity_id: id, item_id: key } = entry;
     if (
       (domain !== "automation" && domain !== "script") ||
       typeof id !== "string" ||
@@ -52,14 +86,7 @@ function search<T extends RunMatch>(
       continue;
     const [run] = runs([entry], domain, key);
     if (!run) continue;
-    const time = timestamp(entry.step_time);
-    const visit =
-      time !== undefined &&
-      typeof path === "string" &&
-      /^[a-z0-9_]+(?:\/[a-z0-9_]+)+$/.test(path)
-        ? { path, time }
-        : undefined;
-    const match = read({ domain, id, key, run }, entry, visit);
+    const match = read({ domain, id, key, run }, entry, recordedVisit(entry));
     if (match) matches.push(match);
   }
   return {
@@ -69,18 +96,28 @@ function search<T extends RunMatch>(
 }
 
 export function entityRuns(value: unknown) {
-  return search<EntityMatch>(value, (match, { evidence }, visit) => {
+  return search<EntityMatch>(value, (match, entry, legacy) => {
+    const { evidence, visits_limited, shared_context } = entry;
     if (
       evidence !== "target" &&
       evidence !== "configured" &&
       evidence !== "context"
     )
       return;
-    return {
-      ...match,
-      evidence,
-      ...(evidence === "target" && visit && { visit }),
-    };
+    const result: EntityMatch = { ...match, evidence };
+    if (evidence !== "target") return result;
+    const visit = targetVisit(legacy);
+    if (visit) result.visit = visit;
+    if (typeof shared_context === "boolean")
+      result.sharedContext = shared_context;
+    if (typeof visits_limited === "boolean")
+      result.visitsLimited = visits_limited;
+    if (entry.visits !== undefined) {
+      const visits = targetVisits(entry.visits);
+      if (visits) result.visits = visits;
+      else result.visitsLimited = true;
+    }
+    return result;
   });
 }
 

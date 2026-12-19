@@ -422,6 +422,23 @@ export function registerTraceViewer(
 
   return async function show(recording: Recording, visit?: RecordedVisit) {
     const { run, source, steps } = recording;
+    let match = -1;
+    if (visit) {
+      for (const [index, step] of steps.entries()) {
+        if (step.path !== visit.path || step.time !== visit.time) continue;
+        if (match >= 0) {
+          void window.showInformationMessage(
+            "Multiple visits share this step and timestamp. Open the run directly to review them.",
+          );
+          return;
+        }
+        match = index;
+      }
+      if (match < 0)
+        void window.showInformationMessage(
+          "This run changed. The matching visit is no longer available.",
+        );
+    }
     const previous = workspace.textDocuments.find((doc) => {
       const saved = snapshots.get(doc.uri.toString());
       return (
@@ -444,15 +461,6 @@ export function registerTraceViewer(
         authority: crypto.randomUUID(),
         path: source.path.replace(/\.yaml$/, " · Run " + stamp + ".yaml"),
       });
-    const match = visit
-      ? steps.findIndex(
-          (step) => step.path === visit.path && step.time === visit.time,
-        )
-      : -1;
-    if (visit && match < 0)
-      void window.showInformationMessage(
-        "This run changed. The matching visit is no longer available.",
-      );
     const snapshot = {
       ...recording,
       index: match >= 0 ? match : initialStep(steps),

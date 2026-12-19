@@ -448,6 +448,8 @@ export function registerDocuments(
     () => data?.entities(),
     (uri) => lookup(uri)?.home,
     recordings.open,
+    (node) => entities.selected(node),
+    (id) => entities.nameOf(id),
   );
   const summary = registerEntitySummary(context, current, (remote, id) =>
     entities.inspectReference(remote, id),

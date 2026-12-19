@@ -1062,12 +1062,16 @@ script or automation, **Follow called run** opens the linked recording
 when Home Assistant still has it.
 
 Use **Spook: Find Recorded Runs for Entity** on an entity ID in a draft
-or choose the command elsewhere to pick an entity from the connected home.
+or right-click a row in **Entities** or **Watch**. Run the command elsewhere
+to pick an entity from the connected home.
 Spook searches up to 250 recent automation and script traces on that home.
 Select a match to open its recorded YAML.
 
 - **Action targeted entity** jumps to a recorded action that named the entity.
-  This does not confirm that the device responded.
+  When several actions or loop iterations targeted the same entity, choose
+  a visit by time and step path. Spook lists the first 25 recorded visits
+  per run and flags incomplete lists. Older integrations can return a single
+  visit. A target match does not confirm that the device responded.
 - **Shares current state context** means the run and the latest state update
   share a Home Assistant context. Multiple runs can share one context.
 - **Target in YAML only** means the configuration names the entity without

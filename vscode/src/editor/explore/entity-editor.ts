@@ -420,6 +420,7 @@ export function registerEntities(
   );
   return {
     selected: tree.selected,
+    nameOf: (id: string) => tree.leaf(id)?.name,
     async addWatch(remote: Remote, id: string) {
       if (current() !== remote) return;
       await watched.add(id);
