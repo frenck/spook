@@ -1,4 +1,5 @@
 import { mapping } from "./action-catalog.ts";
+import { callExample, verdict, type CallExample } from "./dry-expectation.ts";
 import { compact } from "./hover-card.ts";
 
 export type TriggerChoice = {
@@ -101,7 +102,7 @@ function describe(row: Record<string, unknown>): Prediction {
   };
 }
 
-export function prediction(value: unknown) {
+export function prediction(value: unknown, checking = false) {
   if (
     !mapping(value) ||
     typeof value.ends !== "string" ||
@@ -112,9 +113,12 @@ export function prediction(value: unknown) {
   const conditions = mapping(value.conditions) ? value.conditions.checked : [];
   if (!Array.isArray(conditions)) throw new Error("Missing condition results.");
   const rows: Prediction[] = [];
+  const examples: CallExample[] = [];
   for (const entry of [...conditions, ...value.steps]) {
     if (!mapping(entry)) throw new Error("Missing step results.");
     rows.push(describe(entry));
+    const example = callExample(entry);
+    if (example) examples.push(example);
   }
   if (typeof value.why === "string")
     rows.push({
@@ -138,5 +142,11 @@ export function prediction(value: unknown) {
       : Array.isArray(states.not_found) && states.not_found.includes(id)
         ? "Entity missing"
         : "Unused";
-  return { title: endings[value.ends as keyof typeof endings], rows, usage };
+  return {
+    title: endings[value.ends as keyof typeof endings],
+    rows,
+    usage,
+    examples,
+    check: checking ? verdict(value.expectation) : undefined,
+  };
 }

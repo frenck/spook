@@ -126,6 +126,25 @@ carries your values across for another simulation. Assumptions only last
 for this session. An inconclusive result means Spook could not predict
 the rest of the run.
 
+### Check an expectation
+
+Choose **Add expectation** in a dry run. Pick **No action calls** or an
+action from the connected home. After simulating, you can also pick a
+predicted call, choose a target and replace a predicted number or boolean
+with the value you want. For example, change a predicted brightness of
+100 to an expected brightness of 10.
+
+Choose **Check expectation**. A matching request is enough, even if the
+automation also makes other calls. **No action calls** checks for zero
+requests, including requests that would leave a device unchanged.
+A missing input or an incomplete prediction can make the check inconclusive.
+
+Select a result with a source location to edit that step. Reopen
+**Try a Dry Run** to check the same expectation after editing. Spook
+remembers one check and its assumptions in memory for the open document
+and connection. Changing the triggers resets the check. **Change expectation**
+lets you replace or remove it. Unspecified inputs still come from the live home.
+
 ## Recorded runs
 
 Use **Spook: Find Recorded Runs for Entity** on an entity ID in a draft

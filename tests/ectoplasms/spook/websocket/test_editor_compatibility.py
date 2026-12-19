@@ -93,6 +93,7 @@ async def test_compatibility(
             "yaml.structure",
             "entity.runs",
             "dry.run",
+            "dry.expect",
             "linked.runs",
             "target.registry",
             "icons.catalog",

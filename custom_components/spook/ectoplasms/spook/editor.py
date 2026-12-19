@@ -86,6 +86,7 @@ def negotiate(
             (STRUCTURE, "yaml.structure"),
             (ENTITY_RUNS, "entity.runs"),
             (DRY_RUN, "dry.run"),
+            (DRY_RUN, "dry.expect"),
             (LINKED_RUNS, "linked.runs"),
             (TARGET_REGISTRY, "target.registry"),
             (ICONS, "icons.catalog"),

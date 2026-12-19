@@ -5,24 +5,38 @@ import {
   workspace,
   type Uri,
   type TextEditor,
+  type TextDocument,
 } from "vscode";
 import type { Remote } from "../connection/session.ts";
 import { parseDraft } from "./draft.ts";
 import { prediction, triggerChoices, type Prediction } from "./dry-run.ts";
-import type { Entity } from "./entities.ts";
+import type { HomeData } from "./home-data.ts";
+import { describeExpectation, type Expectation } from "./dry-expectation.ts";
+import { chooseExpectation } from "./expectation-picker.ts";
 import { traceAssumptions } from "./trace-assumptions.ts";
 import type { Step } from "./trace-data.ts";
 import { draftStep, traceRanges } from "./trace-paths.ts";
 
 type Item = Prediction & {
-  action?: "draft" | "run" | "add" | "edit" | "trigger";
+  action?: "expect" | "draft" | "run" | "add" | "edit" | "trigger";
   id?: string;
+};
+
+type Inputs = {
+  assume: Record<string, string>;
+  trigger?: number;
+  expect?: Expectation;
 };
 
 export function dryRunEditor(
   current: () => Remote | undefined,
-  entities: () => Promise<Entity[]> | undefined,
+  data: () => HomeData | undefined,
 ) {
+  const sessions = new WeakMap<
+    Remote,
+    WeakMap<TextDocument, { inputs: Inputs; triggers: string | undefined }>
+  >();
+
   return async function simulate(
     editor: TextEditor,
     source: {
@@ -32,7 +46,7 @@ export function dryRunEditor(
       steps?: Step[];
       source?: Uri;
     },
-    inputs?: { assume: Record<string, string>; trigger?: number },
+    inputs?: Inputs,
   ): Promise<void> {
     const remote = current();
     if (!remote || remote.home !== source.home)
@@ -50,16 +64,36 @@ export function dryRunEditor(
       window.activeTextEditor !== editor;
     const text = doc.getText();
     const config = parseDraft(text, source.domain);
+    const home = data();
+    if (!home) return;
+    const supportsChecks =
+      remote.client.result.capabilities.includes("dry.expect");
+    let sessionsForHome = sessions.get(remote);
+    if (!sessionsForHome) {
+      sessionsForHome = new WeakMap();
+      sessions.set(remote, sessionsForHome);
+    }
+    const triggers = JSON.stringify(config.triggers ?? config.trigger);
+    const previous = sessionsForHome.get(doc);
+    if (!inputs && previous) {
+      if (previous.triggers === triggers) inputs = previous.inputs;
+      else {
+        sessionsForHome.delete(doc);
+        void window.showInformationMessage(
+          "The triggers changed. Set up a new dry run for this draft.",
+        );
+      }
+    }
+    let expect = inputs?.expect;
     const choices =
       source.domain === "automation" ? triggerChoices(config) : [];
     const fired = source.steps?.find((step) =>
       /^trigger\/\d+$/.test(step.path),
     );
-    let trigger = choices.find(
-      (choice) =>
-        inputs?.trigger === choice.index ||
-        fired?.path === "trigger/" + choice.index,
-    );
+    const initialTrigger =
+      inputs?.trigger ??
+      (fired ? Number(fired.path.slice("trigger/".length)) : undefined);
+    let trigger = choices.find((choice) => choice.index === initialTrigger);
     const choose = () =>
       window.showQuickPick(choices, {
         title: "Assume this trigger fired",
@@ -76,7 +110,7 @@ export function dryRunEditor(
     const recovered = source.steps
       ? traceAssumptions(config, source.steps)
       : {};
-    const assume = { ...recovered, ...inputs?.assume };
+    const assume = { ...(inputs?.assume ?? recovered) };
     const draft =
       source.source &&
       workspace.textDocuments.find(
@@ -84,15 +118,34 @@ export function dryRunEditor(
       );
     let result: ReturnType<typeof prediction> | undefined;
     while (!stale()) {
+      if (expect)
+        sessionsForHome.set(doc, {
+          inputs: { assume, trigger: trigger?.index, expect },
+          triggers,
+        });
+      else sessionsForHome.delete(doc);
       const items: Item[] = [
         {
-          label: result ? "$(refresh) Run again" : "$(beaker) Simulate",
+          label: expect
+            ? "$(beaker) Check expectation"
+            : result
+              ? "$(refresh) Run again"
+              : "$(beaker) Simulate",
           action: "run",
           description: trigger && trigger.label + " · " + trigger.description,
           detail:
             "No actions are sent. Unspecified states and attributes come from the connected home.",
         },
       ];
+      if (result?.check) items.push(result.check);
+      if (supportsChecks)
+        items.push({
+          label: expect
+            ? "$(edit) Change expectation"
+            : "$(add) Add expectation",
+          detail: expect ? describeExpectation(expect) : undefined,
+          action: "expect",
+        });
       if (result) items.push(...result.rows);
       if (draft && !draft.isClosed)
         items.push({
@@ -122,7 +175,7 @@ export function dryRunEditor(
           "Dry run · " +
           (source.steps ? "Recorded YAML" : "Draft") +
           " · " +
-          (result?.title ?? source.id),
+          (result?.check ? source.id : (result?.title ?? source.id)),
         placeHolder: result
           ? "Select a step to reveal its YAML or adjust an assumption"
           : "Review assumptions before simulating",
@@ -145,22 +198,42 @@ export function dryRunEditor(
           );
           continue;
         }
+        if (sessionsForHome.has(draft)) {
+          const replace = await window.showWarningMessage(
+            "Replace the draft’s existing check and assumptions with this dry run?",
+            "Replace",
+          );
+          if (!replace || stale() || draft.isClosed) continue;
+        }
+        const draftVersion = draft.version;
         const target = await window.showTextDocument(draft, { preview: false });
+        if (remote !== current() || draft.version !== draftVersion) return;
         return simulate(
           target,
           { home: source.home, id: source.id, domain: source.domain },
-          { assume, trigger: trigger?.index },
+          { assume, trigger: trigger?.index, expect },
         );
       }
-      if (item.action === "run") {
+      if (item.action === "expect") {
+        const choice = await chooseExpectation(
+          home,
+          result?.examples ?? [],
+          expect,
+        );
+        if (choice !== undefined) {
+          expect = choice ?? undefined;
+          if (result) result.check = undefined;
+        }
+      } else if (item.action === "run") {
         const answer = await remote.client.request("spook/editor/dry_run", {
           entity_id: source.id,
           config,
           assume,
+          ...(expect && { expect }),
           ...(trigger && { trigger: { index: trigger.index } }),
         });
         if (stale()) return;
-        result = prediction(answer);
+        result = prediction(answer, !!expect);
       } else if (item.action === "trigger") {
         const picked = await choose();
         if (picked) {
@@ -170,7 +243,7 @@ export function dryRunEditor(
       } else if (item.action === "add" || item.action === "edit") {
         let id = item.id;
         if (!id) {
-          const catalog = await entities();
+          const catalog = await home.entities();
           if (!catalog || stale()) return;
           const selected = await window.showQuickPick(
             catalog.map((entity) => ({

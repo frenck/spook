@@ -284,7 +284,7 @@ export function registerDocuments(context: ExtensionContext, api: EditorAPI) {
 
   const simulate = dryRunEditor(
     () => connected,
-    () => data?.entities(),
+    () => data,
   );
   const recordings = registerHistory(
     context,

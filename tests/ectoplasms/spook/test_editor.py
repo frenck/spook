@@ -767,6 +767,31 @@ async def test_dry_run_draft(
     day = (await _ask(client, message))["result"]
     assert day["ends"] == "condition_failed"
     assert day["steps"] == []
+    expectation = {
+        "action": "light.turn_on",
+        "target": {"entity_id": "light.output"},
+        "data": {"brightness_pct": 10},
+    }
+    example = {
+        **message,
+        "expect": expectation,
+        "assume": {"sensor.lux": "12", "input_boolean.sleep_mode": "on"},
+    }
+    checked = (await _ask(client, example))["result"]["expectation"]
+    assert checked["status"] == "passed"
+    assert checked["path"] == "action/0"
+    example["assume"]["input_boolean.sleep_mode"] = "off"
+    mismatch = (await _ask(client, example))["result"]["expectation"]
+    assert mismatch["status"] == "failed"
+    assert "predicted 80" in mismatch["message"]
+    quiet = await _ask(client, {**message, "expect": {"no_actions": True}})
+    assert quiet["result"]["expectation"]["status"] == "passed"
+    for invalid in (
+        {"no_actions": 1},
+        {"no_actions": True, **expectation},
+        {"action": "light.turn_on", "data": {"key": "text"}},
+    ):
+        assert not (await _ask(client, {**message, "expect": invalid}))["success"]
     assert not calls
     assert hass.states.is_state("sensor.lux", "80")
     assert hass.states.is_state("input_boolean.sleep_mode", "off")
