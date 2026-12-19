@@ -354,15 +354,10 @@ export function registerDocuments(
     context,
     resolveSource,
   );
-  const updateDiagnostics = registerDiagnostics(context, (location, valid) =>
+  const diagnostics = registerDiagnostics(context, (location, valid) =>
     openReportedLocation(projects, linked.linked, location, valid),
   );
-  registerOperations(context, current, async (remote) => {
-    if (current() !== remote) return;
-    await commands.executeCommand("spook.diagnostics.focus");
-    if (current() === remote)
-      await commands.executeCommand("spook.refreshDiagnostics");
-  });
+  registerOperations(context, current, diagnostics.showLogs);
   registerDashboardNavigation(context, resolveSource);
   registerLabelChange(context, current, lookup);
   registerFolderEdits(
@@ -511,7 +506,7 @@ export function registerDocuments(
     updateHandoff?.(remote);
     updateSharedFiles(remote);
     clearBlueprintPreview();
-    updateDiagnostics(remote);
+    diagnostics.update(remote);
     entities.connect(remote, data);
     linked.changeHome(data);
     refreshOutline();

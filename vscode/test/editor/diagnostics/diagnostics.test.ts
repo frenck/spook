@@ -89,7 +89,11 @@ function host(openLocation?: Parameters<typeof registerDiagnostics>[1]) {
   const changes: unknown[] = [];
   const picks: (string | undefined)[] = [];
   const inputs: (string | undefined)[] = [];
+  const revealed: Node[] = [];
   const view = {
+    async reveal(node: Node) {
+      revealed.push(node);
+    },
     get visible() {
       return state.visible;
     },
@@ -197,7 +201,7 @@ function host(openLocation?: Parameters<typeof registerDiagnostics>[1]) {
     } as unknown as Remote;
   };
 
-  const update = registerDiagnostics(
+  const { update, showLogs } = registerDiagnostics(
     {
       subscriptions: [],
     } as unknown as ExtensionContext,
@@ -206,6 +210,8 @@ function host(openLocation?: Parameters<typeof registerDiagnostics>[1]) {
   const command = (id: string) => handlers.get(id)!;
   return {
     update,
+    showLogs,
+    revealed,
     provider: () => provider,
     view,
     remote,
@@ -830,4 +836,27 @@ test("the reported YAML shortcut follows the linked detail snapshot only on its 
   await open(uri);
   assert.equal(opened.length, 2);
   assert.ok(guards.every((current) => !current()));
+});
+
+test("a failed check reveals its log once even when other entries arrived first", async () => {
+  const h = host();
+  const remote = h.remote("home");
+  h.answers.set("system_log/list", () => [
+    logs[0],
+    {
+      ...logs[1],
+      message: [
+        "The system cannot check_config because the configuration is not valid",
+      ],
+    },
+  ]);
+  h.update(remote);
+  await h.showLogs(remote);
+  await h.settle();
+  assert.deepEqual(h.revealed, [h.rows(h.roots()[1])[1]]);
+  await h.command("spook.refreshDiagnostics")();
+  h.update(h.remote("other"));
+  await h.showLogs(remote);
+  await h.settle();
+  assert.equal(h.revealed.length, 1);
 });

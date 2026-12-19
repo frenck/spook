@@ -64,6 +64,7 @@ export function registerDiagnostics(
   let roots: Node[] = [];
   let filters: Filters = noFilters;
   let loading = false;
+  let revealLogs = false;
   let timer: ReturnType<typeof setTimeout> | undefined;
   let expiry: ReturnType<typeof setTimeout> | undefined;
   let stopWatching: (() => void) | undefined;
@@ -101,6 +102,11 @@ export function registerDiagnostics(
       getChildren(element) {
         if (!element) return roots;
         return valid(element) ? (element.rows ?? []) : [];
+      },
+      getParent(element) {
+        if (valid(element) && element.row)
+          return roots.find((group) => group.kind === element.kind);
+        return;
       },
       getTreeItem(element) {
         if (!valid(element)) return new TreeItem("Disconnected");
@@ -145,6 +151,40 @@ export function registerDiagnostics(
     rebuild();
     render();
     change.fire(undefined);
+    if (revealLogs) {
+      revealLogs = false;
+      const group = roots.find((root) => root.kind === "logs");
+      const check = group?.rows?.find(
+        ({ row }) =>
+          row?.type === "log" &&
+          row.item.messages.some((message) =>
+            message.includes("The system cannot check_config"),
+          ),
+      );
+      const target = check ?? group?.rows?.[0] ?? group;
+      if (target) {
+        try {
+          await view.reveal(target, { focus: true, select: true });
+        } catch {
+          // A filter change or hidden view can retire the row during reveal.
+        }
+      }
+    }
+  }
+
+  async function showLogs(remote: Remote) {
+    if (remote !== current) return;
+    revealLogs = true;
+    const before = revision;
+    try {
+      await commands.executeCommand("spook.diagnostics.focus");
+      // A newly visible view already started its own refresh.
+      if (remote === current && before === revision && view.visible)
+        await refresh();
+    } catch (error) {
+      if (remote === current) revealLogs = false;
+      throw error;
+    }
   }
 
   function watch(remote: Remote) {
@@ -165,6 +205,7 @@ export function registerDiagnostics(
   }
 
   function stop() {
+    revealLogs = false;
     clearTimeout(expiry);
     stopWatching?.();
     stopWatching = undefined;
@@ -471,5 +512,5 @@ export function registerDiagnostics(
       },
     },
   );
-  return update;
+  return { update, showLogs };
 }

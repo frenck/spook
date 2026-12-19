@@ -24,10 +24,6 @@ export async function checkDiagnostics(page, serverConfig) {
       .getByRole("button", { name: "Show Repairs and Logs", exact: true })
       .click();
     const rows = page.locator(".monaco-list-row:visible");
-    const group = rows.filter({ hasText: /^Recent logs/ }).first();
-    await group.waitFor();
-    if ((await group.getAttribute("aria-expanded")) !== "true")
-      await group.locator(".monaco-tl-twistie").click();
     const log = rows
       .filter({ hasText: "The system cannot check_config" })
       .first();
