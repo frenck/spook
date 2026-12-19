@@ -10,7 +10,8 @@ const stub =
   encodeURIComponent(`
  export const workspace={textDocuments:[]};
  export class Range {constructor(...points){this.points=points}}
- export class Position {}
+ export class Position {constructor(line,character){Object.assign(this,{line,character})}}
+ export const window={warnings:[],showWarningMessage(value){this.warnings.push(value)}};
  export class Location {constructor(uri,range){Object.assign(this,{uri,range})}}
  export const Disposable={from(...items){return items}};
  export const languages={
@@ -19,7 +20,7 @@ const stub =
  };
  export const projectUri=(folder,file)=>folder+"/"+file;
 `);
-const { workspace, languages } = await import(stub);
+const { workspace, languages, window } = await import(stub);
 const hooks = registerHooks({
   resolve(name, ctx, next) {
     if (name === "vscode" || name === "../configuration/workspace.ts")
@@ -130,7 +131,7 @@ test("F12 and references use the same local snapshot and preserve UTF-16 ranges"
   assert.equal(await languages.references(to, 0, {}, token), undefined);
 });
 
-test("draft references include only matching open dashboards on the same home", () => {
+test("draft references include only matching open dashboards on the same home", async () => {
   const to = document("my-home", target);
   const from = document("other-home", source);
   const docs = [
@@ -141,17 +142,28 @@ test("draft references include only matching open dashboards on the same home", 
     document("gone", source),
   ];
   workspace.textDocuments = docs;
-  registerDraftLinks(
-    (uri) =>
-      ({
+  const drafts = new Map(
+    docs.map(({ uri }) => [
+      uri.path,
+      {
         home: uri.path === "foreign" ? "two" : "one",
         kind: "dashboard",
         ref: { id: uri.path },
         isNew: uri.path === "new",
         accessIssue: uri.path === "gone" ? "inaccessible" : undefined,
-      }) as Draft,
+      } as Draft,
+    ]),
   );
-  const found = languages.references(
+  registerDraftLinks(
+    {
+      dashboardCopies: async () => new Map(),
+      referenceUri: async () => assert.fail(),
+      lookup: (uri) => drafts.get(uri.path),
+    },
+    () => undefined,
+    { open: async () => assert.fail() },
+  );
+  const found = await languages.references(
     to,
     target.indexOf("night"),
     { includeDeclaration: true },
@@ -164,12 +176,141 @@ test("draft references include only matching open dashboards on the same home", 
   from.version++;
   from.getText = () => source.replaceAll("/my-home/night", "/my-home/day");
   assert.deepEqual(
-    languages.references(
+    await languages.references(
       to,
       target.indexOf("night"),
       { includeDeclaration: false },
       token,
     ),
     [],
+  );
+});
+
+test("managed references overlay closed and open edits without opening tabs", async () => {
+  const to = document("my-home", target);
+  const from = document(
+    "changed",
+    source.replaceAll("/my-home/night", "/other/day"),
+  );
+  workspace.textDocuments = [to, from];
+  const home = "https://test.example/";
+  const draft = { home, kind: "dashboard", ref: { id: "my-home" } } as Draft;
+  const other = { ...draft, ref: { id: "changed" } } as Draft;
+  let connected = true;
+  const remote = {
+    home,
+    client: {
+      result: { capabilities: ["editor.search"] },
+      async request(type: string, args: unknown) {
+        assert.equal(type, "spook/editor/search");
+        assert.deepEqual(args, { query: "/my-home/night" });
+        return {
+          truncated: false,
+          files: ["saved", "changed", "deleted", "broken"].map((id) => ({
+            kind: "dashboard",
+            key: id,
+            id,
+            revision: "1",
+            config: { views: [{ subview: true, back_path: "/my-home/night" }] },
+          })),
+        };
+      },
+    },
+  } as unknown as import("../../../src/connection/session.ts").Remote;
+  const copies = new Map<string, string | undefined>([
+    ["deleted", "views: []"],
+    ["broken", undefined],
+    ["local", source.replaceAll("\n", "\r\n")],
+  ]);
+  registerDraftLinks(
+    {
+      lookup: (uri) => (uri.path === "my-home" ? draft : other),
+      async referenceUri(address, ref, key) {
+        assert.equal(address, home);
+        assert.equal(ref.id, key);
+        return { path: key } as import("vscode").Uri;
+      },
+      async dashboardCopies(address, skip) {
+        assert.equal(address, home);
+        assert.deepEqual([...skip], ["my-home", "changed"]);
+        return copies;
+      },
+    },
+    () => (connected ? remote : undefined),
+    { open: async () => assert.fail() },
+  );
+  const find = () =>
+    languages.references(
+      to,
+      target.indexOf("night"),
+      { includeDeclaration: false },
+      token,
+    );
+  const results = await find();
+  assert.deepEqual(
+    results.map((result: { uri: { path: string } }) => result.uri.path),
+    ["saved", "local", "local"],
+  );
+  assert.deepEqual(
+    { ...results[1].range.points[0] },
+    { line: 2, character: 15 },
+  );
+  assert.equal(window.warnings.length, 1);
+  const pending = find();
+  connected = false;
+  assert.equal(await pending, undefined);
+  connected = true;
+  const edited = find();
+  from.version++;
+  assert.equal(await edited, undefined);
+});
+
+test("a link can find its closed destination without opening an editor", async () => {
+  const from = document("entry", source);
+  workspace.textDocuments = [from];
+  const home = "https://test.example/";
+  const draft = { home, kind: "dashboard", ref: { id: "entry" } } as Draft;
+  const remote = {
+    home,
+    client: { result: { capabilities: [] } },
+  } as unknown as import("../../../src/connection/session.ts").Remote;
+  const reads: string[] = [];
+  registerDraftLinks(
+    {
+      lookup: () => draft,
+      dashboardCopies: async () => new Map(),
+      referenceUri: async (_, ref) =>
+        ({ path: ref.id }) as import("vscode").Uri,
+    },
+    () => remote,
+    {
+      async open(address, ref) {
+        assert.equal(address, home);
+        reads.push(ref.id);
+        return {
+          key: ref.id,
+          revision: "1",
+          ownership: "managed",
+          config: { views: [{ path: "night" }] },
+        };
+      },
+    },
+  );
+  const find = (includeDeclaration: boolean) =>
+    languages.references(
+      from,
+      source.indexOf(link) + 3,
+      { includeDeclaration },
+      token,
+    );
+  assert.equal((await find(false)).length, 2);
+  assert.deepEqual(reads, []);
+  const result = await find(true);
+  assert.equal(result.length, 3);
+  assert.deepEqual(reads, ["my-home"]);
+  assert.equal(result[0].uri.path, "my-home");
+  assert.deepEqual(
+    { ...result[0].range.points[0] },
+    { line: 1, character: 10 },
   );
 });

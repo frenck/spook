@@ -427,6 +427,7 @@ export function registerFiles(
     adopt,
     discard,
     localChanges,
+    dashboardCopies: storage.dashboardCopies,
     onDraftChange: decorations.event,
     reopenLocal,
     originalComparison,

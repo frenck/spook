@@ -466,7 +466,7 @@ export function registerDocuments(
     window.onDidChangeActiveTextEditor(activeDraftChanged),
     registerDashboardEditing(resolveSource, registerDashboardReview(context)),
     registerDefinitions(context, api, files, current, dataFor),
-    registerDraftLinks(lookup),
+    registerDraftLinks(files, current, api),
     definitions.provider,
     registerAudit(current, () => data, search),
     registerBlueprintAuthoring(resolveSource),

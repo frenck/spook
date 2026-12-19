@@ -1109,7 +1109,10 @@ in common card layouts, including sections, stacks, badges and entity lists.
   be closed. Spook skips ambiguous declarations and generated views.
 - Use **Find All References** on a view path or navigation link to see
   where it is used. Local searches stay in the same configuration folder.
-  Managed searches cover open dashboard drafts for the same home.
+  Managed searches check open dashboards and local drafts for the same
+  home, including closed drafts in this workspace. When connected, Spook
+  also searches saved dashboards for the path. Unsaved edits take precedence.
+  The search skips dynamic paths and custom card settings.
 
 ### Preview a draft card
 

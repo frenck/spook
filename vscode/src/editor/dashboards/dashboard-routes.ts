@@ -29,6 +29,14 @@ function draft(text: string, keepSourceTokens = false) {
     return contents;
 }
 
+function opaqueView(view: YAMLMap) {
+  const type = view.get("type");
+  return (
+    view.has("strategy") ||
+    (typeof type === "string" && type.startsWith("custom:"))
+  );
+}
+
 type ViewRoute = { route: Route; view: YAMLMap; start: number; named: boolean };
 
 function viewRoutes(
@@ -56,7 +64,7 @@ function viewRoutes(
       dashboardId === undefined ? `/${slug}` : `/${dashboardId}/${slug}`;
     const number = Number(slug);
     if (
-      view.has("strategy") ||
+      opaqueView(view) ||
       routes.has(path) ||
       (Number.isInteger(number) &&
         number >= 0 &&
@@ -134,7 +142,7 @@ function* navigation(root: YAMLMap) {
   const views = root.get("views", true);
   if (isSeq(views))
     for (const view of views.items)
-      if (isMap(view) && !view.has("strategy") && view.get("subview") === true)
+      if (isMap(view) && !opaqueView(view) && view.get("subview") === true)
         yield view.get("back_path", true);
   for (const action of dashboardActions(root, true))
     if (action.get("action") === "navigate")
@@ -162,6 +170,16 @@ export function dashboardIndex(text: string, dashboardId?: string) {
   };
 }
 
+// The destination may be a dashboard that has never been opened in this editor.
+export function dashboardLinkAt(
+  text: string,
+  offset: number,
+): string | undefined {
+  return dashboardIndex(text)?.links.find(
+    ({ start, end }) => start <= offset && offset < end,
+  )?.path;
+}
+
 function navigationLinks(root: YAMLMap) {
   const links: Link[] = [];
   for (const value of navigation(root)) {
@@ -174,7 +192,9 @@ function navigationLinks(root: YAMLMap) {
       continue;
     if (!["PLAIN", "QUOTE_SINGLE", "QUOTE_DOUBLE"].includes(value.type ?? ""))
       continue;
-    const path = value.value.split(/[?#]/, 1)[0];
+    // Lovelace takes the first segment after the dashboard ID as the view.
+    // Normalize one trailing slash, keeping extra or empty segments invalid.
+    const path = value.value.split(/[?#]/, 1)[0].replace(/\/$/, "");
     const [base, id, view, rest] = path.split("/");
     if (
       base ||

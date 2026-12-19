@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import {
+  dashboardLinkAt,
   dashboardLinks,
   dashboardRoutes,
   savedViewPath,
@@ -165,5 +166,49 @@ test("only follow index routes for the same saved view at the same index", () =>
     "views: [{title: Hall}, {title: Room, cards: []}]",
   ]) {
     assert.equal(savedViewPath(draft, draft.length, other, "house"), undefined);
+  }
+});
+
+test("the cursor identifies a navigation target even without a destination document", () => {
+  const source = `views:
+  - title: 🌙
+    subview: true
+    back_path: /outside/
+    cards:
+      - type: button
+        tap_action:
+          action: navigate
+          navigation_path: '/unopened/café/?x=1#popup' # /ignore
+`.replaceAll("\n", "\r\n");
+  for (const [scalar, target] of [
+    ["/outside/", "/outside"],
+    ["'/unopened/café/?x=1#popup'", "/unopened/café"],
+  ]) {
+    const start = source.indexOf(scalar);
+    assert.equal(dashboardLinkAt(source, start - 1), undefined);
+    assert.equal(dashboardLinkAt(source, start), target);
+    assert.equal(dashboardLinkAt(source, start + scalar.length - 1), target);
+    assert.equal(dashboardLinkAt(source, start + scalar.length), undefined);
+  }
+  for (const key of ["back_path", "navigation_path", "/ignore", "navigate"])
+    assert.equal(dashboardLinkAt(source, source.indexOf(key)), undefined);
+});
+
+test("cursor lookup skips generated, custom and non-navigation values", () => {
+  for (const view of [
+    "{strategy: {}, subview: true, back_path: /other}",
+    "{type: custom:layout, subview: true, back_path: /other}",
+    "{type: custom:layout, cards: [{type: area, navigation_path: /other}]}",
+    "{cards: [{type: custom:button, tap_action: {action: navigate, navigation_path: /other}}]}",
+    "{subview: true, back_path: /other//}",
+    "{subview: true, back_path: /other/view//}",
+    "{subview: true, back_path: /other/view/more/}",
+    "{subview: true, back_path: //other/}",
+    "{title: /other}",
+    "{subview: false, back_path: /other}",
+    "{cards: [{type: area, navigation_path: /other, tap_action: {action: none}}]}",
+  ]) {
+    const text = "views: [" + view + "]";
+    assert.equal(dashboardLinkAt(text, text.indexOf("other")), undefined, view);
   }
 });

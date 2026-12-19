@@ -20,24 +20,25 @@ export async function offline(page) {
     .first()
     .waitFor();
 
-  // Use Spook explicitly so a default YAML formatter cannot satisfy the test.
-  const format = "Spook: Format Home Assistant YAML";
   // The palette snapshots context keys. F12 can finish before the project scan.
-  const row = rows.filter({ hasText: "Format Home Assistant YAML" }).first();
-  for (let attempt = 0; attempt < 6; attempt++) {
-    await page.keyboard.press("F1");
-    await input.fill(">" + format);
-    if (
-      (await row.isVisible()) ||
-      (await row.waitFor({ timeout: 750 }).then(
-        () => true,
-        () => false,
-      ))
-    )
-      break;
-    await page.keyboard.press("Escape");
+  async function command(category, name) {
+    const row = rows.filter({ hasText: name }).first();
+    for (let attempt = 0; ; attempt++) {
+      await page.keyboard.press("F1");
+      await input.fill(">" + category + ": " + name);
+      try {
+        await row.waitFor({ timeout: 750 });
+        break;
+      } catch (error) {
+        if (attempt === 5 || error.name !== "TimeoutError") throw error;
+        await page.keyboard.press("Escape");
+      }
+    }
+    await row.click();
   }
-  await row.click();
+
+  // Use Spook explicitly so a default YAML formatter cannot satisfy the test.
+  await command("Spook", "Format Home Assistant YAML");
   await lines
     .filter({ hasText: /alias:\sStudio\stest/ })
     .first()
@@ -82,7 +83,28 @@ export async function offline(page) {
     .filter({ hasText: /Ln 6, Col / })
     .first()
     .waitFor();
+
+  // Search from the declaration, with the cursor inside the path scalar.
+  await lines.filter({ hasText: "path: kitchen" }).first().click();
+  await page.keyboard.press("End");
+  await page.keyboard.press("ArrowLeft");
+  await command("References", "Find All References");
+  const sidebar = page.locator(".sidebar:visible");
+  await sidebar
+    .getByText(/^References?(?: Search Results)?$/i)
+    .first()
+    .waitFor();
+  const results = sidebar.locator(".monaco-list-row:visible");
+  const entry = results.filter({ hasText: "entry.yaml" }).first();
+  await entry.waitFor();
+  if ((await entry.getAttribute("aria-expanded")) === "false")
+    await entry.locator(".monaco-tl-twistie").click();
+  const use = results.filter({ hasText: "/rooms-board/kitchen" }).first();
+  await use.waitFor();
+  await page.keyboard.press("ControlOrMeta+Shift+e");
+  await use.waitFor({ state: "hidden" });
+  await page.locator(".tab.active").filter({ hasText: "rooms.yaml" }).waitFor();
   console.log(
-    "Verified offline completion and navigation between YAML dashboards",
+    "Verified offline completion, navigation and references between YAML dashboards",
   );
 }

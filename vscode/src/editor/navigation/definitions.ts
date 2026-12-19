@@ -20,7 +20,7 @@ import {
   openDashboards,
 } from "../dashboards/dashboard-navigation.ts";
 import { dashboardCursor } from "../dashboards/dashboard-position.ts";
-import { dashboardLinks } from "../dashboards/dashboard-routes.ts";
+import { dashboardLinkAt } from "../dashboards/dashboard-routes.ts";
 import {
   completionPosition,
   documentReference,
@@ -48,14 +48,12 @@ export function registerDefinitions(
         if (variable) return variable;
         const link =
           draft.kind === "dashboard"
-            ? dashboardLinks(text).find(
-                ({ start, end }) => start <= offset && offset <= end,
-              )
+            ? dashboardLinkAt(text, offset)
             : undefined;
-        const id = link?.path.split("/")[1];
+        const id = link?.split("/")[1];
         if (link && id) {
           const open = openDashboards(draft.home, lookup).get(id);
-          if (open) return dashboardLocation(open, id, link.path);
+          if (open) return dashboardLocation(open, id, link);
         }
         if (!remote || draft.home !== remote.home) return;
         const version = doc.version;
@@ -99,7 +97,7 @@ export function registerDefinitions(
           if (stale()) return;
           if (link) {
             const target = await workspace.openTextDocument(uri);
-            if (!stale()) return dashboardLocation(target, ref.id, link.path);
+            if (!stale()) return dashboardLocation(target, ref.id, link);
             return;
           }
           return new Location(uri, new Position(0, 0));

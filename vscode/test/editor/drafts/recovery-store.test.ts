@@ -173,3 +173,105 @@ test("departure reads only the selected home's recovery copies and legacy addres
     ["spook.draft." + id, "spook.draft." + oldId].sort(),
   );
 });
+
+function dashboard(key: string): TabAddress {
+  return { ...address, key, ref: { kind: "dashboard", id: key } };
+}
+
+test("closed dashboard copies await writes and only read matching unopened identities once", async () => {
+  const reads: string[] = [];
+  const { store, secrets } = storage((key) => reads.push(key));
+  const home = address.home;
+  const panel = dashboard("wall-panel");
+  for (const tab of [
+    address,
+    { ...panel, home: "https://other.example/" },
+    dashboard("open"),
+    { ...panel, key: "different" },
+    { ...panel, key: "new:one" },
+    dashboard("new:two"),
+    dashboard("../outside"),
+  ])
+    await store.persist(tab, edited(tab));
+  const old = dashboard("legacy");
+  const oldId = await identity(home, "dashboard", old.key);
+  await store.remember("legacy", old);
+  secrets.set(
+    "spook.draft." + oldId,
+    JSON.stringify({ text: "views: []", revision: "old" }),
+  );
+  await store.remember("duplicate", panel);
+  const pending = store.persist(panel, edited(panel));
+  const copies = await store.dashboardCopies(
+    home,
+    new Set(["open"]),
+    () => true,
+  );
+  await pending;
+  assert.deepEqual(
+    copies,
+    new Map([
+      [panel.key, snapshot.text],
+      [old.key, "views: []"],
+    ]),
+  );
+  assert.deepEqual(
+    reads.sort(),
+    [
+      "spook.draft." + oldId,
+      "spook.draft." + (await identity(home, "dashboard", panel.key)),
+    ].sort(),
+  );
+});
+
+test("previous-only and missing snapshots do not mask saved dashboards, unreadable copies do", async () => {
+  const { store, secrets } = storage();
+  const home = address.home;
+  for (const [key, raw] of [
+    ["missing", undefined],
+    ["same", JSON.stringify({ ...snapshot, text: snapshot.base })],
+    [
+      "previous",
+      JSON.stringify({
+        ...snapshot,
+        text: snapshot.base,
+        previous: { revision: "old", text: "views: []" },
+      }),
+    ],
+    ["broken", "private YAML"],
+    ["empty", JSON.stringify({ ...snapshot, text: "" })],
+  ] as const) {
+    await store.remember(key, dashboard(key));
+    if (raw)
+      secrets.set(
+        "spook.draft." + (await identity(home, "dashboard", key)),
+        raw,
+      );
+  }
+  assert.deepEqual(
+    await store.dashboardCopies(home, new Set(), () => true),
+    new Map([
+      ["broken", undefined],
+      ["empty", ""],
+    ]),
+  );
+});
+
+test("a stale search stops reading secrets and drops previously read copies", async () => {
+  let reads = 0;
+  const { store } = storage(() => reads++);
+  for (const key of ["first", "second"]) {
+    const tab = dashboard(key);
+    await store.persist(tab, edited(tab));
+  }
+  assert.deepEqual(
+    await store.dashboardCopies(address.home, new Set(), () => false),
+    new Map(),
+  );
+  assert.equal(reads, 0);
+  assert.deepEqual(
+    await store.dashboardCopies(address.home, new Set(), () => reads === 0),
+    new Map(),
+  );
+  assert.equal(reads, 1);
+});
