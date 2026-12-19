@@ -1,3 +1,4 @@
+import { durationProblems } from "../validation/duration.ts";
 import { registerDashboardLinks } from "../dashboards/route-references.ts";
 import { flowContext } from "./package-scope.ts";
 import { aliasAnalysis } from "../yaml/anchors/aliases.ts";
@@ -51,7 +52,7 @@ import { registerIncludingFiles } from "./parents/references.ts";
 import { registerPathCommands } from "../navigation/path-commands.ts";
 import { configurationTriggerIssues } from "../automations/trigger-tools.ts";
 import { configurationSyntaxIssues } from "../validation/configuration-syntax.ts";
-import { configurationYaml } from "./sections.ts";
+import { configurationYaml, documentSections } from "./sections.ts";
 import { scriptFieldDefinition } from "./script-field.ts";
 import { configuration, type Link } from "./project.ts";
 
@@ -204,6 +205,21 @@ export function registerConfiguration(
         }
       }
       const domain = flowContext(source);
+      if (/\b(?:for|delay|timeout)\s*:/.test(text))
+        for (const section of documentSections(doc, domain)) {
+          for (const problem of durationProblems(section.text, section.kind)) {
+            const item = new Diagnostic(
+              new Range(
+                doc.positionAt(section.start + problem.start),
+                doc.positionAt(section.start + problem.end),
+              ),
+              problem.message,
+              DiagnosticSeverity.Error,
+            );
+            item.code = "duration.unit";
+            diagnostics.push(item);
+          }
+        }
       diagnostics.push(
         ...configurationTriggerIssues(doc, domain),
         ...configurationSyntaxIssues(doc, domain),

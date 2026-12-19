@@ -1,3 +1,7 @@
+import {
+  classicDurationUnits as allUnits,
+  classicFor,
+} from "../validation/duration.ts";
 import { durationUnits } from "./duration-options.ts";
 import { fieldsOf } from "./action-fields.ts";
 import type { HomeData } from "../home/home-data.ts";
@@ -33,6 +37,11 @@ export function durationPosition(
   if (!before || !after) return;
   const start = offset - before[1].length;
   const end = offset + after[0].length;
+  if (!after[0].includes(":")) {
+    const prefix = text.slice(start, end);
+    if (!prefix && /^\s*#/.test(text.slice(offset).split("\n", 1)[0])) return;
+    if (prefix && !allUnits.some((unit) => unit.startsWith(prefix))) return;
+  }
   const doc = parseDocument(
     text.slice(0, start) + "__unit__: " + text.slice(end),
     {
@@ -115,9 +124,13 @@ export function durationPosition(
       step.items.every(
         ({ key }) =>
           isScalar(key) &&
-          ["alias", "enabled", "continue_on_error", ...allowed].includes(
-            String(key.value),
-          ),
+          [
+            "alias",
+            "note",
+            "enabled",
+            "continue_on_error",
+            ...allowed,
+          ].includes(String(key.value)),
       );
     if (
       step.has("action") !== step.has("service") &&
@@ -171,25 +184,33 @@ export function durationPosition(
     if (
       result &&
       (wrapped ||
-        (!common[scope].has(result.field) && result.field !== "target"))
+        (!common[scope].has(result.field) &&
+          result.field !== "target" &&
+          result.field !== "variables"))
     )
       return result;
   }
 }
 
-export async function durationKeys(position: Position, data?: HomeData) {
-  const { scope, owner, field, existing } = position;
-  let units: string[];
+export function classicDurationUnits({
+  scope,
+  owner,
+  field,
+}: Position): string[] | undefined {
   if (
     scope === "delay" ||
-    (field === "for" &&
-      (owner === "state" ||
-        (scope === "trigger" &&
-          (owner === "numeric_state" || owner === "template"))))
-  ) {
-    units = ["days", "hours", "minutes", "seconds", "milliseconds"];
-  } else if (!data || !owner) return [];
-  else if (scope === "action") {
+    (scope !== "action" && owner && field === "for" && classicFor(scope, owner))
+  )
+    return [...allUnits];
+}
+
+export async function durationKeys(position: Position, data?: HomeData) {
+  const { scope, owner, field, existing } = position;
+  const classic = classicDurationUnits(position);
+  if (classic) return classic.filter((unit) => !existing.includes(unit));
+  if (!data || !owner || scope === "delay") return [];
+  let units: string[];
+  if (scope === "action") {
     const fields = fieldsOf((await data.actions()).services, owner);
     units = durationUnits(fields.get(field)?.selector);
   } else {

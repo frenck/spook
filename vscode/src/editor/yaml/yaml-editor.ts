@@ -1,3 +1,4 @@
+import { durationProblems } from "../validation/duration.ts";
 import { scriptInputProblems } from "../scripts/input-check.ts";
 import { managedLossWarnings } from "../roundtrip/losses.ts";
 import { callProblems } from "../templates/calls/problems.ts";
@@ -86,6 +87,14 @@ export function registerYamlEditor(
     const local = issues.length
       ? issues.map((issue) => diagnostic(issue, DiagnosticSeverity.Error))
       : triggerIssues(doc);
+    if (!issues.length)
+      for (const problem of durationProblems(text, draft.kind))
+        local.push(
+          diagnostic(
+            { ...problem, code: "duration.unit" },
+            DiagnosticSeverity.Error,
+          ),
+        );
     local.push(
       ...managedLossWarnings(text).map((issue) =>
         diagnostic(issue, DiagnosticSeverity.Warning),

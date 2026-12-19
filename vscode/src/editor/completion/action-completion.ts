@@ -1,3 +1,5 @@
+import { durationStart } from "./duration-start.ts";
+import { durationHover } from "../hover/duration.ts";
 import { numberRange } from "../hover/number-range.ts";
 import { durationPosition, durationKeys } from "./duration.ts";
 import { gestureItems } from "../dashboards/gestures/completion.ts";
@@ -87,9 +89,14 @@ export function registerActionCompletion(
         const stale = () => token.isCancellationRequested || !source.current();
         if (stale()) return;
         const offset = cursor - start;
-        const duration = kind && durationPosition(text, offset, kind);
+        const empty = kind && durationStart(text, offset, kind);
+        const duration =
+          empty ?? (kind && durationPosition(text, offset, kind));
         if (duration) {
-          const keys = await durationKeys(duration, data).catch(() => []);
+          const keys =
+            "units" in duration
+              ? duration.units
+              : await durationKeys(duration, data).catch(() => []);
           if (stale()) return;
           if (keys.length)
             return keys.map((key) => {
@@ -98,7 +105,8 @@ export function registerActionCompletion(
                 doc.positionAt(start + duration.start),
                 doc.positionAt(start + duration.end),
               );
-              item.insertText = key + ": ";
+              item.insertText = (empty ? "\n" + empty.indent : "") + key + ": ";
+              if (empty) item.keepWhitespace = true;
               item.detail = "Duration";
               return item;
             });
@@ -225,6 +233,24 @@ export function registerActionCompletion(
             ),
           );
         }
+      }
+      if (kind && kind !== "dashboard") {
+        const unit = await durationHover(text, offset, kind, data).catch(
+          () => undefined,
+        );
+        if (stale()) return;
+        if (unit)
+          return new Hover(
+            hoverContents({
+              kind: "field",
+              title: unit.title,
+              description: unit.description,
+            }),
+            new Range(
+              doc.positionAt(start + unit.start),
+              doc.positionAt(start + unit.end),
+            ),
+          );
       }
       const key =
         kind === "dashboard"

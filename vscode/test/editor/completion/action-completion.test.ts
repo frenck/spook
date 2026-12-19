@@ -173,6 +173,34 @@ test("offline delay completion replaces just the partial unit in a linked script
   assert.ok(!items.some((item: { label: string }) => item.label === "minutes"));
 });
 
+test("offline blank delay offers a seconds value mapping", async () => {
+  const text = "sequence:\n  - delay: ";
+  const items = await durationProvider({ text, start: 0, kind: "script" })();
+  const seconds = items?.find(
+    (item: { label: string }) => item.label === "seconds",
+  );
+
+  assert.ok(seconds, "Expected a seconds completion");
+  assert.equal(seconds.insertText, "\n      seconds: ");
+  assert.equal(seconds.keepWhitespace, true);
+  assert.deepEqual(
+    [seconds.range.start, seconds.range.end],
+    [text.lastIndexOf(":") + 1, text.length],
+  );
+
+  const unrelated = "sequence:\n  - action: light.turn_on\n    data: ";
+  const unrelatedItems = await durationProvider({
+    text: unrelated,
+    start: 0,
+    kind: "script",
+  })();
+  assert.ok(
+    !unrelatedItems?.some(
+      (item: { label: string }) => item.label === "seconds",
+    ),
+  );
+});
+
 test("action duration completions use the registered selector for that field", async () => {
   const { homeData } = await import("../../../src/editor/home/home-data.ts");
   const data = homeData({

@@ -95,6 +95,10 @@ test("literal action data keeps its schema owner, including legacy names", () =>
 
 test("ignore values, unrelated maps, tags, ambiguous and dynamic rows", () => {
   for (const source of [
+    "actions:\n  - delay:\n      ⌖# note",
+    "actions:\n  - delay:\n      5⌖",
+    "actions:\n  - action: timer.start\n    data:\n      duration:\n        PT1H⌖",
+    "conditions:\n  - condition: state\n    variables:\n      ⌖",
     "actions:\n  - delay: {m⌖: 3}",
     "actions:\n  - event: hello\n    delay:\n      ⌖",
     "actions:\n  - delay:\n      seconds: ⌖",

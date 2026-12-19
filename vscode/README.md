@@ -1189,7 +1189,11 @@ input description and range. Numeric hints include units and step size when
 available. A form default describes what the editor suggests. Leaving a
 field out of YAML does not guarantee that Home Assistant applies that value.
 Inside a delay, wait timeout or supported duration field, use **Ctrl+Space**
-on an indented line to see the remaining time units.
+on an indented line to see the remaining time units. You can also start
+a mapping directly after an empty `delay:`, wait `timeout:` or supported
+`for:`. Hover over a unit to see the total when all values are literal.
+Spook flags unknown units in those mappings and offers a quick fix when
+there’s a single clear replacement.
 
 Spook asks Home Assistant for translations
 in VS Code’s language and uses the available metadata if translations are

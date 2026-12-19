@@ -1,3 +1,4 @@
+import { durationProblems } from "./duration.ts";
 import { scriptInputProblems } from "../scripts/input-check.ts";
 import { scriptInputEdit } from "../scripts/input-edit.ts";
 import { callProblems } from "../templates/calls/problems.ts";
@@ -33,7 +34,7 @@ export function registerInputFixes(resolve: ResolveSource) {
           return;
         const cursor = doc.offsetAt(range.start);
         const source = await resolve(doc, cursor);
-        if (!source?.data || !source.kind) return;
+        if (!source?.kind) return;
         const { data, text, kind, start: base } = source;
         const dashboard = kind === "dashboard";
         const offset = cursor - base;
@@ -41,6 +42,41 @@ export function registerInputFixes(resolve: ResolveSource) {
         const cancelled = () =>
           token.isCancellationRequested || !source.current();
         if (cancelled()) return;
+        const unit = context.diagnostics.find(
+          (issue) =>
+            issue.source === "Spook" &&
+            issue.code === "duration.unit" &&
+            issue.range.contains(range.start),
+        );
+        if (unit) {
+          const problem = durationProblems(text, kind).find(
+            (p) => p.start <= offset && offset <= p.end,
+          );
+          if (!problem?.replacement) return;
+          if (local) {
+            try {
+              checkSectionEdit(doc, { start: base, text });
+            } catch {
+              return;
+            }
+          }
+          const action = new CodeAction(
+            "Change time unit to “" + problem.replacement + "”",
+            CodeActionKind.QuickFix,
+          );
+          action.diagnostics = [unit];
+          action.edit = new WorkspaceEdit();
+          action.edit.replace(
+            doc.uri,
+            new Range(
+              doc.positionAt(base + problem.start),
+              doc.positionAt(base + problem.end),
+            ),
+            problem.replacement,
+          );
+          return [action];
+        }
+        if (!data) return;
         if (
           context.diagnostics.some(
             (issue) =>

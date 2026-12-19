@@ -57,7 +57,7 @@ async function fixes(scope: "trigger" | "condition", prefix: string) {
 }
 
 async function fixesAt(
-  data: ReturnType<typeof homeData>,
+  data: ReturnType<typeof homeData> | undefined,
   kind: "automation" | "dashboard",
   text: string,
   prefix: string,
@@ -313,4 +313,21 @@ test("script quick fixes recheck ownership and only edit the caller", async () =
   );
   assert.equal(typo.actions[0].edit.value, "room");
   assert.equal(typo.actions[0].edit.range.start, typo.start);
+});
+
+test("fix only the duration key in a managed or offline YAML section", async () => {
+  for (const prefix of ["", "# Hall\n"]) {
+    const { actions, start } = await fixesAt(
+      undefined,
+      "automation",
+      "actions:\n  - delay:\n      'second': 4 # wait\n",
+      prefix,
+      "second",
+      "duration.unit",
+    );
+    assert.equal(actions.length, 1);
+    assert.equal(actions[0].edit.value, "seconds");
+    assert.equal(actions[0].edit.range.start, start);
+    assert.equal(actions[0].edit.range.end, start + 6);
+  }
 });
