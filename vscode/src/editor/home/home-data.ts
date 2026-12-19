@@ -17,6 +17,7 @@ import { functionCatalog } from "../templates/template-functions.ts";
 import type { InputField } from "../validation/input-schema.ts";
 import { actionCatalog, knownActions } from "./action-catalog.ts";
 import { targetRegistry } from "../targets/target-registry.ts";
+import { configEntries } from "./config-entries.ts";
 import { entityCatalog } from "./entities.ts";
 
 export function homeData(
@@ -115,6 +116,10 @@ export function homeData(
           ? structureCatalog(await client.request("spook/editor/structure"))
           : undefined,
       300_000,
+    ),
+    configEntries: cached(
+      async () => configEntries(await client.request("config_entries/get")),
+      30000,
     ),
     functions: cached(
       async () =>

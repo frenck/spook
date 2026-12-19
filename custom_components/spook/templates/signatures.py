@@ -5,6 +5,14 @@ from __future__ import annotations
 from annotationlib import Format
 from functools import partial
 import inspect
+import sys
+from types import (
+    BuiltinFunctionType,
+    FunctionType,
+    MethodDescriptorType,
+    MethodType,
+    MethodWrapperType,
+)
 from typing import TYPE_CHECKING, Any
 
 from .unknown_functions import template_environment
@@ -25,7 +33,18 @@ def _parameters(func: Any, *, piped: bool) -> list[dict[str, Any]] | None:
     """Never include annotations, bound arguments or default values in replies."""
     # Callable objects like states resolve arbitrary attributes as domains.
     # Inspect the class's call method without asking the object for attributes.
-    instance = not (inspect.isroutine(func) or isinstance(func, (partial, type)))
+    instance = not issubclass(
+        type(func),
+        (
+            FunctionType,
+            MethodType,
+            BuiltinFunctionType,
+            MethodDescriptorType,
+            MethodWrapperType,
+            partial,
+            type,
+        ),
+    )
     if instance:
         func = inspect.getattr_static(type(func), "__call__", None)
     try:
@@ -56,16 +75,48 @@ def _parameters(func: Any, *, piped: bool) -> list[dict[str, Any]] | None:
     return result
 
 
+def _description(func: Any) -> str | None:
+    """Read only first lines of Home Assistant and Jinja routines."""
+    # Both libraries wrap helpers. A wrapper can copy __module__ and __doc__
+    # from any callable, so check the defining namespace at every layer.
+    # Exact types avoid asking callable objects for __class__ or other metadata.
+    # pylint: disable=unidiomatic-typecheck
+    for _ in range(8):
+        if type(func) is MethodType:
+            func = func.__func__
+        if type(func) is not FunctionType:
+            return None
+        name = func.__globals__.get("__name__")
+        if type(name) is not str or not name.startswith(("homeassistant.", "jinja2.")):
+            return None
+        module = sys.modules.get(name)
+        if module is None or vars(module) is not func.__globals__:
+            return None
+        if "__wrapped__" not in func.__dict__:
+            break
+        func = func.__dict__["__wrapped__"]
+    else:
+        return None  # Cyclic or unusually deep wrapper chain.
+
+    doc = func.__doc__
+    if type(doc) is not str:
+        return None
+    return doc.partition("\n")[0].strip() or None
+
+
 def _describe(entries: list[tuple[str, str, Any]]) -> list[dict[str, Any]]:
     """Read signatures off the event loop."""
-    return [
-        {
+    results = []
+    for kind, name, func in entries:
+        item = {
             "name": name,
             "kind": kind,
             "parameters": _parameters(func, piped=kind != "function"),
         }
-        for kind, name, func in entries
-    ]
+        if description := _description(func):
+            item["description"] = description
+        results.append(item)
+    return results
 
 
 async def async_template_functions(hass: HomeAssistant) -> list[dict[str, Any]]:

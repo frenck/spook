@@ -225,6 +225,6 @@ export function stateChoices(entity: Entity) {
     choices.add("off");
   }
   return [...choices].filter(
-    (choice) => choice.length > 0 && !/['"\\\p{Cc}]/u.test(choice),
+    (choice) => choice.length > 0 && !/[\p{Cc}]/u.test(choice),
   );
 }

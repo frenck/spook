@@ -391,7 +391,13 @@ Offline editing continues to work.
 - In an automation or script, use **Ctrl+Space** for actions, triggers,
   conditions, fields and targets. Hover over an entity for its latest state.
 - Complete Home Assistant template functions and see parameter hints.
-  Use **Spook: Pick Icon…** in an icon field to browse the home's icon sets.
+  Hover over a helper for its signature. Inside quotes, use **Trigger Suggest**
+  to search by name. For example, `area_id('')` suggests area names and
+  device and entity IDs. `area_entities('')` inserts an area ID.
+  `integration_entities('')` lists domains and configuration entry titles,
+  and `config_entry_attr('', 'state')` suggests the matching entry IDs.
+  The editor escapes inserted values for both the Jinja string and YAML.
+- Use **Spook: Pick Icon…** in an icon field to browse the home's icon sets.
 - Use **Quick Fix** on an unknown action such as `light.turn_onn` to see
   close matches registered on this home. Spook skips templates and
   `script.*` calls because local scripts may be waiting for a reload.

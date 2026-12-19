@@ -1,6 +1,5 @@
 import { parseDocument, visit } from "yaml";
 import { Bindings, receiver } from "./members/receiver.ts";
-import { activeParameter, type Callable } from "./template-functions.ts";
 
 type Kind = "function" | "filter" | "test";
 type Call = {
@@ -12,31 +11,24 @@ type Call = {
   argumentStart: boolean;
   firstArgument?: string;
 };
-type Position = {
+export type TemplatePosition = {
   start: number;
   end: number;
   kind: Kind;
   call?: Call;
   quote?: string;
+  yamlQuote?: string;
   path?: string[];
   locals?: Map<string, string>;
 };
-
-// Fallback for homes without signature metadata.
-const entityHelpers = new Set([
-  "states",
-  "state_attr",
-  "is_state",
-  "is_state_attr",
-  "has_value",
-  "is_hidden_entity",
-]);
 
 // Scan template delimiters in the scalar alone. Track the original offsets
 // because one Jinja quote may take two characters in the YAML source.
 function scalarAt(text: string, cursor: number) {
   if (!text.includes("{{") && !text.includes("{%")) return;
-  let result: { source: string; offsets: number[]; at: number } | undefined;
+  let result:
+    | { source: string; offsets: number[]; at: number; yamlQuote?: string }
+    | undefined;
   visit(parseDocument(text, { stringKeys: true }), {
     Scalar(key, node) {
       if (
@@ -72,7 +64,13 @@ function scalarAt(text: string, cursor: number) {
       }
       offsets.push(end);
       const at = offsets.indexOf(cursor);
-      if (at >= 0) result = { source, offsets, at };
+      if (at >= 0)
+        result = {
+          source,
+          offsets,
+          at,
+          yamlQuote: single ? "'" : double ? '"' : undefined,
+        };
       return visit.BREAK;
     },
   });
@@ -97,7 +95,7 @@ function nextArgument(frame: Frame, source: string, comma: number) {
   const value = source.slice(argument, comma).trim();
   const key = keyword(value);
   if (key) call.used.push(key);
-  if (!call.index) {
+  if (!call.index && call.kind === "function") {
     const literal =
       /^(?:entity_id\s*=\s*)?(['"])([a-z0-9_]+\.[a-z0-9_]+)\1$/.exec(value);
     if (literal) call.firstArgument = literal[2];
@@ -119,7 +117,7 @@ function stringEnd(source: string, start: number) {
 export function jinjaPosition(
   text: string,
   cursor: number,
-): Position | undefined {
+): TemplatePosition | undefined {
   const scalar = scalarAt(text, cursor);
   if (!scalar) return;
   const { source, at, offsets } = scalar;
@@ -177,6 +175,8 @@ export function jinjaPosition(
           start: offsets[i + 1],
           end: offsets[limit],
           quote: char,
+          yamlQuote: scalar.yamlQuote,
+          locals: bindings.names(),
           kind: "function",
           call: { ...frame.call, keyword: keyword(argument) },
         };
@@ -191,9 +191,18 @@ export function jinjaPosition(
         const prefix = source.slice(expression, i);
         const match = /\b([a-zA-Z_]\w*)\s*$/.exec(prefix);
         if (match && !/\.\s*$/.test(prefix.slice(0, match.index))) {
+          const before = prefix.slice(0, match.index);
+          const kind = kindAfter(before);
+          const piped =
+            kind === "function"
+              ? undefined
+              : /(?:^|[(,=])\s*(['"])([a-z0-9_]+\.[a-z0-9_]+)\1\s*(?:\||is(?:\s+not)?)\s*$/.exec(
+                  before,
+                );
           next.call = {
             name: match[1],
-            kind: kindAfter(prefix.slice(0, match.index)),
+            kind,
+            firstArgument: piped?.[2],
             index: 0,
             used: [],
             argumentStart: false,
@@ -220,7 +229,7 @@ export function jinjaPosition(
   )
     return;
   const frame = stack.at(-1);
-  const position: Position = {
+  const position: TemplatePosition = {
     start: offsets[start],
     end: offsets[end],
     kind: kindAfter(before),
@@ -236,44 +245,4 @@ export function jinjaPosition(
     };
   }
   return position;
-}
-
-export async function templatePosition(
-  text: string,
-  cursor: number,
-  functions: () => Promise<Callable[]>,
-) {
-  let start = cursor;
-  while (start && /[a-z0-9_.]/.test(text[start - 1])) start--;
-  if (text[start - 1] !== "'" && text[start - 1] !== '"') return;
-  const position = jinjaPosition(text, cursor);
-  const call = position?.call;
-  if (
-    !position?.quote ||
-    !call ||
-    !/^[a-z0-9_.]*$/.test(text.slice(position.start, position.end))
-  )
-    return;
-  const catalog = await functions().catch(() => []);
-  const fn = catalog.find(
-    (entry) => entry.kind === call.kind && entry.name === call.name,
-  );
-  if (fn?.parameters) {
-    const param = fn.parameters[activeParameter(fn, call)];
-    if (
-      !param ||
-      ![
-        "entity_id",
-        "device_or_entity_id",
-        "entity_id_or_device_name",
-      ].includes(param.name)
-    )
-      return;
-  } else if (
-    call.kind !== "function" ||
-    !entityHelpers.has(call.name) ||
-    (call.keyword ? call.keyword !== "entity_id" : call.index !== 0)
-  )
-    return;
-  return { start: position.start, end: position.end, kind: "entity" as const };
 }

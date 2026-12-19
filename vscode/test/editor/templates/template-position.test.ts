@@ -1,16 +1,36 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import {
-  jinjaPosition,
-  templatePosition,
-} from "../../../src/editor/templates/template-position.ts";
+import { jinjaPosition } from "../../../src/editor/templates/template-position.ts";
+
+import { argumentChoices } from "../../../src/editor/templates/arguments/choices.ts";
+import type { HomeData } from "../../../src/editor/home/home-data.ts";
+import type { Callable } from "../../../src/editor/templates/template-functions.ts";
+
+async function entityChoice(
+  text: string,
+  offset: number,
+  functions: () => Promise<Callable[]>,
+) {
+  const position = jinjaPosition(text, offset);
+  if (!position) return;
+  const data = {
+    functions,
+    targets: async () => undefined,
+    entities: async () => [{ id: "light.room", state: "on" }],
+  } as HomeData;
+  const candidates = await argumentChoices(
+    { text, start: 0, current: () => true, data },
+    position,
+  );
+  const match = candidates.find((item) => item.value === "light.room");
+  if (match) return { ...position, insert: match.insert };
+}
 
 async function complete(draft: string) {
   const text = draft.replace("⌖", "");
-  const span = await templatePosition(text, draft.indexOf("⌖"), async () => []);
+  const span = await entityChoice(text, draft.indexOf("⌖"), async () => []);
   if (!span) return;
-  assert.equal(span.kind, "entity");
-  return text.slice(0, span.start) + "light.room" + text.slice(span.end);
+  return text.slice(0, span.start) + span.insert + text.slice(span.end);
 }
 
 test("complete the whole entity ID inside a Jinja argument without changing YAML quoting", async () => {
@@ -139,7 +159,7 @@ test("integration helpers identify entity arguments by signature", async () => {
     ["'⌖'", false],
   ] as const) {
     const yaml = `value: "{{ custom(${args}) }}"`;
-    const span = await templatePosition(
+    const span = await entityChoice(
       yaml.replace("⌖", ""),
       yaml.indexOf("⌖"),
       async () => [

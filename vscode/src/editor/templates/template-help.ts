@@ -14,10 +14,10 @@ import { variablesAt } from "../variables/variable-scope.ts";
 import type { HomeData } from "../home/home-data.ts";
 import { members, memberCard } from "./members/catalog.ts";
 import { cardMarkdown } from "../hover/hover-markdown.ts";
+import { argumentChoices } from "./arguments/choices.ts";
 import { jinjaPosition } from "./template-position.ts";
 import {
   activeParameter,
-  argumentValues,
   keywords,
   parameterLabel,
   signature,
@@ -51,26 +51,7 @@ function functionItem(fn: Callable, hasParens: boolean) {
 }
 
 async function completions(data: HomeData, cursor: Cursor, text: string) {
-  const { call, end, quote } = cursor;
-  if (quote) {
-    if (
-      !call ||
-      call.kind !== "function" ||
-      !call.firstArgument ||
-      (call.keyword
-        ? !["name", "state"].includes(call.keyword)
-        : call.index !== 1) ||
-      !["state_attr", "is_state_attr", "is_state"].includes(call.name)
-    )
-      return [];
-    const entity = (await data.entities()).find(
-      (entry) => entry.id === call.firstArgument,
-    );
-    if (!entity) return [];
-    return argumentValues(entity, call.name).map(
-      (name) => new CompletionItem(name, CompletionItemKind.Value),
-    );
-  }
+  const { call, end } = cursor;
   const catalog = await data.functions();
   const hasParens = /^\s*\(/.test(text.slice(end, end + 50));
   const items = catalog
@@ -120,23 +101,42 @@ export function registerTemplateHelp(resolve: ResolveSource) {
         )
           return;
         const { path } = cursor;
-        const items = path
-          ? (await members(source, cursor.start, path).catch(() => [])).map(
-              (member) => {
+        const items = cursor.quote
+          ? (await argumentChoices(source, cursor).catch(() => [])).map(
+              (choice) => {
                 const item = new CompletionItem(
-                  member.name,
-                  CompletionItemKind.Property,
+                  choice.displayName
+                    ? { label: choice.displayName, description: choice.value }
+                    : choice.value,
+                  choice.displayName
+                    ? CompletionItemKind.Reference
+                    : CompletionItemKind.Value,
                 );
-                item.detail = member.detail;
-                cards.set(item, () => cardMarkdown(memberCard(path, member)));
-                if (member.card)
-                  item.filterText = member.name + " " + member.detail;
+                item.detail = choice.detail;
+                item.insertText = choice.insert;
+                item.filterText = choice.search;
+                const card = choice.card;
+                if (card) cards.set(item, () => cardMarkdown(card));
                 return item;
               },
             )
-          : data
-            ? await completions(data, cursor, text).catch(() => [])
-            : [];
+          : path
+            ? (await members(source, cursor.start, path).catch(() => [])).map(
+                (member) => {
+                  const item = new CompletionItem(
+                    member.name,
+                    CompletionItemKind.Property,
+                  );
+                  item.detail = member.detail;
+                  cards.set(item, () => cardMarkdown(memberCard(path, member)));
+                  if (member.card)
+                    item.filterText = member.name + " " + member.detail;
+                  return item;
+                },
+              )
+            : data
+              ? await completions(data, cursor, text).catch(() => [])
+              : [];
         if (
           !cursor.path &&
           cursor.kind === "function" &&

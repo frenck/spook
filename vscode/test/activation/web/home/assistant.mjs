@@ -65,6 +65,9 @@ recorder:
     `browser_smoke:
   alias: Browser smoke
   description: Original
+  variables:
+    related: "{{ integration_entities('spook') }}"
+    state: "{{ states('automation.browser_smoke') }}"
   sequence:
     - stop: "{{ states.automation.browser_smoke.state }}"
   mode: single

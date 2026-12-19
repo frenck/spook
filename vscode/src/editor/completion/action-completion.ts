@@ -21,11 +21,7 @@ import { triggerOptions } from "../automations/trigger-groups.ts";
 import { automationPosition, platformPosition } from "./platform-position.ts";
 import { structureItems } from "./structure-completion.ts";
 import { registerTemplateHelp } from "../templates/template-help.ts";
-import { members, memberCard } from "../templates/members/catalog.ts";
-import {
-  jinjaPosition,
-  templatePosition,
-} from "../templates/template-position.ts";
+import { templateHover } from "../templates/template-hover.ts";
 import {
   yamlSelector,
   type ResolveSource,
@@ -62,7 +58,7 @@ export function registerActionCompletion(
       const draft = lookup(doc.uri);
       return { ...span, routes: draft ? openRoutes(draft.home, lookup) : [] };
     }
-    return span ?? templatePosition(text, offset, data.functions);
+    return span;
   }
 
   const completion = languages.registerCompletionItemProvider(
@@ -174,19 +170,16 @@ export function registerActionCompletion(
       if (stale()) return;
       const { kind, text } = source;
       const offset = cursor - start;
-      if (/\.\s*\w*$/.test(text.slice(Math.max(0, offset - 100), offset))) {
-        const expression = jinjaPosition(text, offset);
-        if (expression?.path) {
-          const { path, start: from, end } = expression;
-          const name = text.slice(from, end);
-          if (!name) return;
-          const choices = await members(source, from, path).catch(() => []);
-          const member = choices.find((option) => option.name === name);
-          if (!member || stale()) return;
-          const card = memberCard(path, member);
+      if (text.includes("{{") || text.includes("{%")) {
+        const expression = await templateHover(source, offset).catch(
+          () => undefined,
+        );
+        if (stale()) return;
+        if (expression) {
+          const { card, start: from, end } = expression;
           const image =
             data && card.icon
-              ? await hoverImage(data, card, card.id ?? name)
+              ? await hoverImage(data, card, card.id ?? card.title)
               : undefined;
           if (stale()) return;
           return new Hover(
