@@ -399,6 +399,12 @@
         "icon": "$(references)"
       },
       {
+        "command": "spook.checkIncludes",
+        "title": "Check Configuration Includes",
+        "category": "Spook",
+        "icon": "$(checklist)"
+      },
+      {
         "command": "spook.goToSecret",
         "title": "Go to Secret Key",
         "category": "Spook"
@@ -1025,6 +1031,10 @@
         },
         {
           "command": "spook.showIncludeReferences",
+          "when": "isWorkspaceTrusted && resourceScheme != spook && (resourceExtname == .yaml || resourceExtname == .yml)"
+        },
+        {
+          "command": "spook.checkIncludes",
           "when": "isWorkspaceTrusted && resourceScheme != spook && (resourceExtname == .yaml || resourceExtname == .yml)"
         },
         {

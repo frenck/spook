@@ -1,0 +1,176 @@
+import {
+  commands,
+  Diagnostic,
+  DiagnosticSeverity,
+  Location,
+  Range,
+  window,
+  workspace,
+  type TextDocument,
+  type QuickPickItem,
+} from "vscode";
+import type { Link, Project } from "../project.ts";
+import {
+  projectUri,
+  type ConfigurationSource,
+  type configurationProjects,
+} from "../workspace.ts";
+import type { Finding } from "./audit.ts";
+
+type Site = Finding["locations"][number];
+
+function origin(issue: Finding): Site {
+  return { path: issue.source, start: issue.link.start, end: issue.link.end };
+}
+
+function related(source: ConfigurationSource, site: Site) {
+  const start = source.data.linePos(site.path, site.start);
+  const end = source.data.linePos(site.path, site.end);
+  if (!start?.line || !end?.line) return [];
+  return [
+    {
+      location: new Location(
+        projectUri(source.folder, site.path),
+        new Range(start.line - 1, start.col - 1, end.line - 1, end.col - 1),
+      ),
+      message: site.path,
+    },
+  ];
+}
+
+export function includeDiagnostics(
+  doc: TextDocument,
+  source: ConfigurationSource,
+) {
+  const result: Diagnostic[] = [];
+  for (const issue of source.data.findings) {
+    const parent = origin(issue);
+    const sites = [parent, ...issue.locations];
+    for (const site of sites) {
+      if (site.path !== source.path) continue;
+      const diagnostic = new Diagnostic(
+        new Range(doc.positionAt(site.start), doc.positionAt(site.end)),
+        site === parent
+          ? issue.message +
+              " " +
+              issue.locations
+                .slice(0, 2)
+                .map((item) => item.path)
+                .join(", ")
+          : issue.message,
+        DiagnosticSeverity.Warning,
+      );
+      diagnostic.code = issue.code;
+      diagnostic.relatedInformation = sites
+        .slice(0, 13)
+        .filter((other) => other !== site)
+        .slice(0, 12)
+        .flatMap((other) => related(source, other));
+      result.push(diagnostic);
+    }
+  }
+  return result;
+}
+
+export function includeSummary(link: Link, findings: Finding[]) {
+  const messages = new Set<string>();
+  for (const issue of findings) {
+    if (issue.link !== link) continue;
+    const files = issue.locations.slice(0, 3).map((site) => site.path);
+    if (issue.locations.length > 3) files.push("…");
+    messages.add(issue.message + " " + files.join(", "));
+    if (messages.size === 3) break;
+  }
+  return [...messages];
+}
+
+type Choice = QuickPickItem & { site: Site };
+function choices(data: Project) {
+  const items: Choice[] = [];
+  function add(site: Site, message: string, label: string) {
+    if (items.length >= 1000) return;
+    const line = data.linePos(site.path, site.start)?.line;
+    items.push({
+      label,
+      description: site.path + (line ? " · Line " + line : ""),
+      detail: message,
+      site,
+    });
+  }
+  for (const [path, links] of data.links) {
+    for (const link of links)
+      if (link.problem)
+        add(
+          { path, start: link.start, end: link.end },
+          link.problem,
+          "$(warning) " + link.tag,
+        );
+  }
+  for (const issue of data.findings) {
+    const label =
+      issue.code === "include.shape"
+        ? "Ignored file"
+        : "Overlapping definitions";
+    for (const site of issue.locations)
+      add(
+        site,
+        issue.message + " Included by " + issue.source,
+        "$(warning) " + label,
+      );
+  }
+  return items;
+}
+
+export function registerIncludeCheck(
+  projects: ReturnType<typeof configurationProjects>,
+) {
+  return commands.registerCommand("spook.checkIncludes", async () => {
+    const editor = window.activeTextEditor;
+    const source = editor && (await projects.get(editor.document));
+    if (!source) {
+      void window.showInformationMessage(
+        "Open a Home Assistant configuration file in a trusted folder first.",
+      );
+      return;
+    }
+    if (!source.current() || editor !== window.activeTextEditor) return;
+    const { data, folder } = source;
+    const items = choices(data);
+    if (!items.length) {
+      if (data.limited)
+        void window.showWarningMessage(
+          "Spook reached the scan limit. No include problems found in the files checked.",
+        );
+      else
+        void window.showInformationMessage(
+          `No include problems found in ${folder.name} (${data.links.size} YAML ${data.links.size === 1 ? "file" : "files"} checked).`,
+        );
+      return;
+    }
+    const choice = await window.showQuickPick(items, {
+      title: `Configuration includes · ${folder.name}${data.limited || items.length === 1000 ? " · Partial results" : ""}`,
+      placeHolder: "Choose a problem to open its source",
+      matchOnDescription: true,
+      matchOnDetail: true,
+    });
+    if (!choice) return;
+    if (!source.current()) {
+      void window.showInformationMessage(
+        "The configuration changed. Check includes again.",
+      );
+      return;
+    }
+    const { path, start, end } = choice.site;
+    try {
+      const doc = await workspace.openTextDocument(projectUri(folder, path));
+      if (!source.current()) return;
+      await window.showTextDocument(doc, {
+        selection: new Range(doc.positionAt(start), doc.positionAt(end)),
+      });
+    } catch {
+      void window.showWarningMessage(
+        "The included file is no longer available.",
+      );
+    }
+  });
+}

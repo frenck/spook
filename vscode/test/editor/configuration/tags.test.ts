@@ -119,3 +119,19 @@ test("complete empty and unfinished secret keys without replacing the next line"
     assert.equal(text.slice(ref.start, ref.end), value);
   }
 });
+
+test("mark direct root sequence items only for project scans", () => {
+  const text = `- !include first.yaml
+- actions:
+    - !include nested.yaml
+- !include second.yaml`;
+  assert.deepEqual(
+    includes(text).map((link) => link.rootItem),
+    [true, undefined, true],
+  );
+  assert.equal(includeAt(text, text.indexOf("first"))?.rootItem, undefined);
+  assert.equal(
+    includes("automation:\n  - !include first.yaml")[0].rootItem,
+    undefined,
+  );
+});

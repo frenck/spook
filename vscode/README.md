@@ -293,6 +293,15 @@ send these files to Home Assistant.
   Choose a location if several files include it.
 - Check **Problems** for missing paths, file and directory mismatches, and
   circular includes. Spook uses open edits when checking references.
+- Run **Spook: Check Configuration Includes** from a configuration file to
+  search the folder’s include problems, including those in closed files.
+  Pick a result to jump to its source. Hover over a directory include to see
+  which files Home Assistant may ignore or which definitions overlap.
+  **Problems** links the include and the affected files.
+- Spook follows nested includes and declared YAML dashboards. It checks
+  directory merges for the wrong YAML structure, repeated top-level keys
+  and duplicate filenames in named includes. It skips ambiguous YAML and
+  leaves the choice of which definition wins to Home Assistant.
 
 Spook understands `!include_dir_list`, `!include_dir_named`,
 `!include_dir_merge_list` and `!include_dir_merge_named`. Directory includes

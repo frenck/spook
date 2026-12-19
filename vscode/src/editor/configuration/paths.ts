@@ -68,13 +68,17 @@ export function projectPaths(files: ProjectFiles) {
 
   async function expand(path: string, targets: string[]) {
     const entries = await list(path);
-    for (const child of entries) {
+    // Home Assistant sorts files within each directory before descending.
+    const files = entries
+      .filter((entry) => !entry.directory && entry.name.endsWith(".yaml"))
+      .map((entry) => entry.name)
+      .sort();
+    for (const name of files) {
       if (targets.length >= 512) {
         limited = true;
         return;
       }
-      if (!child.directory && child.name.endsWith(".yaml"))
-        targets.push(join(path, child.name));
+      targets.push(join(path, name));
     }
     for (const child of entries) {
       if (limited) return;

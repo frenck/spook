@@ -1,3 +1,8 @@
+import {
+  includeDiagnostics,
+  includeSummary,
+  registerIncludeCheck,
+} from "./includes/report.ts";
 import { authoring } from "./authoring/analysis.ts";
 import {
   commands,
@@ -52,7 +57,7 @@ const descriptions: Record<string, string> = {
   "!include_dir_merge_list": "Combine the lists in these files.",
 };
 
-function card(link: Link, limited: boolean) {
+function card(link: Link, limited: boolean, warnings: string[]) {
   const body = new MarkdownString("", true);
   body.appendMarkdown(
     (link.directory ? "$(folder)" : "$(file-code)") +
@@ -67,6 +72,10 @@ function card(link: Link, limited: boolean) {
   }
   if (link.targets.length > 6)
     body.appendText(" and " + (link.targets.length - 6) + " more");
+  for (const warning of warnings) {
+    body.appendMarkdown("\n\n$(warning) ");
+    body.appendText(warning);
+  }
   if (link.problem || limited) {
     body.appendMarkdown("\n\n$(warning) ");
     body.appendText(link.problem ?? "Only part of this project was checked.");
@@ -111,6 +120,7 @@ export function registerConfiguration(
           ]
         : [],
     );
+    diagnostics.push(...includeDiagnostics(doc, source));
     if (source.data.limited && source.path === configuration)
       diagnostics.push(
         new Diagnostic(
@@ -237,6 +247,7 @@ export function registerConfiguration(
     providers,
     registerPathCommands(projects),
     registerIncludingFiles(projects),
+    registerIncludeCheck(projects),
     registerConfigurationSymbols(projects),
     problems,
     watcher,
@@ -291,7 +302,14 @@ export function registerConfiguration(
           range(doc, ref).contains(position),
         );
         if (source && link)
-          return new Hover(card(link, source.data.limited), range(doc, link));
+          return new Hover(
+            card(
+              link,
+              source.data.limited,
+              includeSummary(link, source.data.findings),
+            ),
+            range(doc, link),
+          );
         const secret = source?.secretRefs.find((ref) =>
           range(doc, ref).contains(position),
         );

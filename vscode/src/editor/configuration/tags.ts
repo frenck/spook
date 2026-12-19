@@ -4,6 +4,7 @@ import { parseDocument, visit, isPair, isScalar, isSeq } from "yaml";
 import type { Domain } from "./paths.ts";
 
 export type Include = {
+  rootItem?: true;
   domain?: Domain;
   area?: string;
   tag: string;
@@ -100,6 +101,9 @@ export function readTags(text: string, cursor?: number, container?: string) {
           (domain === "script" && parents.length === 5);
         const area = areas.get(node);
         includes.push({
+          ...(cursor === undefined && parents.length === 2 && isSeq(parents[1])
+            ? { rootItem: true as const }
+            : {}),
           ...(area ? { area } : {}),
           ...(cursor === undefined &&
           direct &&

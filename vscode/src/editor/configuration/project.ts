@@ -1,3 +1,6 @@
+import { audit } from "./includes/audit.ts";
+import { shape, type Shape } from "./includes/shape.ts";
+import { inferOwnership } from "./includes/ownership.ts";
 import {
   dashboardFiles,
   findDashboardSource,
@@ -20,6 +23,7 @@ export type Link = Include & { targets: string[]; problem?: string };
 export { configuration };
 
 export type ParsedFile = {
+  shape: Shape;
   length: number;
   area?: string;
   dashboards: string[];
@@ -49,7 +53,9 @@ export function project(
     const target = await entry(path);
     if (limited || paths.limited) return;
     if (!target) {
-      link.problem = "Include target not found or unavailable.";
+      link.problem = link.directory
+        ? "Include directory not found or unavailable. A missing directory contributes no entries."
+        : "Include target not found or unavailable.";
     } else if (
       target.directory !== link.directory ||
       (!target.directory && link.path.endsWith("/"))
@@ -76,6 +82,8 @@ export function project(
     return link.domain === "script" && link.tag === "!include_dir_named";
   }
 
+  // Only keep fresh buffers until this scan has resolved every owner.
+  const buffers = new Map<string, string>();
   const active = new Set<string>();
   async function scan(
     path: string,
@@ -89,18 +97,15 @@ export function project(
       return;
     }
     let file = parsed.get(path);
-    if (
-      !file ||
-      file.domain !== owner ||
-      file.named !== named ||
-      file.area !== area
-    ) {
+    if (!file || file.named !== named || file.area !== area) {
       const text = await files.read(path);
       if (text.length > 1_000_000 || characters + text.length > 4_000_000) {
         limited = true;
         return;
       }
+      buffers.set(path, text);
       file = {
+        shape: shape(text),
         length: text.length,
         area,
         dashboards:
@@ -117,7 +122,7 @@ export function project(
       };
       // The symbol index skips files without entity-like words. Directory
       // includes still need line positions for Find References.
-      if (file.includes.length && !file.lines.lineStarts.length) {
+      if (!file.lines.lineStarts.length) {
         file.lines.addNewLine(0);
         for (const match of text.matchAll(/\n/g))
           file.lines.addNewLine(match.index + 1);
@@ -185,12 +190,9 @@ export function project(
       }));
   }
 
+  const incoming = new Map<string, { path: string; link: Link }[]>();
   function parents(target: string) {
-    return [...links].flatMap(([path, refs]) =>
-      refs
-        .filter((link) => link.targets.includes(target))
-        .map((link) => ({ path, link })),
-    );
+    return incoming.get(target) ?? [];
   }
 
   function domain(path: string): Domain | undefined {
@@ -228,26 +230,76 @@ export function project(
     return entityReferences(ref.id);
   }
 
+  function resolvedShape(path: string): (Shape & { path: string }) | undefined {
+    const seen = new Set<string>();
+    while (!seen.has(path)) {
+      seen.add(path);
+      const root = parsed.get(path)?.shape;
+      if (!root) return;
+      if (root.kind !== "include") return { ...root, path };
+      const refs = links.get(path);
+      if (refs?.length !== 1 || refs[0].problem || refs[0].targets.length !== 1)
+        return;
+      path = refs[0].targets[0];
+    }
+  }
+
   async function load() {
+    let incomplete = false;
     if ((await entry(configuration))?.directory === false)
       await scan(configuration);
-    for (const key of parsed.keys()) if (!links.has(key)) parsed.delete(key);
-    const ambiguous = new Set<string>();
-    const symbols: Flow[] = [];
-    for (const refs of links.values()) {
+    const dashboards = new Set(parsed.get(configuration)?.dashboards);
+    for (const path of dashboards) {
+      if (limited || paths.limited) break;
+      try {
+        if ((await entry(path))?.directory === false)
+          await scan(path, undefined, false, "dashboard");
+      } catch {
+        // A missing or unreadable dashboard must not disable the rest of the project.
+        incomplete = true;
+      }
+    }
+    for (const [path, refs] of links) {
       for (const link of refs) {
-        for (const path of link.targets) {
-          const file = parsed.get(path);
-          if (
-            file &&
-            (file.domain !== link.domain || file.named !== namedScript(link))
-          )
-            ambiguous.add(path);
+        for (const target of link.targets) {
+          const owners = incoming.get(target) ?? [];
+          owners.push({ path, link });
+          incoming.set(target, owners);
         }
       }
     }
-    for (const [path, file] of parsed) {
-      if (ambiguous.has(path)) continue;
+    for (const key of parsed.keys()) if (!links.has(key)) parsed.delete(key);
+    if (!limited && !paths.limited)
+      inferOwnership(links, (path) => parsed.get(path)?.shape);
+    const findings = audit(links, resolvedShape, () => {
+      limited = true;
+    });
+    const symbols: Flow[] = [];
+    for (const [path, original] of parsed) {
+      const owners = parents(path).map(({ link }) => link);
+      const owner = owners[0]?.domain;
+      if (
+        owners.some(
+          (link) =>
+            link.domain !== owner || namedScript(link) !== original.named,
+        )
+      )
+        continue;
+      let file = original;
+      // A forwarding include may acquire or lose its owner when only a
+      // parent changes. Keep the cached index tied to its effective domain.
+      if (file.domain !== owner) {
+        const text =
+          buffers.get(path) ?? (await files.read(path).catch(() => undefined));
+        if (text === undefined || text.length !== file.length) {
+          limited = true;
+          parsed.delete(path);
+          continue;
+        }
+        const index = configurationIndex(text, owner, path, file.named);
+        file = { ...file, ...index, lines: file.lines, domain: owner };
+        parsed.set(path, file);
+      }
       scripts.add(path, file.scripts, file.entities, file.lines);
       if (file.named) scripts.named(path);
       for (const symbol of file.symbols)
@@ -258,7 +310,7 @@ export function project(
           to: file.lines.linePos(symbol.end),
         });
     }
-    const dashboards = new Set(parsed.get(configuration)?.dashboards);
+    buffers.clear();
     function area(path: string) {
       if (path === configuration) return "root";
       if (!links.has(configuration)) return;
@@ -279,7 +331,8 @@ export function project(
     let calls: ReturnType<typeof buildCalls> | undefined;
     return {
       links,
-      limited: limited || paths.limited,
+      findings,
+      limited: incomplete || limited || paths.limited,
       domain,
       area,
       async standalone(path: string) {

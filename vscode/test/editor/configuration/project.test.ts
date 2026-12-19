@@ -4,29 +4,37 @@ import test from "node:test";
 import {
   configuration,
   project,
+  type ParsedFile,
 } from "../../../src/editor/configuration/project.ts";
 import {
   scalarText,
   readTags,
 } from "../../../src/editor/configuration/tags.ts";
 
-function fixture(files: Record<string, string>, read: string[] = []) {
-  return project({
-    async read(path) {
-      read.push(path);
-      return files[path];
+function fixture(
+  files: Record<string, string>,
+  read: string[] = [],
+  parsed?: Map<string, ParsedFile>,
+) {
+  return project(
+    {
+      async read(path) {
+        read.push(path);
+        return files[path];
+      },
+      async list(path) {
+        const prefix = path ? path + "/" : "";
+        const names = new Map<string, boolean>();
+        for (const file of Object.keys(files)) {
+          if (!file.startsWith(prefix)) continue;
+          const [name, child] = file.slice(prefix.length).split("/");
+          names.set(name, !!child);
+        }
+        return [...names].map(([name, directory]) => ({ name, directory }));
+      },
     },
-    async list(path) {
-      const prefix = path ? path + "/" : "";
-      const names = new Map<string, boolean>();
-      for (const file of Object.keys(files)) {
-        if (!file.startsWith(prefix)) continue;
-        const [name, child] = file.slice(prefix.length).split("/");
-        names.set(name, !!child);
-      }
-      return [...names].map(([name, directory]) => ({ name, directory }));
-    },
-  });
+    parsed,
+  );
 }
 
 test("resolve relative to the source file within one configuration root", () => {
@@ -390,10 +398,7 @@ test("workspace symbols span named directories, packages and automation lists wi
 });
 
 test("reindex changed include semantics while keeping unchanged files cached", async () => {
-  const parsed = new Map<
-    string,
-    import("../../../src/editor/configuration/project.ts").ParsedFile
-  >();
+  const parsed = new Map<string, ParsedFile>();
   const files: Record<string, string> = {
     [configuration]: "script: !include_dir_named scripts",
     "scripts/wake.yaml": "alias: Morning\nsequence: []",
@@ -425,4 +430,123 @@ test("reindex changed include semantics while keeping unchanged files cached", a
   files[configuration] = "";
   parsed.delete(configuration);
   assert.deepEqual((await load()).symbols, []);
+});
+
+test("forwarded scripts and included automation rows link to their original files", async () => {
+  const door = "alias: Door\nid: 0007\nactions:\n  - action: script.welcome";
+  const files = {
+    [configuration]:
+      "script: !include relay.yaml\nautomation: !include rooms.yaml",
+    "relay.yaml": "!include scripts.yaml",
+    "scripts.yaml": "welcome:\n  alias: Welcome home\n  sequence: []",
+    "rooms.yaml":
+      "- !include door.yaml\n- alias: Hall\n  actions:\n    - !include step.yaml",
+    "door.yaml": door,
+    "step.yaml": "alias: Action only\naction: light.turn_off",
+  };
+  const reads: string[] = [];
+  const data = await fixture(files, reads);
+  assert.deepEqual(reads, Object.keys(files));
+  assert.equal(data.domain("scripts.yaml"), "script");
+  assert.equal(data.domain("door.yaml"), "automation");
+  assert.equal(data.domain("step.yaml"), undefined);
+  assert.deepEqual(
+    data.symbols.map(({ path, name, id }) => [path, name, id]),
+    [
+      ["scripts.yaml", "Welcome home", "script.welcome"],
+      ["rooms.yaml", "Hall", undefined],
+      ["door.yaml", "Door", "0007"],
+    ],
+  );
+  assert.deepEqual(
+    data.scriptLocations("door.yaml", door.indexOf("welcome"), "definition"),
+    [
+      {
+        path: "scripts.yaml",
+        start: { line: 1, col: 1 },
+        end: { line: 1, col: 8 },
+      },
+    ],
+  );
+});
+
+test("shared forwarding files with conflicting parents supply no script definitions", async () => {
+  for (const domains of [
+    ["script", "automation"],
+    ["automation", "script"],
+  ]) {
+    const data = await fixture({
+      [configuration]: domains
+        .map((domain) => domain + ": !include shared.yaml")
+        .join("\n"),
+      "shared.yaml": "!include body.yaml",
+      "body.yaml": "welcome:\n  alias: Welcome home\n  sequence: []",
+    });
+    assert.equal(data.domain("shared.yaml"), undefined);
+    assert.equal(data.domain("body.yaml"), undefined);
+    assert.deepEqual(data.symbols, []);
+    assert.deepEqual(data.scriptLocations("body.yaml", 1, "all"), []);
+  }
+});
+
+test("cached forwarding links acquire, change and lose ownership when only the root changes", async () => {
+  const parsed = new Map<string, ParsedFile>();
+  const files = {
+    [configuration]: "",
+    "relay.yaml": "!include body.yaml",
+    "body.yaml": "alias: Morning\nsequence: []",
+    "fixed.yaml": "night:\n  sequence: []",
+  };
+  for (const domain of ["script", "automation", "sensor", "script"]) {
+    files[configuration] =
+      `${domain}: !include relay.yaml\nscript fixed: !include fixed.yaml`;
+    const initial = !parsed.size;
+    parsed.delete(configuration);
+    const reads: string[] = [];
+    const data = await fixture(files, reads, parsed);
+    assert.deepEqual(
+      reads.sort(),
+      initial
+        ? Object.keys(files).sort()
+        : [configuration, "relay.yaml", "body.yaml"].sort(),
+    );
+    const expected = domain === "sensor" ? undefined : domain;
+    assert.equal(data.domain("body.yaml"), expected);
+    assert.deepEqual(
+      data.symbols
+        .filter((item) => item.path === "body.yaml")
+        .map(({ kind, name }) => [kind, name]),
+      expected ? [[expected, "Morning"]] : [],
+    );
+    reads.length = 0;
+    const repeated = await fixture(files, reads, parsed);
+    assert.deepEqual(reads, []);
+    assert.equal(repeated.domain("body.yaml"), expected);
+    assert.deepEqual(repeated.symbols, data.symbols);
+  }
+});
+
+test("include navigation reaches a declared dashboard and its card fragments", async () => {
+  const reads: string[] = [];
+  const data = await fixture(
+    {
+      [configuration]:
+        "lovelace:\n  dashboards:\n    wall-panel: {mode: yaml, filename: wall/home.yaml}\n",
+      "wall/home.yaml":
+        "views:\n  - title: Kitchen\n    cards: !include_dir_merge_list cards\n",
+      "wall/cards/light.yaml": "type: light\nentity: light.desk",
+      "wall/cards/secrets.yaml": "omit: true",
+      "wall/other.yaml": "views: []",
+    },
+    reads,
+  );
+  assert.deepEqual(reads, [
+    configuration,
+    "wall/home.yaml",
+    "wall/cards/light.yaml",
+  ]);
+  assert.equal(data.area("wall/home.yaml"), "dashboard");
+  assert.equal(data.area("wall/cards/light.yaml"), undefined);
+  assert.equal(data.parents("wall/cards/light.yaml")[0].path, "wall/home.yaml");
+  assert.equal(data.findings[0].code, "include.shape");
 });
