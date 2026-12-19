@@ -63,11 +63,6 @@ READ_EARLIER: Final = timedelta(seconds=1)
 # was open all along, and opened once.
 NOT_TOLD: Final = frozenset({STATE_UNAVAILABLE, STATE_UNKNOWN})
 
-# The state before an unavailable or unknown one that is older than what the
-# recorder keeps. Not a state anything is in: what it was is not known, so
-# a question about an ordinary state that reaches it cannot be answered.
-BEFORE_KEPT: Final = "spook_before_kept"
-
 # Read a moment past the end of a window that runs until now: the recorder
 # leaves out a change at exactly the end, and that one is the state now.
 READ_LATER: Final = timedelta(seconds=1)
@@ -87,10 +82,17 @@ class HistoryNotKnownError(ServiceValidationError):
 
 @dataclass(frozen=True, slots=True)
 class Change:
-    """The entity went into a state at a moment. `None` is removed."""
+    """The entity went into a state at a moment. `None` is removed.
+
+    `before_kept` stands in for the state before an unavailable or unknown
+    one that is older than what the recorder keeps. Not a state anything is
+    in: what it was is not known, so a question about an ordinary state that
+    reaches it cannot be answered. A flag, so no state can be taken for it.
+    """
 
     timestamp: float
     state: str | None
+    before_kept: bool = False
 
 
 @dataclass(frozen=True, slots=True)
@@ -232,10 +234,25 @@ def without_repeats(changes: Iterable[Change]) -> list[Change]:
     """Return the changes without one that repeats the state before it."""
     kept: list[Change] = []
     for change in changes:
-        if kept and kept[-1].state == change.state:
+        if (
+            kept
+            and kept[-1].state == change.state
+            and kept[-1].before_kept == change.before_kept
+        ):
             continue
         kept.append(change)
     return kept
+
+
+def _is_asked(change: Change, state: str) -> bool:
+    """Return whether a change starts a stretch the question is about.
+
+    History not kept is, for an ordinary state: it may have been that. Not
+    when unavailable or unknown itself is asked: those are known.
+    """
+    if change.before_kept:
+        return state not in NOT_TOLD
+    return change.state == state
 
 
 # pylint: disable-next=too-many-arguments,too-many-locals
@@ -283,7 +300,7 @@ def answer(  # noqa: PLR0913
     last_time: float | None = None
 
     for index, change in enumerate(changes):
-        if change.state not in (state, BEFORE_KEPT):
+        if not _is_asked(change, state):
             continue
 
         stretch_start = change.timestamp
@@ -301,7 +318,7 @@ def answer(  # noqa: PLR0913
         if stretch_start < start_ts == stretch_end and not ending_at_start:
             continue
         # What it was in, from before what the recorder keeps, is not known.
-        if change.state == BEFORE_KEPT:
+        if change.before_kept:
             raise HistoryNotKnownError(
                 translation_domain=DOMAIN, translation_key="history_state_before_kept"
             )
@@ -388,7 +405,9 @@ async def async_read_changes(
             # Nothing ordinary as far back as kept: what it was in is not
             # known, which is not the same as not in the state.
             before = Change(
-                changes[0].timestamp - READ_EARLIER.total_seconds(), BEFORE_KEPT
+                changes[0].timestamp - READ_EARLIER.total_seconds(),
+                None,
+                before_kept=True,
             )
         changes = [before, *changes]
 

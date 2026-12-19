@@ -68,6 +68,9 @@ class HistoryBuffer:  # pylint: disable=too-many-instance-attributes
     known_from: datetime | None = None
     # What arrived live while the first load ran.
     live_during_load: list[Change] | None = None
+    # Loading further back: the far end stays put until that is in, so what
+    # the read covers and what the buffer holds still meet.
+    extending: bool = False
     loading: asyncio.Task[None] | None = None
     failed_at: datetime | None = None
     unsubscribe: CALLBACK_TYPE | None = None
@@ -123,10 +126,13 @@ class HistoryBuffer:  # pylint: disable=too-many-instance-attributes
             if self.known_from is not None and start >= self.known_from:
                 return
             end = self.known_from
+            self.extending = True
 
         try:
             queued = instance.async_get_queued_states([self.entity_id])
-            if first_load and queued is None:
+            # A recorder that is ready writes what it has queued: waited for,
+            # the read has it. One that is not ready yet hands its queue.
+            if queued is None:
                 await async_flush(self.hass)
             loaded = await async_read_changes(self.hass, self.entity_id, start, end)
         except HistoryNotKnownError as err:
@@ -135,13 +141,13 @@ class HistoryBuffer:  # pylint: disable=too-many-instance-attributes
             if first_load:
                 self.live_during_load = None
             return
+        finally:
+            self.extending = False
+
+        if queued:
+            loaded = merged(loaded, changes_from_states(queued.get(self.entity_id, [])))
 
         if first_load:
-            # What is still queued comes after the rows that are written.
-            if queued:
-                loaded = without_repeats(
-                    [*loaded, *changes_from_states(queued.get(self.entity_id, []))]
-                )
             live = self.live_during_load or []
             self.live_during_load = None
             if live:
@@ -151,7 +157,7 @@ class HistoryBuffer:  # pylint: disable=too-many-instance-attributes
                 ]
             self.changes = without_repeats([*loaded, *live])
         else:
-            self._async_add_older(loaded)
+            self._async_add_older(loaded, end)  # type: ignore[arg-type]
 
         self.known_from = start
         self._async_trim()
@@ -165,23 +171,20 @@ class HistoryBuffer:  # pylint: disable=too-many-instance-attributes
             self.hass.loop.call_soon(self.async_load)
 
     @callback
-    def _async_add_older(self, loaded: list[Change]) -> None:
-        """Put changes from before what is known in front of the buffer.
+    def _async_add_older(self, loaded: list[Change], end: datetime) -> None:
+        """Put changes from before where the read ended in front of the buffer.
 
-        The buffer holds the state at the moment it was known from (and the
-        one that carried through it, when that was unavailable or unknown):
-        the read has those too, at their own moments, so the buffer's copies
-        go.
+        The buffer holds the state at that moment (and the one that carried
+        through it, when that was unavailable or unknown): the read has those
+        too, at their own moments, so the buffer's copies go.
         """
-        known_from_ts = self.known_from.timestamp()  # type: ignore[union-attr]
-        older = [change for change in loaded if change.timestamp < known_from_ts]
+        end_ts = end.timestamp()
+        older = [change for change in loaded if change.timestamp < end_ts]
         if not older:
             return
 
-        newer = [change for change in self.changes if change.timestamp >= known_from_ts]
-        self.changes = without_repeats(
-            sorted([*older, *newer], key=lambda change: change.timestamp)
-        )
+        newer = [change for change in self.changes if change.timestamp >= end_ts]
+        self.changes = merged(older, newer)
 
     @callback
     def _async_changed(self, event: Event[EventStateChangedData]) -> None:
@@ -203,6 +206,10 @@ class HistoryBuffer:  # pylint: disable=too-many-instance-attributes
         if self.live_during_load is not None:
             self.live_during_load.append(change)
             return
+        # Nothing known, after a load that failed: the next load reads these
+        # from the recorder, so they are not piled up meanwhile.
+        if self.known_from is None:
+            return
         if self.changes and self.changes[-1].state == change.state:
             return
         self.changes.append(change)
@@ -217,7 +224,7 @@ class HistoryBuffer:  # pylint: disable=too-many-instance-attributes
         is unavailable or unknown, the last ordinary state before it stays as
         well: that is the one that carries through.
         """
-        if self.known_from is None:
+        if self.known_from is None or self.extending:
             return
         cut = dt_util.utcnow() - self.reach
         if cut <= self.known_from:
@@ -273,6 +280,22 @@ class HistoryBuffer:  # pylint: disable=too-many-instance-attributes
 
         self._async_trim()
         return self.changes, self.known_from
+
+
+def merged(*sources: list[Change]) -> list[Change]:
+    """Return changes from several sources in order of time, each once.
+
+    The same change in two sources, like a state both queued and written by
+    the time it was read, counts once. Different states at the same moment
+    keep the order they came in.
+    """
+    combined: list[Change] = []
+    for source in sources:
+        # Only what an earlier source has already: within one, a state can
+        # come back at the very same moment.
+        earlier = set(combined)
+        combined.extend(change for change in source if change not in earlier)
+    return without_repeats(sorted(combined, key=lambda change: change.timestamp))
 
 
 async def async_use_history_buffer(

@@ -18,13 +18,13 @@ from pytest_homeassistant.components.recorder.common import (
     async_wait_recording_done,
 )
 
+from homeassistant.core import State
 from homeassistant.helpers.recorder import get_instance
 from homeassistant.setup import async_setup_component
 from homeassistant.util import dt as dt_util
 
 from custom_components.spook.recorder_database import history_buffer
 from custom_components.spook.recorder_database.history import (
-    BEFORE_KEPT,
     Change,
     HistoryNotKnownError,
     answer,
@@ -387,7 +387,8 @@ async def test_what_is_not_kept_stays_not_known(
     freezer.move_to(began + timedelta(days=11, minutes=20))
     changes, _ = buffer.async_changes()
 
-    assert _states(changes) == [BEFORE_KEPT, "unavailable"]
+    assert _states(changes) == [None, "unavailable"]
+    assert changes[0].before_kept
     window = (began + timedelta(days=11, minutes=10), dt_util.utcnow())
     with pytest.raises(HistoryNotKnownError):
         answer(changes, "on", *window)
@@ -480,3 +481,142 @@ async def test_a_cancelled_setup_lets_go(
             await setup
 
     assert DOOR not in hass.data[DATA_HISTORY_BUFFERS]
+
+
+async def test_queued_states_written_meanwhile_count_once(
+    hass: HomeAssistant, freezer: FrozenDateTimeFactory
+) -> None:
+    """Test states both queued and written by the time of the read count once.
+
+    The queue is looked at before the read. A recorder that gets ready in
+    between writes them, and then the read has them too.
+    """
+    began = dt_util.utcnow()
+    queued = []
+    for minutes, state in ((1, "off"), (10, "on"), (10, "off"), (20, "on")):
+        freezer.move_to(began + timedelta(minutes=minutes))
+        hass.states.async_set(DOOR, state)
+        # Still in the queue when the buffer looks: the last two.
+        if (minutes, state) in ((10, "off"), (20, "on")):
+            queued.append(hass.states.get(DOOR))
+    await async_wait_recording_done(hass)
+    freezer.move_to(began + timedelta(minutes=30))
+
+    with patch.object(
+        get_instance(hass),
+        "async_get_queued_states",
+        return_value={DOOR: queued},
+    ):
+        buffer, release = await async_use_history_buffer(
+            hass, DOOR, timedelta(minutes=25)
+        )
+        assert buffer.loading is not None
+        await buffer.loading
+
+    changes, _ = buffer.async_changes()
+    # The switch back and forth at 10 stays, the on at 20 is there once.
+    assert _states(changes) == ["off", "on", "off", "on"]
+    assert changes[-1].timestamp == (began + timedelta(minutes=20)).timestamp()
+    release()
+
+
+async def test_no_trim_while_loading_further_back(
+    hass: HomeAssistant, freezer: FrozenDateTimeFactory
+) -> None:
+    """Test time passing during a longer load loses nothing it did not read.
+
+    Trimmed meanwhile, the far end would move past where the read stops,
+    and the change kept there would be dropped in the merge.
+    """
+    began = await _record(hass, freezer, (1, "off"), (20, "on"))
+    freezer.move_to(began + timedelta(minutes=40))
+    short, release_short = await async_use_history_buffer(
+        hass, DOOR, timedelta(minutes=10)
+    )
+    freezer.move_to(began + timedelta(minutes=45))
+    hass.states.async_set(DOOR, "off")
+
+    go_on = asyncio.Event()
+    read = history_buffer.async_read_changes
+
+    async def _slow_read(*args: Any) -> list[Change]:
+        await go_on.wait()
+        return await read(*args)
+
+    with patch.object(history_buffer, "async_read_changes", _slow_read):
+        using = hass.async_create_task(
+            async_use_history_buffer(hass, DOOR, timedelta(minutes=40))
+        )
+        await asyncio.sleep(0)
+        assert short.loading is not None
+        assert not short.loading.done()
+
+        # Long after: a check comes along while the read still runs.
+        freezer.move_to(began + timedelta(minutes=90))
+        short.async_changes()
+
+        go_on.set()
+        long, release_long = await using
+        assert long is short
+        await asyncio.wait_for(asyncio.shield(long.loading), 5)
+
+    changes, _ = long.async_changes()
+    answers = answer(changes, "off", began + timedelta(minutes=50), dt_util.utcnow())
+    assert answers.time_spent == timedelta(minutes=40)
+    release_short()
+    release_long()
+
+
+async def test_queued_states_count_when_loading_further_back(
+    hass: HomeAssistant, freezer: FrozenDateTimeFactory
+) -> None:
+    """Test a longer load takes in what is still queued, not only what is written."""
+    began = await _record(hass, freezer, (1, "off"), (20, "on"))
+    freezer.move_to(began + timedelta(minutes=60))
+    short, release_short = await async_use_history_buffer(
+        hass, DOOR, timedelta(minutes=15)
+    )
+
+    # Off at 30, still in the queue of a recorder that is not ready yet.
+    freezer.move_to(began + timedelta(minutes=30))
+    off = State(DOOR, "off")
+    freezer.move_to(began + timedelta(minutes=60))
+    with patch.object(
+        get_instance(hass), "async_get_queued_states", return_value={DOOR: [off]}
+    ):
+        long, release_long = await async_use_history_buffer(
+            hass, DOOR, timedelta(minutes=60)
+        )
+        assert long.loading is not None
+        await long.loading
+
+    assert long is short
+    changes, _ = long.async_changes()
+    assert _states(changes) == ["off", "on", "off"]
+    release_short()
+    release_long()
+
+
+async def test_nothing_kept_while_nothing_is_known(
+    hass: HomeAssistant, freezer: FrozenDateTimeFactory
+) -> None:
+    """Test changes are not piled up when loading failed and nothing is known.
+
+    The next load reads them from the recorder anyway.
+    """
+    began = await _record(hass, freezer, (1, "off"))
+    with patch.object(
+        history_buffer,
+        "async_read_changes",
+        side_effect=HistoryNotKnownError(
+            translation_domain="spook", translation_key="history_recorder_busy"
+        ),
+    ):
+        buffer, release = await async_use_history_buffer(hass, DOOR, timedelta(hours=1))
+
+    for minute in range(2, 50):
+        freezer.move_to(began + timedelta(minutes=minute))
+        hass.states.async_set(DOOR, "on" if minute % 2 else "off")
+
+    assert buffer.changes == []
+    release()

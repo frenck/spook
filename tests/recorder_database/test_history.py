@@ -18,7 +18,6 @@ from homeassistant.core import State
 from homeassistant.util import dt as dt_util
 
 from custom_components.spook.recorder_database.history import (
-    BEFORE_KEPT,
     Change,
     HistoryNotKnownError,
     answer,
@@ -350,7 +349,10 @@ def test_before_what_is_kept_is_not_known() -> None:
 
     Unavailable and unknown themselves still answer: they are known.
     """
-    changes = _changes((-2, BEFORE_KEPT), (-1, "unavailable"), (2, "on"))
+    changes = [
+        Change(_at(-2), None, before_kept=True),
+        *_changes((-1, "unavailable"), (2, "on")),
+    ]
 
     with pytest.raises(HistoryNotKnownError) as caught:
         answer(changes, "on", *_window(0, 3))
@@ -361,3 +363,23 @@ def test_before_what_is_kept_is_not_known() -> None:
     )
     # Once an ordinary state came, what is after it is known again.
     assert answer(changes, "on", *_window(2, 3)).time_spent == timedelta(minutes=1)
+
+
+def test_unavailable_from_its_first_moment_answers() -> None:
+    """Test unavailable since the entity appeared is known, as unavailable."""
+    changes = [
+        Change(_at(9.5), None, before_kept=True),
+        *_changes((10, "unavailable")),
+    ]
+
+    answers = answer(changes, "unavailable", *_window(5, 15))
+
+    assert answers.time_spent == timedelta(minutes=5)
+    assert answers.how_often == 1
+
+
+def test_a_state_named_like_spook_is_a_state() -> None:
+    """Test no state an entity can be in is taken for history that is not kept."""
+    changes = _changes((0, "spook_before_kept"), (1, "on"))
+
+    assert answer(changes, "on", *_window(0, 3)).time_spent == timedelta(minutes=2)
