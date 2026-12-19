@@ -63,6 +63,7 @@ export function editorError(code: string) {
 // A slow inspector or completion request must not interrupt a concurrent save.
 const optionalReads = new Set([
   "explain_target",
+  "spook/editor/automation_categories",
   "frontend/get_icons",
   "frontend/get_themes",
   "frontend/get_translations",

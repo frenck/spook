@@ -10,24 +10,32 @@ import {
 } from "vscode";
 import type { Remote } from "../../connection/session.ts";
 import type { DocumentRef, Draft } from "../drafts/draft.ts";
+import { automationCategories } from "./automation-categories.ts";
 import {
+  affectsCategories,
   affectsExplorer,
   explorerFolders,
+  type ExplorerCategory,
   type ExplorerFile,
   type ExplorerFolder,
 } from "./explorer-model.ts";
 
-type Node = ExplorerFile | ExplorerFolder;
+type Node = ExplorerFile | ExplorerFolder | ExplorerCategory;
 
 function treeItem(node: Node, generation: number) {
   if ("children" in node) {
     const item = new TreeItem(node.label, TreeItemCollapsibleState.Collapsed);
+    item.iconPath = ThemeIcon.Folder;
+    if (node.kind === "category") {
+      item.id = "automation-category/" + node.id;
+      item.description = String(node.children.length);
+      return item;
+    }
     item.id = node.kind;
     item.contextValue = `spook.${node.kind}Folder`;
-    item.iconPath = ThemeIcon.Folder;
     item.description = node.unavailable
       ? "Unavailable · Refresh to retry"
-      : String(node.children.length);
+      : String(node.count);
     return item;
   }
   const item = new TreeItem(node.label);
@@ -58,19 +66,29 @@ export function registerExplorer(
   let timer: ReturnType<typeof setTimeout> | undefined;
   let stopWatching: (() => void) | undefined;
   let revision = 0;
+  let categories: ReturnType<typeof automationCategories> | undefined;
 
   const view = window.createTreeView<Node>("spook.home", {
     treeDataProvider: {
       onDidChangeTreeData: change.event,
       getChildren(node) {
         if (!node) return roots;
-        return node.remote === current && "children" in node
+        if (node.remote !== current || !("children" in node)) return [];
+        return node.kind === "category"
           ? node.children
-          : [];
+          : [...node.categories, ...node.children];
       },
       getParent(node) {
-        if ("ref" in node)
-          return roots.find((folder) => folder.kind === node.ref.kind);
+        if (node.remote !== current) return;
+        if ("ref" in node) {
+          const root = roots.find((folder) => folder.kind === node.ref.kind);
+          return (
+            root?.categories.find((group) => group.children.includes(node)) ??
+            root
+          );
+        }
+        if (node.kind === "category")
+          return roots.find((folder) => folder.categories.includes(node));
         return;
       },
       getTreeItem(node) {
@@ -85,9 +103,13 @@ export function registerExplorer(
     const draft = lookup(uri);
     if (!draft || draft.home !== current.home) return;
     const folder = roots.find((node) => node.kind === draft.kind);
-    const file = folder?.children.find(
-      (child) => child.ref.id === draft.ref.id,
-    );
+    if (!folder) return;
+    const matches = (child: ExplorerFile) => child.ref.id === draft.ref.id;
+    let file = folder.children.find(matches);
+    for (const category of folder.categories) {
+      if (file) break;
+      file = category.children.find(matches);
+    }
     // The tree may disappear while VS Code is expanding a parent.
     if (file)
       void view
@@ -101,7 +123,8 @@ export function registerExplorer(
     const pending = ++revision;
     if (!remote || !view.visible) return;
     try {
-      const folders = await explorerFolders(remote);
+      categories ??= automationCategories(remote);
+      const folders = await explorerFolders(remote, categories);
       if (revision !== pending) return;
       roots = folders;
       view.message = undefined;
@@ -114,19 +137,24 @@ export function registerExplorer(
   }
 
   function watch(remote: Remote) {
-    function schedule() {
-      if (remote !== current || !view.visible) return;
-      clearTimeout(timer);
-      timer = setTimeout(refresh, 400);
-    }
-    const subscriptions = ["state_changed", "lovelace_updated"].map(
-      (event_type) =>
-        remote.client
-          .subscribe("subscribe_events", { event_type }, (event) => {
-            if (event_type !== "state_changed" || affectsExplorer(event))
-              schedule();
-          })
-          .catch(() => undefined),
+    const events = ["state_changed", "lovelace_updated"];
+    if (remote.client.result.capabilities.includes("automation.categories"))
+      events.push("category_registry_updated", "entity_registry_updated");
+    const subscriptions = events.map((event_type) =>
+      remote.client
+        .subscribe("subscribe_events", { event_type }, (event) => {
+          if (remote !== current || !view.visible) return;
+          if (event_type === "state_changed") {
+            if (!affectsExplorer(event)) return;
+          } else if (event_type !== "lovelace_updated") {
+            if (!affectsCategories(event_type, event)) return;
+            categories = undefined;
+            revision++;
+          }
+          clearTimeout(timer);
+          timer = setTimeout(refresh, 400);
+        })
+        .catch(() => undefined),
     );
     return () => {
       for (const subscription of subscriptions)
@@ -138,6 +166,7 @@ export function registerExplorer(
     if (remote !== current || !view.visible) {
       stopWatching?.();
       stopWatching = undefined;
+      categories = undefined;
       clearTimeout(timer);
       revision++;
       generation++;
@@ -176,7 +205,10 @@ export function registerExplorer(
     commands.registerCommand("spook.showExplorer", () =>
       commands.executeCommand("spook.home.focus"),
     ),
-    commands.registerCommand("spook.refreshExplorer", refresh),
+    commands.registerCommand("spook.refreshExplorer", () => {
+      categories = undefined;
+      return refresh();
+    }),
     {
       dispose() {
         revision++;

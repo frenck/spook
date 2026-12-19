@@ -26,6 +26,7 @@ VALIDATE: Final = "spook/editor/validate"
 AUDIT: Final = "spook/editor/audit"
 SEARCH: Final = "spook/editor/search"
 FILES: Final = "spook/editor/files"
+AUTOMATION_CATEGORIES: Final = "spook/editor/automation_categories"
 OPEN_AUTOMATION: Final = "spook/editor/open_automation"
 CREATE_AUTOMATION: Final = "spook/editor/create_automation"
 SAVE_AUTOMATION: Final = "spook/editor/save_automation"
@@ -78,6 +79,7 @@ def negotiate(
             (SEARCH, "editor.search"),
             (AUDIT, "editor.audit"),
             (VALIDATE, "editor.validate"),
+            (AUTOMATION_CATEGORIES, "automation.categories"),
             (OPEN_AUTOMATION, "automation.open"),
             (CREATE_AUTOMATION, "automation.create"),
             (SAVE_AUTOMATION, "automation.save"),

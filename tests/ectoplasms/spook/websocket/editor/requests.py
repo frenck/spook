@@ -30,6 +30,7 @@ VALIDATE = {
 AUDIT = {"type": "spook/editor/audit"}
 SEARCH = {"type": "spook/editor/search", "query": "light.hall"}
 FILES = {"type": "spook/editor/files"}
+AUTOMATION_CATEGORIES = {"type": "spook/editor/automation_categories"}
 OPEN_AUTOMATION = {
     "type": "spook/editor/open_automation",
     "entity_id": "automation.hallway",

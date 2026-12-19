@@ -1,4 +1,5 @@
 import type { Remote } from "../../connection/session.ts";
+import type { AutomationCategories } from "./automation-categories.ts";
 import type { DocumentRef } from "../drafts/draft.ts";
 import { documentCatalog, type CatalogDocument } from "./document-picker.ts";
 
@@ -49,17 +50,73 @@ function file(
   };
 }
 
-export async function explorerFolders(remote: Remote) {
-  const { kinds, documents, missing } = await documentCatalog(remote);
-  return kinds.map((kind) => ({
-    remote,
-    kind,
-    label: folders[kind],
-    unavailable: missing.includes(kind + "s"),
-    children: documents
-      .filter((doc) => doc.kind === kind)
-      .map((doc) => file(remote, doc)),
-  }));
+export type ExplorerCategory = {
+  remote: Remote;
+  kind: "category";
+  id: string;
+  label: string;
+  children: ExplorerFile[];
+};
+
+export async function explorerFolders(
+  remote: Remote,
+  assignments?: AutomationCategories | Promise<AutomationCategories>,
+) {
+  const [{ kinds, documents, missing }, categories] = await Promise.all([
+    documentCatalog(remote),
+    assignments,
+  ]);
+  return kinds.map((kind) => {
+    const groups = new Map<string, ExplorerCategory>();
+    const children: ExplorerFile[] = [];
+    const files = documents.filter((doc) => doc.kind === kind);
+    for (const doc of files) {
+      const entry = file(remote, doc);
+      const category = kind === "automation" && categories?.get(doc.id);
+      if (!category) {
+        children.push(entry);
+        continue;
+      }
+      let group = groups.get(category.id);
+      if (!group) {
+        group = {
+          remote,
+          kind: "category",
+          id: category.id,
+          label: category.name,
+          children: [],
+        };
+        groups.set(category.id, group);
+      }
+      group.children.push(entry);
+    }
+    return {
+      remote,
+      kind,
+      label: folders[kind],
+      unavailable: missing.includes(kind + "s"),
+      count: files.length,
+      categories: [...groups.values()].sort(
+        (a, b) => a.label.localeCompare(b.label) || a.id.localeCompare(b.id),
+      ),
+      children,
+    };
+  });
+}
+
+export function affectsCategories(type: string, event: unknown) {
+  const data = (
+    event as {
+      data?: { scope?: unknown; entity_id?: unknown; old_entity_id?: unknown };
+    }
+  )?.data;
+  if (type === "category_registry_updated") return data?.scope === "automation";
+  return (
+    type === "entity_registry_updated" &&
+    [data?.entity_id, data?.old_entity_id].some(
+      (id) => typeof id === "string" && id.startsWith("automation."),
+    )
+  );
 }
 
 export type ExplorerFolder = Awaited<

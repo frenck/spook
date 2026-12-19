@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import type { Remote } from "../../../src/connection/session.ts";
 import {
+  affectsCategories,
   affectsExplorer,
   explorerFolders,
 } from "../../../src/editor/workspace/explorer-model.ts";
@@ -89,4 +90,68 @@ test("refresh only for relevant additions, removals, renames and state transitio
       attributes: { friendly_name: "Home" },
     }),
   );
+});
+
+test("group only listed automations and preserve filenames, status and total counts", async () => {
+  const lighting = { id: "lighting", name: "Lighting" };
+  const [automations, scripts] = await explorerFolders(
+    fixture(),
+    new Map([
+      ["automation.hall", lighting],
+      ["automation.deleted", { id: "unused", name: "Unused" }],
+      ["script.hall", lighting],
+    ]),
+  );
+  assert.equal(automations.count, 2);
+  assert.deepEqual(
+    automations.children.map((file) => file.filename),
+    ["a.yaml"],
+  );
+  assert.deepEqual(
+    automations.categories.map((group) => group.label),
+    ["Lighting"],
+  );
+  const [hall] = automations.categories[0].children;
+  assert.equal(hall.filename, "hall.yaml");
+  assert.equal(hall.status, "Disabled");
+  assert.deepEqual(hall.ref, { kind: "automation", id: "automation.hall" });
+  assert.equal(scripts.categories.length, 0);
+  assert.equal(scripts.children.length, 1);
+});
+
+test("sort categories by label with stable IDs, grouping by ID even with duplicate labels", async () => {
+  const categories = new Map([
+    ["automation.hall", { id: "a", name: "Zebra" }],
+    ["automation.a", { id: "b", name: "Alpha" }],
+  ]);
+  const groups = async () =>
+    (await explorerFolders(fixture(), categories))[0].categories;
+  assert.deepEqual(
+    (await groups()).map((c) => c.id),
+    ["b", "a"],
+  );
+  categories.set("automation.hall", { id: "a", name: "Alpha" });
+  assert.deepEqual(
+    (await groups()).map((c) => c.id),
+    ["a", "b"],
+  );
+  categories.set("automation.hall", { id: "b", name: "Alpha" });
+  const merged = await groups();
+  assert.equal(merged.length, 1);
+  assert.deepEqual(
+    merged[0].children.map((file) => file.label),
+    ["Alarm", "Evening"],
+  );
+});
+
+test("invalidate categories for automation registry changes only", () => {
+  const category = (scope: string) =>
+    affectsCategories("category_registry_updated", { data: { scope } });
+  const entity = (entity_id: string) =>
+    affectsCategories("entity_registry_updated", { data: { entity_id } });
+  assert.ok(category("automation"));
+  assert.ok(!category("script"));
+  assert.ok(entity("automation.hall"));
+  assert.ok(!entity("light.hall"));
+  assert.ok(!affectsCategories("entity_registry_updated", null));
 });

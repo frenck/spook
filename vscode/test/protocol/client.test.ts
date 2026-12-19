@@ -356,6 +356,7 @@ test("slow lookups, searches and traces cannot interrupt a save", async (t) => {
   const client = await s.connect();
   const reads = [
     "explain_target",
+    "spook/editor/automation_categories",
     "frontend/get_icons",
     "frontend/get_translations",
     "get_services",

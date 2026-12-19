@@ -23,6 +23,12 @@ used by the commands. Use **+** on a folder to create an item, or right-click
 an item to duplicate, rename or delete it. The view can be moved or hidden
 like any other Explorer view. **Spook: Show Home in Explorer** brings it back.
 
+Automations with a Home Assistant category appear in folders under
+**Automations**. Unassigned automations stay directly under **Automations**.
+Search by category name in **Spook: Open…** or **Spook: Open Automation**.
+Changing a category in Home Assistant leaves the YAML filename and open
+tabs intact. Older integrations without category support show a flat list.
+
 These are managed Home Assistant documents. The view does not mount a
 configuration directory or change your workspace folders.
 

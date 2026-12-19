@@ -221,10 +221,12 @@ export function register(
     const selected = await window.showQuickPick(items, {
       title: `Open ${title} · ${remote.name} (${new URL(remote.home).host})`,
       placeHolder: !kind
-        ? "Search by name, type, entity ID or dashboard path"
+        ? "Search by name, category, type, entity ID or dashboard path"
         : kind === "dashboard"
           ? "Search by title or URL path"
-          : "Search by name or entity ID",
+          : kind === "automation"
+            ? "Search by name, category or entity ID"
+            : "Search by name or entity ID",
       matchOnDescription: true,
     });
     if (!selected || session.current !== remote) return;

@@ -1,3 +1,4 @@
+import { automationCategories } from "./automation-categories.ts";
 import type { Remote } from "../../connection/session.ts";
 import { documentItems } from "../drafts/api.ts";
 import { canCreate } from "../drafts/create.ts";
@@ -88,11 +89,19 @@ export async function documentCatalog(remote: Remote, only?: DocumentKind) {
 }
 
 export async function documentChoices(remote: Remote, only?: DocumentKind) {
-  const { kinds, documents, missing } = await documentCatalog(remote, only);
+  const [{ kinds, documents, missing }, categories] = await Promise.all([
+    documentCatalog(remote, only),
+    (!only || only === "automation") &&
+    remote.client.result.capabilities.includes("automation.open")
+      ? automationCategories(remote)
+      : undefined,
+  ]);
   const items: DocumentChoice[] = documents.map(
     ({ kind, id, label, state }) => ({
       label: `$(${icons[kind]}) ${label}`,
-      description: [names[kind], id, state].filter(Boolean).join(" · "),
+      description: [names[kind], categories?.get(id)?.name, id, state]
+        .filter(Boolean)
+        .join(" · "),
       documentKind: kind,
       id,
     }),

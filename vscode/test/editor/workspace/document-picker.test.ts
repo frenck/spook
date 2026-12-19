@@ -87,3 +87,32 @@ test("single kind skips other sources and partial outages keep available results
     ["automation.hall", "script.hall", undefined],
   );
 });
+
+test("category names are searchable without changing IDs or loading metadata for scripts", async () => {
+  const { remote } = fixture([...all, "automation.categories"]);
+  const request = remote.client.request;
+  let requests = 0;
+  remote.client.request = async <T>(type: string) => {
+    if (type !== "spook/editor/automation_categories") return request<T>(type);
+    requests++;
+    return [
+      {
+        entity_id: "automation.hall",
+        category_id: "abc",
+        name: "Evening lights",
+      },
+      { entity_id: "script.hall", category_id: "abc", name: "Wrong scope" },
+    ] as T;
+  };
+  const { items } = await documentChoices(remote);
+  assert.equal(
+    items.find((i) => i.id === "automation.hall")?.description,
+    "Automation · Evening lights · automation.hall · Disabled",
+  );
+  assert.equal(
+    items.find((i) => i.id === "script.hall")?.description,
+    "Script · script.hall · Running",
+  );
+  await documentChoices(remote, "script");
+  assert.equal(requests, 1);
+});
