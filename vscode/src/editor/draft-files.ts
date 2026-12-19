@@ -31,7 +31,6 @@ function readonlyOperation(): never {
 export function registerFiles(context: ExtensionContext) {
   const events = new EventEmitter<FileChangeEvent[]>();
   const decorations = new EventEmitter<Uri>();
-  const attached = new EventEmitter<Uri>();
   const files = new Map<string, { draft: Draft; mtime: number }>();
   const comparisons = new Map<string, string>();
   function file(uri: Uri) {
@@ -114,7 +113,6 @@ export function registerFiles(context: ExtensionContext) {
         saved ? JSON.parse(saved) : undefined,
       );
       files.set(key, { draft, mtime: Date.now() });
-      attached.fire(uri);
       if (saved)
         void window.showInformationMessage(
           `Recovered a local draft of ${ref.id}. Compare with Home Assistant before saving.`,
@@ -131,7 +129,6 @@ export function registerFiles(context: ExtensionContext) {
 
   context.subscriptions.push(
     events,
-    attached,
     decorations,
     window.registerFileDecorationProvider({
       onDidChangeFileDecorations: decorations.event,
@@ -160,13 +157,5 @@ export function registerFiles(context: ExtensionContext) {
     }),
   );
   const lookup = (uri: Uri) => files.get(uri.toString())?.draft;
-  return {
-    attach,
-    onDidAttach: attached.event,
-    sourceUri,
-    file,
-    persist,
-    comparison,
-    lookup,
-  };
+  return { attach, sourceUri, file, persist, comparison, lookup };
 }

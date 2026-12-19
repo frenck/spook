@@ -9,7 +9,6 @@ from typing import TYPE_CHECKING, Any, Final, override
 import voluptuous as vol
 
 from homeassistant.exceptions import Unauthorized
-from homeassistant.helpers import config_validation as cv
 
 from ...base.websocket import DATA_WEBSOCKET_COMMANDS, AbstractSpookWebSocketCommand
 from ...writing.config_writing import (
@@ -36,8 +35,6 @@ OPEN_SCRIPT: Final = "spook/editor/open_script"
 SAVE_SCRIPT: Final = "spook/editor/save_script"
 OPEN_DASHBOARD: Final = "spook/editor/open_dashboard"
 SAVE_DASHBOARD: Final = "spook/editor/save_dashboard"
-SCENARIOS: Final = "spook/editor/scenarios"
-DRY_RUN: Final = "spook/editor/dry_run"
 LINKED_RUNS: Final = "spook/editor/linked_runs"
 ENTITY_RUNS: Final = "spook/editor/entity_runs"
 TARGET_REGISTRY: Final = "spook/editor/target_registry"
@@ -48,15 +45,6 @@ TEMPLATE_FUNCTIONS: Final = "spook/editor/template_functions"
 ICONS: Final = "spook/editor/icons"
 MDI_PATHS: Final = "spook/editor/mdi_paths"
 _SESSION: Final = object()
-
-EXPECTATION_SCHEMA: Final = vol.Any(
-    {vol.Required("no_actions"): vol.All(bool, vol.In((True,)))},
-    {
-        vol.Required("action"): cv.entity_id,
-        vol.Optional("target"): {vol.Required("entity_id"): cv.entity_id},
-        vol.Optional("data"): {cv.slug: vol.Any(int, float, bool)},
-    },
-)
 
 
 @dataclass(slots=True)
@@ -96,9 +84,6 @@ def negotiate(
             (PLATFORM_SCHEMA, "platform.schema"),
             (STRUCTURE, "yaml.structure"),
             (ENTITY_RUNS, "entity.runs"),
-            (DRY_RUN, "dry.run"),
-            (DRY_RUN, "dry.expect"),
-            (SCENARIOS, "dry.scenarios"),
             (LINKED_RUNS, "linked.runs"),
             (TARGET_REGISTRY, "target.registry"),
             (ICONS, "icons.catalog"),

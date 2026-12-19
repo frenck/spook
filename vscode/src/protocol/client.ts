@@ -27,8 +27,6 @@ const guidance = {
   timeout: "Home Assistant did not respond in time. Reconnect and try again.",
   conflict:
     "The saved configuration changed in Home Assistant. Compare with saved before editing further.",
-  invalid_draft:
-    "Home Assistant could not simulate this YAML. Check the configuration and assumed states.",
   invalid_config:
     "Home Assistant could not validate this configuration. Check your draft.",
   not_editable:
@@ -213,7 +211,6 @@ export async function connectEditor(
       type === "spook/editor/target_registry" ||
       type === "spook/editor/entity_runs" ||
       type === "spook/editor/linked_runs" ||
-      type === "spook/editor/dry_run" ||
       type === "spook/editor/structure" ||
       type === "spook/editor/platform_schema" ||
       type === "spook/editor/action_schema" ||

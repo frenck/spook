@@ -105,66 +105,6 @@ The local YAML pass still works offline or in Restricted Mode.
 | `spook.templates.format`      | On      | Include supported Jinja values when formatting YAML.                                                    |
 | `spook.templates.preview`     | On      | Subscribe to supported action template results for hover previews.                                      |
 
-## Try a dry run
-
-Choose **Spook: Try a Dry Run** in an automation, script or recorded run.
-Spook simulates the YAML you are looking at, including unsaved edits.
-Choose a trigger if prompted. The simulation starts after the trigger
-fires. It does not fire the trigger, call actions or publish the draft.
-
-Select **Assume an entity state** to try a different value. Choose
-**Simulate** to see conditions, predicted calls, target entities and
-numeric or boolean action data. Select a step to jump to its YAML.
-Change a reading and simulate again, or clear it to use the live state.
-
-From a trace, Spook suggests the recorded trigger when available and
-recovers simple numeric condition readings. Review those values first.
-Other states and unspecified attributes can come from the connected
-home. The simulation does not copy recorded variables or trigger payloads.
-With the original draft open, **Try these assumptions on the draft**
-carries your values across for another simulation. Assumptions only last
-for this session. An inconclusive result means Spook could not predict
-the rest of the run.
-
-### Check an expectation
-
-Choose **Add expectation** in a dry run. Pick **No action calls** or an
-action from the connected home. After simulating, you can also pick a
-predicted call, choose a target and replace a predicted number or boolean
-with the value you want. For example, change a predicted brightness of
-100 to an expected brightness of 10.
-
-Choose **Check expectation**. A matching request is enough, even if the
-automation also makes other calls. **No action calls** checks for zero
-requests, including requests that would leave a device unchanged.
-A missing input or an incomplete prediction can make the check inconclusive.
-
-Select a result with a source location to edit that step. Reopen
-**Try a Dry Run** to check the same expectation after editing. Spook
-remembers one check and its assumptions in memory for the open document
-and connection. Changing the triggers resets the check. **Change expectation**
-lets you replace or remove it. Unspecified inputs still come from the live home.
-
-### Save scenarios and run them in Test Explorer
-
-After adding an expectation, choose **Save as New Scenario** and name
-the example. **Saved scenarios** lets you load, rename, replace or delete
-one. Saving a scenario never publishes the draft. Home Assistant stores
-its name, assumptions, expectation and a fingerprint of the automation
-trigger. Other administrators of that home can read the saved values.
-Removing Spook from Home Assistant removes the scenarios.
-
-Open the automation or script and select **Testing** in VS Code. Run
-one example or the whole group against the open YAML, including unsaved
-changes. A failed check links to its step when available. Inconclusive
-checks appear as skipped with an explanation in the test output. Refresh
-the Testing view to pick up changes made from another editor.
-
-Spook identifies a trigger by its settings, so a change of position or
-display alias is fine. If the trigger changed, was disabled or has an
-identical sibling, review the trigger and replace the saved check. The
-checks still use the connected home's values for inputs you did not set.
-
 ## Recorded runs
 
 Use **Spook: Find Recorded Runs for Entity** on an entity ID in a draft

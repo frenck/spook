@@ -22,8 +22,6 @@ import {
 } from "./draft.ts";
 import type { RunSource } from "./trace-viewer.ts";
 import { registerEntityInvestigation } from "./entity-investigation.ts";
-import { registerScenarioTesting } from "./scenario-testing.ts";
-import { dryRunEditor } from "./dry-run-editor.ts";
 import { registerHistory } from "./run-history.ts";
 import { registerInspection } from "./inspect-editor.ts";
 import { showDashboard } from "./dashboard-browser.ts";
@@ -39,7 +37,7 @@ import { registerYamlEditor } from "./yaml-editor.ts";
 import { registerFiles } from "./draft-files.ts";
 
 export function registerDocuments(context: ExtensionContext, api: EditorAPI) {
-  const { attach, onDidAttach, sourceUri, file, persist, comparison, lookup } =
+  const { attach, sourceUri, file, persist, comparison, lookup } =
     registerFiles(context);
   const live = registerLiveEditor(context, lookup);
   let connected: Remote | undefined;
@@ -283,17 +281,6 @@ export function registerDocuments(context: ExtensionContext, api: EditorAPI) {
     });
   }
 
-  const refreshScenarios = registerScenarioTesting(
-    context,
-    () => connected,
-    lookup,
-    onDidAttach,
-  );
-  const simulate = dryRunEditor(
-    () => connected,
-    () => data,
-    refreshScenarios,
-  );
   const recordings = registerHistory(
     context,
     () => connected,
@@ -314,29 +301,6 @@ export function registerDocuments(context: ExtensionContext, api: EditorAPI) {
     command("openScript", "script"),
     command("openDashboard", "dashboard"),
     command("runHistory", recordings.history),
-    commands.registerCommand("spook.dryRun", async () => {
-      const editor = window.activeTextEditor;
-      if (!editor) return;
-      const uri = editor.document.uri;
-      const recording = recordings.recordingFor(uri);
-      const draft = lookup(uri);
-      try {
-        if (recording) await simulate(editor, recording);
-        else if (draft && draft.kind !== "dashboard")
-          await simulate(editor, {
-            id: draft.ref.id,
-            key: draft.key,
-            domain: draft.kind,
-            home: draft.home,
-          });
-      } catch (error) {
-        void window.showErrorMessage(
-          error instanceof Error
-            ? error.message
-            : "Could not start the dry run.",
-        );
-      }
-    }),
     registerEntityInvestigation(
       () => connected,
       () => data?.entities(),
@@ -357,7 +321,6 @@ export function registerDocuments(context: ExtensionContext, api: EditorAPI) {
     data?.platforms.dispose();
     inspection.stop();
     connected = remote;
-    refreshScenarios();
     data = remote && homeData(remote.client, remote.client.result.capabilities);
     stopWatching = remote && data && watchHome(remote.client, data);
     live.changeHome(remote);

@@ -194,12 +194,6 @@
         "title": "Show Linked Runs",
         "category": "Spook",
         "icon": "$(call-hierarchy)"
-      },
-      {
-        "command": "spook.dryRun",
-        "title": "Try a Dry Run",
-        "category": "Spook",
-        "icon": "$(beaker)"
       }
     ],
     "menus": {
@@ -303,10 +297,6 @@
         {
           "command": "spook.linkedRuns",
           "when": "resourceScheme == spook-trace"
-        },
-        {
-          "command": "spook.dryRun",
-          "when": "resourceScheme == spook-trace || (resourceScheme == spook && resourcePath =~ /\\/(automations|scripts)\\//)"
         }
       ],
       "editor/title": [
@@ -404,11 +394,6 @@
           "command": "spook.linkedRuns",
           "when": "resourceScheme == spook-trace",
           "group": "1_history@1"
-        },
-        {
-          "command": "spook.dryRun",
-          "when": "resourceScheme == spook-trace || (resourceScheme == spook && resourcePath =~ /\\/(automations|scripts)\\//)",
-          "group": "1_history@2"
         }
       ],
       "editor/context": [
@@ -426,11 +411,6 @@
           "command": "spook.linkedRuns",
           "when": "resourceScheme == spook-trace",
           "group": "navigation@9"
-        },
-        {
-          "command": "spook.dryRun",
-          "when": "resourceScheme == spook-trace || (resourceScheme == spook && resourcePath =~ /\\/(automations|scripts)\\//)",
-          "group": "navigation@8"
         }
       ]
     },
