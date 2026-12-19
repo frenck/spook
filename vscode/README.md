@@ -42,6 +42,29 @@ managed items. Renaming changes the display name and keeps the filename
 stable. Generic filesystem moves, deletes and new files are unsupported.
 This workspace exposes no raw configuration files or secrets files.
 
+## Navigate configuration files
+
+Open a trusted workspace folder with `configuration.yaml` at its root.
+Spook follows YAML includes in that folder through VS Code’s filesystem,
+including remote workspaces. This works offline. Your normal file saves,
+Git workflow and YAML language settings stay in place. Spook does not
+send these files to Home Assistant.
+
+- Type a path after `!include` or press **Ctrl+Space** for suggestions.
+- Hover over a path to see how Home Assistant combines the files.
+  **Go to Definition** (F12) opens a file or lists a directory’s YAML files.
+- Run **Spook: Go to Including File** from a fragment to jump back.
+  Choose a location if several files include it.
+- Check **Problems** for missing paths, file and directory mismatches, and
+  circular includes. Spook uses open edits when checking references.
+
+Spook understands `!include_dir_list`, `!include_dir_named`,
+`!include_dir_merge_list` and `!include_dir_merge_named`. Directory includes
+recurse through visible `.yaml` files. Spook skips secrets files, hidden
+paths, symbolic links reported by the provider and paths outside the
+configuration folder. Large projects have scan limits. Use Home Assistant for full
+configuration validation.
+
 ## Search a home
 
 Select the magnifying glass in the Home Assistant Explorer view or run
@@ -572,6 +595,7 @@ a separate responsibility.
 
 | Task                                                              | Directories                                      |
 | ----------------------------------------------------------------- | ------------------------------------------------ |
+| Navigate workspace configuration files and includes               | `configuration/`                                 |
 | Open files, use Explorer, route commands                          | `workspace/`                                     |
 | Create, save, reload, or merge a draft                            | `drafts/`                                        |
 | Read entities, actions, and platform data from the connected home | `home/`                                          |

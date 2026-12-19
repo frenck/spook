@@ -1,0 +1,233 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import {
+  configuration,
+  project,
+  resolvePath,
+} from "../../../src/editor/configuration/project.ts";
+import {
+  pathText,
+  includeAt,
+  includes,
+} from "../../../src/editor/configuration/includes.ts";
+
+function fixture(files: Record<string, string>, read: string[] = []) {
+  return project({
+    async read(path) {
+      read.push(path);
+      return files[path];
+    },
+    async list(path) {
+      const prefix = path ? path + "/" : "";
+      const names = new Map<string, boolean>();
+      for (const file of Object.keys(files)) {
+        if (!file.startsWith(prefix)) continue;
+        const [name, child] = file.slice(prefix.length).split("/");
+        names.set(name, !!child);
+      }
+      return [...names].map(([name, directory]) => ({ name, directory }));
+    },
+  });
+}
+
+test("resolve relative to the source file within one configuration root", () => {
+  assert.equal(
+    resolvePath("packages/room.yaml", "../lights/stairs.yaml"),
+    "lights/stairs.yaml",
+  );
+  assert.equal(resolvePath(configuration, "./scripts.yaml"), "scripts.yaml");
+  for (const path of [
+    "../private.yaml",
+    "/etc/data.yaml",
+    "D:\\home.yaml",
+    "https://other/path",
+    "sub/../../escape.yaml",
+    ".storage/secret.yaml",
+    "a/secrets.yaml",
+    "a/Secrets.YML",
+    "//share/data.yaml",
+    "dir\\file.yaml",
+  ])
+    assert.equal(resolvePath(configuration, path), undefined, path);
+});
+
+test("walk only reachable fragments, including recursive directories with Home Assistant exclusions", async () => {
+  const read: string[] = [];
+  const data = await fixture(
+    {
+      [configuration]:
+        "homeassistant:\n  packages: !include_dir_named packages\n",
+      "packages/room.yaml": "light: !include ../common/light.yaml",
+      "packages/other/night.yaml": "light: !include ../../common/light.yaml",
+      "packages/.tmp/a.yaml": "",
+      "packages/secrets.yaml": "",
+      "packages/.backup.yaml": "",
+      "packages/other/other.yml": "",
+      "common/light.yaml": "- platform: demo",
+      "other.yaml": "hidden: !include secrets.yaml",
+    },
+    read,
+  );
+  assert.deepEqual(read, [
+    configuration,
+    "packages/room.yaml",
+    "common/light.yaml",
+    "packages/other/night.yaml",
+  ]);
+  assert.deepEqual(
+    data.parents("common/light.yaml").map((link) => link.path),
+    ["packages/room.yaml", "packages/other/night.yaml"],
+  );
+  assert.deepEqual(data.links.get(configuration)?.[0].targets, [
+    "packages/room.yaml",
+    "packages/other/night.yaml",
+  ]);
+  assert.equal(data.limited, false);
+});
+
+test("mark cycles at their closing edge, without mistaking shared children for cycles", async () => {
+  const data = await fixture({
+    [configuration]: "x: !include a.yaml\ny: !include b.yaml",
+    "a.yaml": "x: !include b.yaml",
+    "b.yaml": "x: !include a.yaml",
+  });
+  assert.match(data.links.get("b.yaml")![0].problem!, /Circular/);
+  assert.equal(data.links.get(configuration)![1].problem, undefined);
+});
+
+test("missing and mismatched targets have diagnostics on the original YAML path", async () => {
+  const text =
+    "a: !include missing.yaml\nb: !include_dir_named test.yaml\nc: !include stuff\nd: !include secrets.yaml";
+  const data = await fixture({
+    [configuration]: text,
+    "test.yaml": "",
+    "stuff/item.yaml": "",
+    "secrets.yaml": "",
+  });
+  const links = data.links.get(configuration)!;
+  assert.deepEqual(
+    links.map((link) => text.slice(link.start, link.end)),
+    ["missing.yaml", "test.yaml", "stuff", "secrets.yaml"],
+  );
+  assert.ok(links.every((link) => link.problem && !link.targets.length));
+  assert.equal(data.links.size, 1);
+});
+
+test("offer only relevant paths and leave unrelated files alone", async () => {
+  const text = "script: !include sub/";
+  const data = await fixture({
+    [configuration]: text,
+    "sub/scripts.yaml": "",
+    "sub/subdir/night.yaml": "",
+    "sub/secrets.yaml": "",
+    "sub/.hidden.yaml": "",
+    "sub/readme.md": "",
+  });
+  const hit = includeAt(text, text.length)!;
+  assert.deepEqual(await data.suggestions(configuration, hit), [
+    { path: "sub/scripts.yaml", directory: false },
+    { path: "sub/subdir/", directory: true },
+  ]);
+  assert.deepEqual(
+    await data.suggestions(configuration, { ...hit, directory: true }),
+    [{ path: "sub/subdir/", directory: true }],
+  );
+  assert.deepEqual(await data.suggestions("unrelated.yaml", hit), []);
+  assert.deepEqual(
+    await data.suggestions(configuration, { ...hit, path: "../" }),
+    [],
+  );
+});
+
+test("completion preserves quotes and escapes YAML punctuation", () => {
+  for (const path of [
+    "lights.yaml",
+    "my room's #1.yaml",
+    'quoted "room".yaml',
+    "[test].yaml",
+  ]) {
+    for (const quote of ["'", '"', ""]) {
+      const value = pathText(path, quote);
+      assert.equal(includes("a: !include " + value)[0].path, path);
+      if (quote) assert.ok(value.startsWith(quote));
+    }
+  }
+});
+
+test("do not scan an unrelated workspace", async () => {
+  const data = await fixture({ "other.yaml": "a: !include x.yaml" });
+  assert.equal(data.links.size, 0);
+});
+
+test("rebuild links from a changed buffer without reading unchanged YAML again", async () => {
+  const parsed = new Map();
+  const files = new Map([
+    [configuration, "a: !include a.yaml"],
+    ["a.yaml", "b: !include b.yaml"],
+    ["b.yaml", "private: not retained"],
+  ]);
+  const reads: string[] = [];
+  async function load() {
+    return project(
+      {
+        async list() {
+          return [...files.keys()].map((name) => ({ name, directory: false }));
+        },
+        async read(name) {
+          reads.push(name);
+          return files.get(name)!;
+        },
+      },
+      parsed,
+    );
+  }
+  await load();
+  assert.doesNotMatch(JSON.stringify([...parsed]), /not retained/);
+  reads.length = 0;
+  files.set("a.yaml", "b: !include absent.yaml");
+  parsed.delete("a.yaml");
+  const result = await load();
+  assert.deepEqual(reads, ["a.yaml"]);
+  assert.ok(result.links.get("a.yaml")![0].problem);
+  assert.ok(!result.links.has("b.yaml") && !parsed.has("b.yaml"));
+});
+
+test("limit a very large include directory", async () => {
+  const files = Object.fromEntries(
+    Array.from({ length: 600 }, (_, i) => ["items/" + i + ".yaml", ""]),
+  );
+  const result = await fixture({
+    ...files,
+    [configuration]: "a: !include_dir_list items",
+  });
+  assert.equal(result.limited, true);
+  assert.ok(result.links.get(configuration)![0].targets.length <= 512);
+});
+
+test("one unreadable file does not disable the rest of a package directory", async () => {
+  const data = await project({
+    async list(path) {
+      return path
+        ? [
+            { name: "broken.yaml", directory: false },
+            { name: "hall.yaml", directory: false },
+          ]
+        : [
+            { name: configuration, directory: false },
+            { name: "packages", directory: true },
+          ];
+    },
+    async read(path) {
+      if (path === configuration)
+        return "packages: !include_dir_named packages";
+      if (path === "packages/broken.yaml")
+        throw new Error("private provider details");
+      return "light: []";
+    },
+  });
+  assert.equal(
+    data.links.get(configuration)![0].problem,
+    "Could not read packages/broken.yaml.",
+  );
+  assert.ok(data.links.has("packages/hall.yaml"));
+});

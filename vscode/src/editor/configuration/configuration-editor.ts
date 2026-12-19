@@ -1,0 +1,239 @@
+import {
+  commands,
+  CompletionItem,
+  CompletionItemKind,
+  Diagnostic,
+  DiagnosticSeverity,
+  Hover,
+  languages,
+  Location,
+  MarkdownString,
+  Position,
+  Range,
+  window,
+  workspace,
+  type ExtensionContext,
+  type TextDocument,
+  type Uri,
+} from "vscode";
+import { includeAt, pathText, type Include } from "./includes.ts";
+import { configurationProjects, folderOf, projectUri } from "./workspace.ts";
+import { configuration, type Link } from "./project.ts";
+
+function range(doc: TextDocument, ref: Include) {
+  return new Range(doc.positionAt(ref.start), doc.positionAt(ref.end));
+}
+
+const descriptions: Record<string, string> = {
+  "!include": "Load one YAML file.",
+  "!include_dir_named": "Use each YAML filename as a key in a mapping.",
+  "!include_dir_merge_named": "Merge the mappings in these files.",
+  "!include_dir_list": "Load each nonempty file as one list item.",
+  "!include_dir_merge_list": "Combine the lists in these files.",
+};
+
+function card(link: Link, limited: boolean) {
+  const body = new MarkdownString("", true);
+  body.appendMarkdown(
+    (link.directory ? "$(folder)" : "$(file-code)") +
+      " **" +
+      link.tag +
+      "**\n\n",
+  );
+  body.appendText(descriptions[link.tag]);
+  for (const path of link.targets.slice(0, 6)) {
+    body.appendMarkdown("\n\n$(file) ");
+    body.appendText(path);
+  }
+  if (link.targets.length > 6)
+    body.appendText(" and " + (link.targets.length - 6) + " more");
+  if (link.problem || limited) {
+    body.appendMarkdown("\n\n$(warning) ");
+    body.appendText(link.problem ?? "Only part of this project was checked.");
+  } else if (!link.targets.length)
+    body.appendMarkdown("\n\nNo YAML files found.");
+  return body;
+}
+
+export function registerConfiguration(context: ExtensionContext) {
+  const projects = configurationProjects();
+  const problems = languages.createDiagnosticCollection("spook.includes");
+  const selector = { pattern: "**/*.{yaml,yml}" };
+  const watcher = workspace.createFileSystemWatcher(selector.pattern);
+  let timer: ReturnType<typeof setTimeout> | undefined;
+
+  async function check(doc: TextDocument) {
+    const version = doc.version;
+    const source = await projects.get(doc);
+    if (doc.isClosed || doc.version !== version) return;
+    if (!source) return;
+    const diagnostics = source.links.flatMap((link) =>
+      link.problem
+        ? [
+            new Diagnostic(
+              range(doc, link),
+              link.problem,
+              DiagnosticSeverity.Warning,
+            ),
+          ]
+        : [],
+    );
+    if (source.data.limited && source.path === configuration)
+      diagnostics.push(
+        new Diagnostic(
+          new Range(0, 0, 0, 1),
+          "Spook reached the include scan limit. Some files were not checked.",
+          DiagnosticSeverity.Information,
+        ),
+      );
+    for (const item of diagnostics) item.source = "Spook";
+    problems.set(doc.uri, diagnostics);
+  }
+
+  function refresh() {
+    clearTimeout(timer);
+    timer = setTimeout(() => {
+      for (const doc of workspace.textDocuments)
+        if (folderOf(doc.uri)) void check(doc);
+    }, 350);
+  }
+  function changed(uri: Uri, editing = false) {
+    const folder = folderOf(uri);
+    if (!folder) return;
+    if (editing) projects.edit(folder, uri);
+    else projects.invalidate(folder);
+    for (const doc of workspace.textDocuments)
+      if (folderOf(doc.uri) === folder) problems.delete(doc.uri);
+    refresh();
+  }
+
+  context.subscriptions.push(
+    commands.registerCommand("spook.includingFile", async () => {
+      const doc = window.activeTextEditor?.document;
+      if (!doc) return;
+      const source = await projects.get(doc);
+      if (!source) {
+        void window.showInformationMessage(
+          "Open an included YAML file in a trusted workspace with configuration.yaml at its root.",
+        );
+        return;
+      }
+      const parents = source.data.parents(source.path);
+      if (!parents.length) {
+        void window.showInformationMessage(
+          "No including file found in this configuration.",
+        );
+        return;
+      }
+      const parent =
+        parents.length === 1
+          ? parents[0]
+          : await window.showQuickPick(
+              parents.map((item) => ({
+                ...item,
+                label: item.path,
+                description: item.link.tag + " " + item.link.path,
+              })),
+              { title: "Go to Including File" },
+            );
+      if (!parent || !source.current()) return;
+      try {
+        const document = await workspace.openTextDocument(
+          projectUri(source.folder, parent.path),
+        );
+        if (source.current())
+          await window.showTextDocument(document, {
+            selection: range(document, parent.link),
+          });
+      } catch {
+        void window.showWarningMessage(
+          "The including file is no longer available.",
+        );
+      }
+    }),
+    projects,
+    problems,
+    watcher,
+    { dispose: () => clearTimeout(timer) },
+    watcher.onDidCreate((uri) => changed(uri)),
+    watcher.onDidDelete((uri) => changed(uri)),
+    watcher.onDidChange((uri) => changed(uri)),
+    workspace.onDidChangeWorkspaceFolders(() => {
+      projects.invalidate();
+      problems.clear();
+      refresh();
+    }),
+    workspace.onDidGrantWorkspaceTrust(refresh),
+    workspace.onDidOpenTextDocument((doc) => {
+      if (doc.isDirty) changed(doc.uri, true);
+      else if (folderOf(doc.uri)) refresh();
+    }),
+    workspace.onDidCloseTextDocument((doc) => {
+      problems.delete(doc.uri);
+      changed(doc.uri, true);
+    }),
+    workspace.onDidChangeTextDocument(({ document, contentChanges }) => {
+      if (contentChanges.length) changed(document.uri, true);
+    }),
+    languages.registerDefinitionProvider(selector, {
+      async provideDefinition(doc, position) {
+        const source = await projects.get(doc);
+        const link = source?.links.find((ref) =>
+          range(doc, ref).contains(position),
+        );
+        if (source && link)
+          return link.targets.map(
+            (path) =>
+              new Location(projectUri(source.folder, path), new Position(0, 0)),
+          );
+      },
+    }),
+    languages.registerHoverProvider(selector, {
+      async provideHover(doc, position) {
+        const source = await projects.get(doc);
+        const link = source?.links.find((ref) =>
+          range(doc, ref).contains(position),
+        );
+        if (source && link)
+          return new Hover(card(link, source.data.limited), range(doc, link));
+      },
+    }),
+    languages.registerCompletionItemProvider(
+      selector,
+      {
+        async provideCompletionItems(doc, position, token) {
+          if (
+            !folderOf(doc.uri) ||
+            !doc.lineAt(position).text.includes("!include")
+          )
+            return;
+          const text = doc.getText();
+          const ref = includeAt(text, doc.offsetAt(position));
+          if (!ref) return;
+          const source = await projects.get(doc);
+          if (!source || token.isCancellationRequested) return;
+          const items = await source.data
+            .suggestions(source.path, ref)
+            .catch(() => []);
+          if (!source.current() || token.isCancellationRequested) return;
+          return items.map(({ path, directory }) => {
+            const item = new CompletionItem(
+              path,
+              directory ? CompletionItemKind.Folder : CompletionItemKind.File,
+            );
+            item.range = range(doc, ref);
+            const missingSpace =
+              ref.start === ref.end && !/\s/.test(text[ref.start - 1]);
+            item.insertText =
+              (missingSpace ? " " : "") + pathText(path, text[ref.start]);
+            item.filterText = item.insertText;
+            return item;
+          });
+        },
+      },
+      "/",
+      " ",
+    ),
+  );
+  refresh();
+}

@@ -320,6 +320,11 @@
         "title": "Validate Open Drafts",
         "category": "Spook",
         "icon": "$(checklist)"
+      },
+      {
+        "command": "spook.includingFile",
+        "title": "Go to Including File",
+        "category": "Spook"
       }
     ],
     "menus": {
@@ -487,6 +492,10 @@
         {
           "command": "spook.revertLocal",
           "when": "resourceScheme == spook"
+        },
+        {
+          "command": "spook.includingFile",
+          "when": "isWorkspaceTrusted && resourceScheme != spook && (resourceExtname == .yaml || resourceExtname == .yml)"
         }
       ],
       "editor/title": [
