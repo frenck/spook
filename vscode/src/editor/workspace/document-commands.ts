@@ -68,7 +68,10 @@ export function documentCommands(
           if (!doc || doc.uri.scheme !== "spook")
             throw new Error("Select a Spook draft first.");
           const { draft } = file(doc.uri);
-          if (draft.isNew && name !== "saveDocument" && name !== "revertLocal")
+          if (
+            draft.isNew &&
+            !["saveDocument", "revertLocal", "duplicateDocument"].includes(name)
+          )
             throw new Error("Save this draft to Home Assistant first.");
           if (draft.busy)
             throw new Error(

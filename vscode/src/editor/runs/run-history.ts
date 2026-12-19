@@ -16,6 +16,7 @@ import {
 import { chooseLinkedRun } from "./run-links.ts";
 import { calls, type RunMatch } from "./run-matches.ts";
 import type { ReopenDraft } from "./trace-navigation.ts";
+import { stepLabels } from "./step-labels.ts";
 import { traceRanges } from "./trace-paths.ts";
 import {
   registerTraceViewer,
@@ -110,11 +111,9 @@ export function registerHistory(
       throw new Error("This run has no usable recorded configuration.");
     const text = render(trace.config);
     const steps = trace.steps;
-    const ranges = traceRanges(
-      text,
-      domain,
-      steps.map((step) => step.path),
-    );
+    const paths = steps.map((step) => step.path);
+    const ranges = traceRanges(text, domain, paths);
+    const labels = stepLabels(trace.config, paths);
     return {
       source: target.source,
       domain,
@@ -124,6 +123,7 @@ export function registerHistory(
       text,
       steps,
       ranges,
+      labels,
       run,
     };
   }
@@ -132,11 +132,18 @@ export function registerHistory(
     context,
     reopen,
     choose,
-    async (doc, source, step) => {
+    async (doc, source, step, direct) => {
       const remote = current();
       if (!remote || remote.home !== source.home)
         throw new Error("Connect to the original home to follow this run.");
-      const link = await chooseLinkedRun(remote, doc, source, step, current);
+      const link = await chooseLinkedRun(
+        remote,
+        doc,
+        source,
+        step,
+        current,
+        direct,
+      );
       if (!link) return;
       const recording = await loadMatch(remote, link);
       if (!recording || doc.isClosed) return;

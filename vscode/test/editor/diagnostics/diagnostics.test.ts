@@ -275,11 +275,16 @@ test("nothing is requested until the view is shown, and the tree reads well", as
       row.iconPath?.id,
     ]),
     [
-      ["Hue bridge unreachable", "hue · Fixable", "spook.repair", "error"],
+      [
+        "Hue bridge unreachable",
+        "hue · Fixable",
+        "spook.repair.integration",
+        "error",
+      ],
       [
         "The ZHA YAML configuration is being removed",
         "zha",
-        "spook.repairWithLink",
+        "spook.repairWithLink.integration",
         "warning",
       ],
     ],
@@ -289,7 +294,7 @@ test("nothing is requested until the view is shown, and the tree reads well", as
     logRows[0].label,
     "Unable to reach https://[redacted]@bridge.local/api?token=[redacted]",
   );
-  assert.equal(logRows[0].contextValue, "spook.logEntry");
+  assert.equal(logRows[0].contextValue, "spook.logEntry.integration");
   assert.equal(logRows[1].iconPath?.id, "warning");
   assert.doesNotMatch(JSON.stringify(logRows), /hunter2|abc123/);
   assert.equal(logRows[0].command?.command, "spook.showDiagnostic");
@@ -595,4 +600,108 @@ test("switching homes drops cached details and cancels outstanding document prev
     h.content({ toString: () => h.opened[0] }),
     /no longer available/,
   );
+});
+
+test("logs filter by when they last happened, and the period survives other filters", async () => {
+  // The fixture's newest entry is from 2025-12-19 10:00 UTC.
+  mock.timers.enable({
+    apis: ["Date", "setTimeout"],
+    now: Date.parse("2025-12-19T10:30:00Z"),
+  });
+  try {
+    const h = host();
+    h.update(h.remote("one"));
+    h.show(true);
+    await h.settle();
+    const logsSummary = () => h.describe(h.roots()[1]).description;
+
+    h.picks.push("Filter logs by time…", "Last hour");
+    await h.command("spook.filterDiagnostics")();
+    assert.equal(logsSummary(), "1 of 2");
+    assert.equal(h.view.message, "Filtered: logs from the last hour");
+    assert.deepEqual(h.contexts.at(-1), ["spook.diagnosticsFiltered", true]);
+    // Repairs have no time filter.
+    assert.equal(h.describe(h.roots()[0]).description, "2 · 1 ignored hidden");
+
+    h.picks.push("Hide warnings");
+    await h.command("spook.filterDiagnostics")();
+    assert.equal(
+      h.view.message,
+      "Filtered: warnings hidden · logs from the last hour",
+    );
+
+    mock.timers.tick(30 * 60 * 1000 + 500);
+    assert.equal(logsSummary(), "1 of 2");
+    mock.timers.tick(1);
+    await h.settle();
+    assert.equal(logsSummary(), "Nothing matches");
+
+    // Cancelling keeps the period, choosing any time drops it.
+    h.picks.push(undefined);
+    await h.command("spook.filterDiagnosticsByTime")();
+    assert.equal(logsSummary(), "Nothing matches");
+    h.picks.push("Any time");
+    await h.command("spook.filterDiagnosticsByTime")();
+    assert.equal(logsSummary(), "1 of 2");
+    assert.equal(h.view.message, "Filtered: warnings hidden");
+  } finally {
+    mock.timers.reset();
+  }
+});
+
+test("a time filter picked for the previous home is not applied to the next", async () => {
+  const h = host();
+  h.update(h.remote("one"));
+  h.show(true);
+  await h.settle();
+  const choose = gate<{ label: string } | undefined>();
+  vscode.window.showQuickPick = async () => choose.promise;
+  const pending = h.command("spook.filterDiagnosticsByTime")();
+  h.update(h.remote("two"));
+  await h.settle();
+  choose.release({ label: "Last hour", period: "1h" } as { label: string });
+  await pending;
+  assert.equal(h.view.message, undefined);
+  assert.equal(h.describe(h.roots()[1]).description, "2");
+});
+
+test("rows open the page of their integration in Home Assistant", async () => {
+  const h = host();
+  h.answers.set("system_log/list", () => [
+    ...logs,
+    { ...logs[0], name: "homeassistant.core", source: ["core.py", 1] },
+    {
+      ...logs[0],
+      name: "homeassistant.components.homeassistant",
+      source: ["components/homeassistant/__init__.py", 1],
+    },
+  ]);
+  h.update(h.remote("one"));
+  h.show(true);
+  await h.settle();
+  const [repairs, recent] = h.roots();
+  const [hue, zha] = h.rows(repairs);
+  const [light, foo, core, homeassistant] = h.rows(recent);
+  assert.deepEqual(
+    [core, homeassistant].map((row) => h.describe(row).contextValue),
+    ["spook.logEntry", "spook.logEntry"],
+  );
+
+  const open = h.command("spook.openDiagnosticIntegration");
+  for (const node of [hue, zha, light, foo, core, homeassistant, recent])
+    await open(node);
+  await open({ forged: true, row: { item: { integration: "hue" } } });
+  await open();
+  assert.deepEqual(h.external, [
+    "https://one.test/config/integrations/integration/hue",
+    "https://one.test/config/integrations/integration/zha",
+    "https://one.test/config/integrations/integration/hue",
+    "https://one.test/config/integrations/integration/foo",
+  ]);
+
+  // A row from before a home switch opens nothing on the next home.
+  h.update(h.remote("two"));
+  await h.settle();
+  await open(light);
+  assert.equal(h.external.length, 4);
 });

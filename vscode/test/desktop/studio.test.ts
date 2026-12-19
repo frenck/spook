@@ -389,3 +389,79 @@ test("a failed WebSocket connection probes only the chosen address after sign-in
   assert.match(h.errors[0], /WebSocket upgrade/);
   assert.doesNotMatch(h.errors[0], /private/);
 });
+
+for (const bundled of [false, true]) {
+  test(`trust grant refreshes the remembered OAuth home ${bundled ? "inside" : "outside"} Studio Code Server`, async (t) => {
+    const home = "https://remembered.example/sub/";
+    const h = host(t, false, home, true, bundled ? {} : { studio: undefined });
+    await settle();
+    assert.deepEqual(h.oauth, []);
+    assert.equal(h.sockets.length, 0);
+    h.grant();
+    await settle();
+    assert.deepEqual(h.oauth, [home]);
+    assert.equal(h.sockets.length, 1);
+    assert.equal(
+      h.sockets[0].url,
+      "wss://remembered.example/sub/api/websocket",
+    );
+    assert.deepEqual(h.sockets[0].sent[0], {
+      type: "auth",
+      access_token: "refreshed",
+    });
+    assert.equal(window.current.home, home);
+  });
+}
+
+test("a missing saved credential after trust never opens interactive sign-in", async (t) => {
+  const home = "https://remembered.example/";
+  const refresh = t.mock.fn(async () => undefined);
+  const h = host(t, false, home, true, { refresh, studio: undefined });
+  await settle();
+  assert.equal(refresh.mock.callCount(), 0);
+  h.grant();
+  await settle();
+  assert.equal(refresh.mock.callCount(), 1);
+  assert.deepEqual(h.oauth, []);
+  assert.equal(h.sockets.length, 0);
+});
+
+test("granting trust cannot supersede a manual selection or disconnect", async (t) => {
+  const home = "https://chosen.example/";
+  const h = host(t, false, "https://remembered.example/");
+  await h.connect(home);
+  assert.equal(window.current.home, home);
+  commands["spook.disconnect"]();
+  h.grant();
+  await settle();
+  assert.equal(window.current, undefined);
+  assert.deepEqual(h.oauth, [home]);
+  assert.equal(h.sockets.length, 1);
+});
+
+test("trust granted during a manual selection leaves that home in control", async (t) => {
+  const home = "https://chosen.example/";
+  const h = host(t, false, "https://remembered.example/");
+  const connecting = h.connect(home);
+  h.grant();
+  await connecting;
+  await settle();
+  assert.equal(window.current.home, home);
+  assert.deepEqual(h.oauth, [home]);
+  assert.equal(h.sockets.length, 1);
+});
+
+test("a dropped manual connection cannot refresh credentials before trust", async (t) => {
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  const home = "https://chosen.example/";
+  const h = host(t, false, "https://remembered.example/");
+  await h.connect(home);
+  h.sockets[0].onclose!();
+  t.mock.timers.tick(1000);
+  await settle();
+  assert.deepEqual(h.oauth, [home]);
+  h.grant();
+  await settle();
+  assert.equal(h.sockets.length, 1);
+  assert.deepEqual(h.oauth, [home]);
+});

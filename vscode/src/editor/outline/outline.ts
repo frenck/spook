@@ -140,8 +140,12 @@ export function registerOutline(
       .join("|");
     if (!force && following?.key === key && following.source.current()) return;
 
+    // Read in one go while the source is current, so lines match the offsets.
     const content = readContent(source);
-    const nodes = outlineNodes(content);
+    const nodes = outlineNodes(
+      content,
+      (offset) => doc.positionAt(offset).line + 1,
+    );
     const { places, entities } = indexNodes(nodes);
     await monitor.follow(source, entities);
     if (run !== generation || current() !== remote || !source.current()) return;

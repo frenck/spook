@@ -65,12 +65,15 @@ export function connectionController(
     return saved;
   }
   let target = startupHome();
+  let awaitingTrust = desktop && !workspace.isTrusted;
   let disposed = false;
   let restoring: Promise<Remote | undefined> | undefined;
   let interactive: AbortController | undefined;
   let selectedHome: string | undefined;
   let pending: Promise<Remote | undefined> | undefined;
   function rememberHome(home?: string) {
+    // A connection or disconnect in this window supersedes saved startup state.
+    awaitingTrust = false;
     target = home;
     void commands.executeCommand("setContext", "spook.canReconnect", !!home);
     if (canRemember())
@@ -93,6 +96,7 @@ export function connectionController(
     status.show();
     const restore = reconnect
       .run(startup, async (signal) => {
+        if (desktop && !workspace.isTrusted) return;
         if (home === studioHome) {
           if (!studio || !workspace.isTrusted) return;
           const agreement = await contract();
@@ -249,18 +253,27 @@ export function connectionController(
 
   function start() {
     void commands.executeCommand("setContext", "spook.canReconnect", !!target);
-    if (studio)
+    if (awaitingTrust)
       context.subscriptions.push(
         workspace.onDidGrantWorkspaceTrust(() => {
           if (
-            !session.current &&
-            !pending &&
-            !restoring &&
-            startupHome() === studioHome
-          ) {
-            target = studioHome;
-            void resume(target, true);
-          }
+            !awaitingTrust ||
+            disposed ||
+            session.current ||
+            pending ||
+            restoring
+          )
+            return;
+          awaitingTrust = false;
+          const home = startupHome();
+          if (!home) return;
+          target = home;
+          void commands.executeCommand(
+            "setContext",
+            "spook.canReconnect",
+            true,
+          );
+          void resume(home, true);
         }),
       );
     if (target) resume(target, true);

@@ -1,6 +1,6 @@
 import { window, type TextDocument } from "vscode";
 import type { Remote } from "../../connection/session.ts";
-import { linkedRuns, calls } from "./run-matches.ts";
+import { linkedRuns, calls, stepCall } from "./run-matches.ts";
 import { runTimestamp, type Step } from "./trace-data.ts";
 import type { Recording } from "./trace-viewer.ts";
 
@@ -10,6 +10,7 @@ export async function chooseLinkedRun(
   source: Recording,
   selected: Step | undefined,
   current: () => Remote | undefined,
+  direct = false,
 ) {
   if (!remote.client.result.capabilities.includes("linked.runs"))
     throw new Error(
@@ -26,6 +27,17 @@ export async function chooseLinkedRun(
     (link) => link.relation === "caller" || calls(source.steps, link, link),
   );
   const partial = limited || links.length !== matches.length;
+
+  // Following a calling step has one answer. Skip the picker for it.
+  if (direct && selected?.child) {
+    const link = stepCall(links, selected);
+    if (link) return link;
+    void window.showInformationMessage(
+      "Home Assistant no longer has the run this step called. Its trace may have expired.",
+    );
+    return;
+  }
+
   if (!links.length) {
     void window.showInformationMessage(
       partial || source.steps.some((step) => step.child)

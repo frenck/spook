@@ -1,5 +1,5 @@
 import type { OutlineItem } from "../navigation/outline-item.ts";
-import type { Content, Place, Use } from "./content.ts";
+import type { Content, Input, Place, Use } from "./content.ts";
 
 // What a row shows depends on the home, so the node only says what it is.
 // The view adds the state of an entity when it draws the row.
@@ -16,6 +16,9 @@ export type Node = {
 
 // These run other things, so a document relies on them being there.
 const dependencyDomains = new Set(["script", "automation"]);
+
+// Lines are counted by the editor, so the document that was read answers.
+export type LineOf = (offset: number) => number | undefined;
 
 const icons = {
   group: "symbol-namespace",
@@ -42,21 +45,58 @@ function structureNode(item: OutlineItem, path: string): Node {
   };
 }
 
+// Where in the structure an offset sits, from the outside in. Dashboard
+// entities are structure too, but naming the entity under itself says nothing.
+function placeOf(items: readonly OutlineItem[], offset: number): string[] {
+  const item = items.find(
+    ({ kind, start, end }) =>
+      kind !== "entity" && offset >= start && offset <= end,
+  );
+  return item ? [item.name, ...placeOf(item.children, offset)] : [];
+}
+
+// A repeated entity lists every place it is used, so each can be reached.
+function occurrenceNodes(
+  id: string,
+  starts: number[],
+  prefix: string,
+  structure: readonly OutlineItem[],
+  lineOf: LineOf,
+): Node[] {
+  if (starts.length < 2) return [];
+  return starts.map((start, index) => {
+    const line = lineOf(start);
+    return {
+      id: prefix + "/" + id + "/" + index,
+      label: line === undefined ? "Use " + (index + 1) : "Line " + line,
+      description: placeOf(structure, start).join(" › ") || undefined,
+      icon: "location",
+      target: { start, end: start + id.length },
+      children: [],
+    };
+  });
+}
+
 // One row per entity, in the order the document first mentions it.
-function entityNodes(uses: Use[], prefix: string): Node[] {
-  const rows = new Map<string, { start: number; uses: number }>();
+function entityNodes(
+  uses: Use[],
+  prefix: string,
+  structure: readonly OutlineItem[],
+  lineOf: LineOf,
+): Node[] {
+  const rows = new Map<string, number[]>();
   for (const { id, start } of [...uses].sort((a, b) => a.start - b.start)) {
-    const row = rows.get(id);
-    if (row) row.uses++;
-    else rows.set(id, { start, uses: 1 });
+    const starts = rows.get(id);
+    if (starts) starts.push(start);
+    else rows.set(id, [start]);
   }
-  return Array.from(rows, ([id, row]) => ({
+  return Array.from(rows, ([id, starts]) => ({
     id: prefix + "/" + id,
     label: id,
     icon: icons.entity,
-    target: { start: row.start, end: row.start + id.length },
-    entity: { id, uses: row.uses },
-    children: [],
+    target: { start: starts[0], end: starts[0] + id.length },
+    entity: { id, uses: starts.length },
+    children: occurrenceNodes(id, starts, prefix, structure, lineOf),
   }));
 }
 
@@ -85,6 +125,17 @@ function blueprintNode({
   } satisfies Node;
 }
 
+function inputNode({ name, value, start, end }: Input): Node {
+  return {
+    id: "input/" + name,
+    label: name,
+    description: value,
+    icon: "symbol-parameter",
+    target: { start, end },
+    children: [],
+  };
+}
+
 function unreadable(): Node {
   return {
     id: "entities",
@@ -105,20 +156,31 @@ function isDependency({ id }: Use) {
   return dependencyDomains.has(id.split(".")[0]);
 }
 
-export function outlineNodes({ structure, uses, blueprint }: Content): Node[] {
+export function outlineNodes(
+  { structure, uses, blueprint }: Content,
+  lineOf: LineOf = () => undefined,
+): Node[] {
   const nodes = structure.map((item, index) =>
     structureNode(item, String(index)),
   );
   const entities = entityNodes(
     (uses ?? []).filter((use) => !isDependency(use)),
     "entity",
+    structure,
+    lineOf,
   );
   const dependencies = entityNodes(
     (uses ?? []).filter(isDependency),
     "dependency",
+    structure,
+    lineOf,
   );
   if (blueprint) dependencies.unshift(blueprintNode(blueprint));
 
+  // An instance has no triggers or actions of its own. Its inputs are what
+  // the document is about, so they come first.
+  if (blueprint?.inputs.length)
+    nodes.push(group("inputs", "Inputs", blueprint.inputs.map(inputNode)));
   if (!uses) nodes.push(unreadable());
   else if (entities.length) nodes.push(group("entities", "Entities", entities));
   if (dependencies.length)

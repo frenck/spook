@@ -84,15 +84,25 @@ to another sidebar, hide it, or use its command from the keyboard.
 | Icons            | Search by name or keyword and filter by icon set. Select an icon to preview it, copy its ID or insert it into YAML.                                                                                                                       |
 | Repairs and Logs | Inspect current issues and recent log entries, filter by text or severity, and open Home Assistant for the full details.                                                                                                                  |
 
+Drag a trigger, condition or action from **Catalog** onto a matching blank
+list item or empty list in an automation or script. This inserts editable
+YAML without running anything.
+
 **Icons** keeps search at the top of the grid. Try `lamp`, `mdi:lamp`
 or a keyword from a custom set. Use the arrow keys to browse results.
 **Insert** replaces the icon under the cursor in a linked or managed
 document. **Copy ID** also works when no document is open.
 
 **In This Document** follows the automation or script under the cursor in
-a linked file. It stops following entity states when the view is hidden.
+a linked file. Expand a repeated entity to jump to each use. In blueprint
+instances, select an input to jump to its key. The view stops following
+entity states when hidden.
+
 **Repairs and Logs** masks common credentials before showing or copying
-details. Review the text before sharing it. Refresh logs manually if Home
+details. **Filter Logs by Time…** narrows the log to the last 15 minutes,
+hour, six hours or day. Repairs stay visible regardless of age. When the
+source is known, right-click a row to open its integration in Home Assistant.
+Review the text before sharing it. Refresh logs manually if Home
 Assistant is not configured to emit system log events.
 
 ### Explore entities and follow them into YAML
@@ -163,6 +173,8 @@ send these files to Home Assistant.
 - Hover over a path to see how Home Assistant combines the files.
   **Go to Definition** (F12) opens a file or lists a directory’s YAML files.
 - Run **Spook: Go to Including File** from a fragment to jump back.
+  Use **Show All Including Files** for nested parents, or **Find All
+  References** on an include path to see where else it is used.
   Choose a location if several files include it.
 - Check **Problems** for missing paths, file and directory mismatches, and
   circular includes. Spook uses open edits when checking references.
@@ -635,6 +647,11 @@ The local YAML pass still works offline or in Restricted Mode.
 
 ## Recorded runs
 
+A failed run opens on the first failed step. Select **Failed here** to
+locate it in the draft or compare changed YAML. On a step that called a
+script or automation, **Follow called run** opens the linked recording
+when Home Assistant still has it.
+
 Use **Spook: Find Recorded Runs for Entity** on an entity ID in a draft
 or choose the command elsewhere to pick an entity from the connected home.
 Spook searches up to 250 recent automation and script traces on that home.
@@ -709,6 +726,11 @@ no match. Start inspection again after publishing, switching views or
 reconnecting. Only one draft is paired per VS Code window.
 
 ## Dashboards
+
+Place the cursor on a card in a managed dashboard and use **Refactor…**
+to move it within the list, duplicate it or copy its YAML. Spook checks
+that a move or duplication preserves the surrounding configuration before
+applying it. Review the edit or use Undo before saving.
 
 Run **Spook: Go to Dashboard Part…** to search the current draft by
 view, section, card or badge. **Spook: Focus Dashboard Part…** folds

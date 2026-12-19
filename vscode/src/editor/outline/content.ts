@@ -1,5 +1,6 @@
-import { isMap, isScalar, parseDocument } from "yaml";
+import { isMap, isScalar, isSeq, parseDocument } from "yaml";
 import type { CompletionSource } from "../completion/source.ts";
+import { instance } from "../configuration/blueprints/inputs.ts";
 import { placeholders } from "../configuration/tags.ts";
 import { entityUses } from "../explore/entity-at.ts";
 import { configurationOutline } from "../navigation/configuration-outline.ts";
@@ -8,6 +9,7 @@ import type { OutlineItem } from "../navigation/outline-item.ts";
 
 export type Place = { start: number; end: number };
 export type Use = { id: string; start: number };
+export type Input = Place & { name: string; value?: string };
 
 // Everything the outline knows about one document, in document offsets.
 export type Content = {
@@ -17,7 +19,8 @@ export type Content = {
   title?: string;
   // Undefined when the YAML could not be read reliably.
   uses?: Use[];
-  blueprint?: Place & { path: string };
+  // Selects the path; the inputs select their keys.
+  blueprint?: Place & { path: string; inputs: Input[] };
 };
 
 function shiftItems(items: OutlineItem[], by: number): OutlineItem[] {
@@ -32,22 +35,62 @@ function shiftItems(items: OutlineItem[], by: number): OutlineItem[] {
   }));
 }
 
-function blueprintOf(text: string, start: number) {
+// A quoted path or key selects what is inside its quotes.
+function unquoted(text: string, { start, end }: Place): Place {
+  const quote = text[start];
+  if (
+    (quote === '"' || quote === "'") &&
+    end - start > 1 &&
+    text[end - 1] === quote
+  )
+    return { start: start + 1, end: end - 1 };
+  return { start, end };
+}
+
+function shift({ start, end }: Place, by: number): Place {
+  return { start: start + by, end: end + by };
+}
+
+function summary(value: unknown) {
+  if (isSeq(value))
+    return value.items.length === 1 ? "1 item" : value.items.length + " items";
+  if (isMap(value))
+    return value.items.length === 1 ? "1 key" : value.items.length + " keys";
+  if (!isScalar(value) || value.value === null || value.value === "") return;
+  return String(value.value);
+}
+
+// The values an instance gives its inputs, keyed by where their key starts.
+function inputValues(text: string) {
   const { contents } = parseDocument(text, {
     stringKeys: true,
     customTags: placeholders,
     prettyErrors: false,
     logLevel: "error",
   });
-  const instance = isMap(contents)
-    ? contents.get("use_blueprint", true)
-    : undefined;
-  const path = isMap(instance) ? instance.get("path", true) : undefined;
-  if (!isScalar(path) || typeof path.value !== "string" || !path.range) return;
+  const use = isMap(contents) ? contents.get("use_blueprint", true) : undefined;
+  const input = isMap(use) ? use.get("input", true) : undefined;
+  const values = new Map<number, string | undefined>();
+  if (isMap(input))
+    for (const { key, value } of input.items)
+      if (isScalar(key) && key.range) values.set(key.range[0], summary(value));
+  return values;
+}
+
+// The same reading of use_blueprint that checks and references rely on.
+function blueprintOf(text: string, start: number): Content["blueprint"] {
+  const item = instance(text);
+  if (!item) return;
+
+  const values = inputValues(text);
   return {
-    path: path.value,
-    start: start + path.range[0],
-    end: start + path.range[1],
+    path: item.path,
+    ...shift(unquoted(text, item), start),
+    inputs: Array.from(item.inputs, ([name, span]) => ({
+      name,
+      value: values.get(span.start),
+      ...shift(unquoted(text, span), start),
+    })),
   };
 }
 
@@ -65,7 +108,7 @@ function linked(source: CompletionSource): Content {
       id: use.id,
       start: use.start + start,
     })),
-    blueprint: blueprintOf(text, start),
+    blueprint: kind === "dashboard" ? undefined : blueprintOf(text, start),
   };
 }
 

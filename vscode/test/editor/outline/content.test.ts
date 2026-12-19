@@ -57,6 +57,81 @@ use_blueprint:
     text.slice(content.blueprint!.start, content.blueprint!.end),
     "frenck/arrival.yaml",
   );
+  const [door] = content.blueprint!.inputs;
+  assert.equal(door.name, "door");
+  assert.equal(door.value, "binary_sensor.door");
+  assert.equal(text.slice(door.start, door.end), "door");
+});
+
+test("blueprint inputs summarise their values and select inside quotes", () => {
+  const text = `use_blueprint:
+  path: "frenck/arrival.yaml"
+  input:
+    "door": binary_sensor.door
+    lights:
+      - light.hall
+      - light.porch
+    options:
+      fade: 2
+    delay:
+    enabled: true
+`;
+  const { blueprint } = readContent(source({ text, kind: "automation" }));
+
+  assert.equal(
+    text.slice(blueprint!.start, blueprint!.end),
+    "frenck/arrival.yaml",
+  );
+  assert.deepEqual(
+    blueprint!.inputs.map(({ name, value, start, end }) => [
+      name,
+      value,
+      text.slice(start, end),
+    ]),
+    [
+      ["door", "binary_sensor.door", "door"],
+      ["lights", "2 items", "lights"],
+      ["options", "1 key", "options"],
+      ["delay", undefined, "delay"],
+      ["enabled", "true", "enabled"],
+    ],
+  );
+});
+
+test("a linked blueprint instance reports its inputs inside the whole file", () => {
+  const file = `- alias: First
+  triggers: []
+- alias: Second
+  use_blueprint:
+    path: frenck/arrival.yaml
+    input:
+      door: binary_sensor.door
+`;
+  const start = file.indexOf("- alias: Second");
+  const { blueprint } = readContent(
+    source({
+      text: file.slice(start).replace("- ", "  "),
+      start,
+      kind: "automation",
+      documentEntities: () => [],
+    }),
+  );
+
+  assert.equal(
+    file.slice(blueprint!.start, blueprint!.end),
+    "frenck/arrival.yaml",
+  );
+  const [door] = blueprint!.inputs;
+  assert.equal(file.slice(door.start, door.end), "door");
+});
+
+test("a use_blueprint that is not an instance is not a blueprint", () => {
+  const text = `use_blueprint:
+  path: "{{ path }}"
+`;
+  const content = readContent(source({ text, kind: "automation" }));
+
+  assert.equal(content.blueprint, undefined);
 });
 
 test("a dashboard lists views and cards without a blueprint", () => {

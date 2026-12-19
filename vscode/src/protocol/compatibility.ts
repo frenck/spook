@@ -83,7 +83,10 @@ export function check(
     if (!isObj(response["error"])) return { reason: "error" };
     const code = response["error"]["code"];
     if (code === "unauthorized") return { reason: "unauthorized" };
-    if (code === "unknown_command") return { reason: "unknown_command" };
+    // Home Assistant retains Spook's commands across unloads. Both replies
+    // need the same entry-state check before deciding whether to retry.
+    if (code === "unknown_command" || code === "not_loaded")
+      return { reason: "unknown_command" };
     return { reason: "error" };
   }
 

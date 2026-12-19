@@ -18,9 +18,29 @@ test("connected catalog tree", async (t) => {
     export const window={
       createTreeView:(name,options)=>window.view={name,...options},
       showInformationMessage:msg=>warnings.push(msg),
+      showWarningMessage:msg=>warnings.push(msg),
       setStatusBarMessage:()=>{},
     };
-    export const workspace={},Uri={parse:value=>value},ColorThemeKind={},TreeItemCollapsibleState={},QuickPickItemKind={};
+    export const workspace={
+      writable:true,permissions:0,
+      fs:{
+        isWritableFileSystem:()=>workspace.writable,
+        stat:async()=>({permissions:workspace.permissions}),
+      },
+    };
+    export const languages={
+      registerDocumentDropEditProvider:(selector,provider,metadata)=>{
+        window.drop={selector,provider,metadata};
+        return {dispose(){}};
+      },
+    };
+    export const FilePermission={Readonly:1};
+    export const TextEdit={delete:range=>({range,newText:""})};
+    export class DataTransferItem {constructor(value){this.value=value}async asString(){return this.value}}
+    export class DocumentDropEdit {constructor(insertText,title){this.insertText=insertText;this.title=title}}
+    export class SnippetTextEdit {constructor(range,snippet){this.range=range;this.snippet=snippet}}
+    export class WorkspaceEdit {set(uri,edits){this.uri=uri;this.edits=edits}}
+    export const Uri={parse:value=>value},ColorThemeKind={},TreeItemCollapsibleState={},QuickPickItemKind={};
     export class Range {constructor(start,end){this.start=start;this.end=end}}
     export class TreeItem {constructor(label){this.label=label}}
     export class ThemeIcon {constructor(id){this.id=id}}
@@ -28,7 +48,9 @@ test("connected catalog tree", async (t) => {
     export class MarkdownString {}
     export class SnippetString {constructor(value){this.value=value}}
   `);
-  const { handlers, window, copied, warnings, edits } = await import(api);
+  const { handlers, window, copied, warnings, edits, workspace } = await import(
+    api
+  );
   const hooks = registerHooks({
     resolve(name, context, next) {
       return name === "vscode"
@@ -43,7 +65,13 @@ test("connected catalog tree", async (t) => {
   const run = (command: string, ...args: unknown[]) =>
     handlers.get("spook." + command)(...args);
   const context = { subscriptions: [] } as unknown as ExtensionContext;
-  const document = { version: 1, offsetAt: Number, positionAt: Number };
+  const document = {
+    version: 1,
+    offsetAt: Number,
+    positionAt: Number,
+    isClosed: false,
+    uri: { scheme: "spook" },
+  };
   window.activeTextEditor = {
     document,
     selections: [{}],
@@ -76,9 +104,10 @@ test("connected catalog tree", async (t) => {
   const first = home(),
     second = home();
   let linked = second;
+  let sourceText = "actions: []";
   const browser = registerActionBrowser(context, async () => ({
     data: linked,
-    text: "actions: []",
+    text: sourceText,
     kind: "automation",
     start: 0,
     current: () => true,
@@ -242,6 +271,106 @@ test("connected catalog tree", async (t) => {
       assert.deepEqual(await provider.getChildren(roots[0]), []);
       await run("clearActionFilter");
       assert.equal((await provider.getChildren()).length, 3);
+      browser.connect();
+    },
+  );
+
+  await t.test(
+    "drag a catalog row onto a matching slot, once, for the same home only",
+    async () => {
+      const controller = window.view.dragAndDropController;
+      const { provider: drop, metadata } = window.drop;
+      assert.deepEqual(metadata.dropMimeTypes, controller.dragMimeTypes);
+      const idle = { isCancellationRequested: false };
+      const dragged = new Map<string, { asString(): Promise<string> }>();
+      const transfer = {
+        set: (mime: string, item: { asString(): Promise<string> }) =>
+          dragged.set(mime, item),
+        get: (mime: string) => dragged.get(mime),
+      };
+      const dropAt = (offset = 10) =>
+        drop.provideDocumentDropEdits(document, offset, transfer, idle);
+
+      const data = home();
+      linked = data;
+      browser.connect({} as Remote, data);
+      const [domain] = await actionDomains();
+      const [light] = await provider.getChildren(domain);
+      warnings.length = 0;
+
+      // Groups and sections carry no operation.
+      controller.handleDrag([domain], transfer, idle);
+      assert.equal(dragged.size, 0);
+
+      controller.handleDrag([light], transfer, idle);
+      const [mime] = dragged.keys();
+      const genuine = dragged.get(mime)!;
+
+      // A drop from outside the workbench cannot name an operation.
+      dragged.set(mime, { asString: async () => "light.turn_on" });
+      assert.equal(await dropAt(), undefined);
+      dragged.set(mime, genuine);
+
+      // Fetching the schema edits the document here: the drop is stale.
+      assert.equal(await dropAt(), undefined);
+
+      const edit = await dropAt();
+      assert.equal(edit.insertText, "");
+      assert.equal(edit.title, "Insert action");
+      const [row, rest] = edit.additionalEdit.edits;
+      assert.equal(
+        row.snippet.value,
+        "\n  - action: light.turn_on\n    target:\n      entity_id: $1",
+      );
+      assert.equal(row.keepWhitespace, true);
+      assert.deepEqual({ ...row.range }, { start: 8, end: 10 });
+      assert.deepEqual({ ...rest.range }, { start: 10, end: 11 });
+      assert.equal(rest.newText, "");
+
+      // Redeemed once.
+      assert.equal(await dropAt(), undefined);
+
+      // Dropping at the end of the slot needs no split.
+      controller.handleDrag([light], transfer, idle);
+      const whole = await dropAt(11);
+      assert.equal(whole.additionalEdit.edits.length, 1);
+      assert.deepEqual(
+        { ...whole.additionalEdit.edits[0].range },
+        {
+          start: 8,
+          end: 11,
+        },
+      );
+
+      controller.handleDrag([light], transfer, idle);
+      workspace.writable = false;
+      assert.equal(await dropAt(), undefined);
+      workspace.writable = true;
+      workspace.permissions = 1;
+      assert.equal(await dropAt(), undefined);
+      workspace.permissions = 0;
+      assert.deepEqual(warnings, [
+        "This editor is read-only.",
+        "This editor is read-only.",
+      ]);
+      warnings.length = 0;
+
+      sourceText = "triggers: []";
+      assert.equal(await dropAt(), undefined);
+      sourceText = "actions: []";
+      linked = first;
+      assert.equal(await dropAt(), undefined);
+      linked = data;
+      assert.deepEqual(warnings, [
+        "Drop the action on a blank action row or an empty list such as actions: [].",
+        "Drop it on an automation or script linked to this home.",
+      ]);
+      warnings.length = 0;
+
+      // A refresh or reconnect retires the drag.
+      browser.connect({} as Remote, home());
+      assert.equal(await dropAt(), undefined);
+      assert.deepEqual(warnings, []);
       browser.connect();
     },
   );

@@ -16,14 +16,17 @@ import {
   filtered,
   filterSummary,
   logDetails,
+  logPeriods,
   noFilters,
   repairDetails,
   type Filters,
+  type LogPeriod,
   type Snapshot,
 } from "./diagnostics-model.ts";
 import {
   diagnosticNodes,
   groupItem,
+  rowIntegration,
   rowItem,
   type Node,
   type Kind,
@@ -51,12 +54,30 @@ export function registerDiagnostics(context: ExtensionContext) {
   let filters: Filters = noFilters;
   let loading = false;
   let timer: ReturnType<typeof setTimeout> | undefined;
+  let expiry: ReturnType<typeof setTimeout> | undefined;
   let stopWatching: (() => void) | undefined;
   let sequence = 0;
 
   function rebuild() {
-    roots = snapshot ? diagnosticNodes(snapshot, filters, generation) : [];
+    clearTimeout(expiry);
+    const now = Date.now();
+    roots = snapshot ? diagnosticNodes(snapshot, filters, generation, now) : [];
     nodes = new WeakSet(roots.flatMap((root) => [root, ...(root.rows ?? [])]));
+    if (!filters.period || !view.visible) return;
+    // Expire the oldest visible entry locally, even on quiet homes.
+    let oldest = Infinity;
+    for (const { row } of roots.find((root) => root.kind === "logs")?.rows ??
+      []) {
+      if (row?.type === "log")
+        oldest = Math.min(oldest, row.item.last ?? row.item.first ?? Infinity);
+    }
+    if (Number.isFinite(oldest)) {
+      const remaining = oldest + logPeriods[filters.period].span - now;
+      expiry = setTimeout(
+        () => apply(filters),
+        Math.min(remaining + 1, 2_147_483_647),
+      );
+    }
   }
 
   function valid(value: Node | undefined): value is Node {
@@ -133,6 +154,7 @@ export function registerDiagnostics(context: ExtensionContext) {
   }
 
   function stop() {
+    clearTimeout(expiry);
     stopWatching?.();
     stopWatching = undefined;
     clearTimeout(timer);
@@ -222,11 +244,12 @@ export function registerDiagnostics(context: ExtensionContext) {
       void window.showWarningMessage(failure);
   }
 
-  async function openInHome(element?: Node) {
+  // Every page opens on the address the user trusts for this home, and only
+  // while that home is still the one on screen.
+  async function openHomePage(path: string) {
     const remote = current;
-    if (!remote || (element && !valid(element))) return;
+    if (!remote) return;
     const expected = generation;
-    const kind = element?.kind ?? "repairs";
     try {
       const base = await browserHome(remote.home);
       if (
@@ -236,7 +259,7 @@ export function registerDiagnostics(context: ExtensionContext) {
       )
         return;
       await openExternal(
-        new URL(homePages[kind], base).href,
+        new URL(path, base).href,
         "Could not open Home Assistant in your browser.",
       );
     } catch {
@@ -245,6 +268,16 @@ export function registerDiagnostics(context: ExtensionContext) {
           "Check the Home Assistant browser address.",
         );
     }
+  }
+
+  async function openInHome(element?: Node) {
+    if (element && !valid(element)) return;
+    await openHomePage(homePages[element?.kind ?? "repairs"]);
+  }
+
+  async function openIntegration(element?: Node) {
+    const path = valid(element) && element.row && rowIntegration(element.row);
+    if (path) await openHomePage(path);
   }
 
   async function openLink(element?: Node) {
@@ -267,8 +300,35 @@ export function registerDiagnostics(context: ExtensionContext) {
     await commands.executeCommand("spook.diagnostics.focus");
   }
 
+  function apply(next: Filters) {
+    filters = next;
+    rebuild();
+    render();
+    change.fire(undefined);
+  }
+
+  type PeriodChoice = QuickPickItem & { period?: LogPeriod };
+  async function filterByTime() {
+    const expected = generation;
+    const choices: PeriodChoice[] = [
+      { label: "Any time" },
+      ...(Object.keys(logPeriods) as LogPeriod[]).map((period) => ({
+        label: logPeriods[period].label,
+        period,
+      })),
+    ];
+    for (const choice of choices)
+      if (choice.period === filters.period) choice.description = "Current";
+    const choice = await window.showQuickPick(choices, {
+      title: "Show Logs From",
+      placeHolder: "Log entries that last happened within",
+    });
+    if (!choice || expected !== generation) return;
+    apply({ ...filters, period: choice.period });
+  }
+
   type Choice = QuickPickItem & {
-    action: "warnings" | "ignored" | "text" | "clear";
+    action: "warnings" | "ignored" | "time" | "text" | "clear";
   };
   async function filter() {
     const expected = generation;
@@ -285,6 +345,15 @@ export function registerDiagnostics(context: ExtensionContext) {
         action: "ignored",
       },
       {
+        label: filters.period
+          ? "Change log time range…"
+          : "Filter logs by time…",
+        description: filters.period
+          ? logPeriods[filters.period].label
+          : undefined,
+        action: "time",
+      },
+      {
         label: filters.text ? "Change text filter…" : "Filter by text…",
         description: filters.text ? `“${filters.text}”` : undefined,
         action: "text",
@@ -297,6 +366,7 @@ export function registerDiagnostics(context: ExtensionContext) {
       placeHolder: filterSummary(filters) || "Showing everything",
     });
     if (!choice || expected !== generation) return;
+    if (choice.action === "time") return filterByTime();
     if (choice.action === "warnings")
       filters = { ...filters, errorsOnly: !filters.errorsOnly };
     else if (choice.action === "ignored")
@@ -312,9 +382,7 @@ export function registerDiagnostics(context: ExtensionContext) {
       if (value === undefined || expected !== generation) return;
       filters = { ...filters, text: value.trim().slice(0, 100) };
     }
-    rebuild();
-    render();
-    change.fire(undefined);
+    apply(filters);
   }
 
   context.subscriptions.push(
@@ -334,10 +402,15 @@ export function registerDiagnostics(context: ExtensionContext) {
     }),
     commands.registerCommand("spook.refreshDiagnostics", refreshCommand),
     commands.registerCommand("spook.filterDiagnostics", filter),
+    commands.registerCommand("spook.filterDiagnosticsByTime", filterByTime),
     commands.registerCommand("spook.showDiagnostic", show),
     commands.registerCommand("spook.copyDiagnostic", copy),
     commands.registerCommand("spook.openDiagnosticsInHome", openInHome),
     commands.registerCommand("spook.openRepairLink", openLink),
+    commands.registerCommand(
+      "spook.openDiagnosticIntegration",
+      openIntegration,
+    ),
     {
       dispose() {
         stop();

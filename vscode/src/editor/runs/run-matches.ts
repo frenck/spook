@@ -101,3 +101,15 @@ export function calls(steps: Step[], link: LinkedRun, target: RunMatch) {
       child.runId === target.run.id,
   );
 }
+
+// The run one recorded visit called, when the search found exactly that one.
+export function stepCall(links: LinkedRun[], step: Step) {
+  const found = links.filter(
+    (link) =>
+      link.relation === "child" &&
+      link.call.path === step.path &&
+      link.call.time === step.time &&
+      calls([step], link, link),
+  );
+  return found.length === 1 ? found[0] : undefined;
+}

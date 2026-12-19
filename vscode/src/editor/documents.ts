@@ -1,6 +1,7 @@
 import { registerLabelChange } from "./workspace/labels/change-labels.ts";
 import { registerReplacement } from "./targets/refactor/command.ts";
 import { registerCategoryChange } from "./workspace/change-category.ts";
+import { registerDashboardEditing } from "./dashboards/editing/editor.ts";
 import { registerDashboardNavigation } from "./dashboards/navigation.ts";
 import type { recentDocuments } from "./workspace/recent.ts";
 import { registerActionBrowser } from "./actions/action-browser.ts";
@@ -259,6 +260,7 @@ export function registerDocuments(
     files,
     current,
     refreshExplorer,
+    adopted: activeDraftChanged,
     stopInspection: inspection.changed,
     paint: live.paint,
     rejected: validation.rejected,
@@ -314,12 +316,22 @@ export function registerDocuments(
     data: () => data,
     localReferences: linked.references,
   });
+  function activeDraftChanged() {
+    const doc = window.activeTextEditor?.document;
+    const draft = doc && lookup(doc.uri);
+    void commands.executeCommand(
+      "setContext",
+      "spook.newDraft",
+      !!draft?.isNew,
+    );
+    if (draft && !draft.isNew && draft.home === connected?.home)
+      void recent.record(draft.home, draft.ref);
+  }
+
+  activeDraftChanged();
   context.subscriptions.push(
-    window.onDidChangeActiveTextEditor((editor) => {
-      const draft = editor && lookup(editor.document.uri);
-      if (draft && draft.home === connected?.home)
-        void recent.record(draft.home, draft.ref);
-    }),
+    window.onDidChangeActiveTextEditor(activeDraftChanged),
+    registerDashboardEditing(resolveSource),
     registerDefinitions(context, api, files, current, dataFor),
     registerAudit(current, () => data, search),
     registerBlueprintAuthoring(resolveSource),

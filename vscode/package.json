@@ -376,6 +376,12 @@
         "category": "Spook"
       },
       {
+        "command": "spook.showIncludeReferences",
+        "title": "Show All Including Files",
+        "category": "Spook",
+        "icon": "$(references)"
+      },
+      {
         "command": "spook.goToSecret",
         "title": "Go to Secret Key",
         "category": "Spook"
@@ -594,10 +600,22 @@
         "category": "Spook"
       },
       {
+        "command": "spook.filterDiagnosticsByTime",
+        "title": "Filter Logs by Time…",
+        "category": "Spook",
+        "icon": "$(history)"
+      },
+      {
         "command": "spook.copyDiagnostic",
         "title": "Copy Redacted Details",
         "icon": "$(copy)",
         "category": "Spook"
+      },
+      {
+        "command": "spook.openDiagnosticIntegration",
+        "title": "Open Integration in Home Assistant",
+        "category": "Spook",
+        "icon": "$(link-external)"
       },
       {
         "command": "spook.openRepairLink",
@@ -622,6 +640,30 @@
         "title": "Focus Dashboard Part…",
         "icon": "$(fold)",
         "category": "Spook"
+      },
+      {
+        "command": "spook.duplicateDashboardCard",
+        "title": "Duplicate Dashboard Card",
+        "category": "Spook",
+        "icon": "$(copy)"
+      },
+      {
+        "command": "spook.moveDashboardCardUp",
+        "title": "Move Dashboard Card Up",
+        "category": "Spook",
+        "icon": "$(arrow-up)"
+      },
+      {
+        "command": "spook.moveDashboardCardDown",
+        "title": "Move Dashboard Card Down",
+        "category": "Spook",
+        "icon": "$(arrow-down)"
+      },
+      {
+        "command": "spook.copyDashboardCardYaml",
+        "title": "Copy Dashboard Card YAML",
+        "category": "Spook",
+        "icon": "$(clippy)"
       },
       {
         "command": "spook.xray",
@@ -733,7 +775,7 @@
         },
         {
           "command": "spook.compareDocument",
-          "when": "resourceScheme == spook"
+          "when": "!spook.newDraft && (resourceScheme == spook)"
         },
         {
           "command": "spook.saveDocument",
@@ -741,19 +783,19 @@
         },
         {
           "command": "spook.reloadDocument",
-          "when": "resourceScheme == spook"
+          "when": "!spook.newDraft && (resourceScheme == spook)"
         },
         {
           "command": "spook.viewDashboard",
-          "when": "resourceScheme == spook && resourceFilename =~ /^dashboard[.][a-z0-9_-]+[.]yaml$/"
+          "when": "!spook.newDraft && (resourceScheme == spook && resourcePath =~ /\\/dashboards\\/[^\\/]+[.]yaml$/)"
         },
         {
           "command": "spook.openDashboardExternal",
-          "when": "resourceScheme == spook && resourceFilename =~ /^dashboard[.][a-z0-9_-]+[.]yaml$/"
+          "when": "!spook.newDraft && (resourceScheme == spook && resourcePath =~ /\\/dashboards\\/[^\\/]+[.]yaml$/)"
         },
         {
           "command": "spook.copyDashboardLink",
-          "when": "resourceScheme == spook && resourceFilename =~ /^dashboard[.][a-z0-9_-]+[.]yaml$/"
+          "when": "!spook.newDraft && (resourceScheme == spook && resourcePath =~ /\\/dashboards\\/[^\\/]+[.]yaml$/)"
         },
         {
           "command": "spook.checkTemplates",
@@ -777,7 +819,7 @@
         },
         {
           "command": "spook.inspect",
-          "when": "resourceScheme == spook && resourcePath =~ /\\/(automations|scripts|dashboards)\\//"
+          "when": "!spook.newDraft && (resourceScheme == spook && resourcePath =~ /\\/(automations|scripts|dashboards)\\//)"
         },
         {
           "command": "spook.stopInspection",
@@ -785,7 +827,7 @@
         },
         {
           "command": "spook.previewCard",
-          "when": "resourceScheme == spook && resourceFilename =~ /^dashboard[.][a-z0-9_-]+[.]yaml$/"
+          "when": "!spook.newDraft && (resourceScheme == spook && resourcePath =~ /\\/dashboards\\/[^\\/]+[.]yaml$/)"
         },
         {
           "command": "spook.revealInspection",
@@ -793,7 +835,7 @@
         },
         {
           "command": "spook.runHistory",
-          "when": "resourceScheme == spook && resourcePath =~ /\\/(automations|scripts)\\//"
+          "when": "!spook.newDraft && (resourceScheme == spook && resourcePath =~ /\\/(automations|scripts)\\//)"
         },
         {
           "command": "spook.previousTraceStep",
@@ -833,11 +875,11 @@
         },
         {
           "command": "spook.renameDocument",
-          "when": "resourceScheme == spook && spook.connected"
+          "when": "!spook.newDraft && (resourceScheme == spook && spook.connected)"
         },
         {
           "command": "spook.deleteDocument",
-          "when": "resourceScheme == spook && spook.connected"
+          "when": "!spook.newDraft && (resourceScheme == spook && spook.connected)"
         },
         {
           "command": "spook.showExplorer",
@@ -861,7 +903,7 @@
         },
         {
           "command": "spook.resolveChanges",
-          "when": "resourceScheme == spook"
+          "when": "!spook.newDraft && (resourceScheme == spook)"
         },
         {
           "command": "spook.applyMerge",
@@ -873,7 +915,7 @@
         },
         {
           "command": "spook.findUses",
-          "when": "resourceScheme == spook && spook.connected"
+          "when": "!spook.newDraft && (resourceScheme == spook && spook.connected)"
         },
         {
           "command": "spook.entityReferences",
@@ -885,7 +927,7 @@
         },
         {
           "command": "spook.validateDraft",
-          "when": "resourceScheme == spook && spook.connected"
+          "when": "!spook.newDraft && (resourceScheme == spook && spook.connected)"
         },
         {
           "command": "spook.validateOpen",
@@ -893,7 +935,7 @@
         },
         {
           "command": "spook.compareOriginal",
-          "when": "resourceScheme == spook"
+          "when": "!spook.newDraft && (resourceScheme == spook)"
         },
         {
           "command": "spook.revertLocal",
@@ -901,6 +943,10 @@
         },
         {
           "command": "spook.includingFile",
+          "when": "isWorkspaceTrusted && resourceScheme != spook && (resourceExtname == .yaml || resourceExtname == .yml)"
+        },
+        {
+          "command": "spook.showIncludeReferences",
           "when": "isWorkspaceTrusted && resourceScheme != spook && (resourceExtname == .yaml || resourceExtname == .yml)"
         },
         {
@@ -941,11 +987,11 @@
         },
         {
           "command": "spook.explainTarget",
-          "when": "spook.connected && resourceScheme == spook && !(resourceFilename =~ /^dashboard[.][a-z0-9_-]+[.]yaml$/)"
+          "when": "spook.connected && resourceScheme == spook && !(resourcePath =~ /\\/dashboards\\/[^\\/]+[.]yaml$/)"
         },
         {
           "command": "spook.compareTarget",
-          "when": "spook.connected && resourceScheme == spook && !(resourceFilename =~ /^dashboard[.][a-z0-9_-]+[.]yaml$/)"
+          "when": "!spook.newDraft && (spook.connected && resourceScheme == spook && !(resourcePath =~ /\\/dashboards\\/[^\\/]+[.]yaml$/))"
         },
         {
           "command": "spook.toggleWatch",
@@ -1052,7 +1098,15 @@
           "when": "spook.connected"
         },
         {
+          "command": "spook.filterDiagnosticsByTime",
+          "when": "spook.connected"
+        },
+        {
           "command": "spook.copyDiagnostic",
+          "when": "false"
+        },
+        {
+          "command": "spook.openDiagnosticIntegration",
           "when": "false"
         },
         {
@@ -1065,11 +1119,27 @@
         },
         {
           "command": "spook.navigateDashboard",
-          "when": "resourceScheme == spook && resourceFilename =~ /^dashboard[.][a-z0-9_-]+[.]yaml$/"
+          "when": "resourceScheme == spook && resourcePath =~ /\\/dashboards\\/[^\\/]+[.]yaml$/"
         },
         {
           "command": "spook.focusDashboardCard",
-          "when": "resourceScheme == spook && resourceFilename =~ /^dashboard[.][a-z0-9_-]+[.]yaml$/"
+          "when": "resourceScheme == spook && resourcePath =~ /\\/dashboards\\/[^\\/]+[.]yaml$/"
+        },
+        {
+          "command": "spook.duplicateDashboardCard",
+          "when": "resourceScheme == spook && resourcePath =~ /\\/dashboards\\/[^\\/]+[.]yaml$/"
+        },
+        {
+          "command": "spook.moveDashboardCardUp",
+          "when": "resourceScheme == spook && resourcePath =~ /\\/dashboards\\/[^\\/]+[.]yaml$/"
+        },
+        {
+          "command": "spook.moveDashboardCardDown",
+          "when": "resourceScheme == spook && resourcePath =~ /\\/dashboards\\/[^\\/]+[.]yaml$/"
+        },
+        {
+          "command": "spook.copyDashboardCardYaml",
+          "when": "resourceScheme == spook && resourcePath =~ /\\/dashboards\\/[^\\/]+[.]yaml$/"
         },
         {
           "command": "spook.xray",
@@ -1077,11 +1147,11 @@
         },
         {
           "command": "spook.changeCategory",
-          "when": "spook.canCategorize && resourceScheme == spook && !(resourceFilename =~ /^dashboard[.][a-z0-9_-]+[.]yaml$/)"
+          "when": "!spook.newDraft && (spook.canCategorize && resourceScheme == spook && !(resourcePath =~ /\\/dashboards\\/[^\\/]+[.]yaml$/))"
         },
         {
           "command": "spook.changeLabels",
-          "when": "spook.canLabel && resourceScheme == spook && !(resourceFilename =~ /^dashboard[.][a-z0-9_-]+[.]yaml$/)"
+          "when": "!spook.newDraft && (spook.canLabel && resourceScheme == spook && !(resourcePath =~ /\\/dashboards\\/[^\\/]+[.]yaml$/))"
         },
         {
           "command": "spook.decodeTemplate",
@@ -1117,7 +1187,7 @@
         },
         {
           "command": "spook.restorePrevious",
-          "when": "resourceScheme == spook && spook.connected"
+          "when": "!spook.newDraft && (resourceScheme == spook && spook.connected)"
         },
         {
           "command": "spook.mcpStatus",
@@ -1131,7 +1201,7 @@
       "editor/title": [
         {
           "command": "spook.compareDocument",
-          "when": "resourceScheme == spook",
+          "when": "!spook.newDraft && (resourceScheme == spook)",
           "group": "navigation@10"
         },
         {
@@ -1141,22 +1211,22 @@
         },
         {
           "command": "spook.reloadDocument",
-          "when": "resourceScheme == spook",
+          "when": "!spook.newDraft && (resourceScheme == spook)",
           "group": "1_spook"
         },
         {
           "command": "spook.viewDashboard",
-          "when": "resourceScheme == spook && resourceFilename =~ /^dashboard[.][a-z0-9_-]+[.]yaml$/",
+          "when": "!spook.newDraft && (resourceScheme == spook && resourcePath =~ /\\/dashboards\\/[^\\/]+[.]yaml$/)",
           "group": "1_spook"
         },
         {
           "command": "spook.openDashboardExternal",
-          "when": "resourceScheme == spook && resourceFilename =~ /^dashboard[.][a-z0-9_-]+[.]yaml$/",
+          "when": "!spook.newDraft && (resourceScheme == spook && resourcePath =~ /\\/dashboards\\/[^\\/]+[.]yaml$/)",
           "group": "1_spook"
         },
         {
           "command": "spook.copyDashboardLink",
-          "when": "resourceScheme == spook && resourceFilename =~ /^dashboard[.][a-z0-9_-]+[.]yaml$/",
+          "when": "!spook.newDraft && (resourceScheme == spook && resourcePath =~ /\\/dashboards\\/[^\\/]+[.]yaml$/)",
           "group": "1_spook"
         },
         {
@@ -1166,7 +1236,7 @@
         },
         {
           "command": "spook.inspect",
-          "when": "resourceScheme == spook && resourcePath =~ /\\/(automations|scripts|dashboards)\\// && !spook.canReveal",
+          "when": "!spook.newDraft && (resourceScheme == spook && resourcePath =~ /\\/(automations|scripts|dashboards)\\// && !spook.canReveal)",
           "group": "navigation@13"
         },
         {
@@ -1176,7 +1246,7 @@
         },
         {
           "command": "spook.previewCard",
-          "when": "resourceScheme == spook && resourceFilename =~ /^dashboard[.][a-z0-9_-]+[.]yaml$/",
+          "when": "!spook.newDraft && (resourceScheme == spook && resourcePath =~ /\\/dashboards\\/[^\\/]+[.]yaml$/)",
           "group": "navigation@12"
         },
         {
@@ -1186,7 +1256,7 @@
         },
         {
           "command": "spook.runHistory",
-          "when": "resourceScheme == spook && resourcePath =~ /\\/(automations|scripts)\\//",
+          "when": "!spook.newDraft && (resourceScheme == spook && resourcePath =~ /\\/(automations|scripts)\\//)",
           "group": "navigation@9"
         },
         {
@@ -1231,17 +1301,17 @@
         },
         {
           "command": "spook.renameDocument",
-          "when": "resourceScheme == spook && spook.connected",
+          "when": "!spook.newDraft && (resourceScheme == spook && spook.connected)",
           "group": "spook@2"
         },
         {
           "command": "spook.deleteDocument",
-          "when": "resourceScheme == spook && spook.connected",
+          "when": "!spook.newDraft && (resourceScheme == spook && spook.connected)",
           "group": "spook@8"
         },
         {
           "command": "spook.resolveChanges",
-          "when": "resourceScheme == spook",
+          "when": "!spook.newDraft && (resourceScheme == spook)",
           "group": "1_spook"
         },
         {
@@ -1251,7 +1321,7 @@
         },
         {
           "command": "spook.validateDraft",
-          "when": "resourceScheme == spook && spook.connected",
+          "when": "!spook.newDraft && (resourceScheme == spook && spook.connected)",
           "group": "navigation@9"
         },
         {
@@ -1261,7 +1331,7 @@
         },
         {
           "command": "spook.compareOriginal",
-          "when": "resourceScheme == spook",
+          "when": "!spook.newDraft && (resourceScheme == spook)",
           "group": "1_spook"
         },
         {
@@ -1298,17 +1368,17 @@
         },
         {
           "command": "spook.renameDocument",
-          "when": "resourceScheme == spook && spook.connected",
+          "when": "!spook.newDraft && (resourceScheme == spook && spook.connected)",
           "group": "spook@2"
         },
         {
           "command": "spook.deleteDocument",
-          "when": "resourceScheme == spook && spook.connected",
+          "when": "!spook.newDraft && (resourceScheme == spook && spook.connected)",
           "group": "spook@8"
         },
         {
           "command": "spook.findUses",
-          "when": "resourceScheme == spook && spook.connected",
+          "when": "!spook.newDraft && (resourceScheme == spook && spook.connected)",
           "group": "navigation@10"
         },
         {
@@ -1323,7 +1393,7 @@
         },
         {
           "command": "spook.validateDraft",
-          "when": "resourceScheme == spook && spook.connected",
+          "when": "!spook.newDraft && (resourceScheme == spook && spook.connected)",
           "group": "spook@1"
         },
         {
@@ -1338,32 +1408,32 @@
         },
         {
           "command": "spook.explainTarget",
-          "when": "spook.connected && resourceScheme == spook && !(resourceFilename =~ /^dashboard[.][a-z0-9_-]+[.]yaml$/)",
+          "when": "spook.connected && resourceScheme == spook && !(resourcePath =~ /\\/dashboards\\/[^\\/]+[.]yaml$/)",
           "group": "spook@4"
         },
         {
           "command": "spook.compareTarget",
-          "when": "spook.connected && resourceScheme == spook && !(resourceFilename =~ /^dashboard[.][a-z0-9_-]+[.]yaml$/)",
+          "when": "!spook.newDraft && (spook.connected && resourceScheme == spook && !(resourcePath =~ /\\/dashboards\\/[^\\/]+[.]yaml$/))",
           "group": "spook@4"
         },
         {
           "command": "spook.navigateDashboard",
-          "when": "resourceScheme == spook && resourceFilename =~ /^dashboard[.][a-z0-9_-]+[.]yaml$/",
+          "when": "resourceScheme == spook && resourcePath =~ /\\/dashboards\\/[^\\/]+[.]yaml$/",
           "group": "1_dashboard"
         },
         {
           "command": "spook.focusDashboardCard",
-          "when": "resourceScheme == spook && resourceFilename =~ /^dashboard[.][a-z0-9_-]+[.]yaml$/",
+          "when": "resourceScheme == spook && resourcePath =~ /\\/dashboards\\/[^\\/]+[.]yaml$/",
           "group": "1_dashboard"
         },
         {
           "command": "spook.changeCategory",
-          "when": "spook.canCategorize && resourceScheme == spook && !(resourceFilename =~ /^dashboard[.][a-z0-9_-]+[.]yaml$/)",
+          "when": "!spook.newDraft && (spook.canCategorize && resourceScheme == spook && !(resourcePath =~ /\\/dashboards\\/[^\\/]+[.]yaml$/))",
           "group": "2_spook"
         },
         {
           "command": "spook.changeLabels",
-          "when": "spook.canLabel && resourceScheme == spook && !(resourceFilename =~ /^dashboard[.][a-z0-9_-]+[.]yaml$/)",
+          "when": "!spook.newDraft && (spook.canLabel && resourceScheme == spook && !(resourcePath =~ /\\/dashboards\\/[^\\/]+[.]yaml$/))",
           "group": "2_spook"
         },
         {
@@ -1542,6 +1612,11 @@
           "command": "spook.toggleWatch",
           "when": "view == spook.watch",
           "group": "navigation"
+        },
+        {
+          "command": "spook.filterDiagnosticsByTime",
+          "when": "view == spook.diagnostics && spook.connected",
+          "group": "1_diagnostics"
         }
       ],
       "view/item/context": [
@@ -1662,12 +1737,12 @@
         },
         {
           "command": "spook.copyDiagnostic",
-          "when": "view == spook.diagnostics && (viewItem == spook.repair || viewItem == spook.repairWithLink || viewItem == spook.logEntry)",
+          "when": "view == spook.diagnostics && viewItem =~ /^spook\\.(repair|repairWithLink|logEntry)(\\.integration)?$/",
           "group": "1_diagnostics"
         },
         {
           "command": "spook.openRepairLink",
-          "when": "view == spook.diagnostics && viewItem == spook.repairWithLink",
+          "when": "view == spook.diagnostics && viewItem =~ /^spook\\.repairWithLink(\\.integration)?$/",
           "group": "1_diagnostics"
         },
         {
@@ -1699,6 +1774,11 @@
           "command": "spook.newCategoryFolder",
           "when": "view == spook.home && spook.canCategorize && (viewItem == spook.automationFolder || viewItem == spook.scriptFolder)",
           "group": "1_create@2"
+        },
+        {
+          "command": "spook.openDiagnosticIntegration",
+          "when": "view == spook.diagnostics && viewItem =~ /\\.integration$/",
+          "group": "1_diagnostics"
         }
       ],
       "explorer/context": [

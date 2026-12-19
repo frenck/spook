@@ -33,6 +33,7 @@ import {
 import { registerConfigurationSymbols } from "../navigation/workspace-symbols.ts";
 import type { HomeData } from "../home/home-data.ts";
 import { fileProviders } from "./file-providers.ts";
+import { registerIncludingFiles } from "./parents/references.ts";
 import { registerPathCommands } from "../navigation/path-commands.ts";
 import { configurationTriggerIssues } from "../automations/trigger-tools.ts";
 import { configurationSyntaxIssues } from "../validation/configuration-syntax.ts";
@@ -235,6 +236,7 @@ export function registerConfiguration(
     projects,
     providers,
     registerPathCommands(projects),
+    registerIncludingFiles(projects),
     registerConfigurationSymbols(projects),
     problems,
     watcher,

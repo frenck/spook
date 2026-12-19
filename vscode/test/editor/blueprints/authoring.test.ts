@@ -229,7 +229,13 @@ test("values complete from select options, booleans and entities", () => {
     "binary_sensor.hallway",
   ]);
   // A target selector takes a mapping, not an entity ID.
-  assert.deepEqual(labels(header + "  input:\n    light_target: |\n"), []);
+  assert.deepEqual(labels(header + "  input:\n    light_target: |\n"), [
+    "entity_id",
+    "device_id",
+    "area_id",
+    "floor_id",
+    "label_id",
+  ]);
   assert.deepEqual(labels(header + "  input:\n    no_motion_wait: |\n"), []);
 });
 
@@ -478,4 +484,228 @@ test("entity completions honor integration filters, exclusions and disabled regi
     ["binary_sensor.hallway"],
   );
   run.disposable.dispose();
+});
+
+const lists: InstalledBlueprint = {
+  path: "frenck/lists.yaml",
+  name: "Lists",
+  inputs: [
+    {
+      id: "lights",
+      name: "Lights",
+      required: true,
+      selector: { entity: { multiple: true, domain: "light" } },
+    },
+    {
+      id: "sensor",
+      name: "Sensor",
+      required: true,
+      selector: { entity: { domain: "binary_sensor" } },
+    },
+    {
+      id: "rooms",
+      name: "Rooms",
+      required: false,
+      selector: { target: { entity: { domain: "light" } } },
+    },
+    {
+      id: "days",
+      name: "Days",
+      required: false,
+      selector: {
+        select: { multiple: true, options: ["mon", { value: "tue" }, "on"] },
+      },
+    },
+  ],
+};
+const listIndex = blueprintIndex([lists]);
+const listHeader = "use_blueprint:\n  path: frenck/lists.yaml\n  input:\n";
+const registry = targetRegistry({
+  entities: [
+    { id: "light.hallway", area_id: "hall", name: "Hallway light" },
+    { id: "light.kitchen", area_id: "kitchen", disabled: true },
+    { id: "binary_sensor.hallway", area_id: "hall" },
+  ],
+  devices: [{ id: "abc123", name: "Hue bridge", integrations: ["hue"] }],
+  areas: [
+    { id: "hall", name: "Hall" },
+    { id: "garage", name: "Garage" },
+  ],
+});
+const homeEntities = [
+  ...entities,
+  { id: "light.kitchen", state: "off" },
+  { id: "light.porch", state: "off", name: "Porch" },
+] as Entity[];
+
+function listItems(source: string) {
+  const { text, offset } = at(source);
+  const hit = blueprintPosition(text, offset);
+  return {
+    text,
+    hit,
+    items: hit
+      ? blueprintSuggestions(hit, listIndex, homeEntities, registry)
+      : undefined,
+  };
+}
+
+function listLabels(source: string) {
+  return listItems(source).items?.map((item) => item.label);
+}
+
+test("a multiple entity input completes list items, without what is listed", () => {
+  assert.deepEqual(
+    listLabels(listHeader + "    lights:\n      - light.hallway\n      - |\n"),
+    ["light.porch"],
+  );
+  const { hit, items } = listItems(listHeader + "    lights:\n      - '|'\n");
+  assert.equal(hit?.kind, "value");
+  assert.equal(items?.[0].insertText, "'light.hallway'");
+  // Items at the indent of their key are a list just the same.
+  assert.deepEqual(listLabels(listHeader + "    lights:\n    - |\n"), [
+    "light.hallway",
+    "light.porch",
+  ]);
+  // A single entity takes no list.
+  assert.deepEqual(listLabels(listHeader + "    sensor:\n      - |\n"), []);
+});
+
+test("a blank multiple value starts a block list on the next line", () => {
+  const { text, hit, items } = listItems(listHeader + "    lights: |\n");
+  assert.deepEqual(
+    items?.map((item) => [item.label, item.insertText, item.filterText]),
+    [
+      [
+        "light.hallway",
+        "\n      - light.hallway",
+        "light.hallway Hallway light hall Hall",
+      ],
+      ["light.porch", "\n      - light.porch", "light.porch Porch"],
+    ],
+  );
+  // Replace from the colon, so no trailing space stays behind.
+  assert.equal(text.slice(items![0].start, hit!.end), " ");
+  // Quoted is a scalar, which a list cannot be.
+  assert.deepEqual(listLabels(listHeader + '    lights: "|"\n'), []);
+  // A single entity value stays a plain scalar.
+  const single = listItems(listHeader + "    sensor: |\n").items;
+  assert.deepEqual(
+    single?.map((item) => [item.insertText, item.start]),
+    [
+      ["binary_sensor.hallway", undefined],
+      ["binary_sensor.door", undefined],
+    ],
+  );
+});
+
+test("a multiple select completes list items from its options", () => {
+  assert.deepEqual(
+    listItems(listHeader + "    days:\n      - mon\n      - |\n").items?.map(
+      (item) => item.insertText,
+    ),
+    ["tue", '"on"'],
+  );
+  assert.deepEqual(
+    listItems(listHeader + "    days: |\n").items?.map(
+      (item) => item.insertText,
+    ),
+    ["\n      - mon", "\n      - tue", '\n      - "on"'],
+  );
+});
+
+test("a target input completes its fields and their IDs from the home", () => {
+  const blank = listItems(listHeader + "    rooms: |\n");
+  assert.equal(blank.items?.[0].insertText, "\n      entity_id: ");
+  assert.equal(blank.text.slice(blank.items![0].start, blank.hit!.end), " ");
+  assert.deepEqual(listLabels(listHeader + "    rooms:\n      |\n"), [
+    "entity_id",
+    "device_id",
+    "area_id",
+    "floor_id",
+    "label_id",
+  ]);
+  const key = listItems(
+    listHeader + "    rooms:\n      area_id: hall\n      |\n",
+  );
+  assert.equal(key.hit?.kind, "field");
+  assert.deepEqual(
+    key.items?.map((item) => [item.label, item.insertText]),
+    [
+      ["entity_id", "entity_id: "],
+      ["device_id", "device_id: "],
+      ["floor_id", "floor_id: "],
+      ["label_id", "label_id: "],
+    ],
+  );
+  // Entities follow the entity filter of the target, without disabled ones.
+  assert.deepEqual(
+    listLabels(listHeader + "    rooms:\n      entity_id: |\n"),
+    ["light.hallway", "light.porch"],
+  );
+  assert.deepEqual(
+    listLabels(
+      listHeader +
+        "    rooms:\n      entity_id:\n        - light.porch\n        - |\n",
+    ),
+    ["light.hallway"],
+  );
+  // Areas with no light of their own are left out, but unknown ones stay.
+  const areas = listItems(listHeader + "    rooms:\n      area_id: |\n").items;
+  assert.deepEqual(
+    areas?.map((item) => [item.label, item.detail]),
+    [
+      ["garage", "Garage"],
+      ["hall", "Hall"],
+    ],
+  );
+  assert.deepEqual(
+    listLabels(listHeader + "    rooms:\n      device_id: |\n"),
+    ["abc123"],
+  );
+});
+
+test("nested values outside a target or a list do not complete", () => {
+  assert.deepEqual(listLabels(listHeader + "    sensor:\n      |\n"), []);
+  assert.deepEqual(
+    listLabels(listHeader + "    lights:\n      entity_id: |\n"),
+    [],
+  );
+  assert.equal(
+    listItems(listHeader + "    rooms:\n      entity_id: [|\n").hit,
+    undefined,
+  );
+  assert.equal(
+    listItems(listHeader + "    rooms:\n      other:\n        - |\n").hit,
+    undefined,
+  );
+  assert.equal(listItems("variables:\n  lights:\n    - |\n").hit, undefined);
+});
+
+test("the provider replaces from the colon and keeps the indent of a list", async () => {
+  const source = header + "  input:\n    light_target: |\n";
+  const run = harness(source);
+  const items = await run.complete();
+  const colon = source.indexOf("light_target:") + "light_target:".length;
+  assert.deepEqual({ ...items[0].range }, { start: colon, end: run.offset });
+  assert.equal(items[0].insertText, "\n      entity_id: ");
+  assert.equal(items[0].filterText, "entity_id");
+  assert.equal(items[0].keepWhitespace, true);
+  // Field names need nothing from the home.
+  assert.deepEqual(run.requests, ["blueprints:automation"]);
+  run.disposable.dispose();
+
+  const values = harness(
+    header + "  input:\n    light_target:\n      entity_id: |\n",
+  );
+  assert.deepEqual(
+    (await values.complete()).map((item: { label: string }) => item.label),
+    ["light.hallway"],
+  );
+  assert.deepEqual(values.requests, [
+    "blueprints:automation",
+    "entities",
+    "targets",
+  ]);
+  values.disposable.dispose();
 });

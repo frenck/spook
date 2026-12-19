@@ -29,12 +29,10 @@ import {
   type Group,
   type Section,
 } from "./catalog.ts";
-import { targetSlot } from "../target-insertion/target-slot.ts";
-import { actionSnippet } from "./action-insertion.ts";
-import { platformSnippet } from "./platform-insertion.ts";
+import { catalogDragAndDrop } from "./catalog-drop.ts";
+import { planInsertion, type Details } from "./catalog-insertion.ts";
 
 type Node = Entry | Group | Section;
-type Details = NonNullable<Awaited<ReturnType<typeof detailsFor>>>;
 type Choice = QuickPickItem & { command?: "insert" | "copy" | "docs" };
 
 async function explain(details: Details) {
@@ -179,7 +177,13 @@ export function registerActionBrowser(
     return result.sections;
   }
 
+  const drop = catalogDragAndDrop(
+    (node) => (leaves.get(key(node)) === node ? home : undefined),
+    resolve,
+  );
+
   const view = window.createTreeView<Node>("spook.actions", {
+    dragAndDropController: drop.controller,
     treeDataProvider: {
       onDidChangeTreeData: changes.event,
       getChildren: children,
@@ -247,44 +251,37 @@ export function registerActionBrowser(
       editor.selections.length === 1 &&
       editor.selection.isEqual(selection) &&
       leaves.get(key(node)) === node;
-    const offset = doc.offsetAt(selection.active);
-    const source = await resolve(doc, offset);
-    if (!current()) return;
-    if (
-      !source?.data ||
-      source.data.actions !== data.actions ||
-      !source.current()
-    ) {
-      void window.showInformationMessage(
-        "Open an automation or script linked to this home.",
-      );
-      return;
-    }
-    const slot = targetSlot(source, offset);
-    if (slot?.kind !== node.scope) {
-      void window.showInformationMessage(
-        `Place the cursor on a blank ${node.scope} row or an empty list such as ${node.scope}s: [].`,
-      );
-      return;
-    }
-    const action =
-      details ?? (await detailsFor(data, node).catch(() => undefined));
-    if (!current() || !source.current()) return;
-    if (!action) {
+    const plan = await planInsertion(
+      data,
+      node,
+      doc,
+      doc.offsetAt(selection.active),
+      resolve,
+      current,
+      details,
+    );
+    if (!plan) return;
+
+    if (plan.problem === "unavailable") {
       void window.showWarningMessage(
         `This ${node.scope} is unavailable. Refresh the catalog.`,
       );
       return;
     }
+    if (plan.problem) {
+      void window.showInformationMessage(
+        plan.problem === "home"
+          ? "Open an automation or script linked to this home."
+          : `Place the cursor on a blank ${node.scope} row or an empty list such as ${node.scope}s: [].`,
+      );
+      return;
+    }
+
     const range = new Range(
-      doc.positionAt(slot.start),
-      doc.positionAt(slot.end),
+      doc.positionAt(plan.start),
+      doc.positionAt(plan.end),
     );
-    const snippet = new SnippetString(
-      "scope" in action
-        ? platformSnippet(action, slot)
-        : actionSnippet(action, slot),
-    );
+    const snippet = new SnippetString(plan.snippet);
     if (
       !(await editor.insertSnippet(snippet, range, {
         undoStopBefore: true,
@@ -305,6 +302,7 @@ export function registerActionBrowser(
   context.subscriptions.push(
     view,
     changes,
+    drop.register(),
     commands.registerCommand("spook.filterActions", async () => {
       await commands.executeCommand("spook.actions.focus");
       if (!home) return;
@@ -366,6 +364,7 @@ export function registerActionBrowser(
       dispose() {
         ++generation;
         clearTimeout(timer);
+        drop.reset();
         leaves.clear();
         sections.clear();
         groups.clear();
@@ -376,6 +375,7 @@ export function registerActionBrowser(
   return {
     connect(remote?: Remote, data?: HomeData) {
       home = remote && data;
+      drop.reset();
       resolveIcon = documentIcons(home?.icons);
       view.message = home
         ? undefined

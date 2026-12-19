@@ -71,7 +71,10 @@ function document(path: string, text = automation) {
     text,
     getText: () => doc.text,
     offsetAt: (position: { offset: number }) => position.offset,
-    positionAt: (offset: number) => ({ offset }),
+    positionAt: (offset: number) => ({
+      offset,
+      line: doc.text.slice(0, offset).split("\n").length - 1,
+    }),
   };
   return doc;
 }
@@ -334,6 +337,91 @@ test("clicking a row selects its exact source", async (t) => {
   assert.equal(doc.text.slice(start.offset, end.offset), "light.hall");
   assert.equal(options.viewColumn, undefined);
   assert.equal(options.preview, false);
+});
+
+test("each use of a repeated entity opens its own place", async (t) => {
+  const h = host(t);
+  const text =
+    automation +
+    "  - action: light.toggle\n    target:\n      entity_id: light.hall\n";
+  const doc = document("/config/arrival.yaml", text);
+  h.managed(doc);
+  h.activate(doc);
+  await h.ready();
+
+  const hall = h.find("light.hall")!;
+  assert.equal(h.item(hall).collapsibleState, 1);
+  assert.match(h.item(hall).description!, /2 uses/);
+  const uses = h.children(hall);
+  assert.deepEqual(
+    uses.map(({ label }) => label),
+    ["Line 11", "Line 14"],
+  );
+
+  await h.click(uses[1]);
+  const [{ options }] = h.shown;
+  const { start, end } = options.selection as {
+    start: { offset: number };
+    end: { offset: number };
+  };
+  assert.equal(start.offset, text.lastIndexOf("light.hall"));
+  assert.equal(text.slice(start.offset, end.offset), "light.hall");
+});
+
+test("a blueprint instance shows its inputs and opens each key", async (t) => {
+  const h = host(t);
+  const text = `alias: Arrival
+use_blueprint:
+  path: frenck/arrival.yaml
+  input:
+    door: binary_sensor.door
+    delay: 5
+`;
+  const doc = document("/config/arrival.yaml", text);
+  h.managed(doc);
+  h.activate(doc);
+  await h.ready();
+
+  const [inputs] = h.roots();
+  assert.equal(inputs.label, "Inputs");
+  assert.equal(h.item(inputs).collapsibleState, 2);
+  assert.deepEqual(
+    h.children(inputs).map((node) => [node.label, h.item(node).description]),
+    [
+      ["door", "binary_sensor.door"],
+      ["delay", "5"],
+    ],
+  );
+
+  await h.click(h.find("delay")!);
+  const { start, end } = h.shown[0].options.selection as {
+    start: { offset: number };
+    end: { offset: number };
+  };
+  assert.equal(text.slice(start.offset, end.offset), "delay");
+});
+
+test("a click on a use after an edit rereads instead of guessing", async (t) => {
+  const h = host(t);
+  const text =
+    automation +
+    "  - action: light.toggle\n    target:\n      entity_id: light.hall\n";
+  const doc = document("/config/arrival.yaml", text);
+  h.managed(doc);
+  h.activate(doc);
+  await h.ready();
+  const [, second] = h.children(h.find("light.hall")!);
+
+  doc.version++;
+  doc.text = "# note\n" + doc.text;
+  await h.click(second);
+  await h.ready();
+
+  assert.equal(h.shown.length, 0);
+  assert.deepEqual(
+    h.children(h.find("light.hall")!).map(({ label }) => label),
+    ["Line 12", "Line 15"],
+  );
 });
 
 test("a click after an edit rereads instead of guessing a position", async (t) => {

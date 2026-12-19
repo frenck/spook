@@ -1,5 +1,7 @@
 import {
+  CodeLens,
   commands,
+  languages,
   Range,
   Selection,
   StatusBarAlignment,
@@ -19,7 +21,12 @@ import {
 import { registerRunDiff } from "./run-diff.ts";
 import { cardMarkdown } from "../hover/hover-markdown.ts";
 import type { traceRanges } from "./trace-paths.ts";
-import type { Run, Step, RecordedVisit } from "./trace-data.ts";
+import {
+  initialStep,
+  type Run,
+  type Step,
+  type RecordedVisit,
+} from "./trace-data.ts";
 
 export type RunSource = {
   home: string;
@@ -34,12 +41,22 @@ export type Recording = RunSource & {
   run: Run;
   steps: Step[];
   ranges: ReturnType<typeof traceRanges>;
+  labels: ReadonlyMap<string, string>;
 };
 
 type Snapshot = Recording & { index: number };
 
 function elapsed(step: Step, run: Run) {
   return "+" + Math.max(0, step.time - run.start).toLocaleString() + " ms";
+}
+
+function stepName(recording: Recording, step: Step) {
+  return recording.labels.get(step.path) ?? step.path;
+}
+
+function stepIcon(step: Step) {
+  if (step.failed) return "$(error) ";
+  return step.child ? "$(call-outgoing) " : "";
 }
 
 export function registerTraceViewer(
@@ -54,6 +71,7 @@ export function registerTraceViewer(
     doc: TextEditor["document"],
     source: Recording,
     step: Step | undefined,
+    direct?: boolean,
   ) => Promise<void>,
 ) {
   const compare = registerRunDiff(context);
@@ -87,7 +105,7 @@ export function registerTraceViewer(
         range: editor.document.lineAt(line).range,
         hoverMessage: cardMarkdown({
           kind: "history",
-          title: "Recorded · " + step.outcome,
+          title: step.outcome + " · " + stepName(snapshot, step),
           value: elapsed(step, run),
           id: step.path,
           description: step.detail,
@@ -146,6 +164,7 @@ export function registerTraceViewer(
         : " · No steps");
     status.tooltip = [
       new Date(run.start).toLocaleString(),
+      step && stepName(snapshot, step),
       step?.path,
       step?.detail,
       "Browse recorded steps",
@@ -153,6 +172,47 @@ export function registerTraceViewer(
       .filter(Boolean)
       .join("\n");
     status.show();
+  }
+
+  // One lens per line and kind: a repeat can visit the same step many times.
+  function lenses(doc: TextEditor["document"], snapshot: Snapshot) {
+    const uri = doc.uri.toString();
+    const found = new Map<string, CodeLens>();
+    snapshot.steps.forEach((step, index) => {
+      const span = snapshot.ranges.get(step.path);
+      if (!span) return;
+      const line = doc.lineAt(doc.positionAt(span.start).line).range;
+      const kinds = [
+        step.child && {
+          kind: "follow",
+          title: "$(call-outgoing) Follow called run",
+        },
+        step.failed && {
+          kind: "source",
+          title: "$(error) Failed here · Open in draft",
+        },
+      ];
+      for (const entry of kinds) {
+        if (!entry) continue;
+        const key = line.start.line + "/" + entry.kind;
+        const visits = snapshot.steps.filter(
+          (other) =>
+            other.path === step.path &&
+            (entry.kind === "follow" ? other.child : other.failed),
+        ).length;
+        // The first failure is where it went wrong. Calls follow the latest.
+        if (entry.kind === "source" && found.has(key)) continue;
+        found.set(
+          key,
+          new CodeLens(line, {
+            title: entry.title + (visits > 1 ? " ×" + visits : ""),
+            command: "spook.traceStepLens",
+            arguments: [uri, index, entry.kind],
+          }),
+        );
+      }
+    });
+    return [...found.values()];
   }
 
   function activate(editor?: TextEditor) {
@@ -201,15 +261,15 @@ export function registerTraceViewer(
       }
       const pick = await window.showQuickPick(
         s.steps.map((step, index) => ({
-          label: index + 1 + ". " + step.outcome,
-          description:
-            elapsed(step, s.run) +
-            " · " +
-            step.path +
-            (s.ranges.has(step.path) ? "" : " · No source"),
-          detail: step.child
-            ? "Show Linked Runs to follow this call"
-            : step.detail,
+          label: index + 1 + ". " + stepIcon(step) + stepName(s, step),
+          description: step.outcome + " · " + elapsed(step, s.run),
+          detail: [
+            step.path,
+            !s.ranges.has(step.path) && "No source",
+            step.child ? "Show Linked Runs to follow this call" : step.detail,
+          ]
+            .filter(Boolean)
+            .join(" · "),
           index,
         })),
         {
@@ -221,6 +281,42 @@ export function registerTraceViewer(
       if (pick && window.activeTextEditor === editor)
         select(editor, s, pick.index);
     }),
+    languages.registerCodeLensProvider(
+      { scheme: "spook-trace" },
+      {
+        provideCodeLenses(doc) {
+          const snapshot = snapshots.get(doc.uri.toString());
+          return snapshot && lenses(doc, snapshot);
+        },
+      },
+    ),
+    // Not contributed: CodeLenses pass the document and step they belong to.
+    commands.registerCommand(
+      "spook.traceStepLens",
+      async (uri: string, index: number, action: "follow" | "source") => {
+        const editor = window.activeTextEditor;
+        const snapshot = snapshots.get(uri);
+        if (
+          !editor ||
+          !snapshot ||
+          editor.document.uri.toString() !== uri ||
+          !snapshot.steps[index]
+        )
+          return;
+        select(editor, snapshot, index);
+        if (action === "source")
+          return navigate(editor, snapshot, snapshot.steps[index].path);
+        try {
+          await follow(editor.document, snapshot, snapshot.steps[index], true);
+        } catch (error) {
+          void window.showErrorMessage(
+            error instanceof Error
+              ? error.message
+              : "Could not follow this call.",
+          );
+        }
+      },
+    ),
     command("linkedRuns", async (editor, s) => {
       try {
         await follow(editor.document, s, s.steps[s.index]);
@@ -283,7 +379,7 @@ export function registerTraceViewer(
       );
     const snapshot = {
       ...recording,
-      index: match >= 0 ? match : Math.max(0, steps.length - 1),
+      index: match >= 0 ? match : initialStep(steps),
     };
     snapshots.set(uri.toString(), snapshot);
     try {

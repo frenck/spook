@@ -10,14 +10,22 @@ import {
   type TextDocument,
 } from "vscode";
 import { selectorOptions } from "../completion/action-fields.ts";
+import { selectorCandidates, type Candidate } from "./candidates.ts";
+import {
+  fieldKeySpot,
+  fieldValueSpot,
+  itemSpot,
+  type TargetField,
+} from "./input-position.ts";
 import { instanceCatalog } from "./instance.ts";
-import { acceptsEntity } from "./selectors.ts";
 import type { ResolveSource } from "../completion/source.ts";
 import { instance } from "../configuration/blueprints/inputs.ts";
 import { inputKey } from "../configuration/blueprints/usage.ts";
 import { scalarText } from "../configuration/tags.ts";
 import type { Entity } from "../home/entities.ts";
 import type { HomeData } from "../home/home-data.ts";
+import { targetFields } from "../targets/target-position.ts";
+import type { TargetKind } from "../targets/target-registry.ts";
 import { mapping } from "../../protocol/values.ts";
 import type {
   BlueprintInput,
@@ -27,13 +35,30 @@ import type {
 
 type Span = { start: number; end: number };
 
+// A value is either written right after its key, or is an item of a list.
+// Right after the key and unquoted, block says where a list or mapping
+// written in its place would start, and how far its key is indented.
+type ValuePosition = {
+  kind: "value";
+  path: string;
+  input: string;
+  quote: string;
+  field?: TargetField;
+  list: boolean;
+  existing: string[];
+  block?: { start: number; indent: number };
+};
+
 export type BlueprintPosition = Span &
   (
     | { kind: "path"; quote: string }
     | { kind: "input"; path: string; used: Set<string> }
-    | { kind: "value"; path: string; input: string; quote: string }
+    | { kind: "field"; path: string; input: string; used: Set<string> }
+    | ValuePosition
   );
 
+// A suggestion replaces the span of its position, unless it starts earlier:
+// a list or mapping written where a plain value was begins after the colon.
 export type BlueprintSuggestion = {
   label: string;
   kind: "blueprint" | "input" | "value" | "entity";
@@ -41,6 +66,8 @@ export type BlueprintSuggestion = {
   detail?: string;
   card?: BlueprintCard;
   sortText?: string;
+  start?: number;
+  filterText?: string;
 };
 
 export type BlueprintCard = { title: string; lines: string[] };
@@ -94,15 +121,37 @@ export function blueprintPosition(
     const probe =
       text.slice(0, start) + "spook_candidate: null" + text.slice(offset);
     const item = instance(probe);
-    if (item?.inputs.get("spook_candidate")?.start !== start) return;
-    item.inputs.delete("spook_candidate");
-    return {
-      kind: "input",
-      start,
-      end: offset,
-      path: item.path,
-      used: new Set(item.inputs.keys()),
-    };
+    if (!item) return;
+    if (item.inputs.get("spook_candidate")?.start === start) {
+      item.inputs.delete("spook_candidate");
+      return {
+        kind: "input",
+        start,
+        end: offset,
+        path: item.path,
+        used: new Set(item.inputs.keys()),
+      };
+    }
+
+    // One level deeper: a key in the mapping of an input, like a target.
+    const spot = fieldKeySpot(probe, start);
+    if (!spot) return;
+    return { kind: "field", start, end: offset, path: item.path, ...spot };
+  }
+
+  // An item of a block list, still a simple word like a value below.
+  const listItem = /^( +- +)(["']?)[^"'#:{}[\],&*!|>%@`]*$/.exec(prefix);
+  if (listItem) {
+    const quote = listItem[2];
+    const tail = closing(suffix, quote);
+    if (tail === undefined) return;
+    const start = line + listItem[1].length;
+    const end = offset + tail;
+    const probe = text.slice(0, start) + "spook_candidate" + text.slice(end);
+    const path = instance(probe)?.path;
+    const spot = path && itemSpot(probe, start);
+    if (!spot) return;
+    return { kind: "value", start, end, path, quote, ...spot };
   }
 
   // A plain or quoted key, then a value that is still a simple word. Flow
@@ -124,15 +173,31 @@ export function blueprintPosition(
   if (!item) return;
   // The parser knows which key the cursor belongs to. Match it by where the
   // key starts, so quoted and plain spellings resolve alike.
+  const block = quote ? undefined : { start, indent: value[1].length };
   const input = [...item.inputs].find(([, span]) => span.start === keyStart);
-  if (!input) return;
+  if (input)
+    return {
+      kind: "value",
+      start: valueStart,
+      end,
+      path: item.path,
+      input: input[0],
+      quote,
+      list: false,
+      existing: [],
+      block,
+    };
+
+  const spot = fieldValueSpot(probe, keyStart, valueStart);
+  if (!spot) return;
   return {
     kind: "value",
     start: valueStart,
     end,
     path: item.path,
-    input: input[0],
     quote,
+    block,
+    ...spot,
   };
 }
 
@@ -159,15 +224,6 @@ function selectorConfig(input: BlueprintInput) {
 }
 
 type Registry = Awaited<ReturnType<HomeData["targets"]>>;
-
-// Scalar completions cannot stand in for a list of selections.
-export function entityMatcher(input: BlueprintInput, registry?: Registry) {
-  if (selectorType(input) !== "entity") return;
-  const config = selectorConfig(input) ?? {};
-  if (!mapping(config) || config.multiple === true) return;
-  return (entity: Entity) =>
-    acceptsEntity(config, entity, registry?.lookup("entity", entity.id));
-}
 
 function shortValue(value: unknown) {
   let text: string | undefined;
@@ -258,33 +314,174 @@ export function blueprintSuggestions(
 
   const input = target.inputs.find((field) => field.id === position.input);
   if (!input || input.hidden) return [];
-  if (selectorType(input) === "boolean" && !position.quote)
-    return ["true", "false"].map((value) => ({
-      label: value,
-      kind: "value",
-      insertText: value,
-      detail: input.name,
-    }));
-  const options =
-    selectorType(input) === "select"
-      ? selectorOptions(input.selector).filter((option) => !option.type)
-      : [];
-  if (options.length)
-    return options.map((option, index) => ({
-      label: option.value,
-      kind: "value",
-      insertText: stringScalar(option.value, position.quote),
-      detail: option.label,
-      sortText: String(index).padStart(4, "0"),
-    }));
-  const matches = entityMatcher(input, registry);
-  if (!matches) return [];
-  return entities.filter(matches).map((entity) => ({
-    label: entity.id,
+  const type = selectorType(input);
+  const raw = selectorConfig(input);
+  const config = mapping(raw) ? raw : {};
+
+  if (type === "target")
+    return targetSuggestions(position, config, entities, registry);
+  if (position.kind === "field" || position.field) return [];
+
+  if (type === "boolean")
+    return shaped(
+      position,
+      "single",
+      ["true", "false"].map((value) => ({
+        label: value,
+        kind: "value",
+        detail: input.name,
+        // Quoted, true is a string. Leave quoted booleans alone.
+        insert: (quote) => (quote ? undefined : value),
+      })),
+    );
+
+  if (type === "select") {
+    // The options of a multiple select are those of a single one, each
+    // an item of the list.
+    const multiple = config.multiple === true;
+    const options = selectorOptions({
+      select: { ...config, multiple: false },
+    }).filter((option) => !option.type);
+    return shaped(
+      position,
+      multiple ? "many" : "single",
+      options.map((option, index) => ({
+        label: option.value,
+        kind: "value",
+        detail: option.label,
+        sortText: String(index).padStart(4, "0"),
+        insert: (quote) => stringScalar(option.value, quote),
+      })),
+    );
+  }
+
+  if (type !== "entity" || !mapping(raw)) return [];
+  return shaped(
+    position,
+    config.multiple === true ? "many" : "single",
+    selectorCandidates(registry, entities, config, "entity").map(entityChoice),
+  );
+}
+
+type Choice = {
+  label: string;
+  kind: BlueprintSuggestion["kind"];
+  detail?: string;
+  sortText?: string;
+  search?: string;
+  // The scalar as written with this quote, or nothing when it cannot be.
+  insert: (quote: string) => string | undefined;
+};
+
+function entityChoice(candidate: Candidate): Choice {
+  return {
+    label: candidate.id,
     kind: "entity",
-    insertText: scalarText(entity.id, position.quote),
-    detail: entity.name,
-  }));
+    detail:
+      candidate.kind === "entity"
+        ? candidate.name
+        : [candidate.name, candidate.detail].filter(Boolean).join(" · ") ||
+          undefined,
+    search: candidate.search,
+    insert: (quote) => scalarText(candidate.id, quote),
+  };
+}
+
+// How many values the YAML at the cursor may hold: one scalar, a list of
+// them, or either (a target field takes an ID or a list of IDs).
+type Shape = "single" | "many" | "either";
+
+function shaped(
+  position: ValuePosition,
+  shape: Shape,
+  choices: Choice[],
+): BlueprintSuggestion[] {
+  const scalar = (choice: Choice, quote: string) => {
+    const insertText = choice.insert(quote);
+    if (insertText === undefined) return [];
+    const { label, kind, detail, sortText } = choice;
+    return [{ label, kind, insertText, detail, sortText }];
+  };
+
+  if (position.list) {
+    if (shape === "single") return [];
+    return choices
+      .filter((choice) => !position.existing.includes(choice.label))
+      .flatMap((choice) => scalar(choice, position.quote));
+  }
+  if (shape !== "many")
+    return choices.flatMap((choice) => scalar(choice, position.quote));
+
+  // A list where a plain value was typed: start it on the next line, one
+  // level deeper than its key.
+  const { block } = position;
+  if (!block) return [];
+  const prefix = "\n" + " ".repeat(block.indent + 2) + "- ";
+  return choices.flatMap((choice) =>
+    scalar(choice, "").map((item) => ({
+      ...item,
+      insertText: prefix + item.insertText,
+      start: block.start,
+      filterText: choice.search ?? choice.label,
+    })),
+  );
+}
+
+function targetSuggestions(
+  position: Exclude<BlueprintPosition, { kind: "path" | "input" }>,
+  config: Record<string, unknown>,
+  entities: Entity[],
+  registry?: Registry,
+): BlueprintSuggestion[] {
+  const field = (id: TargetField, index: number) => ({
+    label: id,
+    kind: "input" as const,
+    insertText: id + ": ",
+    sortText: String(index),
+  });
+
+  if (position.kind === "field")
+    return targetFields.flatMap((id, index) =>
+      position.used.has(id) ? [] : [field(id, index)],
+    );
+
+  if (!position.field) {
+    // A target is a mapping. Typed where a plain value was, it starts on
+    // the next line, one level deeper than its key.
+    const { block } = position;
+    if (position.list || !block) return [];
+    const prefix = "\n" + " ".repeat(block.indent + 2);
+    return targetFields.map((id, index) => ({
+      ...field(id, index),
+      insertText: prefix + id + ": ",
+      start: block.start,
+      filterText: id,
+    }));
+  }
+
+  const kind = position.field.slice(0, -3) as TargetKind;
+  return shaped(
+    position,
+    "either",
+    selectorCandidates(registry, entities, config, undefined, [kind]).map(
+      entityChoice,
+    ),
+  );
+}
+
+// Which of the home's data the suggestions at this position need.
+export function needsHome(
+  position: BlueprintPosition,
+  installed: Map<string, InstalledBlueprint>,
+) {
+  if (position.kind !== "value") return false;
+  const input = installed
+    .get(position.path)
+    ?.inputs.find((field) => field.id === position.input);
+  if (!input || input.hidden) return false;
+  const type = selectorType(input);
+  if (type === "target") return !!position.field;
+  return type === "entity" && !position.field;
 }
 
 // Hover reads the document as it is. A document that does not parse cleanly
@@ -382,31 +579,27 @@ export function registerBlueprintAuthoring(resolve: ResolveSource) {
         if (!index || stale()) return;
         let entities: Entity[] = [];
         let registry: Registry;
-        if (hit.kind === "value") {
-          const input = index
-            .get(hit.path)
-            ?.inputs.find((field) => field.id === hit.input);
-          if (input && entityMatcher(input)) {
-            [entities, registry] = await Promise.all([
-              data.entities().catch(() => []),
-              data.targets(),
-            ]);
-            if (stale()) return;
-          }
+        if (needsHome(hit, index)) {
+          [entities, registry] = await Promise.all([
+            data.entities().catch(() => []),
+            data.targets(),
+          ]);
+          if (stale()) return;
         }
-        const replace = new Range(
-          doc.positionAt(source.start + hit.start),
-          doc.positionAt(source.start + hit.end),
-        );
+        const end = doc.positionAt(source.start + hit.end);
         return blueprintSuggestions(hit, index, entities, registry).map(
           (suggestion) => {
             const item = new CompletionItem(
               suggestion.label,
               completionKinds[suggestion.kind],
             );
-            item.range = replace;
+            const start = suggestion.start ?? hit.start;
+            item.range = new Range(doc.positionAt(source.start + start), end);
             item.insertText = suggestion.insertText;
-            item.filterText = suggestion.insertText;
+            item.filterText = suggestion.filterText ?? suggestion.insertText;
+            // A list or mapping on the next lines carries its own indent.
+            if (suggestion.insertText.includes("\n"))
+              item.keepWhitespace = true;
             item.detail = suggestion.detail;
             item.sortText = suggestion.sortText;
             if (suggestion.card) item.documentation = markdown(suggestion.card);

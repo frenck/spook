@@ -23,6 +23,8 @@ export interface Repair {
   created?: number;
   breaksIn?: string;
   link?: string;
+  // The integration the repair is about, only when it is a real domain.
+  integration?: string;
 }
 
 export interface LogEntry {
@@ -46,11 +48,24 @@ export interface Snapshot {
   logs: Section<LogEntry>;
 }
 
+// How far back a log entry may have last happened and still be shown.
+// Repairs have no such filter: one from last month is as broken as today's.
+export type LogPeriod = "15m" | "1h" | "6h" | "24h";
+
+export const logPeriods: Record<LogPeriod, { label: string; span: number }> = {
+  "15m": { label: "Last 15 minutes", span: 15 * 60_000 },
+  "1h": { label: "Last hour", span: 60 * 60_000 },
+  "6h": { label: "Last 6 hours", span: 6 * 60 * 60_000 },
+  "24h": { label: "Last 24 hours", span: 24 * 60 * 60_000 },
+};
+
 export interface Filters {
   // Hides warnings in both repairs and logs.
   errorsOnly: boolean;
   ignored: boolean;
   text: string;
+  // Absent means any time.
+  period?: LogPeriod;
 }
 
 export const noFilters: Filters = {
@@ -60,7 +75,9 @@ export const noFilters: Filters = {
 };
 
 export function filtered(filters: Filters) {
-  return filters.errorsOnly || filters.ignored || !!filters.text;
+  return (
+    filters.errorsOnly || filters.ignored || !!filters.text || !!filters.period
+  );
 }
 
 const severityRank: Record<Severity, number> = {
@@ -102,6 +119,21 @@ function fill(template: string, values: Record<string, string>) {
 function humanize(key: string) {
   const words = key.replace(/[_-]+/g, " ").trim();
   return words ? words[0].toUpperCase() + words.slice(1) : key;
+}
+
+// A domain goes into a Home Assistant address, so only what looks like one
+// counts. The core integration has no page worth opening.
+const domainPattern = /^[a-z0-9_]{1,64}$/;
+
+function integrationDomain(value: string | undefined) {
+  if (!value || !domainPattern.test(value) || value === "homeassistant") return;
+  // Redaction would hide it in the tree, so it does not leave through a link.
+  return redact(value) === value ? value : undefined;
+}
+
+export function integrationPage(domain: string | undefined) {
+  const known = integrationDomain(domain);
+  return known ? `config/integrations/integration/${known}` : undefined;
 }
 
 function severity(value: unknown): Severity {
@@ -156,6 +188,7 @@ export function parseRepairs(
       created,
       breaksIn: breaksIn ? clip(redact(breaksIn), 40) : undefined,
       link: safeLink(item.learn_more_url),
+      integration: integrationDomain(issueDomain || domain),
     });
   }
   return repairs;
@@ -247,11 +280,23 @@ export function visibleRepairs(repairs: Repair[], filters: Filters) {
   );
 }
 
+// An entry without a time cannot be shown to be recent, so a period hides it.
+function recent(entry: LogEntry, period: LogPeriod | undefined, now: number) {
+  if (!period) return true;
+  const when = entry.last ?? entry.first;
+  return when !== undefined && when >= now - logPeriods[period].span;
+}
+
 // Home Assistant already answers newest first. Keep that order.
-export function visibleLogs(logs: LogEntry[], filters: Filters) {
+export function visibleLogs(
+  logs: LogEntry[],
+  filters: Filters,
+  now = Date.now(),
+) {
   return logs.filter(
     (entry) =>
       (!filters.errorsOnly || logSeverity(entry.level) !== "warning") &&
+      recent(entry, filters.period, now) &&
       matches(
         searchable([entry.logger, entry.source, ...entry.messages]),
         filters.text,
@@ -279,6 +324,10 @@ export function filterSummary(filters: Filters) {
   const parts: string[] = [];
   if (filters.errorsOnly) parts.push("warnings hidden");
   if (filters.ignored) parts.push("showing ignored repairs");
+  if (filters.period)
+    parts.push(
+      `logs from the ${logPeriods[filters.period].label.toLowerCase()}`,
+    );
   if (filters.text) parts.push(`matching “${clip(filters.text, 30)}”`);
   return parts.join(" · ");
 }

@@ -2,7 +2,9 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import {
   clock,
+  filtered,
   filterSummary,
+  integrationPage,
   logDescription,
   logDetails,
   logTitle,
@@ -233,4 +235,57 @@ test("out of range timestamps never break diagnostics display", () => {
   ])!;
   assert.equal(entry.last, undefined);
   assert.doesNotThrow(() => logDetails(entry));
+});
+
+test("a period keeps log entries that last happened within it", () => {
+  const entries = parseLogs([
+    ...logs,
+    { ...logs[1], timestamp: undefined, first_occurred: undefined },
+  ])!;
+  const now = Date.parse("2025-12-19T10:30:00Z");
+  const within = (period: "15m" | "1h" | "6h" | "24h") =>
+    visibleLogs(entries, { ...noFilters, period }, now).map(
+      (entry) => entry.integration,
+    );
+  assert.deepEqual(within("15m"), []);
+  assert.deepEqual(within("1h"), ["hue"]);
+  assert.deepEqual(within("24h"), ["hue", "foo"]);
+  // Without a time an entry cannot be shown to be recent.
+  assert.equal(visibleLogs(entries, noFilters, now).length, 3);
+  assert.equal(filtered({ ...noFilters, period: "6h" }), true);
+  assert.equal(
+    filterSummary({ ...noFilters, period: "24h" }),
+    "logs from the last 24 hours",
+  );
+});
+
+test("integration pages exist only for domains that are really known", () => {
+  assert.equal(integrationPage("hue"), "config/integrations/integration/hue");
+  for (const domain of [
+    undefined,
+    "",
+    "homeassistant",
+    "../config",
+    "Hue",
+    "hue/../../auth",
+    "a".repeat(32),
+    "a".repeat(65),
+  ])
+    assert.equal(integrationPage(domain), undefined, String(domain));
+
+  assert.deepEqual(
+    repairs.map((repair) => repair.integration),
+    ["zha", "hue", "mqtt"],
+  );
+  const [about, core, odd] = parseRepairs({
+    issues: [
+      { domain: "homeassistant", issue_domain: "zwave_js", issue_id: "x" },
+      { domain: "homeassistant", issue_id: "y" },
+      { domain: "Weird Domain", issue_id: "z" },
+    ],
+  })!;
+  // The issue domain is the integration the repair is about.
+  assert.equal(about.integration, "zwave_js");
+  assert.equal(core.integration, undefined);
+  assert.equal(odd.integration, undefined);
 });

@@ -6,6 +6,7 @@ import {
 } from "vscode";
 import {
   filtered,
+  integrationPage,
   logDescription,
   logSeverity,
   logsSummary,
@@ -53,10 +54,19 @@ function severityIcon(severity: Severity) {
   );
 }
 
+// Rows with a page in Home Assistant for their integration say so in their
+// context value, so the menu only offers that page where there is one.
+const integrationSuffix = ".integration";
+
+export function rowIntegration(row: Row) {
+  return integrationPage(row.item.integration);
+}
+
 export function diagnosticNodes(
   snapshot: Snapshot,
   filters: Filters,
   generation: number,
+  now = Date.now(),
 ) {
   const roots: Node[] = [];
   function node(value: Omit<Node, "generation">) {
@@ -92,7 +102,7 @@ export function diagnosticNodes(
     );
   }
   if (logs.status === "ready") {
-    const shown = visibleLogs(logs.items, filters);
+    const shown = visibleLogs(logs.items, filters, now);
     roots.push(
       node({
         kind: "logs",
@@ -162,7 +172,9 @@ export function rowItem(leaf: Node) {
     const { item: repair } = row;
     item.description = repairDescription(repair);
     item.tooltip = repairTooltip(repair);
-    item.contextValue = repair.link ? "spook.repairWithLink" : "spook.repair";
+    item.contextValue =
+      (repair.link ? "spook.repairWithLink" : "spook.repair") +
+      (rowIntegration(row) ? integrationSuffix : "");
     item.iconPath = repair.ignored
       ? new ThemeIcon("eye-closed")
       : severityIcon(repair.severity);
@@ -170,7 +182,8 @@ export function rowItem(leaf: Node) {
   }
   item.description = logDescription(row.item, Date.now());
   item.tooltip = logTooltip(row.item);
-  item.contextValue = "spook.logEntry";
+  item.contextValue =
+    "spook.logEntry" + (rowIntegration(row) ? integrationSuffix : "");
   item.iconPath = severityIcon(logSeverity(row.item.level));
   return item;
 }

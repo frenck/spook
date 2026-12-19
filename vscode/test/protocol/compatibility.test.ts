@@ -104,10 +104,11 @@ test("a future integration can require a newer client", () => {
 });
 
 test("distinguish missing commands from other failures", () => {
-  assert.equal(
-    evaluate({ success: false, error: { code: "unknown_command" } }).reason,
-    "unknown_command",
-  );
+  for (const code of ["unknown_command", "not_loaded"])
+    assert.equal(
+      evaluate({ success: false, error: { code } }).reason,
+      "unknown_command",
+    );
   for (const error of [undefined, { code: "other" }]) {
     assert.equal(evaluate({ success: false, error }).reason, "error");
   }

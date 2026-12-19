@@ -7,15 +7,13 @@ import {
   selectorKind,
   selectorOptions,
 } from "../completion/action-fields.ts";
-import { entityDomains } from "../home/entities.ts";
 import type { HomeData } from "../home/home-data.ts";
 import type { TargetKind } from "../targets/target-registry.ts";
-import { acceptsDevice, acceptsEntity } from "./selectors.ts";
+import { selectorCandidates } from "./candidates.ts";
 import type { BlueprintInput } from "./catalog.ts";
 
 type Choice = QuickPickItem & { value: unknown; targetKind?: TargetKind };
 type Answer = { value: unknown };
-const kinds: TargetKind[] = ["entity", "device", "area", "floor", "label"];
 
 async function targets(
   data: HomeData,
@@ -26,50 +24,19 @@ async function targets(
     data.targets(),
     !kind || kind === "entity" ? data.entities() : [],
   ]);
-  const entity = kind === "entity" ? settings : settings.entity;
-  const domains = entityDomains({ entity });
-  const filters = mapping(entity) ? entity : { filter: entity };
-  const device =
-    kind === "device" ? (settings.filter ?? settings) : settings.device;
-  const choices: Choice[] = [];
-  for (const type of kind ? [kind] : kinds) {
-    if (type === "entity") {
-      for (const state of states) {
-        const { id } = state;
-        const entry = registry?.lookup(type, id);
-        if (!acceptsEntity(filters, state, entry)) continue;
-        choices.push({
-          targetKind: type,
-          label: displayName(state.name ?? entry?.name, id),
-          description: id,
-          detail:
-            [entry?.detail, entry?.integrations?.join(", ")]
-              .filter(Boolean)
-              .join(" · ") || undefined,
-          value: id,
-        });
-      }
-    } else {
-      for (const item of registry?.list(type, domains) ?? []) {
-        if (
-          item.disabled ||
-          (type === "device" && !acceptsDevice(device, item))
-        )
-          continue;
-        choices.push({
-          targetKind: type,
-          label: displayName(item.name, item.id),
-          description: type + " · " + item.id,
-          detail:
-            [item.detail, item.integrations?.join(", ")]
-              .filter(Boolean)
-              .join(" · ") || undefined,
-          value: item.id,
-        });
-      }
-    }
-  }
-  return choices;
+  return selectorCandidates(registry, states, settings, kind).map(
+    (item): Choice => ({
+      targetKind: item.kind,
+      label: displayName(item.name, item.id),
+      description:
+        item.kind === "entity" ? item.id : item.kind + " · " + item.id,
+      detail:
+        [item.detail, item.integrations?.join(", ")]
+          .filter(Boolean)
+          .join(" · ") || undefined,
+      value: item.id,
+    }),
+  );
 }
 
 // The generated document stores JSON-compatible values. Never resolve a

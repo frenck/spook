@@ -24,6 +24,7 @@ type Options = {
   current: () => Remote | undefined;
   stopInspection: (doc: TextDocument) => void;
   refreshExplorer: () => void;
+  adopted: () => void;
   paint: (doc: TextDocument) => void;
   rejected: (doc: TextDocument, draft: Draft) => Promise<unknown>;
 };
@@ -35,6 +36,7 @@ export function draftEdits({
   current,
   stopInspection,
   refreshExplorer,
+  adopted,
   paint,
   rejected,
 }: Options) {
@@ -214,6 +216,7 @@ export function draftEdits({
       if (!created) return;
       await files.adopt(doc.uri, draft, submitted, created.ref, created.item);
       refreshExplorer();
+      adopted();
       if (!doc.isClosed) paint(doc);
       window.setStatusBarMessage(
         "$(check) Created " + created.ref.id + " on " + remote.name,

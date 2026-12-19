@@ -115,6 +115,13 @@ export function project(
           ? readTags(text, undefined, area)
           : { includes: [], secrets: [] }),
       };
+      // The symbol index skips files without entity-like words. Directory
+      // includes still need line positions for Find References.
+      if (file.includes.length && !file.lines.lineStarts.length) {
+        file.lines.addNewLine(0);
+        for (const match of text.matchAll(/\n/g))
+          file.lines.addNewLine(match.index + 1);
+      }
       parsed.set(path, file);
     }
     characters += file.length;
@@ -319,6 +326,8 @@ export function project(
       entityLocations,
       scriptLocations: scripts.locations,
       parents,
+      linePos: (path: string, offset: number) =>
+        parsed.get(path)?.lines.linePos(offset),
       instanceIndex: (path: string) => parsed.get(path)?.blueprints,
       secretRefs: (path: string) => parsed.get(path)?.secrets ?? [],
     };

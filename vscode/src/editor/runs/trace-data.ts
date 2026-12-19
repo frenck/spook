@@ -232,3 +232,10 @@ export function recordedRun(
   }
   return { config, steps: steps.sort((a, b) => a.time - b.time) };
 }
+
+// Open a run where it went wrong. Without a failure, its last step tells how
+// far the run got.
+export function initialStep(steps: Step[]) {
+  const failed = steps.findIndex((step) => step.failed);
+  return failed >= 0 ? failed : Math.max(0, steps.length - 1);
+}
