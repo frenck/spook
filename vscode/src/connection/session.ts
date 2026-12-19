@@ -12,7 +12,7 @@ export async function connectHome(
   token: string,
   version: string,
   contract: Contract,
-  closed: () => void,
+  closed: (reason?: string) => void,
 ): Promise<Remote> {
   const client = await connectEditor(
     new WebSocket(endpoint(home)),
@@ -30,7 +30,7 @@ export async function connectHome(
   }
 }
 
-type Open = (closed: () => void) => Promise<Remote>;
+type Open = (closed: (reason?: string) => void) => Promise<Remote>;
 
 // Replace the current connection only once its successor is ready. A late
 // close event from an earlier home must never disconnect the new one.
@@ -39,19 +39,29 @@ export class Session {
   private generation = 0;
   private readonly changed: (remote?: Remote) => void;
 
-  constructor(changed: (remote?: Remote) => void) {
+  private readonly dropped?: (home: string) => void;
+
+  constructor(
+    changed: (remote?: Remote) => void,
+    dropped?: (home: string) => void,
+  ) {
+    this.dropped = dropped;
     this.changed = changed;
   }
 
-  async switchTo(open: Open) {
+  async switchTo(open: Open, signal?: AbortSignal) {
     const generation = this.generation;
     let closed = false;
     let remote: Remote | undefined;
-    remote = await open(() => {
+    remote = await open((reason) => {
       closed = true;
-      if (remote && this.current === remote) this.disconnect();
+      if (!remote || this.current !== remote) return;
+      this.current = undefined;
+      this.changed();
+      if (reason === "disconnected" || reason === "timeout")
+        this.dropped?.(remote.home);
     });
-    if (closed || generation !== this.generation) {
+    if (signal?.aborted || closed || generation !== this.generation) {
       remote.client.close();
       throw editorError("disconnected");
     }

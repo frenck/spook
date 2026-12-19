@@ -8,6 +8,7 @@ import {
   workspace,
   type ExtensionContext,
 } from "vscode";
+import { Reconnect, resumable } from "./connection/reconnect.ts";
 import { Session, connectHome, type Remote } from "./connection/session.ts";
 import { homeURL, type Home } from "./connection/home.ts";
 import { manualAddress } from "./connection/address.ts";
@@ -30,8 +31,22 @@ export function register(
     const home = await manualAddress();
     return home ? { home } : undefined;
   },
+  refresh?: (home: string, signal: AbortSignal) => Promise<string | undefined>,
 ) {
-  const session = new Session(display);
+  const reconnect = new Reconnect();
+  const session = new Session(display, (home) => {
+    if (!pending) void resume(home, false);
+  });
+  const workspaceKey = "spook.connectedHome";
+  const remember =
+    !!refresh && workspace.isTrusted && !!workspace.workspaceFolders?.length;
+  let target = remember
+    ? resumable(context.workspaceState.get<string>(workspaceKey))
+    : undefined;
+  let disposed = false;
+  let restoring: Promise<Remote | undefined> | undefined;
+  let interactive: AbortController | undefined;
+  let selectedHome: string | undefined;
   let pending: Promise<Remote | undefined> | undefined;
   const status = window.createStatusBarItem(
     "spook.connection",
@@ -51,6 +66,8 @@ export function register(
   }
 
   function display(remote?: Remote) {
+    if (disposed) return;
+    void commands.executeCommand("setContext", "spook.reconnecting", false);
     updateLiveHome(remote);
     status.text = remote
       ? `$(remote) ${remote.name}`
@@ -60,11 +77,61 @@ export function register(
     void commands.executeCommand("setContext", "spook.connected", !!remote);
   }
 
-  async function connect() {
+  function rememberHome(home?: string) {
+    target = resumable(home);
+    if (remember) void context.workspaceState.update(workspaceKey, target);
+  }
+
+  async function contract() {
+    const bytes = await workspace.fs.readFile(
+      Uri.joinPath(context.extensionUri, "dist/contract.json"),
+    );
+    return JSON.parse(new TextDecoder().decode(bytes));
+  }
+
+  function resume(home: string, startup: boolean) {
+    if (!refresh || home !== target || typeof WebSocket === "undefined") return;
+    void commands.executeCommand("setContext", "spook.reconnecting", true);
+    status.text = "$(sync~spin) Spook: Reconnecting";
+    status.tooltip = home;
+    status.show();
+    const restore = reconnect
+      .run(startup, async (signal) => {
+        const token = await refresh(home, signal);
+        if (!token || signal.aborted) return;
+        const agreement = await contract();
+        if (signal.aborted) return;
+        return session.switchTo(
+          (closed) => connectHome(home, token, version, agreement, closed),
+          signal,
+        );
+      })
+      .finally(() => {
+        if (restoring !== restore) return;
+        restoring = undefined;
+        if (!session.current && !disposed) display();
+      });
+    restoring = restore;
+    return restore;
+  }
+
+  function disconnect(home?: string) {
+    if (home && home !== target && session.current?.home !== home) {
+      if (home === selectedHome) interactive?.abort();
+      return;
+    }
+    reconnect.cancel();
+    interactive?.abort();
+    rememberHome();
+    session.disconnect();
+  }
+
+  async function connect(signal: AbortSignal) {
     try {
       const selected = await pick();
-      if (!selected) return;
+      if (!selected || signal.aborted) return;
       const home = homeURL(selected.home);
+      selectedHome = home;
       if (typeof WebSocket === "undefined") {
         void window.showErrorMessage(
           "Update VS Code to an extension host with WebSocket support.",
@@ -72,22 +139,23 @@ export function register(
         return;
       }
       const token = await signIn(home, selected.name);
-      if (!token) return;
-      const bytes = await workspace.fs.readFile(
-        Uri.joinPath(context.extensionUri, "dist/contract.json"),
-      );
-      const contract = JSON.parse(new TextDecoder().decode(bytes));
-      while (true) {
+      if (!token || signal.aborted) return;
+      const agreement = await contract();
+      while (!signal.aborted) {
         try {
-          return await session.switchTo((closed) =>
-            connectHome(home, token, version, contract, closed),
+          const remote = await session.switchTo(
+            (closed) => connectHome(home, token, version, agreement, closed),
+            signal,
           );
+          if (!signal.aborted) rememberHome(home);
+          return remote;
         } catch (error) {
           if (!(error instanceof SetupRequired)) throw error;
           if (!(await offerSetup(home, error.issue))) return;
         }
       }
     } catch (error) {
+      if (signal.aborted) return;
       const message =
         error instanceof Error &&
         "code" in error &&
@@ -100,7 +168,12 @@ export function register(
   }
 
   function select() {
-    pending ??= connect().finally(() => {
+    if (pending) return pending;
+    reconnect.cancel();
+    interactive = new AbortController();
+    pending = connect(interactive.signal).finally(() => {
+      selectedHome = undefined;
+      interactive = undefined;
       pending = undefined;
     });
     return pending;
@@ -150,6 +223,10 @@ export function register(
     const remote = session.current;
     const action = await window.showQuickPick(
       [
+        {
+          label: "$(list-tree) Show Home in Explorer",
+          command: "spook.showExplorer",
+        },
         { label: "$(search) Open…", command: "spook.openDocument" },
         {
           label: "$(file-code) Open Automation…",
@@ -175,12 +252,19 @@ export function register(
 
   context.subscriptions.push(
     status,
-    { dispose: () => session.current?.client.close() },
+    {
+      dispose: () => {
+        disposed = true;
+        reconnect.cancel();
+        interactive?.abort();
+        session.current?.client.close();
+      },
+    },
     commands.registerCommand("spook.connection", menu),
     commands.registerCommand("spook.connect", async () => {
       await select();
     }),
-    commands.registerCommand("spook.disconnect", () => session.disconnect()),
+    commands.registerCommand("spook.disconnect", () => disconnect()),
     commands.registerCommand("spook.details", () => {
       if (session.current)
         void window.showInformationMessage(session.current.name, {
@@ -200,8 +284,10 @@ export function register(
     context,
     editorAPI(() => session.current, choose),
     select,
+    async () => restoring,
   );
-  return (home: string) => session.disconnect(home);
+  if (target) resume(target, true);
+  return disconnect;
 }
 
 export function activate(context: ExtensionContext) {

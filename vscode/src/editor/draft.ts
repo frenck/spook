@@ -93,12 +93,17 @@ export class Draft {
   constructor(
     home: string,
     ref: DocumentRef,
-    item: ManagedDocument,
+    item: ManagedDocument | { key: string; snapshot: Snapshot },
     recovered?: Snapshot,
   ) {
     this.home = home;
     this.ref = ref;
     this.key = item.key;
+    if ("snapshot" in item) {
+      this.revision = item.snapshot.revision;
+      this.text = item.snapshot.text;
+      return;
+    }
     this.revision = recovered?.revision ?? item.revision;
     const saved = render(item.config);
     this.baseline = this.revision === item.revision ? saved : undefined;

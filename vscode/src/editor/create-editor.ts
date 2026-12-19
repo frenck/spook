@@ -4,6 +4,7 @@ import {
   type ExtensionContext,
   type TextDocument,
 } from "vscode";
+import type { ExplorerFolder } from "./explorer-model.ts";
 import type { Remote } from "../connection/session.ts";
 import {
   parseDraft,
@@ -115,17 +116,22 @@ export function registerCreation(
 
   for (const kind of ["automation", "script", "dashboard"] as const) {
     context.subscriptions.push(
-      commands.registerCommand(newCommand(kind), async () => {
-        try {
-          await create(kind);
-        } catch (error) {
-          void window.showErrorMessage(
-            error instanceof Error
-              ? error.message
-              : "Could not create document.",
-          );
-        }
-      }),
+      commands.registerCommand(
+        newCommand(kind),
+        async (folder?: ExplorerFolder) => {
+          if (folder && (folder.remote !== current() || folder.kind !== kind))
+            return;
+          try {
+            await create(kind);
+          } catch (error) {
+            void window.showErrorMessage(
+              error instanceof Error
+                ? error.message
+                : "Could not create document.",
+            );
+          }
+        },
+      ),
     );
   }
   return (doc: TextDocument, draft: Draft) =>

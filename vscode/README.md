@@ -14,6 +14,30 @@ If Spook is already installed, VS Code can open setup or its integration page
 on the selected home. Switching homes keeps the previous connection until
 the new home is ready.
 
+## Browse a home in Explorer
+
+Connect to Home Assistant and open Explorer (⌘⇧E or Ctrl+Shift+E).
+Expand **Home Assistant** to browse Automations, Scripts and Dashboards.
+Each row shows the name and YAML filename. Click to open the same editor
+used by the commands. Use **+** on a folder to create an item, or right-click
+an item to duplicate, rename or delete it. The view can be moved or hidden
+like any other Explorer view. **Spook: Show Home in Explorer** brings it back.
+
+These are managed Home Assistant documents. The view does not mount a
+configuration directory or change your workspace folders.
+
+## Reconnection and recovery
+
+On desktop, Spook can reuse your saved OAuth session after a connection
+drop. In a trusted workspace with a folder, it also remembers the last
+home you connected to when the window reloads. Automatic connections
+require HTTPS or loopback. Disconnect to stop automatic reconnection.
+
+Restored tabs use the original home and document identity. Clean tabs read
+the current version from that home. Staged local drafts can reopen offline
+and retain the original revision for conflict checks. Reconnecting never
+replays an interrupted write.
+
 ## Create and duplicate
 
 Choose **Spook: New Automation**, **Spook: New Script** or **Spook: New Dashboard**

@@ -98,8 +98,14 @@ export function activate(context: ExtensionContext) {
     );
   }
 
-  const disconnect = register(context, signIn, async () =>
-    pickHome(await homes.list()),
+  const disconnect = register(
+    context,
+    signIn,
+    async () => pickHome(await homes.list()),
+    async (home, signal) => {
+      const saved = await homes.get(home);
+      if (saved && !signal.aborted) return refresh(home, saved, signal);
+    },
   );
   context.subscriptions.push(
     commands.registerCommand("spook.signOut", signOut),

@@ -27,6 +27,10 @@ async function exchange(
   signal?: AbortSignal,
 ) {
   const response = await post(home, "auth/token", fields, signal);
+  if (response.status >= 500)
+    throw Object.assign(new Error("Home Assistant unavailable"), {
+      code: "disconnected",
+    });
   const data = await response.json();
   if (response.status === 400 && data.error === "invalid_grant") return;
   if (
@@ -42,11 +46,41 @@ async function exchange(
   };
 }
 
-export async function refresh(home: string, session: Session) {
-  const tokens = await exchange(home, {
-    grant_type: "refresh_token",
-    client_id: session.clientId,
-    refresh_token: session.refreshToken,
+const transient = new Set([
+  "ECONNREFUSED",
+  "ECONNRESET",
+  "ENOTFOUND",
+  "ETIMEDOUT",
+  "EHOSTUNREACH",
+  "EAI_AGAIN",
+  "UND_ERR_CONNECT_TIMEOUT",
+  "UND_ERR_SOCKET",
+]);
+
+export async function refresh(
+  home: string,
+  session: Session,
+  signal?: AbortSignal,
+) {
+  const tokens = await exchange(
+    home,
+    {
+      grant_type: "refresh_token",
+      client_id: session.clientId,
+      refresh_token: session.refreshToken,
+    },
+    signal,
+  ).catch((error: unknown) => {
+    if (
+      error instanceof TypeError &&
+      error.cause instanceof Error &&
+      "code" in error.cause &&
+      transient.has(String(error.cause.code))
+    )
+      throw Object.assign(new Error("Home Assistant unavailable"), {
+        code: "disconnected",
+      });
+    throw error;
   });
   return tokens?.accessToken;
 }

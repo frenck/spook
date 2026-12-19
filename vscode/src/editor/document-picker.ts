@@ -28,7 +28,14 @@ export type DocumentChoice = {
   id?: string;
 };
 
-export async function documentChoices(remote: Remote, only?: DocumentKind) {
+export type CatalogDocument = {
+  kind: DocumentKind;
+  id: string;
+  label: string;
+  state: ReturnType<typeof status>;
+};
+
+export async function documentCatalog(remote: Remote, only?: DocumentKind) {
   const { client } = remote;
   const kinds = (Object.keys(names) as DocumentKind[]).filter(
     (kind) =>
@@ -45,8 +52,7 @@ export async function documentChoices(remote: Remote, only?: DocumentKind) {
     wantEntities ? client.request("get_states") : [],
     wantDashboards ? client.request("lovelace/dashboards/list") : [],
   ]);
-  const items: DocumentChoice[] = [];
-  const create: DocumentChoice[] = [];
+  const documents: CatalogDocument[] = [];
   const missing: string[] = [];
   const values = new Map<string, unknown>();
   if (states.status === "fulfilled" && Array.isArray(states.value))
@@ -69,26 +75,35 @@ export async function documentChoices(remote: Remote, only?: DocumentKind) {
     )) {
       const state =
         kind === "dashboard" ? undefined : status(kind, values.get(id));
-      items.push({
-        label,
-        description: [names[kind], id, state].filter(Boolean).join(" · "),
-        documentKind: kind,
-        id,
-      });
+      documents.push({ kind, id, label, state });
     }
+  }
+  documents.sort(
+    (a, b) =>
+      a.label.localeCompare(b.label) ||
+      a.kind.localeCompare(b.kind) ||
+      a.id.localeCompare(b.id),
+  );
+  return { kinds, documents, missing };
+}
+
+export async function documentChoices(remote: Remote, only?: DocumentKind) {
+  const { kinds, documents, missing } = await documentCatalog(remote, only);
+  const items: DocumentChoice[] = documents.map(
+    ({ kind, id, label, state }) => ({
+      label: `$(${icons[kind]}) ${label}`,
+      description: [names[kind], id, state].filter(Boolean).join(" · "),
+      documentKind: kind,
+      id,
+    }),
+  );
+  for (const kind of kinds) {
     if (canCreate(remote, kind))
-      create.push({
-        label: `$(add) New ${kind}…`,
+      items.push({
+        label: `$(add) New ${names[kind]}…`,
         description: "",
         documentKind: kind,
       });
   }
-  items.sort(
-    (a, b) =>
-      a.label.localeCompare(b.label) ||
-      a.description.localeCompare(b.description),
-  );
-  for (const item of items)
-    item.label = `$(${icons[item.documentKind]}) ${item.label}`;
-  return { items: items.concat(create), missing };
+  return { items, missing };
 }

@@ -169,7 +169,7 @@ export async function connectEditor(
   token: string,
   version: string,
   contract: Contract,
-  onClose: () => void,
+  onClose: (reason: string) => void,
 ): Promise<EditorClient> {
   const { homeassistant, result } = await negotiate(
     socket,
@@ -203,7 +203,7 @@ export async function connectEditor(
     }
     pending.clear();
     listeners.clear();
-    if (result.reason === null) onClose();
+    if (result.reason === null) onClose(reason);
   }
 
   socket.onerror = socket.onclose = () => close();
@@ -257,7 +257,7 @@ export async function connectEditor(
     if (listeners.delete(message.id) || entry.type === "unsubscribe_events")
       return;
     if (error.code === "negotiation_required" || error.code === "unauthorized")
-      close();
+      close(error.code);
   };
 
   function unsubscribe(subscription: number) {
@@ -343,5 +343,11 @@ export async function connectEditor(
     }
   }
 
-  return { homeassistant, result, request, subscribe, close: () => close() };
+  return {
+    homeassistant,
+    result,
+    request,
+    subscribe,
+    close: () => close("closed"),
+  };
 }

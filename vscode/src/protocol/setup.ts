@@ -5,9 +5,12 @@ export type SetupIssue = "missing" | "unconfigured" | "inactive" | "outdated";
 export class SetupRequired extends Error {
   readonly issue: SetupIssue;
 
-  constructor(issue: SetupIssue) {
+  readonly starting: boolean;
+
+  constructor(issue: SetupIssue, starting = false) {
     super("Spook setup required");
     this.issue = issue;
+    this.starting = starting;
   }
 }
 
@@ -39,7 +42,18 @@ export async function diagnoseSetup(request: EditorClient["request"]) {
   )
     return "invalid_response";
   if (!entries.length) throw new SetupRequired("unconfigured");
-  throw new SetupRequired(
-    entries.some((entry) => entry.state === "loaded") ? "outdated" : "inactive",
+  if (entries.some((entry) => entry.state === "loaded"))
+    throw new SetupRequired("outdated");
+  // Home Assistant may accept WebSocket connections before Spook finishes setup.
+  const starting = entries.some(
+    (entry) =>
+      !entry.disabled_by &&
+      [
+        "not_loaded",
+        "setup_in_progress",
+        "setup_retry",
+        "unload_in_progress",
+      ].includes(entry.state),
   );
+  throw new SetupRequired("inactive", starting);
 }

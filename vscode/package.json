@@ -69,17 +69,20 @@
       {
         "command": "spook.newAutomation",
         "title": "New Automation…",
-        "category": "Spook"
+        "category": "Spook",
+        "icon": "$(add)"
       },
       {
         "command": "spook.newScript",
         "title": "New Script…",
-        "category": "Spook"
+        "category": "Spook",
+        "icon": "$(add)"
       },
       {
         "command": "spook.newDashboard",
         "title": "New Dashboard…",
-        "category": "Spook"
+        "category": "Spook",
+        "icon": "$(add)"
       },
       {
         "command": "spook.duplicateDocument",
@@ -232,13 +235,25 @@
         "title": "Delete from Home Assistant…",
         "category": "Spook",
         "icon": "$(trash)"
+      },
+      {
+        "command": "spook.showExplorer",
+        "title": "Show Home in Explorer",
+        "category": "Spook",
+        "icon": "$(list-tree)"
+      },
+      {
+        "command": "spook.refreshExplorer",
+        "title": "Refresh Home",
+        "category": "Spook",
+        "icon": "$(refresh)"
       }
     ],
     "menus": {
       "commandPalette": [
         {
           "command": "spook.disconnect",
-          "when": "spook.connected"
+          "when": "spook.connected || spook.reconnecting"
         },
         {
           "command": "spook.details",
@@ -347,6 +362,14 @@
         {
           "command": "spook.deleteDocument",
           "when": "resourceScheme == spook && spook.connected"
+        },
+        {
+          "command": "spook.showExplorer",
+          "when": "spook.connected"
+        },
+        {
+          "command": "spook.refreshExplorer",
+          "when": "spook.connected"
         }
       ],
       "editor/title": [
@@ -492,6 +515,60 @@
           "when": "resourceScheme == spook && spook.connected",
           "group": "spook@8"
         }
+      ],
+      "view/title": [
+        {
+          "command": "spook.refreshExplorer",
+          "when": "view == spook.home",
+          "group": "navigation"
+        }
+      ],
+      "view/item/context": [
+        {
+          "command": "spook.newAutomation",
+          "when": "view == spook.home && viewItem == spook.automationFolder",
+          "group": "inline"
+        },
+        {
+          "command": "spook.newAutomation",
+          "when": "view == spook.home && viewItem == spook.automationFolder",
+          "group": "1_create"
+        },
+        {
+          "command": "spook.newScript",
+          "when": "view == spook.home && viewItem == spook.scriptFolder",
+          "group": "inline"
+        },
+        {
+          "command": "spook.newScript",
+          "when": "view == spook.home && viewItem == spook.scriptFolder",
+          "group": "1_create"
+        },
+        {
+          "command": "spook.newDashboard",
+          "when": "view == spook.home && viewItem == spook.dashboardFolder",
+          "group": "inline"
+        },
+        {
+          "command": "spook.newDashboard",
+          "when": "view == spook.home && viewItem == spook.dashboardFolder",
+          "group": "1_create"
+        },
+        {
+          "command": "spook.duplicateDocument",
+          "when": "view == spook.home && viewItem == spook.document",
+          "group": "2_manage@1"
+        },
+        {
+          "command": "spook.renameDocument",
+          "when": "view == spook.home && viewItem == spook.document",
+          "group": "2_manage@2"
+        },
+        {
+          "command": "spook.deleteDocument",
+          "when": "view == spook.home && viewItem == spook.document",
+          "group": "3_delete"
+        }
       ]
     },
     "keybindings": [
@@ -524,6 +601,17 @@
           "description": "Show the result of supported action templates on hover using Home Assistant."
         }
       }
+    },
+    "views": {
+      "explorer": [
+        {
+          "id": "spook.home",
+          "name": "Home Assistant",
+          "when": "spook.connected",
+          "visibility": "visible",
+          "contextualTitle": "Spook"
+        }
+      ]
     }
   },
   "scripts": {
@@ -561,6 +649,7 @@
     "yaml": "^2.9.1"
   },
   "activationEvents": [
-    "onFileSystem:spook"
+    "onFileSystem:spook",
+    "onStartupFinished"
   ]
 }

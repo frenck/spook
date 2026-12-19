@@ -14,10 +14,14 @@ import {
 import {
   Draft,
   type DocumentRef,
+  type EditorAPI,
   identity,
   render,
   type ManagedDocument,
 } from "./draft.ts";
+
+import { documentFilename } from "./explorer-model.ts";
+import { restoreDraft, type TabAddress } from "./restore.ts";
 
 const encode = new TextEncoder();
 const decode = new TextDecoder("utf-8", { fatal: true });
@@ -28,7 +32,11 @@ function readonlyOperation(): never {
 
 // VS Code owns saving the local buffer. Only the explicit command holds a
 // reference to the editor API and can publish changes to Home Assistant.
-export function registerFiles(context: ExtensionContext) {
+export function registerFiles(
+  context: ExtensionContext,
+  api: EditorAPI,
+  startup?: () => Promise<unknown>,
+) {
   const events = new EventEmitter<FileChangeEvent[]>();
   const decorations = new EventEmitter<Uri>();
   const files = new Map<string, { draft: Draft; mtime: number }>();
@@ -53,11 +61,51 @@ export function registerFiles(context: ExtensionContext) {
     pending = write.catch(() => {});
     return write;
   }
+  const tabKey = (uri: Uri) => "spook.tab." + uri.authority;
+  const restoring = new Map<string, Promise<void>>();
+  async function restore(uri: Uri) {
+    const key = uri.toString();
+    const address = context.workspaceState.get<TabAddress>(tabKey(uri));
+    if (!address || address.uri !== key)
+      throw FileSystemError.FileNotFound(uri);
+    await pending;
+    const saved = await context.secrets.get(storageKey(uri));
+    const draft = await restoreDraft(
+      address,
+      uri.authority,
+      saved ? JSON.parse(saved) : undefined,
+      api,
+      startup,
+    ).catch((error) => {
+      throw FileSystemError.Unavailable(
+        error instanceof Error
+          ? error.message
+          : "Reconnect to Home Assistant to restore this tab.",
+      );
+    });
+    if (files.has(key)) return;
+    paths.set(uri.authority, uri);
+    files.set(key, { draft, mtime: Date.now() });
+  }
+
+  async function resolveFile(uri: Uri) {
+    const key = uri.toString();
+    if (!files.has(key)) {
+      let loading = restoring.get(key);
+      if (!loading) {
+        loading = restore(uri).finally(() => restoring.delete(key));
+        restoring.set(key, loading);
+      }
+      await loading;
+    }
+    return file(uri);
+  }
+
   const provider: FileSystemProvider = {
     onDidChangeFile: events.event,
     watch: () => new Disposable(() => {}),
-    stat(uri) {
-      const { draft, mtime } = file(uri);
+    async stat(uri) {
+      const { draft, mtime } = await resolveFile(uri);
       return {
         type: FileType.File,
         ctime: 0,
@@ -65,7 +113,7 @@ export function registerFiles(context: ExtensionContext) {
         size: encode.encode(draft.text).length,
       };
     },
-    readFile: (uri) => encode.encode(file(uri).draft.text),
+    readFile: async (uri) => encode.encode((await resolveFile(uri)).draft.text),
     async writeFile(uri, content) {
       const item = file(uri);
       item.draft.text = decode.decode(content);
@@ -83,16 +131,12 @@ export function registerFiles(context: ExtensionContext) {
   async function sourceUri(home: string, ref: DocumentRef, storageKey: string) {
     const { kind } = ref;
     const id = await identity(home, kind, storageKey);
-    const filename =
-      kind === "dashboard"
-        ? `dashboard.${ref.id}`
-        : ref.id.replace(/^automation\./, "");
     const uri =
       paths.get(id) ??
       Uri.from({
         scheme: "spook",
         authority: id,
-        path: `/${new URL(home).host}/${kind}s/${filename}.yaml`,
+        path: `/${new URL(home).host}/${kind}s/${documentFilename(ref)}`,
       });
     return uri;
   }
@@ -149,6 +193,18 @@ export function registerFiles(context: ExtensionContext) {
     }),
     workspace.registerTextDocumentContentProvider("spook-saved", {
       provideTextDocumentContent: (uri) => comparisons.get(uri.toString()),
+    }),
+    workspace.onDidOpenTextDocument(({ uri }) => {
+      if (uri.scheme !== "spook") return;
+      const draft = files.get(uri.toString())?.draft;
+      if (!draft) return;
+      const { home, ref, key } = draft;
+      void context.workspaceState.update(tabKey(uri), {
+        uri: uri.toString(),
+        home,
+        ref,
+        key,
+      } satisfies TabAddress);
     }),
     workspace.onDidCloseTextDocument((doc) => {
       const key = doc.uri.toString();

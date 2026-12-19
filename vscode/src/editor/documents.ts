@@ -37,15 +37,19 @@ import { registerLiveEditor } from "./live-editor.ts";
 import { registerYamlEditor } from "./yaml-editor.ts";
 import { documentManagement } from "./manage-editor.ts";
 import { registerCreation } from "./create-editor.ts";
+import { registerExplorer } from "./home-explorer.ts";
+import type { ExplorerFile } from "./explorer-model.ts";
 import { registerFiles } from "./draft-files.ts";
 
 export function registerDocuments(
   context: ExtensionContext,
   api: EditorAPI,
   select: () => Promise<Remote | undefined>,
+  startup?: () => Promise<unknown>,
 ) {
   const { attach, sourceUri, file, persist, comparison, lookup } =
-    registerFiles(context);
+    registerFiles(context, api, startup);
+  const explorer = registerExplorer(context, lookup, openReference);
   const live = registerLiveEditor(context, lookup);
   let connected: Remote | undefined;
   const inspection = registerInspection(context, api, () => connected);
@@ -128,13 +132,21 @@ export function registerDocuments(
     const selection = await api.choose(kind);
     if (!selection) return;
     const { home, ref } = selection;
-    await show(home, ref, await api.open(home, ref));
+    if (connected?.home === home) await openReference(connected, ref);
+  }
+
+  async function openReference(remote: Remote, ref: DocumentRef) {
+    if (!remote || connected !== remote) return;
+    const item = await api.open(remote.home, ref);
+    if (connected !== remote) return;
+    return show(remote.home, ref, item);
   }
 
   async function show(home: string, ref: DocumentRef, item: ManagedDocument) {
     const uri = await attach(home, ref, item);
     const doc = await workspace.openTextDocument(uri);
     await window.showTextDocument(doc, { preview: false });
+    return doc;
   }
 
   async function reopenDraft({ home, domain, id, key, source }: RunSource) {
@@ -215,6 +227,7 @@ export function registerDocuments(
     }
     const submitted = doc.getText();
     const result = await draft.publish(api, submitted);
+    explorer(connected);
     inspection.changed(doc);
     // A closed editor may already have been reopened with a newer local draft.
     if (!doc.isClosed) {
@@ -255,56 +268,75 @@ export function registerDocuments(
       | "all"
       | ((doc: TextDocument, draft: Draft) => Promise<void>),
   ) {
-    return commands.registerCommand("spook." + name, async (target?: Uri) => {
-      const doc = window.activeTextEditor?.document;
-      try {
-        if (typeof action === "string") {
-          await open(action === "all" ? undefined : action);
-          return;
-        }
-        if (
-          !doc ||
-          doc.uri.scheme !== "spook" ||
-          (target instanceof Uri && target.toString() !== doc.uri.toString())
-        )
-          throw new Error("Select a Spook draft first.");
-        const { draft } = file(doc.uri);
-        if (draft.busy)
-          throw new Error(
-            "An operation is already in progress for this draft.",
-          );
-        draft.busy = true;
+    return commands.registerCommand(
+      "spook." + name,
+      async (target?: Uri | ExplorerFile) => {
+        let doc = window.activeTextEditor?.document;
         try {
-          await action(doc, draft);
-        } finally {
-          draft.busy = false;
-        }
-      } catch (error) {
-        if (
-          error instanceof Error &&
-          "code" in error &&
-          error.code === "conflict"
-        ) {
-          if (doc?.uri.scheme !== "spook" || doc.isClosed) return;
-          const choice = await window.showWarningMessage(
-            error.message,
-            "Compare with Saved",
-          );
-          if (choice && !doc.isClosed) {
-            await window.showTextDocument(doc);
-            await commands.executeCommand("spook.compareDocument", doc.uri);
+          if (typeof action === "string") {
+            await open(action === "all" ? undefined : action);
+            return;
           }
-          return;
+          if (target && !(target instanceof Uri)) {
+            doc = await openReference(target.remote, target.ref);
+            if (!doc || target.remote !== connected) return;
+          }
+          if (
+            !doc ||
+            doc.uri.scheme !== "spook" ||
+            (target instanceof Uri && target.toString() !== doc.uri.toString())
+          )
+            throw new Error("Select a Spook draft first.");
+          const { draft } = file(doc.uri);
+          if (draft.busy)
+            throw new Error(
+              "An operation is already in progress for this draft.",
+            );
+          draft.busy = true;
+          try {
+            await action(doc, draft);
+            if (name === "deleteDocument" || name === "renameDocument")
+              explorer(connected);
+          } finally {
+            draft.busy = false;
+          }
+        } catch (error) {
+          if (
+            error instanceof Error &&
+            "code" in error &&
+            error.code === "conflict"
+          ) {
+            if (doc?.uri.scheme !== "spook" || doc.isClosed) return;
+            const choice = await window.showWarningMessage(
+              error.message,
+              "Compare with Saved",
+            );
+            if (choice && !doc.isClosed) {
+              await window.showTextDocument(doc);
+              await commands.executeCommand("spook.compareDocument", doc.uri);
+            }
+            return;
+          }
+          void window.showErrorMessage(
+            error instanceof Error
+              ? error.message
+              : "Could not edit this draft.",
+          );
         }
-        void window.showErrorMessage(
-          error instanceof Error ? error.message : "Could not edit this draft.",
-        );
-      }
-    });
+      },
+    );
   }
 
   const { rename, remove } = documentManagement(api, () => connected, save);
-  const duplicate = registerCreation(context, () => connected, select, show);
+  const duplicate = registerCreation(
+    context,
+    () => connected,
+    select,
+    async (home, ref, item) => {
+      explorer(connected);
+      await show(home, ref, item);
+    },
+  );
   const recordings = registerHistory(
     context,
     () => connected,
@@ -349,6 +381,7 @@ export function registerDocuments(
     data?.platforms.dispose();
     inspection.stop();
     connected = remote;
+    explorer(remote);
     data = remote && homeData(remote.client, remote.client.result.capabilities);
     stopWatching = remote && data && watchHome(remote.client, data);
     live.changeHome(remote);
