@@ -176,3 +176,12 @@ test("integration helpers identify entity arguments by signature", async () => {
     assert.equal(Boolean(span), expected, args);
   }
 });
+
+test("attribute comparisons retain both literals and the quoted YAML value range", () => {
+  const result = inspect(
+    "value: '{{ is_state_attr(''light.hall'', ''effect'', ''ra⌖inbow'') }}'",
+  );
+  assert.equal(result?.call?.firstArgument, "light.hall");
+  assert.equal(result?.call?.attribute, "effect");
+  assert.equal(result?.replaced, "rainbow");
+});

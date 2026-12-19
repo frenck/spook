@@ -317,6 +317,10 @@ already read.
 
 ## Navigate configuration files
 
+Open the language status menu in the status bar to see which checks
+Spook runs on the current file. It also tells you when the include scan
+was incomplete or a syntax error prevented structural checks.
+
 Open a trusted workspace folder with `configuration.yaml` at its root.
 Spook follows YAML includes in that folder through VS Code’s filesystem,
 including remote workspaces. This works offline. Your normal file saves,
@@ -366,7 +370,12 @@ In a linked project, press **F12** on a template entity, YAML helper or scene ID
 script, dashboard or Jinja state lookup to open its YAML definition. Spook
 matches the entity registry's unique ID, including any template block prefix.
 Renaming the entity in Home Assistant keeps the link working. UI helpers,
-missing unique IDs and duplicate declarations have no jump target.
+missing unique IDs and duplicate declarations have no unique YAML destination.
+
+For a known entity without a matching YAML definition, **F12** opens a
+read-only snapshot of its state. Choose **Inspect Entity** above the name
+to explore it. The snapshot clears on disconnect. Automations and scripts
+still use their own document navigation.
 
 You can also right-click an entity in the Spook sidebar and choose
 **Open Definition**, or select it in the entity inspector. Automations and
@@ -1301,6 +1310,10 @@ at that step. For example, `repeat.item` appears inside a `for_each`
 sequence, and `wait.trigger` follows a wait for a trigger. Hover over the
 field to see what it means. Suggestions also follow local Jinja `set`
 assignments, loop variables and macro parameters.
+
+In `is_state_attr('climate.hall', 'fan_mode', '')`, place the cursor between
+the last pair of quotes to see fan modes the entity advertises. This also
+works for options such as light effects and media player sources.
 
 Type `states.light.` to find lights by name or ID. Continue with
 `.attributes.` to see the attribute names your home reports. For state

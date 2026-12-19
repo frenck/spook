@@ -1,3 +1,4 @@
+import type { Entity } from "../../home/entities.ts";
 import {
   languages,
   Location,
@@ -20,6 +21,7 @@ export function entityNavigation(
   linked: (folder: WorkspaceFolder) => boolean,
   current: () => Remote | undefined,
   resolve: ResolveSource,
+  summary?: (remote: Remote, entity: Entity) => Location | undefined,
 ) {
   const folders = () =>
     (workspace.workspaceFolders ?? []).filter(
@@ -28,7 +30,8 @@ export function entityNavigation(
   const provider = languages.registerDefinitionProvider(yamlSelector, {
     async provideDefinition(doc, position, token) {
       const remote = current();
-      if (!remote || !workspace.isTrusted || !folders().length) return;
+      if (!remote || !workspace.isTrusted || (!summary && !folders().length))
+        return;
       const offset = doc.offsetAt(position);
       const version = doc.version;
       const source = await resolve(doc, offset);
@@ -46,8 +49,16 @@ export function entityNavigation(
         offset - source.start,
         source.kind,
       );
-      if (!id) return;
-      return (await find(remote, source.data, id, valid))?.location;
+      if (!id || definitionSource(id) === "managed") return;
+      const match = await find(remote, source.data, id, valid);
+      if (!valid()) return;
+      if (match) return match.current() ? match.location : undefined;
+      if (!summary) return;
+      // VS Code also resolves definitions on hover. Only return a location
+      // here so the interactive inspector never opens on a passive lookup.
+      const entities = await source.data.entities().catch(() => []);
+      const entity = entities.find((entry) => entry.id === id);
+      if (entity && valid()) return summary(remote, entity);
     },
   });
   async function find(

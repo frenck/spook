@@ -34,6 +34,7 @@ async function host(
   platform = "template",
   key = "hall-door",
   editable?: boolean,
+  fallback = false,
 ) {
   const files: Record<string, string> = {
     "configuration.yaml":
@@ -76,8 +77,10 @@ async function host(
   } as unknown as Remote;
   workspace.isTrusted = true;
   workspace.workspaceFolders = [folder("home")];
+  const summaries: string[] = [];
   const home = {
     async entities() {
+      if (!state.known) return [];
       return [{ id, editable }];
     },
     async targets() {
@@ -97,6 +100,13 @@ async function host(
     () => true,
     () => remote,
     async () => ({ data: home, current: () => true, text, start: 0 }),
+    fallback
+      ? (session, entity) => {
+          assert.equal(session, remote);
+          summaries.push(entity.id);
+          return { uri: "summary" } as any;
+        }
+      : undefined,
   ) as any;
   const find = () =>
     provider.provider.provideDefinition(
@@ -110,6 +120,7 @@ async function host(
     );
   return {
     find,
+    summaries,
     data,
     calls,
     state,
@@ -182,4 +193,33 @@ test("storage helpers, absent states and different platforms cannot claim a YAML
   }
   const { open } = await host("scene.renamed", "hue", "night");
   assert.equal(await open(), undefined);
+});
+
+test("F12 prefers YAML and offers a read-only summary without a linked project", async () => {
+  const h = await host(undefined, undefined, undefined, undefined, true);
+  assert.equal((await h.find()).uri, "/home/packages/door.yaml");
+  assert.deepEqual(h.summaries, []);
+  workspace.workspaceFolders = [];
+  assert.equal((await h.find()).uri, "summary");
+  h.state.known = false;
+  assert.equal(await h.find(), undefined);
+  h.state.known = true;
+  h.state.cancelled = true;
+  assert.equal(await h.find(), undefined);
+  h.state.cancelled = false;
+  workspace.isTrusted = false;
+  assert.equal(await h.find(), undefined);
+  assert.deepEqual(h.summaries, ["binary_sensor.renamed"]);
+});
+
+test("managed entities stay with the home document provider", async () => {
+  const h = await host(
+    "automation.lights",
+    "automation",
+    "lights",
+    undefined,
+    true,
+  );
+  assert.equal(await h.find(), undefined);
+  assert.deepEqual(h.summaries, []);
 });

@@ -10,6 +10,7 @@ type Call = {
   used: string[];
   argumentStart: boolean;
   firstArgument?: string;
+  attribute?: string;
 };
 export type TemplatePosition = {
   start: number;
@@ -96,10 +97,20 @@ function nextArgument(frame: Frame, source: string, comma: number) {
   const value = source.slice(argument, comma).trim();
   const key = keyword(value);
   if (key) call.used.push(key);
-  if (!call.index && call.kind === "function") {
+  if (
+    call.kind === "function" &&
+    (!call.index || (call.name === "is_state_attr" && key === "entity_id"))
+  ) {
     const literal =
       /^(?:entity_id\s*=\s*)?(['"])([a-z0-9_]+\.[a-z0-9_]+)\1$/.exec(value);
     if (literal) call.firstArgument = literal[2];
+  }
+  if (call.name === "is_state_attr") {
+    const position = call.index + (call.kind === "function" ? 0 : 1);
+    if (key === "name" || (position === 1 && !call.used.length))
+      call.attribute = /^(?:name\s*=\s*)?(['"])([a-z0-9_]+)\1$/.exec(
+        value,
+      )?.[2];
   }
   call.index++;
   frame.argument = comma + 1;

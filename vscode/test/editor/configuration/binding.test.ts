@@ -12,25 +12,34 @@ import {
   workspace,
 } from "./configuration-host.ts";
 
-const first = folder("house");
-const second = folder("cabin", "vscode-remote");
+function document(root: WorkspaceFolder) {
+  return { ...root, getText: () => "", version: 1 };
+}
+const first = document(folder("house"));
+const second = document(folder("cabin", "vscode-remote"));
 const house = { home: "https://example.test/house/", name: "House" } as Remote;
 const cabin = { home: "https://example.test/cabin/", name: "Cabin" } as Remote;
 const key = (root: WorkspaceFolder) =>
   "spook.configurationHome:" + root.uri.toString();
 
-function host() {
+function host(area?: string, limited = false) {
   commands.executeCommand = async () => {};
   const handlers = new Map<string, () => Promise<void>>();
   const state = new Map<string, string>();
   const errors: string[] = [];
   const resumed: string[] = [];
-  const status = { command: { command: "" } };
+  const status = { detail: "", command: { command: "" } };
   let remote = house;
   const source = (root: WorkspaceFolder) =>
     ({
       folder: root,
-      data: { area: () => undefined, domain: () => undefined },
+      path: "file.yaml",
+      data: {
+        area: () => area,
+        domain: () => undefined,
+        limited,
+        dashboardRoutes: () => [{ file: "file.yaml", start: 0, end: 0 }],
+      },
       current: () => true,
     }) as unknown as ConfigurationSource;
   const context = {
@@ -167,4 +176,52 @@ test("resume finds a paused sibling while editing the connected folder", async (
   window.showInformationMessage = async () => "Connect";
   await h.run("spook.resumeConfiguration");
   assert.deepEqual(h.resumed, [cabin.home]);
+});
+
+test("language status describes local checks independently of the connection", async () => {
+  for (const [area, scope] of [
+    ["dashboard", "dashboard navigation and gestures"],
+    ["themes:named", "theme structure"],
+    ["scene", "scene structure"],
+    ["sentences", "custom sentences"],
+    ["template", "template structure"],
+  ]) {
+    const h = host(area);
+    window.activeTextEditor = { document: first };
+    await h.binding.refresh();
+    assert.ok(h.status.detail.includes(scope));
+    assert.match(h.status.detail, /Link this folder/);
+    h.state.set(key(first), cabin.home);
+    await h.binding.refresh();
+    assert.ok(h.status.detail.includes(scope));
+    assert.match(h.status.detail, /Connect to/);
+    assert.doesNotMatch(h.status.detail, /target checks/);
+  }
+});
+
+test("language status reports recognized flows and incomplete checks", async () => {
+  const h = host("package", true);
+  h.state.set(key(first), house.home);
+  const doc = document(first);
+  window.activeTextEditor = { document: doc };
+  doc.getText = () => "automation:\n  - alias: Door\n    actions: []";
+  await h.binding.refresh();
+  assert.match(h.status.detail, /automation steps/);
+  assert.match(h.status.detail, /target checks/);
+  assert.match(h.status.detail, /scan was incomplete/);
+  doc.version++;
+  doc.getText = () => "automation: [";
+  await h.binding.refresh();
+  assert.match(h.status.detail, /syntax errors/);
+  assert.doesNotMatch(h.status.detail, /automation steps|target checks/);
+});
+
+test("unclassified fragments do not promise structural checks", async () => {
+  const h = host();
+  window.activeTextEditor = { document: first };
+  await h.binding.refresh();
+  assert.match(
+    h.status.detail,
+    /^Local checks cover YAML syntax and includes\. Link this folder/,
+  );
 });

@@ -5,7 +5,7 @@ import { argumentChoices } from "../../../../src/editor/templates/arguments/choi
 import { jinjaPosition } from "../../../../src/editor/templates/template-position.ts";
 import { templateHover } from "../../../../src/editor/templates/template-hover.ts";
 
-function fixture() {
+function fixture(extra: unknown[] = []) {
   const requests: string[] = [];
   const data = homeData(
     {
@@ -22,6 +22,7 @@ function fixture() {
             } as T;
           case "get_states":
             return [
+              ...extra,
               {
                 entity_id: "select.mode",
                 state: "Night",
@@ -172,4 +173,49 @@ test("hover matches the argument or helper, respects the current source, and pre
       undefined,
     );
   }
+});
+
+test("is_state_attr offers only advertised literal comparison values in functions and tests", async () => {
+  const { choices, source } = fixture([
+    {
+      entity_id: "climate.hall",
+      state: "heat",
+      attributes: {
+        fan_modes: ["auto", "Jo's mode", "auto"],
+        hvac_modes: ["heat"],
+        preset_modes: ["away"],
+        token: "private",
+      },
+    },
+  ]);
+  for (const raw of [
+    "{{ is_state_attr('climate.hall','fan_mode','⌖') }}",
+    "{{ is_state_attr('climate.hall', name='fan_mode', value='⌖') }}",
+    "{{ is_state_attr(name='fan_mode', entity_id='climate.hall', value='⌖') }}",
+    "{{ 'climate.hall' is not is_state_attr('fan_mode','⌖') }}",
+  ])
+    assert.deepEqual(
+      (await choices(raw)).map((item) => item.insert),
+      ["auto", "Jo\\'s mode"],
+      raw,
+    );
+  const section = source(
+    "{{ is_state_attr('climate.hall','fan_mode','au⌖to') }}",
+  );
+  assert.equal(
+    (await templateHover(section, section.offset))?.card.title,
+    "auto",
+  );
+  for (const raw of [
+    "{{ is_state_attr(entity,'fan_mode','⌖') }}",
+    "{{ is_state_attr('climate.hall',attribute,'⌖') }}",
+    "{{ is_state_attr('climate.hall','fan_mode' ~ extra,'⌖') }}",
+    "{{ is_state_attr('climate.hall','token','⌖') }}",
+    "{{ is_state_attr('climate.hall','hvac_mode','⌖') }}",
+    "{{ is_state_attr('select.mode','option','⌖') }}",
+    "{{ is_state_attr('climate.hall','fan_mode',other='⌖') }}",
+    "{{ 'climate.hall' | is_state_attr('fan_mode','⌖') }}",
+    "{% set is_state_attr = false %}{{ is_state_attr('climate.hall','fan_mode','⌖') }}",
+  ])
+    assert.deepEqual(await choices(raw), [], raw);
 });

@@ -1,3 +1,4 @@
+import { registerEntitySummary } from "./navigation/entities/summary.ts";
 import { registerInspectionActions } from "./templates/inspection-actions.ts";
 import { registerNavigationChecks } from "./dashboards/navigation-checks.ts";
 import { registerViewRename } from "./dashboards/editing/rename-editor.ts";
@@ -433,11 +434,15 @@ export function registerDocuments(
     (uri) => lookup(uri)?.home,
     recordings.open,
   );
+  const summary = registerEntitySummary(context, current, (remote, id) =>
+    entities.inspectReference(remote, id),
+  );
   const definitions = entityNavigation(
     projects,
     linked.linked,
     current,
     resolveSource,
+    summary.location,
   );
   const entities = registerEntities(context, current, resolveSource, {
     async evidence(remote, owner, target) {
@@ -551,7 +556,10 @@ export function registerDocuments(
     writeCommand("restorePrevious", restorePrevious),
   );
   function updateLiveHome(remote?: Remote) {
-    if (connected !== remote) clearTemplates();
+    if (connected !== remote) {
+      clearTemplates();
+      summary.clear();
+    }
     clearPreviews();
     stopWatching?.();
     data?.platforms.dispose();

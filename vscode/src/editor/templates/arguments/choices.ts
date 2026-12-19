@@ -1,4 +1,5 @@
 import type { CompletionSource } from "../../completion/source.ts";
+import { attributeOptions } from "../../completion/entity-options.ts";
 import type { HomeData } from "../../home/home-data.ts";
 import { targetCard, type HoverCard } from "../../hover/hover-card.ts";
 import type { TargetKind } from "../../targets/target-registry.ts";
@@ -95,6 +96,25 @@ async function choices(
   hover?: string,
 ): Promise<Choice[]> {
   const { name, firstArgument } = call;
+  if (name === "is_state_attr" && parameter(call, 2, "value")) {
+    const { attribute } = call;
+    if (
+      !firstArgument ||
+      !attribute ||
+      call.kind === "filter" ||
+      call.index !== (call.kind === "function" ? 2 : 1)
+    )
+      return [];
+    const entity = (await data.entities()).find(
+      (entry) => entry.id === firstArgument,
+    );
+    return entity
+      ? attributeOptions(entity, attribute).map((value) => ({
+          value,
+          detail: firstArgument + " · " + attribute,
+        }))
+      : [];
+  }
   if (parameter(call, 1, "attr_name")) {
     const fields = attributeChoices(name);
     if (fields.length)

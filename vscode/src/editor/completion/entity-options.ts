@@ -41,6 +41,19 @@ export function hasEntityOptions(action: string, field: string): boolean {
   return fields.get(action)?.[0] === field;
 }
 
+// Most action choices describe a matching state attribute. A select's
+// option and a climate entity's HVAC mode are the state itself.
+export function attributeOptions(entity: Entity, name: string): string[] {
+  if (name === "option" || name === "hvac_mode") return [];
+  if (name === "color_mode" && entity.id.startsWith("light."))
+    return entity.colorModes ?? [];
+  const domain = entity.id.split(".")[0];
+  for (const [action, [field]] of fields)
+    if (field === name && action.startsWith(domain + "."))
+      return entityOptions(action, field, entity);
+  return [];
+}
+
 export function entityOptions(
   action: string,
   field: string,

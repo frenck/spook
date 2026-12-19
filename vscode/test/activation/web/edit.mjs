@@ -205,6 +205,29 @@ await workbench(assistant, async ({ home, page, command, status, picker }) => {
         `browser_smoke') }}"`,
         "automation.browser_smoke",
       );
+      // Exercise Go to Definition without publishing a change to the script.
+      const state = line.filter({ hasText: "states('automation." }).first();
+      await state.click();
+      await page.keyboard.press("End");
+      for (const char of `') }}"`) await page.keyboard.press("ArrowLeft");
+      for (const char of "automation.browser_smoke")
+        await page.keyboard.press("Shift+ArrowLeft");
+      await page.keyboard.insertText("sun.sun");
+      const sun = line.filter({ hasText: "states('sun.sun')" }).first();
+      await sun.waitFor();
+      await page.keyboard.press("ArrowLeft");
+      await page.keyboard.press("F12");
+      await page
+        .locator(".tab.active")
+        .filter({ hasText: "Entity snapshot.txt" })
+        .waitFor();
+      await line.filter({ hasText: "sun.sun" }).first().waitFor();
+      await line.filter({ hasText: "State at lookup" }).first().waitFor();
+      await command("View: Close Editor", "");
+      await sun.click();
+      await page.keyboard.press("ControlOrMeta+z");
+      await state.waitFor();
+      console.log("Opened the sun.sun snapshot and returned to the script");
     }
     if (kind === "Dashboard") {
       // Check completion before the references view can load the other file.

@@ -1,4 +1,5 @@
-import { documentSections } from "./sections.ts";
+import { blueprintDomain } from "./paths.ts";
+import { configurationYaml, documentSections } from "./sections.ts";
 import { flowContext } from "./package-scope.ts";
 import {
   commands,
@@ -15,6 +16,36 @@ import type {
   configurationProjects,
   ConfigurationSource,
 } from "./workspace.ts";
+
+const list = new Intl.ListFormat("en");
+
+function localChecks(source: ConfigurationSource, flows: string[]) {
+  const { data, path } = source;
+  const checks = ["YAML syntax", "includes"];
+  const area = data.area(path)?.split(":")[0];
+  if (blueprintDomain(path)) checks.push("blueprint inputs");
+  else if (area === "dashboard") {
+    if (
+      data
+        .dashboardRoutes()
+        .some(
+          (route) =>
+            route.file === path && route.start === 0 && route.end === 0,
+        )
+    )
+      checks.push("dashboard navigation and gestures");
+  } else if (area === "root" || area === "package" || area === "packages")
+    checks.push("supported configuration sections");
+  else if (area === "homeassistant") checks.push("customization and packages");
+  else if (area === "frontend") checks.push("themes");
+  else if (area === "sentences") checks.push("custom sentences");
+  else if (area?.startsWith("customize")) checks.push("customization");
+  else if (area === "themes") checks.push("theme structure");
+  else if (area && area !== "automation" && area !== "script")
+    checks.push(area.replaceAll("_", " ") + " structure");
+  for (const kind of new Set(flows)) checks.push(kind + " steps");
+  return "Local checks cover " + list.format(checks) + ".";
+}
 
 function bindingKey(folder: WorkspaceFolder) {
   return `spook.configurationHome:${folder.uri.toString()}`;
@@ -83,7 +114,7 @@ export function registerBindings(
     const source = doc && (await projects.get(doc));
     if (request !== revision || doc !== window.activeTextEditor?.document)
       return;
-    if (!source || !source.current() || !workspace.isTrusted) {
+    if (!doc || !source || !source.current() || !workspace.isTrusted) {
       setLinked(false);
       setDashboard(false);
       setFile(false);
@@ -94,22 +125,34 @@ export function registerBindings(
     setDashboard(source.data.area(source.path) === "dashboard");
     const home = linkedHome(source.folder);
     const active = home && current()?.home === home;
-    setLinked(
-      !!active,
-      !!active &&
-        !!doc &&
-        documentSections(doc, flowContext(source)).length > 0,
-    );
+    const sections = documentSections(doc, flowContext(source));
+    setLinked(!!active, sections.length > 0);
+    const broken = configurationYaml(doc).errors.length > 0;
+    const scope = broken
+      ? "Fix YAML syntax errors to enable structural checks."
+      : localChecks(
+          source,
+          sections.map((section) => section.kind),
+        );
     status.text = active
       ? "$(link) Spook · Linked"
       : home
         ? "$(debug-pause) Spook · Link paused"
         : "$(file-code) Spook · Local YAML";
-    status.detail = home
+    const connection = home
       ? active
-        ? "Suggestions and target checks from " + home
+        ? (!broken && sections.length
+            ? "Suggestions and target checks from "
+            : "Suggestions from ") + home
         : "Connect to " + home + " to resume suggestions."
       : "Link this folder to use suggestions from Home Assistant.";
+    status.detail = [
+      scope,
+      source.data.limited && "The include scan was incomplete.",
+      connection,
+    ]
+      .filter(Boolean)
+      .join(" ");
     status.command =
       home && !active
         ? {

@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import {
+  attributeOptions,
   entityOptions,
   hasEntityOptions,
 } from "../../../src/editor/completion/entity-options.ts";
@@ -71,4 +72,21 @@ test("no suggestions for lookalike actions or fields", () => {
     assert.equal(hasEntityOptions(action, field), false);
     assert.deepEqual(entityOptions(action, field, light), []);
   }
+});
+
+test("template attribute comparisons use supported values for the same domain only", () => {
+  const [light] = entityCatalog([
+    {
+      entity_id: "light.hall",
+      state: "on",
+      attributes: {
+        supported_color_modes: ["rgb", "hs"],
+        effect_list: ["rainbow"],
+        source_list: ["private"],
+      },
+    },
+  ]);
+  assert.deepEqual(attributeOptions(light, "color_mode"), ["rgb", "hs"]);
+  assert.deepEqual(attributeOptions(light, "effect"), ["rainbow"]);
+  assert.deepEqual(attributeOptions(light, "source"), []);
 });
