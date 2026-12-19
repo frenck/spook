@@ -603,11 +603,11 @@
     },
     "was": {
       "name": "Was",
-      "description": "Passes when the history shows the entity was in the state at any moment in the window.",
+      "description": "Passes when the history shows an entity was in the state at any moment in the window. With all, every one of them.",
       "fields": {
-        "entity": {
-          "name": "Entity",
-          "description": "The entity to look back at."
+        "behavior": {
+          "name": "Behavior",
+          "description": "Whether any of the entities passing is enough, or all of them have to."
         },
         "state": {
           "name": "State",
@@ -621,11 +621,11 @@
     },
     "time_spent": {
       "name": "Time spent",
-      "description": "Passes when the history shows the entity spent at least, or less than, a given time in the state within the window.",
+      "description": "Passes when the history shows an entity spent at least, or less than, a given time in the state within the window. Each entity on its own, never added up.",
       "fields": {
-        "entity": {
-          "name": "Entity",
-          "description": "The entity to look back at."
+        "behavior": {
+          "name": "Behavior",
+          "description": "Whether any of the entities passing is enough, or all of them have to."
         },
         "state": {
           "name": "State",
@@ -647,11 +647,11 @@
     },
     "how_often": {
       "name": "How often",
-      "description": "Passes when the history shows the entity went into the state at least, or at most, a given number of times within the window.",
+      "description": "Passes when the history shows an entity went into the state at least, or at most, a given number of times within the window. Each entity on its own, never added up.",
       "fields": {
-        "entity": {
-          "name": "Entity",
-          "description": "The entity to look back at."
+        "behavior": {
+          "name": "Behavior",
+          "description": "Whether any of the entities passing is enough, or all of them have to."
         },
         "state": {
           "name": "State",
@@ -673,11 +673,11 @@
     },
     "last_time": {
       "name": "Last time",
-      "description": "Passes when the history shows the last time the entity was in the state was more, or less, than a given time ago.",
+      "description": "Passes when the history shows the last time an entity was in the state was more, or less, than a given time ago. With all, every one of them.",
       "fields": {
-        "entity": {
-          "name": "Entity",
-          "description": "The entity to look back at."
+        "behavior": {
+          "name": "Behavior",
+          "description": "Whether any of the entities passing is enough, or all of them have to."
         },
         "state": {
           "name": "State",
@@ -1947,6 +1947,9 @@
     },
     "history_could_not_load": {
       "message": "History is not known: it could not be loaded from the recorder. It is tried again in a minute."
+    },
+    "history_everything": {
+      "message": "Cannot look back at the history of everything at once: name the entities, areas, devices, floors or labels to look at."
     },
     "history_recording_off": {
       "message": "Recording is switched off, so the history is not known."
@@ -7062,7 +7065,7 @@
     },
     "history": {
       "name": "History",
-      "description": "Looks back at the history of an entity and answers four questions at once: whether it was in a state, for how long, how often and when it last was.",
+      "description": "Looks back at the history of entities and answers four questions at once, for each: whether it was in a state, for how long, how often and when it last was.",
       "fields": {
         "state": {
           "name": "State",

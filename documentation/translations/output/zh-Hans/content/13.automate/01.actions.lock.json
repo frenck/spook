@@ -2991,11 +2991,12 @@
     },
     {
       "id": "history",
-      "hash": "14b52f9eaea52350",
-      "source": "9c7e09a384092759",
+      "hash": "8f14c9a60a254d6b",
+      "source": "41fe8e1e0e02d699",
       "glossary": {
         "action": "动作",
-        "entity": "实体",
+        "area": "区域",
+        "label": "标签",
         "state": "状态",
         "try this action": "试试这个动作"
       },

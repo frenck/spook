@@ -8,20 +8,26 @@ history itself is read in `recorder_database/history.py`.
 from __future__ import annotations
 
 from abc import abstractmethod
+import asyncio
 from typing import TYPE_CHECKING, Any, ClassVar
 
 import voluptuous as vol
 
-from homeassistant.const import CONF_OPTIONS
+from homeassistant.const import CONF_OPTIONS, CONF_TARGET
 from homeassistant.core import callback
 from homeassistant.exceptions import ConditionErrorMessage, HomeAssistantError
-from homeassistant.helpers import config_validation as cv
+from homeassistant.helpers import config_validation as cv, entity_registry as er
 from homeassistant.helpers.condition import Condition
-from homeassistant.helpers.event import async_track_state_change_event
-from homeassistant.helpers.recorder import get_instance
+from homeassistant.helpers.recorder import DATA_INSTANCE, get_instance
+from homeassistant.helpers.target import (
+    TargetSelection,
+    async_extract_referenced_entity_ids,
+    async_track_target_selector_state_change_event,
+)
 from homeassistant.util import dt as dt_util
 
 from ...const import DOMAIN
+from ...controls.target_watching import watchable_target
 from ...recorder_database.history import (
     PERIOD_REACH,
     WINDOW_IN_THE_LAST,
@@ -38,18 +44,20 @@ from ...recorder_database.history import (
 from ...recorder_database.history_buffer import async_use_history_buffer
 
 if TYPE_CHECKING:
-    from collections.abc import Callable
+    from collections.abc import Callable, Mapping
     from datetime import datetime, timedelta
     from typing import Unpack
 
-    from homeassistant.core import CALLBACK_TYPE, Event, HomeAssistant
+    from homeassistant.core import CALLBACK_TYPE, HomeAssistant, State
     from homeassistant.helpers.condition import ConditionCheckParams, ConditionConfig
-    from homeassistant.helpers.event import EventStateChangedData
+    from homeassistant.helpers.target import TargetStateChangedData
     from homeassistant.helpers.typing import ConfigType
 
     from ...recorder_database.history_buffer import HistoryBuffer
 
-CONF_ENTITY = "entity"
+CONF_BEHAVIOR = "behavior"
+BEHAVIOR_ANY = "any"
+BEHAVIOR_ALL = "all"
 CONF_STATE = "state"
 CONF_WINDOW = "window"
 CONF_COMPARISON = "comparison"
@@ -150,24 +158,101 @@ def window(value: Any) -> dict[str, Any]:
 class HistoryConditionError(ConditionErrorMessage):
     """A history condition that cannot answer, in the words of the reason."""
 
-    def __init__(self, condition: str, error: HomeAssistantError) -> None:
+    def __init__(
+        self, condition: str, error: HomeAssistantError, entity_id: str | None = None
+    ) -> None:
         """Initialize the error, keeping what it was translated from."""
-        super().__init__(condition, str(error))
+        message = str(error) if entity_id is None else f"{entity_id}: {error}"
+        super().__init__(condition, message)
         self.translation_domain = error.translation_domain
         self.translation_key = error.translation_key
         self.translation_placeholders = error.translation_placeholders
 
 
-class HistoryCondition(Condition):
+@callback
+def async_worth_asking(hass: HomeAssistant, entity_id: str) -> bool:
+    """Return whether an entity picked up by a target has history to tell.
+
+    One that comes along with a device, an area, a floor or a label is left
+    out when it is disabled, or when the recorder does not keep it: neither
+    is a reason for a whole room to be not known. One named outright is
+    always asked, and says why it is not known.
+    """
+    entry = er.async_get(hass).async_get(entity_id)
+    if entry is not None and entry.disabled_by is not None:
+        return False
+    if DATA_INSTANCE not in hass.data:
+        return True
+    entity_filter = get_instance(hass).entity_filter
+    return entity_filter is None or entity_filter(entity_id)
+
+
+@callback
+def async_history_targets(
+    hass: HomeAssistant, target: ConfigType
+) -> tuple[set[str], set[str]]:
+    """Return the entities a target names outright, and the ones it picks up.
+
+    Groups are not opened up: the history of a group is its own. An area,
+    a device or a floor brings only its primary entities along, as it does
+    for any action of Home Assistant.
+    """
+    selection = TargetSelection(target)
+    selected = async_extract_referenced_entity_ids(hass, selection, expand_group=False)
+    named = selected.referenced & set(selection.entity_ids)
+    picked_up = {
+        entity_id
+        for entity_id in (selected.referenced | selected.indirectly_referenced) - named
+        if async_worth_asking(hass, entity_id)
+    }
+    return named, picked_up
+
+
+def history_entity_filter(
+    hass: HomeAssistant, target: ConfigType
+) -> Callable[[set[str]], set[str]]:
+    """Return the filter for the entities a target tracker follows."""
+    named = set(TargetSelection(target).entity_ids)
+
+    def _filter(entity_ids: set[str]) -> set[str]:
+        return {
+            entity_id
+            for entity_id in entity_ids
+            if entity_id in named or async_worth_asking(hass, entity_id)
+        }
+
+    return _filter
+
+
+def history_response(answers: Answers | HistoryNotKnownError) -> dict[str, Any]:
+    """Return the answers of one entity, or why they are not known."""
+    if isinstance(answers, HistoryNotKnownError):
+        return {"error": str(answers)}
+
+    return {
+        "was": answers.was,
+        "time_spent": round(answers.time_spent.total_seconds()),
+        "how_often": answers.how_often,
+        "last_time": answers.last_time.isoformat() if answers.last_time else None,
+    }
+
+
+class HistoryCondition(Condition):  # pylint: disable=too-many-instance-attributes
     """The shape every history condition shares.
 
-    Answers from the shared buffer of its entity, loaded when it is set up:
-    a condition is checked without waiting, so it never asks the recorder
-    then. When the answer cannot be known, it raises instead of saying no.
+    Each entity of the target answers from its own shared buffer, loaded when
+    it joins the target: a condition is checked without waiting, so it never
+    asks the recorder then. Entities that join or leave later, through their
+    area, device or labels, are followed.
+
+    The answers come together in three values. With any, one entity passing
+    is enough; with all, one failing is enough. Only when no entity settles
+    it and one of them is not known, the condition raises, naming that one:
+    not knowing never turns into a yes or a no.
     """
 
     condition: ClassVar[str]
-    options_schema: ClassVar[Any]
+    options_schema: ClassVar[dict[Any, Any]]
 
     @classmethod
     async def async_validate_config(
@@ -176,18 +261,33 @@ class HistoryCondition(Condition):
         config: ConfigType,
     ) -> ConfigType:
         """Validate the condition config."""
-        schema = vol.Schema({vol.Required(CONF_OPTIONS): cls.options_schema})
+        schema = vol.Schema(
+            {
+                vol.Required(CONF_TARGET): watchable_target,
+                vol.Required(CONF_OPTIONS): {
+                    vol.Optional(CONF_BEHAVIOR, default=BEHAVIOR_ANY): vol.In(
+                        [BEHAVIOR_ANY, BEHAVIOR_ALL]
+                    ),
+                    **cls.options_schema,
+                },
+            }
+        )
         return schema(config)  # type: ignore[no-any-return]
 
     def __init__(self, hass: HomeAssistant, config: ConditionConfig) -> None:
         """Initialize the condition."""
         super().__init__(hass, config)
         self._options: dict[str, Any] = config.options or {}
-        self._entity_id: str = self._options[CONF_ENTITY]
+        self._target: ConfigType = config.target or {}
         self._state: str = self._options[CONF_STATE]
-        self._buffer: HistoryBuffer | None = None
-        self._release: CALLBACK_TYPE | None = None
-        self._setup_error: HomeAssistantError | None = None
+        self._all = self._options.get(CONF_BEHAVIOR, BEHAVIOR_ANY) == BEHAVIOR_ALL
+        # The entities the target covers now, and what each of them has.
+        self._entity_ids: set[str] = set()
+        self._buffers: dict[str, HistoryBuffer] = {}
+        self._releases: dict[str, CALLBACK_TYPE] = {}
+        self._errors: dict[str, HomeAssistantError] = {}
+        self._stop_following: CALLBACK_TYPE | None = None
+        self._gone = False
 
     def _reach(self) -> timedelta:
         """Return how far back this condition looks, at most."""
@@ -205,57 +305,144 @@ class HistoryCondition(Condition):
 
     @abstractmethod
     def _decide(self, answers: Answers, now: datetime) -> bool:
-        """Return whether the answers pass this condition."""
+        """Return whether the answers of one entity pass this condition."""
 
     async def _async_setup(self) -> None:
-        """Get the history of the entity in, and keep up with it."""
-        try:
-            self._buffer, self._release = await async_use_history_buffer(
-                self._hass, self._entity_id, self._reach()
-            )
-        except HistoryNotKnownError as err:
-            self._setup_error = err
-
-    def _async_unload(self) -> None:
-        """Let go of the history."""
-        if self._release is not None:
-            self._release()
-            self._release = None
-        self._buffer = None
-
-    async def _async_track_changes(self, action: Callable[[], None]) -> CALLBACK_TYPE:
-        """Ask again when the entity changes; time moves it too, so poll as well."""
-
-        @callback
-        def _async_changed(_event: Event[EventStateChangedData]) -> None:
-            action()
-
-        return async_track_state_change_event(
-            self._hass, [self._entity_id], _async_changed
+        """Follow the entities of the target, each with its history."""
+        self._stop_following = await async_track_target_selector_state_change_event(
+            self._hass,
+            self._target,
+            _ignore_state_change,
+            history_entity_filter(self._hass, self._target),
+            self._async_entities_changed,
         )
 
-    def _async_check(self, **kwargs: Unpack[ConditionCheckParams]) -> bool:  # noqa: ARG002
-        """Answer from the buffer, or raise when that cannot be known."""
+    async def _async_entities_changed(
+        self,
+        added: set[str],
+        removed: set[str],
+        _states: Mapping[str, State | None],
+    ) -> None:
+        """Get the history of entities that joined, let go of those that left.
+
+        Awaited for the entities there at setup, so they are loaded by then.
+        One that joins later is not known until its history is in.
+        """
+        self._entity_ids = (self._entity_ids | added) - removed
+        for entity_id in removed:
+            self._async_let_go(entity_id)
+        await asyncio.gather(*(self._async_use(entity_id) for entity_id in added))
+
+    async def _async_use(self, entity_id: str) -> None:
+        """Get the shared history buffer of one entity."""
         try:
-            if self._setup_error is not None:
-                raise self._setup_error
-            if self._buffer is None:
-                raise HistoryNotKnownError(
-                    translation_domain=DOMAIN, translation_key="history_loading"
-                )
-
-            changes, buffer_known_from = self._buffer.async_changes()
-            now = dt_util.utcnow()
-            start, end = self._window(now)
-            check_known(
-                start,
-                max(buffer_known_from, async_recorder_known_from(self._hass, now)),
-                keep_days=get_instance(self._hass).keep_days,
-                now=now,
+            buffer, release = await async_use_history_buffer(
+                self._hass, entity_id, self._reach()
             )
-            answers = self._answer(changes, start, end, now)
-        except HomeAssistantError as err:
-            condition = f"{DOMAIN}.{self.condition}"
-            raise HistoryConditionError(condition, err) from err
+        except HistoryNotKnownError as err:
+            self._errors[entity_id] = err
+            return
 
-        return self._decide(answers, now)
+        # Left again while it loaded, or already had: not needed twice.
+        if (
+            self._gone
+            or entity_id not in self._entity_ids
+            or entity_id in self._releases
+        ):
+            release()
+            return
+        self._buffers[entity_id] = buffer
+        self._releases[entity_id] = release
+
+    @callback
+    def _async_let_go(self, entity_id: str) -> None:
+        """Let go of the history of one entity."""
+        self._buffers.pop(entity_id, None)
+        self._errors.pop(entity_id, None)
+        if (release := self._releases.pop(entity_id, None)) is not None:
+            release()
+
+    def _async_unload(self) -> None:
+        """Stop following the target, and let go of all history."""
+        self._gone = True
+        if self._stop_following is not None:
+            self._stop_following()
+            self._stop_following = None
+        for entity_id in list(self._releases):
+            self._async_let_go(entity_id)
+        self._entity_ids = set()
+
+    async def _async_track_changes(self, action: Callable[[], None]) -> CALLBACK_TYPE:
+        """Ask again when an entity changes, joins or leaves; time moves it too."""
+        tracking = False
+
+        @callback
+        def _async_changed(_data: TargetStateChangedData) -> None:
+            action()
+
+        @callback
+        def _async_entities_updated(
+            _added: set[str], _removed: set[str], _states: Mapping[str, State | None]
+        ) -> None:
+            # The tracker also reports the entities there when it starts.
+            if tracking:
+                action()
+
+        unsubscribe = await async_track_target_selector_state_change_event(
+            self._hass,
+            self._target,
+            _async_changed,
+            history_entity_filter(self._hass, self._target),
+            _async_entities_updated,
+        )
+        tracking = True
+        return unsubscribe
+
+    def _async_check(self, **kwargs: Unpack[ConditionCheckParams]) -> bool:  # noqa: ARG002
+        """Answer from the buffers, or raise when that cannot be known."""
+        now = dt_util.utcnow()
+        start, end = self._window(now)
+        not_known: tuple[str, HomeAssistantError] | None = None
+
+        for entity_id in sorted(self._entity_ids):
+            try:
+                passed = self._async_passes(entity_id, start, end, now)
+            except HomeAssistantError as err:
+                not_known = not_known or (entity_id, err)
+                continue
+            # One passing settles any, one failing settles all.
+            if passed != self._all:
+                return passed
+
+        if not_known is not None:
+            entity_id, err = not_known
+            condition = f"{DOMAIN}.{self.condition}"
+            raise HistoryConditionError(condition, err, entity_id)
+
+        # Nothing to ask is not a yes, whatever all makes of an empty list.
+        return bool(self._entity_ids) and self._all
+
+    def _async_passes(
+        self, entity_id: str, start: datetime, end: datetime, now: datetime
+    ) -> bool:
+        """Return whether one entity passes, or raise when that is not known."""
+        if (err := self._errors.get(entity_id)) is not None:
+            raise err
+        if (buffer := self._buffers.get(entity_id)) is None:
+            raise HistoryNotKnownError(
+                translation_domain=DOMAIN, translation_key="history_loading"
+            )
+
+        changes, buffer_known_from = buffer.async_changes()
+        check_known(
+            start,
+            max(buffer_known_from, async_recorder_known_from(self._hass, now)),
+            keep_days=get_instance(self._hass).keep_days,
+            now=now,
+        )
+        return self._decide(self._answer(changes, start, end, now), now)
+
+
+@callback
+def _ignore_state_change(_data: TargetStateChangedData) -> None:
+    """Let a state change pass: the buffers keep up by themselves."""

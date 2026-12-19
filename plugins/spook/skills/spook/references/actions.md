@@ -3157,11 +3157,11 @@ Documentation: https://spook.boo/other-features#boo
 
 ### `spook.history`: History
 
-Looks back at the history of an entity and answers four questions at once: whether it was in a state, for how long, how often and when it last was.
+Looks back at the history of entities and answers four questions at once, for each: whether it was in a state, for how long, how often and when it last was.
 
 Response: always. Call it asking for the response, or it fails.
 
-Target: exactly one entity, by `entity_id`. No devices, areas, floors or labels.
+Target: any entities, devices, areas, floors or labels.
 
 Data:
 

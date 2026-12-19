@@ -1447,6 +1447,9 @@ function automationPart(
   position = 0,
   // A taller window, for options that would run off the bottom.
   viewport?: { width: number; height: number },
+  // Where its name is, from the left. A short name, like Was, has what it
+  // targets already there, and that opens the entity instead.
+  nameAt = 90,
 ): Shot {
   const row = (page: Page) =>
     page
@@ -1459,7 +1462,7 @@ function automationPart(
     path: `/config/automation/edit/${automation}`,
     async prepare(page) {
       // On the name in the header of the row, left of what it targets.
-      await row(page).click({ position: { x: 90, y: 24 } });
+      await row(page).click({ position: { x: nameAt, y: 24 } });
       await page.locator("ha-automation-sidebar").waitFor();
 
       // Opening some of them tidies their config in the editor, which
@@ -1523,7 +1526,7 @@ const conditions: Shot[] = [
   automationPart("condition", "quota", "1732000000036"),
   automationPart("condition", "is_available", "1732000000037"),
   automationPart("condition", "is_signed_in", "1732000000039"),
-  automationPart("condition", "was", "1732000000041"),
+  automationPart("condition", "was", "1732000000041", 0, TALL, 60),
   automationPart("condition", "time_spent", "1732000000042", 1, TALL),
   automationPart("condition", "how_often", "1732000000043", 0, TALL),
   automationPart("condition", "last_time", "1732000000044", 0, TALL),

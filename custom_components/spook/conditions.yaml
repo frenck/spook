@@ -117,17 +117,20 @@ is_signed_in:
       selector:
         duration:
 was:
+  target:
+    entity: {}
   fields:
-    entity:
+    behavior:
       required: true
-      example: binary_sensor.front_door
+      default: any
       selector:
-        entity:
+        automation_behavior:
+          mode: condition
     state:
       required: true
       example: "on"
       context:
-        filter_entity: entity
+        filter_target: target
       selector:
         state:
     window:
@@ -162,17 +165,20 @@ was:
                     - last_month
                     - this_year
 time_spent:
+  target:
+    entity: {}
   fields:
-    entity:
+    behavior:
       required: true
-      example: binary_sensor.front_door
+      default: any
       selector:
-        entity:
+        automation_behavior:
+          mode: condition
     state:
       required: true
       example: "on"
       context:
-        filter_entity: entity
+        filter_target: target
       selector:
         state:
     window:
@@ -223,17 +229,20 @@ time_spent:
         duration:
           enable_day: true
 how_often:
+  target:
+    entity: {}
   fields:
-    entity:
+    behavior:
       required: true
-      example: binary_sensor.front_door
+      default: any
       selector:
-        entity:
+        automation_behavior:
+          mode: condition
     state:
       required: true
       example: "on"
       context:
-        filter_entity: entity
+        filter_target: target
       selector:
         state:
     window:
@@ -285,17 +294,20 @@ how_often:
           step: 1
           mode: box
 last_time:
+  target:
+    entity: {}
   fields:
-    entity:
+    behavior:
       required: true
-      example: binary_sensor.front_door
+      default: any
       selector:
-        entity:
+        automation_behavior:
+          mode: condition
     state:
       required: true
       example: "on"
       context:
-        filter_entity: entity
+        filter_target: target
       selector:
         state:
     comparison:

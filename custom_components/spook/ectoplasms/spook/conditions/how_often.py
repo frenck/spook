@@ -10,7 +10,6 @@ from homeassistant.helpers import config_validation as cv
 
 from ..history_forms import (
     CONF_COMPARISON,
-    CONF_ENTITY,
     CONF_STATE,
     CONF_TIMES,
     CONF_WINDOW,
@@ -25,17 +24,17 @@ if TYPE_CHECKING:
 
 
 class SpookCondition(HistoryCondition):
-    """Spook condition: how many times the entity went into a state in a window.
+    """Spook condition: how many times an entity went into a state in a window.
 
     Counts going into the state. Already in it when the window started is
     not going into it: a door open since yesterday opened zero times today.
+    Each entity on its own, never added up.
     """
 
     condition = "how_often"
-    # Only looks at the history of its entity, never at the run it is in.
+    # Only looks at the history of its entities, never at the run it is in.
     needs_run_context = False
     options_schema = {
-        vol.Required(CONF_ENTITY): cv.entity_id,
         vol.Required(CONF_STATE): cv.string,
         vol.Required(CONF_WINDOW): window,
         vol.Required(CONF_COMPARISON): vol.In(("at_least", "at_most")),

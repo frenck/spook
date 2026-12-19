@@ -214,8 +214,8 @@ automation:
     description: Fatta con il blueprint della luce alla porta.
   night_door_check:
     name: Controllo della porta la sera
-    description: "Alle undici chiede della serratura se la porta d'ingresso è stata aperta nell'ultima ora."
-    message: "La porta d'ingresso è stata aperta nell'ultima ora. È chiusa a chiave?"
+    description: "Alle undici chiede delle serrature se la porta d'ingresso o quella sul retro è stata aperta nell'ultima ora."
+    message: "Una porta è stata aperta nell'ultima ora. È tutto chiuso a chiave?"
   dehumidifier_break:
     name: Pausa del deumidificatore
     description: Controlla ogni 15 minuti e fa riposare il deumidificatore appena ha funzionato sei ore oggi.
@@ -241,6 +241,7 @@ user:
 
 binary_sensor:
   front_door: Porta d'ingresso
+  back_door: Porta sul retro
   garage_door_contact: Contatto della porta del garage
   living_room_warming_up: Il soggiorno si scalda
   basement_humid: Cantina troppo umida

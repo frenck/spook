@@ -213,8 +213,8 @@ automation:
     description: Gemaakt van de blauwdruk voor licht bij een deur.
   night_door_check:
     name: "Voordeurcontrole 's avonds"
-    description: Vraagt om elf naar het slot als de voordeur het afgelopen uur open is geweest.
-    message: "De voordeur is het afgelopen uur open geweest. Zit hij op slot?"
+    description: Vraagt om elf naar de sloten als de voordeur of de achterdeur het afgelopen uur open is geweest.
+    message: "Er is het afgelopen uur een deur open geweest. Zit alles op slot?"
   dehumidifier_break:
     name: Pauze voor de ontvochtiger
     description: Kijkt elke 15 minuten en geeft de ontvochtiger rust zodra hij vandaag zes uur heeft gedraaid.
@@ -240,6 +240,7 @@ user:
 
 binary_sensor:
   front_door: Voordeur
+  back_door: Achterdeur
   garage_door_contact: Contact garagedeur
   living_room_warming_up: Woonkamer warmt op
   basement_humid: Kelder te vochtig

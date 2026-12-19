@@ -2994,11 +2994,12 @@
     },
     {
       "id": "history",
-      "hash": "dd07dfc5853949d4",
-      "source": "9c7e09a384092759",
+      "hash": "9f4c6a91a187c223",
+      "source": "41fe8e1e0e02d699",
       "glossary": {
         "action": "アクション",
-        "entity": "エンティティ",
+        "area": "エリア",
+        "label": "ラベル",
         "state": "状態",
         "try this action": "このアクションを試す"
       },

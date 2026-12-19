@@ -2721,11 +2721,12 @@
     },
     {
       "id": "history",
-      "hash": "4f774a25c367658c",
-      "source": "9c7e09a384092759",
+      "hash": "482f01efc80572d2",
+      "source": "41fe8e1e0e02d699",
       "glossary": {
         "action": "actie",
-        "entity": "entiteit",
+        "area": "ruimte",
+        "label": "label",
         "state": "status"
       },
       "model": "claude-opus-5-5",

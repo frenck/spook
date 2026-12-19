@@ -17,10 +17,15 @@ from unittest.mock import patch
 from pytest_homeassistant.components.recorder.common import (
     async_wait_recording_done,
 )
+import voluptuous as vol
 
 from homeassistant.exceptions import ConditionError, HomeAssistantError
-from homeassistant.helpers import condition as condition_helper
-from homeassistant.helpers import translation
+from homeassistant.helpers import (
+    area_registry as ar,
+    condition as condition_helper,
+    entity_registry as er,
+    translation,
+)
 from homeassistant.helpers.recorder import get_instance
 from homeassistant.setup import async_setup_component
 from homeassistant.util import dt as dt_util
@@ -47,6 +52,8 @@ if TYPE_CHECKING:
     from homeassistant.helpers.condition import ConditionChecker
 
 DOOR = "binary_sensor.front_door"
+BACK_DOOR = "binary_sensor.back_door"
+GARAGE_DOOR = "binary_sensor.garage_door"
 
 
 @pytest.fixture(autouse=True)
@@ -69,33 +76,44 @@ async def recorder(recorder_mock: Any, hass: HomeAssistant) -> None:
 
 @pytest.fixture
 async def door(hass: HomeAssistant, freezer: FrozenDateTimeFactory) -> datetime:
-    """Give the front door an hour of history, and return when it began.
+    """Give the doors an hour of history, and return when it began.
 
-    Closed, open from 10 to 20 minutes, open again from 40 to 45, and
-    asked at 60 minutes.
+    The front door is closed, open from 10 to 20 minutes, open again from
+    40 to 45, and asked at 60 minutes. The back door and the garage door
+    stay closed.
     """
     began = dt_util.utcnow()
-    for minutes, state in (
-        (1, "off"),
-        (10, "on"),
-        (20, "off"),
-        (40, "on"),
-        (45, "off"),
+    for minutes, entity_id, state in (
+        (1, DOOR, "off"),
+        (1, BACK_DOOR, "off"),
+        (1, GARAGE_DOOR, "off"),
+        (10, DOOR, "on"),
+        (20, DOOR, "off"),
+        (40, DOOR, "on"),
+        (45, DOOR, "off"),
     ):
         freezer.move_to(began + timedelta(minutes=minutes))
-        hass.states.async_set(DOOR, state)
+        hass.states.async_set(entity_id, state)
     await async_wait_recording_done(hass)
     freezer.move_to(began + timedelta(minutes=60))
     return began
 
 
 async def _condition(
-    hass: HomeAssistant, condition: str, **options: Any
+    hass: HomeAssistant,
+    condition: str,
+    *,
+    target: dict[str, Any] | None = None,
+    **options: Any,
 ) -> ConditionChecker:
     """Validate and set up a history condition, the way an automation does."""
     config = await condition_helper.async_validate_condition_config(
         hass,
-        {"condition": f"{DOMAIN}.{condition}", "options": {"entity": DOOR, **options}},
+        {
+            "condition": f"{DOMAIN}.{condition}",
+            "target": target or {"entity_id": DOOR},
+            "options": options,
+        },
     )
     return await condition_helper.async_from_config(hass, config)
 
@@ -284,8 +302,8 @@ async def test_older_than_kept_raises_instead_of_no(hass: HomeAssistant) -> None
                 "conditions": [
                     {
                         "condition": f"{DOMAIN}.was",
+                        "target": {"entity_id": DOOR},
                         "options": {
-                            "entity": DOOR,
                             "state": "on",
                             "window": {"in_the_last": {"days": 30}},
                         },
@@ -363,6 +381,133 @@ async def test_tells_when_the_entity_changes(hass: HomeAssistant) -> None:
 
     assert told == [True]
     assert checker.needs_polling
+
+
+@pytest.mark.usefixtures("door")
+@pytest.mark.parametrize(
+    ("behavior", "entity_ids", "expected"),
+    [
+        # The front door was open in the last 20 minutes, the back door was
+        # not, and the garage door is not known: the recorder leaves it out.
+        ("any", [DOOR, BACK_DOOR], True),
+        ("all", [DOOR, BACK_DOOR], False),
+        ("all", [DOOR], True),
+        ("any", [BACK_DOOR], False),
+        # Settled by the ones that are known, whatever the garage door did.
+        ("any", [DOOR, GARAGE_DOOR], True),
+        ("all", [BACK_DOOR, GARAGE_DOOR], False),
+        # Not settled: the garage door could have gone either way.
+        ("any", [BACK_DOOR, GARAGE_DOOR], None),
+        ("all", [DOOR, GARAGE_DOOR], None),
+    ],
+)
+async def test_any_and_all_never_guess(
+    hass: HomeAssistant,
+    behavior: str,
+    entity_ids: list[str],
+    *,
+    expected: bool | None,
+) -> None:
+    """Test each entity answers on its own, and not known stays not known."""
+    with patch.object(
+        get_instance(hass), "entity_filter", lambda entity_id: entity_id != GARAGE_DOOR
+    ):
+        checker = await _condition(
+            hass,
+            "was",
+            target={"entity_id": entity_ids},
+            behavior=behavior,
+            state="on",
+            window={"in_the_last": {"minutes": 20}},
+        )
+
+    if expected is not None:
+        assert checker.async_check() is expected
+        return
+
+    with pytest.raises(HistoryConditionError) as caught:
+        checker.async_check()
+
+    assert caught.value.translation_key == "history_entity_excluded"
+    assert caught.value.message.startswith(f"{GARAGE_DOOR}: ")
+
+
+@pytest.mark.usefixtures("door")
+async def test_time_spent_is_per_entity(hass: HomeAssistant) -> None:
+    """Test time spent is never added up over the entities."""
+    # Open 15 minutes, the back door none: together never 16 minutes.
+    checker = await _condition(
+        hass,
+        "time_spent",
+        target={"entity_id": [DOOR, BACK_DOOR]},
+        behavior="any",
+        state="on",
+        window={"in_the_last": {"minutes": 55}},
+        comparison="at_least",
+        duration={"minutes": 16},
+    )
+
+    assert checker.async_check() is False
+
+
+@pytest.fixture
+def registered(hass: HomeAssistant) -> None:
+    """Register the front and back door, before they have a state."""
+    entities = er.async_get(hass)
+    for unique_id in ("front_door", "back_door"):
+        entities.async_get_or_create(
+            "binary_sensor", "test", unique_id, suggested_object_id=unique_id
+        )
+
+
+@pytest.mark.usefixtures("registered", "door")
+async def test_follows_the_area(hass: HomeAssistant) -> None:
+    """Test an entity joining the area gets history, one leaving lets go."""
+    hallway = ar.async_get(hass).async_create("Hallway")
+    entities = er.async_get(hass)
+    entities.async_update_entity(DOOR, area_id=hallway.id)
+
+    checker = await _condition(
+        hass,
+        "was",
+        target={"area_id": hallway.id},
+        state="on",
+        window={"in_the_last": {"minutes": 20}},
+    )
+    buffers = hass.data[DATA_HISTORY_BUFFERS]
+    assert DOOR in buffers
+    assert BACK_DOOR not in buffers
+    assert checker.async_check() is True
+
+    entities.async_update_entity(BACK_DOOR, area_id=hallway.id)
+    # Followed in the background, as Home Assistant does it.
+    await hass.async_block_till_done(wait_background_tasks=True)
+    assert BACK_DOOR in buffers
+    assert checker.async_check() is True
+
+    entities.async_update_entity(DOOR, area_id=None)
+    await hass.async_block_till_done(wait_background_tasks=True)
+    assert DOOR not in buffers
+    assert checker.async_check() is False
+
+    checker.async_unload()
+    assert BACK_DOOR not in buffers
+
+
+async def test_entity_option_is_refused(hass: HomeAssistant) -> None:
+    """Test the entity goes in the target, not in the options."""
+    with pytest.raises(vol.Invalid):
+        await condition_helper.async_validate_condition_config(
+            hass,
+            {
+                "condition": f"{DOMAIN}.was",
+                "options": {
+                    "entity": DOOR,
+                    "state": "on",
+                    "window": {"in_the_last": {"minutes": 5}},
+                },
+            },
+        )
 
 
 class TestWindow:

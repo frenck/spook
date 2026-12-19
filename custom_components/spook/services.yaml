@@ -6051,9 +6051,9 @@ wait_for_condition:
 history:
   name: History 👻
   description: >-
-    Looks back at the history of an entity and answers four questions at
-    once: whether it was in a state, for how long, how often and when it last
-    was.
+    Looks back at the history of entities and answers four questions at
+    once, for each: whether it was in a state, for how long, how often and
+    when it last was.
   target:
     entity: {}
   fields:
@@ -6062,6 +6062,8 @@ history:
       description: The state to look for.
       required: true
       example: "on"
+      context:
+        filter_target: target
       selector:
         state:
     window:

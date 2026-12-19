@@ -86,6 +86,8 @@ tools:
     description: Leest de status van veel entiteiten tegelijk, met hun attributen en sinds wanneer, zoals elk batterijniveau of alle lampen die aan zijn. Op entiteit-ID, een patroon zoals `sensor.*_battery`, of een heel domein. Het verandert niets.
   spook__timeline:
     description: Wat er tussen twee momenten gebeurde, voor één entiteit, één ruimte of het hele huis, met wat elke verandering veroorzaakte.
+  spook__history:
+    description: 'Kijkt terug in de geschiedenis van entiteiten, of van alles in een ruimte, op een verdieping of met een label, voor één status: was elk erin, hoe lang, hoe vaak ging hij erin, en wanneer voor het laatst. Zoals "hoe vaak ging de voordeur vandaag open" of "stond er een raam in de slaapkamer open". Zegt het als de recorder niet zo ver terug bewaart.'
   spook__why:
     description: 'Waarom een entiteit veranderde, zoals "waarom ging de lamp in de gang aan": teruggevolgd door de automatiseringen en scripts tot waar het begon. Begon het bij het opstarten van Home Assistant, of bij het herladen, dan zegt hij dat.'
   spook__why_not:

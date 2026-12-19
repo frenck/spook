@@ -215,8 +215,8 @@ automation:
     description: Faite avec le blueprint de lumière à la porte.
   night_door_check:
     name: Vérification de la porte le soir
-    description: "À onze heures, demande pour la serrure si la porte d'entrée a été ouverte dans la dernière heure."
-    message: "La porte d'entrée a été ouverte dans la dernière heure. Est-elle verrouillée ?"
+    description: "À onze heures, demande pour les serrures si la porte d'entrée ou la porte arrière a été ouverte dans la dernière heure."
+    message: "Une porte a été ouverte dans la dernière heure. Tout est verrouillé ?"
   dehumidifier_break:
     name: Pause du déshumidificateur
     description: "Vérifie toutes les 15 minutes et laisse le déshumidificateur se reposer dès qu'il a tourné six heures aujourd'hui."
@@ -242,6 +242,7 @@ user:
 
 binary_sensor:
   front_door: Porte d'entrée
+  back_door: Porte arrière
   garage_door_contact: Contact de la porte du garage
   living_room_warming_up: Le salon se réchauffe
   basement_humid: Cave trop humide

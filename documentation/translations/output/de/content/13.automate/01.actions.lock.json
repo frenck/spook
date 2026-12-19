@@ -2716,11 +2716,12 @@
     },
     {
       "id": "history",
-      "hash": "ae267417b7f0b427",
-      "source": "9c7e09a384092759",
+      "hash": "58227680752b5046",
+      "source": "41fe8e1e0e02d699",
       "glossary": {
         "action": "Aktion",
-        "entity": "Entität",
+        "area": "Bereich",
+        "label": "Label",
         "state": "Zustand"
       },
       "model": "claude-opus-5-5",

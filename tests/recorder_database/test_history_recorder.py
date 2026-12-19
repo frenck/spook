@@ -10,7 +10,7 @@ from __future__ import annotations
 import asyncio
 from datetime import datetime, timedelta
 from typing import TYPE_CHECKING, Any
-from unittest.mock import patch
+from unittest.mock import PropertyMock, patch
 
 from pytest_homeassistant.components.recorder.common import (
     async_wait_recording_done,
@@ -276,6 +276,36 @@ class TestReadingTheRecorder:
 
         assert caught.value.translation_key == "history_recording_off"
         assert "Recording is switched off" in str(caught.value)
+
+    async def test_nothing_written_yet_is_written_first(
+        self, hass: HomeAssistant, freezer: FrozenDateTimeFactory
+    ) -> None:
+        """Test what is queued is written before asking where history starts.
+
+        Until the first states are written, the recorder does not know where
+        its history starts, and every window would be refused.
+        """
+        began = await self._record(hass, freezer, (1, "on"))
+        freezer.move_to(began + timedelta(minutes=10))
+        instance = get_instance(hass)
+        written = hass.loop.create_future()
+        oldest_ts = instance.states_manager.oldest_ts
+
+        with (
+            patch.object(instance, "async_get_commit_future", return_value=written),
+            patch.object(
+                type(instance.states_manager),
+                "oldest_ts",
+                new_callable=PropertyMock,
+                side_effect=lambda: oldest_ts if written.done() else None,
+            ),
+        ):
+            hass.loop.call_soon(written.set_result, None)
+            answers, _, _ = await async_answer_from_recorder(
+                hass, DOOR, "on", {"in_the_last": timedelta(minutes=5)}
+            )
+
+        assert answers.was
 
     async def test_a_stalled_flush_is_busy(
         self, hass: HomeAssistant, freezer: FrozenDateTimeFactory

@@ -232,8 +232,8 @@ automation:
     description: Made from the door light blueprint.
   night_door_check:
     name: Night door check
-    description: At eleven, asks about the lock when the front door was opened in the last hour.
-    message: "The front door was opened in the last hour. Is it locked?"
+    description: At eleven, asks about the locks when the front door or the back door was opened in the last hour.
+    message: "A door was opened in the last hour. Is everything locked?"
   dehumidifier_break:
     name: Dehumidifier break
     description: Checks every 15 minutes, and gives the dehumidifier a rest once it ran six hours today.
@@ -259,6 +259,7 @@ user:
 
 binary_sensor:
   front_door: Front door
+  back_door: Back door
   garage_door_contact: Garage door contact
   living_room_warming_up: Living room warming up
   basement_humid: Basement too humid

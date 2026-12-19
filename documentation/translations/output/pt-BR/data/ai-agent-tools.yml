@@ -86,6 +86,8 @@ tools:
     description: Lê o estado de muitas entidades de uma vez, com seus atributos e desde quando, como cada nível de bateria ou todas as luzes acesas. Por ID da entidade, um padrão como `sensor.*_battery`, ou um domínio inteiro. Não muda nada.
   spook__timeline:
     description: O que aconteceu entre dois momentos, para uma entidade, uma área ou a casa toda, com o que causou cada mudança.
+  spook__history:
+    description: 'Olha para trás no histórico de entidades, ou de tudo em uma área, em um andar ou com uma etiqueta, para um estado: se cada uma esteve nele, por quanto tempo, quantas vezes entrou nele e quando foi a última vez. Como "quantas vezes a porta da frente abriu hoje" ou "alguma janela do quarto esteve aberta". Avisa quando o recorder não guarda o histórico de tanto tempo atrás.'
   spook__why:
     description: 'Por que uma entidade mudou, como "por que a luz do corredor acendeu": seguido de volta pelas automações e scripts até onde começou. Quando começou com o Home Assistant iniciando, ou com um recarregamento, ele diz isso.'
   spook__why_not:

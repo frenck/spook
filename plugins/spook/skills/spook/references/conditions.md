@@ -26,11 +26,13 @@ Documentation: https://spook.boo/other-features#cooldown
 
 ### `spook.how_often`: How often
 
-Passes when the history shows the entity went into the state at least, or at most, a given number of times within the window.
+Passes when the history shows an entity went into the state at least, or at most, a given number of times within the window. Each entity on its own, never added up.
+
+Target: any entities, devices, areas, floors or labels.
 
 Options:
 
-- `entity` (required, entity): The entity to look back at. Example: `binary_sensor.front_door`.
+- `behavior` (required, automation_behavior): Whether any of the entities passing is enough, or all of them have to. Default: `any`.
 - `state` (required, state): The state to look for. Example: `on`.
 - `window` (required, choose): How far back to look. History is kept 10 days by default. Default: `{'active_choice': 'in_the_last', 'in_the_last': {'hours': 1}, 'period': 'today'}`. Example: `{'in_the_last': {'days': 3}}`.
 - `comparison` (required, one of `at_least`, `at_most`): Whether it should be at least that many times, or at most. Example: `at_least`.
@@ -76,11 +78,13 @@ Documentation: https://spook.boo/other-features#somebody-is-signed-in
 
 ### `spook.last_time`: Last time
 
-Passes when the history shows the last time the entity was in the state was more, or less, than a given time ago.
+Passes when the history shows the last time an entity was in the state was more, or less, than a given time ago. With all, every one of them.
+
+Target: any entities, devices, areas, floors or labels.
 
 Options:
 
-- `entity` (required, entity): The entity to look back at. Example: `binary_sensor.front_door`.
+- `behavior` (required, automation_behavior): Whether any of the entities passing is enough, or all of them have to. Default: `any`.
 - `state` (required, state): The state to look for. Example: `on`.
 - `comparison` (required, one of `more_than`, `less_than`): Whether the last time should be more than the given time ago, or less. Example: `more_than`.
 - `how_long_ago` (required, duration): The time ago to compare with. History is kept 10 days by default. Example: `{'hours': 2}`.
@@ -117,11 +121,13 @@ Documentation: https://spook.boo/other-features#repair-issue-outstanding
 
 ### `spook.time_spent`: Time spent
 
-Passes when the history shows the entity spent at least, or less than, a given time in the state within the window.
+Passes when the history shows an entity spent at least, or less than, a given time in the state within the window. Each entity on its own, never added up.
+
+Target: any entities, devices, areas, floors or labels.
 
 Options:
 
-- `entity` (required, entity): The entity to look back at. Example: `binary_sensor.front_door`.
+- `behavior` (required, automation_behavior): Whether any of the entities passing is enough, or all of them have to. Default: `any`.
 - `state` (required, state): The state to look for. Example: `on`.
 - `window` (required, choose): How far back to look. History is kept 10 days by default. Default: `{'active_choice': 'in_the_last', 'in_the_last': {'hours': 1}, 'period': 'today'}`. Example: `{'in_the_last': {'days': 3}}`.
 - `comparison` (required, one of `at_least`, `less_than`): Whether the time spent should be at least the duration, or less than it. Example: `at_least`.
@@ -151,11 +157,13 @@ Documentation: https://spook.boo/other-features#triggered-by-a-user
 
 ### `spook.was`: Was
 
-Passes when the history shows the entity was in the state at any moment in the window.
+Passes when the history shows an entity was in the state at any moment in the window. With all, every one of them.
+
+Target: any entities, devices, areas, floors or labels.
 
 Options:
 
-- `entity` (required, entity): The entity to look back at. Example: `binary_sensor.front_door`.
+- `behavior` (required, automation_behavior): Whether any of the entities passing is enough, or all of them have to. Default: `any`.
 - `state` (required, state): The state to look for. Example: `on`.
 - `window` (required, choose): How far back to look. History is kept 10 days by default. Default: `{'active_choice': 'in_the_last', 'in_the_last': {'hours': 1}, 'period': 'today'}`. Example: `{'in_the_last': {'days': 3}}`.
 

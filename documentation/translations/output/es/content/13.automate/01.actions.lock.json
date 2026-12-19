@@ -3007,11 +3007,12 @@
     },
     {
       "id": "history",
-      "hash": "b1fc23eca4d2620c",
-      "source": "9c7e09a384092759",
+      "hash": "a305dfed3f78e8a9",
+      "source": "41fe8e1e0e02d699",
       "glossary": {
         "action": "acción",
-        "entity": "entidad",
+        "area": "área",
+        "label": "etiqueta",
         "state": "estado",
         "number": "número",
         "try this action": "prueba esta acción"

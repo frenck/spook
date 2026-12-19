@@ -8,6 +8,12 @@ import probatio
 import voluptuous as vol
 
 from homeassistant.components.recorder import DOMAIN
+from homeassistant.const import (
+    ATTR_AREA_ID,
+    ATTR_ENTITY_ID,
+    ATTR_FLOOR_ID,
+    ATTR_LABEL_ID,
+)
 from homeassistant.helpers import config_validation as cv
 from homeassistant.helpers.llm import ToolResult
 
@@ -17,19 +23,28 @@ from ....recorder_database.history import (
     WINDOW_IN_THE_LAST,
     WINDOW_PERIOD,
     HistoryNotKnownError,
-    async_answer_from_recorder,
+    async_answers_from_recorder,
 )
 from ....runs.why import entity_id_argument
+from ....search.place_names import (
+    async_find_area_id,
+    async_find_floor_id,
+    async_find_label,
+)
+from ...spook.history_forms import async_history_targets, history_response
 
 if TYPE_CHECKING:
     from homeassistant.core import HomeAssistant
     from homeassistant.helpers.llm import LLMContext
 
+# Enough for every door of a house; an area or a label brings more along.
+MAX_ENTITY_IDS = 25
+
 
 # A tool does one thing, so it has one method to show.
 # pylint: disable-next=too-few-public-methods
 class SpookTool(AbstractSpookTool):
-    """Answer the four history questions about one entity and one state."""
+    """Answer the four history questions about entities and one state."""
 
     domain = DOMAIN
     name = "spook__history"
@@ -37,34 +52,53 @@ class SpookTool(AbstractSpookTool):
     icon = "mdi:history"
     title = "History of a state"
     description = (
-        "Looks back at the recorded history of one entity, for one state, "
-        "and answers four questions at once: was it in that state, how long "
-        "was it in it in total, how often did it go into it, and when was it "
-        "last in it. Use it when someone asks: was the back door open "
-        "today, how long was the heating on this week, how many times did "
-        "the front door open yesterday, when was the dishwasher last "
-        "running, has the garage been closed all night. Give a window as "
+        "Looks back at the recorded history of entities, for one state, and "
+        "answers four questions at once for each of them: was it in that "
+        "state, how long was it in it in total, how often did it go into it, "
+        "and when was it last in it. Use it when someone asks: was the back "
+        "door open today, how long was the heating on this week, how many "
+        "times did the front door open yesterday, when was the dishwasher "
+        "last running, has the garage been closed all night, was any window "
+        "in the bedroom open, were all doors closed last night. Give the "
+        "entities, an area, a floor or a label, or several. Each entity "
+        "answers on its own, never added up. Give a window as "
         "'in_the_last' (like '03:00:00', or '72:00:00' for three days) or as a "
         "calendar 'period'. A state that was already on when the window "
         "started counts for 'was' and the time, not as going into it. "
         "Unavailable and unknown do not interrupt a state unless asked for. "
-        "When the recorder cannot know, because it does not record the "
+        "When the recorder cannot know, because it does not record an "
         "entity or the window is older than what it keeps, it says so "
-        "instead of answering."
+        "instead of answering, for that entity or for all of them."
     )
     prompt_hint = (
-        "Use spook__history for whether, how long, how often or when an "
-        "entity was last in a state."
+        "Use spook__history for whether, how long, how often or when "
+        "entities, or the ones in an area, were last in a state."
     )
     annotations = READ_ONLY
     # The history of a door or a person says who is home, and when.
     about_people = True
     parameters = probatio.Schema(
         {
-            probatio.Required(
-                "entity_id",
-                description="The entity, like 'binary_sensor.front_door'.",
-            ): probatio.All(str, entity_id_argument),
+            probatio.Optional(
+                "entity_ids",
+                description=(
+                    "The entities, like ['binary_sensor.front_door'], at "
+                    f"most {MAX_ENTITY_IDS}. Give these, an area, a floor or "
+                    "a label."
+                ),
+            ): probatio.All([str], probatio.Length(min=1, max=MAX_ENTITY_IDS)),
+            probatio.Optional(
+                "area",
+                description="The entities in this area, by ID, name or alias.",
+            ): str,
+            probatio.Optional(
+                "floor",
+                description="The entities on this floor, by ID, name or alias.",
+            ): str,
+            probatio.Optional(
+                "label",
+                description="The entities with this label, by ID or name.",
+            ): str,
             probatio.Required(
                 "state",
                 description=(
@@ -113,24 +147,71 @@ class SpookTool(AbstractSpookTool):
                 )
             window = {WINDOW_IN_THE_LAST: in_the_last}
 
+        target = _target(hass, args)
+        if isinstance(target, str):
+            return error(target)
+
+        # Tools are for administrators, who may read every entity.
+        named, picked_up = async_history_targets(hass, target)
+        if not named | picked_up:
+            return error(
+                "Nothing to look at: no entity with history in what was given."
+            )
+
         try:
-            answers, start, end = await async_answer_from_recorder(
-                hass, args["entity_id"], args["state"], window
+            answers, start, end = await async_answers_from_recorder(
+                hass, named | picked_up, args["state"], window
             )
         except HistoryNotKnownError as err:
             return error(str(err))
 
         return ToolResult(
             data={
-                "entity_id": args["entity_id"],
                 "state": args["state"],
                 "window_start": start.isoformat(),
                 "window_end": end.isoformat(),
-                "was": answers.was,
-                "time_spent_seconds": round(answers.time_spent.total_seconds()),
-                "how_often": answers.how_often,
-                "last_time": answers.last_time.isoformat()
-                if answers.last_time
-                else None,
+                "entities": {
+                    entity_id: history_response(answers_or_error)
+                    for entity_id, answers_or_error in sorted(answers.items())
+                },
             }
         )
+
+
+def _target(hass: HomeAssistant, args: dict[str, Any]) -> dict[str, list[str]] | str:
+    """Return the target the tool was given, or why it names nothing there is."""
+    target: dict[str, list[str]] = {}
+
+    if entity_ids := args.get("entity_ids"):
+        try:
+            target[ATTR_ENTITY_ID] = [entity_id_argument(item) for item in entity_ids]
+        except probatio.Invalid as err:
+            return str(err)
+
+    if (area := args.get("area")) is not None:
+        if (area_id := async_find_area_id(hass, area)) is None:
+            return (
+                f"There is no area {area!r}. Find it with spook__search and "
+                "kind 'area'."
+            )
+        target[ATTR_AREA_ID] = [area_id]
+
+    if (floor := args.get("floor")) is not None:
+        if (floor_id := async_find_floor_id(hass, floor)) is None:
+            return (
+                f"There is no floor {floor!r}. Find it with spook__search and "
+                "kind 'floor'."
+            )
+        target[ATTR_FLOOR_ID] = [floor_id]
+
+    if (label := args.get("label")) is not None:
+        if (found := async_find_label(hass, label)) is None:
+            return (
+                f"There is no label {label!r}. Find it with spook__search and "
+                "kind 'label'."
+            )
+        target[ATTR_LABEL_ID] = [found.label_id]
+
+    if not target:
+        return "Give the entities to look at: entity_ids, an area, a floor or a label."
+    return target

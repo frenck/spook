@@ -2724,11 +2724,12 @@
     },
     {
       "id": "history",
-      "hash": "ad3315ec9ba96722",
-      "source": "9c7e09a384092759",
+      "hash": "5ef33901a934618e",
+      "source": "41fe8e1e0e02d699",
       "glossary": {
         "action": "ação",
-        "entity": "entidade",
+        "area": "área",
+        "label": "etiqueta",
         "state": "estado"
       },
       "model": "claude-opus-5-5",

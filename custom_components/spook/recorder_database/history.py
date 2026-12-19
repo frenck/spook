@@ -484,39 +484,83 @@ async def async_flush(hass: HomeAssistant) -> None:
         ) from err
 
 
+async def async_answers_from_recorder(
+    hass: HomeAssistant,
+    entity_ids: Iterable[str],
+    state: str,
+    window: dict[str, Any],
+) -> tuple[dict[str, Answers | HistoryNotKnownError], datetime, datetime]:
+    """Answer the four questions straight from the recorder, for each entity.
+
+    One window for all of them. Returns, by entity, the answers or why they
+    are not known, and the window they are about. Raises
+    `HistoryNotKnownError` when nothing can be known at all.
+    """
+    if DATA_INSTANCE not in hass.data:
+        raise HistoryNotKnownError(
+            translation_domain=DOMAIN, translation_key="history_no_recorder"
+        )
+    if not recorder_can_answer(hass):
+        raise HistoryNotKnownError(
+            translation_domain=DOMAIN, translation_key="history_recorder_busy"
+        )
+
+    # One the recorder does not keep is not known, whatever the window.
+    answers: dict[str, Answers | HistoryNotKnownError] = {}
+    to_read: list[str] = []
+    for entity_id in sorted(entity_ids):
+        try:
+            async_check_recorded(hass, entity_id)
+        except HistoryNotKnownError as err:
+            answers[entity_id] = err
+        else:
+            to_read.append(entity_id)
+
+    # What happened a moment ago may still be in the recorder's queue. And
+    # until the first of it is written, the recorder does not know where its
+    # history starts: it would refuse every window.
+    await async_flush(hass)
+
+    now = dt_util.utcnow()
+    start, end = window_bounds(window, now)
+    if to_read:
+        check_known(
+            start,
+            async_recorder_known_from(hass, now),
+            keep_days=get_instance(hass).keep_days,
+            now=now,
+        )
+
+    until_now = end >= now
+    for entity_id in to_read:
+        try:
+            # The recorder leaves out a change at exactly the end. For a
+            # window that runs until now that one is the state now, so a
+            # moment more is read and `answer` cuts it off at the end. A
+            # completed period leaves it out.
+            changes = await async_read_changes(
+                hass, entity_id, start, end + READ_LATER if until_now else end
+            )
+            answers[entity_id] = answer(changes, state, start, end, until_now=until_now)
+        except HistoryNotKnownError as err:
+            answers[entity_id] = err
+    return answers, start, end
+
+
 async def async_answer_from_recorder(
     hass: HomeAssistant,
     entity_id: str,
     state: str,
     window: dict[str, Any],
 ) -> tuple[Answers, datetime, datetime]:
-    """Answer the four questions straight from the recorder.
+    """Answer the four questions straight from the recorder, for one entity.
 
     Returns the answers and the window they are about. Raises
     `HistoryNotKnownError` when they cannot be known.
     """
-    async_check_recorded(hass, entity_id)
-    if not recorder_can_answer(hass):
-        raise HistoryNotKnownError(
-            translation_domain=DOMAIN, translation_key="history_recorder_busy"
-        )
-
-    now = dt_util.utcnow()
-    start, end = window_bounds(window, now)
-    check_known(
-        start,
-        async_recorder_known_from(hass, now),
-        keep_days=get_instance(hass).keep_days,
-        now=now,
+    answers, start, end = await async_answers_from_recorder(
+        hass, [entity_id], state, window
     )
-
-    # What happened a moment ago may still be in the recorder's queue.
-    await async_flush(hass)
-    until_now = end >= now
-    # The recorder leaves out a change at exactly the end. For a window that
-    # runs until now that one is the state now, so a moment more is read and
-    # `answer` cuts it off at the end. A completed period leaves it out.
-    changes = await async_read_changes(
-        hass, entity_id, start, end + READ_LATER if until_now else end
-    )
-    return answer(changes, state, start, end, until_now=until_now), start, end
+    if isinstance(result := answers[entity_id], HistoryNotKnownError):
+        raise result
+    return result, start, end

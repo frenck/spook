@@ -217,8 +217,8 @@ automation:
     description: 用门口灯光蓝图创建。
   night_door_check:
     name: 晚间前门检查
-    description: 如果前门在过去一小时内开过，十一点提醒检查门锁。
-    message: 前门在过去一小时内开过。锁好了吗？
+    description: 如果前门或后门在过去一小时内开过，十一点提醒检查门锁。
+    message: "过去一小时内有门开过。都锁好了吗？"
   dehumidifier_break:
     name: 除湿机休息
     description: 每15分钟检查一次，除湿机今天运行满六小时后让它休息。
@@ -244,6 +244,7 @@ user:
 
 binary_sensor:
   front_door: 前门
+  back_door: 后门
   garage_door_contact: 车库门接触
   living_room_warming_up: 客厅正在升温
   basement_humid: 地下室太潮湿

@@ -638,3 +638,31 @@ async def test_no_load_while_recording_is_switched_off(
 
     assert caught.value.translation_key == "history_could_not_load"
     release()
+
+
+async def test_a_queued_change_before_the_start_wins(
+    hass: HomeAssistant, freezer: FrozenDateTimeFactory
+) -> None:
+    """Test a queued change from before the window beats the written state.
+
+    The recorder stamps the state at the start of a read with that start:
+    the written off would land after the queued on, and hide it.
+    """
+    began = await _record(hass, freezer, (1, "off"))
+    freezer.move_to(began + timedelta(minutes=45))
+    on = State(DOOR, "on")
+    freezer.move_to(began + timedelta(minutes=60))
+
+    with patch.object(
+        get_instance(hass), "async_get_queued_states", return_value={DOOR: [on]}
+    ):
+        buffer, release = await async_use_history_buffer(
+            hass, DOOR, timedelta(minutes=10)
+        )
+        assert buffer.loading is not None
+        await buffer.loading
+
+    changes, _ = buffer.async_changes()
+    answers = answer(changes, "on", began + timedelta(minutes=50), dt_util.utcnow())
+    assert answers.time_spent == timedelta(minutes=10)
+    release()

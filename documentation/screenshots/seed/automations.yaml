@@ -520,7 +520,7 @@
       light_target:
         entity_id: light.hallway_light
 
-# The history conditions, each looking back at the front door or the
+# The history conditions, each looking back at the doors or the
 # dehumidifier.
 - id: "1732000000041"
   alias: "${automation.night_door_check.name}"
@@ -530,8 +530,12 @@
       at: "23:00:00"
   conditions:
     - condition: spook.was
+      target:
+        entity_id:
+          - binary_sensor.front_door
+          - binary_sensor.back_door
       options:
-        entity: binary_sensor.front_door
+        behavior: any
         state: "on"
         window:
           hours: 1
@@ -551,8 +555,10 @@
       entity_id: humidifier.basement_dehumidifier
       state: "on"
     - condition: spook.time_spent
+      target:
+        entity_id: humidifier.basement_dehumidifier
       options:
-        entity: humidifier.basement_dehumidifier
+        behavior: any
         state: "on"
         window:
           active_choice: period
@@ -574,8 +580,10 @@
       to: "on"
   conditions:
     - condition: spook.how_often
+      target:
+        entity_id: binary_sensor.front_door
       options:
-        entity: binary_sensor.front_door
+        behavior: any
         state: "on"
         window:
           active_choice: period
@@ -595,8 +603,10 @@
       at: "18:00:00"
   conditions:
     - condition: spook.last_time
+      target:
+        entity_id: humidifier.basement_dehumidifier
       options:
-        entity: humidifier.basement_dehumidifier
+        behavior: any
         state: "on"
         comparison: more_than
         how_long_ago:

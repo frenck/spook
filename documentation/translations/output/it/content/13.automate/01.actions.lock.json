@@ -3027,11 +3027,12 @@
     },
     {
       "id": "history",
-      "hash": "045443e4b6f4dfae",
-      "source": "9c7e09a384092759",
+      "hash": "1d115511ac52ae6a",
+      "source": "41fe8e1e0e02d699",
       "glossary": {
         "action": "azione",
-        "entity": "entità",
+        "area": "area",
+        "label": "etichetta",
         "state": "stato",
         "number": "numero",
         "try this action": "prova questa azione"

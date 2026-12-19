@@ -217,8 +217,8 @@ automation:
     description: Feita com o blueprint de luz na porta.
   night_door_check:
     name: Conferir a porta à noite
-    description: Às onze, pergunta pela fechadura se a porta da frente abriu na última hora.
-    message: "A porta da frente abriu na última hora. Está trancada?"
+    description: "Às onze, pergunta pelas fechaduras se a porta da frente ou a dos fundos abriu na última hora."
+    message: "Uma porta abriu na última hora. Está tudo trancado?"
   dehumidifier_break:
     name: Pausa do desumidificador
     description: Verifica a cada 15 minutos e deixa o desumidificador descansar quando ele já funcionou seis horas hoje.
@@ -244,6 +244,7 @@ user:
 
 binary_sensor:
   front_door: Porta da frente
+  back_door: Porta dos fundos
   garage_door_contact: Contato do portão da garagem
   living_room_warming_up: Sala esquentando
   basement_humid: Porão úmido demais

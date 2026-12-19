@@ -214,8 +214,8 @@ automation:
     description: Aus der Blaupause für Licht an der Tür gemacht.
   night_door_check:
     name: Haustür-Check am Abend
-    description: Fragt um elf nach dem Schloss, wenn die Haustür in der letzten Stunde offen war.
-    message: "Die Haustür war in der letzten Stunde offen. Ist sie abgeschlossen?"
+    description: Fragt um elf nach den Schlössern, wenn die Haustür oder die Hintertür in der letzten Stunde offen war.
+    message: "Eine Tür war in der letzten Stunde offen. Ist alles abgeschlossen?"
   dehumidifier_break:
     name: Pause für den Luftentfeuchter
     description: Schaut alle 15 Minuten nach und gönnt dem Luftentfeuchter eine Pause, sobald er heute sechs Stunden gelaufen ist.
@@ -241,6 +241,7 @@ user:
 
 binary_sensor:
   front_door: Haustür
+  back_door: Hintertür
   garage_door_contact: Kontakt Garagentor
   living_room_warming_up: Wohnzimmer wird wärmer
   basement_humid: Keller zu feucht

@@ -145,7 +145,9 @@ class HistoryBuffer:  # pylint: disable=too-many-instance-attributes
             self.extending = False
 
         if queued:
-            loaded = merged(loaded, changes_from_states(queued.get(self.entity_id, [])))
+            loaded = with_queued(
+                loaded, changes_from_states(queued.get(self.entity_id, [])), start
+            )
 
         if first_load:
             live = self.live_during_load or []
@@ -296,6 +298,26 @@ def merged(*sources: list[Change]) -> list[Change]:
         earlier = set(combined)
         combined.extend(change for change in source if change not in earlier)
     return without_repeats(sorted(combined, key=lambda change: change.timestamp))
+
+
+def with_queued(
+    loaded: list[Change], queued: list[Change], start: datetime
+) -> list[Change]:
+    """Return what was read with what is still queued, in order of time.
+
+    The recorder hands the state at the start of a read stamped with that
+    start, not with when it began. A queued change from before the start is
+    newer than anything written, so it is the state at the start instead.
+    """
+    start_ts = start.timestamp()
+    if queued_before := [
+        change.timestamp for change in queued if change.timestamp < start_ts
+    ]:
+        first = min(queued_before)
+        loaded = [
+            change for change in loaded if not first <= change.timestamp < start_ts
+        ]
+    return merged(loaded, queued)
 
 
 async def async_use_history_buffer(
