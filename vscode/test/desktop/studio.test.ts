@@ -1,3 +1,4 @@
+import { setTimeout as delay } from "node:timers/promises";
 import assert from "node:assert/strict";
 import { registerHooks } from "node:module";
 import test, { type TestContext } from "node:test";
@@ -54,7 +55,7 @@ const api =
  export const QuickPickItemKind={Separator:-1},commands={},workspace={},window={},env={},Uri={joinPath:()=>"",parse:value=>value};
  export const FileType={File:1},ProgressLocation={},FileSystemError={},StatusBarAlignment={Left:1};
  export const registerMcp=()=>({update(){}}),newCommand=()=>{};
- export const registerDocuments=()=>({updateLiveHome(remote){window.current=remote}});
+ export const registerDocuments=()=>({async hasDrafts(){return false},updateLiveHome(remote){window.current=remote}});
 `);
 const { commands, workspace, window, env } = await import(api);
 const hooks = registerHooks({
@@ -108,15 +109,17 @@ function host(
           id: frame.id,
           success: true,
           result:
-            frame.type === "get_config"
-              ? { location_name: "Kitchen" }
-              : {
-                  ...contract,
-                  version: "1.2.3",
-                  protocol: 1,
-                  capabilities: [],
-                  reason: null,
-                },
+            frame.type === "auth/current_user"
+              ? { id: "a".repeat(32), is_admin: true }
+              : frame.type === "get_config"
+                ? { location_name: "Kitchen" }
+                : {
+                    ...contract,
+                    version: "1.2.3",
+                    protocol: 1,
+                    capabilities: [],
+                    reason: null,
+                  },
         });
     }
     close() {
@@ -153,12 +156,16 @@ function host(
     commands[name] = run;
   };
   commands.executeCommand = () => {};
+  const state = new Map<string, string>();
   const context = {
     subscriptions: [],
     workspaceState: {
-      get: (_: string, fallback?: string) => remembered ?? fallback,
-      update: (_: string, value: string) => {
-        remembered = value;
+      get: (key: string, fallback?: string) =>
+        (key === "spook.connectedHome" ? remembered : state.get(key)) ??
+        fallback,
+      update: (key: string, value: string) => {
+        if (key === "spook.connectedHome") remembered = value;
+        else state.set(key, value);
       },
     },
     extension: { packageJSON: { version: "1.2.3" } },
@@ -200,7 +207,10 @@ function host(
   };
 }
 
-const settle = () => new Promise<void>((resolve) => setImmediate(resolve));
+async function settle() {
+  for (let i = 0; i < 50 && !window.current; i++) await delay(1);
+  await new Promise<void>((resolve) => setImmediate(resolve));
+}
 
 test("trust gates both interactive and automatic app connections and is checked on every socket", async (t) => {
   const h = host(t, false);
@@ -233,7 +243,7 @@ test("app reconnects stay on the Core proxy and browser navigation never sees it
     });
     assert.deepEqual(
       socket.sent.map((m) => m.type),
-      ["auth", "spook/editor/compatibility", "get_config"],
+      ["auth", "spook/editor/compatibility", "get_config", "auth/current_user"],
     );
     assert.ok(!JSON.stringify(socket.sent.slice(1)).includes(app.HASS_TOKEN));
   }

@@ -1,4 +1,4 @@
-import { availablePort } from "../web/home/assistant.mjs";
+import { assistant, availablePort } from "../web/home/assistant.mjs";
 import assert from "node:assert/strict";
 import { dirname, join } from "node:path";
 import { mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
@@ -99,6 +99,37 @@ export async function checkRestart(run, browser, home, journal) {
         rmSync(journal, { force: true });
       }
     });
+    // A replacement Studio backend has the same logical address and
+    // display name but a different authenticated administrator.
+    const replacement = await assistant(
+      join(dirname(journal), "replacement-home"),
+    );
+    try {
+      await run(
+        context,
+        async (page) => {
+          await page
+            .locator(".notification-toast")
+            .filter({ hasText: "different Home Assistant account" })
+            .first()
+            .waitFor();
+          const { status, command, rows, line } = controls(page);
+          assert.equal(await status("Test Home").count(), 0);
+          await command("Open Local Draft…");
+          await rows.filter({ hasText: "browser_smoke" }).first().click();
+          await line(edited).waitFor();
+          assert.equal(await replacement.read("Automation"), "Original");
+          console.log(
+            "Kept the conflicting draft offline when Studio presented another account",
+          );
+        },
+        undefined,
+        port,
+        replacement,
+      );
+    } finally {
+      await replacement.close();
+    }
     // Same user, browser storage, extension profile and home. Only the folder changes.
     const other = join(dirname(journal), "other-workspace");
     mkdirSync(other);

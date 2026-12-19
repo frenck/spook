@@ -256,8 +256,8 @@ lovelace:
     home,
   );
   await checkRestart(
-    (context, check, folder, port) =>
-      run(context, check, home, folder, undefined, port),
+    (context, check, folder, port, target = home) =>
+      run(context, check, target, folder, undefined, port),
     browser,
     home,
     journal,

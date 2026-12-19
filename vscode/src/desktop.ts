@@ -1,3 +1,4 @@
+import type { PendingLogin } from "./connection/controller.ts";
 import { clearEntityWatches } from "./editor/explore/tree/watch.ts";
 import { templatePins } from "./editor/watch/storage.ts";
 import { registerHandoff } from "./desktop/handoff/receiver.ts";
@@ -39,7 +40,12 @@ export function activate(context: ExtensionContext) {
       )) === "Connect"
     );
   }
-  async function signIn(address: string, name?: string, signal?: AbortSignal) {
+  async function signIn(
+    address: string,
+    name?: string,
+    signal?: AbortSignal,
+    stage?: (session: PendingLogin) => void,
+  ) {
     const home = homeURL(address);
     if (!(await confirmNetwork(home))) return;
     signal?.throwIfAborted();
@@ -72,11 +78,21 @@ export function activate(context: ExtensionContext) {
               ? AbortSignal.any([controller.signal, signal])
               : controller.signal,
           );
-          if (controller.signal.aborted || signal?.aborted) return;
-          await homes.update(home, {
-            name: name ?? saved?.name,
-            ...login.session,
-          });
+          const discard = () => {
+            void revoke(home, login.session).catch(() => undefined);
+          };
+          if (controller.signal.aborted || signal?.aborted) {
+            discard();
+            return;
+          }
+          const accept = async () => {
+            await homes.update(home, {
+              name: name ?? saved?.name,
+              ...login.session,
+            });
+          };
+          if (stage) stage({ accept, discard });
+          else await accept();
           return login.accessToken;
         } catch (error) {
           const message = await connectionFailure(

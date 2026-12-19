@@ -631,5 +631,5 @@ export function registerDocuments(
     live.changeHome(remote);
     yaml.changeHome(remote);
   }
-  return { updateLiveHome, depart };
+  return { updateLiveHome, depart, hasDrafts: files.hasDrafts };
 }

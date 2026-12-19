@@ -101,6 +101,7 @@ export class Reconnect {
           code === "client_too_old" ||
           code === "server_too_old" ||
           code === "home_assistant_too_old" ||
+          code === "account_changed" ||
           code === "unauthorized"
         ) {
           await report?.(error, signal);

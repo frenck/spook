@@ -310,3 +310,13 @@ test("recover a category only in secret storage until the new entity is adopted"
   assert.equal(restarted.lookup(restored.uri)?.pendingCategory, undefined);
   assert.equal(secrets.size, 0);
 });
+
+test("the account guard includes clean attached files only until closed", async () => {
+  const { files } = fixture();
+  const uri = await files.attach(home, ref, item);
+  const doc = await workspace.openTextDocument(uri);
+  assert.equal(await files.hasDrafts(home), true);
+  assert.equal(await files.hasDrafts("https://other.example/"), false);
+  workspace.close(doc);
+  assert.equal(await files.hasDrafts(home), false);
+});

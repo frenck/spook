@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import type { PendingLogin } from "../../src/connection/controller.ts";
 import { createHash } from "node:crypto";
 import test, { type TestContext } from "node:test";
 import {
@@ -437,3 +438,48 @@ test("dispose before the browser opens prevents this and later sign-ins", async 
   assert.deepEqual(host.opened, []);
   assert.deepEqual(requests, []);
 });
+
+test("only an accepted login can refresh the tab session", async (t) => {
+  const requests = network(t, tokens);
+  const { host, signIn, sessions } = setup(t);
+  browser(host, (state) => ["code=good&state=" + state]);
+  const staged: PendingLogin[] = [];
+  const stage = (login: PendingLogin) => staged.push(login);
+  assert.equal(await signIn(home, undefined, undefined, stage), "access");
+  assert.deepEqual(sessions.homes(), []);
+  assert.equal(await sessions.refresh(home), undefined);
+  await staged[0].accept();
+  staged[0].discard();
+  assert.deepEqual(sessions.homes(), [home]);
+  assert.equal(await signIn(home, undefined, undefined, stage), "fresh");
+  assert.equal(staged.length, 1);
+  assert.equal(requests.length, 2);
+});
+
+for (const reason of ["discard", "abort", "dispose", "supersede"]) {
+  test(
+    reason + " revokes pending credentials once and blocks a late acceptance",
+    async (t) => {
+      const requests = network(t, tokens);
+      const { host, signIn, sessions } = setup(t);
+      browser(host, (state) => ["code=good&state=" + state]);
+      const controller = new AbortController();
+      let staged!: PendingLogin;
+      await signIn(home, undefined, controller.signal, (login) => {
+        staged = login;
+      });
+      if (reason === "abort") controller.abort();
+      else if (reason === "dispose") disposeAll(host);
+      else if (reason === "supersede") await signIn("https://other.example/");
+      else staged.discard();
+      await staged.accept();
+      staged.discard();
+      assert.equal(sessions.signal(home), undefined);
+      const revoked = requests.filter(
+        ({ url }) => url === home + "auth/revoke",
+      );
+      assert.equal(revoked.length, 1);
+      assert.equal(revoked[0].fields.get("token"), "refresh");
+    },
+  );
+}

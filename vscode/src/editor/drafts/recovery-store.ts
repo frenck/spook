@@ -174,6 +174,24 @@ export function recoveryStore({ workspaceState: state, secrets }: Storage) {
     );
   }
 
+  // Account changes must also protect previous revisions and damaged copies.
+  // Presence is sufficient here. Never deserialize the draft for this check.
+  async function hasDrafts(home: string) {
+    await pending;
+    const seen = new Set<string>();
+    for (const { ref, key } of activeAddresses(home)) {
+      try {
+        const id = await identity(home, ref.kind, key);
+        if (seen.has(id)) continue;
+        seen.add(id);
+        if ((await raw(id, home)) !== undefined) return true;
+      } catch {
+        return true;
+      }
+    }
+    return false;
+  }
+
   async function copies(
     home: string,
     current: () => boolean,
@@ -249,6 +267,7 @@ export function recoveryStore({ workspaceState: state, secrets }: Storage) {
     tab,
     remember,
     forget,
+    hasDrafts,
     list,
     remove,
     copies,

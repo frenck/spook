@@ -22,6 +22,11 @@ import { homeURL, studioHome, type Home } from "./home.ts";
 import { isConfigurationFolder } from "../editor/configuration/link-offer.ts";
 import type { HomeWorkspace } from "../editor/workspace/home-workspace.ts";
 
+export type PendingLogin = {
+  accept(): Promise<void>;
+  discard(): void;
+};
+
 export type ConnectionHost = {
   desktop: boolean;
   registerHandoff?: RegisterHandoff;
@@ -29,6 +34,7 @@ export type ConnectionHost = {
     address: string,
     name?: string,
     signal?: AbortSignal,
+    stage?: (session: PendingLogin) => void,
   ): PromiseLike<string | undefined>;
   pick(): Promise<Home | undefined>;
   refresh(home: string, signal: AbortSignal): Promise<string | undefined>;
@@ -42,6 +48,7 @@ export function connectionController(
   folder: HomeWorkspace | undefined,
   status: StatusBarItem,
   display: (remote?: Remote) => void,
+  guard?: ConstructorParameters<typeof Session>[2],
 ) {
   const { desktop, signIn, pick, refresh, studio } = host;
   const version: string = context.extension.packageJSON.version;
@@ -53,6 +60,7 @@ export function connectionController(
     (home) => {
       if (!disposed && !pending) void resume(home, false);
     },
+    guard,
   );
   const workspaceKey = "spook.connectedHome";
   // Trust can be granted after activation, before the first connection.
@@ -147,6 +155,7 @@ export function connectionController(
 
   async function connect(signal: AbortSignal, requested?: Home) {
     let probe: ConnectionProbe | undefined;
+    let login: PendingLogin | undefined;
     try {
       const selected =
         requested ??
@@ -167,7 +176,11 @@ export function connectionController(
         );
         return;
       }
-      const token = app ? undefined : await signIn(home, selected.name, signal);
+      const token = app
+        ? undefined
+        : await signIn(home, selected.name, signal, (session) => {
+            login = session;
+          });
       if ((!app && !token) || signal.aborted) return;
       const agreement = await contract();
       if (token) probe = host.probe;
@@ -188,7 +201,19 @@ export function connectionController(
                   ),
             signal,
           );
-          if (!signal.aborted) rememberHome(home);
+          if (!signal.aborted && session.current === remote) {
+            rememberHome(home);
+            if (login) {
+              try {
+                await login.accept();
+                login = undefined;
+              } catch {
+                void window.showWarningMessage(
+                  "Connected, but this sign-in could not be remembered.",
+                );
+              }
+            }
+          }
           return remote;
         } catch (error) {
           if (signal.aborted) return;
@@ -201,7 +226,13 @@ export function connectionController(
         }
       }
     } catch (error) {
-      if (signal.aborted) return;
+      if (
+        signal.aborted ||
+        (error instanceof Error &&
+          "code" in error &&
+          error.code === "account_cancelled")
+      )
+        return;
       const message = await connectionFailure(
         error,
         selectedHome,
@@ -210,6 +241,8 @@ export function connectionController(
       );
       if (!signal.aborted) void window.showErrorMessage(message);
       return;
+    } finally {
+      login?.discard();
     }
   }
 

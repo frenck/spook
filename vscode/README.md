@@ -760,6 +760,16 @@ Open the same folder or saved workspace to recover your changes. Opening
 the same automation from a different workspace starts from Home Assistant’s
 saved version. Older copies can still be recovered in workspaces that
 already tracked the document. Signing out leaves drafts available locally.
+Spook checks the signed-in Home Assistant account before connecting a
+workspace to that home. It stores a fingerprint of the account ID and home
+address in workspace storage. Older drafts without an account prompt you
+to confirm their owner before live checks resume. Cancel to stay offline.
+
+To use another account, open a separate workspace. To switch in the same
+workspace, finish or discard local edits, close managed files and sign out
+first. Spook asks before changing accounts. In Studio Code Server, this
+check identifies the app’s Home Assistant account. Anyone with access to
+the same editor profile and workspace can still open local drafts offline.
 Use separate operating system accounts on shared computers.
 
 Run **Spook: Show Local Drafts** to see unpublished work in the sidebar.

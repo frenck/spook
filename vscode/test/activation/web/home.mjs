@@ -58,6 +58,7 @@ export async function testHome() {
   // A denial applies to the next connection only, so later ones are normal.
   let plan;
   const refused = { handshakes: [], requests: 0 };
+  const changedAccount = { closed: false, requests: [] };
 
   async function handle(request, response) {
     response.setHeader("Cache-Control", "no-store");
@@ -164,6 +165,10 @@ export async function testHome() {
   sockets.on("connection", (socket) => {
     const denial = plan;
     plan = undefined;
+    if (denial === "different_account")
+      socket.once("close", () => {
+        changedAccount.closed = true;
+      });
     let authenticated;
     let ready = false;
     let refusing = false;
@@ -213,7 +218,9 @@ export async function testHome() {
           reason: null,
           capabilities: ["automation.open", "script.open", "dashboard.open"],
         };
-        if (denial) {
+        // A changed account passes negotiation. Only the identity check can
+        // distinguish it from the original administrator on the same home.
+        if (denial && denial !== "different_account") {
           refusing = true;
           refused.handshakes.push(denial);
           return send(refusal(denial, id, result));
@@ -222,6 +229,8 @@ export async function testHome() {
         counts.handshake++;
         return success(result);
       }
+      if (ready && denial === "different_account")
+        changedAccount.requests.push(type);
       if (ready && type === "get_config")
         return success({
           location_name: "Test Home",
@@ -229,7 +238,11 @@ export async function testHome() {
           components: ["spook"],
         });
       if (ready && type === "auth/current_user")
-        return success({ name: "Test User", is_admin: true });
+        return success({
+          id: denial === "different_account" ? "b".repeat(32) : "a".repeat(32),
+          name: "Test User",
+          is_admin: true,
+        });
       send({
         type: "result",
         id,
@@ -246,6 +259,7 @@ export async function testHome() {
     url: "http://127.0.0.1:" + server.address().port,
     counts,
     refused,
+    changedAccount,
     // Arms a denial for the next connection. allow() clears one never used.
     deny(scenario) {
       plan = scenario;

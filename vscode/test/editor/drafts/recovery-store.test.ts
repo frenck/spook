@@ -357,3 +357,48 @@ test("discarded legacy snapshots cannot return through old tabs or affect anothe
     assert.deepEqual(await other.store.read(id), snapshot);
   }
 });
+
+test("the account guard waits for pending recovery and includes previous-only drafts", async () => {
+  const reads: string[] = [];
+  const { store } = storage((key) => reads.push(key));
+  const other = { ...address, home: "https://two.example/" };
+  await store.persist(other, edited(other));
+  assert.equal(await store.hasDrafts(address.home), false);
+  assert.deepEqual(reads, []);
+  const previous = new Draft(address.home, address.ref, {
+    key: address.key,
+    snapshot: {
+      ...snapshot,
+      text: snapshot.base,
+      previous: { text: "alias: Older", revision: "older" },
+    },
+  });
+  const save = store.persist(address, previous);
+  assert.equal(await store.hasDrafts(address.home), true);
+  await save;
+  assert.equal(reads.length, 1);
+  const remove = store.remove(id);
+  assert.equal(await store.hasDrafts(address.home), false);
+  await remove;
+});
+
+test("the account guard stops at the first unreadable legacy tab for the selected home", async () => {
+  for (const denied of [true, false]) {
+    const reads: string[] = [];
+    const key = "spook.draft." + id;
+    const { store } = storage(
+      (name) => {
+        reads.push(name);
+        if (denied) throw Error("unavailable");
+      },
+      new Map([[key, "invalid"]]),
+      new Map([
+        ["spook.tab.other", { ...address, home: "https://other.example/" }],
+        ["spook.tab.first", address],
+        ["spook.tab.next", { ...address, key: "next" }],
+      ]),
+    );
+    assert.equal(await store.hasDrafts(address.home), true);
+    assert.deepEqual(reads, [key]);
+  }
+});

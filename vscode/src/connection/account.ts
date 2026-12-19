@@ -1,0 +1,77 @@
+import type { Memento } from "vscode";
+import { editorError } from "../protocol/client.ts";
+import { displayName } from "./home.ts";
+import type { Remote } from "./session.ts";
+
+async function fingerprint(...parts: string[]) {
+  const digest = await crypto.subtle.digest(
+    "SHA-256",
+    new TextEncoder().encode(JSON.stringify(parts)),
+  );
+  return Array.from(new Uint8Array(digest), (byte) =>
+    byte.toString(16).padStart(2, "0"),
+  ).join("");
+}
+
+export function accountGuard(
+  state: Pick<Memento, "get" | "update">,
+  hasDrafts: (home: string) => Promise<boolean>,
+  active: (home: string) => boolean,
+  confirm: (home: string, name: string, legacy: boolean) => Promise<boolean>,
+) {
+  let pending = Promise.resolve();
+  return async function check(
+    { home, client }: Remote,
+    current: () => boolean,
+  ) {
+    const user = await client.request<{
+      id?: unknown;
+      is_admin?: unknown;
+      name?: unknown;
+    }>("auth/current_user");
+    if (!current()) return;
+    if (user?.is_admin === false) throw editorError("unauthorized");
+    if (
+      user?.is_admin !== true ||
+      typeof user.id !== "string" ||
+      !/^[a-f0-9]{32}$/.test(user.id)
+    )
+      throw editorError("invalid_response");
+    const key = "spook.account." + (await fingerprint(home));
+    const id = await fingerprint(home, user.id);
+    // Serialize the check and binding across overlapping reconnect attempts.
+    const change = pending.then(async () => {
+      if (!current()) return;
+      const previous = state.get<string>(key);
+      if (previous === id) return;
+      const legacy = previous === undefined;
+      const blocked = () =>
+        Object.assign(new Error("Workspace account mismatch"), {
+          code: "account_changed",
+        });
+      if (!legacy && active(home)) throw blocked();
+      const drafts = await hasDrafts(home);
+      if (!current()) return;
+      if (!legacy && drafts) throw blocked();
+      if (!legacy || drafts) {
+        const approved = await confirm(
+          home,
+          displayName(user.name, "the signed-in account"),
+          legacy,
+        );
+        if (!current()) return;
+        if (!approved)
+          throw Object.assign(new Error("Account confirmation cancelled"), {
+            code: "account_cancelled",
+          });
+        if (!legacy && (active(home) || (await hasDrafts(home))))
+          throw blocked();
+      }
+      if (!current()) return;
+      await state.update(key, id);
+      if (!current()) await state.update(key, previous);
+    });
+    pending = change.catch(() => {});
+    await change;
+  };
+}

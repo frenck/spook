@@ -275,3 +275,103 @@ test("a superseded reconnect cannot warn about an old handshake", async () => {
   assert.equal(await retry.run(true, async () => remote), remote);
   await first;
 });
+
+function newCandidate() {
+  let calls = 0;
+  const client = {
+    ...remote.client,
+    close() {
+      calls++;
+    },
+  };
+  return { candidate: { ...remote, client }, closes: () => calls };
+}
+
+test("guard refusal closes only the candidate and preserves the previous home", async () => {
+  const changes: (Remote | undefined)[] = [];
+  const { candidate, closes } = newCandidate();
+  const denied = new Error("account changed");
+  const session = new Session(
+    (next) => changes.push(next),
+    () => assert.fail("unexpected reconnect"),
+    async (next, current) => {
+      assert.ok(current());
+      if (next === candidate) throw denied;
+    },
+  );
+  await session.switchTo(async () => remote);
+  await assert.rejects(
+    session.switchTo(async () => candidate),
+    denied,
+  );
+  assert.equal(closes(), 1);
+  assert.equal(session.current, remote);
+  assert.deepEqual(changes, [remote]);
+});
+
+test("a superseded handshake never reaches the guard", async () => {
+  const guarded: Remote[] = [];
+  const session = new Session(
+    () => {},
+    undefined,
+    async (next) => {
+      guarded.push(next);
+    },
+  );
+  const { candidate, closes } = newCandidate();
+  const first = session.switchTo(async () => candidate);
+  const second = session.switchTo(async () => remote);
+  await assert.rejects(first, { code: "disconnected" });
+  await second;
+  assert.equal(closes(), 1);
+  assert.deepEqual(guarded, [remote]);
+  assert.equal(session.current, remote);
+});
+
+for (const reason of ["closed", "aborted", "superseded", "disconnect"]) {
+  test("a pending session guard cannot commit after " + reason, async () => {
+    const controller = new AbortController();
+    const changes: (Remote | undefined)[] = [];
+    let release!: () => void;
+    let valid!: () => boolean;
+    let drop!: (reason?: string) => void;
+    const { candidate, closes } = newCandidate();
+    const session = new Session(
+      (next) => changes.push(next),
+      () => assert.fail("unexpected reconnect"),
+      async (next, current) => {
+        if (next !== candidate) return;
+        valid = current;
+        await new Promise<void>((resolve) => {
+          release = resolve;
+        });
+      },
+    );
+    await session.switchTo(async () => remote);
+    const pending = session.switchTo(async (onClose) => {
+      drop = onClose;
+      return candidate;
+    }, controller.signal);
+    await Promise.resolve();
+    assert.ok(valid());
+    assert.equal(session.current, remote);
+    const other = { ...remote, home: "https://two.example/" };
+    if (reason === "closed") drop("disconnected");
+    if (reason === "aborted") controller.abort();
+    if (reason === "superseded") await session.switchTo(async () => other);
+    if (reason === "disconnect") session.disconnect();
+    assert.ok(!valid());
+    release();
+    await assert.rejects(pending, { code: "disconnected" });
+    assert.equal(closes(), 1);
+    assert.ok(!changes.includes(candidate));
+    assert.equal(
+      session.current,
+      reason === "disconnect"
+        ? undefined
+        : reason === "superseded"
+          ? other
+          : remote,
+    );
+  });
+}

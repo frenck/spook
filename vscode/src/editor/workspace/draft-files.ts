@@ -228,6 +228,15 @@ export function registerFiles(
     );
   }
 
+  async function hasDrafts(home: string) {
+    const attached = () => {
+      for (const { draft } of files.values())
+        if (draft.home === home) return true;
+      return false;
+    };
+    return attached() || (await storage.hasDrafts(home)) || attached();
+  }
+
   async function localChanges(
     cache?: Map<string, LocalDraft | null>,
     home?: string,
@@ -449,6 +458,7 @@ export function registerFiles(
     openNew,
     adopt,
     discard,
+    hasDrafts,
     localChanges,
     copies: storage.copies,
     dashboardCopies: storage.dashboardCopies,

@@ -56,6 +56,8 @@ export async function connectionFailure(
   if (network) return network;
   const code = "code" in error ? error.code : undefined;
   switch (code) {
+    case "account_changed":
+      return "This workspace uses a different Home Assistant account. Reconnect with the original account or open a separate workspace for this account.";
     case "auth_invalid":
       return home === studioHome
         ? "Home Assistant rejected the app session. Restart Studio Code Server."

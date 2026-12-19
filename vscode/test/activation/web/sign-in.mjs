@@ -13,9 +13,9 @@ const refusals = [
 ];
 
 await workbench(testHome, async ({ home, page, command, status, picker }) => {
-  async function waitFor(field, expected) {
+  async function waitFor(field, expected, source = home.counts) {
     for (let i = 0; i < 100; i++) {
-      if (home.counts[field] === expected) return;
+      if (source[field] === expected) return;
       await delay(100);
     }
     throw new Error("Missing " + field);
@@ -25,7 +25,7 @@ await workbench(testHome, async ({ home, page, command, status, picker }) => {
   await page.keyboard.press("Enter");
   await status("Test Home");
 
-  for (const [scenario, notice] of refusals) {
+  async function rejectedReconnect(scenario, notice) {
     home.deny(scenario);
     try {
       await command("Reconnect to Home Assistant");
@@ -44,6 +44,8 @@ await workbench(testHome, async ({ home, page, command, status, picker }) => {
       home.allow();
     }
   }
+  for (const [scenario, notice] of refusals)
+    await rejectedReconnect(scenario, notice);
   assert.deepEqual(
     home.refused.handshakes,
     refusals.map(([scenario]) => scenario),
@@ -55,8 +57,26 @@ await workbench(testHome, async ({ home, page, command, status, picker }) => {
   );
   assert.equal(home.counts.handshake, 1);
 
+  await status("Test Home");
+  await rejectedReconnect(
+    "different_account",
+    "different Home Assistant account",
+  );
+  await waitFor("closed", true, home.changedAccount);
+  assert.equal(home.counts.handshake, 2);
+  const { requests } = home.changedAccount;
+  assert.ok(requests.includes("auth/current_user"));
+  assert.deepEqual(
+    requests.filter(
+      (type) => !["auth/current_user", "get_config"].includes(type),
+    ),
+    [],
+    "The changed account received commands before it was rejected",
+  );
+  await status("Test Home");
+
   await command("Reconnect to Home Assistant");
-  await waitFor("handshake", 2);
+  await waitFor("handshake", 3);
   await status("Test Home");
   await command("Sign Out");
   await picker
@@ -70,8 +90,8 @@ await workbench(testHome, async ({ home, page, command, status, picker }) => {
     authorize: 1,
     exchange: 1,
     // One refresh per reconnect, denied or not.
-    refresh: refusals.length + 1,
-    handshake: 2,
+    refresh: refusals.length + 2,
+    handshake: 3,
     revoke: 1,
   });
   console.log("Spook web authorization, reconnect and sign-out passed");

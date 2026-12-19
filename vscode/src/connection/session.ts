@@ -68,6 +68,7 @@ export async function connectSocket(
 }
 
 type Open = (closed: (reason?: string) => void) => Promise<Remote>;
+type Guard = (candidate: Remote, current: () => boolean) => Promise<void>;
 
 // Replace the current connection only once its successor is ready. A late
 // close event from an earlier home must never disconnect the new one.
@@ -77,18 +78,23 @@ export class Session {
   private readonly changed: (remote?: Remote) => void;
 
   private readonly dropped?: (home: string) => void;
+  private readonly guard?: Guard;
 
   constructor(
     changed: (remote?: Remote) => void,
     dropped?: (home: string) => void,
+    guard?: Guard,
   ) {
+    this.guard = guard;
     this.dropped = dropped;
     this.changed = changed;
   }
 
   async switchTo(open: Open, signal?: AbortSignal) {
-    const generation = this.generation;
+    const generation = ++this.generation;
     let closed = false;
+    const current = () =>
+      !signal?.aborted && !closed && generation === this.generation;
     let remote: Remote | undefined;
     remote = await open((reason) => {
       closed = true;
@@ -98,9 +104,15 @@ export class Session {
       if (reason === "disconnected" || reason === "timeout")
         this.dropped?.(remote.home);
     });
-    if (signal?.aborted || closed || generation !== this.generation) {
+    try {
+      if (!current()) throw editorError("disconnected");
+      if (this.guard) {
+        await this.guard(remote, current);
+        if (!current()) throw editorError("disconnected");
+      }
+    } catch (error) {
       remote.client.close();
-      throw editorError("disconnected");
+      throw error;
     }
     const previous = this.current;
     this.current = remote;

@@ -5,6 +5,7 @@ import {
   window,
   type ExtensionContext,
 } from "vscode";
+import type { PendingLogin } from "../connection/controller.ts";
 import { homeURL } from "../connection/home.ts";
 import { callbackFor } from "./callback.ts";
 import { manualToken } from "./manual-token.ts";
@@ -46,6 +47,7 @@ class TimedOut extends SignInProblem {
 export function registerWebSignIn(context: ExtensionContext) {
   const sessions = new WebSessions();
   let pending: Pending | undefined;
+  let staged: PendingLogin | undefined;
   let active: AbortController | undefined;
   let disposed = false;
 
@@ -77,6 +79,7 @@ export function registerWebSignIn(context: ExtensionContext) {
       dispose() {
         disposed = true;
         active?.abort(new Cancelled());
+        staged?.discard();
         sessions.dispose();
       },
     },
@@ -184,7 +187,12 @@ export function registerWebSignIn(context: ExtensionContext) {
     );
   }
 
-  async function signIn(address: string, _name?: string, signal?: AbortSignal) {
+  async function signIn(
+    address: string,
+    _name?: string,
+    signal?: AbortSignal,
+    stage?: (session: PendingLogin) => void,
+  ) {
     if (disposed || signal?.aborted) return;
     let home: string;
     try {
@@ -209,6 +217,7 @@ export function registerWebSignIn(context: ExtensionContext) {
     }
 
     active?.abort(new Cancelled());
+    staged?.discard();
     const controller = new AbortController();
     active = controller;
     const cancel = () => controller.abort(new Cancelled());
@@ -223,17 +232,9 @@ export function registerWebSignIn(context: ExtensionContext) {
       if (controller.signal.aborted || session?.aborted) return;
       if (remembered) return remembered;
 
+      let login;
       try {
-        const { tokens, clientId } = await inBrowser(home, controller);
-        if (controller.signal.aborted) {
-          sessions.discard(home, tokens.refreshToken);
-          return;
-        }
-        sessions.remember(home, {
-          clientId,
-          refreshToken: tokens.refreshToken,
-        });
-        return tokens.accessToken;
+        login = await inBrowser(home, controller);
       } catch (error) {
         const reason = controller.signal.reason ?? error;
         if (reason instanceof Cancelled || !current()) return;
@@ -243,8 +244,46 @@ export function registerWebSignIn(context: ExtensionContext) {
             ? reason.message
             : "Something went wrong.",
         );
-        if (current()) return token;
+        return current() ? token : undefined;
       }
+      const { tokens, clientId } = login;
+      const { refreshToken } = tokens;
+      if (controller.signal.aborted || !current()) {
+        sessions.discard(home, refreshToken);
+        return;
+      }
+      if (!stage) {
+        sessions.remember(home, { clientId, refreshToken });
+        return tokens.accessToken;
+      }
+
+      // Keep the new credentials out of the tab's sessions until the
+      // connection has verified the account. Only one decision can win.
+      function finish() {
+        if (staged !== candidate) return false;
+        staged = undefined;
+        signal?.removeEventListener("abort", candidate.discard);
+        return true;
+      }
+      const candidate: PendingLogin = {
+        async accept() {
+          if (disposed || signal?.aborted || sessions.signal(home))
+            return candidate.discard();
+          if (finish()) sessions.remember(home, { clientId, refreshToken });
+        },
+        discard() {
+          if (finish()) sessions.discard(home, refreshToken);
+        },
+      };
+      staged = candidate;
+      signal?.addEventListener("abort", candidate.discard, { once: true });
+      try {
+        stage(candidate);
+      } catch (error) {
+        candidate.discard();
+        throw error;
+      }
+      if (current()) return tokens.accessToken;
     } finally {
       signal?.removeEventListener("abort", cancel);
       if (active === controller) active = undefined;

@@ -1,3 +1,4 @@
+import { accountGuard } from "./connection/account.ts";
 import { registerWebHandoff } from "./web/handoff.ts";
 import { registerWebSignIn } from "./web/sign-in.ts";
 import { homeMenu } from "./connection/menu.ts";
@@ -42,7 +43,39 @@ export function register(context: ExtensionContext, host: ConnectionHost) {
   const version: string = context.extension.packageJSON.version;
 
   const { session, start, select, disconnect, linked, startup } =
-    connectionController(context, host, folder, status, display);
+    connectionController(
+      context,
+      host,
+      folder,
+      status,
+      display,
+      accountGuard(
+        context.workspaceState,
+        (home) => hasDrafts(home),
+        (home): boolean => session.current?.home === home,
+        async (home, name, legacy) => {
+          const choice = legacy ? "Use This Account" : "Switch Account";
+          return (
+            (await window.showWarningMessage(
+              legacy
+                ? "Use this account with existing local drafts?"
+                : "Switch the Home Assistant account for this workspace?",
+              {
+                modal: true,
+                detail: [
+                  home === studioHome ? "Studio Code Server" : home,
+                  name,
+                  legacy
+                    ? "These drafts were created before Spook recorded their account. Continue only if they belong to this account. Live checks can send draft content to Home Assistant."
+                    : "This workspace will use the new account for this home.",
+                ].join("\n\n"),
+              },
+              choice,
+            )) === choice
+          );
+        },
+      ),
+    );
   const mcp = registerMcp(context, () => session.current);
   registerConnectionDetails(context, () => session.current, host.desktop);
 
@@ -226,7 +259,7 @@ export function register(context: ExtensionContext, host: ConnectionHost) {
         );
     }),
   );
-  const { updateLiveHome, depart } = registerDocuments(
+  const { updateLiveHome, depart, hasDrafts } = registerDocuments(
     context,
     editorAPI(() => session.current, choose),
     select,
