@@ -32,6 +32,9 @@ import { registerConfigurationSymbols } from "../navigation/workspace-symbols.ts
 import type { HomeData } from "../home/home-data.ts";
 import { fileProviders } from "./file-providers.ts";
 import { registerPathCommands } from "../navigation/path-commands.ts";
+import { configurationTriggerIssues } from "../automations/trigger-tools.ts";
+import { configurationSyntaxIssues } from "../validation/configuration-syntax.ts";
+import { configurationYaml } from "./sections.ts";
 import { configuration, type Link } from "./project.ts";
 
 function range(doc: TextDocument, ref: Include | SecretRef) {
@@ -112,6 +115,32 @@ export function registerConfiguration(
           DiagnosticSeverity.Information,
         ),
       );
+    const { errors } = configurationYaml(doc);
+    if (errors.length) {
+      const length = doc.getText().length;
+      for (const {
+        pos: [start, end],
+        message,
+      } of errors) {
+        const first = Math.max(0, Math.min(start, length - 1));
+        diagnostics.push(
+          new Diagnostic(
+            new Range(
+              doc.positionAt(first),
+              doc.positionAt(Math.max(first + 1, end)),
+            ),
+            message,
+            DiagnosticSeverity.Error,
+          ),
+        );
+      }
+    } else {
+      const domain = source.data.domain(source.path);
+      diagnostics.push(
+        ...configurationTriggerIssues(doc, domain),
+        ...configurationSyntaxIssues(doc, domain),
+      );
+    }
     diagnostics.push(...(await secretDiagnostics(doc, source)));
     if (source.current())
       diagnostics.push(...(await blueprintDiagnostics(doc, source)));

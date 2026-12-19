@@ -1,4 +1,5 @@
-import type { TriggerId } from "./trigger-ids.ts";
+import { sectionMapping, type Section } from "../configuration/sections.ts";
+import { mappedTriggerIds, triggerIds, type TriggerId } from "./trigger-ids.ts";
 import { optionItem } from "../completion/completion-items.ts";
 import { compact, type HoverCard } from "../completion/hover-card.ts";
 
@@ -81,4 +82,40 @@ export function triggerCard(group: TriggerGroup): HoverCard {
       count + " condition " + (count === 1 ? "reference" : "references"),
     ].join(" · "),
   };
+}
+
+// Keep group membership local to one automation. Coordinates exposed to
+// editor providers are always absolute, including in packages and lists.
+export function triggerScope(text: string, start = 0) {
+  const entries = (triggerIds(text) ?? []).map((entry) => ({
+    ...entry,
+    start: entry.start + start,
+    end: entry.end + start,
+  }));
+  return { text, start, entries, groups: triggerGroups(entries) };
+}
+
+export function configurationTriggers(sections: readonly Section[]) {
+  return sections
+    .filter((section) => section.kind === "automation")
+    .map((section) => {
+      const root = sectionMapping(section);
+      if (!root) return triggerScope(section.text, section.start);
+      const entries = mappedTriggerIds(root) ?? [];
+      return { ...section, entries, groups: triggerGroups(entries) };
+    });
+}
+
+export function triggerAt(
+  scopes: ReturnType<typeof triggerScope>[],
+  offset: number,
+) {
+  const scope = scopes.find(
+    ({ text, start }) => start <= offset && offset <= start + text.length,
+  );
+  if (!scope) return;
+  const entry = scope.entries.find(
+    (item) => !item.implicit && item.start <= offset && offset <= item.end,
+  );
+  if (entry) return { entry, group: scope.groups.get(entry.id)!, scope };
 }

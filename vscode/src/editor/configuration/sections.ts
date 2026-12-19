@@ -1,4 +1,5 @@
-import { isMap, isScalar, parseDocument, type YAMLMap } from "yaml";
+import type { TextDocument } from "vscode";
+import { isMap, isScalar, parseDocument, visit, type YAMLMap } from "yaml";
 import { rows } from "../completion/action-position.ts";
 
 type Kind = "automation" | "script";
@@ -25,12 +26,61 @@ function* scripts(value: unknown): Generator<YAMLMap> {
 // Keep the original columns, including the indentation of a list item.
 // A position in the projected document maps back by adding start.
 export function sections(text: string, domain: string | undefined): Section[] {
-  if (domain && domain !== "automation" && domain !== "script") return [];
-  const doc = parseDocument(text, {
+  return project(text, domain, parse(text));
+}
+
+function parse(text: string) {
+  return parseDocument(text, {
     stringKeys: true,
     logLevel: "error",
     prettyErrors: false,
   });
+}
+
+export type ConfigurationDocument = Pick<TextDocument, "version" | "getText">;
+type Parsed = ReturnType<typeof parse>;
+
+// Share one read-only syntax tree between diagnostics and cursor providers.
+// The same file can acquire a different domain when its parent include changes.
+export function cachedAnalysis<T>(
+  analyze: (doc: ConfigurationDocument, domain?: string) => T,
+) {
+  const cache = new WeakMap<
+    ConfigurationDocument,
+    { version: number; domain?: string; value: T }
+  >();
+  return (doc: ConfigurationDocument, domain?: string): T => {
+    const entry = cache.get(doc);
+    if (entry?.version === doc.version && entry.domain === domain)
+      return entry.value;
+    const value = analyze(doc, domain);
+    cache.set(doc, { version: doc.version, domain, value });
+    return value;
+  };
+}
+
+const syntax = cachedAnalysis((doc) => parse(doc.getText()));
+
+export function configurationYaml(doc: ConfigurationDocument) {
+  return syntax(doc);
+}
+
+export const documentSections = cachedAnalysis((doc, domain) =>
+  project(doc.getText(), domain, configurationYaml(doc)),
+);
+
+// Original nodes carry file offsets, while section.text has relative offsets.
+const mappings = new WeakMap<Section, YAMLMap>();
+export function sectionMapping(section: Section) {
+  return mappings.get(section);
+}
+
+function project(
+  text: string,
+  domain: string | undefined,
+  doc: Parsed,
+): Section[] {
+  if (domain && domain !== "automation" && domain !== "script") return [];
   // A field name being typed is still an unambiguous mapping key.
   if (
     doc.errors.some(
@@ -57,12 +107,14 @@ export function sections(text: string, domain: string | undefined): Section[] {
       if (end < text.length) end = text.lastIndexOf("\n", end - 1);
       if (end <= first) continue;
       if (text[end - 1] === "\r") end--;
-      result.push({
+      const section = {
         kind,
         start,
         end,
         text: " ".repeat(first - start) + text.slice(first, end),
-      });
+      };
+      mappings.set(section, map);
+      result.push(section);
     }
   }
   function packageSections(root: unknown) {
@@ -83,4 +135,26 @@ export function sections(text: string, domain: string | undefined): Section[] {
       for (const pair of packages.items) packageSections(pair.value);
   }
   return result;
+}
+
+export function checkSectionEdit(
+  source: ConfigurationDocument,
+  section: Pick<Section, "start" | "text">,
+) {
+  // A collection above the section could be reused elsewhere by an alias.
+  const doc = configurationYaml(source);
+  if (doc.errors.length)
+    throw new Error("Resolve YAML errors before editing this section.");
+  visit(doc, {
+    Value(_, node) {
+      if (
+        !node.range ||
+        node.range[1] <= section.start ||
+        node.range[0] >= section.start + section.text.length
+      )
+        return visit.SKIP;
+      if (node.anchor || node.tag)
+        throw new Error("Edit anchored or tagged YAML manually.");
+    },
+  });
 }

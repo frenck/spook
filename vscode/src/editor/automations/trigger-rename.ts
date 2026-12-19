@@ -47,15 +47,21 @@ function checkReferences(text: string, ids: TriggerId[]) {
   }
 }
 
-function edit(text: string, item: TriggerId, name: string) {
+function edit(text: string, item: TriggerId, name: string, base: number) {
   const { start, end } = item;
-  return { start, end, text: triggerIdText(text.slice(start, end), name) };
+  return {
+    start: base + start,
+    end: base + end,
+    text: triggerIdText(text.slice(start, end), name),
+  };
 }
 
+// The cursor and edits use document offsets. The YAML starts at base.
 export function planTriggerRename(
   text: string,
   offset: number,
   newName: string,
+  base = 0,
 ) {
   if (
     !newName ||
@@ -67,9 +73,9 @@ export function planTriggerRename(
     );
   const ids = triggerIds(text);
   if (!ids)
-    throw new Error("Cannot safely identify trigger IDs in this draft.");
+    throw new Error("Cannot safely identify trigger IDs in this automation.");
   const selected = ids.find(
-    ({ start, end }) => start <= offset && offset <= end,
+    ({ start, end }) => base + start <= offset && offset <= base + end,
   );
   if (!selected) throw new Error("Place the cursor on a trigger ID.");
   const group = ids.filter((item) => item.id === selected.id);
@@ -85,5 +91,5 @@ export function planTriggerRename(
   checkReferences(text, ids);
   return group
     .sort((a, b) => a.start - b.start)
-    .map((item) => edit(text, item, newName));
+    .map((item) => edit(text, item, newName, base));
 }

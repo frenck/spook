@@ -92,6 +92,18 @@ script. A missing or ambiguous definition has no call hierarchy entry.
 In a template, hover over a local variable, jump to its definition or find
 its references. Each automation or script has its own variable scope.
 
+Use **F2** to rename a local variable or an explicit trigger ID in one
+automation or script. Renaming a shared trigger ID updates the whole group
+and its trigger conditions. Spook skips ambiguous edits, including names
+that templates may access indirectly.
+
+In a trigger condition, complete an ID, press **F12** to see its triggers
+or use **Quick Fix** to replace an unknown ID. The Problems panel also
+shows YAML errors and duplicate keys. On legacy keys such as `service:`,
+use **Quick Fix** to update that key or all supported uses in the file.
+Review changes in the editor and save as usual. These tools work without
+a connection to Home Assistant.
+
 Run **Spook: Copy YAML Path** on a field. **Spook: Go to YAML Path…**
 accepts that path or a Home Assistant validation error. If the error uses
 a path relative to one automation or script, put the cursor in that item

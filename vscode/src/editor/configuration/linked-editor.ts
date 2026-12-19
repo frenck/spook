@@ -4,7 +4,7 @@ import type { ResolveSource } from "../completion/source.ts";
 import type { HomeData } from "../home/home-data.ts";
 import { registerBindings } from "./binding.ts";
 import { linkedData } from "./linked-data.ts";
-import { sections } from "./sections.ts";
+import { documentSections } from "./sections.ts";
 import type { configurationProjects } from "./workspace.ts";
 
 export function registerLinkedEditor(
@@ -16,44 +16,36 @@ export function registerLinkedEditor(
 ) {
   let data: HomeData | undefined;
   const binding = registerBindings(context, projects, current, select, changed);
-  const parsed = new WeakMap<
-    TextDocument,
-    {
-      version: number;
-      domain?: string;
-      sections: ReturnType<typeof sections>;
-    }
-  >();
 
-  async function resolve(doc: TextDocument) {
-    const home = data;
-    if (!home || doc.uri.scheme === "spook") return;
+  async function localSource(doc: TextDocument) {
+    if (doc.uri.scheme === "spook") return;
     const source = await projects.get(doc);
-    if (!source || home !== data || !binding.matches(source)) return;
+    if (!source || !source.current()) return;
     const domain = source.data.domain(source.path);
-    let entry = parsed.get(doc);
-    if (!entry || entry.version !== doc.version || entry.domain !== domain) {
-      entry = {
-        version: doc.version,
-        domain,
-        sections: sections(doc.getText(), domain),
-      };
-      parsed.set(doc, entry);
-    }
+    const home = data && binding.matches(source) ? data : undefined;
     return {
       data: home,
       domain,
-      sections: entry.sections,
-      current: () => home === data && binding.matches(source),
+      sections: documentSections(doc, domain),
+      current: () =>
+        source.current() &&
+        (!home || (home === data && binding.matches(source))),
     };
   }
+  async function resolve(doc: TextDocument) {
+    if (!data) return;
+    const source = await localSource(doc);
+    if (source?.data && source.current())
+      return { ...source, data: source.data };
+  }
   const at: ResolveSource = async (doc, offset) => {
-    const result = await resolve(doc);
+    const result = await localSource(doc);
     if (!result || !result.current()) return;
     const { data, current, sections } = result;
     const section = sections.find(
       ({ start, end }) => offset >= start && offset <= end,
     );
+    if (!section && !data) return;
     // Jinja is also useful outside automation and script sections.
     return { data, current, ...(section ?? { text: doc.getText(), start: 0 }) };
   };

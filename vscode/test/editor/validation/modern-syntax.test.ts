@@ -4,7 +4,10 @@ import {
   parseDraft,
   type DocumentKind,
 } from "../../../src/editor/drafts/draft.ts";
-import { syntaxFixes } from "../../../src/editor/validation/modern-syntax.ts";
+import {
+  configurationSyntaxFixes,
+  syntaxFixes,
+} from "../../../src/editor/validation/modern-syntax.ts";
 import { validationLocations } from "../../../src/editor/navigation/yaml-path.ts";
 
 function upgrade(
@@ -85,4 +88,86 @@ test("dashboard gestures change together, skipping incomplete reports and custom
   assert.equal(upgrade(text, "dashboard", issues.slice(1)), text);
   const custom = text.replace("button", "custom:button");
   assert.equal(upgrade(custom, "dashboard", issues), custom);
+});
+
+function localChanges(text: string, domain?: string) {
+  const fixes = configurationSyntaxFixes(
+    { version: 1, getText: () => text },
+    domain,
+  );
+  return fixes.flatMap((fix) => fix.changes).sort((a, b) => b.start - a.start);
+}
+
+test("offline upgrades keep package boundaries, tags, comments, quotes and line endings", () => {
+  const text = [
+    "homeassistant:",
+    "  packages:",
+    "    lighting:",
+    "      automation hall:",
+    "        - alias: 🌞",
+    "          'trigger': [{platform: state}]",
+    "          condition: !include tests.yaml",
+    "          action:",
+    "            - service: light.turn_on # service",
+    "              data_template: {service: !secret name}",
+    "      script:",
+    "        hall:",
+    "          sequence:",
+    "            - wait_for_trigger: [{platform: event}]",
+    "            - choose:",
+    "                - sequence: [{service_template: !input action}]",
+    "      light:",
+    "        action: [{service: untouched}]",
+  ].join("\r\n");
+  let updated = text;
+  for (const { start, end, text: value } of localChanges(text))
+    updated = updated.slice(0, start) + value + updated.slice(end);
+  assert.equal(
+    updated,
+    text
+      .replace("'trigger'", "'triggers'")
+      .replaceAll("platform:", "trigger:")
+      .replace("condition:", "conditions:")
+      .replace("action:", "actions:")
+      .replace("service:", "action:")
+      .replace("data_template:", "data:")
+      .replace("service_template:", "action:"),
+  );
+});
+
+test("offline fixes distinguish script and automation includes and refuse ambiguous YAML", () => {
+  const script = "sequence: [{service: light.off}]";
+  const automation = "action: [{service: light.off}]";
+  assert.equal(localChanges(script, "script").length, 1);
+  assert.equal(localChanges(automation, "automation").length, 2);
+  assert.deepEqual(localChanges(script, "automation"), []);
+  assert.deepEqual(localChanges(automation, "script"), []);
+  assert.deepEqual(localChanges(automation), []);
+  for (const text of [
+    script + "\nbroken: [",
+    script + "\nsequence: []",
+    "sequence: [{service: one, action: two}]",
+    "sequence: [{service_template: one, service: two}]",
+    "sequence: &steps [{service: one}]\nvariables: *steps",
+    "sequence: [{variables: {service: one, data_template: two}}]",
+    "use_blueprint:\n  path: test\n  input:\n    sequence: [{service: one}]",
+  ])
+    assert.deepEqual(localChanges(text, "script"), [], text);
+});
+
+test("offline suggestions follow both the include domain and document revision", () => {
+  let text =
+    "- trigger: !include motion.yaml\n  action: [{service: script.start}]";
+  const doc = { version: 1, getText: () => text };
+  assert.deepEqual(configurationSyntaxFixes(doc, "script"), []);
+  const fixes = configurationSyntaxFixes(doc, "automation");
+  assert.deepEqual(
+    fixes.map((fix) => fix.findings[0].code),
+    ["top_level_renamed", "top_level_renamed", "service_renamed"],
+  );
+  const { start, end, text: value } = fixes[2].changes[0];
+  text = text.slice(0, start) + value + text.slice(end);
+  doc.version++;
+  assert.equal(configurationSyntaxFixes(doc, "automation").length, 2);
+  assert.deepEqual(configurationSyntaxFixes(doc, "template"), []);
 });

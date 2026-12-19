@@ -1,6 +1,6 @@
 import { isMap, isScalar, parseDocument, visit } from "yaml";
 import { placeholders } from "../configuration/tags.ts";
-import { sections } from "../configuration/sections.ts";
+import type { Section } from "../configuration/sections.ts";
 import type { DocumentKind } from "../drafts/draft.ts";
 import type { HoverCard } from "../completion/hover-card.ts";
 import { returnedVariables } from "./response-variable.ts";
@@ -99,8 +99,7 @@ export function variableBindings(
 
 // Resolve only the section under the cursor. Sibling automations can declare
 // the same names without sharing any bindings.
-export function configurationVariables(text: string, domain?: string) {
-  const items = sections(text, domain);
+export function configurationVariables(items: readonly Section[]) {
   const cache = new Map<number, Binding[]>();
   return (offset: number) => {
     const section = items.find(

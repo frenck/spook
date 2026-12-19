@@ -1,6 +1,9 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { sections } from "../../../src/editor/configuration/sections.ts";
 import {
+  configurationTriggers,
+  triggerAt,
   triggerCard,
   triggerGroups,
   triggerProblem,
@@ -61,5 +64,64 @@ test("suggest a group once and skip IDs already present in flow and block lists"
     );
     const group = options.find((item) => item.label === "motion");
     if (group) assert.match(group.filterText, /Hallway/);
+  }
+});
+
+test("bind repeated trigger IDs only within the package automation under the cursor", () => {
+  const text = `automation:
+  - triggers: [{trigger: state, id: motion}]
+    conditions: [{condition: trigger, id: sunset}]
+homeassistant:
+  packages:
+    kitchen:
+      automation evening:
+        - alias: 🌙
+          triggers:
+            - triggers:
+                - trigger: sun
+                  id: 'sunset'
+                - trigger: event
+                  id: sunset
+            - trigger: time
+          conditions: [{condition: trigger, id: [sunset, 2, motion]}]
+      script:
+        bad:
+          sequence: [{condition: trigger, id: sunset}]
+`.replaceAll("\n", "\r\n");
+  const scopes = configurationTriggers(sections(text, undefined));
+  const missing = triggerAt(scopes, text.indexOf("sunset"));
+  assert.ok(missing);
+  assert.match(triggerProblem(missing.group)!, /No trigger/);
+  const group = triggerAt(scopes, text.indexOf("sunset, 2"))?.group;
+  assert.ok(group);
+  assert.deepEqual(
+    group.definitions.map(({ start, end }) => text.slice(start, end)),
+    ["'sunset'", "sunset"],
+  );
+  assert.equal(group.references.length, 1);
+  const implicit = triggerAt(scopes, text.indexOf("2, motion"))?.group;
+  assert.equal(implicit?.definitions[0].start, text.indexOf("time"));
+  assert.equal(triggerAt(scopes, text.indexOf("time")), undefined);
+  assert.equal(triggerAt(scopes, text.lastIndexOf("sunset")), undefined);
+});
+
+test("ignore indirect trigger IDs without hiding valid sibling automations", () => {
+  for (const id of [
+    "'{{ dynamic }}'",
+    "!secret name",
+    "!include id.yaml",
+    "&anchor motion",
+  ]) {
+    const text = `- triggers: [{trigger: state, id: ${id}}]
+  conditions: [{condition: trigger, id: missing}]
+- triggers: [{trigger: event, id: good}]
+  conditions: [{condition: trigger, id: good}]`;
+    const scopes = configurationTriggers(sections(text, "automation"));
+    assert.equal(triggerAt(scopes, text.indexOf("missing")), undefined);
+    assert.equal(
+      triggerAt(scopes, text.lastIndexOf("good"))?.group.definitions.length,
+      1,
+    );
+    assert.deepEqual(configurationTriggers(sections(text, "script")), []);
   }
 });

@@ -1,7 +1,10 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import type { DocumentKind } from "../../../src/editor/drafts/draft.ts";
-import { planVariableRename } from "../../../src/editor/variables/variable-rename.ts";
+import {
+  planConfigurationRename,
+  planVariableRename,
+} from "../../../src/editor/variables/variable-rename.ts";
 
 function rename(
   text: string,
@@ -72,6 +75,8 @@ actions:
     "this",
     "if",
     "true",
+    "off",
+    "yes",
     "",
     "2nd",
     "a-b",
@@ -119,4 +124,100 @@ ${extra}`;
       planVariableRename(text, "script", text.indexOf("duration"), "seconds"),
     );
   }
+});
+
+function source(text: string) {
+  return { version: 1, getText: () => text };
+}
+
+test("configuration rename keeps CRLF, quoted keys and sibling automations intact", () => {
+  const section = `- alias: Night 🌙
+  variables:
+    'room': kitchen # room
+  actions:
+    - stop: "{{ room }}"`.replaceAll("\n", "\r\n");
+  const prefix = section + "\r\n";
+  const text = prefix + section;
+  const changes = planConfigurationRename(
+    source(text),
+    "automation",
+    text.lastIndexOf("room"),
+    "area_name",
+  );
+  assert.ok(changes);
+  const updated = changes
+    .reverse()
+    .reduce(
+      (source, edit) =>
+        source.slice(0, edit.start) + edit.text + source.slice(edit.end),
+      text,
+    );
+  assert.equal(
+    updated,
+    prefix +
+      section
+        .replace("'room'", "'area_name'")
+        .replace("{{ room }}", "{{ area_name }}"),
+  );
+});
+
+test("rename a script output in a package while unrelated includes remain opaque", () => {
+  const text = `automation: !include automations.yaml
+script:
+  weather:
+    sequence:
+      - action: weather.get_forecasts
+        response_variable: "forecast"
+      - stop: Done
+        response_variable: 'forecast'`;
+  const start = text.indexOf('"forecast"') + 1;
+  const end = text.lastIndexOf("forecast");
+  assert.deepEqual(
+    planConfigurationRename(source(text), undefined, end, "outlook"),
+    [start, end].map((start) => ({ start, end: start + 8, text: "outlook" })),
+  );
+  assert.equal(
+    planConfigurationRename(source(text), undefined, 0, "outlook"),
+    undefined,
+  );
+});
+
+test("local rename refuses indirect uses, shadowing, public fields, and collisions", () => {
+  for (const extra of [
+    "  - stop: !include message.yaml",
+    '  - stop: "{{ area_name }}"',
+    "  - stop: *message",
+    "  - variables: {room: other}",
+    '  - variables: {"{{ other }}": kitchen}',
+    '  - stop: Done\n    response_variable: "{{ key }}"',
+    '  - stop: "{% set room = 1 %}{{ room }}"',
+  ]) {
+    const text = `variables: {room: kitchen}
+sequence:
+${extra}`;
+    assert.throws(
+      () =>
+        planConfigurationRename(
+          source(text),
+          "script",
+          text.indexOf("room"),
+          "area_name",
+        ),
+      Error,
+      extra,
+    );
+  }
+  for (const text of [
+    "script: &scripts\n  hall:\n    variables: {room: kitchen}\n    sequence: []\nscript other: *scripts",
+    "script:\n  hall:\n    fields: {room: {}}\n    sequence: []",
+    "script:\n  hall:\n    variables: {room: kitchen}\n    fields: {area_name: {}}\n    sequence: []",
+  ])
+    assert.throws(() =>
+      planConfigurationRename(
+        source(text),
+        undefined,
+        text.indexOf("room"),
+        "area_name",
+      ),
+    );
 });

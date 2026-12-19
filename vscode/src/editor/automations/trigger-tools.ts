@@ -3,6 +3,8 @@ import {
   CodeActionKind,
   Diagnostic,
   DiagnosticSeverity,
+  Disposable,
+  type DocumentSelector,
   Hover,
   languages,
   Location,
@@ -15,10 +17,17 @@ import {
 } from "vscode";
 import type { Draft } from "../drafts/draft.ts";
 import { cardMarkdown } from "../completion/hover-markdown.ts";
-import { triggerIds } from "./trigger-ids.ts";
+import {
+  cachedAnalysis,
+  checkSectionEdit,
+  documentSections,
+} from "../configuration/sections.ts";
+import type { ConfigurationFile } from "../configuration/file-providers.ts";
 import {
   triggerCard,
-  triggerGroups,
+  configurationTriggers,
+  triggerAt,
+  triggerScope,
   triggerProblem,
   triggerSummary,
 } from "./trigger-groups.ts";
@@ -28,43 +37,56 @@ function range(doc: TextDocument, entry: { start: number; end: number }) {
   return new Range(doc.positionAt(entry.start), doc.positionAt(entry.end));
 }
 
-function index(doc: TextDocument) {
-  const entries = triggerIds(doc.getText()) ?? [];
-  const groups = triggerGroups(entries);
-  return { version: doc.version, entries, groups };
+type Scopes = ReturnType<typeof configurationTriggers>;
+
+const localScopes = cachedAnalysis((doc, domain) =>
+  configurationTriggers(documentSections(doc, domain)),
+);
+
+export function configurationTriggerIssues(
+  doc: TextDocument,
+  domain?: string,
+): Diagnostic[] {
+  return diagnostics(doc, localScopes(doc, domain));
+}
+
+export function registerConfigurationTriggers(
+  local: ConfigurationFile,
+): Disposable {
+  return providers(local.selector, async (doc) => {
+    const source = await local.source(doc);
+    if (source?.current())
+      return localScopes(doc, source.data.domain(source.path));
+  });
 }
 
 export function registerTriggerTools(
   context: ExtensionContext,
   lookup: (uri: Uri) => Draft | undefined,
 ) {
-  const cache = new WeakMap<TextDocument, ReturnType<typeof index>>();
+  const managed = cachedAnalysis((doc) => [triggerScope(doc.getText())]);
   function read(doc: TextDocument) {
-    if (lookup(doc.uri)?.kind !== "automation") return;
-    let result = cache.get(doc);
-    if (!result || result.version !== doc.version) {
-      result = index(doc);
-      cache.set(doc, result);
-    }
-    return result;
+    if (lookup(doc.uri)?.kind === "automation") return managed(doc);
+  }
+  context.subscriptions.push(providers({ scheme: "spook" }, read));
+  return (doc: TextDocument) => diagnostics(doc, read(doc) ?? []);
+}
+
+function providers(
+  selector: DocumentSelector,
+  read: (doc: TextDocument) => Scopes | undefined | Promise<Scopes | undefined>,
+) {
+  async function at(doc: TextDocument, position: Position) {
+    const version = doc.version;
+    const scopes = await read(doc);
+    if (scopes && doc.version === version)
+      return triggerAt(scopes, doc.offsetAt(position));
   }
 
-  function at(doc: TextDocument, position: Position) {
-    const data = read(doc);
-    if (!data) return;
-    const offset = doc.offsetAt(position);
-    const entry = data.entries.find(
-      (item) => !item.implicit && item.start <= offset && offset <= item.end,
-    );
-    if (entry)
-      return { entry, group: data.groups.get(entry.id)!, groups: data.groups };
-  }
-
-  const selector = { scheme: "spook" };
-  context.subscriptions.push(
+  return Disposable.from(
     languages.registerDefinitionProvider(selector, {
-      provideDefinition(doc, position) {
-        const match = at(doc, position);
+      async provideDefinition(doc, position) {
+        const match = await at(doc, position);
         if (match?.entry.role !== "reference") return;
         return match.group.definitions.map(
           (entry) => new Location(doc.uri, range(doc, entry)),
@@ -72,8 +94,8 @@ export function registerTriggerTools(
       },
     }),
     languages.registerReferenceProvider(selector, {
-      provideReferences(doc, position, options) {
-        const match = at(doc, position);
+      async provideReferences(doc, position, options) {
+        const match = await at(doc, position);
         if (!match) return;
         const { definitions, references } = match.group;
         const results = options.includeDeclaration
@@ -83,8 +105,8 @@ export function registerTriggerTools(
       },
     }),
     languages.registerHoverProvider(selector, {
-      provideHover(doc, position) {
-        const match = at(doc, position);
+      async provideHover(doc, position) {
+        const match = await at(doc, position);
         if (!match?.group.definitions.length) return;
         return new Hover(
           cardMarkdown(triggerCard(match.group)),
@@ -93,8 +115,8 @@ export function registerTriggerTools(
       },
     }),
     languages.registerRenameProvider(selector, {
-      prepareRename(doc, position) {
-        const match = at(doc, position);
+      async prepareRename(doc, position) {
+        const match = await at(doc, position);
         if (!match) return;
         if (!match.group.definitions.length)
           throw new Error("Use Quick Fix to choose an existing trigger ID.");
@@ -104,13 +126,17 @@ export function registerTriggerTools(
           );
         return { range: range(doc, match.entry), placeholder: match.group.id };
       },
-      provideRenameEdits(doc, position, newName) {
-        if (!at(doc, position)) return;
+      async provideRenameEdits(doc, position, newName, token) {
+        const match = await at(doc, position);
+        if (!match || token.isCancellationRequested) return;
+        if (doc.uri.scheme !== "spook") checkSectionEdit(doc, match.scope);
+        const { text, start } = match.scope;
         const edit = new WorkspaceEdit();
         for (const change of planTriggerRename(
-          doc.getText(),
+          text,
           doc.offsetAt(position),
           newName,
+          start,
         ))
           edit.replace(doc.uri, range(doc, change), change.text);
         return edit;
@@ -119,12 +145,12 @@ export function registerTriggerTools(
     languages.registerCodeActionsProvider(
       selector,
       {
-        provideCodeActions(doc, _selection, request) {
+        async provideCodeActions(doc, _selection, request) {
           const issue = request.diagnostics.find(
             (d) => d.source === "Spook" && d.code === "unknown-trigger-id",
           );
           if (!issue) return;
-          const match = at(doc, issue.range.start);
+          const match = await at(doc, issue.range.start);
           if (
             !match ||
             match.group.definitions.length ||
@@ -133,9 +159,16 @@ export function registerTriggerTools(
             !issue.range.isEqual(range(doc, match.entry))
           )
             return;
+          if (doc.uri.scheme !== "spook") {
+            try {
+              checkSectionEdit(doc, match.scope);
+            } catch {
+              return;
+            }
+          }
           const source = range(doc, match.entry);
           const actions: CodeAction[] = [];
-          for (const group of match.groups.values()) {
+          for (const group of match.scope.groups.values()) {
             if (!group.definitions.some((entry) => !entry.disabled)) continue;
             const label = "Use trigger ID “" + group.id + "”";
             const action = new CodeAction(
@@ -157,12 +190,12 @@ export function registerTriggerTools(
       { providedCodeActionKinds: [CodeActionKind.QuickFix] },
     ),
   );
+}
 
-  return (doc: TextDocument) => {
-    const issues: Diagnostic[] = [];
-    const data = read(doc);
-    if (!data) return issues;
-    for (const group of data.groups.values()) {
+function diagnostics(doc: TextDocument, scopes: Scopes) {
+  const issues: Diagnostic[] = [];
+  for (const scope of scopes) {
+    for (const group of scope.groups.values()) {
       const problem = triggerProblem(group);
       if (!problem) continue;
       for (const entry of group.references) {
@@ -181,6 +214,6 @@ export function registerTriggerTools(
         issues.push(issue);
       }
     }
-    return issues;
-  };
+  }
+  return issues;
 }

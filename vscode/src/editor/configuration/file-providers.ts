@@ -4,6 +4,8 @@ import {
   type DocumentSelector,
   type TextDocument,
 } from "vscode";
+import { registerConfigurationTriggers } from "../automations/trigger-tools.ts";
+import { registerConfigurationSyntax } from "../validation/configuration-syntax.ts";
 import { registerConfigurationVariables } from "../variables/variable-tools.ts";
 import type { HomeData } from "../home/home-data.ts";
 import { registerConfigurationOutline } from "../navigation/outline-provider.ts";
@@ -58,6 +60,8 @@ export function fileProviders(
         registerSelection(local),
         registerScriptNavigation(local, live),
         registerConfigurationVariables(local),
+        registerConfigurationTriggers(local),
+        registerConfigurationSyntax(local),
         registerCallHierarchy(local),
       ),
     );

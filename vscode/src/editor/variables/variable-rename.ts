@@ -1,4 +1,9 @@
-import { isMap, parseDocument, visit } from "yaml";
+import { isMap, isScalar, parseDocument, visit } from "yaml";
+import {
+  checkSectionEdit,
+  type ConfigurationDocument,
+  documentSections,
+} from "../configuration/sections.ts";
 import type { DocumentKind } from "../drafts/draft.ts";
 import { returnedVariables } from "./response-variable.ts";
 import { scanTemplateNames } from "../templates/template-names.ts";
@@ -9,7 +14,7 @@ import {
 } from "./variable-references.ts";
 
 const reserved =
-  /^(?:this|trigger|wait|repeat|context|loop|caller|self|super|varargs|kwargs|and|or|not|is|in|if|else|for|as|import|from|true|false|none|null)$/i;
+  /^(?:this|trigger|wait|repeat|context|loop|caller|self|super|varargs|kwargs|and|or|not|is|in|if|else|for|as|import|from|true|false|none|null|yes|no|on|off)$/i;
 
 function checkReferences(text: string, binding: Binding, newName: string) {
   const doc = parseDocument(text, { stringKeys: true, prettyErrors: false });
@@ -19,14 +24,34 @@ function checkReferences(text: string, binding: Binding, newName: string) {
   const names = new Set([binding.name, newName]);
   function uncertain(): never {
     throw new Error(
-      "A reference may resolve differently after this rename. Review the draft and rename manually.",
+      "A reference may resolve differently after this rename. Review the document and rename manually.",
     );
   }
   for (const entry of returnedVariables(doc.contents)) {
     if (names.has(entry.name) && !known.has(entry.start)) uncertain();
   }
+  if (doc.contents.has("blueprint")) uncertain();
   visit(doc, {
     Alias: uncertain,
+    Pair(_, pair) {
+      if (!isScalar(pair.key)) uncertain();
+      if (
+        pair.key.value === "response_variable" &&
+        isScalar(pair.value) &&
+        /\{[{%]/.test(String(pair.value.value))
+      )
+        uncertain();
+      if (
+        ["variables", "trigger_variables", "fields"].includes(
+          String(pair.key.value),
+        ) &&
+        isMap(pair.value) &&
+        pair.value.items.some(
+          ({ key }) => isScalar(key) && /\{[{%]/.test(String(key.value)),
+        )
+      )
+        uncertain();
+    },
     Scalar(_, node) {
       const value = node.value;
       if (typeof value !== "string" || !node.range || !/\{[{%]/.test(value))
@@ -88,4 +113,28 @@ export function planVariableRename(
       return { start: start + 1, end: end - 1, text: newName };
     throw new Error("Rename escaped or multiline variable names manually.");
   });
+}
+
+export function planConfigurationRename(
+  source: ConfigurationDocument,
+  domain: string | undefined,
+  offset: number,
+  newName: string,
+) {
+  const section = documentSections(source, domain).find(
+    ({ start, end }) => start <= offset && offset <= end,
+  );
+  if (!section) return;
+
+  checkSectionEdit(source, section);
+  return planVariableRename(
+    section.text,
+    section.kind,
+    offset - section.start,
+    newName,
+  ).map(({ start, end, text }) => ({
+    start: section.start + start,
+    end: section.start + end,
+    text,
+  }));
 }

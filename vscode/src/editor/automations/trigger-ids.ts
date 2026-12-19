@@ -107,8 +107,12 @@ export function triggerIds(text: string): TriggerId[] | undefined {
   const doc = parseDocument(text, { stringKeys: true, prettyErrors: false });
   const root = doc.contents;
   if (doc.errors.length || doc.warnings.length || !isMap(root)) return;
+  return mappedTriggerIds(root);
+}
+
+export function mappedTriggerIds(root: YAMLMap): TriggerId[] | undefined {
   let unsafe = false;
-  visit(doc, {
+  visit(root, {
     Node(_, node) {
       if (
         isAlias(node) ||
@@ -140,7 +144,7 @@ export function triggerIds(text: string): TriggerId[] | undefined {
       // an unambiguous representation across the YAML and Python readers.
       const id =
         Number.isSafeInteger(node.value) &&
-        /^-?(0|[1-9]\d*)$/.test(text.slice(start, end))
+        /^-?(0|[1-9]\d*)$/.test(node.source ?? "")
           ? String(node.value)
           : node.value;
       if (!identifier(id)) continue;

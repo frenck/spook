@@ -1,3 +1,12 @@
+import { isScalar, visit } from "yaml";
+import { automationSlots } from "../automations/automation-rows.ts";
+import {
+  configurationYaml,
+  type ConfigurationDocument,
+  documentSections,
+  sectionMapping,
+} from "../configuration/sections.ts";
+import { referenceTags } from "../configuration/tags.ts";
 import { mapping } from "../../protocol/values.ts";
 import type { DocumentKind } from "../drafts/draft.ts";
 import type { Finding } from "./validation.ts";
@@ -6,7 +15,7 @@ type Change = { start: number; end: number; text: string };
 export type SyntaxFix = {
   title: string;
   changes: Change[];
-  findings: Finding[];
+  findings: Pick<Finding, "code" | "span">[];
 };
 
 const renamed = new Map([
@@ -127,24 +136,114 @@ export function syntaxFixes(
       gestures.set(parent, group);
       continue;
     }
-    const next = renamed.get(code)?.get(name);
-    if (!next || Object.hasOwn(parent, next)) continue;
-    if (
-      next === "action" &&
-      Object.hasOwn(parent, name === "service" ? "service_template" : "service")
-    )
-      continue;
-    const edit = change(text, key, name, next);
-    if (edit)
-      fixes.push({
-        title: `Rename “${name}” to “${next}”`,
-        changes: [edit],
-        findings: [finding],
-      });
+    const fix = rename(text, code, name, key, (field) =>
+      Object.hasOwn(parent, field),
+    );
+    if (fix) fixes.push(fix);
   }
   for (const [row, group] of gestures) {
     const fix = gesture(text, row, group);
     if (fix) fixes.push(fix);
+  }
+  return fixes;
+}
+
+function rename(
+  text: string,
+  code: string,
+  name: string,
+  key: Finding["span"],
+  has: (name: string) => boolean,
+): SyntaxFix | undefined {
+  const next = renamed.get(code)?.get(name);
+  if (!next || has(next)) return;
+  if (
+    next === "action" &&
+    has(name === "service" ? "service_template" : "service")
+  )
+    return;
+  const edit = change(text, key, name, next);
+  if (edit)
+    return {
+      title: `Rename “${name}” to “${next}”`,
+      changes: [edit],
+      findings: [{ code, span: key }],
+    };
+}
+
+const allowedTags = new Set(referenceTags.map(({ tag }) => tag));
+
+// A local file has no server lint report. Match only known Home Assistant
+// slots, never keys inside service data, variables or blueprint inputs.
+export function configurationSyntaxFixes(
+  document: ConfigurationDocument,
+  domain?: string,
+): SyntaxFix[] {
+  if (domain && domain !== "automation" && domain !== "script") return [];
+  const doc = configurationYaml(document);
+  if (
+    doc.errors.length ||
+    doc.warnings.some((warning) => warning.code !== "TAG_RESOLVE_FAILED")
+  )
+    return [];
+
+  const sections = documentSections(document, domain);
+  if (!sections.length) return [];
+
+  // A shared mapping could also be used as ordinary data elsewhere.
+  let unsafe = false;
+  visit(doc, {
+    Value(_, node) {
+      if (
+        node.anchor ||
+        (node.tag && (!isScalar(node) || !allowedTags.has(node.tag)))
+      ) {
+        unsafe = true;
+        return visit.BREAK;
+      }
+    },
+    Alias() {
+      unsafe = true;
+      return visit.BREAK;
+    },
+  });
+  if (unsafe) return [];
+
+  const fixes: SyntaxFix[] = [];
+  const text = document.getText();
+  for (const section of sections) {
+    const root = sectionMapping(section);
+    if (!root || root.has("use_blueprint")) continue;
+    if (root.has("sequence") !== (section.kind === "script")) continue;
+    for (const [slot, row] of automationSlots(root, section.kind)) {
+      if (
+        slot !== "trigger" &&
+        slot !== "step" &&
+        !(slot === "root" && section.kind === "automation")
+      )
+        continue;
+      for (const { key } of row.items) {
+        if (
+          !isScalar(key) ||
+          key.tag ||
+          !key.range ||
+          typeof key.value !== "string"
+        )
+          continue;
+        let code = "template_keys";
+        if (slot === "root") code = "top_level_renamed";
+        else if (slot === "trigger") code = "trigger_platform";
+        else if (key.value === "service") code = "service_renamed";
+        const span = {
+          start: key.range[0],
+          end: key.range[1],
+        };
+        const fix = rename(text, code, key.value, span, (field) =>
+          row.has(field),
+        );
+        if (fix) fixes.push(fix);
+      }
+    }
   }
   return fixes;
 }

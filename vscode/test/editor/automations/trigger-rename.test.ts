@@ -1,6 +1,11 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { parse } from "yaml";
+import { sections } from "../../../src/editor/configuration/sections.ts";
+import {
+  configurationTriggers,
+  triggerAt,
+} from "../../../src/editor/automations/trigger-groups.ts";
 import {
   planTriggerRename,
   triggerIdText,
@@ -129,4 +134,22 @@ test("a rename cannot skip ambiguous condition IDs", () => {
       /trigger condition/,
     );
   }
+});
+
+test("rename only the selected automation in an included list", () => {
+  const row = `- triggers: [{trigger: state, id: motion}]
+  conditions: [{condition: trigger, id: 'motion'}]\r\n`;
+  const text = row + row;
+  const offset = text.lastIndexOf("motion");
+  const match = triggerAt(
+    configurationTriggers(sections(text, "automation")),
+    offset,
+  );
+  assert.ok(match);
+  const { start, text: section } = match.scope;
+  const edits = planTriggerRename(section, offset, "door", start);
+  let result = text;
+  for (const edit of edits.reverse())
+    result = result.slice(0, edit.start) + edit.text + result.slice(edit.end);
+  assert.equal(result, row + row.replaceAll("motion", "door"));
 });

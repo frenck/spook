@@ -15,8 +15,12 @@ import {
   type TextDocument,
   type Uri,
 } from "vscode";
+import { cachedAnalysis, documentSections } from "../configuration/sections.ts";
 import type { ConfigurationFile } from "../configuration/file-providers.ts";
-import { planVariableRename } from "./variable-rename.ts";
+import {
+  planConfigurationRename,
+  planVariableRename,
+} from "./variable-rename.ts";
 import { responsePosition } from "./response-variable.ts";
 import type { Draft } from "../drafts/draft.ts";
 import { cardMarkdown } from "../completion/hover-markdown.ts";
@@ -92,16 +96,15 @@ export function registerVariableTools(
       provideRenameEdits(doc, position, newName) {
         const kind = lookup(doc.uri)?.kind;
         if (!kind || !at(doc, position)) return;
-        const edit = new WorkspaceEdit();
-        for (const change of planVariableRename(
-          doc.getText(),
-          kind,
-          doc.offsetAt(position),
-          newName,
-        )) {
-          edit.replace(doc.uri, range(doc, change), change.text);
-        }
-        return edit;
+        return renameEdit(
+          doc,
+          planVariableRename(
+            doc.getText(),
+            kind,
+            doc.offsetAt(position),
+            newName,
+          ),
+        );
       },
     }),
     navigation(selector, at),
@@ -115,6 +118,16 @@ type Match = ReturnType<typeof variableAt>;
 
 function range(doc: TextDocument, { start, end }: Binding["definition"]) {
   return new Range(doc.positionAt(start), doc.positionAt(end));
+}
+
+function renameEdit(
+  doc: TextDocument,
+  changes: ReturnType<typeof planVariableRename>,
+) {
+  const edit = new WorkspaceEdit();
+  for (const change of changes)
+    edit.replace(doc.uri, range(doc, change), change.text);
+  return edit;
 }
 
 function definitionAt(doc: TextDocument, match: Match) {
@@ -171,28 +184,44 @@ function navigation(
 }
 
 export function registerConfigurationVariables(local: ConfigurationFile) {
-  let cache:
-    | {
-        version: number;
-        domain?: string;
-        find: ReturnType<typeof configurationVariables>;
-      }
-    | undefined;
+  const lookup = cachedAnalysis((doc, domain) =>
+    configurationVariables(documentSections(doc, domain)),
+  );
+
   async function at(doc: TextDocument, position: Position) {
+    const version = doc.version;
     const source = await local.source(doc);
-    if (!source?.current()) return;
-    const domain = source.data.domain(source.path);
-    if (cache?.version !== doc.version || cache.domain !== domain)
-      cache = {
-        version: doc.version,
-        domain,
-        find: configurationVariables(doc.getText(), domain),
-      };
-    return cache.find(doc.offsetAt(position));
+    if (!source?.current() || version !== doc.version) return;
+    return lookup(doc, source.data.domain(source.path))(doc.offsetAt(position));
   }
 
   return Disposable.from(
     navigation(local.selector, at),
+    languages.registerRenameProvider(local.selector, {
+      async prepareRename(doc, position, token) {
+        const match = await at(doc, position);
+        if (token.isCancellationRequested || !match) return;
+        return {
+          range: range(doc, match.span),
+          placeholder: match.binding.name,
+        };
+      },
+      async provideRenameEdits(doc, position, newName, token) {
+        const version = doc.version;
+        const source = await local.source(doc);
+        if (
+          token.isCancellationRequested ||
+          version !== doc.version ||
+          !source?.current()
+        )
+          return;
+        const offset = doc.offsetAt(position);
+        const domain = source.data.domain(source.path);
+        if (!lookup(doc, domain)(offset)) return;
+        const changes = planConfigurationRename(doc, domain, offset, newName);
+        if (changes) return renameEdit(doc, changes);
+      },
+    }),
     languages.registerDefinitionProvider(local.selector, {
       async provideDefinition(doc, position, token) {
         const match = await at(doc, position);

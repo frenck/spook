@@ -1,7 +1,12 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { parse } from "yaml";
-import { sections } from "../../../src/editor/configuration/sections.ts";
+import {
+  sections,
+  documentSections,
+  configurationYaml,
+  sectionMapping,
+} from "../../../src/editor/configuration/sections.ts";
 
 test("automation list sections preserve columns and UTF-16 offsets across CRLF", () => {
   const text = [
@@ -102,4 +107,32 @@ test("do not project a script root shared with other sections", () => {
     ),
     [],
   );
+});
+
+test("one syntax tree follows open edits and changing include domains", () => {
+  let text = "# 👻\r\n- alias: Welcome\r\n  actions: []";
+  const doc = { version: 1, getText: () => text };
+  const items = documentSections(doc, "automation");
+  assert.equal(documentSections(doc, "automation"), items);
+  assert.equal(sectionMapping(items[0]), configurationYaml(doc).get(0, true));
+  assert.deepEqual(documentSections(doc, "script"), []);
+  assert.equal(documentSections(doc, "automation").length, 1);
+  text += "\r\n  actions: []";
+  doc.version++;
+  const [duplicate] = configurationYaml(doc).errors;
+  assert.equal(duplicate.code, "DUPLICATE_KEY");
+  assert.equal(duplicate.pos[0], text.lastIndexOf("actions"));
+  assert.deepEqual(documentSections(doc, "automation"), []);
+});
+
+test("configuration syntax accepts Home Assistant tags without resolving them", () => {
+  const doc = {
+    version: 1,
+    getText: () =>
+      "a: !secret example\nb: !include foo.yaml\nc: !input delay\nd: !env_var ADDRESS",
+  };
+  assert.deepEqual(configurationYaml(doc).errors, []);
+  doc.version++;
+  doc.getText = () => "triggers: [";
+  assert.ok(configurationYaml(doc).errors.length);
 });

@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { sections } from "../../../src/editor/configuration/sections.ts";
 import {
   configurationVariables,
   variableAt,
@@ -103,7 +104,7 @@ script:
     sequence:
       - stop: "{{ room }}"
 `.replaceAll("\n", "\r\n");
-  const at = configurationVariables(text);
+  const at = configurationVariables(sections(text, undefined));
   for (const match of text.matchAll(/room:/g)) {
     const definition = at(match.index)!;
     assert.equal(definition.binding.definition, definition.span);
@@ -128,7 +129,7 @@ test("tagged placeholders are not variable declarations or references", () => {
       response_variable: !input result
     - stop: "{{ result }} {{ output }}"
 `;
-  const at = configurationVariables(text, "script");
+  const at = configurationVariables(sections(text, "script"));
   assert.equal(at(text.indexOf("output")), undefined);
   assert.equal(at(text.lastIndexOf("output")), undefined);
   assert.equal(at(text.indexOf("result }}")), undefined);

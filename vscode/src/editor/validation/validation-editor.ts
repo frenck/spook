@@ -43,6 +43,30 @@ function fixAction(doc: TextDocument, title: string, fixes: SyntaxFix[]) {
   return action;
 }
 
+export function syntaxActions(
+  doc: TextDocument,
+  selection: Range,
+  fixes: SyntaxFix[],
+  target: "draft" | "file",
+) {
+  const actions = fixes
+    .filter((fix) =>
+      fix.findings.some((finding) =>
+        range(doc, finding.span).intersection(selection),
+      ),
+    )
+    .map((fix) => fixAction(doc, fix.title, [fix]));
+  if (actions.length && fixes.length > 1)
+    actions.push(
+      fixAction(
+        doc,
+        `Update all ${fixes.length} legacy syntax uses in this ${target}`,
+        fixes,
+      ),
+    );
+  return actions;
+}
+
 export function registerValidation(
   context: ExtensionContext,
   lookup: (uri: Uri) => Draft | undefined,
@@ -189,22 +213,7 @@ export function registerValidation(
             return;
           const fixes = suggestions.get(doc);
           if (!fixes?.length) return;
-          const actions = fixes
-            .filter((fix) =>
-              fix.findings.some((finding) =>
-                range(doc, finding.span).intersection(selection),
-              ),
-            )
-            .map((fix) => fixAction(doc, fix.title, [fix]));
-          if (actions.length && fixes.length > 1)
-            actions.push(
-              fixAction(
-                doc,
-                `Update all ${fixes.length} legacy syntax uses in this draft`,
-                fixes,
-              ),
-            );
-          return actions;
+          return syntaxActions(doc, selection, fixes, "draft");
         },
       },
       { providedCodeActionKinds: [CodeActionKind.QuickFix] },
