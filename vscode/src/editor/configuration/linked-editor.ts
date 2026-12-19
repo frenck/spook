@@ -15,7 +15,7 @@ export function registerLinkedEditor(
   changed: () => void,
 ) {
   let data: HomeData | undefined;
-  const linked = registerBindings(context, projects, current, select, changed);
+  const binding = registerBindings(context, projects, current, select, changed);
   const parsed = new WeakMap<
     TextDocument,
     {
@@ -29,7 +29,7 @@ export function registerLinkedEditor(
     const home = data;
     if (!home || doc.uri.scheme === "spook") return;
     const source = await projects.get(doc);
-    if (!source || home !== data || !linked(source)) return;
+    if (!source || home !== data || !binding.matches(source)) return;
     const domain = source.data.domain(source.path);
     let entry = parsed.get(doc);
     if (!entry || entry.version !== doc.version || entry.domain !== domain) {
@@ -44,7 +44,7 @@ export function registerLinkedEditor(
       data: home,
       domain,
       sections: entry.sections,
-      current: () => home === data && linked(source),
+      current: () => home === data && binding.matches(source),
     };
   }
   const at: ResolveSource = async (doc, offset) => {
@@ -60,8 +60,10 @@ export function registerLinkedEditor(
   return {
     at,
     resolve,
+    refreshStatus: binding.refresh,
     changeHome(home?: HomeData) {
       data = home && linkedData(home);
+      void binding.refresh();
     },
   };
 }

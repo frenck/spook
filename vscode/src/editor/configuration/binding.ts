@@ -1,4 +1,4 @@
-import { window, workspace, type ExtensionContext } from "vscode";
+import { languages, window, workspace, type ExtensionContext } from "vscode";
 import type { Remote } from "../../connection/session.ts";
 import { openCommand } from "../workspace/document-commands.ts";
 import type {
@@ -20,6 +20,41 @@ export function registerBindings(
   // Keep the choice outside versioned workspace settings. A checkout must
   // never decide which home's data is available in its editors.
   const state = context.workspaceState;
+
+  const status = languages.createLanguageStatusItem("spook.configuration", []);
+  status.name = "Spook configuration";
+  let revision = 0;
+
+  async function refresh() {
+    const request = ++revision;
+    const doc = window.activeTextEditor?.document;
+    const source = doc && (await projects.get(doc));
+    if (request !== revision || doc !== window.activeTextEditor?.document)
+      return;
+    if (!source || !source.current() || !workspace.isTrusted) {
+      status.selector = [];
+      return;
+    }
+    const home = state.get<string>(bindingKey(source));
+    const active = home && current()?.home === home;
+    status.text = active
+      ? "$(link) Spook · Linked"
+      : home
+        ? "$(debug-pause) Spook · Link paused"
+        : "$(file-code) Spook · Local YAML";
+    status.detail = home
+      ? active
+        ? "Suggestions and target checks from " + home
+        : "Connect to " + home + " to resume suggestions."
+      : "Link this folder to use suggestions from Home Assistant.";
+    status.command = home
+      ? { command: "spook.unlinkConfiguration", title: "Unlink Folder…" }
+      : { command: "spook.linkConfiguration", title: "Link Folder…" };
+    status.selector = {
+      scheme: source.folder.uri.scheme,
+      pattern: "**/*.{yaml,yml}",
+    };
+  }
 
   async function configure(link: boolean) {
     const doc = window.activeTextEditor?.document;
@@ -73,14 +108,25 @@ export function registerBindings(
 
     await state.update(key, remote?.home);
     changed();
+    void refresh();
   }
 
   context.subscriptions.push(
+    status,
+    {
+      dispose: () => {
+        revision++;
+      },
+    },
+    window.onDidChangeActiveTextEditor(() => {
+      status.selector = [];
+      void refresh();
+    }),
     openCommand("linkConfiguration", () => configure(true)),
     openCommand("unlinkConfiguration", () => configure(false)),
   );
 
-  return (source: ConfigurationSource) => {
+  function matches(source: ConfigurationSource) {
     const remote = current();
     return (
       !!remote &&
@@ -88,5 +134,6 @@ export function registerBindings(
       source.current() &&
       state.get(bindingKey(source)) === remote.home
     );
-  };
+  }
+  return { matches, refresh };
 }

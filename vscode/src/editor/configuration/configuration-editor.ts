@@ -70,6 +70,7 @@ export function registerConfiguration(
   context: ExtensionContext,
   projects = configurationProjects(),
   onChange?: () => void,
+  onRefresh?: () => void,
 ) {
   const formatting = configurationFormatting(projects);
   const problems = languages.createDiagnosticCollection("spook.includes");
@@ -114,6 +115,7 @@ export function registerConfiguration(
     onChange?.();
     clearTimeout(timer);
     timer = setTimeout(() => {
+      onRefresh?.();
       for (const doc of workspace.textDocuments)
         if (folderOf(doc.uri)) void check(doc);
     }, 350);

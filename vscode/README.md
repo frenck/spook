@@ -71,6 +71,8 @@ Open `configuration.yaml` or an included file and run **Spook: Link
 Configuration to Home Assistant…**. Confirm the folder and the home.
 Each workspace folder remembers its own link in VS Code. Switching to
 another home pauses these features until you reconnect to the linked home.
+The language status menu next to the editor’s language mode shows **Local
+YAML**, **Linked** or **Link paused** and lets you link or unlink the folder.
 
 - In an automation or script, use **Ctrl+Space** for actions, triggers,
   conditions, fields and targets. Hover over an entity for its latest state.

@@ -75,7 +75,12 @@ export function registerDocuments(
     dataFor,
     linked.resolve,
   );
-  registerConfiguration(context, projects, targets.refreshConfiguration);
+  registerConfiguration(
+    context,
+    projects,
+    targets.refreshConfiguration,
+    linked.refreshStatus,
+  );
   registerRecipes(context, async (doc) => {
     const draft = lookup(doc.uri);
     const source = draft ? undefined : await projects.get(doc);
