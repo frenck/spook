@@ -77,8 +77,8 @@ export async function identity(home: string, kind: DocumentKind, key: string) {
 
 export type Snapshot = { text: string; revision: string };
 
-// Only a successful explicit publish advances the base revision. Staging
-// (including VS Code Auto Save) can happen while that request is in flight.
+// Staging changes the local text. Publishing or accepting a remote change
+// advances the revision used to guard the next write.
 export class Draft {
   readonly home: string;
   get kind() {
@@ -89,6 +89,7 @@ export class Draft {
   revision: string;
   text: string;
   private baseline: string | undefined;
+  private incoming?: { base: string; next?: Snapshot };
   busy = false;
   constructor(
     home: string,
@@ -110,6 +111,44 @@ export class Draft {
     this.text = recovered?.text ?? saved;
   }
 
+  get conflict() {
+    return this.incoming?.base === this.revision && !this.incoming.next;
+  }
+
+  get fileText() {
+    return this.incoming?.base === this.revision
+      ? (this.incoming.next?.text ?? this.text)
+      : this.text;
+  }
+
+  // VS Code reads a changed virtual file asynchronously. Keep the old base
+  // until the editor has actually taken the new text.
+  receive(item: ManagedDocument, text: string, dirty: boolean) {
+    if (this.busy || item.key !== this.key) return false;
+    this.incoming = undefined;
+    if (item.revision === this.revision) return false;
+    this.incoming = { base: this.revision };
+    if (dirty || this.snapshot || text !== this.text) return false;
+    const rendered = render(item.config);
+    if (rendered === text) {
+      this.revision = item.revision;
+      this.incoming = undefined;
+      return false;
+    }
+    this.incoming.next = { text: rendered, revision: item.revision };
+    return true;
+  }
+
+  editorChanged(text: string, dirty: boolean) {
+    const next = this.incoming?.next;
+    if (!next || this.incoming?.base !== this.revision) return;
+    this.incoming.next = undefined;
+    if (dirty || this.snapshot || text !== next.text) return;
+    this.baseline = this.text = next.text;
+    this.revision = next.revision;
+    this.incoming = undefined;
+  }
+
   get snapshot(): Snapshot | undefined {
     return this.text === this.baseline
       ? undefined
@@ -126,6 +165,7 @@ export class Draft {
   }
 
   reset(item: ManagedDocument) {
+    this.incoming = undefined;
     this.baseline = this.text = render(item.config);
     this.revision = item.revision;
   }
@@ -146,6 +186,7 @@ export class Draft {
       this.revision,
       config,
     );
+    this.incoming = undefined;
     this.revision = result.revision;
     this.baseline = submitted;
     return result;

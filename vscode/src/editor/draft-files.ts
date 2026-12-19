@@ -132,6 +132,11 @@ export function registerFiles(
     return file(uri);
   }
 
+  function changed(uri: Uri) {
+    const item = file(uri);
+    item.mtime = Math.max(Date.now(), item.mtime + 1);
+    events.fire([{ type: FileChangeType.Changed, uri }]);
+  }
   const provider: FileSystemProvider = {
     onDidChangeFile: events.event,
     watch: () => new Disposable(() => {}),
@@ -151,16 +156,19 @@ export function registerFiles(
         type: FileType.File,
         ctime: 0,
         mtime,
-        size: encode.encode(draft.text).length,
+        size: encode.encode(draft.fileText).length,
       };
     },
-    readFile: async (uri) => encode.encode((await resolveFile(uri)).draft.text),
+    async readFile(uri) {
+      const { draft } = await resolveFile(uri);
+      return encode.encode(draft.fileText);
+    },
     async writeFile(uri, content) {
       const item = file(uri);
       item.draft.text = decode.decode(content);
+      item.draft.editorChanged(item.draft.text, true);
       await persist(uri, item.draft);
-      item.mtime = Math.max(Date.now(), item.mtime + 1);
-      events.fire([{ type: FileChangeType.Changed, uri }]);
+      if (files.get(uri.toString()) === item) changed(uri);
     },
     readDirectory: mounted.readDirectory,
     createDirectory: readonlyOperation,
@@ -261,5 +269,14 @@ export function registerFiles(
     }),
   );
   const lookup = (uri: Uri) => files.get(uri.toString())?.draft;
-  return { attach, sourceUri, file, persist, comparison, lookup, mounted };
+  return {
+    attach,
+    sourceUri,
+    file,
+    persist,
+    comparison,
+    lookup,
+    mounted,
+    changed,
+  };
 }

@@ -98,15 +98,27 @@ export type HomeData = ReturnType<typeof homeData>;
 export function watchHome(
   client: Pick<EditorClient, "subscribe">,
   data: HomeData,
+  onChange?: (type: string, event: unknown) => void,
 ) {
-  function watch(event_type: string, invalidate: () => void) {
+  function watch(event_type: string, invalidate?: () => void) {
     return client
-      .subscribe("subscribe_events", { event_type }, invalidate)
+      .subscribe("subscribe_events", { event_type }, (event) => {
+        invalidate?.();
+        onChange?.(event_type, event);
+      })
       .catch(() => undefined);
   }
   const subscriptions = ["service_registered", "service_removed"].map((event) =>
     watch(event, data.invalidateActions),
   );
+  if (onChange) {
+    for (const type of [
+      "automation_reloaded",
+      "lovelace_updated",
+      "panels_updated",
+    ])
+      subscriptions.push(watch(type));
+  }
   if (data.supportsTargets) {
     for (const kind of ["entity", "device", "area", "floor", "label"])
       subscriptions.push(

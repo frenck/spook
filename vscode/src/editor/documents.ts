@@ -39,6 +39,7 @@ import { documentManagement } from "./manage-editor.ts";
 import { registerCreation } from "./create-editor.ts";
 import { registerExplorer } from "./home-explorer.ts";
 import type { ExplorerFile } from "./explorer-model.ts";
+import { documentSync } from "./document-sync.ts";
 import { registerFiles } from "./draft-files.ts";
 
 export function registerDocuments(
@@ -47,8 +48,16 @@ export function registerDocuments(
   select: () => Promise<Remote | undefined>,
   startup?: () => Promise<unknown>,
 ) {
-  const { attach, sourceUri, file, persist, comparison, lookup, mounted } =
-    registerFiles(context, api, startup);
+  const {
+    attach,
+    sourceUri,
+    file,
+    persist,
+    comparison,
+    lookup,
+    mounted,
+    changed,
+  } = registerFiles(context, api, startup);
   const updateTree = registerExplorer(context, lookup, openReference);
   function explorer(remote?: Remote) {
     updateTree(remote);
@@ -57,6 +66,7 @@ export function registerDocuments(
   const live = registerLiveEditor(context, lookup);
   let connected: Remote | undefined;
   const inspection = registerInspection(context, api, () => connected);
+  const sync = documentSync(context, api, lookup, changed, inspection.changed);
   let data: HomeData | undefined;
   let stopWatching: (() => void) | undefined;
   function dataFor(doc: TextDocument) {
@@ -313,6 +323,7 @@ export function registerDocuments(
               explorer(connected);
           } finally {
             draft.busy = false;
+            sync.display();
           }
         } catch (error) {
           if (
@@ -397,7 +408,9 @@ export function registerDocuments(
     connected = remote;
     explorer(remote);
     data = remote && homeData(remote.client, remote.client.result.capabilities);
-    stopWatching = remote && data && watchHome(remote.client, data);
+    sync.changeHome(remote);
+    stopWatching =
+      remote && data && watchHome(remote.client, data, sync.refresh);
     live.changeHome(remote);
     changeYamlHome(remote);
   };

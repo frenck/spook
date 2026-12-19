@@ -54,6 +54,17 @@ the current version from that home. Staged local drafts can reopen offline
 and retain the original revision for conflict checks. Reconnecting never
 replays an interrupted write.
 
+## Changes from Home Assistant
+
+When you edit a managed document elsewhere, Spook checks visible tabs
+on Home Assistant reload and update events. It also checks when a tab
+becomes visible, VS Code regains focus or the home reconnects.
+
+Clean tabs reload automatically. If you have local edits, including a draft
+kept by Auto Save, select **Changed in Home Assistant** in the status bar to
+compare versions. Your draft keeps its original revision. Copy any edits you
+want to retain before using **Spook: Reload from Home Assistant**.
+
 ## Create and duplicate
 
 Choose **Spook: New Automation**, **Spook: New Script** or **Spook: New Dashboard**
