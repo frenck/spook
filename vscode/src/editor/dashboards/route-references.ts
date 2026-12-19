@@ -37,7 +37,9 @@ function matches(
   return mode === "all" ? [target, ...uses] : uses;
 }
 
-export function registerDashboardLinks(local: ConfigurationFile) {
+export function registerDashboardLinks(
+  local: Pick<ConfigurationFile, "selector" | "source">,
+) {
   async function locations(
     doc: TextDocument,
     position: Position,

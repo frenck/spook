@@ -1,3 +1,4 @@
+import { registerDashboardLinks } from "../dashboards/route-references.ts";
 import { flowContext } from "./package-scope.ts";
 import { aliasAnalysis } from "../yaml/anchors/aliases.ts";
 import { anchorProblems } from "../yaml/anchors/index.ts";
@@ -284,6 +285,7 @@ export function registerConfiguration(
     providers,
     registerPathCommands(projects),
     registerIncludingFiles(projects),
+    registerDashboardLinks({ selector, source: projects.get }),
     registerIncludeCheck(projects),
     registerConfigurationSymbols(projects),
     problems,

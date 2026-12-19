@@ -21,7 +21,7 @@ const api =
   export {
     register as registerAnchorNavigation,register as registerAliasCompletion,register as registerAuthoring, register as registerColors, register as registerConfigurationHighlighting,
     register as registerConfigurationOutline, register as registerSelection,
-    register as registerDashboardLinks, register as registerScriptNavigation, register as registerConfigurationVariables,
+    register as registerScriptNavigation, register as registerConfigurationVariables,
     register as registerConfigurationTriggers, register as registerConfigurationSyntax,
     register as registerCallHierarchy, register as registerConfigurationReferences,
     register as registerIncludeReferences,
