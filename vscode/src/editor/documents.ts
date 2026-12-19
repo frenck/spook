@@ -66,8 +66,16 @@ export function registerDocuments(
     changed,
   } = files;
   const projects = configurationProjects();
-  const linked = registerLinkedEditor(context, projects, current, select);
-  registerConfiguration(context, projects, linked.refresh);
+  const linked = registerLinkedEditor(context, projects, current, select, () =>
+    targets.refreshConfiguration(),
+  );
+  const targets = registerTargetProblems(
+    context,
+    lookup,
+    dataFor,
+    linked.resolve,
+  );
+  registerConfiguration(context, projects, targets.refreshConfiguration);
   registerRecipes(context, async (doc) => {
     const draft = lookup(doc.uri);
     const source = draft ? undefined : await projects.get(doc);
@@ -117,7 +125,6 @@ export function registerDocuments(
         lookup(doc.uri) === draft,
     };
   };
-  const updateTargets = registerTargetProblems(context, lookup, dataFor);
   const changeYamlHome = registerYamlEditor(
     context,
     lookup,
@@ -270,14 +277,13 @@ export function registerDocuments(
     linked.changeHome(data);
     sync.changeHome(remote);
     validation.refresh();
-    updateTargets();
+    targets.update();
     stopWatching =
       remote &&
       data &&
       watchHome(remote.client, data, (type, event) => {
         if (connected !== remote) return;
-        if (type.endsWith("_registry_updated")) linked.refresh();
-        updateTargets(type, event);
+        targets.update(type, event);
         sync.refresh(type, event);
       });
     live.changeHome(remote);

@@ -77,6 +77,8 @@ another home pauses these features until you reconnect to the linked home.
 - Complete Home Assistant template functions and see parameter hints.
   Use **Spook: Pick Icon…** in an icon field to browse the home's icon sets.
 - Check **Problems** for broken targets in visible automations and scripts.
+  Use **Quick Fix** to replace one occurrence or all matching targets in
+  the file. Comments, template strings and tagged inputs are left alone.
   Turn off `spook.targets.checkOnEdit` to disable these warnings.
 
 Spook downloads catalogs and requests details for known actions, platforms

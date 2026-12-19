@@ -12,7 +12,7 @@ import {
   type TextDocument,
   type Uri,
 } from "vscode";
-import type { Draft } from "../drafts/draft.ts";
+import { yamlSelector } from "../completion/source.ts";
 import type { HomeData } from "../home/home-data.ts";
 import {
   needsRepair,
@@ -20,12 +20,23 @@ import {
   targetIssues,
   type EntityRenames,
 } from "./target-health.ts";
-import { targetReferences, type TargetReference } from "./target-references.ts";
-import { repairEdits, repairOptions } from "./target-repairs.ts";
+import { type TargetReference } from "./target-references.ts";
+import {
+  repairEdits,
+  repairOptions,
+  type TargetDocument,
+} from "./target-repairs.ts";
+
+type TargetSource = {
+  kind: TargetDocument;
+  data: HomeData;
+  refs: TargetReference[];
+  current: () => boolean;
+  busy?: () => boolean;
+};
 
 export function registerTargetFixes(
-  lookup: (uri: Uri) => Draft | undefined,
-  dataFor: (doc: TextDocument) => HomeData | undefined,
+  resolve: (doc: TextDocument) => Promise<TargetSource | undefined>,
   renames: () => EntityRenames,
 ) {
   async function replace(
@@ -41,27 +52,22 @@ export function registerTargetFixes(
       doc.version !== version
     )
       return;
-    const draft = lookup(uri);
-    const data = dataFor(doc);
-    if (!draft || !data) return;
+    const source = await resolve(doc);
+    if (!source || !source.current() || doc.version !== version) return;
+    const { data, kind } = source;
     const text = doc.getText();
     const refs = all
-      ? targetReferences(text, draft.kind).filter(
+      ? source.refs.filter(
           (other) => other.id === ref.id && other.kind === ref.kind,
         )
       : [ref];
     const check = () => {
-      if (
-        doc.isClosed ||
-        doc.version !== version ||
-        dataFor(doc) !== data ||
-        lookup(uri) !== draft ||
-        draft.busy
-      )
+      if (!source.current() || source.busy?.())
         throw new Error(
-          "The draft or connection changed. Choose the target again.",
+          "The document or connection changed. Choose the target again.",
         );
     };
+    check();
     const inventory = await data.inventory();
     check();
     if (!inventory) throw new Error("Could not verify the current targets.");
@@ -96,7 +102,7 @@ export function registerTargetFixes(
         };
       }),
       {
-        title: `Replace ${ref.id} · ${refs.length === 1 ? "This occurrence" : refs.length + " occurrences in this draft"}`,
+        title: `Replace ${ref.id} · ${refs.length === 1 ? "This occurrence" : refs.length + " occurrences in this file"}`,
         placeHolder: "Choose a replacement by name, ID or location",
         matchOnDescription: true,
         matchOnDetail: true,
@@ -117,7 +123,7 @@ export function registerTargetFixes(
       );
     if (!targetIssues([ref], latest).some(needsRepair))
       throw new Error("This target is now available. No repair is needed.");
-    const edits = repairEdits(text, draft.kind, refs, picked.id);
+    const edits = repairEdits(text, kind, refs, picked.id);
     const edit = new WorkspaceEdit();
     for (const change of edits)
       edit.replace(
@@ -145,7 +151,7 @@ export function registerTargetFixes(
       },
     ),
     languages.registerCodeActionsProvider(
-      { scheme: "spook" },
+      yamlSelector,
       {
         async provideCodeActions(doc, range, context, token) {
           if (context.only && !context.only.contains(CodeActionKind.QuickFix))
@@ -159,13 +165,17 @@ export function registerTargetFixes(
             )
           )
             return;
-          const draft = lookup(doc.uri);
-          const data = dataFor(doc);
-          if (!draft || !data?.supportsTargets) return;
+          const source = await resolve(doc);
+          if (
+            !source?.data.supportsTargets ||
+            !source.current() ||
+            token.isCancellationRequested
+          )
+            return;
+          const { data, refs } = source;
           const version = doc.version;
           const start = doc.offsetAt(range.start);
           const end = doc.offsetAt(range.end);
-          const refs = targetReferences(doc.getText(), draft.kind);
           const ref = refs.find(
             (item) => item.start <= end && item.end >= start,
           );
@@ -176,7 +186,7 @@ export function registerTargetFixes(
             doc.isClosed ||
             token.isCancellationRequested ||
             version !== doc.version ||
-            dataFor(doc) !== data
+            !source.current()
           )
             return;
           const issue = targetIssues([ref], inventory)[0];
@@ -197,7 +207,7 @@ export function registerTargetFixes(
           if (count > 1)
             actions.push(
               fix(
-                `Replace all ${count} occurrences of ${ref.id} in this draft…`,
+                `Replace all ${count} occurrences of ${ref.id} in this file…`,
                 true,
               ),
             );

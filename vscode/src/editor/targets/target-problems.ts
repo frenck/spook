@@ -20,12 +20,16 @@ import {
   type TargetIssue,
 } from "./target-health.ts";
 import { registerTargetFixes } from "./target-fixes.ts";
-import { targetReferences } from "./target-references.ts";
+import { yamlSelector } from "../completion/source.ts";
+import { folderOf } from "../configuration/workspace.ts";
+import type { registerLinkedEditor } from "../configuration/linked-editor.ts";
+import { configurationTargets, targetReferences } from "./target-references.ts";
 
 export function registerTargetProblems(
   context: ExtensionContext,
   lookup: (uri: Uri) => Draft | undefined,
   dataFor: (doc: TextDocument) => HomeData | undefined,
+  linked: ReturnType<typeof registerLinkedEditor>["resolve"],
 ) {
   const problems = languages.createDiagnosticCollection("spook.targets");
   let renames = new EntityRenames();
@@ -40,20 +44,46 @@ export function registerTargetProblems(
     issues.delete(doc);
     problems.delete(doc.uri);
   }
-  async function check(doc: TextDocument, data: HomeData) {
+  async function resolve(doc: TextDocument) {
+    if (doc.uri.scheme !== "spook") {
+      const source = await linked(doc);
+      if (!source?.data.supportsTargets || !source.current()) return;
+      return {
+        data: source.data,
+        current: source.current,
+        kind: { domain: source.domain },
+        refs: configurationTargets(source.sections),
+      };
+    }
     const draft = lookup(doc.uri);
-    if (!draft || doc.isClosed || dataFor(doc) !== data) return;
-    const refs = targetReferences(doc.getText(), draft.kind);
-    if (!refs.length) return;
+    const data = dataFor(doc);
+    if (!draft || doc.isClosed || !data?.supportsTargets) return;
+    const version = doc.version;
+    return {
+      data,
+      kind: draft.kind,
+      refs: targetReferences(doc.getText(), draft.kind),
+      busy: () => draft.busy,
+      current: () =>
+        !doc.isClosed &&
+        version === doc.version &&
+        dataFor(doc) === data &&
+        lookup(doc.uri) === draft,
+    };
+  }
+  async function check(doc: TextDocument) {
     const request = {};
     requests.set(doc, request);
-    const inventory = await data.inventory().catch(() => undefined);
+    const source = await resolve(doc);
     if (
-      !inventory ||
-      requests.get(doc) !== request ||
-      doc.isClosed ||
-      dataFor(doc) !== data
+      !source?.refs.length ||
+      !source.current() ||
+      requests.get(doc) !== request
     )
+      return;
+    const { data, refs } = source;
+    const inventory = await data.inventory().catch(() => undefined);
+    if (!inventory || requests.get(doc) !== request || !source.current())
       return;
     const found = targetIssues(refs, inventory).filter(needsRepair);
     issues.set(doc, found);
@@ -77,62 +107,65 @@ export function registerTargetProblems(
     );
   }
   function schedule(doc: TextDocument) {
-    if (doc.uri.scheme !== "spook") return;
     clear(doc);
-    const data = dataFor(doc);
-    if (
-      !data?.supportsTargets ||
-      !workspace.getConfiguration("spook.targets").get("checkOnEdit", true)
-    )
+    if (!workspace.getConfiguration("spook.targets").get("checkOnEdit", true))
       return;
     timers.set(
       doc,
       setTimeout(() => {
         timers.delete(doc);
-        void check(doc, data);
+        void check(doc);
       }, 450),
     );
   }
+  function draftChanged(doc: TextDocument) {
+    if (doc.uri.scheme === "spook") schedule(doc);
+  }
+  function refreshConfiguration() {
+    const visible = new Set(
+      window.visibleTextEditors.map((editor) => editor.document),
+    );
+    for (const doc of workspace.textDocuments) {
+      if (doc.uri.scheme === "spook") continue;
+      if (visible.has(doc) && folderOf(doc.uri)) schedule(doc);
+      else if (timers.has(doc) || requests.has(doc)) clear(doc);
+    }
+  }
   function refresh() {
-    for (const doc of workspace.textDocuments) schedule(doc);
+    for (const doc of workspace.textDocuments) draftChanged(doc);
+    refreshConfiguration();
   }
   context.subscriptions.push(
     problems,
-    registerTargetFixes(lookup, dataFor, () => renames),
-    languages.registerHoverProvider(
-      { scheme: "spook" },
-      {
-        provideHover(doc, position) {
-          const offset = doc.offsetAt(position);
-          const issue = issues
-            .get(doc)
-            ?.find(
-              ({ ref, status }) =>
-                status === "missing" &&
-                ref.start <= offset &&
-                offset <= ref.end,
-            );
-          if (!issue) return;
-          const { ref } = issue;
-          return new Hover(
-            cardMarkdown({
-              kind: ref.kind,
-              title: ref.id,
-              value: "Not found",
-              description:
-                "Use Quick Fix to choose a replacement from the connected home.",
-            }),
-            new Range(doc.positionAt(ref.start), doc.positionAt(ref.end)),
+    registerTargetFixes(resolve, () => renames),
+    languages.registerHoverProvider(yamlSelector, {
+      provideHover(doc, position) {
+        const offset = doc.offsetAt(position);
+        const issue = issues
+          .get(doc)
+          ?.find(
+            ({ ref, status }) =>
+              status === "missing" && ref.start <= offset && offset <= ref.end,
           );
-        },
+        if (!issue) return;
+        const { ref } = issue;
+        return new Hover(
+          cardMarkdown({
+            kind: ref.kind,
+            title: ref.id,
+            value: "Not found",
+            description:
+              "Use Quick Fix to choose a replacement from the connected home.",
+          }),
+          new Range(doc.positionAt(ref.start), doc.positionAt(ref.end)),
+        );
       },
-    ),
-    workspace.onDidOpenTextDocument(schedule),
-    workspace.onDidCloseTextDocument((doc) => {
-      if (doc.uri.scheme === "spook") clear(doc);
     }),
+    window.onDidChangeVisibleTextEditors(refreshConfiguration),
+    workspace.onDidOpenTextDocument(draftChanged),
+    workspace.onDidCloseTextDocument(clear),
     workspace.onDidChangeTextDocument(({ document, contentChanges }) => {
-      if (contentChanges.length) schedule(document);
+      if (contentChanges.length) draftChanged(document);
     }),
     workspace.onDidChangeConfiguration((event) => {
       if (event.affectsConfiguration("spook.targets.checkOnEdit")) refresh();
@@ -146,10 +179,11 @@ export function registerTargetProblems(
       },
     },
   );
-  return function update(type?: string, event?: unknown) {
+  function update(type?: string, event?: unknown) {
     if (!type) renames = new EntityRenames();
     else if (type === "entity_registry_updated") renames.observe(event);
     else if (!type.endsWith("_registry_updated")) return;
     refresh();
-  };
+  }
+  return { update, refreshConfiguration };
 }

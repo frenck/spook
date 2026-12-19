@@ -1,6 +1,10 @@
+import { parseDocument } from "yaml";
+import { sections } from "../configuration/sections.ts";
+import { referenceTags } from "../configuration/tags.ts";
 import { optionItem } from "../completion/completion-items.ts";
 import { parseDraft, type DocumentKind } from "../drafts/draft.ts";
 import {
+  configurationTargets,
   targetReferences,
   validTargetId,
   type TargetReference,
@@ -47,9 +51,11 @@ export function repairOptions(
     .map(({ target }) => target);
 }
 
+export type TargetDocument = DocumentKind | { domain?: string };
+
 export function repairEdits(
   text: string,
-  kind: DocumentKind,
+  kind: TargetDocument,
   refs: TargetReference[],
   replacement: string,
 ) {
@@ -62,9 +68,11 @@ export function repairEdits(
     throw new Error("Choose a different target of the same kind.");
 
   // A stale selection could now point at an identical string in a comment or alias.
-  const current = new Map(
-    targetReferences(text, kind).map((ref) => [ref.start, ref]),
-  );
+  const scanned =
+    typeof kind === "string"
+      ? targetReferences(text, kind)
+      : configurationTargets(sections(text, kind.domain));
+  const current = new Map(scanned.map((ref) => [ref.start, ref]));
   const edits = [];
   let previous = 0;
   let updated = "";
@@ -92,6 +100,16 @@ export function repairEdits(
     updated += text.slice(previous, start) + value;
     previous = end;
   }
-  parseDraft(updated + text.slice(previous), kind);
+  updated += text.slice(previous);
+  if (typeof kind === "string") parseDraft(updated, kind);
+  else {
+    const doc = parseDocument(updated, {
+      stringKeys: true,
+      customTags: referenceTags,
+      logLevel: "error",
+    });
+    if (doc.errors.length || doc.warnings.length)
+      throw new Error("Check the YAML before replacing targets.");
+  }
   return edits;
 }

@@ -1,7 +1,11 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { parseDraft } from "../../../src/editor/drafts/draft.ts";
-import { targetReferences } from "../../../src/editor/targets/target-references.ts";
+import { sections } from "../../../src/editor/configuration/sections.ts";
+import {
+  configurationTargets,
+  targetReferences,
+} from "../../../src/editor/targets/target-references.ts";
 import {
   repairEdits,
   repairOptions,
@@ -117,5 +121,72 @@ test("repair dashboard references without changing literal card text", () => {
   assert.equal(
     text.slice(0, edit.start) + edit.text + text.slice(edit.end),
     text.replace("'light.desk'", "'light.lamp'"),
+  );
+});
+
+test("repair a package without changing references in comments, secret keys or templates", () => {
+  const text = `automation:
+  - alias: Light 👻
+    triggers:
+      - trigger: state
+        entity_id: light.hal # light.hal
+    actions: []
+script:
+  lamp:
+    sequence:
+      - action: light.turn_on
+        target:
+          entity_id: 'light.hal'
+      - action: light.turn_off
+        target:
+          entity_id: !secret light.hal
+template:
+  - sensor:
+      - state: "{{ states('light.hal') }}"
+`.replaceAll("\n", "\r\n");
+  const refs = configurationTargets(sections(text, undefined));
+  assert.equal(refs.length, 2);
+  const changes = repairEdits(text, {}, refs, "light.hall");
+  let updated = text;
+  for (const { start, end, text: value } of changes.reverse())
+    updated = updated.slice(0, start) + value + updated.slice(end);
+  assert.equal(
+    updated,
+    text
+      .replace("light.hal #", "light.hall #")
+      .replace("entity_id: 'light.hal'", "entity_id: 'light.hall'"),
+  );
+  const start = text.indexOf("light.hal", text.indexOf("!secret"));
+  assert.throws(
+    () =>
+      repairEdits(
+        text,
+        {},
+        [{ ...refs[0], start, end: start + 9 }],
+        "light.hall",
+      ),
+    /changed/,
+  );
+});
+
+test("reject local edits if the include domain changes or another section is broken", () => {
+  const text =
+    "- alias: Upstairs\n  triggers:\n    - trigger: state\n      entity_id: light.hal\n";
+  const refs = configurationTargets(sections(text, "automation"));
+  assert.equal(refs.length, 1);
+  assert.equal(
+    repairEdits(text, { domain: "automation" }, refs, "light.hall").length,
+    1,
+  );
+  assert.throws(() =>
+    repairEdits(text, { domain: "script" }, refs, "light.hall"),
+  );
+  assert.throws(() =>
+    repairEdits(
+      text + "- alias: [\n",
+      { domain: "automation" },
+      refs,
+      "light.hall",
+    ),
   );
 });

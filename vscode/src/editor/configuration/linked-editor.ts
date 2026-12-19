@@ -5,7 +5,6 @@ import type { HomeData } from "../home/home-data.ts";
 import { registerBindings } from "./binding.ts";
 import { linkedData } from "./linked-data.ts";
 import { sections } from "./sections.ts";
-import { registerConfigurationChecks } from "./target-checks.ts";
 import type { configurationProjects } from "./workspace.ts";
 
 export function registerLinkedEditor(
@@ -13,11 +12,10 @@ export function registerLinkedEditor(
   projects: ReturnType<typeof configurationProjects>,
   current: () => Remote | undefined,
   select: () => Promise<Remote | undefined>,
+  changed: () => void,
 ) {
   let data: HomeData | undefined;
-  const linked = registerBindings(context, projects, current, select, () =>
-    refresh(),
-  );
+  const linked = registerBindings(context, projects, current, select, changed);
   const parsed = new WeakMap<
     TextDocument,
     {
@@ -44,11 +42,11 @@ export function registerLinkedEditor(
     }
     return {
       data: home,
+      domain,
       sections: entry.sections,
       current: () => home === data && linked(source),
     };
   }
-  const refresh = registerConfigurationChecks(context, resolve);
   const at: ResolveSource = async (doc, offset) => {
     const result = await resolve(doc);
     if (!result || !result.current()) return;
@@ -61,10 +59,9 @@ export function registerLinkedEditor(
   };
   return {
     at,
-    refresh,
+    resolve,
     changeHome(home?: HomeData) {
       data = home && linkedData(home);
-      refresh();
     },
   };
 }
