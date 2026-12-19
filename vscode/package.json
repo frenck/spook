@@ -1116,6 +1116,11 @@
         "category": "Spook"
       },
       {
+        "command": "spook.showLiveChecks",
+        "title": "Show Live Checks…",
+        "category": "Spook"
+      },
+      {
         "command": "spook.startFileChecks",
         "title": "Start Live Checks in File",
         "category": "Spook",
@@ -1733,6 +1738,10 @@
         {
           "command": "spook.resolveLocalDraft",
           "when": "false"
+        },
+        {
+          "command": "spook.showLiveChecks",
+          "when": "spook.connected && config.spook.live.feedback != off && (spook.fileChecks || (resourceScheme == spook && !(resourcePath =~ /\\/dashboards\\/[^\\/]+[.]yaml$/)))"
         },
         {
           "command": "spook.startFileChecks",

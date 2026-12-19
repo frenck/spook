@@ -180,6 +180,10 @@ export function diagnosticNodes(
   return roots;
 }
 
+function accessible(...parts: (string | undefined)[]) {
+  return { label: parts.filter(Boolean).join(", ").replaceAll(" · ", ", ") };
+}
+
 export function groupItem(group: Node, filters: Filters) {
   const label = group.label ?? groupLabels[group.kind];
   const empty = !group.rows?.length;
@@ -193,7 +197,12 @@ export function groupItem(group: Node, filters: Filters) {
   );
   item.id = group.id;
   if (group.label) {
-    item.description = String(group.rows?.length);
+    const count = group.rows?.length ?? 0;
+    item.description = String(count);
+    item.accessibilityInformation = accessible(
+      label,
+      count + (count === 1 ? " repair" : " repairs"),
+    );
     item.iconPath = group.severity
       ? severityIcon(group.severity)
       : new ThemeIcon("folder");
@@ -203,6 +212,7 @@ export function groupItem(group: Node, filters: Filters) {
     group.kind === "repairs" ? "spook.repairsGroup" : "spook.logsGroup";
   if (group.unavailable) {
     item.description = "Unavailable";
+    item.accessibilityInformation = accessible(label, item.description);
     item.tooltip = group.unavailable + " Refresh to try again.";
     item.iconPath = new ThemeIcon("circle-slash");
     return item;
@@ -217,15 +227,15 @@ export function groupItem(group: Node, filters: Filters) {
         ? "All clear"
         : "Nothing to report"
     : group.summary;
+  item.accessibilityInformation = accessible(label, item.description);
   return item;
 }
 
 export function rowItem(leaf: Node) {
   const { row } = leaf;
   if (!row) return new TreeItem("Unavailable");
-  const item = new TreeItem(
-    row.type === "repair" ? row.item.title : logTitle(row.item),
-  );
+  const label = row.type === "repair" ? row.item.title : logTitle(row.item);
+  const item = new TreeItem(label);
   item.id = leaf.id;
   item.command = {
     command: "spook.showDiagnostic",
@@ -238,6 +248,11 @@ export function rowItem(leaf: Node) {
   if (row.type === "repair") {
     const { item: repair } = row;
     item.description = repairDescription(repair);
+    item.accessibilityInformation = accessible(
+      repair.severity,
+      label,
+      item.description,
+    );
     item.tooltip = repairTooltip(repair);
     item.contextValue =
       (repair.link ? "spook.repairWithLink" : "spook.repair") + suffix;
@@ -246,7 +261,13 @@ export function rowItem(leaf: Node) {
       : severityIcon(repair.severity);
     return item;
   }
-  item.description = logDescription(row.item, Date.now());
+  const now = Date.now();
+  item.description = logDescription(row.item, now);
+  item.accessibilityInformation = accessible(
+    row.item.level,
+    label,
+    logDescription(row.item, now, true),
+  );
   item.tooltip = logTooltip(row.item);
   item.contextValue = "spook.logEntry" + suffix;
   item.iconPath = severityIcon(logSeverity(row.item.level));

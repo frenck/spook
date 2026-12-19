@@ -310,6 +310,36 @@ test("nothing is requested until the view is shown, and the tree reads well", as
   assert.equal(logRows[0].command?.command, "spook.showDiagnostic");
 });
 
+test("spoken diagnostics include severity, integration and counts without exposing private details", async () => {
+  const h = host();
+  h.update(h.remote("one"));
+  h.show(true);
+  await h.settle();
+  const spoken = (node: Node) =>
+    h.describe(node).accessibilityInformation?.label;
+  const [repairs, recent] = h.roots();
+  assert.equal(spoken(repairs), "Repairs, 2, 1 ignored hidden");
+  assert.equal(spoken(recent), "Recent logs, 2");
+  assert.equal(
+    spoken(h.rows(repairs)[0]),
+    "error, Hue bridge unreachable, hue, Fixable",
+  );
+  const [first, second] = h.rows(recent).map(spoken);
+  assert.match(
+    first!,
+    /^ERROR, Unable to reach .*\[redacted\].*, hue, .*3 occurrences$/,
+  );
+  assert.doesNotMatch(first!, /hunter2|abc123|Traceback|Second try/);
+  assert.match(second!, /^WARNING, Update of .*?, foo, .*1 occurrence$/);
+  h.picks.push("Show ignored repairs");
+  await h.command("spook.filterDiagnostics")();
+  assert.ok(
+    h
+      .rows(h.roots()[0])
+      .some((node) => spoken(node)?.match(/^warning, .*, mqtt, Ignored$/)),
+  );
+});
+
 test("hiding the view stops listening; showing it again reloads", async () => {
   const h = host();
   h.update(h.remote("one"));
@@ -1049,10 +1079,18 @@ test("repair grouping keeps severity order, leaf actions and filtered counts", a
   ]);
   const group = groups()[0];
   assert.equal(h.describe(group).description, "2");
+  assert.equal(
+    h.describe(group).accessibilityInformation?.label,
+    "automation.hall, 2 repairs",
+  );
   const [first, second] = h.rows(group);
   assert.equal(h.provider().getParent(group), h.roots()[0]);
   assert.equal(h.provider().getParent(first), group);
   assert.equal(h.describe(first).label, "Invalid config");
+  assert.equal(
+    h.describe(first).accessibilityInformation?.label,
+    "critical, Invalid config, automation",
+  );
   assert.equal(h.describe(second).label, "Missing entity");
   await h.command("spook.showDiagnostic")(
     ...h.describe(first).command!.arguments,

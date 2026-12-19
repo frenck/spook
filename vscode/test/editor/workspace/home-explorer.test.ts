@@ -110,6 +110,10 @@ test("filter cached roots, refresh labels, and discard late input from another h
   const [folder] = tree.getChildren();
   assert.equal((await tree.getTreeItem(folder)).state, 2);
   assert.match((await tree.getTreeItem(folder.children[0])).tooltip, /Morning/);
+  assert.match(
+    (await tree.getTreeItem(folder.children[0])).accessibilityInformation.label,
+    /Labels · Morning/,
+  );
   clear();
   assert.equal(context.get("spook.explorerFiltered"), false);
   await filter();
@@ -233,6 +237,14 @@ test("pins use distinct tree nodes with the same open command and filter without
   const original = await tree.getTreeItem(file);
   const shortcut = await tree.getTreeItem(pin);
   assert.notEqual(shortcut.id, original.id);
+  assert.match(
+    original.accessibilityInformation.label,
+    /script, Idle, Pinned, script.hall.yaml/,
+  );
+  assert.match(
+    shortcut.accessibilityInformation.label,
+    /script, Idle, Pinned shortcut, script.hall.yaml/,
+  );
   assert.equal(shortcut.command.command, "spook.openExplorerFile");
   assert.deepEqual(shortcut.command, original.command);
 
@@ -254,7 +266,57 @@ test("pins use distinct tree nodes with the same open command and filter without
   assert.deepEqual(recent.pins(remote.home), []);
   assert.equal(tree.getChildren().length, 1);
   assert.equal(tree.getChildren(tree.getChildren()[0])[0], file);
+  assert.doesNotMatch(
+    (await tree.getTreeItem(file)).accessibilityInformation.label,
+    /Pinned/,
+  );
   assert.deepEqual(calls, ["get_states"]);
+});
+
+test("screen readers distinguish identically named managed rows and announce availability", async () => {
+  const { update, tree } = explorer();
+  const { remote } = scripts();
+  update({
+    ...remote,
+    client: {
+      ...remote.client,
+      result: { capabilities: ["automation.open", "script.open"] },
+      async request() {
+        return [
+          {
+            entity_id: "automation.hall",
+            state: "unavailable",
+            attributes: { friendly_name: "Hall" },
+          },
+          {
+            entity_id: "script.hall",
+            state: "on",
+            attributes: { friendly_name: "Hall" },
+          },
+        ];
+      },
+    },
+  } as unknown as Remote);
+  await setImmediate();
+  const items = await Promise.all(
+    tree
+      .getChildren()
+      .map((root: unknown) => tree.getTreeItem(tree.getChildren(root)[0])),
+  );
+  assert.deepEqual(
+    items.map((item) => item.accessibilityInformation.label),
+    [
+      "Hall, automation, Unavailable, hall.yaml",
+      "Hall, script, Running, script.hall.yaml",
+    ],
+  );
+  assert.deepEqual(
+    items.map((item) => [item.label, item.description]),
+    [
+      ["Hall", "hall.yaml"],
+      ["Hall", "script.hall.yaml"],
+    ],
+  );
 });
 
 test("stale pin and unpin actions cannot change either home after switching", async () => {

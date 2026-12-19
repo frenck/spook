@@ -1518,6 +1518,10 @@ draft. Following a reference never runs the script or automation.
 
 ## Live feedback
 
+Use **Spook: Show Live Checks…** to review trigger and condition results
+from the keyboard. Type `does not pass` to find failing conditions, then
+press Enter to jump to the YAML. Reopen the list for updated readings.
+
 Managed automations and scripts show live feedback automatically. In a
 linked file such as `automations.yaml`, place your cursor inside an automation
 or script and choose **Spook: Start Live Checks in File** in the editor

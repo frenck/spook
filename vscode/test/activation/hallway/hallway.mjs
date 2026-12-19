@@ -69,6 +69,28 @@ export async function checkHallway(page, home) {
     await hallway.motion(30, null);
     await checkTriggered(page);
     await checkCondition(page, false);
+    await command("Show Live Checks");
+    await rows.filter({ hasText: "Condition does not pass" }).first().waitFor();
+    await input.fill("does not pass");
+    await page.keyboard.press("Enter");
+    await picker.waitFor({ state: "hidden" });
+    await page.waitForFunction(() => {
+      const row = Array.from(
+        document.querySelectorAll(".monaco-editor .view-line"),
+      ).find(
+        (line) =>
+          line.offsetWidth && line.textContent.includes("numeric_state"),
+      );
+      if (!row) return false;
+      const { top, bottom } = row.getBoundingClientRect();
+      return Array.from(
+        row.closest(".monaco-editor").querySelectorAll(".selected-text"),
+      ).some((selection) => {
+        const rect = selection.getBoundingClientRect();
+        return rect.width > 0 && rect.top < bottom && rect.bottom > top;
+      });
+    });
+    console.log("Jumped to the failed numeric condition from Show Live Checks");
     console.log("Motion at 30 lx failed the condition without a light request");
     await page.keyboard.press("F1");
     await input.fill(">View: Close Editor");

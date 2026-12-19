@@ -35,14 +35,25 @@ function entityIcon(entity: Entity | undefined, known: boolean) {
 
 function entityRow(item: TreeItem, id: string, uses: number, states: States) {
   const entity = states?.get(id);
-  const parts: (string | undefined)[] = [];
-  if (states) parts.push(entity ? reading(entity) : "No state", entity?.name);
-  if (uses > 1) parts.push(uses + " uses");
-
-  item.description = parts
-    .filter(Boolean)
-    .map((part) => display(part!))
-    .join(" · ");
+  const value = entity
+    ? display(reading(entity))
+    : states
+      ? "No state"
+      : undefined;
+  const name = entity?.name && display(entity.name);
+  const count = uses > 1 ? uses + " uses" : undefined;
+  item.description = [value, name, count].filter(Boolean).join(" · ");
+  if (value || count) {
+    const state = entity
+      ? "State " +
+        (entity.state === "unknown" || entity.state === "unavailable"
+          ? entity.state
+          : value)
+      : value;
+    item.accessibilityInformation = {
+      label: [id, name !== id && name, state, count].filter(Boolean).join(", "),
+    };
+  }
   item.tooltip = id;
   item.iconPath = new ThemeIcon(entityIcon(entity, !!states));
 }
@@ -69,6 +80,12 @@ export function createOutlineView() {
     item.description = node.description;
     item.iconPath = new ThemeIcon(node.icon);
     if (node.entity) entityRow(item, node.entity.id, node.entity.uses, states);
+    else if (node.id.startsWith("problems/")) {
+      const severity = node.icon === "error" ? "Error" : "Warning";
+      item.accessibilityInformation = {
+        label: [severity, node.description, node.label].join(", "),
+      };
+    }
     if ((node.target || node.match) && shown)
       item.command = {
         command: revealCommand,

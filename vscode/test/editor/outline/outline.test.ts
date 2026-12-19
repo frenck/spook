@@ -306,6 +306,10 @@ test("follows the active document and shows states beside its entities", async (
   assert.equal(h.item(hall).description, "on · Hall");
   const door = h.find("binary_sensor.door")!;
   assert.equal(h.item(door).description, "No state");
+  assert.equal(
+    h.item(door).accessibilityInformation?.label,
+    "binary_sensor.door, No state",
+  );
   assert.equal(h.item(h.find("script.welcome")!).description, "No state");
 });
 
@@ -373,6 +377,10 @@ test("each use of a repeated entity opens its own place", async (t) => {
   const hall = h.find("light.hall")!;
   assert.equal(h.item(hall).collapsibleState, 1);
   assert.match(h.item(hall).description!, /2 uses/);
+  assert.equal(
+    h.item(hall).accessibilityInformation?.label,
+    "light.hall, Hall, State on, 2 uses",
+  );
   const uses = h.children(hall);
   assert.deepEqual(
     uses.map(({ label }) => label),
@@ -919,6 +927,10 @@ test("diagnostics refresh clickable problems in the current linked section witho
   await h.settle();
   assert.equal(h.changes.length, changes);
   const [row] = h.children(problems);
+  assert.equal(
+    h.item(row).accessibilityInformation?.label,
+    "Warning, Line 3, Check Two",
+  );
   await h.click(row);
   assert.equal(h.shown[0].doc, doc);
   const { start, end } = h.shown[0].options.selection as {
@@ -927,6 +939,13 @@ test("diagnostics refresh clickable problems in the current linked section witho
   };
   assert.equal(start.offset, doc.text.indexOf("Two"));
   assert.equal(doc.text.slice(start.offset, end.offset), "Two");
+
+  h.diagnose(doc, [{ ...issue("Two"), severity: 0 }]);
+  await h.settle();
+  assert.equal(
+    h.item(h.find("Check Two")!).accessibilityInformation?.label,
+    "Error, Line 3, Check Two",
+  );
 
   h.diagnose(doc, [issue("One")]);
   await h.settle();
@@ -1017,6 +1036,36 @@ test("subscribe only to outline entities and retain the feed through edits until
   subscriptions[1].ack();
   await h.ready();
   assert.equal(subscriptions[1].stopped, true);
+});
+
+test("screen reader labels follow live readings without repeating entity IDs", async (t) => {
+  const h = host(t);
+  const subscriptions = live(h);
+  const doc = document(
+    "/config/arrival.yaml",
+    automation.replace("light.hall", "sensor.hall"),
+  );
+  h.managed(doc);
+  h.activate(doc);
+  await h.ready();
+  const hall = h.find("sensor.hall")!;
+  const label = () => h.item(hall).accessibilityInformation?.label;
+  assert.equal(label(), undefined);
+  const [feed] = subscriptions;
+  feed.ack();
+  feed.send({
+    a: {
+      "sensor.hall": {
+        s: "21",
+        a: { friendly_name: "sensor.hall", unit_of_measurement: "°C" },
+      },
+    },
+  });
+  assert.equal(label(), "sensor.hall, State 21 °C");
+  feed.send({ c: { "sensor.hall": { "+": { s: "unavailable" } } } });
+  await h.settle(100);
+  assert.equal(label(), "sensor.hall, State unavailable");
+  h.dispose();
 });
 
 test("release the feed on blur, hide and disconnect, including late acknowledgements", async (t) => {

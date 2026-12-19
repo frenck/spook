@@ -106,6 +106,18 @@ async function treeItem(
       : "spook.document";
   if (pinned) item.contextValue += ".pinned";
   item.description = node.filename;
+  item.accessibilityInformation = {
+    label: [
+      node.label,
+      node.ref.kind,
+      node.status,
+      shortcut ? "Pinned shortcut" : pinned && "Pinned",
+      node.filename,
+      node.labels?.length && "Labels · " + node.labels.join(", "),
+    ]
+      .filter(Boolean)
+      .join(", "),
+  };
   item.tooltip = [node.label, node.ref.id, node.status, node.labels?.join(", ")]
     .filter(Boolean)
     .join(" · ");

@@ -3,6 +3,8 @@ import { conditionFeed } from "./condition-feed.ts";
 import { conditionValues } from "./condition-rule.ts";
 import {
   ColorThemeKind,
+  commands,
+  Selection,
   Range,
   ThemeColor,
   window,
@@ -80,10 +82,80 @@ export function registerLiveEditor(
     );
   };
 
-  function paint(doc: TextDocument) {
+  async function showChecks() {
+    const editor = window.activeTextEditor;
+    if (!editor) return;
+    const doc = editor.document;
+    const version = doc.version;
     const view = views.get(doc);
+    if (!view || view.timer) {
+      void window.showInformationMessage(
+        "Live checks aren’t ready for this document.",
+      );
+      return;
+    }
+    const values = readings.values();
+    const rows = marksFor(doc, view)
+      .lines.filter((mark) => mark.endLine < doc.lineCount)
+      .sort((a, b) => a.line - b.line)
+      .map((mark) => ({
+        label: mark.description,
+        description: "Line " + (mark.line + 1),
+        detail:
+          [
+            mark.rule,
+            ...conditionValues(mark.condition, values).map(
+              ({ label, value }) => label + " · " + value,
+            ),
+          ]
+            .filter(Boolean)
+            .join(" — ") || undefined,
+        line: mark.line,
+      }));
+    if (!rows.length) {
+      void window.showInformationMessage(
+        "No live trigger or condition checks to show here.",
+      );
+      return;
+    }
+    const selected = await window.showQuickPick(rows, {
+      title: "Live checks · Snapshot",
+      placeHolder: "Choose a trigger or condition to go to its YAML",
+      matchOnDescription: true,
+      matchOnDetail: true,
+    });
+    if (
+      !selected ||
+      window.activeTextEditor !== editor ||
+      doc.isClosed ||
+      doc.version !== version ||
+      views.get(doc) !== view
+    )
+      return;
+    const target = doc.lineAt(selected.line).range;
+    editor.selection = new Selection(target.start, target.end);
+    editor.revealRange(target);
+  }
+
+  function marksFor(doc: TextDocument, view: View | undefined) {
     const draft = lookup(doc.uri);
     const local = doc.isDirty || !!draft?.snapshot;
+    return view && !view.timer
+      ? liveMarks(view.live.indicators, {
+          feedback: feedback(),
+          local,
+          file: doc.uri.scheme !== "spook",
+          reduceMotion:
+            workspace.getConfiguration("workbench").get("reduceMotion") ===
+            "on",
+          highContrast: highContrast(),
+        })
+      : { lines: [], templates: [] };
+  }
+
+  function paint(doc: TextDocument) {
+    const marks = marksFor(doc, views.get(doc));
+    const local = doc.isDirty || !!lookup(doc.uri)?.snapshot;
     const contrast = highContrast();
     const conditions: Record<"pass" | "fail", DecorationOptions[]> = {
       pass: [],
@@ -91,19 +163,6 @@ export function registerLiveEditor(
     };
     const labels: DecorationOptions[] = [];
     const highlights: DecorationOptions[] = [];
-    const marks =
-      view && !view.timer
-        ? liveMarks(view.live.indicators, {
-            feedback: feedback(),
-            local,
-            file: doc.uri.scheme !== "spook",
-            reduceMotion:
-              workspace.getConfiguration("workbench").get("reduceMotion") ===
-              "on",
-            highContrast: contrast,
-          })
-        : { lines: [], templates: [] };
-
     for (const mark of marks.templates) {
       labels.push({
         range: new Range(doc.positionAt(mark.start), doc.positionAt(mark.end)),
@@ -242,6 +301,7 @@ export function registerLiveEditor(
   }
 
   context.subscriptions.push(
+    commands.registerCommand("spook.showLiveChecks", showChecks),
     window.onDidChangeVisibleTextEditors(sync),
     workspace.onDidCloseTextDocument(remove),
     window.onDidChangeActiveColorTheme(() => {

@@ -443,11 +443,15 @@ export function logTitle(entry: LogEntry) {
   return headline(entry.messages[0], 120) || entry.logger;
 }
 
-export function logDescription(entry: LogEntry, now: number) {
+export function logDescription(entry: LogEntry, now: number, spoken = false) {
   const parts = [entry.integration ?? entry.logger];
   const when = clock(entry.last, now);
   if (when) parts.push(when);
-  if (entry.count > 1) parts.push(`×${entry.count}`);
+  if (spoken)
+    parts.push(
+      entry.count === 1 ? "1 occurrence" : `${entry.count} occurrences`,
+    );
+  else if (entry.count > 1) parts.push(`×${entry.count}`);
   return parts.join(" · ");
 }
 
