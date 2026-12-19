@@ -50,6 +50,12 @@ SAVE = {
 OPEN_SCRIPT = {"type": "spook/editor/open_script", "entity_id": "script.hall"}
 SAVE_SCRIPT = {**SAVE, "type": "spook/editor/save_script"}
 OPEN_DASHBOARD = {"type": "spook/editor/open_dashboard", "url_path": "dash-home"}
+SCENARIOS = {
+    "type": "spook/editor/scenarios",
+    "domain": "automation",
+    "item_id": "hall",
+    "operation": "list",
+}
 DRY_RUN = {
     "type": "spook/editor/dry_run",
     "entity_id": "automation.hallway",
@@ -147,6 +153,7 @@ async def _ask(
         STRUCTURE,
         ENTITY_RUNS,
         DRY_RUN,
+        SCENARIOS,
         LINKED_RUNS,
         TARGET_REGISTRY,
     ],
@@ -828,3 +835,68 @@ async def test_dry_run_script(
             "code"
         ] == "invalid_draft"
     assert not calls
+
+
+async def test_named_scenarios(
+    hass: HomeAssistant, hass_ws_client: WebSocketGenerator
+) -> None:
+    """Save inputs only and prevent one editor from overwriting another's edit."""
+    client = await hass_ws_client(hass)
+    await _ask(client, CHECK)
+    inputs = {
+        "name": "Night",
+        "assume": {"sensor.lux": "80"},
+        "expect": {"no_actions": True},
+        "trigger": "a" * 64,
+    }
+    create = {**SCENARIOS, "operation": "create", "scenario": inputs}
+    reply = await _ask(client, create)
+    assert reply["success"], reply
+    (saved,) = reply["result"]["scenarios"]
+    assert saved == {**inputs, "id": saved["id"], "revision": saved["revision"]}
+    assert (await _ask(client, SCENARIOS))["result"] == reply["result"]
+    other = {**SCENARIOS, "domain": "script"}
+    assert (await _ask(client, other))["result"]["scenarios"] == []
+    change = {**SCENARIOS, "scenario_id": saved["id"], "revision": saved["revision"]}
+    delete = {**change, "operation": "delete"}
+    assert (await _ask(client, {**delete, "domain": "script"}))["error"][
+        "code"
+    ] == "conflict"
+    edit = {**change, "operation": "update", "scenario": {**inputs, "name": "Day"}}
+    (updated,) = (await _ask(client, edit))["result"]["scenarios"]
+    assert updated["name"] == "Day"
+    assert updated["id"] == saved["id"]
+    assert updated["revision"] != saved["revision"]
+    for stale in (edit, delete):
+        assert (await _ask(client, stale))["error"]["code"] == "conflict"
+    removed = await _ask(client, {**delete, "revision": updated["revision"]})
+    assert removed["result"]["scenarios"] == []
+    assert (await _ask(client, SCENARIOS))["result"]["scenarios"] == []
+
+
+async def test_scenario_fields(
+    hass: HomeAssistant, hass_ws_client: WebSocketGenerator
+) -> None:
+    """Deny extra fields, invalid inputs and incomplete requests."""
+    client = await hass_ws_client(hass)
+    await _ask(client, CHECK)
+    scenario = {"name": "Night", "assume": {}, "expect": {"action": "light.turn_on"}}
+    create = {**SCENARIOS, "operation": "create", "domain": "script"}
+    for change in (
+        {"trigger": "b" * 64},
+        {"name": " "},
+        {"name": "a" * 101},
+        {"config": {}},
+        {"expect": {"no_actions": False}},
+        {"assume": {"sensor.lux": 12}},
+    ):
+        result = await _ask(client, {**create, "scenario": {**scenario, **change}})
+        assert not result["success"], result
+    for change in (
+        {"operation": "delete"},
+        {"operation": "list", "scenario": scenario},
+        {"operation": "update", "scenario": scenario},
+        {"domain": "automation", "scenario": scenario},
+    ):
+        assert not (await _ask(client, {**create, **change}))["success"]
+    assert (await _ask(client, {**create, "scenario": scenario}))["success"]

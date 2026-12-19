@@ -75,6 +75,7 @@ from .runs.scheduled_runs import (
 )
 from .services import SpookServiceManager
 from .themes import async_setup_themes
+from .writing.scenarios import async_remove_scenarios
 from .xray.device_availability import (
     async_remove_device_availability,
     async_setup_device_availability,
@@ -424,6 +425,7 @@ async def async_remove_entry(hass: HomeAssistant, _: ConfigEntry) -> None:
         # settings go, which hold what Spook uploaded.
         async_remove_browser_tab_icons,
         async_remove_settings,
+        async_remove_scenarios,
         async_remove_entity_renames,
         async_remove_lasts,
         async_remove_timeline,

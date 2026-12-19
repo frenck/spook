@@ -145,6 +145,26 @@ remembers one check and its assumptions in memory for the open document
 and connection. Changing the triggers resets the check. **Change expectation**
 lets you replace or remove it. Unspecified inputs still come from the live home.
 
+### Save scenarios and run them in Test Explorer
+
+After adding an expectation, choose **Save as New Scenario** and name
+the example. **Saved scenarios** lets you load, rename, replace or delete
+one. Saving a scenario never publishes the draft. Home Assistant stores
+its name, assumptions, expectation and a fingerprint of the automation
+trigger. Other administrators of that home can read the saved values.
+Removing Spook from Home Assistant removes the scenarios.
+
+Open the automation or script and select **Testing** in VS Code. Run
+one example or the whole group against the open YAML, including unsaved
+changes. A failed check links to its step when available. Inconclusive
+checks appear as skipped with an explanation in the test output. Refresh
+the Testing view to pick up changes made from another editor.
+
+Spook identifies a trigger by its settings, so a change of position or
+display alias is fine. If the trigger changed, was disabled or has an
+identical sibling, review the trigger and replace the saved check. The
+checks still use the connected home's values for inputs you did not set.
+
 ## Recorded runs
 
 Use **Spook: Find Recorded Runs for Entity** on an entity ID in a draft

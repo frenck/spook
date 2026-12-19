@@ -9,18 +9,15 @@ import {
 } from "vscode";
 import type { Remote } from "../connection/session.ts";
 import { parseDraft } from "./draft.ts";
-import { prediction, triggerChoices, type Prediction } from "./dry-run.ts";
+import { dryRunItems } from "./dry-run-menu.ts";
+import { prediction, triggerChoices } from "./dry-run.ts";
 import type { HomeData } from "./home-data.ts";
-import { describeExpectation, type Expectation } from "./dry-expectation.ts";
+import type { Expectation } from "./dry-expectation.ts";
 import { chooseExpectation } from "./expectation-picker.ts";
+import { scenarioPicker } from "./scenario-picker.ts";
 import { traceAssumptions } from "./trace-assumptions.ts";
 import type { Step } from "./trace-data.ts";
 import { draftStep, traceRanges } from "./trace-paths.ts";
-
-type Item = Prediction & {
-  action?: "expect" | "draft" | "run" | "add" | "edit" | "trigger";
-  id?: string;
-};
 
 type Inputs = {
   assume: Record<string, string>;
@@ -31,6 +28,7 @@ type Inputs = {
 export function dryRunEditor(
   current: () => Remote | undefined,
   data: () => HomeData | undefined,
+  refresh: () => void,
 ) {
   const sessions = new WeakMap<
     Remote,
@@ -41,6 +39,7 @@ export function dryRunEditor(
     editor: TextEditor,
     source: {
       home: string;
+      key: string;
       id: string;
       domain: "automation" | "script";
       steps?: Step[];
@@ -68,6 +67,11 @@ export function dryRunEditor(
     if (!home) return;
     const supportsChecks =
       remote.client.result.capabilities.includes("dry.expect");
+    const saved =
+      supportsChecks &&
+      remote.client.result.capabilities.includes("dry.scenarios")
+        ? scenarioPicker(remote, source, config, stale, refresh)
+        : undefined;
     let sessionsForHome = sessions.get(remote);
     if (!sessionsForHome) {
       sessionsForHome = new WeakMap();
@@ -124,52 +128,17 @@ export function dryRunEditor(
           triggers,
         });
       else sessionsForHome.delete(doc);
-      const items: Item[] = [
-        {
-          label: expect
-            ? "$(beaker) Check expectation"
-            : result
-              ? "$(refresh) Run again"
-              : "$(beaker) Simulate",
-          action: "run",
-          description: trigger && trigger.label + " · " + trigger.description,
-          detail:
-            "No actions are sent. Unspecified states and attributes come from the connected home.",
-        },
-      ];
-      if (result?.check) items.push(result.check);
-      if (supportsChecks)
-        items.push({
-          label: expect
-            ? "$(edit) Change expectation"
-            : "$(add) Add expectation",
-          detail: expect ? describeExpectation(expect) : undefined,
-          action: "expect",
-        });
-      if (result) items.push(...result.rows);
-      if (draft && !draft.isClosed)
-        items.push({
-          label: "$(go-to-file) Try these assumptions on the draft",
-          action: "draft",
-        });
-
-      for (const [id, state] of Object.entries(assume)) {
-        items.push({
-          label: id,
-          description: state,
-          detail: [
-            state === recovered[id] ? "Recorded reading" : "Assumed state",
-            result?.usage(id),
-          ]
-            .filter(Boolean)
-            .join(" · "),
-          action: "edit",
-          id,
-        });
-      }
-      items.push({ label: "$(add) Assume an entity state", action: "add" });
-      if (choices.length > 1)
-        items.push({ label: "$(zap) Change trigger", action: "trigger" });
+      const items = dryRunItems({
+        expect,
+        trigger,
+        multipleTriggers: choices.length > 1,
+        result,
+        hasDraft: !!draft && !draft.isClosed,
+        supportsChecks,
+        saved: !!saved,
+        assume,
+        recovered,
+      });
       const item = await window.showQuickPick(items, {
         title:
           "Dry run · " +
@@ -183,6 +152,17 @@ export function dryRunEditor(
         matchOnDetail: true,
       });
       if (!item || stale()) return;
+      if (saved && (item.action === "browse" || item.action === "save")) {
+        const check = expect
+          ? { assume, trigger: trigger?.index, expect }
+          : undefined;
+        if (item.action === "save" && check) await saved.save(check);
+        else {
+          const loaded = await saved.browse(check);
+          if (loaded && !stale()) return simulate(editor, source, loaded);
+        }
+        continue;
+      }
       if (item.action === "draft" && draft && !draft.isClosed) {
         if (
           trigger &&
@@ -210,7 +190,12 @@ export function dryRunEditor(
         if (remote !== current() || draft.version !== draftVersion) return;
         return simulate(
           target,
-          { home: source.home, id: source.id, domain: source.domain },
+          {
+            home: source.home,
+            id: source.id,
+            domain: source.domain,
+            key: source.key,
+          },
           { assume, trigger: trigger?.index, expect },
         );
       }

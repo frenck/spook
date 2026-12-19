@@ -8,40 +8,42 @@ export type TriggerChoice = {
   index: number;
 };
 
+export function triggerItems(config: Record<string, unknown>): unknown[] {
+  const root = config.triggers ?? config.trigger;
+  const list = Array.isArray(root) ? root : [root];
+  return list.flatMap((item) =>
+    mapping(item) && Array.isArray(item.triggers) ? item.triggers : [item],
+  );
+}
+
 export function triggerChoices(
   config: Record<string, unknown>,
 ): TriggerChoice[] {
-  const root = config.triggers ?? config.trigger;
-  const list = Array.isArray(root) ? root : [root];
   const choices: TriggerChoice[] = [];
-  list
-    .flatMap((item) =>
-      mapping(item) && Array.isArray(item.triggers) ? item.triggers : [item],
-    )
-    .forEach((item, index) => {
-      if (!mapping(item) || item.enabled === false) return;
-      const type = item.trigger ?? item.platform;
-      if (typeof type !== "string") return;
-      const label = typeof item.alias === "string" ? item.alias : type;
-      const entity = Array.isArray(item.entity_id)
-        ? item.entity_id.join(", ")
-        : item.entity_id;
-      const detail = [
-        item.id,
-        entity,
-        item.to != null ? "→ " + String(item.to) : undefined,
-      ]
-        .filter((v) => typeof v === "string")
-        .join(" · ");
-      choices.push({
-        index,
-        label: compact(label, 100),
-        description: compact(
-          ["#" + (index + 1), detail].filter(Boolean).join(" · "),
-          140,
-        ),
-      });
+  triggerItems(config).forEach((item, index) => {
+    if (!mapping(item) || item.enabled === false) return;
+    const type = item.trigger ?? item.platform;
+    if (typeof type !== "string") return;
+    const label = typeof item.alias === "string" ? item.alias : type;
+    const entity = Array.isArray(item.entity_id)
+      ? item.entity_id.join(", ")
+      : item.entity_id;
+    const detail = [
+      item.id,
+      entity,
+      item.to != null ? "→ " + String(item.to) : undefined,
+    ]
+      .filter((v) => typeof v === "string")
+      .join(" · ");
+    choices.push({
+      index,
+      label: compact(label, 100),
+      description: compact(
+        ["#" + (index + 1), detail].filter(Boolean).join(" · "),
+        140,
+      ),
     });
+  });
   return choices;
 }
 

@@ -94,6 +94,7 @@ async def test_compatibility(
             "entity.runs",
             "dry.run",
             "dry.expect",
+            "dry.scenarios",
             "linked.runs",
             "target.registry",
             "icons.catalog",

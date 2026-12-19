@@ -80,6 +80,7 @@ export function verdict(value: unknown) {
   )
     throw new Error("Spook did not return a usable expectation result.");
   return {
+    status: value.status as keyof typeof labels,
     label: labels[value.status as keyof typeof labels],
     detail: compact(value.message, 240),
     path: typeof value.path === "string" ? value.path : undefined,

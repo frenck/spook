@@ -13,7 +13,7 @@ from ....base.websocket import AbstractSpookWebSocketCommand
 from ....dry_run import DryRunError, async_dry_run, kind_of
 from ....dry_run.expectation import check_expectation
 from ....runs.trace_errors import safe_error_message
-from ..editor import DRY_RUN, editor_request
+from ..editor import DRY_RUN, EXPECTATION_SCHEMA, editor_request
 
 if TYPE_CHECKING:
     from homeassistant.components.websocket_api import ActiveConnection
@@ -65,14 +65,7 @@ class SpookWebSocketCommand(AbstractSpookWebSocketCommand):
         ),
         vol.Optional("variables"): dict,
         vol.Optional("assume"): dict,
-        vol.Optional("expect"): vol.Any(
-            {vol.Required("no_actions"): vol.All(bool, vol.In((True,)))},
-            {
-                vol.Required("action"): cv.entity_id,
-                vol.Optional("target"): {vol.Required("entity_id"): cv.entity_id},
-                vol.Optional("data"): {cv.slug: vol.Any(int, float, bool)},
-            },
-        ),
+        vol.Optional("expect"): EXPECTATION_SCHEMA,
     }
 
     @override
