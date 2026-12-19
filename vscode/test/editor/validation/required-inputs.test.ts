@@ -1,0 +1,123 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import { parse } from "yaml";
+import { homeData } from "../../../src/editor/home/home-data.ts";
+import { requiredInputs } from "../../../src/editor/validation/required-inputs.ts";
+
+function schema(...required: string[]) {
+  return {
+    properties: Object.fromEntries(
+      [...required, "optional"].map((id) => [id, {}]),
+    ),
+    required,
+  };
+}
+
+function home(value: unknown) {
+  return homeData({ request: async <T>() => ({ schema: value }) as T }, [
+    "action.schema",
+    "platform.schema",
+  ]);
+}
+
+async function edit(source: string, value: unknown) {
+  const offset = source.indexOf("¦");
+  assert.notEqual(offset, -1);
+  const text = source.replace("¦", "");
+  const result = await requiredInputs(text, offset, home(value));
+  if (!result) return;
+  const edited =
+    text.slice(0, result.start) + result.snippet + text.slice(result.end);
+  parse(edited);
+  return edited;
+}
+
+test("add action data with tab stops, excluding target fields and optional defaults", async () => {
+  const text =
+    "sequence:\n  - action: input_number.set_value¦\n    target:\n      entity_id: input_number.test # keep";
+  assert.equal(
+    await edit(text, schema("entity_id", "value")),
+    text.replace("¦", "") + "\n    data:\n      value: $1",
+  );
+});
+
+test("append only missing keys at the existing indentation inside a branch", async () => {
+  const text = [
+    "actions:",
+    "  - if: []",
+    "    then:",
+    "      - action: notify.send_message",
+    "        data:",
+    "            title: ¦Hello # keep",
+    "      - delay: 1",
+    "",
+  ].join("\r\n");
+  assert.equal(
+    await edit(text, schema("title", "message")),
+    text
+      .replace("¦", "")
+      .replace("# keep", "# keep\r\n            message: $1"),
+  );
+});
+
+test("fill empty action data without replacing the next sibling", async () => {
+  for (const tail of [":", ": # keep", ": {}"]) {
+    const text =
+      "sequence:\n  - action: input_number.set_value¦\n    data" +
+      tail +
+      "\n    alias: Test";
+    const result = await edit(text, schema("value"));
+    assert.ok(result);
+    assert.deepEqual(parse(result).sequence, [
+      {
+        action: "input_number.set_value",
+        data: { value: "$1" },
+        alias: "Test",
+      },
+    ]);
+    if (tail.includes("#")) assert.ok(result.includes("# keep"));
+  }
+});
+
+test("classic platforms use inline fields and omit both trigger spellings", async () => {
+  for (const key of ["trigger", "platform"]) {
+    const text = "triggers:\n  - " + key + ": state¦\nconditions: []";
+    assert.equal(
+      await edit(text, schema("platform", "entity_id")),
+      "triggers:\n  - " + key + ": state\n    entity_id: $1\nconditions: []",
+    );
+  }
+  const text = "sequence:\n  - if:\n      - condition: ¦state\n    then: []";
+  assert.equal(
+    await edit(text, schema("condition", "entity_id", "state")),
+    text
+      .replace("¦", "")
+      .replace("state\n", "state\n        entity_id: $1\n        state: $2\n"),
+  );
+});
+
+test("integration platforms use options, only including common requirements", async () => {
+  const text = "triggers:\n  - trigger: demo.¦event";
+  const value = { anyOf: [schema("common", "a"), schema("common", "b")] };
+  assert.equal(
+    await edit(text, value),
+    text.replace("¦", "") + "\n    options:\n      common: $1",
+  );
+});
+
+test("leave nonempty flow collections, templates, aliases, lookalikes and existing fields alone", async () => {
+  for (const text of [
+    "sequence: [{action: x.¦y}]",
+    "sequence:\n  - action: x.¦y\n    data: {test: true}",
+    "sequence:\n  - action: x.¦y\n    data: '{{ values }}'",
+    "sequence:\n  - action: x.¦y\n    data_template: {}",
+    "sequence:\n  - action: x.¦y\n    data: &args {}",
+    "sequence:\n  - action: x.¦y\n    data:\n      value: 1",
+    "sequence:\n  - action: x.¦y\n    data: null",
+    "sequence:\n  - action: x.¦y\n    data: {}\n    data: {}",
+    "variables:\n  - action: x.¦y",
+    "use_blueprint: {}\nactions:\n  - action: x.¦y",
+    "actions:\n  - action: x.¦y\n    data: [",
+  ])
+    assert.equal(await edit(text, schema("value")), undefined, text);
+});

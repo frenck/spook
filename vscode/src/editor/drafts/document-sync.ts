@@ -1,0 +1,127 @@
+import {
+  window,
+  workspace,
+  StatusBarAlignment,
+  type ExtensionContext,
+  type TextDocument,
+  type Uri,
+} from "vscode";
+import type { Remote } from "../../connection/session.ts";
+import type { Draft, EditorAPI } from "./draft.ts";
+import { affectsDraft } from "./incoming.ts";
+
+export function documentSync(
+  context: ExtensionContext,
+  api: EditorAPI,
+  lookup: (uri: Uri) => Draft | undefined,
+  changed: (uri: Uri) => void,
+  stopInspection: (doc: TextDocument) => void,
+) {
+  let remote: Remote | undefined;
+  const queued = new Map<TextDocument, ReturnType<typeof setTimeout>>();
+  const requests = new WeakMap<TextDocument, object>();
+  const status = window.createStatusBarItem(
+    "spook.incoming",
+    StatusBarAlignment.Left,
+    89,
+  );
+  status.name = "Spook changes in Home Assistant";
+  status.text = "$(compare-changes) Changed in Home Assistant";
+  status.tooltip = "Your edits are still local. Review and merge the changes.";
+  status.command = "spook.resolveChanges";
+
+  function display() {
+    const doc = window.activeTextEditor?.document;
+    const draft = doc && lookup(doc.uri);
+    if (draft && draft.home === remote?.home && draft.conflict) status.show();
+    else status.hide();
+  }
+
+  function cancel(doc: TextDocument) {
+    clearTimeout(queued.get(doc));
+    queued.delete(doc);
+    requests.delete(doc);
+  }
+
+  function schedule(doc: TextDocument, type?: string, event?: unknown) {
+    const draft = lookup(doc.uri);
+    const home = remote;
+    if (
+      !home ||
+      !draft ||
+      draft.home !== home.home ||
+      (type && !affectsDraft(type, event, draft))
+    )
+      return;
+    cancel(doc);
+    const token = {};
+    requests.set(doc, token);
+    queued.set(
+      doc,
+      setTimeout(async () => {
+        queued.delete(doc);
+        if (doc.isClosed || home !== remote) return;
+        if (draft.busy) {
+          schedule(doc);
+          return;
+        }
+        const revision = draft.revision;
+        try {
+          const saved = await draft.remote(api);
+          if (
+            doc.isClosed ||
+            home !== remote ||
+            requests.get(doc) !== token ||
+            lookup(doc.uri) !== draft
+          )
+            return;
+          if (draft.busy || draft.revision !== revision) {
+            schedule(doc);
+            return;
+          }
+          if (saved.revision !== revision) stopInspection(doc);
+          if (draft.receive(saved, doc.getText(), doc.isDirty))
+            changed(doc.uri);
+          display();
+        } catch {
+          // A missing entity or transient read failure must never clear a draft.
+        }
+      }, 250),
+    );
+  }
+
+  function refresh(type?: string, event?: unknown) {
+    for (const editor of window.visibleTextEditors)
+      schedule(editor.document, type, event);
+    display();
+  }
+  function changeHome(next?: Remote) {
+    for (const doc of queued.keys()) cancel(doc);
+    remote = next;
+    refresh();
+  }
+  context.subscriptions.push(
+    status,
+    window.onDidChangeActiveTextEditor(display),
+    window.onDidChangeVisibleTextEditors(() => refresh()),
+    window.onDidChangeWindowState((state) => {
+      if (state.focused) refresh();
+    }),
+    workspace.onDidCloseTextDocument(cancel),
+    workspace.onDidChangeTextDocument(({ document, contentChanges }) => {
+      const draft = lookup(document.uri);
+      if (!draft || !contentChanges.length) return;
+      draft.editorChanged(document.getText(), document.isDirty);
+      if (draft.conflict && !document.isDirty && !draft.snapshot)
+        schedule(document);
+      display();
+    }),
+    {
+      dispose: () => {
+        remote = undefined;
+        for (const doc of queued.keys()) cancel(doc);
+      },
+    },
+  );
+  return { changeHome, refresh, display };
+}

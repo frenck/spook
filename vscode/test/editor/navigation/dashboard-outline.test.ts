@@ -1,0 +1,112 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import { isMap, parseDocument } from "yaml";
+import { dashboardOutline } from "../../../src/editor/navigation/dashboard-outline.ts";
+
+function outline(text: string) {
+  const root = parseDocument(text).contents;
+  assert.ok(isMap(root));
+  return dashboardOutline(root);
+}
+
+test("dashboard navigation follows views, badges, sections and cards in source order", () => {
+  const text = `title: Ignored
+views:
+  - title: "🏡 Home"
+    header:
+      card: {type: markdown, content: Welcome}
+    badges:
+      - sensor.weather
+      - type: entity
+        entity: person.alex
+        name: Alex
+    sections:
+      - type: grid
+        cards:
+          - type: heading
+            heading: Kitchen
+          - type: tile
+            entity: light.kitchen
+  - subview: true
+    path: details
+`.replaceAll("\n", "\r\n");
+  const [home, details] = outline(text);
+  assert.equal(home.name, "🏡 Home");
+  assert.equal(text.slice(home.selectionStart, home.selectionEnd), '"🏡 Home"');
+  assert.equal(details.name, "details");
+  assert.equal(details.detail, "Subview");
+  assert.deepEqual(
+    home.children.map(({ name, kind }) => [name, kind]),
+    [
+      ["markdown", "card"],
+      ["sensor.weather", "badge"],
+      ["Alex", "badge"],
+      ["Section 1", "section"],
+    ],
+  );
+  const [heading, light] = home.children[3].children;
+  assert.equal(heading.name, "Kitchen");
+  assert.equal(light.name, "light.kitchen");
+  assert.ok(text.slice(light.start, light.end).includes("type: tile"));
+  assert.equal(
+    text.slice(light.selectionStart, light.selectionEnd),
+    "light.kitchen",
+  );
+});
+
+test("stacked and conditional cards preserve repeated entity locations", () => {
+  const [view] = outline(`views:
+  - cards:
+      - type: vertical-stack
+        cards:
+          - type: conditional
+            conditions: [{entity: sensor.hidden}]
+            card:
+              type: entities
+              title: Lights
+              entities:
+                - light.desk
+                - entity: light.desk
+                  name: Reading
+`);
+  assert.equal(view.name, "View 1");
+  const list = view.children[0].children[0].children[0];
+  assert.equal(list.name, "Lights");
+  assert.deepEqual(
+    list.children.map((row) => row.name),
+    ["light.desk", "Reading"],
+  );
+  assert.ok(list.children[0].end <= list.children[1].start);
+});
+
+test("untitled containers select their first key", () => {
+  const text = "views: [{sections: [{cards: []}]}]";
+  const [view] = outline(text);
+  const [section] = view.children;
+  assert.equal(text.slice(view.selectionStart, view.selectionEnd), "sections");
+  assert.equal(
+    text.slice(section.selectionStart, section.selectionEnd),
+    "cards",
+  );
+});
+
+test("ignore arbitrary custom options, malformed entries and aliases", () => {
+  const [view] = outline(`views:
+  - cards:
+      - &original
+        type: custom:weather
+        options:
+          cards: [{type: tile}]
+          entities: [sensor.fake]
+      - *original
+      -
+    badges: {}
+  - invalid
+`);
+  assert.deepEqual(
+    view.children.map((card) => card.name),
+    ["custom:weather"],
+  );
+  assert.deepEqual(view.children[0].children, []);
+  assert.deepEqual(outline("strategy: {type: original-states}"), []);
+});

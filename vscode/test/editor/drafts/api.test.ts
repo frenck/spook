@@ -1,0 +1,190 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import { documentItems, editorAPI } from "../../../src/editor/drafts/api.ts";
+import { entityReference } from "../../../src/editor/drafts/draft.ts";
+import { Session, type Remote } from "../../../src/connection/session.ts";
+
+function fixture(
+  home: string,
+  capabilities = ["automation.open", "automation.save"],
+) {
+  const calls: unknown[] = [];
+  let closed = false;
+  const remote: Remote = {
+    home,
+    name: "Home",
+    client: {
+      homeassistant: "2026.12.2",
+      result: { reason: null, version: "6.1.3", protocol: 1, capabilities },
+      async request<T>(type: string, fields?: Record<string, unknown>) {
+        calls.push({ type, fields });
+        return {} as T;
+      },
+      async subscribe() {
+        throw new Error("Unexpected subscription");
+      },
+      close() {
+        closed = true;
+      },
+    },
+  };
+  return { remote, calls, closed: () => closed };
+}
+
+test("a draft cannot follow the connection to another home", async () => {
+  const first = fixture("https://one.example/");
+  const second = fixture("https://two.example/");
+  const session = new Session(() => {});
+  const api = editorAPI(
+    () => session.current,
+    async () => undefined,
+  );
+  await session.switchTo(async () => first.remote);
+  await api.open(first.remote.home, entityReference("automation.hall"));
+  assert.deepEqual(first.calls, [
+    {
+      type: "spook/editor/open_automation",
+      fields: { entity_id: "automation.hall" },
+    },
+  ]);
+  await session.switchTo(async () => second.remote);
+  assert.ok(first.closed());
+  const save = (home: string) =>
+    api.save(home, "automation", "same-id", "base", { alias: "Hall" });
+  assert.throws(() => save(first.remote.home), /Connect to/);
+  assert.throws(
+    () => api.open(first.remote.home, entityReference("automation.hall")),
+    /Connect to/,
+  );
+  assert.deepEqual(second.calls, []);
+  await save(second.remote.home);
+  assert.deepEqual(second.calls, [
+    {
+      type: "spook/editor/save_automation",
+      fields: { key: "same-id", revision: "base", config: { alias: "Hall" } },
+    },
+  ]);
+  session.disconnect();
+  assert.throws(() => save(second.remote.home), /Connect to/);
+});
+
+test("failed switches and unrelated sign-outs keep the active connection", async () => {
+  const { remote, closed } = fixture("https://one.example/");
+  const session = new Session(() => {});
+  await session.switchTo(async () => remote);
+  await assert.rejects(
+    session.switchTo(async () => {
+      throw new Error("offline");
+    }),
+  );
+  session.disconnect("https://two.example/");
+  assert.equal(session.current, remote);
+  assert.equal(closed(), false);
+});
+
+test("a stale close callback cannot disconnect the replacement socket", async () => {
+  const session = new Session(() => {});
+  let drop = () => {};
+  await session.switchTo(async (closed) => {
+    drop = closed;
+    return fixture("https://old.example/").remote;
+  });
+  const replacement = fixture("https://new.example/");
+  await session.switchTo(async () => replacement.remote);
+  drop();
+  assert.equal(session.current, replacement.remote);
+});
+
+test("compatible older integrations cannot receive unsupported commands", () => {
+  const { remote, calls } = fixture("https://one.example/", []);
+  const api = editorAPI(
+    () => remote,
+    async () => undefined,
+  );
+  assert.throws(
+    () => api.open(remote.home, entityReference("automation.hall")),
+    /Update Spook/,
+  );
+  assert.throws(
+    () => api.save(remote.home, "automation", "id", "revision", {}),
+    /Update Spook/,
+  );
+  assert.deepEqual(calls, []);
+});
+
+test("list only automations and distinguish identical names by entity ID", () => {
+  const states = [
+    null,
+    { entity_id: "light.hall" },
+    { entity_id: "automation.b", attributes: { friendly_name: "Hall" } },
+    { entity_id: "automation.a", attributes: { friendly_name: "Hall" } },
+  ];
+  assert.deepEqual(documentItems(states, "automation"), [
+    { label: "Hall", description: "automation.a" },
+    { label: "Hall", description: "automation.b" },
+  ]);
+});
+
+test("script operations use their own capabilities and never fall back to automations", async () => {
+  const { remote, calls } = fixture("https://one.example/");
+  const api = editorAPI(
+    () => remote,
+    async () => undefined,
+  );
+  assert.throws(
+    () => api.open(remote.home, entityReference("script.hall")),
+    /Update Spook/,
+  );
+  assert.throws(
+    () => api.save(remote.home, "script", "hall", "rev", {}),
+    /Update Spook/,
+  );
+  assert.deepEqual(calls, []);
+  remote.client.result.capabilities.push("script.open", "script.save");
+  await api.open(remote.home, entityReference("script.hall"));
+  await api.save(remote.home, "script", "hall", "rev", { sequence: [] });
+  assert.deepEqual(calls, [
+    { type: "spook/editor/open_script", fields: { entity_id: "script.hall" } },
+    {
+      type: "spook/editor/save_script",
+      fields: { key: "hall", revision: "rev", config: { sequence: [] } },
+    },
+  ]);
+  assert.deepEqual(
+    documentItems(
+      [{ entity_id: "script.hall" }, { entity_id: "automation.hall" }],
+      "script",
+    ),
+    [{ label: "script.hall", description: "script.hall" }],
+  );
+});
+
+test("dashboard picker excludes YAML and invalid paths and opens by URL path", async () => {
+  const dashboard = { mode: "storage", url_path: "test-home", title: "Home" };
+  assert.deepEqual(
+    documentItems(
+      [
+        dashboard,
+        null,
+        { ...dashboard, mode: "yaml" },
+        { ...dashboard, url_path: "//elsewhere" },
+        { ...dashboard, url_path: null },
+      ],
+      "dashboard",
+    ),
+    [{ label: "Home", description: "test-home" }],
+  );
+  const { remote, calls } = fixture("https://one.example/", ["dashboard.open"]);
+  const api = editorAPI(
+    () => remote,
+    async () => undefined,
+  );
+  await api.open(remote.home, { kind: "dashboard", id: "test-home" });
+  assert.throws(
+    () => api.save(remote.home, "dashboard", "key", "rev", {}),
+    /Update Spook/,
+  );
+  assert.deepEqual(calls, [
+    { type: "spook/editor/open_dashboard", fields: { url_path: "test-home" } },
+  ]);
+});

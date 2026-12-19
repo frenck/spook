@@ -1,0 +1,147 @@
+import type { EditorClient } from "../../protocol/client.ts";
+import { dashboardData } from "../dashboards/dashboard-data.ts";
+import { iconPaths } from "../icons/icon-drawings.ts";
+import { loadCatalog } from "../icons/icon-catalog.ts";
+import { cached, schemaCache } from "./cache.ts";
+import { platformData } from "./platform-data.ts";
+import { structureCatalog } from "../completion/structure.ts";
+import { functionCatalog } from "../templates/template-functions.ts";
+import type { InputField } from "../validation/input-schema.ts";
+import { actionCatalog } from "./action-catalog.ts";
+import { targetRegistry } from "../targets/target-registry.ts";
+import { entityCatalog } from "./entities.ts";
+
+export function homeData(
+  client: Pick<EditorClient, "request"> &
+    Partial<Pick<EditorClient, "subscribe">>,
+  capabilities: string[] = [],
+) {
+  const schemas = schemaCache((action) =>
+    client.request("spook/editor/action_schema", { action }),
+  );
+  function loadActions() {
+    return cached(async () => {
+      const services = await client.request("get_services");
+      return { services, actions: actionCatalog(services) };
+    }, 15_000);
+  }
+  function loadTargets() {
+    return cached(
+      async () =>
+        targetRegistry(await client.request("spook/editor/target_registry")),
+      60_000,
+    );
+  }
+  function loadEntities() {
+    return cached(async () => {
+      const raw = await client.request("get_states");
+      const list = entityCatalog(raw);
+      const byId = new Map(list.map((state) => [state.id, state]));
+      return {
+        list,
+        byId,
+        complete: Array.isArray(raw) && byId.size === raw.length,
+      };
+    }, 5_000);
+  }
+  const catalog = capabilities.includes("icons.catalog");
+  const supportsTargets = capabilities.includes("target.registry");
+  let targets = loadTargets();
+  let entities = loadEntities();
+  let actions = loadActions();
+  const supportsSchemas = capabilities.includes("action.schema");
+  return {
+    dashboard: dashboardData(client),
+    icons:
+      catalog || capabilities.includes("mdi.paths")
+        ? iconPaths(client, catalog)
+        : undefined,
+    iconCatalog: catalog ? loadCatalog(client) : undefined,
+    platforms: platformData(client, capabilities),
+    supportsPlatforms: capabilities.includes("platform.schema"),
+    supportsSchemas,
+    invalidateActions() {
+      schemas.clear();
+      actions = loadActions();
+    },
+    async schema(action: string) {
+      if (!supportsSchemas) return new Map<string, InputField>();
+      return schemas.get(action);
+    },
+    structure: cached(
+      async () =>
+        capabilities.includes("yaml.structure")
+          ? structureCatalog(await client.request("spook/editor/structure"))
+          : undefined,
+      300_000,
+    ),
+    functions: cached(
+      async () =>
+        capabilities.includes("template.functions")
+          ? functionCatalog(
+              await client.request("spook/editor/template_functions"),
+            )
+          : [],
+      30_000,
+    ),
+    actions: () => actions(),
+    entities: async () => (await entities()).list,
+    async inventory() {
+      if (!supportsTargets) return;
+      const [registry, states] = await Promise.all([targets(), entities()]);
+      if (!registry.complete || !states.complete) return;
+      return {
+        registry,
+        states: states.byId,
+      };
+    },
+    supportsTargets,
+    async targets() {
+      if (!supportsTargets) return;
+      return targets().catch(() => undefined);
+    },
+    invalidateTargets() {
+      targets = loadTargets();
+      entities = loadEntities();
+    },
+  };
+}
+
+export type HomeData = ReturnType<typeof homeData>;
+
+// Short cache lifetimes also cover homes where event subscriptions fail.
+export function watchHome(
+  client: Pick<EditorClient, "subscribe">,
+  data: HomeData,
+  onChange?: (type: string, event: unknown) => void,
+) {
+  function watch(event_type: string, invalidate?: () => void) {
+    return client
+      .subscribe("subscribe_events", { event_type }, (event) => {
+        invalidate?.();
+        onChange?.(event_type, event);
+      })
+      .catch(() => undefined);
+  }
+  const subscriptions = ["service_registered", "service_removed"].map((event) =>
+    watch(event, data.invalidateActions),
+  );
+  if (onChange) {
+    for (const type of [
+      "automation_reloaded",
+      "lovelace_updated",
+      "panels_updated",
+    ])
+      subscriptions.push(watch(type));
+  }
+  if (data.supportsTargets) {
+    for (const kind of ["entity", "device", "area", "floor", "label"])
+      subscriptions.push(
+        watch(kind + "_registry_updated", data.invalidateTargets),
+      );
+  }
+  return () => {
+    for (const subscription of subscriptions)
+      void subscription.then((stop) => stop?.());
+  };
+}

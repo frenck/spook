@@ -1,0 +1,69 @@
+import type { HoverCard } from "./hover-card.ts";
+import type { Entity } from "../home/entities.ts";
+import type { Field, Option } from "./action-fields.ts";
+
+export type Suggestion = {
+  kind: "entity" | "action" | "field" | "option";
+  label: string;
+  detail?: string;
+  description?: string;
+  insertText?: string;
+  filterText?: string;
+  displayName?: string;
+  card?: HoverCard;
+  opensMapping?: boolean;
+  required?: boolean;
+  suggestValues?: boolean;
+  replaceQuotes?: boolean;
+};
+
+export function entityDetail({ name, state, unit }: Entity) {
+  return [name, [state, unit].filter(Boolean).join(" ")]
+    .filter(Boolean)
+    .join(" · ");
+}
+
+function optionText(option: Option, quote: string) {
+  const { value } = option;
+  if (option.type) return value;
+  if (quote === "'") return value.replaceAll("'", "''");
+  if (quote === '"') return JSON.stringify(value).slice(1, -1);
+  if (
+    /^[a-z_][a-z0-9_.-]*$/i.test(value) &&
+    !/^(?:yes|no|on|off|true|false|null)$/i.test(value)
+  )
+    return value;
+  return JSON.stringify(value);
+}
+
+export function fieldItem({
+  id,
+  required,
+  detail,
+  description,
+  suggestValues,
+}: Field): Suggestion {
+  return {
+    kind: "field",
+    label: id,
+    insertText: id + ": ",
+    required,
+    suggestValues,
+    detail: [required && "Required", detail].filter(Boolean).join(" · "),
+    description,
+  };
+}
+
+export function mappingItem(id: string): Suggestion {
+  return { ...fieldItem({ id, required: false }), opensMapping: true };
+}
+
+export function optionItem(option: Option, quote: string): Suggestion {
+  return {
+    kind: "option",
+    label: option.value,
+    detail: option.label,
+    insertText: optionText(option, quote),
+    replaceQuotes: !!option.type && (quote === "'" || quote === '"'),
+  };
+}

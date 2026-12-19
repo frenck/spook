@@ -1,0 +1,224 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import {
+  completionPosition,
+  documentReference,
+} from "../../../src/editor/completion/action-position.ts";
+
+import { dashboardCursor } from "../../../src/editor/dashboards/dashboard-position.ts";
+
+function complete(draft: string) {
+  const text = draft.replace("|", "");
+  const span = completionPosition(text, draft.indexOf("|"));
+  if (span)
+    return text.slice(0, span.start) + "spook.boo" + text.slice(span.end);
+}
+
+test("replace the full action ID and keep quotes, comments and line endings", () => {
+  for (const value of ["|", "'|'", '"spook.|boo"', "sp|ook.boo", "spook.|"]) {
+    const draft = `actions:\r\n  - action: ${value} # step\r\n`;
+    assert.equal(
+      complete(draft),
+      draft.replace(/[a-z_.]*\|[a-z_.]*/, "spook.boo"),
+    );
+  }
+});
+
+test("legacy and nested action sequences", () => {
+  for (const section of [
+    "action:\n  service: |",
+    "actions:\n  - choose:\n      - sequence:\n          - action: |",
+    "actions:\n  - repeat:\n      sequence:\n        - service: |",
+    "actions:\n  - parallel:\n      - sequence:\n          - action: |",
+    "actions:\n  - then:\n      - action: |",
+  ])
+    assert.equal(complete(section), section.replace("|", "spook.boo"));
+});
+
+test("skip lookalike keys outside action steps", () => {
+  for (const section of [
+    "triggers:\n  - action: |",
+    "actions:\n  - data:\n      action: |",
+    "actions:\n  - variables:\n      service: |",
+    "actions:\n  - action: light.on # |",
+    "actions:\n  - action: '{{ | }}'",
+    "actions:\n  - data:\n      message: >\n        action: |",
+  ])
+    assert.equal(complete(section), undefined);
+});
+
+function inspect(
+  draft: string,
+  resolve:
+    typeof completionPosition | typeof dashboardCursor = completionPosition,
+) {
+  const text = draft.replace("|", "");
+  const position = resolve(text, draft.indexOf("|"));
+  if (!position) return;
+  const { start, end, ...context } = position;
+  return { ...context, replaced: text.slice(start, end) };
+}
+
+const action = "light.turn_on";
+const step = `actions:
+  - then:
+      - action: ${action}
+        data:
+          brightness: 128
+          `;
+
+test("suggest only missing fields, replacing a whole key without its value", () => {
+  for (const [draft, replaced] of [
+    ["|", ""],
+    ["co|", "co"],
+    ["co|lor_name:   red", "color_name:   "],
+  ]) {
+    assert.deepEqual(inspect(step + draft), {
+      kind: "field",
+      action,
+      existing: ["brightness"],
+      replaced,
+    });
+  }
+});
+
+test("data values use the field selector, including block lists", () => {
+  for (const draft of [
+    "color_name: 're|d'",
+    'color_name: "re|d"',
+    "color_name:\n            - re|d",
+  ]) {
+    assert.deepEqual(inspect(step + draft), {
+      kind: "option",
+      action,
+      field: "color_name",
+      replaced: "red",
+    });
+  }
+});
+
+test("identify state references and preserve action scope for targets", () => {
+  for (const draft of [
+    "trigger:\n  platform: state\n  entity_id: light.|",
+    "conditions:\n  - condition: numeric_state\n    entity_id:\n      - light.|",
+    "actions:\n  - condition: state\n    entity_id: light.|",
+  ])
+    assert.deepEqual(inspect(draft), { kind: "entity", replaced: "light." });
+  for (const draft of [
+    step + "entity_id: |",
+    "actions:\n  - action: light.turn_on\n    target:\n      entity_id:\n        - |",
+  ])
+    assert.deepEqual(inspect(draft), { kind: "entity", action, replaced: "" });
+});
+
+test("avoid unrelated mappings, comments and embedded templates", () => {
+  for (const draft of [
+    step + "nested:\n            entity_id: |",
+    step + "message: >\n            action: |",
+    step + "color_name: '{{ | }}'",
+    step + "# |",
+    "actions:\n  - action: light.turn_on\n    variables:\n      entity_id: |",
+    "triggers:\n  - trigger: event\n    entity_id: |",
+  ])
+    assert.equal(inspect(draft), undefined);
+});
+
+test("script sequences use the action context, including nested branches", () => {
+  const script = `sequence:
+  - choose:
+      - sequence:
+          - action: light.turn_on
+            target:
+              entity_id: light.|`;
+  assert.deepEqual(inspect(script), {
+    kind: "entity",
+    action,
+    replaced: "light.",
+  });
+  assert.deepEqual(inspect("sequence:\n  - action: |"), {
+    kind: "action",
+    replaced: "",
+  });
+  assert.deepEqual(inspect(step.replace("actions:", "sequence:") + "co|"), {
+    kind: "field",
+    action,
+    existing: ["brightness"],
+    replaced: "co",
+  });
+  for (const key of ["action", "actions"])
+    assert.equal(inspect(`${key}: []\n${script}`), undefined);
+});
+
+test("definitions follow managed entity references and script calls only", () => {
+  function reference(yaml: string) {
+    return documentReference(yaml.replace("|", ""), yaml.indexOf("|"));
+  }
+  assert.equal(
+    reference("actions:\n  - action: script.hall|way"),
+    "script.hallway",
+  );
+  assert.equal(
+    reference(
+      "sequence:\n  - action: automation.trigger\n    target:\n      entity_id: 'automation.ni|ght'",
+    ),
+    "automation.night",
+  );
+  assert.equal(
+    reference("actions:\n  - action: automation.trig|ger"),
+    undefined,
+  );
+  assert.equal(
+    reference(
+      "actions:\n  - action: notify.send_message\n    data:\n      message: script.hall|way",
+    ),
+    undefined,
+  );
+  assert.equal(reference("alias: script.hal|lway"), undefined);
+});
+
+test("dashboard entity suggestions stay within layout slots", () => {
+  for (const location of [
+    "badges:\n      - ",
+    "cards:\n      - type: tile\n        entity: ",
+    "cards:\n      - type: entities\n        entities:\n          - ",
+    "cards:\n      - type: entities\n        entities:\n          - entity: ",
+    "sections:\n      - cards:\n          - type: vertical-stack\n            cards:\n              - type: conditional\n                card:\n                  entity: ",
+  ]) {
+    const view = `views:\n  - title: Home\n    ${location}`;
+    assert.deepEqual(inspect(view + "'light.ha|ll' # name", dashboardCursor), {
+      kind: "entity",
+      replaced: "light.hall",
+    });
+    assert.deepEqual(inspect(view + "|", dashboardCursor), {
+      kind: "entity",
+      replaced: "",
+    });
+  }
+});
+
+test("dashboard suggestions ignore templates, comments and arbitrary custom settings", () => {
+  const card = "views:\n  - cards:\n      - type: custom:unfamiliar\n        ";
+  for (const draft of [
+    card + "entity: '{{ light.| }}'",
+    card + "entity: light.hall # |",
+    card + "settings:\n          entity: |",
+    card + "settings:\n          entities:\n            - |",
+    card + "content: >\n          entity: |",
+    card + "tap_action:\n          data:\n            entity: |",
+    "actions:\n  - action: |",
+  ])
+    assert.equal(inspect(draft, dashboardCursor), undefined);
+});
+
+test("dashboard definitions resolve a script in a card and ignore unrelated settings", () => {
+  const text =
+    "views:\n  - cards:\n      - type: button\n        entity: script.hall\n        name: script.other";
+  assert.equal(
+    documentReference(text, text.indexOf("hall"), dashboardCursor),
+    "script.hall",
+  );
+  assert.equal(
+    documentReference(text, text.indexOf("other"), dashboardCursor),
+    undefined,
+  );
+});

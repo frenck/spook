@@ -1,0 +1,88 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import {
+  identity,
+  type ManagedDocument,
+} from "../../../src/editor/drafts/draft.ts";
+import {
+  restoreDraft,
+  type TabAddress,
+} from "../../../src/editor/drafts/restore.ts";
+
+const address: TabAddress = {
+  uri: "spook://tab",
+  home: "https://one.example/",
+  ref: { kind: "script", id: "script.hall" },
+  key: "hall",
+};
+const id = await identity(address.home, address.ref.kind, address.key);
+const item: ManagedDocument = {
+  ownership: "managed",
+  config: { alias: "Light" },
+  revision: "A",
+  key: "hall",
+};
+
+test("recover a staged draft immediately even if the home is offline", async () => {
+  const snapshot = { revision: "old", text: "alias: Edited\n" };
+  const draft = await restoreDraft(
+    address,
+    id,
+    snapshot,
+    { open: async () => assert.fail() },
+    async () => assert.fail(),
+  );
+  assert.deepEqual(draft.snapshot, snapshot);
+  assert.equal(draft.home, address.home);
+  await assert.rejects(
+    draft.publish(
+      {
+        open: async () => item,
+        choose: async () => undefined,
+        save: async () => assert.fail(),
+      },
+      snapshot.text,
+    ),
+    { code: "conflict" },
+  );
+});
+
+test("clean tabs wait for sign in and read fresh content from the original home", async () => {
+  let ready = false;
+  const draft = await restoreDraft(
+    address,
+    id,
+    undefined,
+    {
+      open: async (home, ref) => {
+        assert.ok(ready);
+        assert.equal(home, address.home);
+        assert.deepEqual(ref, address.ref);
+        return item;
+      },
+    },
+    async () => {
+      ready = true;
+    },
+  );
+  assert.equal(draft.snapshot, undefined);
+  assert.equal(draft.text, "alias: Light\n");
+});
+
+test("never redirect a restored tab to another home or a reused entity ID", async () => {
+  await assert.rejects(
+    restoreDraft(
+      { ...address, home: "https://other.example/" },
+      id,
+      undefined,
+      { open: async () => assert.fail() },
+    ),
+    /does not match/,
+  );
+  await assert.rejects(
+    restoreDraft(address, id, undefined, {
+      open: async () => ({ ...item, key: "new" }),
+    }),
+    /replaced/,
+  );
+});

@@ -1,0 +1,479 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import { connectEditor } from "../../src/protocol/client.ts";
+
+const contract = {
+  protocol_min: 1,
+  protocol_max: 1,
+  homeassistant_min: "2026.12.1",
+};
+const save = "spook/editor/save_automation";
+const open = "spook/editor/open_automation";
+
+function session() {
+  const sent: Record<string, unknown>[] = [];
+  let closed = 0;
+  let notified = 0;
+  const socket = {
+    send(data: string) {
+      sent.push(JSON.parse(data));
+    },
+    close() {
+      closed++;
+    },
+  } as unknown as WebSocket;
+  const ready = connectEditor(socket, "secret", "1.2.3", contract, () => {
+    notified++;
+  });
+  function receive(message: object) {
+    socket.onmessage?.(
+      new MessageEvent("message", { data: JSON.stringify(message) }),
+    );
+  }
+  function success(id: number, result: unknown) {
+    receive({ type: "result", id, success: true, result });
+  }
+  function failure(id: number, code: string) {
+    receive({
+      type: "result",
+      id,
+      success: false,
+      error: { code, message: "private data" },
+    });
+  }
+  function authenticate() {
+    receive({ type: "auth_required" });
+    receive({ type: "auth_ok", ha_version: "2026.12.1" });
+  }
+  function connect() {
+    authenticate();
+    success(1, {
+      ...contract,
+      version: "1.2.2",
+      reason: null,
+      protocol: 1,
+      capabilities: [
+        "automation.open",
+        "automation.save",
+        "script.open",
+        "script.save",
+        "dashboard.open",
+        "dashboard.save",
+      ],
+    });
+    return ready;
+  }
+  return {
+    socket,
+    ready,
+    connect,
+    authenticate,
+    sent,
+    receive,
+    success,
+    failure,
+    closed: () => closed,
+    notified: () => notified,
+  };
+}
+
+test("reject out-of-order frames before sending credentials", async () => {
+  const s = session();
+  s.receive({ type: "auth_ok", ha_version: "2026.12.1" });
+  await assert.rejects(s.ready);
+  assert.deepEqual(s.sent, []);
+  assert.equal(s.closed(), 1);
+});
+
+test("send credentials once and negotiate before editor requests", async () => {
+  const s = session();
+  const client = await s.connect();
+  assert.deepEqual(s.sent, [
+    { type: "auth", access_token: "secret" },
+    {
+      id: 1,
+      type: "spook/editor/compatibility",
+      version: "1.2.3",
+      protocol_min: 1,
+      protocol_max: 1,
+    },
+  ]);
+  client.close();
+});
+
+test("keep the negotiated socket and correlate replies by request ID", async () => {
+  const s = session();
+  const client = await s.connect();
+  assert.equal(client.homeassistant, "2026.12.1");
+  assert.equal(client.result.protocol, 1);
+  assert.equal(s.closed(), 0);
+  const a = client.request("get_states");
+  const b = client.request(open, {
+    entity_id: "automation.hallway",
+    id: 12,
+    type: "wrong",
+  });
+  assert.deepEqual(s.sent.slice(2), [
+    { type: "get_states", id: 2 },
+    { type: open, id: 3, entity_id: "automation.hallway" },
+  ]);
+  const automation = {
+    key: "123",
+    revision: "rev",
+    ownership: "managed",
+    config: {},
+  };
+  s.success(3, automation);
+  s.success(2, []);
+  assert.deepEqual(await a, []);
+  assert.deepEqual(await b, automation);
+  const saving = client.request(save);
+  const answer = {
+    revision: "new",
+    loaded: false,
+    load_error: "Reload failed",
+  };
+  s.success(4, answer);
+  assert.deepEqual(await saving, answer);
+  client.close();
+  client.close();
+  assert.equal(s.closed(), 1);
+  assert.equal(s.notified(), 1);
+  await assert.rejects(client.request(open), { code: "disconnected" });
+});
+
+for (const [kind, config] of Object.entries({
+  script: { sequence: [] },
+  dashboard: {
+    views: [
+      { cards: [{ type: "custom:unfamiliar", extra: [0, false, null] }] },
+    ],
+  },
+})) {
+  test(`${kind} reads require managed ownership and a revision`, async () => {
+    const s = session();
+    const client = await s.connect();
+    const document = {
+      key: "hallway",
+      config,
+      ownership: "managed",
+      revision: "a",
+    };
+    const read = client.request(`spook/editor/open_${kind}`);
+    s.success(2, document);
+    assert.deepEqual(await read, document);
+    const write = client.request(`spook/editor/save_${kind}`);
+    const saved = { revision: "b", loaded: true, load_error: null };
+    s.success(3, saved);
+    assert.deepEqual(await write, saved);
+    const malformed = client.request(`spook/editor/open_${kind}`);
+    s.success(4, { ...document, ownership: "yaml" });
+    await assert.rejects(malformed, { code: "invalid_response" });
+    assert.equal(s.closed(), 1);
+  });
+
+  test(`${kind} saves distinguish rejected edits from unconfirmed writes`, async () => {
+    const s = session();
+    const client = await s.connect();
+    const write = () => client.request(`spook/editor/save_${kind}`);
+    const conflict = write();
+    s.failure(2, "conflict");
+    await assert.rejects(conflict, { code: "conflict" });
+    const unknown = write();
+    s.failure(3, "unexpected_failure");
+    await assert.rejects(unknown, { code: "uncertain_save" });
+    const malformed = write();
+    s.success(4, { revision: "b" });
+    await assert.rejects(malformed, { code: "uncertain_save" });
+    assert.equal(s.closed(), 1);
+  });
+}
+
+test("incompatible and denied handshakes never open an editor", async () => {
+  const a = session();
+  a.authenticate();
+  a.failure(1, "unauthorized");
+  await assert.rejects(a.ready, { code: "unauthorized" });
+  assert.equal(a.closed(), 1);
+  assert.equal(a.notified(), 0);
+  const b = session();
+  b.receive({ type: "auth_required" });
+  b.receive({ type: "auth_invalid" });
+  await assert.rejects(b.ready, { code: "auth_invalid" });
+  assert.equal(b.closed(), 1);
+});
+
+test("operation errors keep drafts comparable without exposing server text", async () => {
+  const s = session();
+  const client = await s.connect();
+  for (const code of [
+    "conflict",
+    "not_editable",
+    "invalid_config",
+    "storage_error",
+    "negotiation_required",
+  ]) {
+    const op = client.request(save);
+    s.failure(s.sent.length - 1, code);
+    await assert.rejects(op, { code, message: /^(?!.*private data).+$/ });
+  }
+  assert.equal(s.closed(), 1);
+});
+
+test("disconnect rejects all pending requests without repeating the save", async () => {
+  const s = session();
+  const client = await s.connect();
+  const saving = client.request(save);
+  const script = client.request("spook/editor/save_script");
+  const dashboard = client.request("spook/editor/save_dashboard");
+  const reading = client.request(open);
+  s.socket.onclose?.(new CloseEvent("close"));
+  await assert.rejects(saving, { code: "uncertain_save", message: /Compare/ });
+  await assert.rejects(script, { code: "uncertain_save" });
+  await assert.rejects(dashboard, { code: "uncertain_save" });
+  await assert.rejects(reading, { code: "disconnected" });
+  assert.equal(s.sent.length, 6);
+  assert.equal(s.notified(), 1);
+});
+
+test("timeout closes the connection and ignores late replies", async (t) => {
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  const s = session();
+  const client = await s.connect();
+  const read = client.request(open);
+  t.mock.timers.tick(30000);
+  s.success(2, {});
+  await assert.rejects(read, { code: "timeout" });
+  assert.equal(s.closed(), 1);
+});
+
+test("malformed results cannot confirm a write", async () => {
+  for (const reply of [
+    { revision: "bad" },
+    { loaded: true, load_error: null },
+    null,
+  ]) {
+    const s = session();
+    const client = await s.connect();
+    const op = client.request(save);
+    s.success(2, reply);
+    await assert.rejects(op, { code: "uncertain_save" });
+    assert.equal(s.closed(), 1);
+  }
+});
+
+test("route early events and concurrent requests by their own IDs", async () => {
+  const s = session();
+  const client = await s.connect();
+  const events: unknown[] = [];
+  const subscription = client.subscribe(
+    "subscribe_events",
+    { event_type: "state_changed" },
+    (event) => events.push(event),
+  );
+  const read = client.request("get_states");
+  assert.deepEqual(s.sent[2], {
+    id: 2,
+    type: "subscribe_events",
+    event_type: "state_changed",
+  });
+  s.receive({ id: 2, type: "event", event: "early" });
+  s.success(3, []);
+  s.success(2, null);
+  const stop = await subscription;
+  assert.deepEqual(await read, []);
+  s.receive({ id: 2, type: "event", event: "active" });
+  stop();
+  stop();
+  assert.deepEqual(s.sent.slice(4), [
+    { id: 4, type: "unsubscribe_events", subscription: 2 },
+  ]);
+  s.receive({ id: 2, type: "event", event: "late" });
+  s.success(4, null);
+  assert.deepEqual(events, ["early", "active"]);
+  assert.equal(s.closed(), 0);
+  client.close();
+});
+
+test("subscription denial and cleanup failures leave other subscriptions running", async () => {
+  const s = session();
+  const client = await s.connect();
+  const events: unknown[] = [];
+  const listen = () =>
+    client.subscribe("subscribe_events", {}, (event) => events.push(event));
+  const first = listen();
+  s.success(2, null);
+  const stop = await first;
+  const denied = listen();
+  s.failure(3, "unauthorized");
+  await assert.rejects(denied, { code: "unauthorized" });
+  s.receive({ id: 3, type: "event", event: "denied" });
+  const third = listen();
+  s.success(4, null);
+  (await third)();
+  s.failure(5, "unauthorized");
+  s.receive({ id: 2, type: "event", event: "active" });
+  assert.deepEqual(events, ["active"]);
+  assert.equal(s.closed(), 0);
+  client.close();
+  stop();
+  s.receive({ id: 2, type: "event", event: "closed" });
+  assert.deepEqual(events, ["active"]);
+  assert.equal(s.sent.length, 6);
+  await assert.rejects(listen(), { code: "disconnected" });
+});
+
+test("a slow subscription cannot cancel another subscription", async (t) => {
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  const s = session();
+  const client = await s.connect();
+  const events: unknown[] = [];
+  const listen = () =>
+    client.subscribe("subscribe_events", {}, (event) => events.push(event));
+  const first = listen();
+  s.success(2, null);
+  await first;
+  const slow = listen();
+  t.mock.timers.tick(30000);
+  await assert.rejects(slow, { code: "timeout" });
+  assert.deepEqual(s.sent[4], {
+    id: 4,
+    type: "unsubscribe_events",
+    subscription: 3,
+  });
+  s.success(3, null);
+  s.success(4, null);
+  s.receive({ id: 3, type: "event", event: "late" });
+  s.receive({ id: 2, type: "event", event: "active" });
+  assert.deepEqual(events, ["active"]);
+  assert.equal(s.closed(), 0);
+  client.close();
+});
+
+test("late template replies cannot disconnect the editor", async (t) => {
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  const s = session();
+  const client = await s.connect();
+  const check = client.request("spook/template/check");
+  const format = client.request("spook/template/format");
+  t.mock.timers.tick(30000);
+  await assert.rejects(check, { code: "timeout" });
+  await assert.rejects(format, { code: "timeout" });
+  s.success(2, { findings: [] });
+  s.success(3, { formatted: "late" });
+  const states = client.request("get_states");
+  s.success(4, []);
+  assert.deepEqual(await states, []);
+  assert.equal(s.closed(), 0);
+  client.close();
+});
+
+for (const issue of [
+  "missing",
+  "unconfigured",
+  "inactive",
+  "outdated",
+  "unauthorized",
+  "invalid_response",
+  "error",
+]) {
+  test(`diagnose unavailable editor: ${issue}`, async () => {
+    const s = session();
+    const tick = () => new Promise((resolve) => setImmediate(resolve));
+    s.authenticate();
+    s.failure(1, "unknown_command");
+    const rejected = assert.rejects(
+      s.ready,
+      ["unauthorized", "invalid_response", "error"].includes(issue)
+        ? { code: issue }
+        : { issue },
+    );
+    await tick();
+    assert.deepEqual(s.sent.at(-1), { id: 2, type: "auth/current_user" });
+    s.success(2, { is_admin: issue !== "unauthorized" });
+    if (issue !== "unauthorized") {
+      await tick();
+      assert.deepEqual(s.sent.at(-1), {
+        id: 3,
+        type: "manifest/get",
+        integration: "spook",
+      });
+      if (issue === "missing") s.failure(3, "not_found");
+      else if (issue === "error") s.failure(3, "unexpected");
+      else {
+        s.success(3, { domain: "spook" });
+        await tick();
+        assert.deepEqual(s.sent.at(-1), {
+          id: 4,
+          type: "config_entries/get",
+          domain: "spook",
+        });
+        s.success(
+          4,
+          issue === "unconfigured"
+            ? []
+            : issue === "invalid_response"
+              ? [{}]
+              : [
+                  {
+                    domain: "spook",
+                    state: issue === "inactive" ? "not_loaded" : "loaded",
+                  },
+                ],
+        );
+      }
+    }
+    await rejected;
+    assert.equal(s.closed(), 1);
+    assert.equal(s.notified(), 0);
+  });
+}
+
+test("an older home must update before installing Spook", async () => {
+  const s = session();
+  s.receive({ type: "auth_required" });
+  s.receive({ type: "auth_ok", ha_version: "2026.11.0" });
+  s.failure(1, "unknown_command");
+  await assert.rejects(s.ready, { code: "home_assistant_too_old" });
+  assert.equal(s.sent.length, 2);
+});
+
+test("creation never suggests comparing a source draft on conflict", async () => {
+  const s = session();
+  const client = await s.connect();
+  const request = client.request("spook/editor/create_script");
+  s.failure(2, "conflict");
+  await assert.rejects(request, { code: "create_conflict" });
+  client.close();
+});
+
+test("a malformed or missing creation reply cannot be retried silently", async () => {
+  for (const kind of ["automation", "script", "dashboard"]) {
+    const s = session();
+    const client = await s.connect();
+    const request = client.request("spook/editor/create_" + kind);
+    if (kind === "script") client.close();
+    else
+      s.success(2, {
+        key: "new",
+        entity_id: "script.wrong",
+        revision: "abc",
+        loaded: true,
+        load_error: null,
+      });
+    await assert.rejects(request, { code: "uncertain_create" });
+    assert.equal(s.sent.length, 3);
+  }
+});
+
+test("delete requires an explicit confirmation from the server and never retries a lost reply", async () => {
+  for (const kind of ["automation", "script", "dashboard"]) {
+    const s = session();
+    const client = await s.connect();
+    const request = client.request("spook/editor/delete_" + kind);
+    if (kind === "script") client.close();
+    else s.success(2, { deleted: false, loaded: true, load_error: null });
+    await assert.rejects(request, { code: "uncertain_delete" });
+    assert.equal(s.sent.length, 3);
+  }
+});

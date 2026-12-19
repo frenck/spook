@@ -1,0 +1,123 @@
+import type { EditorClient } from "../../protocol/client.ts";
+import { mapping } from "./action-catalog.ts";
+import { cached, schemaCache } from "./cache.ts";
+import { inputFields, type InputField } from "../validation/input-schema.ts";
+
+export type Scope = "trigger" | "condition";
+type Client = Pick<EditorClient, "request"> &
+  Partial<Pick<EditorClient, "subscribe">>;
+type Catalog = Map<string, Record<string, unknown>>;
+
+const command = "spook/editor/platform_schema";
+const identifier = /^[a-z0-9_]+(?:\.[a-z0-9_]+)?$/;
+
+function platforms(client: Client, kind: Scope, supported: boolean) {
+  const descriptions: Catalog = new Map();
+  const schemas = schemaCache((platform) =>
+    client.request(command, { kind, platform }),
+  );
+  let disposed = false;
+  let ready: Promise<void> | undefined;
+  let finish: (() => void) | undefined;
+  let unsubscribe: (() => void) | undefined;
+
+  const classic = cached(async () => {
+    if (!supported) return;
+    const result = await client.request<{ platforms: unknown; base?: unknown }>(
+      command,
+      {
+        kind,
+      },
+    );
+    return {
+      names: Array.isArray(result?.platforms) ? result.platforms : [],
+      base: inputFields(result?.base),
+    };
+  }, 30_000);
+
+  // The acknowledgement contains no data. Home Assistant sends an initial
+  // snapshot as an event, then only newly registered platform descriptions.
+  function subscribe() {
+    return new Promise<void>((resolve) => {
+      if (!client.subscribe) return resolve();
+      const timer = setTimeout(resolve, 1500);
+      finish = () => {
+        clearTimeout(timer);
+        resolve();
+      };
+      void client
+        .subscribe(kind + "_platforms/subscribe", {}, (event) => {
+          if (disposed || !mapping(event)) return;
+          for (const [id, meta] of Object.entries(event)) {
+            if (!identifier.test(id) || !mapping(meta)) continue;
+            descriptions.set(id, meta);
+            schemas.delete(id);
+          }
+          finish?.();
+        })
+        .then(
+          (stop) => {
+            if (disposed) stop();
+            else unsubscribe = stop;
+          },
+          () => {
+            finish?.();
+            ready = undefined;
+          },
+        );
+    });
+  }
+
+  return {
+    async base(): Promise<Map<string, InputField>> {
+      if (disposed) return new Map();
+      const result = await classic().catch(() => undefined);
+      return result?.base ?? new Map();
+    },
+    async catalog(): Promise<Catalog> {
+      if (disposed) return new Map();
+      const [info] = await Promise.all([
+        classic().catch(() => undefined),
+        (ready ??= subscribe()),
+      ]);
+      const result: Catalog = new Map();
+      if (disposed) return result;
+      for (const name of info?.names ?? [])
+        if (typeof name === "string" && identifier.test(name))
+          result.set(name, {});
+      for (const [id, meta] of descriptions) result.set(id, meta);
+      return result;
+    },
+    async schema(platform: string): Promise<Map<string, InputField>> {
+      if (disposed || !supported || !identifier.test(platform))
+        return new Map();
+      const result = await schemas.get(platform);
+      return disposed ? new Map() : result;
+    },
+    dispose() {
+      disposed = true;
+      finish?.();
+      unsubscribe?.();
+      unsubscribe = undefined;
+      schemas.clear();
+      descriptions.clear();
+    },
+  };
+}
+
+export function platformData(client: Client, capabilities: string[]) {
+  const supported = capabilities.includes("platform.schema");
+  const sources = {
+    trigger: platforms(client, "trigger", supported),
+    condition: platforms(client, "condition", supported),
+  };
+  return {
+    base: (scope: Scope) => sources[scope].base(),
+    catalog: (scope: Scope) => sources[scope].catalog(),
+    schema: (scope: Scope, platform: string) => sources[scope].schema(platform),
+    dispose() {
+      sources.trigger.dispose();
+      sources.condition.dispose();
+    },
+  };
+}

@@ -830,7 +830,7 @@
     }
   },
   "scripts": {
-    "test": "tsc --noEmit && node --test test/*.test.ts",
+    "test": "tsc --noEmit && node --test \"test/**/*.test.ts\"",
     "build": "node build.mjs",
     "package": "vsce package --no-dependencies --no-git-tag-version --no-update-package-json"
   },

@@ -12,12 +12,15 @@ import { Reconnect, resumable } from "./connection/reconnect.ts";
 import { Session, connectHome, type Remote } from "./connection/session.ts";
 import { homeURL, type Home } from "./connection/home.ts";
 import { manualAddress } from "./connection/address.ts";
-import { documentChoices } from "./editor/document-picker.ts";
-import { newCommand } from "./editor/create-editor.ts";
-import { workspaceHome, openHomeWorkspace } from "./editor/home-workspace.ts";
+import { documentChoices } from "./editor/workspace/document-picker.ts";
+import { newCommand } from "./editor/drafts/create-editor.ts";
+import {
+  workspaceHome,
+  openHomeWorkspace,
+} from "./editor/workspace/home-workspace.ts";
 import { registerDocuments } from "./editor/documents.ts";
-import type { DocumentKind } from "./editor/draft.ts";
-import { editorAPI } from "./editor/api.ts";
+import type { DocumentKind } from "./editor/drafts/draft.ts";
+import { editorAPI } from "./editor/drafts/api.ts";
 
 type SignIn = (
   address: string,

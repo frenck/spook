@@ -1,0 +1,197 @@
+import { triggerOptions } from "../automations/trigger-groups.ts";
+import { targetItems } from "../targets/target-suggestions.ts";
+import { mapping } from "../home/action-catalog.ts";
+import {
+  inputSuggestions,
+  selectorKind,
+  selectorOptions,
+} from "./action-fields.ts";
+import {
+  fieldItem,
+  mappingItem,
+  optionItem,
+  type Suggestion,
+} from "./completion-items.ts";
+import { entityDomains, stateChoices } from "../home/entities.ts";
+import type { HomeData } from "../home/home-data.ts";
+import type { PlatformContext } from "./platform-position.ts";
+
+type Metadata = Record<string, unknown>;
+
+// Classic platforms place fields directly on the row. Integration platforms
+// have separate options and target mappings.
+function fields(meta: Metadata) {
+  const values = new Map<string, Metadata>();
+  if (mapping(meta.fields))
+    for (const [name, field] of Object.entries(meta.fields))
+      if (/^[a-z_][a-z0-9_]*$/.test(name) && mapping(field))
+        values.set(name, field);
+  return values;
+}
+
+function platformItem(id: string, meta: Metadata, scope: string): Suggestion {
+  const names = [...fields(meta).keys()];
+  return {
+    kind: "action",
+    label: id,
+    detail:
+      typeof meta.name === "string"
+        ? meta.name
+        : scope === "trigger"
+          ? "Trigger"
+          : "Condition",
+    description:
+      typeof meta.description === "string"
+        ? meta.description
+        : names.length
+          ? "Options — " + names.join(", ")
+          : undefined,
+  };
+}
+
+async function stateOptions(
+  data: HomeData,
+  context: Extract<PlatformContext, { kind: "option" }>,
+  quote: string,
+) {
+  const { field, entityIds, existing } = context;
+  if (!entityIds?.length) return [];
+  const attribute = field === "attribute";
+  if (
+    !attribute &&
+    (existing.includes("attribute") ||
+      !["from", "to", "not_from", "not_to", "state"].includes(field))
+  )
+    return [];
+  const values = new Set<string>();
+  for (const entity of await data.entities()) {
+    if (!entityIds.includes(entity.id)) continue;
+    for (const value of attribute
+      ? (entity.attributeNames ?? [])
+      : stateChoices(entity))
+      values.add(value);
+  }
+  return [...values].map((value) => optionItem({ value }, quote));
+}
+
+function discriminators(scope: string) {
+  return new Set(scope === "trigger" ? ["trigger", "platform"] : ["condition"]);
+}
+
+export async function platformSuggestions(
+  data: HomeData,
+  context: PlatformContext,
+  quote: string,
+  hover?: string,
+): Promise<Suggestion[]> {
+  const { scope, platform, section, existing } = context;
+  if (context.kind === "platform") {
+    const catalog = await data.platforms.catalog(scope);
+    if (hover) {
+      const entry = catalog.get(hover);
+      if (!entry) return [];
+      const item = platformItem(hover, entry, scope);
+      const schema = await data.platforms.schema(scope, hover);
+      const required = inputSuggestions(
+        fields(entry),
+        [],
+        schema,
+        hover.includes(".") ? undefined : discriminators(scope),
+      )
+        .filter((field) => field.required)
+        .map((field) => field.id);
+      if (required.length)
+        item.description = "Required fields — " + required.join(", ");
+      return [item];
+    }
+    return [...catalog].map(([id, meta]) => platformItem(id, meta, scope));
+  }
+
+  const modern = platform.includes(".");
+  const meta = modern
+    ? (await data.platforms.catalog(scope)).get(platform)
+    : undefined;
+  if (section === "target") {
+    if (!modern || (meta && !mapping(meta.target))) return [];
+    if (context.kind === "field")
+      return existing.includes("entity_id")
+        ? []
+        : [
+            fieldItem({
+              id: "entity_id",
+              required: false,
+              suggestValues: true,
+            }),
+          ];
+    if (context.kind === "option" && context.field === "entity_id")
+      return targetItems(
+        data,
+        "entity",
+        quote,
+        entityDomains(meta?.target),
+        hover,
+      );
+    return [];
+  }
+  if (modern && !section) {
+    if (context.kind !== "field") return [];
+    const items: string[] = [];
+    if (mapping(meta?.target)) items.push("target");
+    if (
+      fields(meta ?? {}).size ||
+      (await data.platforms.schema(scope, platform)).size
+    )
+      items.push("options");
+    const common = await data.platforms.base(scope);
+    const outer = new Map(items.map((id) => [id, {}]));
+    return inputSuggestions(outer, existing, common, discriminators(scope)).map(
+      fieldItem,
+      mappingItem,
+    );
+  }
+  if (!modern && section) return [];
+  const metadata = fields(meta ?? {});
+  if (context.kind === "option") {
+    if (context.triggerIds)
+      return hover ? [] : triggerOptions(context.triggerIds, quote);
+    const selector = metadata.get(context.field)?.selector;
+    if (platform === "zone" && context.field === "zone")
+      return targetItems(data, "entity", quote, ["zone"], hover);
+    const kind =
+      selectorKind(selector) ??
+      (context.field === "entity_id"
+        ? "entity"
+        : platform === "device" && context.field === "device_id"
+          ? "device"
+          : undefined);
+    if (kind)
+      return targetItems(data, kind, quote, entityDomains(selector), hover);
+    if (platform === "state" || platform === "numeric_state") {
+      const items = await stateOptions(data, context, quote);
+      if (items.length) return items;
+    }
+    const input = (await data.platforms.schema(scope, platform)).get(
+      context.field,
+    );
+    return selectorOptions(selector, input).map((option) =>
+      optionItem(option, quote),
+    );
+  }
+  const schema = await data.platforms.schema(scope, platform);
+  return inputSuggestions(
+    metadata,
+    existing,
+    schema,
+    modern ? undefined : discriminators(scope),
+  ).map((field) => {
+    if (
+      (platform === "state" &&
+        ["from", "to", "not_from", "not_to", "state"].includes(field.id)) ||
+      (["state", "numeric_state"].includes(platform) &&
+        field.id === "attribute") ||
+      (scope === "condition" && platform === "trigger" && field.id === "id")
+    )
+      field.suggestValues = true;
+    return fieldItem(field);
+  });
+}

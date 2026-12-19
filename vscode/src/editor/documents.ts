@@ -20,32 +20,35 @@ import {
   type Draft,
   type ManagedDocument,
   type EditorAPI,
-} from "./draft.ts";
-import type { RunSource } from "./trace-viewer.ts";
-import { registerEntityInvestigation } from "./entity-investigation.ts";
-import { registerHistory } from "./run-history.ts";
-import { registerInspection } from "./inspect-editor.ts";
-import { showDashboard } from "./dashboard-browser.ts";
-import { dashboardCursor } from "./dashboard-position.ts";
-import { dashboardLinks } from "./dashboard-routes.ts";
-import { dashboardLocation, openDashboards } from "./dashboard-navigation.ts";
-import { documentReference } from "./action-position.ts";
-import { registerActionCompletion } from "./action-completion.ts";
-import { homeData, watchHome, type HomeData } from "./home-data.ts";
-import { registerVariableTools } from "./variable-tools.ts";
-import { registerLiveEditor } from "./live-editor.ts";
-import { registerYamlEditor } from "./yaml-editor.ts";
-import { documentManagement } from "./manage-editor.ts";
-import { registerCreation } from "./create-editor.ts";
-import { registerExplorer } from "./home-explorer.ts";
-import type { ExplorerFile } from "./explorer-model.ts";
-import { registerMerge } from "./merge-editor.ts";
-import { documentSync } from "./document-sync.ts";
-import { registerTargetProblems } from "./target-problems.ts";
-import { registerValidation } from "./validation-editor.ts";
-import { registerAudit } from "./audit-editor.ts";
-import { registerSearch } from "./search-editor.ts";
-import { registerFiles } from "./draft-files.ts";
+} from "./drafts/draft.ts";
+import type { RunSource } from "./runs/trace-viewer.ts";
+import { registerEntityInvestigation } from "./runs/entity-investigation.ts";
+import { registerHistory } from "./runs/run-history.ts";
+import { registerInspection } from "./inspection/inspect-editor.ts";
+import { showDashboard } from "./dashboards/dashboard-browser.ts";
+import { dashboardCursor } from "./dashboards/dashboard-position.ts";
+import { dashboardLinks } from "./dashboards/dashboard-routes.ts";
+import {
+  dashboardLocation,
+  openDashboards,
+} from "./dashboards/dashboard-navigation.ts";
+import { documentReference } from "./completion/action-position.ts";
+import { registerActionCompletion } from "./completion/action-completion.ts";
+import { homeData, watchHome, type HomeData } from "./home/home-data.ts";
+import { registerVariableTools } from "./variables/variable-tools.ts";
+import { registerLiveEditor } from "./live/live-editor.ts";
+import { registerYamlEditor } from "./yaml/yaml-editor.ts";
+import { documentManagement } from "./drafts/manage-editor.ts";
+import { registerCreation } from "./drafts/create-editor.ts";
+import { registerExplorer } from "./workspace/home-explorer.ts";
+import type { ExplorerFile } from "./workspace/explorer-model.ts";
+import { registerMerge } from "./drafts/merge-editor.ts";
+import { documentSync } from "./drafts/document-sync.ts";
+import { registerTargetProblems } from "./targets/target-problems.ts";
+import { registerValidation } from "./validation/validation-editor.ts";
+import { registerAudit } from "./targets/audit-editor.ts";
+import { registerSearch } from "./search/search-editor.ts";
+import { registerFiles } from "./workspace/draft-files.ts";
 
 export function registerDocuments(
   context: ExtensionContext,
