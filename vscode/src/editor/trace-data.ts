@@ -42,6 +42,7 @@ function childRun(value: unknown): RunId | undefined {
 
 export type Step = RecordedVisit & {
   child?: RunId;
+  numericState?: number;
   detail?: string;
   outcome: string;
   failed: boolean;
@@ -228,6 +229,11 @@ export function recordedRun(
         outcome,
         ...(detail && { detail }),
         ...(child && { child }),
+        ...(detail &&
+          record(entry.result) &&
+          typeof entry.result.state === "number" && {
+            numericState: entry.result.state,
+          }),
         failed: outcome === "Failed" || outcome === "Template error",
       });
     }

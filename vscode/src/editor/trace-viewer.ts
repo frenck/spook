@@ -248,7 +248,7 @@ export function registerTraceViewer(
     ),
   );
 
-  return async function show(recording: Recording, visit?: RecordedVisit) {
+  async function show(recording: Recording, visit?: RecordedVisit) {
     const { run, source, steps } = recording;
     const previous = workspace.textDocuments.find((doc) => {
       const saved = snapshots.get(doc.uri.toString());
@@ -294,5 +294,10 @@ export function registerTraceViewer(
       snapshots.delete(uri.toString());
       throw error;
     }
+  }
+  return {
+    show,
+    recordingFor: (uri: Uri): Recording | undefined =>
+      snapshots.get(uri.toString()),
   };
 }

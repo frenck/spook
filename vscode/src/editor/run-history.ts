@@ -128,7 +128,7 @@ export function registerHistory(
     };
   }
 
-  const show = registerTraceViewer(
+  const { show, recordingFor } = registerTraceViewer(
     context,
     reopen,
     choose,
@@ -172,5 +172,5 @@ export function registerHistory(
     const recording = await loadMatch(remote, match);
     if (recording) await show(recording, visit);
   }
-  return { history, open };
+  return { history, open, recordingFor };
 }

@@ -22,6 +22,7 @@ import {
 } from "./draft.ts";
 import type { RunSource } from "./trace-viewer.ts";
 import { registerEntityInvestigation } from "./entity-investigation.ts";
+import { dryRunEditor } from "./dry-run-editor.ts";
 import { registerHistory } from "./run-history.ts";
 import { registerInspection } from "./inspect-editor.ts";
 import { showDashboard } from "./dashboard-browser.ts";
@@ -281,6 +282,10 @@ export function registerDocuments(context: ExtensionContext, api: EditorAPI) {
     });
   }
 
+  const simulate = dryRunEditor(
+    () => connected,
+    () => data?.entities(),
+  );
   const recordings = registerHistory(
     context,
     () => connected,
@@ -301,6 +306,28 @@ export function registerDocuments(context: ExtensionContext, api: EditorAPI) {
     command("openScript", "script"),
     command("openDashboard", "dashboard"),
     command("runHistory", recordings.history),
+    commands.registerCommand("spook.dryRun", async () => {
+      const editor = window.activeTextEditor;
+      if (!editor) return;
+      const uri = editor.document.uri;
+      const recording = recordings.recordingFor(uri);
+      const draft = lookup(uri);
+      try {
+        if (recording) await simulate(editor, recording);
+        else if (draft && draft.kind !== "dashboard")
+          await simulate(editor, {
+            id: draft.ref.id,
+            domain: draft.kind,
+            home: draft.home,
+          });
+      } catch (error) {
+        void window.showErrorMessage(
+          error instanceof Error
+            ? error.message
+            : "Could not start the dry run.",
+        );
+      }
+    }),
     registerEntityInvestigation(
       () => connected,
       () => data?.entities(),

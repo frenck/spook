@@ -50,6 +50,11 @@ SAVE = {
 OPEN_SCRIPT = {"type": "spook/editor/open_script", "entity_id": "script.hall"}
 SAVE_SCRIPT = {**SAVE, "type": "spook/editor/save_script"}
 OPEN_DASHBOARD = {"type": "spook/editor/open_dashboard", "url_path": "dash-home"}
+DRY_RUN = {
+    "type": "spook/editor/dry_run",
+    "entity_id": "automation.hallway",
+    "config": {},
+}
 LINKED_RUNS = {
     "type": "spook/editor/linked_runs",
     "domain": "script",
@@ -141,6 +146,7 @@ async def _ask(
         PLATFORM_SCHEMA,
         STRUCTURE,
         ENTITY_RUNS,
+        DRY_RUN,
         LINKED_RUNS,
         TARGET_REGISTRY,
     ],
@@ -724,3 +730,76 @@ async def test_linked_runs(
         ],
     ):
         assert (await _ask(client, parent))["result"] == {"runs": [], "limited": True}
+
+
+async def test_dry_run_draft(
+    hass: HomeAssistant, hass_ws_client: WebSocketGenerator
+) -> None:
+    """Preview a hallway draft under two assumptions without acting on the home."""
+    client = await hass_ws_client(hass)
+    await _ask(client, CHECK)
+    calls = async_mock_service(hass, "light", "turn_on")
+    hass.states.async_set("sensor.lux", "80")
+    hass.states.async_set("input_boolean.sleep_mode", "off")
+    hass.states.async_set("light.output", "off")
+    config = (await _ask(client, OPEN))["result"]["config"]
+    config["actions"][0]["target"] = {"entity_id": "light.output"}
+    config["conditions"] = [
+        {"condition": "numeric_state", "entity_id": "sensor.lux", "below": 20}
+    ]
+    config["actions"][0]["data"]["brightness_pct"] = (
+        "{{ 10 if is_state('input_boolean.sleep_mode', 'on') else 80 }}"
+    )
+    message = {
+        **DRY_RUN,
+        "config": config,
+        "trigger": {"index": 0, "data": {"to_state": "on"}},
+    }
+    night = await _ask(
+        client,
+        {**message, "assume": {"sensor.lux": "12", "input_boolean.sleep_mode": "on"}},
+    )
+    assert night["success"], night
+    answer = night["result"]
+    assert answer["ends"] == "finished"
+    assert answer["steps"][0]["data"] == {"brightness_pct": 10}
+    assert answer["assume"]["read"] == ["input_boolean.sleep_mode", "sensor.lux"]
+    day = (await _ask(client, message))["result"]
+    assert day["ends"] == "condition_failed"
+    assert day["steps"] == []
+    assert not calls
+    assert hass.states.is_state("sensor.lux", "80")
+    assert hass.states.is_state("input_boolean.sleep_mode", "off")
+    assert hass.states.is_state("light.output", "off")
+    assert (await _ask(client, OPEN))["result"]["config"]["actions"][0]["data"] == {
+        "brightness_pct": 100
+    }
+
+
+async def test_dry_run_script(
+    hass: HomeAssistant, hass_ws_client: WebSocketGenerator
+) -> None:
+    """Script fields render in the unsaved draft only."""
+    client = await hass_ws_client(hass)
+    await _ask(client, CHECK)
+    calls = async_mock_service(hass, "light", "turn_on")
+    config = (await _ask(client, OPEN_SCRIPT))["result"]["config"]
+    config["sequence"][0]["data"]["brightness_pct"] = "{{ level }}"
+    message = {
+        **DRY_RUN,
+        "config": config,
+        "entity_id": "script.hall",
+        "variables": {"level": 12},
+    }
+    answer = (await _ask(client, message))["result"]
+    assert answer["steps"][0]["data"] == {"brightness_pct": 12}
+    for invalid in (
+        {"trigger": {"index": 0}},
+        {"config": {"id": "other"}},
+        {"config": {}},
+        {"entity_id": "light.hall"},
+    ):
+        assert (await _ask(client, {**message, **invalid}))["error"][
+            "code"
+        ] == "invalid_draft"
+    assert not calls

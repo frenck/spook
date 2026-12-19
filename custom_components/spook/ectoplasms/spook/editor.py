@@ -35,6 +35,7 @@ OPEN_SCRIPT: Final = "spook/editor/open_script"
 SAVE_SCRIPT: Final = "spook/editor/save_script"
 OPEN_DASHBOARD: Final = "spook/editor/open_dashboard"
 SAVE_DASHBOARD: Final = "spook/editor/save_dashboard"
+DRY_RUN: Final = "spook/editor/dry_run"
 LINKED_RUNS: Final = "spook/editor/linked_runs"
 ENTITY_RUNS: Final = "spook/editor/entity_runs"
 TARGET_REGISTRY: Final = "spook/editor/target_registry"
@@ -84,6 +85,7 @@ def negotiate(
             (PLATFORM_SCHEMA, "platform.schema"),
             (STRUCTURE, "yaml.structure"),
             (ENTITY_RUNS, "entity.runs"),
+            (DRY_RUN, "dry.run"),
             (LINKED_RUNS, "linked.runs"),
             (TARGET_REGISTRY, "target.registry"),
             (ICONS, "icons.catalog"),

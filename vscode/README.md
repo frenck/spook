@@ -105,6 +105,27 @@ The local YAML pass still works offline or in Restricted Mode.
 | `spook.templates.format`      | On      | Include supported Jinja values when formatting YAML.                                                    |
 | `spook.templates.preview`     | On      | Subscribe to supported action template results for hover previews.                                      |
 
+## Try a dry run
+
+Choose **Spook: Try a Dry Run** in an automation, script or recorded run.
+Spook simulates the YAML you are looking at, including unsaved edits.
+Choose a trigger if prompted. The simulation starts after the trigger
+fires. It does not fire the trigger, call actions or publish the draft.
+
+Select **Assume an entity state** to try a different value. Choose
+**Simulate** to see conditions, predicted calls, target entities and
+numeric or boolean action data. Select a step to jump to its YAML.
+Change a reading and simulate again, or clear it to use the live state.
+
+From a trace, Spook suggests the recorded trigger when available and
+recovers simple numeric condition readings. Review those values first.
+Other states and unspecified attributes can come from the connected
+home. The simulation does not copy recorded variables or trigger payloads.
+With the original draft open, **Try these assumptions on the draft**
+carries your values across for another simulation. Assumptions only last
+for this session. An inconclusive result means Spook could not predict
+the rest of the run.
+
 ## Recorded runs
 
 Use **Spook: Find Recorded Runs for Entity** on an entity ID in a draft
