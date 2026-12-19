@@ -35,6 +35,7 @@ import { homeData, watchHome, type HomeData } from "./home-data.ts";
 import { registerVariableTools } from "./variable-tools.ts";
 import { registerLiveEditor } from "./live-editor.ts";
 import { registerYamlEditor } from "./yaml-editor.ts";
+import { documentManagement } from "./manage-editor.ts";
 import { registerCreation } from "./create-editor.ts";
 import { registerFiles } from "./draft-files.ts";
 
@@ -123,7 +124,7 @@ export function registerDocuments(
     },
   );
 
-  async function open(kind: DocumentKind) {
+  async function open(kind?: DocumentKind) {
     const selection = await api.choose(kind);
     if (!selection) return;
     const { home, ref } = selection;
@@ -192,10 +193,19 @@ export function registerDocuments(
     if (!doc.isClosed) await doc.save();
   }
 
-  async function save(doc: TextDocument, draft: Draft) {
+  async function save(doc: TextDocument, draft: Draft, expected?: string) {
+    if (expected !== undefined && expected !== doc.getText())
+      throw new Error(
+        "The draft changed during rename. Review the local edits before saving.",
+      );
     if (doc.isDirty && !(await doc.save()))
       throw new Error("Could not stage this draft locally.");
-    if (doc.isClosed || doc.isDirty || doc.getText() !== draft.text)
+    if (
+      doc.isClosed ||
+      doc.isDirty ||
+      doc.getText() !== draft.text ||
+      (expected !== undefined && expected !== draft.text)
+    )
       throw new Error(
         "The draft changed. Save again to publish the latest edit.",
       );
@@ -240,13 +250,16 @@ export function registerDocuments(
 
   function command(
     name: string,
-    action: DocumentKind | ((doc: TextDocument, draft: Draft) => Promise<void>),
+    action:
+      | DocumentKind
+      | "all"
+      | ((doc: TextDocument, draft: Draft) => Promise<void>),
   ) {
     return commands.registerCommand("spook." + name, async (target?: Uri) => {
       const doc = window.activeTextEditor?.document;
       try {
         if (typeof action === "string") {
-          await open(action);
+          await open(action === "all" ? undefined : action);
           return;
         }
         if (
@@ -290,6 +303,7 @@ export function registerDocuments(
     });
   }
 
+  const { rename, remove } = documentManagement(api, () => connected, save);
   const duplicate = registerCreation(context, () => connected, select, show);
   const recordings = registerHistory(
     context,
@@ -307,6 +321,9 @@ export function registerDocuments(
         data = undefined;
       },
     },
+    command("openDocument", "all"),
+    command("renameDocument", rename),
+    command("deleteDocument", remove),
     command("openAutomation", "automation"),
     command("openScript", "script"),
     command("openDashboard", "dashboard"),

@@ -47,6 +47,11 @@
         "category": "Spook"
       },
       {
+        "command": "spook.openDocument",
+        "title": "Open…",
+        "category": "Spook"
+      },
+      {
         "command": "spook.openAutomation",
         "title": "Open Automation…",
         "category": "Spook"
@@ -215,6 +220,18 @@
         "title": "Show Linked Runs",
         "category": "Spook",
         "icon": "$(call-hierarchy)"
+      },
+      {
+        "command": "spook.renameDocument",
+        "title": "Rename in Home Assistant…",
+        "category": "Spook",
+        "icon": "$(edit)"
+      },
+      {
+        "command": "spook.deleteDocument",
+        "title": "Delete from Home Assistant…",
+        "category": "Spook",
+        "icon": "$(trash)"
       }
     ],
     "menus": {
@@ -322,6 +339,14 @@
         {
           "command": "spook.duplicateDocument",
           "when": "resourceScheme == spook"
+        },
+        {
+          "command": "spook.renameDocument",
+          "when": "resourceScheme == spook && spook.connected"
+        },
+        {
+          "command": "spook.deleteDocument",
+          "when": "resourceScheme == spook && spook.connected"
         }
       ],
       "editor/title": [
@@ -424,6 +449,16 @@
           "command": "spook.duplicateDocument",
           "when": "resourceScheme == spook",
           "group": "spook@1"
+        },
+        {
+          "command": "spook.renameDocument",
+          "when": "resourceScheme == spook && spook.connected",
+          "group": "spook@2"
+        },
+        {
+          "command": "spook.deleteDocument",
+          "when": "resourceScheme == spook && spook.connected",
+          "group": "spook@8"
         }
       ],
       "editor/context": [
@@ -446,6 +481,16 @@
           "command": "spook.duplicateDocument",
           "when": "resourceScheme == spook",
           "group": "spook@1"
+        },
+        {
+          "command": "spook.renameDocument",
+          "when": "resourceScheme == spook && spook.connected",
+          "group": "spook@2"
+        },
+        {
+          "command": "spook.deleteDocument",
+          "when": "resourceScheme == spook && spook.connected",
+          "group": "spook@8"
         }
       ]
     },

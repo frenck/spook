@@ -465,3 +465,15 @@ test("a malformed or missing creation reply cannot be retried silently", async (
     assert.equal(s.sent.length, 3);
   }
 });
+
+test("delete requires an explicit confirmation from the server and never retries a lost reply", async () => {
+  for (const kind of ["automation", "script", "dashboard"]) {
+    const s = session();
+    const client = await s.connect();
+    const request = client.request("spook/editor/delete_" + kind);
+    if (kind === "script") client.close();
+    else s.success(2, { deleted: false, loaded: true, load_error: null });
+    await assert.rejects(request, { code: "uncertain_delete" });
+    assert.equal(s.sent.length, 3);
+  }
+});

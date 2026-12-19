@@ -1,6 +1,8 @@
 # Spook for Home Assistant
 
-Run **Spook: Open Automation**, **Spook: Open Script** or **Spook: Open Dashboard** from the Command Palette.
+Run **Spook: Open…** to search across all three document types by name, ID,
+type or dashboard path. The list shows automation and script states at the
+time you open it. To narrow the list first, run **Spook: Open Automation**, **Spook: Open Script** or **Spook: Open Dashboard** from the Command Palette.
 After connecting, search by name or entity ID to open a UI-managed automation, script or named storage dashboard as YAML.
 The home name in the status bar opens a menu to switch homes, inspect the connection
 or disconnect. Each tab stays bound to its original home.
@@ -24,6 +26,15 @@ including unsaved changes. The original stays untouched. Automation copies
 start off with `initial_state: false`. When ready, remove that line, save,
 then enable the copy in Home Assistant. New dashboards and copies are
 admin-only and hidden from the sidebar until you change their settings.
+
+## Rename and delete
+
+Use **Spook: Rename in Home Assistant** to change the automation or script
+alias, or the dashboard title. Entity IDs and dashboard paths stay the same.
+**Spook: Delete from Home Assistant** permanently removes the item after
+confirmation. Check references before deleting. Save or reload pending
+edits before either operation. A newer revision in Home Assistant blocks
+the operation.
 
 ## Editing
 

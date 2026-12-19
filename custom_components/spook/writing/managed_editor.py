@@ -1,4 +1,4 @@
-"""Create, open and save UI-managed automations and scripts by revision."""
+"""Manage UI-managed automations and scripts by revision."""
 
 from __future__ import annotations
 
@@ -49,6 +49,15 @@ class SaveResult:
     revision: str
     loaded: bool
     load_error: str | None
+
+
+@dataclass(frozen=True, slots=True)
+class DeleteResult:
+    """The file was updated, even if runtime cleanup could not be confirmed."""
+
+    deleted: bool = True
+    loaded: bool = True
+    load_error: str | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -209,6 +218,43 @@ class ManagedEditor:
             key,
             config_writing.entity_id_of(hass, self.kind, key),
         )
+
+    async def async_delete(
+        self,
+        hass: HomeAssistant,
+        key: str,
+        revision: str,
+        *,
+        check_access: Callable[[], None],
+    ) -> DeleteResult:
+        """Delete only the opened revision, under the Home Assistant editor lock."""
+        async with (
+            config_writing.writing(hass),
+            config_writing.mutation_lock(hass, self.kind),
+        ):
+            current = await config_writing.async_current(hass, self.kind)
+            check_access()
+            self._check_storage(current)
+            self._check_revision(hass, current, key, revision)
+            entity_id = config_writing.entity_id_of(hass, self.kind, key)
+            if entity_id is None:
+                raise config_writing.ConfigConflictError
+            config_writing.remove(hass, self.kind, current, key)
+            try:
+                await config_writing.async_write(hass, self.kind, current)
+            except (HomeAssistantError, OSError) as err:
+                message = f"Could not write {self.kind.file}: {err}."
+                raise config_writing.ConfigStorageError(message) from err
+
+            # Home Assistant removes the registry entry instead of reloading.
+            # The entity ID may have been reassigned while the file was written.
+            if config_writing.entity_id_of(hass, self.kind, key) != entity_id:
+                return DeleteResult(
+                    loaded=False,
+                    load_error="The registry changed during deletion.",
+                )
+            er.async_get(hass).async_remove(entity_id)
+        return DeleteResult()
 
     async def async_save(  # noqa: PLR0913  # pylint: disable=too-many-arguments
         self,

@@ -11,11 +11,11 @@ import {
 import { Session, connectHome, type Remote } from "./connection/session.ts";
 import { homeURL, type Home } from "./connection/home.ts";
 import { manualAddress } from "./connection/address.ts";
-import { canCreate } from "./editor/create.ts";
+import { documentChoices } from "./editor/document-picker.ts";
 import { newCommand } from "./editor/create-editor.ts";
 import { registerDocuments } from "./editor/documents.ts";
 import type { DocumentKind } from "./editor/draft.ts";
-import { documentItems, editorAPI } from "./editor/api.ts";
+import { editorAPI } from "./editor/api.ts";
 
 type SignIn = (
   address: string,
@@ -106,42 +106,40 @@ export function register(
     return pending;
   }
 
-  async function choose(kind: DocumentKind) {
+  async function choose(kind?: DocumentKind) {
     const remote = session.current ?? (await select());
     if (!remote) return;
-    if (!remote.client.result.capabilities.includes(`${kind}.open`))
-      throw new Error(
-        `Update Spook in Home Assistant and reconnect to open ${kind}s.`,
+    const { items, missing } = await documentChoices(remote, kind);
+    if (session.current !== remote) return;
+    if (missing.length) {
+      void window.showWarningMessage(
+        `Could not list ${missing.join(", ")} on ${remote.name}.`,
       );
-    const items = documentItems(
-      await remote.client.request(
-        kind === "dashboard" ? "lovelace/dashboards/list" : "get_states",
-      ),
-      kind,
-    );
-    if (canCreate(remote, kind))
-      items.push({ label: `$(add) New ${kind}…`, description: "" });
+      if (!items.length) return;
+    }
     if (!items.length) {
       void window.showInformationMessage(
-        `No ${kind}s found in ${remote.name}.`,
+        `No ${kind ? kind + "s" : "documents"} found in ${remote.name}.`,
       );
       return;
     }
+    const title = kind ? kind[0].toUpperCase() + kind.slice(1) : "Document";
     const selected = await window.showQuickPick(items, {
-      title: `Open ${kind[0].toUpperCase() + kind.slice(1)} · ${remote.name} (${new URL(remote.home).host})`,
-      placeHolder:
-        kind === "dashboard"
+      title: `Open ${title} · ${remote.name} (${new URL(remote.home).host})`,
+      placeHolder: !kind
+        ? "Search by name, type, entity ID or dashboard path"
+        : kind === "dashboard"
           ? "Search by title or URL path"
           : "Search by name or entity ID",
       matchOnDescription: true,
     });
     if (!selected || session.current !== remote) return;
-    if (!selected.description) {
-      await commands.executeCommand(newCommand(kind));
+    const { documentKind, id } = selected;
+    if (!id) {
+      await commands.executeCommand(newCommand(documentKind));
       return;
     }
-    return { home: remote.home, ref: { kind, id: selected.description } };
-    return;
+    return { home: remote.home, ref: { kind: documentKind, id } };
   }
 
   async function menu() {
@@ -152,6 +150,7 @@ export function register(
     const remote = session.current;
     const action = await window.showQuickPick(
       [
+        { label: "$(search) Open…", command: "spook.openDocument" },
         {
           label: "$(file-code) Open Automation…",
           command: "spook.openAutomation",

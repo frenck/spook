@@ -452,6 +452,20 @@ def deletable_dashboard(
     return dashboard, collection, item_id
 
 
+async def async_delete_dashboard_item(
+    hass: HomeAssistant,
+    collection: DictStorageCollection,
+    item_id: str,
+    config: dict[str, Any],
+) -> None:
+    """Remove a checked item under the caller's lock, restoring it on failure."""
+    stored = dict(collection.data[item_id])
+    try:
+        await collection.async_delete_item(item_id)
+    except (HomeAssistantError, OSError) as err:
+        await _async_put_back_all(hass, [(collection, stored, config)], err)
+
+
 async def async_delete_dashboards(
     hass: HomeAssistant, url_paths: list[str]
 ) -> dict[str, list[Any]]:

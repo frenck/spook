@@ -144,6 +144,16 @@ async def _ask(
         SAVE_SCRIPT,
         OPEN_DASHBOARD,
         SAVE_DASHBOARD,
+        {
+            "type": "spook/editor/rename_dashboard",
+            "key": "dash-home",
+            "revision": "old",
+            "title": "New",
+        },
+        *(
+            {"type": f"spook/editor/delete_{kind}", "key": "hall", "revision": "old"}
+            for kind in ("automation", "script", "dashboard")
+        ),
         ICONS,
         {"type": "spook/editor/icons"},
         FUNCTIONS,

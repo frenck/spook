@@ -32,12 +32,16 @@ if TYPE_CHECKING:
 OPEN: Final = "spook/editor/open_automation"
 CREATE: Final = "spook/editor/create_automation"
 SAVE: Final = "spook/editor/save_automation"
+DELETE: Final = "spook/editor/delete_automation"
 OPEN_SCRIPT: Final = "spook/editor/open_script"
 CREATE_SCRIPT: Final = "spook/editor/create_script"
 SAVE_SCRIPT: Final = "spook/editor/save_script"
+DELETE_SCRIPT: Final = "spook/editor/delete_script"
 OPEN_DASHBOARD: Final = "spook/editor/open_dashboard"
 CREATE_DASHBOARD: Final = "spook/editor/create_dashboard"
 SAVE_DASHBOARD: Final = "spook/editor/save_dashboard"
+RENAME_DASHBOARD: Final = "spook/editor/rename_dashboard"
+DELETE_DASHBOARD: Final = "spook/editor/delete_dashboard"
 LINKED_RUNS: Final = "spook/editor/linked_runs"
 ENTITY_RUNS: Final = "spook/editor/entity_runs"
 TARGET_REGISTRY: Final = "spook/editor/target_registry"
@@ -76,12 +80,16 @@ def negotiate(
             (OPEN, "automation.open"),
             (CREATE, "automation.create"),
             (SAVE, "automation.save"),
+            (DELETE, "automation.delete"),
             (OPEN_SCRIPT, "script.open"),
             (CREATE_SCRIPT, "script.create"),
             (SAVE_SCRIPT, "script.save"),
+            (DELETE_SCRIPT, "script.delete"),
             (OPEN_DASHBOARD, "dashboard.open"),
             (CREATE_DASHBOARD, "dashboard.create"),
             (SAVE_DASHBOARD, "dashboard.save"),
+            (RENAME_DASHBOARD, "dashboard.rename"),
+            (DELETE_DASHBOARD, "dashboard.delete"),
             (MDI_PATHS, "mdi.paths"),
             ("spook/template/check", "template.check"),
             ("spook/template/format", "template.format"),
@@ -222,5 +230,31 @@ class CreateCommand(AbstractSpookWebSocketCommand):
             check()
             result = await self.editor.async_create(
                 hass, msg["config"], connection.context(msg), check_access=check
+            )
+            connection.send_result(msg["id"], asdict(result))
+
+
+# pylint: disable-next=too-few-public-methods
+class DeleteCommand(AbstractSpookWebSocketCommand):
+    """Delete only the stored revision the editor confirmed."""
+
+    editor: ManagedEditor | DashboardEditor
+    schema = {
+        vol.Required("key"): vol.All(str, vol.Length(min=1)),
+        vol.Required("revision"): vol.All(str, vol.Length(min=1)),
+    }
+
+    @override
+    async def async_handle(
+        self,
+        hass: HomeAssistant,
+        connection: ActiveConnection,
+        msg: dict[str, Any],
+    ) -> None:
+        """Check the editor session before and during the write."""
+        with editor_request(hass, connection, msg["id"]) as check:
+            check()
+            result = await self.editor.async_delete(
+                hass, msg["key"], msg["revision"], check_access=check
             )
             connection.send_result(msg["id"], asdict(result))

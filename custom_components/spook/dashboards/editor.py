@@ -16,12 +16,18 @@ from homeassistant.exceptions import (
 
 from ..writing.config_writing import ConfigConflictError, ConfigStorageError
 from ..writing.managed_editor import (
+    DeleteResult,
     Document,
     InvalidDraftError,
     NotEditableError,
     SaveResult,
 )
-from .lifecycle import async_create_dashboard, check_config
+from .lifecycle import (
+    async_create_dashboard,
+    async_delete_dashboard_item,
+    check_config,
+    deletable_dashboard,
+)
 from .tools import async_load, dashboards
 from .writing import writing
 
@@ -29,6 +35,7 @@ if TYPE_CHECKING:
     from collections.abc import Callable
 
     from homeassistant.core import Context, HomeAssistant
+    from homeassistant.helpers.collection import DictStorageCollection
 
 
 def _storage(hass: HomeAssistant, path: str) -> LovelaceStorage:
@@ -58,10 +65,11 @@ def _check_numbers(value: Any) -> None:
 def _revision(dashboard: LovelaceStorage, config: dict[str, Any]) -> str:
     """URL paths can be reused. Bind the edit to the stored dashboard too."""
     _check_numbers(config)
-    identity = (dashboard.config or {}).get("id")
     try:
         data = json.dumps(
-            [dashboard.url_path, identity, config], sort_keys=True, allow_nan=False
+            [dashboard.url_path, dashboard.config, config],
+            sort_keys=True,
+            allow_nan=False,
         )
     except (TypeError, ValueError) as err:
         message = "The dashboard cannot be represented as JSON."
@@ -118,6 +126,69 @@ class DashboardEditor:
         if not result["created"]:
             raise ConfigConflictError
         return await self.async_open(hass, result["url_path"])
+
+    async def _checked_item(
+        self, hass: HomeAssistant, key: str, revision: str
+    ) -> tuple[Document, DictStorageCollection, str]:
+        """Resolve the same named dashboard in Lovelace and its storage collection."""
+        current = await self.async_open(hass, key)
+        if current.revision != revision:
+            raise ConfigConflictError
+        try:
+            dashboard, collection, item_id = deletable_dashboard(hass, key)
+        except ServiceValidationError as err:
+            raise NotEditableError(key) from err
+        if collection.data[item_id] != dashboard.config:
+            raise ConfigConflictError
+        return current, collection, item_id
+
+    async def async_rename(
+        self,
+        hass: HomeAssistant,
+        key: str,
+        revision: str,
+        title: str,
+        *,
+        check_access: Callable[[], None],
+    ) -> Document:
+        """Change only the dashboard title, preserving links and the raw configuration."""
+        if not title.strip():
+            message = "A dashboard needs a title."
+            raise InvalidDraftError(message)
+        async with writing(hass):
+            current, collection, item_id = await self._checked_item(hass, key, revision)
+            check_access()
+            try:
+                await collection.async_update_item(item_id, {"title": title.strip()})
+            except (HomeAssistantError, OSError) as err:
+                raise ConfigStorageError(str(err)) from err
+            latest = await self.async_open(hass, key)
+            if (
+                latest.config != current.config
+                or (_storage(hass, key).config or {}).get("title") != title.strip()
+            ):
+                raise ConfigConflictError
+            return latest
+
+    async def async_delete(
+        self,
+        hass: HomeAssistant,
+        key: str,
+        revision: str,
+        *,
+        check_access: Callable[[], None],
+    ) -> DeleteResult:
+        """Delete a named storage dashboard only if its revision still matches."""
+        async with writing(hass):
+            current, collection, item_id = await self._checked_item(hass, key, revision)
+            check_access()
+            try:
+                await async_delete_dashboard_item(
+                    hass, collection, item_id, current.config
+                )
+            except (HomeAssistantError, OSError) as err:
+                raise ConfigStorageError(str(err)) from err
+            return DeleteResult()
 
     async def async_save(  # noqa: PLR0913  # pylint: disable=too-many-arguments
         self,

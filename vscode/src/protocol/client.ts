@@ -43,6 +43,8 @@ const guidance = {
     "The Spook connection changed. Reconnect to Home Assistant.",
   create_conflict:
     "That name or URL path is already in use. Choose another one.",
+  uncertain_delete:
+    "Deletion could not be confirmed. Check Home Assistant before trying again.",
   uncertain_create:
     "Creation could not be confirmed. Check Home Assistant before trying again.",
   uncertain_save:
@@ -61,6 +63,7 @@ const openCommands = new Set([
   "spook/editor/open_automation",
   "spook/editor/open_script",
   "spook/editor/open_dashboard",
+  "spook/editor/rename_dashboard",
 ]);
 const createCommands = new Set([
   "spook/editor/create_automation",
@@ -68,7 +71,16 @@ const createCommands = new Set([
   "spook/editor/create_dashboard",
 ]);
 
+const deleteCommands = new Set([
+  "spook/editor/delete_automation",
+  "spook/editor/delete_script",
+  "spook/editor/delete_dashboard",
+]);
+
 function requestError(type: string, fallback: string) {
+  if (deleteCommands.has(type)) return editorError("uncertain_delete");
+  if (type === "spook/editor/rename_dashboard")
+    return editorError("uncertain_save");
   if (createCommands.has(type)) return editorError("uncertain_create");
   return editorError(saveCommands.has(type) ? "uncertain_save" : fallback);
 }
@@ -79,7 +91,24 @@ const saveCommands = new Set([
   "spook/editor/save_dashboard",
 ]);
 
+function validReload(value: object) {
+  return (
+    "loaded" in value &&
+    typeof value.loaded === "boolean" &&
+    "load_error" in value &&
+    (value.load_error === null || typeof value.load_error === "string")
+  );
+}
+
 function validResult(type: string, value: unknown) {
+  if (deleteCommands.has(type))
+    return (
+      !!value &&
+      typeof value === "object" &&
+      "deleted" in value &&
+      value.deleted === true &&
+      validReload(value)
+    );
   if (type === "get_states") return Array.isArray(value);
   if (
     !saveCommands.has(type) &&
@@ -114,14 +143,7 @@ function validResult(type: string, value: unknown) {
     )
       return false;
   }
-  if (saveCommands.has(type) || newEntity) {
-    return (
-      "loaded" in value &&
-      typeof value.loaded === "boolean" &&
-      "load_error" in value &&
-      (value.load_error === null || typeof value.load_error === "string")
-    );
-  }
+  if (saveCommands.has(type) || newEntity) return validReload(value);
   return (
     "key" in value &&
     typeof value.key === "string" &&

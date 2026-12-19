@@ -20,7 +20,7 @@ export type ManagedDocument = {
 };
 export interface EditorAPI {
   choose(
-    kind: DocumentKind,
+    kind?: DocumentKind,
   ): Promise<{ home: string; ref: DocumentRef } | undefined>;
   open(home: string, ref: DocumentRef): Promise<ManagedDocument>;
   save(
