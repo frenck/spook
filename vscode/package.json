@@ -52,6 +52,24 @@
         "category": "Spook"
       },
       {
+        "command": "spook.localDrafts",
+        "title": "Open Local Draft…",
+        "category": "Spook",
+        "icon": "$(history)"
+      },
+      {
+        "command": "spook.compareOriginal",
+        "title": "Compare with Original",
+        "category": "Spook",
+        "icon": "$(diff)"
+      },
+      {
+        "command": "spook.revertLocal",
+        "title": "Revert Local Changes…",
+        "category": "Spook",
+        "icon": "$(discard)"
+      },
+      {
         "command": "spook.openAutomation",
         "title": "Open Automation…",
         "category": "Spook"
@@ -461,6 +479,14 @@
         {
           "command": "spook.validateOpen",
           "when": "spook.connected"
+        },
+        {
+          "command": "spook.compareOriginal",
+          "when": "resourceScheme == spook"
+        },
+        {
+          "command": "spook.revertLocal",
+          "when": "resourceScheme == spook"
         }
       ],
       "editor/title": [
@@ -593,6 +619,16 @@
           "command": "spook.validateOpen",
           "when": "spook.connected && resourceScheme == spook",
           "group": "1_spook"
+        },
+        {
+          "command": "spook.compareOriginal",
+          "when": "resourceScheme == spook",
+          "group": "1_spook"
+        },
+        {
+          "command": "spook.revertLocal",
+          "when": "resourceScheme == spook",
+          "group": "1_spook"
         }
       ],
       "editor/context": [
@@ -672,6 +708,11 @@
           "command": "spook.validateOpen",
           "when": "view == spook.home",
           "group": "1_check"
+        },
+        {
+          "command": "spook.localDrafts",
+          "when": "view == spook.home",
+          "group": "navigation@3"
         }
       ],
       "view/item/context": [

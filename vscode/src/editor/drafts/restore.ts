@@ -34,3 +34,62 @@ export async function restoreDraft(
     );
   return new Draft(home, ref, item);
 }
+
+export type LocalDraft = Pick<TabAddress, "home" | "ref" | "key"> & {
+  id: string;
+  dirty: boolean;
+};
+
+export function readSnapshot(raw: string | undefined): Snapshot | undefined {
+  if (raw === undefined) return;
+  try {
+    const value = JSON.parse(raw);
+    if (
+      typeof value?.text === "string" &&
+      typeof value.revision === "string" &&
+      (value.base === undefined || typeof value.base === "string")
+    )
+      return { text: value.text, revision: value.revision, base: value.base };
+  } catch {
+    // Parse errors may include fragments of the private YAML.
+  }
+  throw new Error("The local recovery copy could not be read.");
+}
+
+export async function localDrafts(
+  addresses: TabAddress[],
+  open: { draft: Draft; dirty: boolean }[],
+  read: (id: string) => Promise<string | undefined>,
+) {
+  const found: LocalDraft[] = [];
+  const seen = new Set<string>();
+  let unreadable = 0;
+  // A live buffer wins over its last staged version, even after undo or save.
+  for (const { draft, dirty } of open) {
+    const { home, ref, key } = draft;
+    const id = await identity(home, ref.kind, key);
+    seen.add(id);
+    if (dirty || draft.snapshot) found.push({ id, home, ref, key, dirty });
+  }
+  // Limit concurrent secret reads when a workspace has many historical tabs.
+  for (let i = 0; i < addresses.length; i += 8) {
+    await Promise.all(
+      addresses.slice(i, i + 8).map(async ({ home, ref, key }) => {
+        const id = await identity(home, ref.kind, key);
+        if (seen.has(id)) return;
+        seen.add(id);
+        try {
+          const snapshot = readSnapshot(await read(id));
+          if (snapshot && snapshot.text !== snapshot.base)
+            found.push({ id, home, ref, key, dirty: false });
+        } catch {
+          unreadable++;
+        }
+      }),
+    );
+  }
+  found.sort(
+    (a, b) => a.home.localeCompare(b.home) || a.ref.id.localeCompare(b.ref.id),
+  );
+  return { found, unreadable };
+}

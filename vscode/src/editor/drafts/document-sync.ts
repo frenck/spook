@@ -25,16 +25,29 @@ export function documentSync(
     StatusBarAlignment.Left,
     89,
   );
-  status.name = "Spook changes in Home Assistant";
-  status.text = "$(compare-changes) Changed in Home Assistant";
-  status.tooltip = "Your edits are still local. Review and merge the changes.";
-  status.command = "spook.resolveChanges";
+  status.name = "Spook draft changes";
 
   function display() {
     const doc = window.activeTextEditor?.document;
     const draft = doc && lookup(doc.uri);
-    if (draft && draft.home === remote?.home && draft.conflict) status.show();
-    else status.hide();
+    if (draft && draft.home === remote?.home && draft.conflict) {
+      status.text = "$(compare-changes) Changed in Home Assistant";
+      status.tooltip =
+        "Your edits are still local. Review and merge the changes.";
+      status.command = "spook.resolveChanges";
+    } else if (draft?.snapshot && !doc?.isDirty) {
+      status.text = "$(edit) Local draft";
+      status.tooltip =
+        "Saved locally only. Review changes before saving to " + draft.home;
+      status.command =
+        draft.original === undefined
+          ? "spook.localDrafts"
+          : "spook.compareOriginal";
+    } else {
+      status.hide();
+      return;
+    }
+    status.show();
   }
 
   function cancel(doc: TextDocument) {
@@ -108,6 +121,7 @@ export function documentSync(
       if (state.focused) refresh();
     }),
     workspace.onDidCloseTextDocument(cancel),
+    workspace.onDidSaveTextDocument(display),
     workspace.onDidChangeTextDocument(({ document, contentChanges }) => {
       const draft = lookup(document.uri);
       if (!draft || !contentChanges.length) return;

@@ -102,6 +102,19 @@ the current version from that home. Staged local drafts can reopen offline
 and retain the original revision for conflict checks. Reconnecting never
 replays an interrupted write.
 
+Use **Spook: Open Local Draft…** or the history icon in Home Assistant’s
+Explorer header to find unpublished work in this workspace, even after
+closing a tab. Search by document ID or home. The list includes unsaved
+editors and locally saved drafts. A deleted file can still have a recovery
+copy. Opening it does not recreate the item in Home Assistant.
+
+Select **Local draft** in the status bar or run **Spook: Compare with Original**
+to review changes against the exact text you started with, even offline.
+**Spook: Revert Local Changes…** asks before restoring that text in the
+editor. It never writes to Home Assistant. Older recovery copies without
+an original still support **Compare with Saved** and **Reload from Home Assistant**
+when connected.
+
 ## Changes from Home Assistant
 
 When you edit a managed document elsewhere, Spook checks visible tabs

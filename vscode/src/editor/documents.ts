@@ -18,6 +18,7 @@ import {
 } from "./drafts/draft.ts";
 import { documentManagement } from "./drafts/manage-editor.ts";
 import { registerMerge } from "./drafts/merge-editor.ts";
+import { draftRecovery } from "./drafts/recovery-editor.ts";
 import { draftEdits } from "./drafts/save-editor.ts";
 import { homeData, watchHome, type HomeData } from "./home/home-data.ts";
 import { registerInspection } from "./inspection/inspect-editor.ts";
@@ -138,6 +139,7 @@ export function registerDocuments(
   }
 
   const command = documentCommands(files, current, openReference, sync.display);
+  const recovery = draftRecovery(files, inspection.changed);
   const { save, compare, reload } = draftEdits({
     api,
     files,
@@ -181,6 +183,9 @@ export function registerDocuments(
         data = undefined;
       },
     },
+    openCommand("localDrafts", recovery.pick),
+    command("compareOriginal", recovery.compareOriginal),
+    command("revertLocal", recovery.revertLocal),
     openCommand("openDocument", open),
     openCommand("openAutomation", () => open("automation")),
     openCommand("openScript", () => open("script")),

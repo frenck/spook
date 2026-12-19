@@ -23,7 +23,12 @@ import {
 import { workspaceHome } from "./home-workspace.ts";
 import { workspaceFiles } from "./workspace-files.ts";
 import { documentFilename } from "./explorer-model.ts";
-import { restoreDraft, type TabAddress } from "../drafts/restore.ts";
+import { recoveryStore } from "../drafts/recovery-store.ts";
+import {
+  restoreDraft,
+  type LocalDraft,
+  type TabAddress,
+} from "../drafts/restore.ts";
 
 const encode = new TextEncoder();
 const decode = new TextDecoder("utf-8", { fatal: true });
@@ -41,15 +46,17 @@ export function registerFiles(
   api: EditorAPI,
   startup?: () => Promise<unknown>,
 ) {
+  const storage = recoveryStore(context);
   const events = new EventEmitter<FileChangeEvent[]>();
   const folder = workspaceHome(context);
   const mounted = workspaceFiles(folder, startup, (changes) => {
     for (const { type, uri } of changes) {
-      if (
-        type === FileChangeType.Deleted &&
-        !files.get(uri.toString())?.draft.snapshot
-      )
-        void context.workspaceState.update(tabKey(uri), undefined);
+      if (type === FileChangeType.Deleted)
+        void storage
+          .forget(tabKey(uri))
+          .catch(() =>
+            window.showWarningMessage("Could not update the local draft list."),
+          );
     }
     events.fire(changes);
   });
@@ -61,24 +68,15 @@ export function registerFiles(
     if (!item) throw FileSystemError.FileNotFound(uri);
     return item;
   }
-  const storageKey = (id: string) => "spook.draft." + id;
-  // Serialize SecretStorage updates so a slow local save cannot replace a newer draft.
-  let pending = Promise.resolve();
-  function persist(uri: Uri, draft: Draft) {
-    const id = identity(draft.home, draft.kind, draft.key);
-    const snapshot = draft.recovery;
-    decorations.fire(uri);
-    const write = pending.then(async () => {
-      const key = storageKey(await id);
-      return snapshot
-        ? context.secrets.store(key, JSON.stringify(snapshot))
-        : context.secrets.delete(key);
-    });
-    pending = write.catch(() => {});
-    return write;
-  }
   const tabKey = (uri: Uri) =>
-    "spook.tab." + (mounted.path(uri) ? uri.toString() : uri.authority);
+    mounted.path(uri) ? uri.toString() : uri.authority;
+  function address(uri: Uri, { home, ref, key }: Draft): TabAddress {
+    return { uri: uri.toString(), home, ref, key };
+  }
+  function persist(uri: Uri, draft: Draft) {
+    decorations.fire(uri);
+    return storage.persist(address(uri, draft), draft);
+  }
   // References can point at unopened tabs. Keep their addresses in memory
   // and read the actual draft only when VS Code requests a file.
   const addresses = new Map<string, TabAddress>();
@@ -91,8 +89,7 @@ export function registerFiles(
   const restoring = new Map<string, Promise<void>>();
   async function restore(uri: Uri) {
     const key = uri.toString();
-    let address =
-      addresses.get(key) ?? context.workspaceState.get<TabAddress>(tabKey(uri));
+    let address = addresses.get(key) ?? storage.tab(tabKey(uri));
     const native = folder && mounted.path(uri);
     if (native && !address) {
       const entry = await mounted.entry(uri);
@@ -109,21 +106,16 @@ export function registerFiles(
         mounted.source(address.home, address.ref)?.toString() !== key)
     )
       throw FileSystemError.FileNotFound(uri);
-    await pending;
-    const saved = await context.secrets.get(storageKey(id));
-    const draft = await restoreDraft(
-      address,
-      id,
-      saved ? JSON.parse(saved) : undefined,
-      api,
-      startup,
-    ).catch((error) => {
-      throw FileSystemError.Unavailable(
-        error instanceof Error
-          ? error.message
-          : "Reconnect to Home Assistant to restore this tab.",
-      );
-    });
+    const saved = await storage.read(id);
+    const draft = await restoreDraft(address, id, saved, api, startup).catch(
+      (error) => {
+        throw FileSystemError.Unavailable(
+          error instanceof Error
+            ? error.message
+            : "Reconnect to Home Assistant to restore this tab.",
+        );
+      },
+    );
     if (files.has(key)) return;
     paths.set(id, uri);
     files.set(key, { draft, mtime: Date.now() });
@@ -156,7 +148,7 @@ export function registerFiles(
       if (
         mounted.path(uri) &&
         !files.has(uri.toString()) &&
-        !context.workspaceState.get(tabKey(uri))
+        !storage.tab(tabKey(uri))
       ) {
         await mounted.entry(uri);
         return { type: FileType.File, ctime: 0, mtime: 0, size: 0 };
@@ -187,18 +179,60 @@ export function registerFiles(
   };
 
   const paths = new Map<string, Uri>();
-  async function sourceUri(home: string, ref: DocumentRef, storageKey: string) {
-    const { kind } = ref;
-    const id = await identity(home, kind, storageKey);
-    const uri =
-      paths.get(id) ??
-      mounted.source(home, ref) ??
-      Uri.from({
-        scheme: "spook",
-        authority: id,
-        path: `/${new URL(home).host}/${kind}s/${documentFilename(ref)}`,
+  function detachedUri(id: string, home: string, ref: DocumentRef) {
+    return Uri.from({
+      scheme: "spook",
+      authority: id,
+      path: `/${new URL(home).host}/${ref.kind}s/${documentFilename(ref)}`,
+    });
+  }
+
+  async function sourceUri(home: string, ref: DocumentRef, key: string) {
+    const id = await identity(home, ref.kind, key);
+    return (
+      paths.get(id) ?? mounted.source(home, ref) ?? detachedUri(id, home, ref)
+    );
+  }
+
+  async function localChanges() {
+    const open = workspace.textDocuments.flatMap((doc) => {
+      const draft = lookup(doc.uri);
+      return draft ? [{ draft, dirty: doc.isDirty }] : [];
+    });
+    return storage.list(open);
+  }
+
+  async function reopenLocal({ home, ref, key, id }: LocalDraft) {
+    const live = () =>
+      workspace.textDocuments.find((doc) => {
+        const draft = lookup(doc.uri);
+        return (
+          draft?.home === home && draft.kind === ref.kind && draft.key === key
+        );
       });
-    return uri;
+    const active = live();
+    if (active) return active;
+    const snapshot = await storage.read(id);
+    const opened = live();
+    if (opened) return opened;
+    if (!snapshot || snapshot.text === snapshot.base)
+      throw new Error("This draft is no longer saved locally.");
+    // Do not resolve a possibly reused mounted filename through the live catalog.
+    const mountedUri = mounted.source(home, ref);
+    const uri =
+      mountedUri &&
+      storage.tab(tabKey(mountedUri))?.key === key &&
+      !files.has(mountedUri.toString())
+        ? mountedUri
+        : detachedUri(id, home, ref);
+    if (!files.has(uri.toString())) {
+      paths.set(id, uri);
+      files.set(uri.toString(), {
+        draft: new Draft(home, ref, { key, snapshot }),
+        mtime: Date.now(),
+      });
+    }
+    return workspace.openTextDocument(uri);
   }
 
   async function attach(home: string, ref: DocumentRef, item: ManagedDocument) {
@@ -206,8 +240,7 @@ export function registerFiles(
     const id = await identity(home, ref.kind, item.key);
     paths.set(id, uri);
     const key = uri.toString();
-    await pending;
-    const saved = await context.secrets.get(storageKey(id));
+    const saved = await storage.read(id);
     const existing = files.get(key);
     if (existing && existing.draft.key !== item.key)
       throw new Error(
@@ -215,12 +248,7 @@ export function registerFiles(
       );
     if (existing) existing.draft.ref = ref;
     else {
-      const draft = new Draft(
-        home,
-        ref,
-        item,
-        saved ? JSON.parse(saved) : undefined,
-      );
+      const draft = new Draft(home, ref, item, saved);
       files.set(key, { draft, mtime: Date.now() });
       if (saved)
         void window.showInformationMessage(
@@ -228,6 +256,15 @@ export function registerFiles(
         );
     }
     return uri;
+  }
+
+  function originalComparison(uri: Uri, text: string) {
+    const original = uri.with({
+      scheme: "spook-saved",
+      query: "original-" + crypto.randomUUID(),
+    });
+    comparisons.set(original.toString(), text);
+    return original;
   }
 
   function comparison(uri: Uri, item: ManagedDocument) {
@@ -264,13 +301,7 @@ export function registerFiles(
       if (uri.scheme !== "spook") return;
       const draft = files.get(uri.toString())?.draft;
       if (!draft) return;
-      const { home, ref, key } = draft;
-      void context.workspaceState.update(tabKey(uri), {
-        uri: uri.toString(),
-        home,
-        ref,
-        key,
-      } satisfies TabAddress);
+      void storage.remember(tabKey(uri), address(uri, draft));
     }),
     workspace.onDidCloseTextDocument((doc) => {
       const key = doc.uri.toString();
@@ -280,6 +311,9 @@ export function registerFiles(
   );
   const lookup = (uri: Uri) => files.get(uri.toString())?.draft;
   return {
+    localChanges,
+    reopenLocal,
+    originalComparison,
     attach,
     sourceUri,
     referenceUri,
