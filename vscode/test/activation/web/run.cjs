@@ -427,17 +427,16 @@ async function checkTemplateEntity(doc) {
       "Missing entity completion for " + word,
     );
   }
-  const definitions = await commands.executeCommand(
-    "vscode.executeDefinitionProvider",
-    doc.uri,
-    doc.positionAt(text.lastIndexOf("room") + 1),
-  );
-  check(
-    definitions.some(
-      (loc) => (loc.range ?? loc.targetSelectionRange)?.start.line === 5,
-    ),
-    "Missing template block variable definition",
-  );
+  await eventually("Missing template block variable definition", async () => {
+    const definitions = await commands.executeCommand(
+      "vscode.executeDefinitionProvider",
+      doc.uri,
+      doc.positionAt(text.lastIndexOf("room") + 1),
+    );
+    return definitions.some(
+      (loc) => loc.range?.start.line === 5 && doc.getText(loc.range) === "room",
+    );
+  });
   const start = text.lastIndexOf("state:");
   check(
     await editor.edit((edit) => edit.insert(doc.positionAt(start + 5), "e")),
