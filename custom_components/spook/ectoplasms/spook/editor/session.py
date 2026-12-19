@@ -31,6 +31,7 @@ LABEL_OPTIONS: Final = "spook/editor/label_options"
 CHANGE_LABELS: Final = "spook/editor/change_labels"
 DOCUMENT_CATEGORIES: Final = "spook/editor/document_categories"
 FILES: Final = "spook/editor/files"
+SHARED_YAML: Final = "spook/editor/shared_yaml"
 OWNERSHIP: Final = "spook/editor/ownership"
 AUTOMATION_CATEGORIES: Final = "spook/editor/automation_categories"
 OPEN_AUTOMATION: Final = "spook/editor/open_automation"
@@ -83,6 +84,7 @@ def negotiate(
         for command, capability in (
             (DOCUMENT_CATEGORIES, "editor.categories"),
             (FILES, "editor.files"),
+            (SHARED_YAML, "editor.shared_yaml"),
             (OWNERSHIP, "editor.ownership"),
             (SEARCH, "editor.search"),
             (AUDIT, "editor.audit"),

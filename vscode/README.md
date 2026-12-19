@@ -159,7 +159,51 @@ filename, including files you haven’t opened. You can also enter
 Use Spook’s context menu actions to create, duplicate, rename and delete
 managed items. Renaming changes the display name and keeps the filename
 stable. Generic filesystem moves, deletes and new files are unsupported.
-This workspace exposes no raw configuration files or secrets files.
+The managed workspace does not mount the Home Assistant configuration directory.
+
+## Open shared YAML files
+
+In a trusted workspace, connect as an administrator and choose **Spook: Open
+Shared YAML File…** in the Command Palette or the Home Assistant Explorer
+menu. Select a file to read its source, including comments and whitespace.
+The editor opens it read-only. Use **Refresh Shared YAML Files** to check
+for changes. Returning focus to the window also requests a refresh.
+Disconnecting closes the shared file tabs. Use a linked or mounted folder
+when you need to edit source files.
+
+### Share selected files from a home
+
+Sharing is off by default. The operator of the home can create
+`spook-editor.json` beside `configuration.yaml` listing individual files.
+
+```json
+{
+  "files": [
+    "themes/evening.yaml",
+    "dashboards/kitchen.yaml",
+    "blueprints/automation/example/motion.yaml"
+  ]
+}
+```
+
+**Review the complete contents before sharing, including comments.** Sharing
+grants all connected Home Assistant administrators access to the named paths
+and future versions of those files. Other extensions can read files you open
+in a trusted workspace. Spook rejects common credential patterns, but cannot
+identify every secret. Never share sensitive information. Removing a path
+or deleting the list stops future reads immediately. It cannot recall copies
+already read.
+
+- Only individual `.yaml` or `.yml` files under `themes/`, `dashboards/`,
+  `blueprints/automation/`, `blueprints/script/` and `blueprints/template/`
+  are eligible. Use relative paths with letters A–Z, digits, hyphens,
+  underscores and internal dots. No wildcards or hidden files.
+- List at most 128 distinct paths of up to 240 characters each. Each file
+  must be UTF-8 and at most 512 KiB. Invalid lists disable sharing.
+- The server requires a real configuration directory and filesystem support
+  for opening paths without following links. Linked files, YAML aliases,
+  secrets files and tags that load environment values or other files are
+  refused. A listed path can still be unavailable when opened.
 
 ## Navigate configuration files
 

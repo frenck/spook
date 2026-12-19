@@ -54,6 +54,8 @@ if TYPE_CHECKING:
         LABEL_OPTIONS,
         CHANGE_LABELS,
         FILES,
+        {"type": "spook/editor/shared_yaml"},
+        {"type": "spook/editor/shared_yaml", "path": "themes/test.yaml"},
         OWNERSHIP,
         SEARCH,
         AUDIT,

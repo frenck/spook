@@ -2,6 +2,7 @@ import { registerLabelChange } from "./workspace/labels/change-labels.ts";
 import { registerReplacement } from "./targets/refactor/command.ts";
 import { registerCategoryChange } from "./workspace/change-category.ts";
 import { registerDashboardEditing } from "./dashboards/editing/editor.ts";
+import { registerSharedBrowser } from "./shared-files/browser.ts";
 import { registerDashboardNavigation } from "./dashboards/navigation.ts";
 import type { recentDocuments } from "./workspace/recent.ts";
 import { registerActionBrowser } from "./actions/action-browser.ts";
@@ -296,6 +297,7 @@ export function registerDocuments(
   );
   const actions = registerActionBrowser(context, resolveSource);
   const icons = registerIconExplorer(context, resolveSource);
+  const updateSharedFiles = registerSharedBrowser(context, current);
   const updateDiagnostics = registerDiagnostics(context);
   registerOperations(context, current);
   registerDashboardNavigation(context, lookup);
@@ -391,6 +393,7 @@ export function registerDocuments(
     refreshExplorer();
     actions.connect(remote, data);
     icons.connect(remote, data);
+    updateSharedFiles(remote);
     updateDiagnostics(remote);
     entities.connect(remote, data);
     linked.changeHome(data);

@@ -26,6 +26,18 @@
         "category": "Spook"
       },
       {
+        "command": "spook.openSharedYaml",
+        "title": "Open Shared YAML File…",
+        "category": "Spook",
+        "icon": "$(file-code)"
+      },
+      {
+        "command": "spook.refreshSharedYaml",
+        "title": "Refresh Shared YAML Files",
+        "category": "Spook",
+        "icon": "$(refresh)"
+      },
+      {
         "command": "spook.unlinkConfiguration",
         "title": "Unlink Configuration from Home Assistant…",
         "category": "Spook"
@@ -1196,6 +1208,14 @@
         {
           "command": "spook.newCategoryFolder",
           "when": "false"
+        },
+        {
+          "command": "spook.openSharedYaml",
+          "when": "spook.connected && isWorkspaceTrusted"
+        },
+        {
+          "command": "spook.refreshSharedYaml",
+          "when": "spook.connected && isWorkspaceTrusted && resourceScheme == spook-shared"
         }
       ],
       "editor/title": [
@@ -1338,6 +1358,11 @@
           "command": "spook.revertLocal",
           "when": "resourceScheme == spook",
           "group": "1_spook"
+        },
+        {
+          "command": "spook.refreshSharedYaml",
+          "when": "spook.connected && isWorkspaceTrusted && resourceScheme == spook-shared",
+          "group": "navigation"
         }
       ],
       "editor/context": [
@@ -1617,6 +1642,11 @@
           "command": "spook.filterDiagnosticsByTime",
           "when": "view == spook.diagnostics && spook.connected",
           "group": "1_diagnostics"
+        },
+        {
+          "command": "spook.openSharedYaml",
+          "when": "spook.connected && isWorkspaceTrusted && view == spook.home",
+          "group": "1_spook"
         }
       ],
       "view/item/context": [
