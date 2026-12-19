@@ -6062,8 +6062,6 @@ history:
       description: The state to look for.
       required: true
       example: "on"
-      context:
-        filter_target: target
       selector:
         state:
     window:
