@@ -8,6 +8,7 @@ export type Branch = {
   kind: "floor" | "area" | "device" | "group" | "domain" | "label";
   id: string;
   name: string;
+  esphome?: boolean;
   children: (Branch | Leaf)[];
   count: number;
 };
@@ -83,6 +84,7 @@ export function inventory(
     let device = devices.get(key);
     if (!device) {
       device = branch("device", target);
+      if (target.integrations?.includes("esphome")) device.esphome = true;
       devices.set(key, device);
       (area ? areas.get(area)! : unassigned).children.push(device);
     }

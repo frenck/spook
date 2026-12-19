@@ -3,9 +3,9 @@ import type { FormattableEditor, ToolbarItem } from "./format-button";
 
 const ID = "spook-open-vscode";
 const strings = "component.spook.config_panel.code_editor.vscode.";
-// An editor window with an arrow pointing out of it.
+// mdi:microsoft-visual-studio-code, in the toolbar’s 24 × 24 view box.
 const path =
-  "M3 4H12V6H5V19H18V12H20V21H3ZM14 3H22V11H20V6.4L11 15.4L9.6 14L18.6 5H14Z";
+  "M17 16.47V7.39l-6 4.54M2.22 9.19a.86.86 0 0 1-.02-1.15l1.2-1.11c.2-.18.69-.26 1.05 0l3.42 2.61l7.93-7.25c.32-.32.87-.45 1.5-.12l4 1.91c.36.21.7.54.7 1.15v13.5c0 .4-.29.83-.6 1l-4.4 2.1c-.32.13-.92.01-1.13-.2l-8.02-7.3l-3.4 2.6c-.38.26-.85.19-1.05 0l-1.2-1.1c-.32-.33-.28-.87.05-1.2l3-2.7";
 
 function host(element: Element) {
   const root = element.getRootNode();
@@ -114,13 +114,14 @@ export async function keepVSCodeButton(
     const dialog = document.createElement("dialog");
     state.dialog = dialog;
     dialog.style.cssText =
-      "color:var(--primary-text-color);background:var(--card-background-color,Canvas);border:none;border-radius:16px;padding:24px;max-width:min(24rem,75vw)";
+      "color:var(--primary-text-color);background:var(--card-background-color,Canvas);border:none;border-radius:16px;padding:24px;max-height:75vh;overflow:auto;max-width:min(24rem,75vw)";
     dialog.setAttribute("aria-label", item.label);
     dialog.onclose = () => {
       dialog.remove();
       state.dialog = undefined;
     };
     const message = document.createElement("p");
+    message.setAttribute("role", "status");
     message.textContent = item.tooltip ?? item.label;
     const close = document.createElement("button");
     close.textContent = translate(strings + "close");
@@ -131,7 +132,11 @@ export async function keepVSCodeButton(
     // A second, explicit click keeps the external protocol launch inside
     // a user gesture even when the websocket takes a while to answer.
     try {
-      const { ticket } = await hass.callWS<{ ticket: unknown }>({
+      const expires = Date.now() + 60_000;
+      const { ticket, sessions } = await hass.callWS<{
+        ticket: unknown;
+        sessions?: unknown;
+      }>({
         type: "spook/editor/handoff",
         ...target,
       });
@@ -141,20 +146,65 @@ export async function keepVSCodeButton(
       }
       if (typeof ticket !== "string" || !/^[a-f0-9]{48}$/.test(ticket))
         throw new Error("Invalid ticket");
-      for (const scheme of ["vscode", "vscode-insiders"]) {
+      const choices = document.createElement("div");
+      close.before(choices);
+      const choice = (label: string, select: () => void) => {
         const button = document.createElement("button");
         button.style.cssText =
           "display:block;width:100%;margin-bottom:12px;padding:10px;border:none;border-radius:8px;font:inherit;cursor:pointer;background:var(--primary-color);color:var(--text-primary-color)";
-        button.textContent =
-          scheme === "vscode" ? item.label : translate(strings + "insiders");
+        button.textContent = label;
         button.onclick = (click) => {
-          if (!click.isTrusted || !dialog.open) return;
-          dialog.close();
-          if (current())
-            location.assign(`${scheme}://frenck.spook/open?ticket=${ticket}`);
+          if (!click.isTrusted || !dialog.open || !choices.isConnected) return;
+          if (!current()) {
+            dialog.close();
+            return;
+          }
+          // Consume the choice before a send can yield to another click.
+          choices.remove();
+          if (Date.now() >= expires) {
+            message.textContent = translate(strings + "error");
+            return;
+          }
+          select();
         };
-        close.before(button);
+        choices.append(button);
+      };
+      for (const scheme of ["vscode", "vscode-insiders"]) {
+        const label =
+          scheme === "vscode" ? item.label : translate(strings + "insiders");
+        choice(label, () => {
+          dialog.close();
+          location.assign(`${scheme}://frenck.spook/open?ticket=${ticket}`);
+        });
       }
+      const windows = new Set<string>();
+      if (Array.isArray(sessions)) {
+        for (const code of sessions) {
+          if (typeof code === "string" && /^[a-f0-9]{12}$/.test(code))
+            windows.add(code);
+        }
+      }
+      const web = translate(strings + "web");
+      if (!windows.size) {
+        const hint = document.createElement("p");
+        hint.textContent = translate(strings + "webHint");
+        choices.append(hint);
+        choice(web, () => {
+          dialog.close();
+          window.open("https://vscode.dev/", "_blank", "noopener,noreferrer");
+        });
+        return;
+      }
+      const send = async (session: string) => {
+        try {
+          await hass.callWS({ type: "spook/editor/web_send", session, ticket });
+          message.textContent = translate(strings + "sent");
+        } catch {
+          message.textContent = translate(strings + "error");
+        }
+      };
+      for (const session of windows)
+        choice(`${web} (${session})`, () => void send(session));
     } catch {
       message.textContent = translate(strings + "error");
     }

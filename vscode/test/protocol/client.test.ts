@@ -364,6 +364,7 @@ test("slow lookups, searches and traces cannot interrupt a save", async (t) => {
   const client = await s.connect();
   const reads = [
     "call_service",
+    "spook/editor/esphome_nodes",
     "spook/editor/shared_yaml",
     "spook/editor/redeem",
     "blueprint/list",

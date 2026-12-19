@@ -214,7 +214,7 @@ export function registerDocuments(
       await commands.executeCommand("spook.linkConfiguration");
   }
 
-  handoff?.(context, current, openReference);
+  const updateHandoff = handoff?.(context, current, openReference);
 
   async function openReference(
     remote: Remote,
@@ -340,6 +340,7 @@ export function registerDocuments(
     references: search.references,
     open: openReference,
     hasFolders: linked.hasFolders,
+    linked: linked.linked,
     data: () => data,
     localReferences: linked.references,
   });
@@ -418,6 +419,7 @@ export function registerDocuments(
     refreshExplorer();
     actions.connect(remote, data);
     icons.connect(remote, data);
+    updateHandoff?.(remote);
     updateSharedFiles(remote);
     clearBlueprintPreview();
     updateDiagnostics(remote);

@@ -1,9 +1,19 @@
+import { firmwareNavigation } from "../esphome/navigation.ts";
+import { devices } from "../esphome/devices.ts";
 import { registerWatch } from "../watch/watch.ts";
 import { registerGraph } from "./xray/graph/panel.ts";
 import type { Focus } from "./xray/relationships.ts";
 import { browseXray } from "./xray/browser.ts";
 import type { HomeData } from "../home/home-data.ts";
-import { commands, env, Uri, window, type ExtensionContext } from "vscode";
+import {
+  commands,
+  env,
+  Uri,
+  window,
+  type ExtensionContext,
+  type WorkspaceFolder,
+  workspace,
+} from "vscode";
 import { browserHome } from "../../connection/browser.ts";
 import { entityLink, validLinkId } from "../../connection/entity-link.ts";
 import type { Remote } from "../../connection/session.ts";
@@ -26,6 +36,7 @@ type Actions = {
   original: (uri: Uri) => string | undefined;
   data: () => HomeData | undefined;
   hasFolders: () => boolean;
+  linked: (folder: WorkspaceFolder) => boolean;
   localReferences: (remote: Remote, id: string) => Promise<void>;
   runs: (remote: Remote, id: string) => Promise<void>;
   references: (remote: Remote, id: string) => Promise<void>;
@@ -39,6 +50,7 @@ export function registerEntities(
   actions: Actions,
 ) {
   const graph = registerGraph(context);
+  const firmware = firmwareNavigation(current, actions.linked, diagram);
   const tree = entityTree(context);
   const { watched } = tree;
   const watch = registerWatch(context, current, tree, resolve);
@@ -288,6 +300,37 @@ export function registerEntities(
       if (!node) return choose(remote, "watch");
       const id = tree.selected(node);
       if (id) return toggle(remote, id);
+    }),
+    command("openFirmware", async (_remote, node) => {
+      if (!node) return firmware.open();
+      const device = tree.selectedDevice(node);
+      if (device) await firmware.open(device.id);
+    }),
+    command("firmwareImpact", () => firmware.impact()),
+    command("openBuilder", async (remote, node) => {
+      const device = tree.selectedDevice(node);
+      if (!device) return;
+      if (
+        !workspace.isTrusted ||
+        !remote.client.result.capabilities.includes("editor.esphome")
+      )
+        return;
+      const slug = (await devices(remote))?.builders.get(device.id);
+      if (remote !== current()) return;
+      if (!slug) {
+        void window.showInformationMessage(
+          "Home Assistant has no verified Device Builder app for this ESPHome device.",
+        );
+        return;
+      }
+      const base = await browserHome(remote.home);
+      if (
+        base &&
+        current() === remote &&
+        workspace.isTrusted &&
+        !(await env.openExternal(Uri.parse(new URL("app/" + slug, base).href)))
+      )
+        throw new Error("Could not open Device Builder in your browser.");
     }),
     command("xrayGraph", async (remote, node) => {
       if (!node) return choose(remote, "graph");

@@ -85,6 +85,7 @@ const optionalReads = new Set([
   "spook/editor/ownership",
   "spook/editor/action_schema",
   "spook/editor/automation_categories",
+  "spook/editor/esphome_nodes",
   "spook/editor/shared_yaml",
   "spook/editor/redeem",
   "blueprint/list",

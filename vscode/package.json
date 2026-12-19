@@ -683,6 +683,21 @@
         "icon": "$(clippy)"
       },
       {
+        "command": "spook.openFirmware",
+        "title": "Open ESPHome Configuration…",
+        "category": "Spook"
+      },
+      {
+        "command": "spook.firmwareImpact",
+        "title": "Explore ESPHome Device Dependencies",
+        "category": "Spook"
+      },
+      {
+        "command": "spook.openBuilder",
+        "title": "Open ESPHome Device Builder",
+        "category": "Spook"
+      },
+      {
         "command": "spook.xrayGraph",
         "title": "Open X-ray Dependency Graph",
         "icon": "$(type-hierarchy)",
@@ -1169,6 +1184,18 @@
           "when": "resourceScheme == spook && resourcePath =~ /\\/dashboards\\/[^\\/]+[.]yaml$/"
         },
         {
+          "command": "spook.openFirmware",
+          "when": "spook.connected && isWorkspaceTrusted"
+        },
+        {
+          "command": "spook.firmwareImpact",
+          "when": "spook.connected && isWorkspaceTrusted && resourcePath =~ /\\/esphome\\/.+[.]ya?ml$/"
+        },
+        {
+          "command": "spook.openBuilder",
+          "when": "false"
+        },
+        {
           "command": "spook.xrayGraph",
           "when": "spook.connected"
         },
@@ -1499,6 +1526,11 @@
           "command": "spook.insertForTarget",
           "when": "spook.connected && isWorkspaceTrusted && (resourceScheme == spook || spook.linkedEditor)",
           "group": "spook_insert"
+        },
+        {
+          "command": "spook.firmwareImpact",
+          "when": "spook.connected && isWorkspaceTrusted && resourcePath =~ /\\/esphome\\/.+[.]ya?ml$/",
+          "group": "spook@1"
         }
       ],
       "view/title": [
@@ -1800,8 +1832,18 @@
           "group": "1_diagnostics"
         },
         {
+          "command": "spook.openFirmware",
+          "when": "view == spook.entities && viewItem == spook.esphomeDevice && isWorkspaceTrusted",
+          "group": "1_entity@1"
+        },
+        {
+          "command": "spook.openBuilder",
+          "when": "view == spook.entities && viewItem == spook.esphomeDevice && isWorkspaceTrusted",
+          "group": "1_entity@2"
+        },
+        {
           "command": "spook.xrayGraph",
-          "when": "view == spook.entities && (viewItem == spook.entity || viewItem == spook.watched || viewItem == spook.device)",
+          "when": "view == spook.entities && (viewItem == spook.entity || viewItem == spook.watched || viewItem == spook.device || viewItem == spook.esphomeDevice)",
           "group": "1_entity@3"
         },
         {

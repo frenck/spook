@@ -11,6 +11,7 @@ from homeassistant.exceptions import Unauthorized
 from ......base.websocket import AbstractSpookWebSocketCommand
 from ....editor.handoff import issue, saved_id
 from ....editor.session import HANDOFF
+from ....editor.web_handoff import sessions
 
 if TYPE_CHECKING:
     from homeassistant.components.websocket_api import ActiveConnection
@@ -46,4 +47,7 @@ class SpookWebSocketCommand(AbstractSpookWebSocketCommand):
             connection.send_error(msg["id"], "not_found", "Document unavailable.")
             return
         token = issue(hass, connection.user.id, kind, key, document_id)
-        connection.send_result(msg["id"], {"ticket": token})
+        result: dict[str, Any] = {"ticket": token}
+        if recipients := sessions(hass, connection.user.id):
+            result["sessions"] = recipients
+        connection.send_result(msg["id"], result)

@@ -129,7 +129,10 @@ export function entityTree(context: ExtensionContext) {
         TreeItemCollapsibleState.Collapsed,
       );
       root.id = path;
-      if (value.kind === "device") root.contextValue = "spook.device";
+      if (value.kind === "device")
+        root.contextValue = value.esphome
+          ? "spook.esphomeDevice"
+          : "spook.device";
       if (value.kind === "domain")
         root.tooltip = value.name + " (" + value.id + ")";
       root.iconPath = new ThemeIcon(icons[value.kind]);

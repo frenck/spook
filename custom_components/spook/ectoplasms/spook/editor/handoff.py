@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 import secrets
 from time import monotonic
 from typing import TYPE_CHECKING, Final
@@ -31,6 +31,7 @@ class _Ticket:
     key: str
     document_id: str
     expires: float
+    dispatched: bool = False
 
 
 _TICKETS: HassKey[dict[str, _Ticket]] = HassKey("spook_editor_handoffs")
@@ -71,6 +72,21 @@ def issue(
     token = secrets.token_hex(24)
     tickets[token] = _Ticket(user_id, kind, key, document_id, now + _LIFETIME)
     return token
+
+
+def claim_dispatch(hass: HomeAssistant, user_id: str, token: str) -> bool:
+    """Allow one web delivery while leaving redemption to the editor."""
+    tickets = hass.data.get(_TICKETS, {})
+    ticket = tickets.get(token)
+    if (
+        ticket is None
+        or ticket.user_id != user_id
+        or ticket.dispatched
+        or ticket.expires <= monotonic()
+    ):
+        return False
+    tickets[token] = replace(ticket, dispatched=True)
+    return True
 
 
 async def redeem(

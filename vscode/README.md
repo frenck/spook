@@ -17,15 +17,21 @@ Switching homes keeps the previous connection until the new home is ready.
 
 ## Open a saved item from Home Assistant
 
-Connect VS Code desktop to the same home with the same administrator account.
 In Home Assistant, open the full YAML editor for a saved automation, script
-or storage dashboard. Choose **Open in VS Code** on the editor toolbar, then
-choose VS Code or VS Code Insiders. Your browser may ask to open the app.
+or storage dashboard. Choose **Open in VS Code** on the editor toolbar.
+Connect Spook in VS Code to the same home with the same administrator account.
 
-Spook opens the saved item and keeps unsaved browser edits in Home Assistant.
-The link carries a single-use ticket that expires after one minute. It cannot
-change the connected home or save anything. If it expires or opens in the
-wrong window, reconnect in the intended editor and try again from Home Assistant.
+- **Desktop** — Choose VS Code or VS Code Insiders. Your browser may ask to open the app.
+- **VS Code for the Web** — Choose the window code shown in the status bar of
+  your connected browser tab. Switch to that tab to see the file. If no web
+  editor is connected, the button opens [vscode.dev](https://vscode.dev/).
+  Load the Spook web extension there, connect to the home, then try again
+  from Home Assistant. The browser must be able to reach the home directly.
+
+Spook opens the saved item and leaves unsaved browser edits in Home Assistant.
+A single-use ticket expires after one minute. It cannot change the connected
+home or save anything. Web handoffs travel over the authenticated connection.
+Opening vscode.dev sends it no ticket, home address or YAML.
 
 ## Browse a home in Explorer
 
@@ -172,6 +178,25 @@ X-ray describes the home’s saved configuration. **Show in YAML** looks
 for the exact reference in the current draft. If several lines match,
 choose one. Edited drafts and indirect relationships may have no literal
 match. **Refresh** reads the latest saved relationships.
+
+### Follow an ESPHome device
+
+Right-click an ESPHome device in the Entities tree and choose **Open ESPHome
+Configuration…**. You can also search by node name from the Command Palette.
+Spook looks under `esphome/` in trusted configuration folders linked to this
+home. It compares the node name Home Assistant knows with `esphome.name`,
+including simple local substitutions. Renaming a device in Home Assistant
+does not rename the node.
+
+If a name depends on packages or a MAC suffix, Spook skips that file. A
+duplicate match or an incomplete scan stops navigation. Spook leaves firmware
+editing, formatting and uploads to ESPHome. In a linked firmware file, choose
+**Explore ESPHome Device Dependencies** to see automations and other uses
+of the device in X-ray.
+
+**Open ESPHome Device Builder** opens the app through Home Assistant when
+its latest successful device list includes this node. Select the device in
+the app. This also works without a linked configuration folder.
 
 ## Open a dedicated home workspace
 

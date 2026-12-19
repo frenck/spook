@@ -1,3 +1,4 @@
+import { registerWebHandoff } from "./web/handoff.ts";
 import { registerWebSignIn } from "./web/sign-in.ts";
 import { homeMenu } from "./connection/menu.ts";
 import { recentDocuments } from "./editor/workspace/recent.ts";
@@ -221,6 +222,7 @@ export function activate(context: ExtensionContext) {
   const { signIn, sessions } = registerWebSignIn(context);
   const disconnect = register(context, {
     desktop: false,
+    registerHandoff: registerWebHandoff,
     signIn,
     pick: () => pickWebHome(sessions),
     refresh: (home, signal) => sessions.refresh(home, signal),

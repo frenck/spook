@@ -38,7 +38,9 @@ function page(
   document.body.append(owner);
   owner.attachShadow({ mode: "open" }).append(yaml);
   yaml.attachShadow({ mode: "open" }).append(editor);
-  const callWS = vi.fn(async () => ({ ticket }));
+  const callWS = vi.fn(
+    async (): Promise<{ ticket: string; sessions?: unknown }> => ({ ticket }),
+  );
   const hass = { callWS } as unknown as Pick<HomeAssistant, "callWS">;
   const keep = (show = true) =>
     keepVSCodeButton(editor, show, hass, async () => (key) => key);
@@ -48,6 +50,7 @@ function page(
 }
 
 afterEach(() => {
+  vi.restoreAllMocks();
   vi.unstubAllGlobals();
   document.body.replaceChildren();
 });
@@ -87,6 +90,79 @@ describe("Open in VS Code", () => {
       ]);
       await keep(false);
       expect(editor.toolbarItems).toEqual(["other"]);
+    },
+  );
+
+  it("sends a ticket once to the explicitly selected web window", async () => {
+    const { keep, action, callWS, assign } = page();
+    const session = "abcdef012345";
+    const sessions = ["123456abcdef", session, session, "bad", 123456789012];
+    callWS.mockResolvedValueOnce({ ticket, sessions });
+    await keep();
+    await action();
+    const buttons =
+      document.querySelectorAll<HTMLButtonElement>("dialog button");
+    expect(buttons).toHaveLength(5);
+    expect(buttons[2].textContent).toContain(sessions[0]);
+    expect(buttons[3].textContent).toContain(session);
+    buttons[3].click();
+    expect(callWS).toHaveBeenCalledTimes(1);
+    buttons[3].onclick!(trusted);
+    buttons[2].onclick!(trusted);
+    buttons[0].onclick!(trusted);
+    await vi.waitFor(() =>
+      expect(document.querySelector("dialog p")?.textContent).toContain(
+        "vscode.sent",
+      ),
+    );
+    expect(callWS.mock.calls.slice(1)).toEqual([
+      [{ type: "spook/editor/web_send", session, ticket }],
+    ]);
+    expect(assign).not.toHaveBeenCalled();
+    expect(document.querySelectorAll("dialog button")).toHaveLength(1);
+  });
+
+  it("opens only the bare web editor on a trusted click without a connected window", async () => {
+    const { keep, action, callWS, assign } = page();
+    const open = vi.spyOn(window, "open").mockReturnValue(null);
+    await keep();
+    await action();
+    expect(document.querySelector("dialog")?.textContent).toContain(
+      "vscode.webHint",
+    );
+    const web =
+      document.querySelectorAll<HTMLButtonElement>("dialog button")[2];
+    web.click();
+    expect(open).not.toHaveBeenCalled();
+    web.onclick!(trusted);
+    expect(open.mock.calls).toEqual([
+      ["https://vscode.dev/", "_blank", "noopener,noreferrer"],
+    ]);
+    expect(callWS).toHaveBeenCalledTimes(1);
+    expect(assign).not.toHaveBeenCalled();
+  });
+
+  it.each(["expired", "disconnected"])(
+    "handles a %s web handoff",
+    async (failure) => {
+      const { keep, action, callWS, assign } = page();
+      callWS.mockResolvedValueOnce({ ticket, sessions: ["abcdef123456"] });
+      await keep();
+      await action();
+      if (failure === "expired")
+        vi.spyOn(Date, "now").mockReturnValue(Date.now() + 61_000);
+      else callWS.mockRejectedValueOnce(new Error("gone"));
+      const web =
+        document.querySelectorAll<HTMLButtonElement>("dialog button")[2];
+      web.onclick!(trusted);
+      await vi.waitFor(() =>
+        expect(document.querySelector("dialog p")?.textContent).toContain(
+          "vscode.error",
+        ),
+      );
+      expect(callWS).toHaveBeenCalledTimes(failure === "expired" ? 1 : 2);
+      expect(assign).not.toHaveBeenCalled();
+      expect(document.querySelectorAll("dialog button")).toHaveLength(1);
     },
   );
 

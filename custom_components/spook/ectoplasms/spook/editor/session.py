@@ -31,6 +31,8 @@ LABEL_OPTIONS: Final = "spook/editor/label_options"
 CHANGE_LABELS: Final = "spook/editor/change_labels"
 DOCUMENT_CATEGORIES: Final = "spook/editor/document_categories"
 FILES: Final = "spook/editor/files"
+WEB_LISTEN: Final = "spook/editor/web_listen"
+WEB_SEND: Final = "spook/editor/web_send"
 HANDOFF: Final = "spook/editor/handoff"
 REDEEM: Final = "spook/editor/redeem"
 SHARED_YAML: Final = "spook/editor/shared_yaml"
@@ -51,6 +53,7 @@ RENAME_DASHBOARD: Final = "spook/editor/rename_dashboard"
 DELETE_DASHBOARD: Final = "spook/editor/delete_dashboard"
 LINKED_RUNS: Final = "spook/editor/linked_runs"
 ENTITY_RUNS: Final = "spook/editor/entity_runs"
+ESPHOME_NODES: Final = "spook/editor/esphome_nodes"
 TARGET_REGISTRY: Final = "spook/editor/target_registry"
 STRUCTURE: Final = "spook/editor/structure"
 PLATFORM_SCHEMA: Final = "spook/editor/platform_schema"
@@ -114,6 +117,7 @@ def negotiate(
             (STRUCTURE, "yaml.structure"),
             (ENTITY_RUNS, "entity.runs"),
             (LINKED_RUNS, "linked.runs"),
+            (ESPHOME_NODES, "editor.esphome"),
             (TARGET_REGISTRY, "target.registry"),
             (ICONS, "icons.catalog"),
         )
@@ -121,6 +125,8 @@ def negotiate(
     ]
     if HANDOFF in commands and REDEEM in commands:
         capabilities.append("editor.handoff")
+        if WEB_LISTEN in commands and WEB_SEND in commands:
+            capabilities.append("editor.web_handoff")
     if CATEGORY_OPTIONS in commands and CHANGE_CATEGORY in commands:
         capabilities.append("editor.change_category")
     if LABEL_OPTIONS in commands and CHANGE_LABELS in commands:
@@ -140,21 +146,27 @@ class _NegotiationRequiredError(Exception):
     """The editor and this load of Spook have no agreement."""
 
 
+def current_session(hass: HomeAssistant, connection: ActiveConnection) -> object | None:
+    """Identify this connection's agreement with the current load of Spook."""
+    session = connection.subscriptions.get(_SESSION)
+    if isinstance(session, _Session) and session.commands is hass.data.get(
+        DATA_WEBSOCKET_COMMANDS
+    ):
+        return session
+    return None
+
+
 @contextmanager
 def editor_request(
     hass: HomeAssistant, connection: ActiveConnection, msg_id: int
 ) -> Iterator[Callable[[], None]]:
     """Check access now and again at the point of use after waiting."""
-    session = connection.subscriptions.get(_SESSION)
+    session = current_session(hass, connection)
 
     def check() -> None:
         if not connection.user.is_admin:
             raise Unauthorized
-        if (
-            not isinstance(session, _Session)
-            or connection.subscriptions.get(_SESSION) is not session
-            or session.commands is not hass.data.get(DATA_WEBSOCKET_COMMANDS)
-        ):
+        if session is None or current_session(hass, connection) is not session:
             raise _NegotiationRequiredError
 
     try:
