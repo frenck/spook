@@ -31,6 +31,7 @@ CONTRACT = SPOOK / "ectoplasms/spook/editor/contract.json"
 EXCLUDE = ("__pycache__", "*.pyc", "*.zip")
 INTEGRATION = "spook.zip"
 EXTENSION = "spook.vsix"
+ICON = "dist/spook.png"
 RECORD = "release.json"
 
 # What Home Assistant is told to load has to be in the zip, at the path Spook
@@ -244,6 +245,32 @@ def extension_file(extension: ZipFile, path: str) -> bytes:
     return content
 
 
+def verify_icon(root: ET.Element, ns: str) -> None:
+    """Require the same icon in Marketplace metadata and its addressable asset."""
+    path = f"extension/{ICON}"
+    icon = root.find(f"{ns}Metadata/{ns}Icon")
+    if (
+        icon is None
+        or root.findall(".//{*}Icon") != [icon]
+        or icon.text != path
+        or len(icon)
+    ):
+        msg = "Invalid VSIX icon metadata"
+        raise ValueError(msg)
+
+    kind = "Microsoft.VisualStudio.Services.Icons.Default"
+    asset = root.find(f"{ns}Assets/{ns}Asset[@Type='{kind}']")
+    if (
+        asset is None
+        or len(root.findall("{*}Assets")) != 1
+        or root.findall(f".//{{*}}Asset[@Type='{kind}']") != [asset]
+        or asset.get("Path") != path
+        or asset.get("Addressable") != "true"
+    ):
+        msg = "Invalid VSIX icon asset"
+        raise ValueError(msg)
+
+
 def verify_identity(extension: ZipFile, expected: dict[str, str]) -> None:
     """Require the single VSIX identity emitted by vsce for this release."""
     limit = 64 * 1024
@@ -276,6 +303,7 @@ def verify_identity(extension: ZipFile, expected: dict[str, str]) -> None:
     attributes.pop("Language", None)
     if attributes != expected:
         raise ValueError(msg)
+    verify_icon(root, ns)
 
 
 def verify_extension(extension: ZipFile, version: str) -> None:
@@ -295,6 +323,13 @@ def verify_extension(extension: ZipFile, version: str) -> None:
         extension,
         {"Id": source["name"], "Publisher": source["publisher"], "Version": version},
     )
+    brand = ROOT / "custom_components/spook/brand/icon.png"
+    if (
+        source.get("icon") != ICON
+        or extension_file(extension, ICON) != brand.read_bytes()
+    ):
+        msg = f"Incorrect VSIX icon: expected {ICON} to match Spook's brand icon"
+        raise ValueError(msg)
     for host in ("main", "browser"):
         extension_file(extension, source[host])
 

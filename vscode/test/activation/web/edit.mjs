@@ -117,7 +117,7 @@ await workbench(testHome, async ({ home, page, command, status, picker }) => {
     });
   }
   const verifyRelease = watchRelease(page, home.url);
-  await command("Connect to Home Assistant");
+  await command("Open…");
   await page.getByPlaceholder("https://home.example.com").fill(home.url);
   const [login] = await Promise.all([
     page.context().waitForEvent("page", { timeout: 30000 }),
@@ -130,6 +130,24 @@ await workbench(testHome, async ({ home, page, command, status, picker }) => {
   await login.locator("input[type=password]").press("Enter");
   await status("Test Home");
   const firstConnection = verifyRelease();
+  // The first command must resume after browser sign-in, even in an empty window.
+  await picker
+    .getByText(/Open Document · Test Home/)
+    .first()
+    .waitFor();
+  await picker.locator("input").first().fill("automation.browser_smoke");
+  await picker
+    .locator(".monaco-list-row:visible")
+    .filter({ hasText: "Browser smoke" })
+    .first()
+    .click();
+  await page
+    .locator(".monaco-editor .view-line:visible")
+    .filter({ hasText: "description: Original" })
+    .first()
+    .waitFor();
+  await command("View: Close Editor", "");
+  console.log("Opened a managed automation directly after first sign-in");
   function responseFor(path) {
     return page.context().waitForEvent("response", {
       timeout: 30000,

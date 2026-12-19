@@ -1,7 +1,29 @@
 {
   "name": "spook",
   "displayName": "Spook for Home Assistant",
-  "description": "Connect to Home Assistant and edit automations, scripts and dashboards with Spook.",
+  "description": "Edit Home Assistant YAML with live entity suggestions, check automations and scripts, and trace recorded runs in VS Code.",
+  "icon": "dist/spook.png",
+  "categories": [
+    "Programming Languages",
+    "Linters",
+    "Formatters",
+    "Themes"
+  ],
+  "keywords": [
+    "Home Assistant",
+    "homeassistant",
+    "YAML",
+    "Jinja",
+    "automations",
+    "scripts",
+    "dashboards",
+    "blueprints",
+    "Lovelace"
+  ],
+  "homepage": "https://spook.boo/",
+  "bugs": {
+    "url": "https://github.com/frenck/spook/issues"
+  },
   "publisher": "frenck",
   "version": "0.0.0",
   "private": true,
@@ -2910,6 +2932,7 @@
     "media/*.svg",
     "dist/extension.cjs",
     "dist/contract.json",
+    "dist/spook.png",
     "dist/themes/*.json",
     "dist/LICENSE.md",
     "dist/desktop.cjs",

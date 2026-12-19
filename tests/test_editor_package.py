@@ -92,7 +92,12 @@ VSIX_MANIFEST = """<?xml version="1.0" encoding="utf-8"?>
 <PackageManifest Version="2.0.0" xmlns="http://schemas.microsoft.com/developer/vsx-schema/2011">
   <Metadata>
     <Identity Language="en-US" Id="spook" Version="{version}" Publisher="frenck" />
+    <Icon>extension/dist/spook.png</Icon>
   </Metadata>
+  <Assets>
+    <Asset Type="Microsoft.VisualStudio.Services.Icons.Default"
+           Path="extension/dist/spook.png" Addressable="true" />
+  </Assets>
 </PackageManifest>"""
 
 
@@ -109,6 +114,11 @@ def write_extension(
         manifest["version"] = version
         if without != "package.json":
             extension.writestr("extension/package.json", json.dumps(manifest))
+        if without != "dist/spook.png":
+            extension.write(
+                editor_package.ROOT / "custom_components/spook/brand/icon.png",
+                "extension/dist/spook.png",
+            )
         for host in ("main", "browser"):
             name = manifest[host].removeprefix("./")
             if name != without:
@@ -218,6 +228,7 @@ def test_verify_unexpected_file(checkout: Path, name: str) -> None:
     [
         "extension.vsixmanifest",
         "package.json",
+        "dist/spook.png",
         "dist/desktop.cjs",
         "dist/extension.cjs",
         "dist/themes/spook-light.json",
@@ -266,9 +277,35 @@ def test_verify_identity(tmp_path: Path, before: str, after: str) -> None:
 
 
 @pytest.mark.parametrize(
+    ("before", "after"),
+    [
+        ("<Icon>extension/dist/spook.png</Icon>", ""),
+        ("<Icon>extension/", "<Icon>other/"),
+        ("</Metadata>", "<Icon>extension/dist/spook.png</Icon></Metadata>"),
+        ("Icons.Default", "Icons.Other"),
+        ('Path="extension/', 'Path="other/'),
+        ('Addressable="true"', 'Addressable="false"'),
+        (
+            "</Assets>",
+            '<Asset Type="Microsoft.VisualStudio.Services.Icons.Default" /></Assets>',
+        ),
+    ],
+)
+def test_verify_icon(tmp_path: Path, before: str, after: str) -> None:
+    """Reject missing, conflicting or ambiguous Marketplace icon references."""
+    write_extension(tmp_path, "1.2.3", without="extension.vsixmanifest")
+    xml = VSIX_MANIFEST.format(version="1.2.3").replace(before, after)
+    with ZipFile(tmp_path / "spook.vsix", "a") as archive:
+        archive.writestr("extension.vsixmanifest", xml)
+        with pytest.raises(ValueError, match="Invalid VSIX icon"):
+            editor_package.verify_extension(archive, "1.2.3")
+
+
+@pytest.mark.parametrize(
     "field",
     [
         "publisher",
+        "icon",
         "name",
         "main",
         "browser",
@@ -300,6 +337,7 @@ def test_verify_extension_manifest(tmp_path: Path, field: str) -> None:
     ("name", "content", "problem"),
     [
         ("dist/desktop.cjs", "", "Empty"),
+        ("dist/spook.png", "other", "Incorrect VSIX icon"),
         ("dist/extension.cjs", "  ", "Empty"),
         ("dist/themes/spook-light.json", "{}", "Incorrect VSIX theme"),
         ("media/spook.svg", "other", "Unexpected contents"),

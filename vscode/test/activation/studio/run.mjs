@@ -5,6 +5,7 @@ import { checkMovieNight } from "../hallway/movie-night.mjs";
 import { checkComparedInputs } from "../hallway/compare-inputs.mjs";
 import { checkFindEntity } from "../hallway/find-entity.mjs";
 import { checkPair } from "./pair.mjs";
+import { checkListing } from "../adoption/listing.mjs";
 import { checkMixed, installMixed } from "../adoption/mixed.mjs";
 import { checkDraftPair, installDraftPair } from "../adoption/two-drafts.mjs";
 import { checkIntegration } from "../adoption/actions.mjs";
@@ -199,7 +200,13 @@ lovelace:
   use("dist/spook.vsix");
   browser = await chromium.launch();
   installMixed(project);
-  await run(browser, offline);
+  await run(browser, async (page) => {
+    await offline(page);
+    await checkListing(page, installed);
+    console.log(
+      "Verified the installed Spook listing, version, icon and getting started guide",
+    );
+  });
   const formatted = source.replace("alias:   ", "alias: ");
   assert.equal(readFileSync(file, "utf8"), formatted);
   console.log("Offline YAML navigation, formatting and save passed");

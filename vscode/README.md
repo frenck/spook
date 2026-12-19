@@ -1,19 +1,45 @@
 # Spook for Home Assistant
 
-Run **Spook: Open…** to search across all three document types by name, ID,
-type or dashboard path. The list shows automation and script states at the
-time you open it. To narrow the list first, run **Spook: Open Automation**, **Spook: Open Script** or **Spook: Open Dashboard** from the Command Palette.
-After connecting, search by name or entity ID to open a UI-managed automation, script or named storage dashboard as YAML.
-The home name in the status bar opens a menu to switch homes, inspect the connection
-or disconnect. Each tab stays bound to its original home.
+Edit Home Assistant automations, scripts and dashboards as YAML in VS Code.
+Find an entity by its friendly name, check a condition against live values
+or follow a recorded run to the line where it stopped.
 
-If Spook is missing, connect as an administrator in a trusted workspace.
-VS Code offers to install the matching stable release when the Marketplace
-has it and you’ve already accepted its warning in Home Assistant. Setup asks
-for separate confirmation. Spook never restarts your home automatically.
-If you need to finish in Home Assistant, follow the link and choose
-**Retry Connection** in VS Code to continue the original command.
-Switching homes keeps the previous connection until the new home is ready.
+## Get started
+
+**Open something you created in Home Assistant**
+
+1. Open the Command Palette with **Ctrl+Shift+P** or **⇧⌘P** on macOS and
+   run **Spook: Open…**. You can start in an empty window.
+2. Select your home or enter its address. Sign in as a Home Assistant
+   administrator in your browser. The document picker opens after sign-in.
+3. Search by name, entity ID or dashboard path. Pick an automation, script
+   or dashboard to open a local draft.
+4. Edit the YAML. Run **Spook: Compare with Saved** to review your changes.
+   Press **Ctrl+S** or **⌘S** in the draft to save to Home Assistant.
+   Auto Save keeps changes local.
+
+Connected editing requires the Spook integration. If it’s missing, VS Code
+can guide you through installation from the **Home Assistant Marketplace**
+in a trusted workspace. Read and accept the Marketplace warning in Home
+Assistant first. Installation and setup each ask for confirmation. If you
+finish setup in Home Assistant, choose **Retry Connection** in VS Code.
+Spook never restarts your home automatically.
+
+**Work on local YAML files**
+
+Open a trusted folder containing `configuration.yaml`. Choose **Keep Offline**
+if prompted. Press **Ctrl+Space** after `!include` to browse files or **F12**
+on a path to open it. Saving a local file writes to your folder. It does
+not reload Home Assistant. The Spook integration is optional for local editing.
+
+**Explore your connected home**
+
+- Open **Explorer → Home Assistant** to browse managed documents or create
+  one from a blueprint.
+- Run **Spook: Find Entity…** to see a live state and find where the entity
+  is used.
+- Choose the home name in the status bar to switch homes, inspect the
+  connection or disconnect. Each open draft stays bound to its original home.
 
 ## Color themes
 

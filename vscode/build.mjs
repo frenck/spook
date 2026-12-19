@@ -41,6 +41,7 @@ await copyFile(
   "../custom_components/spook/ectoplasms/spook/editor/contract.json",
   "dist/contract.json",
 );
+await copyFile("../custom_components/spook/brand/icon.png", "dist/spook.png");
 await copyFile("../LICENSE.md", "dist/LICENSE.md");
 
 for (const dependency of [
