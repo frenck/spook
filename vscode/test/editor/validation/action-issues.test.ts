@@ -150,3 +150,64 @@ test("a service reload clears a warning and partial or stale responses never fla
   data.invalidateActions();
   assert.deepEqual(await run(), []);
 });
+
+test("dashboard gestures share action corrections without response checks", () => {
+  const text = `views:
+  - cards:
+      - type: button
+        tap_action:
+          action: perform-action
+          perform_action: 'light.turn_no'
+          data:
+            service: demo.unknown
+        hold_action:
+          action: call-service
+          service: switch.toggl
+        double_tap_action:
+          action: perform-action
+          perform_action: custom.night
+      - type: button
+        tap_action:
+          action: perform-action
+          perform_action: script.local`;
+  const issues = actionIssues(
+    [{ kind: "dashboard", text, start: 0, end: text.length }],
+    known,
+    { custom: { night: { response: { optional: false } } } },
+  );
+  assert.deepEqual(
+    issues.map(({ code, start, end, replacements }) => [
+      code,
+      text.slice(start, end),
+      replacements,
+    ]),
+    [
+      ["action.unknown", "'light.turn_no'", ["'light.turn_on'"]],
+      ["action.unknown", "switch.toggl", ["switch.toggle"]],
+    ],
+  );
+});
+
+test("dashboard corrections skip shared, tagged and computed names", () => {
+  for (const name of [
+    "&shared light.turn_no",
+    "!secret light.turn_no",
+    '"{{ action }}"',
+    ">-\n            light.turn_no",
+  ]) {
+    const text = `views:
+  - cards:
+      - type: button
+        tap_action:
+          action: perform-action
+          perform_action: ${name}`;
+    assert.deepEqual(
+      actionIssues(
+        [{ kind: "dashboard", text, start: 0, end: text.length }],
+        known,
+      ),
+      [],
+      name,
+    );
+  }
+});

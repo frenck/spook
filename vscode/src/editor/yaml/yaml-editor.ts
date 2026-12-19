@@ -1,5 +1,5 @@
 import { registerScriptCalls } from "../scripts/call-editor.ts";
-import type { Section } from "../configuration/sections.ts";
+import type { ValidationSection } from "../configuration/sections.ts";
 import { checkBlueprint } from "../blueprints/instance.ts";
 import { checkActions } from "../validation/action-issues.ts";
 import type { ResolveSource } from "../completion/source.ts";
@@ -26,7 +26,7 @@ import { registerInputFixes } from "../validation/input-fixes.ts";
 import { registerTriggerTools } from "../automations/trigger-tools.ts";
 import { registerSelection } from "../navigation/selection-provider.ts";
 import { registerOutline } from "../navigation/outline-provider.ts";
-import { diagnostics } from "./diagnostics.ts";
+import { diagnostics, isFieldError } from "./diagnostics.ts";
 import type { Draft } from "../drafts/draft.ts";
 import { registerFormatting } from "./format-provider.ts";
 import { registerTemplateChecks } from "../templates/template-problems.ts";
@@ -61,7 +61,7 @@ export function registerYamlEditor(
       ? issues.map((issue) => diagnostic(issue, DiagnosticSeverity.Error))
       : triggerIssues(doc);
     problems.set(doc.uri, local);
-    if (issues.length || draft.kind === "dashboard") return;
+    if (issues.length) return;
     const data = dataFor(doc);
     if (!data) return;
     const version = doc.version;
@@ -71,13 +71,13 @@ export function registerYamlEditor(
       doc.isClosed ||
       doc.version !== version ||
       dataFor(doc) !== data;
-    const warnings = await liveWarnings(
+    const results = await liveDiagnostics(
       doc,
       data,
       { kind: draft.kind, text, start: 0, end: text.length },
       cancelled,
     );
-    if (!cancelled()) problems.set(doc.uri, [...local, ...warnings]);
+    if (!cancelled()) problems.set(doc.uri, [...local, ...results]);
   }
 
   let revision = 0;
@@ -90,13 +90,18 @@ export function registerYamlEditor(
     const source = await linked(doc);
     if (!source) return;
     const cancelled = () => request !== revision || !source.current();
-    const warnings = await liveWarnings(
+    let sections: ValidationSection[] = source.sections;
+    if (source.dashboard) {
+      const text = doc.getText();
+      sections = [{ kind: "dashboard", text, start: 0, end: text.length }];
+    }
+    const results = await liveDiagnostics(
       doc,
       source.data,
-      source.sections,
+      sections,
       cancelled,
     );
-    if (!cancelled()) inputs.set(doc.uri, warnings);
+    if (!cancelled()) inputs.set(doc.uri, results);
   }
 
   function refreshConfiguration() {
@@ -137,7 +142,7 @@ export function registerYamlEditor(
     refreshConfiguration();
     for (const doc of workspace.textDocuments) {
       const draft = lookup(doc.uri);
-      if (draft && draft.kind !== "dashboard") schedule(doc);
+      if (draft) schedule(doc);
     }
   }
 
@@ -186,10 +191,10 @@ export function registerYamlEditor(
   return { changeHome, refreshConfiguration, refreshActions };
 }
 
-async function liveWarnings(
+async function liveDiagnostics(
   doc: TextDocument,
   data: HomeData,
-  source: Section | Section[],
+  source: ValidationSection | ValidationSection[],
   cancelled: () => boolean,
 ) {
   const schema = schemasFor(data);
@@ -198,7 +203,9 @@ async function liveWarnings(
     .getConfiguration("spook.actions")
     .get("checkOnEdit", true);
   const [blueprint, values, actions] = await Promise.all([
-    local ? [] : checkBlueprint(source.text, source.kind, data, cancelled),
+    local || source.kind === "dashboard"
+      ? []
+      : checkBlueprint(source.text, source.kind, data, cancelled),
     !data.supportsSchemas && !data.supportsPlatforms
       ? []
       : local
@@ -223,7 +230,12 @@ async function liveWarnings(
   if (cancelled()) return [];
   const diagnostic = diagnosticsFor(doc);
   return [...blueprint, ...values, ...actions].map((issue) =>
-    diagnostic(issue, DiagnosticSeverity.Warning),
+    diagnostic(
+      issue,
+      isFieldError(issue.code)
+        ? DiagnosticSeverity.Error
+        : DiagnosticSeverity.Warning,
+    ),
   );
 }
 
@@ -243,8 +255,9 @@ function diagnosticsFor(doc: TextDocument) {
       severity,
     );
     issue.source = "Spook";
-    if (severity === DiagnosticSeverity.Warning)
-      issue.code = code ?? "input.value";
+    if (code) issue.code = code;
+    else if (severity === DiagnosticSeverity.Warning)
+      issue.code = "input.value";
     return issue;
   };
 }

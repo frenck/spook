@@ -1,6 +1,9 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { diagnostics } from "../../../src/editor/yaml/diagnostics.ts";
+import {
+  diagnostics,
+  isFieldError,
+} from "../../../src/editor/yaml/diagnostics.ts";
 
 test("parser errors have editor offsets and suppress unrelated structural errors", () => {
   const text = "alias: 👻\r\nalias: duplicate";
@@ -71,4 +74,16 @@ test("validate dashboard layout without assuming a custom card schema", () => {
     "title: Test",
   ])
     assert.equal(diagnostics(text, "dashboard").length, 1);
+});
+
+test("confirmed schema violations are errors, uncertain catalog and value hints stay warnings", () => {
+  for (const code of [
+    "action.field",
+    "trigger.field",
+    "condition.field",
+    "action.conflict",
+  ])
+    assert.equal(isFieldError(code), true, code);
+  for (const code of ["action.unknown", "input.value", undefined])
+    assert.equal(isFieldError(code), false, code);
 });

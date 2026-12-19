@@ -104,3 +104,13 @@ export function diagnostics(text: string, kind: DocumentKind): Problem[] {
   }
   return problems;
 }
+
+// These rules require an explicit prohibition in the connected home's schema.
+export function isFieldError(code?: string) {
+  return (
+    code === "action.field" ||
+    code === "action.conflict" ||
+    code === "trigger.field" ||
+    code === "condition.field"
+  );
+}

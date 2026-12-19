@@ -205,7 +205,6 @@ export function draftEdits({
         );
     }
     if (
-      draft.kind !== "dashboard" &&
       remote?.home === draft.home &&
       (data?.supportsSchemas || data?.supportsPlatforms)
     ) {
@@ -225,7 +224,7 @@ export function draftEdits({
         if (fields.length > lines.length)
           lines.push(`And ${fields.length - lines.length} more.`);
         const choice = await window.showWarningMessage(
-          "Home Assistant may reject these fields.",
+          "This draft contains fields the connected home rejects.",
           { modal: true, detail: lines.join("\n") },
           "Review",
           "Save Anyway",

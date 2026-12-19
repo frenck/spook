@@ -1,5 +1,6 @@
 import { isMap, isScalar, isSeq, parseDocument, visit } from "yaml";
-import type { Section } from "../configuration/sections.ts";
+import { dashboardCalls } from "../dashboards/dashboard-calls.ts";
+import type { ValidationSection } from "../configuration/sections.ts";
 import { placeholders } from "../configuration/tags.ts";
 import { platformRows } from "../automations/automation-rows.ts";
 import type { HomeData } from "../home/home-data.ts";
@@ -73,7 +74,7 @@ const common = {
 };
 
 function literalInputs(
-  source: string | Section,
+  source: string | ValidationSection,
   groups: Map<string, Group>,
   counts: Record<Source, number>,
   mode: Mode,
@@ -191,6 +192,11 @@ function literalInputs(
       }
     }
   }
+  if (local ? source.kind === "dashboard" : doc.contents.has("views")) {
+    for (const call of dashboardCalls(doc.contents))
+      collect("action", call.name, call.data);
+    return;
+  }
   for (const step of actionSteps(doc.contents)) {
     const name = actionName(step);
     if (
@@ -244,7 +250,7 @@ export function inputProblems(
 }
 
 export function configurationInputProblems(
-  sections: Section[],
+  sections: ValidationSection[],
   schema: Schema,
   cancelled: () => boolean,
   offset?: number,
@@ -260,7 +266,7 @@ export function configurationInputProblems(
 }
 
 async function checkInputs(
-  source: string | Section[],
+  source: string | ValidationSection[],
   schema: Schema,
   cancelled: () => boolean,
   mode: Mode,

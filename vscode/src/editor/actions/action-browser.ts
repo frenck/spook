@@ -72,6 +72,7 @@ async function explain(details: Details) {
 export function registerActionBrowser(
   context: ExtensionContext,
   resolve: ResolveSource,
+  refreshDiagnostics?: () => void,
 ) {
   const changes = new EventEmitter<void>();
   let generation = 0;
@@ -320,6 +321,7 @@ export function registerActionBrowser(
     commands.registerCommand("spook.clearActionFilter", () => redraw("")),
     commands.registerCommand("spook.refreshActions", () => {
       home?.invalidateActions();
+      refreshDiagnostics?.();
       redraw(filter);
     }),
     commands.registerCommand("spook.copyActionId", (node?: Entry) => {

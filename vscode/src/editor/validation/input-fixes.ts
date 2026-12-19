@@ -29,15 +29,16 @@ export function registerInputFixes(resolve: ResolveSource) {
           return;
         const cursor = doc.offsetAt(range.start);
         const source = await resolve(doc, cursor);
-        if (!source?.data || !source.kind || source.kind === "dashboard")
-          return;
+        if (!source?.data || !source.kind) return;
         const { data, text, kind, start: base } = source;
+        const dashboard = kind === "dashboard";
         const offset = cursor - base;
         const local = doc.uri.scheme !== "spook";
         const cancelled = () =>
           token.isCancellationRequested || !source.current();
         if (cancelled()) return;
         if (
+          !dashboard &&
           !local &&
           text.includes("use_blueprint") &&
           context.diagnostics.some(
@@ -89,7 +90,7 @@ export function registerInputFixes(resolve: ResolveSource) {
           requiredInputs(text, offset, data, local).catch(() => undefined),
           !checkValue
             ? []
-            : local
+            : local || dashboard
               ? configurationInputProblems([section], schema, cancelled, offset)
               : inputProblems(text, schema, cancelled, offset),
           unknownAction ? checkActions([section], data, cancelled) : [],
@@ -100,7 +101,10 @@ export function registerInputFixes(resolve: ResolveSource) {
         );
         if (
           local &&
-          (matches.length || problems.some((issue) => issue.code !== undefined))
+          (matches.length ||
+            (dashboard
+              ? plan || problems.length
+              : problems.some((issue) => issue.code !== undefined)))
         ) {
           try {
             checkSectionEdit(doc, { start: base, text });

@@ -10,6 +10,7 @@ import {
   fieldSuggestions,
   inputSuggestions,
 } from "../completion/action-fields.ts";
+import { dashboardCalls } from "../dashboards/dashboard-calls.ts";
 import { actionName, actionSteps } from "../completion/action-position.ts";
 import {
   platformRows,
@@ -18,9 +19,16 @@ import {
 import { placeholders } from "../configuration/tags.ts";
 import type { HomeData } from "../home/home-data.ts";
 
-type Owner = PlatformRow | { scope: "action"; platform: string; row: YAMLMap };
+type Owner =
+  | PlatformRow
+  | { scope: "action"; platform: string; row: YAMLMap; section?: string };
 
 function* owners(root: YAMLMap): Generator<Owner> {
+  if (root.has("views")) {
+    for (const { row, name, section } of dashboardCalls(root))
+      yield { scope: "action", platform: name, row, section };
+    return;
+  }
   for (const row of actionSteps(root)) {
     const platform = actionName(row);
     if (platform) yield { scope: "action", platform, row };
@@ -143,11 +151,12 @@ export async function requiredInputs(
     return;
   if (
     action &&
+    !owner.section &&
     (row.has("data_template") || (row.has("service") && row.has("action")))
   )
     return;
   const section = action
-    ? "data"
+    ? (owner.section ?? "data")
     : platform.includes(".")
       ? "options"
       : undefined;

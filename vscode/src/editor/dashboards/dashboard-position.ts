@@ -33,27 +33,35 @@ const gestures = [
 
 // Only follow layout slots. A custom card's other settings and action
 // payloads can contain arbitrary mappings with the same keys.
-function* cards(node: unknown): Generator<YAMLMap> {
+function* cards(node: unknown, builtIn: boolean): Generator<YAMLMap> {
   for (const card of rows(node)) {
+    const type = card.get("type");
+    if (
+      builtIn &&
+      (card.has("strategy") ||
+        (typeof type === "string" && type.startsWith("custom:")))
+    )
+      continue;
     yield card;
     for (const key of ["cards", "card", "entities", "badges", "elements"])
-      yield* cards(card.get(key, true));
+      yield* cards(card.get(key, true), builtIn);
   }
 }
 
-export function* dashboardCards(root: YAMLMap) {
+export function* dashboardCards(root: YAMLMap, builtIn = false) {
   for (const view of rows(root.get("views", true))) {
+    if (builtIn && view.has("strategy")) continue;
     const header = view.get("header", true);
-    if (isMap(header)) yield* cards(header.get("card", true));
-    yield* cards(view.get("badges", true));
-    yield* cards(view.get("cards", true));
+    if (isMap(header)) yield* cards(header.get("card", true), builtIn);
+    yield* cards(view.get("badges", true), builtIn);
+    yield* cards(view.get("cards", true), builtIn);
     for (const section of rows(view.get("sections", true)))
-      yield* cards(section.get("cards", true));
+      yield* cards(section.get("cards", true), builtIn);
   }
 }
 
-export function* dashboardActions(root: YAMLMap) {
-  for (const card of dashboardCards(root)) {
+export function* dashboardActions(root: YAMLMap, builtIn = false) {
+  for (const card of dashboardCards(root, builtIn)) {
     for (const key of gestures) {
       const action = card.get(key, true);
       if (isMap(action)) yield action;

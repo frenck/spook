@@ -599,15 +599,20 @@ the operation.
 ## Editing
 
 Spook checks trigger and condition options and action fields under `data`
-and `data_template` as you type. It warns about unknown keys only when
+and `data_template` as you type. It marks unknown keys as errors only when
 the connected home supplies a complete list of accepted fields.
-For example, `zaphot: true` under `light.turn_on` gets a warning on
+For example, `zaphot: true` under `light.turn_on` gets an error on
 `zaphot`. For a close typo, use **Quick Fix** to replace just the key.
 Actions that accept arbitrary data keep accepting custom fields.
 If a single action sets both `brightness` and `brightness_pct`, Spook
 marks the second key and explains why you need to choose one.
 
-Before publishing a managed automation or script with unsupported fields,
+Dashboard taps, holds and double taps get the same checks, including
+legacy `call-service` gestures with `service_data`. Custom card settings
+are left alone. An action missing from the current catalog is a warning
+because an integration may still be loading.
+
+Before publishing a managed automation, script or dashboard with unsupported fields,
 choose **Review** to jump to the first field or **Save Anyway** to continue.
 The local draft is preserved in either case. An older integration may not
 provide enough schema information for this check.

@@ -1,8 +1,9 @@
 import { responseIssue, type ResponseIssue } from "./response-issues.ts";
 import { isAlias, isMap, isScalar, parseDocument, visit } from "yaml";
 import { actionName, actionSteps } from "../completion/action-position.ts";
+import { dashboardCalls } from "../dashboards/dashboard-calls.ts";
 import type { HomeData } from "../home/home-data.ts";
-import type { Section } from "../configuration/sections.ts";
+import type { ValidationSection as Section } from "../configuration/sections.ts";
 import { placeholders } from "../configuration/tags.ts";
 import { typo } from "./input-schema.ts";
 
@@ -78,9 +79,37 @@ export function actionIssues(
   const issues: ActionIssue[] = [];
   if (!known.size) return issues;
   const choices = new Map<string, string[]>();
+  function check(section: Section, id: string, node: unknown) {
+    if (!checkable(id) || known.has(id)) return;
+    if (!isScalar(node) || !node.range || node.tag) return;
+    const [start, end] = node.range;
+    const raw = section.text.slice(start, end);
+    const quote = raw[0] === "'" || raw[0] === '"' ? raw[0] : "";
+    if (raw !== quote + id + quote) return;
+    let matches = choices.get(id);
+    if (!matches) {
+      matches = suggestions(id, known);
+      choices.set(id, matches);
+    }
+    issues.push({
+      code: "action.unknown",
+      start: section.start + start,
+      end: section.start + end,
+      message: `The connected home has no registered action “${id}”.`,
+      replacements: matches.map((match) => quote + match + quote),
+    });
+  }
+
   for (const section of sections) {
     const root = actionRoot(section);
     if (!root) continue;
+    if (section.kind === "dashboard") {
+      for (const { name, node } of dashboardCalls(root)) {
+        check(section, name, node);
+        if (issues.length === 100) return issues;
+      }
+      continue;
+    }
     for (const step of actionSteps(root)) {
       const response = responseIssue(step, services, section.start);
       if (response) {
@@ -90,30 +119,12 @@ export function actionIssues(
       const id = actionName(step);
       if (
         !id ||
-        !checkable(id) ||
-        known.has(id) ||
         step.has("service_template") ||
         (step.has("action") && step.has("service"))
       )
         continue;
       const node = step.get("action", true) ?? step.get("service", true);
-      if (!isScalar(node) || !node.range || node.tag) continue;
-      const [start, end] = node.range;
-      const raw = section.text.slice(start, end);
-      const quote = raw[0] === "'" || raw[0] === '"' ? raw[0] : "";
-      if (raw !== quote + id + quote) continue;
-      let matches = choices.get(id);
-      if (!matches) {
-        matches = suggestions(id, known);
-        choices.set(id, matches);
-      }
-      issues.push({
-        code: "action.unknown",
-        start: section.start + start,
-        end: section.start + end,
-        message: `The connected home has no registered action “${id}”.`,
-        replacements: matches.map((match) => quote + match + quote),
-      });
+      check(section, id, node);
       if (issues.length === 100) return issues;
     }
   }

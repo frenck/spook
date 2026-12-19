@@ -307,7 +307,11 @@ export function registerDocuments(
     openReference,
     recordings.open,
   );
-  const actions = registerActionBrowser(context, resolveSource);
+  const actions = registerActionBrowser(
+    context,
+    resolveSource,
+    yaml.refreshActions,
+  );
   const icons = registerIconExplorer(context, resolveSource);
   const updateSharedFiles = registerSharedBrowser(context, current);
   const clearBlueprintPreview = registerBlueprintPreview(

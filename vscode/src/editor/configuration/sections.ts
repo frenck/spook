@@ -5,6 +5,10 @@ import { rows } from "../completion/action-position.ts";
 type Kind = "automation" | "script";
 export type Section = { kind: Kind; start: number; end: number; text: string };
 
+export type ValidationSection = Omit<Section, "kind"> & {
+  kind: Kind | "dashboard";
+};
+
 // A script include can hold one script or a dictionary keyed by script ID.
 function* scripts(value: unknown): Generator<YAMLMap> {
   if (!isMap(value)) return;

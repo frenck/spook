@@ -174,7 +174,7 @@ test("a newer buffer cannot be approved by an earlier warning", async () => {
   assert.equal(draft.snapshot?.text, text);
 });
 
-test("dashboard saves and homes without schema support skip the field review", async () => {
+test("dashboards without calls and homes without schema support skip the field review", async () => {
   for (const kind of ["script", "dashboard"] as const) {
     const { save, calls, data } = fixture(kind);
     data.supportsSchemas = kind === "dashboard";
@@ -261,4 +261,21 @@ test("save shows one warning for mutually exclusive action fields", async () => 
   };
   await save();
   assert.deepEqual(calls, ["stage"]);
+});
+
+test("review dashboard gesture data before publishing", async () => {
+  const { save, calls } = fixture(
+    "dashboard",
+    false,
+    `views:
+  - cards:
+      - type: button
+        tap_action:
+          action: perform-action
+          perform_action: light.turn_on
+          data: {brightnes: 123}`,
+  );
+  window.showWarningMessage = () => "Review";
+  await save();
+  assert.deepEqual(calls, ["stage", "light.turn_on", "reveal"]);
 });

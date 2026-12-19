@@ -1978,7 +1978,7 @@
           "type": "boolean",
           "default": true,
           "scope": "application",
-          "description": "Warn about unknown action IDs, conflicting action fields and unsupported trigger, condition and action fields in managed drafts and linked configuration files."
+          "description": "Show errors for unsupported fields and conflicting action inputs, and warnings for unknown action IDs, in managed drafts and linked configuration files."
         },
         "spook.targets.checkOnEdit": {
           "type": "boolean",
