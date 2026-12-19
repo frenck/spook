@@ -122,13 +122,57 @@
     },
     {
       "id": "entity-is-available",
-      "hash": "7d21ecdb8e6cfc28",
-      "source": "ba49cdc476b3130d",
+      "hash": "b7366a929383b83d",
+      "source": "9783be92cf647877",
       "glossary": {
         "entity": "实体"
       },
-      "model": "manual",
-      "date": "2026-11-25"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-19"
+    },
+    {
+      "id": "was",
+      "hash": "c3002cab9063938c",
+      "source": "7da5b136c34514fb",
+      "glossary": {
+        "entity": "实体",
+        "state": "状态"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-19"
+    },
+    {
+      "id": "time-spent",
+      "hash": "25599264e05187c5",
+      "source": "321dcde1d791d6fd",
+      "glossary": {
+        "entity": "实体",
+        "state": "状态"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-19"
+    },
+    {
+      "id": "how-often",
+      "hash": "63470da2340e9b31",
+      "source": "3015fa784d7fa113",
+      "glossary": {
+        "entity": "实体",
+        "state": "状态"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-19"
+    },
+    {
+      "id": "last-time",
+      "hash": "0a996a5d8468c313",
+      "source": "c60be62f31c3f8ef",
+      "glossary": {
+        "entity": "实体",
+        "state": "状态"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-19"
     }
   ]
 }

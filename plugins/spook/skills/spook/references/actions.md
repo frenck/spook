@@ -3155,6 +3155,21 @@ Always fails, on purpose. For trying out what your automation does when a step g
 
 Documentation: https://spook.boo/other-features#boo
 
+### `spook.history`: History
+
+Looks back at the history of entities and answers four questions at once, for each: whether it was in a state, for how long, how often and when it last was.
+
+Response: always. Call it asking for the response, or it fails.
+
+Target: any entities, devices, areas, floors or labels.
+
+Data:
+
+- `state` (required, state): The state to look for. Example: `on`.
+- `window` (required, choose): How far back to look. History is kept 10 days by default. Default: `{'active_choice': 'in_the_last', 'in_the_last': {'hours': 1}, 'period': 'today'}`. Example: `{'in_the_last': {'days': 3}}`.
+
+Documentation: https://spook.boo/other-features#history-of-an-entity
+
 ### `spook.random_fail`: Random fail
 
 Fails at random. For trying out what your automation does when a step goes wrong.

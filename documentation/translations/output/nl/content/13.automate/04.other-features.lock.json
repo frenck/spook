@@ -36,13 +36,15 @@
     },
     {
       "id": "actions",
-      "hash": "2a658a064dd8f404",
-      "source": "d1c37a4675f04ec8",
+      "hash": "2d45d73d59df7a87",
+      "source": "482c47412606c518",
       "glossary": {
-        "action": "actie"
+        "action": "actie",
+        "condition": "voorwaarde",
+        "entity": "entiteit"
       },
-      "model": "manual",
-      "date": "2026-11-25"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-19"
     },
     {
       "id": "boo",
@@ -1035,8 +1037,8 @@
     },
     {
       "id": "entity-is-available",
-      "hash": "990297155892e6b2",
-      "source": "a2a18fd330197a4b",
+      "hash": "f389359cb072f08f",
+      "source": "b7bb70c5ab2c6a3b",
       "glossary": {
         "Not": "Niet",
         "And if": "En als",
@@ -1061,8 +1063,177 @@
         "state": "status",
         "trigger": "trigger"
       },
-      "model": "manual",
-      "date": "2026-12-07"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-19"
+    },
+    {
+      "id": "history",
+      "hash": "0803c9b3d3719c9c",
+      "source": "c2dfbdcde53aab2c",
+      "glossary": {
+        "Behavior": "Gedrag",
+        "Period": "Periode",
+        "Not": "Niet",
+        "action": "actie",
+        "area": "ruimte",
+        "automation": "automatisering",
+        "condition": "voorwaarde",
+        "device": "apparaat",
+        "entity": "entiteit",
+        "floor": "verdieping",
+        "label": "label",
+        "restart": "herstarten",
+        "state": "status",
+        "template": "template"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-19"
+    },
+    {
+      "id": "was",
+      "hash": "b5ee849946e3b69d",
+      "source": "245c41a57ef60e8c",
+      "glossary": {
+        "And if": "En als",
+        "Add condition": "Voorwaarde toevoegen",
+        "Targets": "Doelen",
+        "Behavior": "Gedrag",
+        "State": "Status",
+        "Period": "Periode",
+        "Save": "Opslaan",
+        "Attribute": "Attribuut",
+        "Type": "Type",
+        "Required": "Verplicht",
+        "area": "ruimte",
+        "attribute": "attribuut",
+        "automation": "automatisering",
+        "automation editor": "automatiseringseditor",
+        "condition": "voorwaarde",
+        "device": "apparaat",
+        "entity": "entiteit",
+        "floor": "verdieping",
+        "label": "label",
+        "state": "status"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-19"
+    },
+    {
+      "id": "time-spent",
+      "hash": "04a104259c8345b7",
+      "source": "23bc7a45d31f1093",
+      "glossary": {
+        "And if": "En als",
+        "Add condition": "Voorwaarde toevoegen",
+        "Targets": "Doelen",
+        "Behavior": "Gedrag",
+        "State": "Status",
+        "Duration": "Duur",
+        "Save": "Opslaan",
+        "Attribute": "Attribuut",
+        "Type": "Type",
+        "Required": "Verplicht",
+        "area": "ruimte",
+        "attribute": "attribuut",
+        "automation": "automatisering",
+        "automation editor": "automatiseringseditor",
+        "condition": "voorwaarde",
+        "device": "apparaat",
+        "entity": "entiteit",
+        "floor": "verdieping",
+        "label": "label",
+        "state": "status"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-19"
+    },
+    {
+      "id": "how-often",
+      "hash": "36411b4140834a21",
+      "source": "0291b4bf88ededbd",
+      "glossary": {
+        "And if": "En als",
+        "Add condition": "Voorwaarde toevoegen",
+        "Targets": "Doelen",
+        "Behavior": "Gedrag",
+        "State": "Status",
+        "Save": "Opslaan",
+        "Attribute": "Attribuut",
+        "Type": "Type",
+        "Required": "Verplicht",
+        "area": "ruimte",
+        "attribute": "attribuut",
+        "automation": "automatisering",
+        "automation editor": "automatiseringseditor",
+        "condition": "voorwaarde",
+        "device": "apparaat",
+        "entity": "entiteit",
+        "floor": "verdieping",
+        "label": "label",
+        "state": "status"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-19"
+    },
+    {
+      "id": "last-time",
+      "hash": "31516e5fb03d0aca",
+      "source": "9715bd373e076d14",
+      "glossary": {
+        "And if": "En als",
+        "Add condition": "Voorwaarde toevoegen",
+        "Targets": "Doelen",
+        "Behavior": "Gedrag",
+        "State": "Status",
+        "Save": "Opslaan",
+        "Attribute": "Attribuut",
+        "Type": "Type",
+        "Required": "Verplicht",
+        "area": "ruimte",
+        "attribute": "attribuut",
+        "automation": "automatisering",
+        "automation editor": "automatiseringseditor",
+        "condition": "voorwaarde",
+        "device": "apparaat",
+        "entity": "entiteit",
+        "floor": "verdieping",
+        "label": "label",
+        "state": "status"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-19"
+    },
+    {
+      "id": "history-of-an-entity",
+      "hash": "9523fedf604b549c",
+      "source": "af5d23b457273de3",
+      "glossary": {
+        "Add action": "Actie toevoegen",
+        "Targets": "Doelen",
+        "State": "Status",
+        "Response variable": "Antwoordvariabele",
+        "Save": "Opslaan",
+        "Attribute": "Attribuut",
+        "Type": "Type",
+        "Required": "Verplicht",
+        "Key": "Sleutel",
+        "action": "actie",
+        "area": "ruimte",
+        "attribute": "attribuut",
+        "automation": "automatisering",
+        "condition": "voorwaarde",
+        "device": "apparaat",
+        "entity": "entiteit",
+        "entity ID": "entiteit-ID",
+        "floor": "verdieping",
+        "label": "label",
+        "restart": "herstarten",
+        "script": "script",
+        "state": "status",
+        "template": "template"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-19"
     }
   ]
 }

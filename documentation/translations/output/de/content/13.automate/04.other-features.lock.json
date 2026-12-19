@@ -36,13 +36,15 @@
     },
     {
       "id": "actions",
-      "hash": "5de7abc36f959954",
-      "source": "d1c37a4675f04ec8",
+      "hash": "7a0be537d57b626d",
+      "source": "482c47412606c518",
       "glossary": {
-        "action": "Aktion"
+        "action": "Aktion",
+        "condition": "Bedingung",
+        "entity": "Entität"
       },
-      "model": "manual",
-      "date": "2026-11-25"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-19"
     },
     {
       "id": "boo",
@@ -1025,8 +1027,8 @@
     },
     {
       "id": "entity-is-available",
-      "hash": "72bd1d0131f634ad",
-      "source": "a2a18fd330197a4b",
+      "hash": "44a97b6e19a96a21",
+      "source": "b7bb70c5ab2c6a3b",
       "glossary": {
         "Not": "Nicht",
         "And if": "Und wenn",
@@ -1051,8 +1053,177 @@
         "state": "Zustand",
         "trigger": "Auslöser"
       },
-      "model": "manual",
-      "date": "2026-12-07"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-19"
+    },
+    {
+      "id": "history",
+      "hash": "3a524562c25921a4",
+      "source": "c2dfbdcde53aab2c",
+      "glossary": {
+        "Behavior": "Verhalten",
+        "Period": "Zeitraum",
+        "Not": "Nicht",
+        "action": "Aktion",
+        "area": "Bereich",
+        "automation": "Automation",
+        "condition": "Bedingung",
+        "device": "Gerät",
+        "entity": "Entität",
+        "floor": "Etage",
+        "label": "Label",
+        "restart": "neu starten",
+        "state": "Zustand",
+        "template": "Template"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-19"
+    },
+    {
+      "id": "was",
+      "hash": "37ce1e2fc4dc7a1a",
+      "source": "245c41a57ef60e8c",
+      "glossary": {
+        "And if": "Und wenn",
+        "Add condition": "Bedingung hinzufügen",
+        "Targets": "Ziele",
+        "Behavior": "Verhalten",
+        "State": "Zustand",
+        "Period": "Zeitraum",
+        "Save": "Speichern",
+        "Attribute": "Attribut",
+        "Type": "Typ",
+        "Required": "Erforderlich",
+        "area": "Bereich",
+        "attribute": "Attribut",
+        "automation": "Automation",
+        "automation editor": "Automations-Editor",
+        "condition": "Bedingung",
+        "device": "Gerät",
+        "entity": "Entität",
+        "floor": "Etage",
+        "label": "Label",
+        "state": "Zustand"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-19"
+    },
+    {
+      "id": "time-spent",
+      "hash": "cf6307edddcfbbd8",
+      "source": "23bc7a45d31f1093",
+      "glossary": {
+        "And if": "Und wenn",
+        "Add condition": "Bedingung hinzufügen",
+        "Targets": "Ziele",
+        "Behavior": "Verhalten",
+        "State": "Zustand",
+        "Duration": "Dauer",
+        "Save": "Speichern",
+        "Attribute": "Attribut",
+        "Type": "Typ",
+        "Required": "Erforderlich",
+        "area": "Bereich",
+        "attribute": "Attribut",
+        "automation": "Automation",
+        "automation editor": "Automations-Editor",
+        "condition": "Bedingung",
+        "device": "Gerät",
+        "entity": "Entität",
+        "floor": "Etage",
+        "label": "Label",
+        "state": "Zustand"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-19"
+    },
+    {
+      "id": "how-often",
+      "hash": "504e8bf979ab3535",
+      "source": "0291b4bf88ededbd",
+      "glossary": {
+        "And if": "Und wenn",
+        "Add condition": "Bedingung hinzufügen",
+        "Targets": "Ziele",
+        "Behavior": "Verhalten",
+        "State": "Zustand",
+        "Save": "Speichern",
+        "Attribute": "Attribut",
+        "Type": "Typ",
+        "Required": "Erforderlich",
+        "area": "Bereich",
+        "attribute": "Attribut",
+        "automation": "Automation",
+        "automation editor": "Automations-Editor",
+        "condition": "Bedingung",
+        "device": "Gerät",
+        "entity": "Entität",
+        "floor": "Etage",
+        "label": "Label",
+        "state": "Zustand"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-19"
+    },
+    {
+      "id": "last-time",
+      "hash": "dbdd80233de1df39",
+      "source": "9715bd373e076d14",
+      "glossary": {
+        "And if": "Und wenn",
+        "Add condition": "Bedingung hinzufügen",
+        "Targets": "Ziele",
+        "Behavior": "Verhalten",
+        "State": "Zustand",
+        "Save": "Speichern",
+        "Attribute": "Attribut",
+        "Type": "Typ",
+        "Required": "Erforderlich",
+        "area": "Bereich",
+        "attribute": "Attribut",
+        "automation": "Automation",
+        "automation editor": "Automations-Editor",
+        "condition": "Bedingung",
+        "device": "Gerät",
+        "entity": "Entität",
+        "floor": "Etage",
+        "label": "Label",
+        "state": "Zustand"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-19"
+    },
+    {
+      "id": "history-of-an-entity",
+      "hash": "cb35f73ccfa7d132",
+      "source": "af5d23b457273de3",
+      "glossary": {
+        "Add action": "Aktion hinzufügen",
+        "Targets": "Ziele",
+        "State": "Zustand",
+        "Response variable": "Antwortvariable",
+        "Save": "Speichern",
+        "Attribute": "Attribut",
+        "Type": "Typ",
+        "Required": "Erforderlich",
+        "Key": "Schlüssel",
+        "action": "Aktion",
+        "area": "Bereich",
+        "attribute": "Attribut",
+        "automation": "Automation",
+        "condition": "Bedingung",
+        "device": "Gerät",
+        "entity": "Entität",
+        "entity ID": "Entitäts-ID",
+        "floor": "Etage",
+        "label": "Label",
+        "restart": "neu starten",
+        "script": "Skript",
+        "state": "Zustand",
+        "template": "Template"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-19"
     }
   ]
 }

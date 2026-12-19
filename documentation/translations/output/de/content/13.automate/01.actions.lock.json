@@ -2715,6 +2715,19 @@
       "date": "2026-12-12"
     },
     {
+      "id": "history",
+      "hash": "58227680752b5046",
+      "source": "41fe8e1e0e02d699",
+      "glossary": {
+        "action": "Aktion",
+        "area": "Bereich",
+        "label": "Label",
+        "state": "Zustand"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-19"
+    },
+    {
       "id": "statistics-set-sampling",
       "hash": "030d7dba5d2150d1",
       "source": "5301d184281e0004",

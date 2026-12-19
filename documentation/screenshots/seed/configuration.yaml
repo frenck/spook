@@ -116,11 +116,17 @@ template:
         device_class: humidity
         state_class: measurement
 
-  # A door for the triggers that watch something open and close.
+  # Doors for the triggers that watch something open and close, and the
+  # history conditions that look back at more than one.
   - binary_sensor:
       - name: "${binary_sensor.front_door}"
         unique_id: front_door
         default_entity_id: binary_sensor.front_door
+        state: "off"
+        device_class: door
+      - name: "${binary_sensor.back_door}"
+        unique_id: back_door
+        default_entity_id: binary_sensor.back_door
         state: "off"
         device_class: door
 

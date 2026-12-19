@@ -463,6 +463,31 @@
         "config": "Configuration",
         "diagnostic": "Diagnostic"
       }
+    },
+    "history_period": {
+      "options": {
+        "today": "Today",
+        "yesterday": "Yesterday",
+        "this_week": "This week",
+        "last_week": "Last week",
+        "this_month": "This month",
+        "last_month": "Last month",
+        "this_year": "This year"
+      }
+    },
+    "history_comparison": {
+      "options": {
+        "at_least": "At least",
+        "less_than": "Less than",
+        "at_most": "At most",
+        "more_than": "More than"
+      }
+    },
+    "history_window": {
+      "choices": {
+        "in_the_last": "In the last",
+        "period": "Period"
+      }
     }
   },
   "conditions": {
@@ -573,6 +598,98 @@
         "duration": {
           "name": "Duration",
           "description": "How long to wait after the last run before this condition passes again."
+        }
+      }
+    },
+    "was": {
+      "name": "Was",
+      "description": "Passes when the history shows an entity was in the state at any moment in the window. With all, every one of them.",
+      "fields": {
+        "behavior": {
+          "name": "Behavior",
+          "description": "Whether any of the entities passing is enough, or all of them have to."
+        },
+        "state": {
+          "name": "State",
+          "description": "The state to look for."
+        },
+        "window": {
+          "name": "Window",
+          "description": "How far back to look. History is kept 10 days by default."
+        }
+      }
+    },
+    "time_spent": {
+      "name": "Time spent",
+      "description": "Passes when the history shows an entity spent at least, or less than, a given time in the state within the window. Each entity on its own, never added up.",
+      "fields": {
+        "behavior": {
+          "name": "Behavior",
+          "description": "Whether any of the entities passing is enough, or all of them have to."
+        },
+        "state": {
+          "name": "State",
+          "description": "The state to look for."
+        },
+        "window": {
+          "name": "Window",
+          "description": "How far back to look. History is kept 10 days by default."
+        },
+        "comparison": {
+          "name": "At least or less than",
+          "description": "Whether the time spent should be at least the duration, or less than it."
+        },
+        "duration": {
+          "name": "Duration",
+          "description": "The time to compare with, added up over the window."
+        }
+      }
+    },
+    "how_often": {
+      "name": "How often",
+      "description": "Passes when the history shows an entity went into the state at least, or at most, a given number of times within the window. Each entity on its own, never added up.",
+      "fields": {
+        "behavior": {
+          "name": "Behavior",
+          "description": "Whether any of the entities passing is enough, or all of them have to."
+        },
+        "state": {
+          "name": "State",
+          "description": "The state to look for."
+        },
+        "window": {
+          "name": "Window",
+          "description": "How far back to look. History is kept 10 days by default."
+        },
+        "comparison": {
+          "name": "At least or at most",
+          "description": "Whether it should be at least that many times, or at most."
+        },
+        "times": {
+          "name": "Times",
+          "description": "The number of times to compare with."
+        }
+      }
+    },
+    "last_time": {
+      "name": "Last time",
+      "description": "Passes when the history shows the last time an entity was in the state was more, or less, than a given time ago. With all, every one of them.",
+      "fields": {
+        "behavior": {
+          "name": "Behavior",
+          "description": "Whether any of the entities passing is enough, or all of them have to."
+        },
+        "state": {
+          "name": "State",
+          "description": "The state to look for."
+        },
+        "comparison": {
+          "name": "More or less than",
+          "description": "Whether the last time should be more than the given time ago, or less."
+        },
+        "how_long_ago": {
+          "name": "How long ago",
+          "description": "The time ago to compare with. History is kept 10 days by default."
         }
       }
     }
@@ -1800,6 +1917,45 @@
     },
     "logbook_entities_required": {
       "message": "Say which entities to get the logbook entries of."
+    },
+    "history_window_missing": {
+      "message": "Set the window: how far back to look, as In the last or as a Period."
+    },
+    "history_window_in_the_last_empty": {
+      "message": "Fill in how long In the last is, or switch the window to Period."
+    },
+    "history_window_period_empty": {
+      "message": "Pick a Period, or switch the window to In the last."
+    },
+    "history_no_recorder": {
+      "message": "History is not known: the recorder is not running, so nothing is kept."
+    },
+    "history_entity_excluded": {
+      "message": "History is not known: the recorder does not keep the history of {entity_id}. It is excluded in the recorder's settings."
+    },
+    "history_before_keep_days": {
+      "message": "History is not known that far back: the recorder keeps {days} days of history. Pick a shorter window, or have the recorder keep more days."
+    },
+    "history_before_recorded": {
+      "message": "History is not known that far back: the recorder has history from {known_from} on."
+    },
+    "history_recorder_busy": {
+      "message": "History is not known right now: the recorder did not answer in time. Try again in a moment."
+    },
+    "history_loading": {
+      "message": "History is not known yet: it is still being loaded from the recorder."
+    },
+    "history_could_not_load": {
+      "message": "History is not known: it could not be loaded from the recorder. It is tried again in a minute."
+    },
+    "history_everything": {
+      "message": "Cannot look back at the history of everything at once: name the entities, areas, devices, floors or labels to look at."
+    },
+    "history_recording_off": {
+      "message": "Recording is switched off, so the history is not known."
+    },
+    "history_state_before_kept": {
+      "message": "History is not known: the entity was unavailable or unknown since before the oldest history the recorder keeps, so the state it was in then is not known."
     }
   },
   "issues": {
@@ -6906,6 +7062,20 @@
           "description": "What the tag is for, or where it is. Use null in YAML to empty it."
         }
       }
+    },
+    "history": {
+      "name": "History",
+      "description": "Looks back at the history of entities and answers four questions at once, for each: whether it was in a state, for how long, how often and when it last was.",
+      "fields": {
+        "state": {
+          "name": "State",
+          "description": "The state to look for."
+        },
+        "window": {
+          "name": "Window",
+          "description": "How far back to look. History is kept 10 days by default."
+        }
+      }
     }
   },
   "config_panel": {
@@ -8479,6 +8649,7 @@
         "list_devices_and_entities": "List devices and entities",
         "get_states": "Read what things are doing now",
         "timeline": "Tell what happened between two moments",
+        "history": "Answer was it, how long, how often and when last, for one state",
         "why": "Explain why something changed",
         "why_not": "Explain why something did not change",
         "camera_look": "Look through a camera",
