@@ -912,3 +912,10 @@ test("reject unsupported dashboard shapes, indirect routes and broken YAML", asy
     assert.deepEqual(data.dashboardLinks(), [], panel);
   }
 });
+
+test("an empty include points to its tag without creating a link", async () => {
+  const text = "automation: !include # choose a file";
+  const data = await fixture({ [configuration]: text });
+  assert.deepEqual(data.missingPaths(configuration), [{ start: 12, end: 20 }]);
+  assert.deepEqual(data.links.get(configuration), []);
+});

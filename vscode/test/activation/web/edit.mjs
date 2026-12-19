@@ -1,5 +1,9 @@
 import { renameView } from "../rename-view.mjs";
-import { createCategory, verifyCategory } from "./home/categories.mjs";
+import {
+  createCategory,
+  labelAutomation,
+  verifyCategory,
+} from "./home/categories.mjs";
 import { checkSchedules } from "./home/schedules.mjs";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -69,6 +73,8 @@ function watchRelease(page, url) {
 
 await workbench(assistant, async ({ home, page, command, status, picker }) => {
   await checkSchedules(home);
+  const label = "Browser routines";
+  await labelAutomation(home, label);
   const folders = [];
   for (const kind of ["Automation", "Script"]) {
     const scope = kind.toLowerCase();
@@ -354,6 +360,28 @@ await workbench(assistant, async ({ home, page, command, status, picker }) => {
   await pinned.waitFor({ state: "hidden" });
   await command("View: Close Editor", "");
   console.log("Verified pinned file, picker and Explorer after reconnect");
+  async function groupBy(mode) {
+    await command("Group Home Files By…");
+    await picker.getByText(mode, { exact: true }).click();
+    await picker.waitFor({ state: "hidden" });
+  }
+  await groupBy("Labels");
+  const automations = homeRows.filter({ hasText: /^Automations/ }).first();
+  await automations.waitFor();
+  if ((await automations.getAttribute("aria-expanded")) !== "true")
+    await automations.locator(".monaco-tl-twistie").click();
+  const group = homeRows.filter({ hasText: label }).first();
+  await group.waitFor();
+  if ((await group.getAttribute("aria-expanded")) !== "true")
+    await group.locator(".monaco-tl-twistie").click();
+  await homeRows
+    .filter({ hasText: "Browser smoke" })
+    .filter({ hasText: /(^|[^.])browser_smoke\.yaml/ })
+    .first()
+    .waitFor();
+  await groupBy("Categories");
+  await group.waitFor({ state: "hidden" });
+  console.log("Verified label grouping and restored category folders");
   for (const { kind, scope, name, id } of folders) {
     console.log("Testing Explorer creation in " + name);
     const rows = page.locator(".monaco-list-row:visible");

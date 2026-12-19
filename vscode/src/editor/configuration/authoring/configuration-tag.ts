@@ -47,6 +47,17 @@ const tags: Record<string, [label: string, description: string, docs: string]> =
     ],
   };
 
+export function tagChoices(blueprint: boolean) {
+  return Object.entries(tags)
+    .filter(([name]) => blueprint || name !== "!input")
+    .map(([name, [title, description, docs]]) => ({
+      name,
+      title,
+      description,
+      docs,
+    }));
+}
+
 type TagHover = { start: number; end: number; card: HoverCard };
 
 export function configurationTag(

@@ -57,6 +57,11 @@ Drag a file onto a category to move it. Drop it back on **Automations** or
 choose **Change Category…**. The filename and open tabs stay the same.
 Older versions of Spook can show a flat list.
 
+Choose **Group Home Files By… → Labels** to see a file under each of its
+labels. Labels with the same name share a folder. Files without labels stay
+at the top level. Use **Change Labels…** to edit membership. Switch back to
+**Categories** to move files by dragging them.
+
 Search by category name in **Spook: Open…**, **Spook: Open Automation** or
 **Spook: Open Script**. Each picker lists pinned files first, followed by
 up to ten recent files. Names come from the connected home.
@@ -318,6 +323,9 @@ including remote workspaces. This works offline. Your normal file saves,
 Git workflow and YAML language settings stay in place. Spook does not
 send these files to Home Assistant.
 
+- Type `!` in a YAML value to choose a Home Assistant tag. The suggestions
+  explain how each directory include combines files. In blueprint files,
+  the list also includes `!input`.
 - Type a path after `!include` or inside `use_blueprint.path`, or press
   **Ctrl+Space** for suggestions. Choose a folder to browse its contents.
 - Hover over a path to see how Home Assistant combines the files.

@@ -11,9 +11,22 @@ export async function offline(page) {
   await input.fill("configuration.yaml");
   await rows.filter({ hasText: "configuration.yaml" }).first().click();
 
-  // Go to Definition should follow !include without a connected home.
+  // Request tag completions before the path, leaving the include intact.
   const lines = page.locator(".monaco-editor .view-line:visible");
   await lines.filter({ hasText: "automations.yaml" }).first().click();
+  await page.keyboard.press("End");
+  for (const char of " automations.yaml")
+    await page.keyboard.press("ArrowLeft");
+  await requestSuggestions(
+    page,
+    page
+      .locator(".suggest-widget .monaco-list-row:visible")
+      .filter({ hasText: "!include_dir_named" })
+      .first(),
+  );
+  await page.keyboard.press("Escape");
+
+  // Go to Definition should follow !include without a connected home.
   await page.keyboard.press("End");
   await page.keyboard.press("ArrowLeft");
   await page.keyboard.press("F12");

@@ -15,8 +15,8 @@ export const commands={
   executeCommand:(id,key,value)=>{if(id==="setContext") context.set(key,value)}
 };
 export const window={
-  createTreeView:(name,options)=>window.view={...options,visible:true,onDidChangeVisibility(){}},
-  onDidChangeActiveTextEditor(){},
+  createTreeView:(name,options)=>window.view={...options,visible:true,selection:[],async reveal(node){this.revealed=node},onDidChangeVisibility(){}},
+  onDidChangeActiveTextEditor(run){window.activate=run},
 };
 export class EventEmitter {fire(){}}
 export class DataTransferItem {}
@@ -36,7 +36,9 @@ const { registerExplorer } =
   await import("../../../src/editor/workspace/home-explorer.ts");
 hooks.deregister();
 
-function explorer() {
+function explorer(
+  lookup: Parameters<typeof registerExplorer>[1] = () => undefined,
+) {
   const values = new Map<string, unknown>();
   const extension = {
     subscriptions: [],
@@ -48,12 +50,7 @@ function explorer() {
     },
   } as unknown as ExtensionContext;
   const recent = recentDocuments(extension);
-  const update = registerExplorer(
-    extension,
-    () => undefined,
-    async () => {},
-    recent,
-  );
+  const update = registerExplorer(extension, lookup, async () => {}, recent);
   return { update, recent, tree: window.view.treeDataProvider };
 }
 
@@ -269,4 +266,146 @@ test("stale pin and unpin actions cannot change either home after switching", as
   assert.deepEqual(recent.pins(remote.home), [hall.ref]);
   assert.deepEqual(recent.pins(other.home), [hall.ref]);
   assert.deepEqual(calls, ["get_states", "get_states"]);
+});
+
+test("label folders give each occurrence a distinct parent and ID while preserving pinned shortcuts", async () => {
+  const { remote } = scripts();
+  const draft = {
+    home: remote.home,
+    kind: "script",
+    ref: { kind: "script", id: "script.hall" },
+  };
+  const { update, tree } = explorer(
+    () => draft as ReturnType<Parameters<typeof registerExplorer>[1]>,
+  );
+  const files = [
+    { entity_id: "automation.hall", labels: ["Morning"] },
+    { entity_id: "script.hall", labels: ["Morning", "Evening"] },
+    { entity_id: "script.kitchen", labels: [] },
+  ];
+  update({
+    ...remote,
+    client: {
+      ...remote.client,
+      result: {
+        capabilities: [
+          "automation.open",
+          "script.open",
+          "editor.ownership",
+          "editor.change_labels",
+        ],
+      },
+      async request(type: string) {
+        if (type === "get_states")
+          return files.map(({ entity_id }) => ({ entity_id, state: "off" }));
+        if (type === "spook/editor/ownership")
+          return files.map((file) => ({ ...file, ownership: "managed" }));
+        return [];
+      },
+    },
+  } as unknown as Remote);
+  await setImmediate();
+  const originalRoot = tree.getChildren()[1];
+  const [hall] = tree.getChildren(originalRoot);
+  assert.equal(hall.ref.id, "script.hall");
+  await handlers.get("spook.pinDocument")(hall);
+
+  async function groupBy(label: string) {
+    window.showQuickPick = async (choices: { label: string }[]) =>
+      choices.find((item) => item.label === label);
+    await handlers.get("spook.groupHomeFiles")();
+  }
+  await groupBy("Labels");
+  const [pins, automations, scriptsRoot] = tree.getChildren();
+  assert.equal(pins.label, "Pinned");
+  const [shortcut] = tree.getChildren(pins);
+  assert.deepEqual(shortcut.ref, hall.ref);
+  assert.equal(tree.getChildren(pins).length, 1);
+  const pin = await tree.getTreeItem(shortcut);
+  const ids = new Set([pin.id]);
+  for (const root of [automations, scriptsRoot]) {
+    const groups = tree
+      .getChildren(root)
+      .filter((node: object) => !("ref" in node));
+    assert.deepEqual(
+      groups.map((node: { label: string }) => node.label).sort(),
+      root === automations ? ["Morning"] : ["Evening", "Morning"],
+    );
+    for (const group of groups) {
+      const folder = await tree.getTreeItem(group);
+      assert.equal(folder.contextValue, "spook.labelFolder");
+      assert.equal(tree.getParent(group), root);
+      const [file] = tree.getChildren(group);
+      assert.equal(tree.getParent(file), group);
+      assert.equal(file.ref.id, root.kind + ".hall");
+      const item = await tree.getTreeItem(file);
+      if (root === scriptsRoot) {
+        assert.deepEqual(item.command, pin.command);
+        assert.equal(item.contextValue, "spook.document.pinned");
+      }
+      for (const id of [folder.id, item.id]) {
+        assert.ok(id && !ids.has(id));
+        ids.add(id);
+      }
+    }
+  }
+  const direct = (root: unknown) =>
+    tree
+      .getChildren(root)
+      .flatMap((node: { ref?: { id: string } }) =>
+        node.ref ? [node.ref.id] : [],
+      );
+  assert.deepEqual(direct(scriptsRoot), ["script.kitchen"]);
+  window.activeTextEditor = { document: { uri: "script.hall" } };
+  const second = tree.getChildren(tree.getChildren(scriptsRoot)[1])[0];
+  window.view.selection = [second];
+  window.activate();
+  assert.equal(window.view.revealed, second);
+  window.view.selection = [shortcut];
+  window.activate();
+  assert.equal(window.view.revealed, shortcut);
+  window.view.selection = [second];
+  await groupBy("Categories");
+  const [restored, , scriptsAgain] = tree.getChildren();
+  assert.notEqual(scriptsAgain, originalRoot);
+  assert.equal(window.view.revealed, hall);
+  window.activeTextEditor = undefined;
+  assert.deepEqual(direct(restored), ["script.hall"]);
+  assert.deepEqual(direct(scriptsAgain), ["script.hall", "script.kitchen"]);
+});
+
+test("label IDs remain usable when the display limit splits an emoji", async () => {
+  const { update, tree } = explorer();
+  const { remote } = scripts();
+  const label = "x".repeat(119) + "🌙";
+  update({
+    ...remote,
+    client: {
+      ...remote.client,
+      result: { capabilities: ["script.open", "editor.ownership"] },
+      async request(type: string) {
+        return type === "get_states"
+          ? [{ entity_id: "script.hall", state: "off" }]
+          : [
+              {
+                entity_id: "script.hall",
+                ownership: "managed",
+                labels: [label],
+              },
+            ];
+      },
+    },
+  } as unknown as Remote);
+  await setImmediate();
+  window.showQuickPick = async (choices: { label: string }[]) =>
+    choices.find((item) => item.label === "Labels");
+  await handlers.get("spook.groupHomeFiles")();
+  const [root] = tree.getChildren();
+  const [group] = tree.getChildren(root);
+  const [file] = tree.getChildren(group);
+  for (const node of [group, file]) {
+    const item = await tree.getTreeItem(node);
+    assert.ok(item.id);
+    assert.doesNotThrow(() => encodeURIComponent(item.id));
+  }
 });

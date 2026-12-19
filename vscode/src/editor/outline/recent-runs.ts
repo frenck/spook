@@ -2,7 +2,7 @@ import type { Remote } from "../../connection/session.ts";
 import { mapping } from "../../protocol/values.ts";
 import type { Draft } from "../drafts/draft.ts";
 import type { RunMatch } from "../runs/run-matches.ts";
-import { runs, runTimestamp } from "../runs/trace-data.ts";
+import { runs, runDuration, runTimestamp } from "../runs/trace-data.ts";
 
 export type RecentRun = {
   id: string;
@@ -45,7 +45,9 @@ export async function recentRuns(
     rows.push({
       id: "runs/" + run.id,
       label: run.outcome,
-      description: runTimestamp(run),
+      description: [runTimestamp(run), runDuration(run), run.trigger]
+        .filter(Boolean)
+        .join(" · "),
       icon: run.failed
         ? "error"
         : run.outcome === "Finished"

@@ -30,6 +30,7 @@ function parent(root: ExplorerFolder, file: ExplorerFile) {
 export function categoryDrag(
   roots: () => ExplorerFolder[],
   move: (file: ExplorerFile, destination: Destination) => Promise<void>,
+  enabled: () => boolean = () => true,
 ): TreeDragAndDropController<Node> {
   // A cancelled drag must not keep an old tree or its connection alive.
   let pending:
@@ -37,6 +38,7 @@ export function categoryDrag(
         handle: string;
         root: WeakRef<ExplorerFolder>;
         file: WeakRef<ExplorerFile>;
+        source: WeakRef<ExplorerFolder | ExplorerCategory>;
       }
     | undefined;
 
@@ -45,19 +47,33 @@ export function categoryDrag(
     dropMimeTypes: [mime],
     handleDrag(nodes, transfer, token) {
       pending = undefined;
-      if (token.isCancellationRequested || nodes.length !== 1) return;
+      if (!enabled() || token.isCancellationRequested || nodes.length !== 1)
+        return;
       const [file] = nodes;
       if (!("ref" in file)) return;
-      const root = roots().find((node) => parent(node, file));
-      if (!root) return;
-      const handle = crypto.randomUUID();
-      pending = { handle, root: new WeakRef(root), file: new WeakRef(file) };
-      transfer.set(mime, new DataTransferItem(handle));
+      for (const root of roots()) {
+        const source = parent(root, file);
+        if (!source) continue;
+        const handle = crypto.randomUUID();
+        pending = {
+          handle,
+          root: new WeakRef(root),
+          file: new WeakRef(file),
+          source: new WeakRef(source),
+        };
+        transfer.set(mime, new DataTransferItem(handle));
+        return;
+      }
     },
     handleDrop(target, transfer, token) {
+      if (!enabled()) {
+        pending = undefined;
+        return;
+      }
       if (!pending || transfer.get(mime)?.value !== pending.handle) return;
       const root = pending.root.deref();
       const file = pending.file.deref();
+      const source = pending.source.deref();
       pending = undefined;
       if (
         token.isCancellationRequested ||
@@ -69,8 +85,7 @@ export function categoryDrag(
         target.remote !== root.remote
       )
         return;
-      const source = parent(root, file);
-      if (!source || source === target) return;
+      if (!source || source !== parent(root, file) || source === target) return;
       if (target === root) return move(file, null);
       if (
         target.kind !== "category" ||

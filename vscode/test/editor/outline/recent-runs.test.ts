@@ -226,3 +226,19 @@ test("discard superseded responses and release subscriptions arriving after disp
   assert.equal(released(), 1);
   assert.deepEqual(updates, []);
 });
+
+test("show the recorded duration and trigger without raw event data", async () => {
+  const entry = recording(1);
+  const { remote } = fixture([
+    {
+      ...entry,
+      timestamp: { ...entry.timestamp, finish: new Date(2500).toISOString() },
+      trigger: "time pattern",
+    },
+  ]);
+  const [first] = await recentRuns(remote, draft("automation"));
+  assert.equal(
+    first.description,
+    runTimestamp(first.match.run) + " · 1.5 s · time pattern",
+  );
+});

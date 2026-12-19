@@ -19,6 +19,7 @@ export type ExplorerFile = {
   traceKey?: string;
   status?: string;
   labels?: string[];
+  labelGroup?: string;
 };
 
 export function documentFilename({ kind, id }: DocumentRef) {

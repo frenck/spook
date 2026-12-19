@@ -37,6 +37,18 @@ export async function createCategory(home, scope, name) {
   });
 }
 
+export async function labelAutomation(home, name) {
+  await registry(home, async (request) => {
+    const label = await request("config/label_registry/create", { name });
+    assert.ok(label.label_id);
+    const { entity_entry } = await request("config/entity_registry/update", {
+      entity_id: "automation.browser_smoke",
+      labels: [label.label_id],
+    });
+    assert.ok(entity_entry.labels.includes(label.label_id));
+  });
+}
+
 export async function verifyCategory(home, scope, alias, id) {
   // Read the registry directly while the first save and assignment settle.
   await registry(home, async (request) => {

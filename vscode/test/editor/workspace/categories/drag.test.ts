@@ -26,7 +26,10 @@ const { categoryDrag } =
 hooks.deregister();
 
 type Node = ExplorerFile | ExplorerFolder | ExplorerCategory;
-function fixture(kind: "script" | "automation" | "dashboard" = "automation") {
+function fixture(
+  kind: "script" | "automation" | "dashboard" = "automation",
+  enabled?: () => boolean,
+) {
   const remote = {
     home: "https://private.test",
     client: { result: { capabilities: ["editor.change_category"] } },
@@ -73,6 +76,7 @@ function fixture(kind: "script" | "automation" | "dashboard" = "automation") {
     async (file, target) => {
       moves.push([file, target]);
     },
+    enabled,
   );
   const state = { isCancellationRequested: false };
   const token = state as CancellationToken;
@@ -165,5 +169,44 @@ test("cancelled and stale drags cannot be reused after a refresh", async () => {
   const removed = drag(a);
   source.children.length = 0;
   await drop(destination, removed);
+  assert.deepEqual(moves, []);
+});
+
+test("label grouping blocks drags and consumes pending category drops", async () => {
+  let enabled = true;
+  const { a, destination, moves, drag, drop } = fixture(
+    "automation",
+    () => enabled,
+  );
+  const pending = drag(a);
+  enabled = false;
+  await drop(destination, pending);
+  enabled = true;
+  await drop(destination, pending);
+  enabled = false;
+  const blocked = drag(a);
+  assert.deepEqual([...blocked], []);
+  enabled = true;
+  await drop(destination, blocked);
+  assert.deepEqual(moves, []);
+  await drop(destination, drag(a));
+  assert.equal(moves.length, 1);
+});
+
+test("switching back to categories cannot revive a handle for replaced source rows", async () => {
+  let enabled = true;
+  const { a, root, source, destination, moves, drag, drop } = fixture(
+    "script",
+    () => enabled,
+  );
+  const pending = drag(a);
+  enabled = false;
+  root.categories[0] = { ...source, children: [a] };
+  enabled = true;
+  await drop(destination, pending);
+  assert.deepEqual(moves, []);
+  const another = drag(a);
+  root.categories[0].children = [{ ...a }];
+  await drop(destination, another);
   assert.deepEqual(moves, []);
 });

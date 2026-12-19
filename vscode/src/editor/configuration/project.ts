@@ -494,6 +494,7 @@ export function project(
         // Cycles can prevent the cached index from being reclassified.
         if (file && file.area === area(path)) return file.blueprints;
       },
+      missingPaths: (path: string) => parsed.get(path)?.missingPaths ?? [],
       secretRefs: (path: string) => parsed.get(path)?.secrets ?? [],
     };
   }

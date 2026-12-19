@@ -1,3 +1,4 @@
+import { groupByLabel } from "./labels/groups.ts";
 import { registerFilePins, type FilePins } from "./file-pins.ts";
 import { categoryDrag } from "./categories/drag.ts";
 import { categoryFolders, registerNewFolder } from "./categories/folders.ts";
@@ -51,6 +52,7 @@ async function treeItem(
   resolveIcon: ReturnType<typeof documentIcons>,
   pinned: boolean,
   shortcut: boolean,
+  byLabel: boolean,
 ) {
   if ("children" in node) {
     const item = new TreeItem(
@@ -67,10 +69,17 @@ async function treeItem(
     }
     item.iconPath = ThemeIcon.Folder;
     if (node.kind === "category") {
-      item.contextValue = `spook.${node.scope}CategoryFolder`;
+      item.contextValue = byLabel
+        ? "spook.labelFolder"
+        : `spook.${node.scope}CategoryFolder`;
+      if (byLabel) item.iconPath = new ThemeIcon("tag");
       if (node.icon) item.iconPath = await resolveIcon(node.icon, "folder");
       item.id =
-        (filtered ? "filtered/" : "") + node.scope + "-category/" + node.id;
+        (filtered ? "filtered/" : "") +
+        node.scope +
+        (byLabel
+          ? "-label/" + JSON.stringify(node.id)
+          : "-category/" + node.id);
       item.description = String(node.children.length);
       return item;
     }
@@ -82,7 +91,15 @@ async function treeItem(
     return item;
   }
   const item = new TreeItem(node.label);
-  item.id = (shortcut ? "pinned/" : "") + node.ref.kind + "/" + node.ref.id;
+  item.id =
+    (shortcut
+      ? "pinned/"
+      : node.labelGroup
+        ? "label/" + JSON.stringify(node.labelGroup) + "/"
+        : "") +
+    node.ref.kind +
+    "/" +
+    node.ref.id;
   item.contextValue =
     node.ref.kind === "dashboard"
       ? "spook.dashboardDocument"
@@ -116,7 +133,8 @@ export function registerExplorer(
   let cached: ExplorerFolder[] = [];
   let roots: ExplorerFolder[] = [];
   let pinned: PinnedGroup | undefined;
-  let originals = new Set<ExplorerFile>();
+  let originals = new Set<DocumentRef>();
+  let byLabel = false;
   let filter = "";
   let timer: ReturnType<typeof setTimeout> | undefined;
   let stopWatching: (() => void) | undefined;
@@ -124,7 +142,13 @@ export function registerExplorer(
   let categories: ReturnType<typeof loadCategories> | undefined;
 
   const view = window.createTreeView<Node>("spook.home", {
-    dragAndDropController: move ? categoryDrag(() => roots, move) : undefined,
+    dragAndDropController: move
+      ? categoryDrag(
+          () => roots,
+          move,
+          () => !byLabel,
+        )
+      : undefined,
     treeDataProvider: {
       onDidChangeTreeData: change.event,
       getChildren(node) {
@@ -157,8 +181,9 @@ export function registerExplorer(
           expected,
           !!filter,
           resolveIcon,
-          shortcut || ("ref" in node && originals.has(node)),
+          shortcut || ("ref" in node && originals.has(node.ref)),
           shortcut,
+          byLabel,
         );
         return expected === generation ? item : new TreeItem(node.label);
       },
@@ -173,7 +198,17 @@ export function registerExplorer(
     const folder = roots.find((node) => node.kind === draft.kind);
     if (!folder) return;
     const matches = (child: ExplorerFile) => child.ref.id === draft.ref.id;
-    let file = folder.children.find(matches);
+    // Keep the occurrence the user opened, including a pinned shortcut.
+    const [selected] = view.selection;
+    let file =
+      selected &&
+      "ref" in selected &&
+      selected.ref.kind === draft.kind &&
+      matches(selected) &&
+      (pinned?.children.includes(selected) ||
+        folder.categories.some((group) => group.children.includes(selected)))
+        ? selected
+        : folder.children.find(matches);
     for (const category of folder.categories) {
       if (file) break;
       file = category.children.find(matches);
@@ -194,9 +229,12 @@ export function registerExplorer(
         !!filter,
       );
     }
-    roots = filterExplorer(cached, filter);
+    // A drag is scoped to a root. Do not revive an earlier root when
+    // switching back to categories or clearing a filter.
+    roots = filterExplorer(cached, filter).map((root) => ({ ...root }));
     const matches = current ? pinnedFiles(roots, store.pins(current.home)) : [];
-    originals = new Set(matches);
+    originals = new Set(matches.map((file) => file.ref));
+    if (byLabel) roots = groupByLabel(roots);
     pinned =
       current && matches.length
         ? {
@@ -206,7 +244,9 @@ export function registerExplorer(
             children: matches.map((file) => ({ ...file })),
           }
         : undefined;
-    view.description = filter ? `${current?.name} · ${filter}` : current?.name;
+    view.description = current
+      ? [current.name, byLabel && "Labels", filter].filter(Boolean).join(" · ")
+      : undefined;
     if (cached.length)
       view.message = roots.length
         ? undefined
@@ -285,6 +325,10 @@ export function registerExplorer(
       generation++;
       cached = [];
       const query = remote?.home === current?.home ? filter : "";
+      if (current?.home !== remote?.home && byLabel) {
+        byLabel = false;
+        void commands.executeCommand("setContext", "spook.labelGroups", false);
+      }
       current = remote;
       view.message = undefined;
       redraw(query);
@@ -336,6 +380,43 @@ export function registerExplorer(
     commands.registerCommand("spook.showExplorer", () =>
       commands.executeCommand("spook.home.focus"),
     ),
+    commands.registerCommand("spook.groupHomeFiles", async () => {
+      await commands.executeCommand("spook.home.focus");
+      const remote = current;
+      if (!remote) return;
+      const expected = generation;
+      const choice = await window.showQuickPick(
+        [
+          {
+            label: "Categories",
+            description: byLabel ? undefined : "Current",
+            detail:
+              "One folder per category. Drag files to change their category.",
+            labels: false,
+          },
+          {
+            label: "Labels",
+            description: byLabel ? "Current" : undefined,
+            detail:
+              "Show each file under every matching label. Files without labels stay at the top level.",
+            labels: true,
+          },
+        ],
+        { title: "Group Automations and Scripts" },
+      );
+      if (
+        !choice ||
+        current !== remote ||
+        expected !== generation ||
+        choice.labels === byLabel
+      )
+        return;
+      byLabel = choice.labels;
+      generation++;
+      void commands.executeCommand("setContext", "spook.labelGroups", byLabel);
+      redraw();
+      revealActive();
+    }),
     commands.registerCommand("spook.filterExplorer", async () => {
       await commands.executeCommand("spook.home.focus");
       if (!current) return;

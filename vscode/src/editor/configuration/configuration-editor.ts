@@ -9,6 +9,9 @@ import {
   includeSummary,
   registerIncludeCheck,
 } from "./includes/report.ts";
+import { tagPosition } from "./authoring/tag-position.ts";
+import { tagChoices } from "./authoring/configuration-tag.ts";
+import { blueprintDomain } from "./paths.ts";
 import { authoring } from "./authoring/analysis.ts";
 import { configurationTemplateProblems } from "./authoring/template-problems.ts";
 import {
@@ -38,7 +41,7 @@ import {
   secretSuggestions,
 } from "./secret-editor.ts";
 import { includeChoices } from "./includes/completion.ts";
-import { readTags, type Include, type SecretRef } from "./tags.ts";
+import { readTags } from "./tags.ts";
 import { configurationProjects, folderOf, projectUri } from "./workspace.ts";
 import {
   blueprintDiagnostics,
@@ -56,7 +59,7 @@ import { configurationYaml, documentSections } from "./sections.ts";
 import { scriptFieldDefinition } from "./script-field.ts";
 import { configuration, type Link } from "./project.ts";
 
-function range(doc: TextDocument, ref: Include | SecretRef) {
+function range(doc: TextDocument, ref: { start: number; end: number }) {
   return new Range(doc.positionAt(ref.start), doc.positionAt(ref.end));
 }
 
@@ -135,6 +138,15 @@ export function registerConfiguration(
           ]
         : [],
     );
+    for (const ref of source.data.missingPaths(source.path)) {
+      const problem = new Diagnostic(
+        range(doc, ref),
+        "Enter a path after this include tag.",
+        DiagnosticSeverity.Error,
+      );
+      problem.code = "include.missing-path";
+      diagnostics.push(problem);
+    }
     diagnostics.push(...includeDiagnostics(doc, source));
     if (source.data.limited && source.path === configuration)
       diagnostics.push(
@@ -387,14 +399,43 @@ export function registerConfiguration(
       selector,
       {
         async provideCompletionItems(doc, position, token) {
-          if (
-            !folderOf(doc.uri) ||
-            !/!(include|secret)/.test(doc.lineAt(position).text)
-          )
+          if (!folderOf(doc.uri) || !doc.lineAt(position).text.includes("!"))
             return;
           const source = await projects.get(doc);
           if (!source || token.isCancellationRequested) return;
           const text = doc.getText();
+          const tag = tagPosition(text, doc.offsetAt(position));
+          if (tag) {
+            const addSpace =
+              !tag.hasValue && !/[ \t]/.test(text[tag.end] ?? "");
+            return tagChoices(!!blueprintDomain(source.path)).map(
+              ({ name, title, description, docs }) => {
+                const item = new CompletionItem(
+                  name,
+                  CompletionItemKind.Keyword,
+                );
+                item.range = new Range(
+                  doc.positionAt(tag.start),
+                  doc.positionAt(tag.end),
+                );
+                item.insertText = name + (addSpace ? " " : "");
+                item.detail = title;
+                item.documentation = new MarkdownString()
+                  .appendText(description)
+                  .appendMarkdown(
+                    "\n\n[Home Assistant documentation](https://www.home-assistant.io" +
+                      docs +
+                      ")",
+                  );
+                if (addSpace && name !== "!env_var")
+                  item.command = {
+                    command: "editor.action.triggerSuggest",
+                    title: "Suggest a value",
+                  };
+                return item;
+              },
+            );
+          }
           const tags = readTags(text, doc.offsetAt(position));
           if (tags.secrets[0])
             return secretSuggestions(doc, source, tags.secrets[0]);
@@ -435,6 +476,7 @@ export function registerConfiguration(
           );
         },
       },
+      "!",
       "/",
       " ",
       "'",

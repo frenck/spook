@@ -187,3 +187,60 @@ test("package directories require mappings and retain their container when forwa
       scope,
     );
 });
+
+test("mark just the include tag for absent and quoted empty paths", () => {
+  const text = `# 👻
+automation: !include # add a path
+script: !include_dir_merge_named ''
+other:
+  - !include_dir_list ""
+  - !include_dir_named # !include_dir_named
+    ''
+more: [!include_dir_merge_list, !include ok.yaml]`;
+  const refs = readTags(text);
+  assert.deepEqual(
+    refs.missingPaths,
+    [
+      "!include",
+      "!include_dir_merge_named",
+      "!include_dir_list",
+      "!include_dir_named",
+      "!include_dir_merge_list",
+    ].map((tag) => ({
+      start: text.indexOf(tag),
+      end: text.indexOf(tag) + tag.length,
+    })),
+  );
+  assert.deepEqual(
+    refs.includes.map((link) => link.path),
+    ["ok.yaml"],
+  );
+  const root = "# !include\r\n!include";
+  assert.deepEqual(readTags(root).missingPaths, [
+    { start: root.lastIndexOf("!"), end: root.length },
+  ]);
+});
+
+test("omit missing paths in completion and for unrelated or unfinished tags", () => {
+  const text = "item: !include ";
+  assert.deepEqual(readTags(text, text.length), {
+    includes: [
+      {
+        tag: "!include",
+        directory: false,
+        path: "",
+        start: text.length,
+        end: text.length,
+      },
+    ],
+    secrets: [],
+  });
+  assert.deepEqual(
+    readTags(`!include key: value
+other: !secret
+text: "!include"
+unknown: !include_directory
+broken: !include '`),
+    { includes: [], secrets: [] },
+  );
+});

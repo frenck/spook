@@ -1,19 +1,44 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { configurationTag } from "../../../../src/editor/configuration/authoring/configuration-tag.ts";
+import {
+  configurationTag,
+  tagChoices,
+} from "../../../../src/editor/configuration/authoring/configuration-tag.ts";
 import { documentationUrl } from "../../../../src/editor/home/documentation.ts";
 
+const names = [
+  "!include",
+  "!include_dir_list",
+  "!include_dir_merge_list",
+  "!include_dir_named",
+  "!include_dir_merge_named",
+  "!secret",
+  "!env_var",
+  "!input",
+];
+test("completion shares hover descriptions and reserves !input for blueprints", () => {
+  assert.deepEqual(
+    tagChoices(false).map((choice) => choice.name),
+    names.filter((name) => name !== "!input"),
+  );
+  const choices = tagChoices(true);
+  assert.deepEqual(
+    choices.map((choice) => choice.name),
+    names,
+  );
+  for (const choice of choices) {
+    const card = configurationTag(choice.name + " argument", 0)!.card;
+    assert.deepEqual(choice, {
+      name: card.title,
+      title: card.value,
+      description: card.description,
+      docs: card.docs,
+    });
+  }
+});
+
 test("hover only the tag, with static Home Assistant documentation and no argument text", () => {
-  for (const tag of [
-    "!include",
-    "!include_dir_list",
-    "!include_dir_merge_list",
-    "!include_dir_named",
-    "!include_dir_merge_named",
-    "!secret",
-    "!env_var",
-    "!input",
-  ]) {
+  for (const tag of names) {
     const text = `# 👻\r\nvalue: ${tag} "private_name private_value" # private_comment\r\n`;
     const start = text.indexOf(tag);
     const end = start + tag.length;

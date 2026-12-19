@@ -441,6 +441,12 @@
         "icon": "$(close)"
       },
       {
+        "command": "spook.groupHomeFiles",
+        "title": "Group Home Files By…",
+        "category": "Spook",
+        "icon": "$(group-by)"
+      },
+      {
         "command": "spook.filterExplorer",
         "title": "Filter Home Files…",
         "category": "Spook",
@@ -1241,6 +1247,10 @@
           "when": "spook.connected"
         },
         {
+          "command": "spook.groupHomeFiles",
+          "when": "spook.connected && !spook.workspace"
+        },
+        {
           "command": "spook.filterExplorer",
           "when": "spook.connected && !spook.workspace"
         },
@@ -2002,6 +2012,11 @@
       ],
       "view/title": [
         {
+          "command": "spook.groupHomeFiles",
+          "when": "view == spook.home && spook.connected",
+          "group": "navigation@2"
+        },
+        {
           "command": "spook.filterExplorer",
           "when": "view == spook.home",
           "group": "navigation"
@@ -2440,7 +2455,7 @@
         },
         {
           "command": "spook.newCategoryFolder",
-          "when": "view == spook.home && spook.canCategorize && (viewItem == spook.automationFolder || viewItem == spook.scriptFolder)",
+          "when": "view == spook.home && !spook.labelGroups && spook.canCategorize && (viewItem == spook.automationFolder || viewItem == spook.scriptFolder)",
           "group": "1_create@2"
         },
         {

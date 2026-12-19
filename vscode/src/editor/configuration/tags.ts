@@ -1,5 +1,14 @@
 import { configurationSections } from "./authoring/domains.ts";
-import { parseDocument, visit, isMap, isScalar, isSeq } from "yaml";
+import {
+  parseDocument,
+  visit,
+  isMap,
+  isScalar,
+  isSeq,
+  isPair,
+  Parser,
+  CST,
+} from "yaml";
 
 import type { Domain } from "./paths.ts";
 
@@ -40,11 +49,13 @@ export const placeholders = referenceTags.map(({ tag }) => ({
 export function readTags(text: string, cursor?: number, container?: string) {
   const doc = parseDocument(text, {
     schema: "failsafe",
+    keepSourceTokens: cursor === undefined,
     resolveKnownTags: false,
     logLevel: "error",
   });
   const includes: Include[] = [];
   const secrets: SecretRef[] = [];
+  const missingPaths: { start: number; end: number }[] = [];
   const areas = new Map<unknown, string>();
   const domains = new Map<unknown, Domain>();
   function flow(domain: Domain, node: unknown) {
@@ -123,8 +134,36 @@ export function readTags(text: string, cursor?: number, container?: string) {
         return;
       if (/[\r\n]/.test(text.slice(start, end)) || /\{[{%#]/.test(value))
         return;
-      if (cursor === undefined ? !value : cursor < start || cursor > end)
+      if (cursor === undefined && !value) {
+        if (tag === "!secret") return;
+        // An absent argument has no range of its own. Highlight the actual
+        // tag, even when a comment repeats its name before an empty string.
+        const parent = parents.at(-1);
+        let tokens;
+        if (isPair(parent)) tokens = parent.srcToken?.sep;
+        else if (
+          isSeq(parent) &&
+          typeof key === "number" &&
+          CST.isCollection(parent.srcToken)
+        )
+          tokens = parent.srcToken?.items[key]?.start;
+        else if (parent === doc) {
+          // The document itself does not retain source tokens.
+          for (const token of new Parser().parse(text))
+            if (token.type === "document") {
+              tokens = token.start;
+              break;
+            }
+        }
+        const token = tokens?.find((t) => t.type === "tag" && t.source === tag);
+        if (token)
+          missingPaths.push({
+            start: token.offset,
+            end: token.offset + tag.length,
+          });
         return;
+      }
+      if (cursor !== undefined && (cursor < start || cursor > end)) return;
       if (tag === "!secret") secrets.push({ name: value, start, end });
       else {
         const domain = domains.get(node);
@@ -154,7 +193,11 @@ export function readTags(text: string, cursor?: number, container?: string) {
       }
     },
   });
-  return { includes, secrets };
+  return {
+    includes,
+    secrets,
+    ...(missingPaths.length ? { missingPaths } : {}),
+  };
 }
 
 export function scalarText(value: string, quote: string) {
