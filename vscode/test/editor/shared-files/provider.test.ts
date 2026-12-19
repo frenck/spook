@@ -14,6 +14,7 @@ const api =
     with(parts){return Uri.from({...this,...parts})}
     toString(){return this.scheme+"://"+this.authority+this.path+(this.query?"?"+this.query:"")+(this.fragment?"#"+this.fragment:"")}
   }
+  export class TabInputTextDiff {constructor(original,modified){Object.assign(this,{original,modified})}}
   export class TabInputText {constructor(uri){this.uri=uri}}
   export class Disposable {constructor(dispose){this.dispose=dispose}}
   export class MarkdownString {constructor(value){this.value=value}}
@@ -38,7 +39,11 @@ const api =
     onDidChangeWindowState(fn){state.focus=fn},
     showQuickPick(items){return state.pick(items)},
     showInformationMessage(message){state.message=message},
-    tabGroups:{all:[],async close(tabs){state.closed.push(...tabs);return true}},
+    tabGroups:{all:[],onDidChangeTabs(fn){state.tabs=fn},async close(tabs){
+      state.closed.push(...tabs);
+      for(const group of this.all) group.tabs=group.tabs.filter(tab=>!tabs.includes(tab));
+      return true
+    }},
     async showTextDocument(doc){
       state.shown.push(doc);
       this.tabGroups.all[0].tabs.push({input:new TabInputText(doc.uri)});
@@ -142,6 +147,9 @@ test("grants one selected file and rejects fabricated addresses, listings and mo
     /read-only/,
   );
   state.close({ uri });
+  assert.ok(provider.stat(uri), "a language change keeps the tab open");
+  const closed = mock.window.tabGroups.all[0].tabs.splice(0);
+  state.tabs({ closed });
   assert.throws(() => provider.stat(uri));
 });
 
@@ -163,7 +171,7 @@ test("refreshes selected documents, revoking only the exact affected tab on a fa
     { type: 1, uri: second },
   ]);
   state.read = () => {
-    throw new Error("No longer shared");
+    throw Object.assign(new Error("No longer shared"), { code: "not_found" });
   };
   await assert.rejects(async () => provider.readFile(first), /unavailable/);
   assert.equal(state.closed.length, 1);
@@ -216,7 +224,7 @@ test("a reconnect never reuses a grant, even for the same home", async () => {
   assert.equal(state.closed.length, 1);
 });
 
-test("a late failed read cannot revoke the refreshed file", async () => {
+test("a transient failure keeps the grant and concurrent refreshes share the read", async () => {
   const { files, remote, state, provider, shown } = setup();
   await files.open(remote, path);
   const uri = shown();
@@ -224,7 +232,11 @@ test("a late failed read cannot revoke the refreshed file", async () => {
     throw new Error("Old request");
   };
   const reading = provider.readFile(uri);
+  const duplicate = provider.readFile(uri);
   files.refresh();
+  assert.equal(state.events.length, 0);
+  assert.equal(state.reads.length, 2);
+  await assert.rejects(async () => duplicate);
   state.read = () => "name: autumn";
   await assert.rejects(async () => reading);
   assert.deepEqual(state.closed, []);
@@ -234,7 +246,8 @@ test("a late failed read cannot revoke the refreshed file", async () => {
   );
 });
 
-test("browsing reads only on request, and only the selected home and file", async () => {
+test("browsing reads only on request, and only the selected home and file", async (t) => {
+  t.mock.timers.enable({ apis: ["setTimeout"] });
   const { state, remote } = setup();
   state.handlers = new Map();
   let connected: Remote | undefined = remote;
@@ -273,7 +286,60 @@ test("browsing reads only on request, and only the selected home and file", asyn
   assert.deepEqual(state.reads, [{}, {}, {}, { path }]);
   assert.equal(state.shown[0].uri.path, "/" + path);
   state.focus({ focused: true });
+  t.mock.timers.tick(100);
+  state.focus({ focused: false });
+  state.focus({ focused: true });
+  t.mock.timers.tick(250);
+  assert.deepEqual(state.events, []);
+  t.mock.timers.tick(100);
+  assert.equal(state.events.length, 1);
   assert.equal(state.events.at(-1)?.type, mock.FileChangeType.Changed);
   update();
   assert.equal(state.closed.length, 1);
+});
+
+test("an update closes restored shared tabs on either side of a diff without any grants", () => {
+  const { files, remote, state } = setup();
+  const uri = mock.Uri.from({
+    scheme: "spook-shared",
+    authority: crypto.randomUUID(),
+    path: "/" + path,
+  });
+  const local = uri.with({ scheme: "file" });
+  const stale = [
+    { input: new mock.TabInputText(uri) },
+    { input: new mock.TabInputTextDiff(local, uri) },
+    { input: new mock.TabInputTextDiff(uri, local) },
+  ];
+  mock.window.tabGroups.all[0].tabs.push(...stale, {
+    input: new mock.TabInputText(local),
+  });
+  files.update(remote);
+  assert.deepEqual(state.closed, stale);
+  assert.deepEqual(state.reads, []);
+});
+
+test("selecting an open file refreshes only that document", async () => {
+  const { files, remote, state, shown } = setup();
+  await files.open(remote, path);
+  const first = shown();
+  await files.open(remote, other);
+  await files.open(remote, path);
+  assert.deepEqual(state.events, [{ type: 1, uri: first }]);
+});
+
+test("a timeout on re-selection leaves an open tab readable on retry", async () => {
+  const { files, remote, state, shown, provider } = setup();
+  await files.open(remote, path);
+  const uri = shown();
+  state.read = () => {
+    throw Object.assign(new Error("private info"), { code: "timeout" });
+  };
+  await assert.rejects(files.open(remote, path), /temporarily unavailable/);
+  assert.deepEqual(state.closed, []);
+  state.read = () => "updated";
+  assert.equal(
+    new TextDecoder().decode(await provider.readFile(uri)),
+    "updated",
+  );
 });

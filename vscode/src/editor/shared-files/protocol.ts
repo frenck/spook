@@ -6,15 +6,24 @@ const command = "spook/editor/shared_yaml";
 const unavailable =
   "This file is unavailable. Check that the home still shares it and that its YAML is safe to open.";
 
+export class SharedFileRevoked extends Error {}
+
 async function request(remote: Remote, path?: string) {
   if (!remote.client.result.capabilities.includes("editor.shared_yaml"))
     throw new Error("Update Spook and reconnect to browse shared YAML.");
   try {
     return await remote.client.request<unknown>(command, path ? { path } : {});
-  } catch {
+  } catch (error) {
+    if (
+      path &&
+      error instanceof Error &&
+      "code" in error &&
+      (error.code === "not_found" || error.code === "unauthorized")
+    )
+      throw new SharedFileRevoked(unavailable);
     throw new Error(
       path
-        ? unavailable
+        ? "The shared file is temporarily unavailable. Check your connection and try again."
         : "Could not list shared files. Check the connection and your administrator access.",
     );
   }

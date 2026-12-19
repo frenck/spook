@@ -9,6 +9,7 @@ export type CompletionSource = {
   start: number;
   kind?: DocumentKind;
   data?: HomeData;
+  readBlueprint?: (path: string) => Promise<string | undefined>;
   // Linked files can contain several sections. The index uses file offsets.
   documentEntities?: () => { start: number; id: string }[];
   current: () => boolean;

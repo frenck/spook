@@ -28,6 +28,8 @@ import { registerBlueprintLinks } from "./navigation/blueprint/links.ts";
 import { registerLinkedEditor } from "./configuration/linked-editor.ts";
 import type { ResolveSource } from "./completion/source.ts";
 import { registerConfiguration } from "./configuration/configuration-editor.ts";
+import { registerBlueprintPreview } from "./blueprints/preview/command.ts";
+import { sharedBlueprint } from "./blueprints/preview/source.ts";
 import { registerBlueprintEditing } from "./blueprints/edit.ts";
 import { registerBlueprintAuthoring } from "./blueprints/authoring.ts";
 import { registerActionCompletion } from "./completion/action-completion.ts";
@@ -151,6 +153,7 @@ export function registerDocuments(
     const home = dataFor(doc);
     return {
       data: home,
+      readBlueprint: home && connected ? sharedBlueprint(connected) : undefined,
       kind: draft.kind,
       text: doc.getText(),
       start: 0,
@@ -298,6 +301,10 @@ export function registerDocuments(
   const actions = registerActionBrowser(context, resolveSource);
   const icons = registerIconExplorer(context, resolveSource);
   const updateSharedFiles = registerSharedBrowser(context, current);
+  const clearBlueprintPreview = registerBlueprintPreview(
+    context,
+    resolveSource,
+  );
   const updateDiagnostics = registerDiagnostics(context);
   registerOperations(context, current);
   registerDashboardNavigation(context, lookup);
@@ -394,6 +401,7 @@ export function registerDocuments(
     actions.connect(remote, data);
     icons.connect(remote, data);
     updateSharedFiles(remote);
+    clearBlueprintPreview();
     updateDiagnostics(remote);
     entities.connect(remote, data);
     linked.changeHome(data);

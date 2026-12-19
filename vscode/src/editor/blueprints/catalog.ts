@@ -38,7 +38,7 @@ function description(value: unknown) {
     : {};
 }
 
-function inputsOf(input: unknown) {
+export function inputsOf(input: unknown) {
   const inputs = new Map<string, BlueprintInput>();
   function collect(
     group: unknown,

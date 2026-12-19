@@ -52,6 +52,7 @@ module.exports = {
   api: idle({
     Uri,
     ThemeIcon: Icon,
+    MarkdownString: class {},
     ThemeColor: Icon,
     EventEmitter: class {
       event = () => disposable;
@@ -106,6 +107,9 @@ module.exports = {
     }),
     env: idle({ language: "en" }),
     Disposable: class {
+      constructor(dispose) {
+        this.dispose = dispose;
+      }
       static from() {
         return disposable;
       }

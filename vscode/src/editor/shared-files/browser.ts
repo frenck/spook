@@ -1,4 +1,10 @@
-import { commands, window, workspace, type ExtensionContext } from "vscode";
+import {
+  commands,
+  Disposable,
+  window,
+  workspace,
+  type ExtensionContext,
+} from "vscode";
 import { homeHost } from "../../connection/home.ts";
 import type { Remote } from "../../connection/session.ts";
 import { fileChoices } from "./model.ts";
@@ -57,12 +63,25 @@ export function registerSharedBrowser(
         );
     }
   }
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  function cancelRefresh() {
+    clearTimeout(timer);
+    timer = undefined;
+  }
   context.subscriptions.push(
+    new Disposable(cancelRefresh),
     commands.registerCommand("spook.openSharedYaml", browse),
-    commands.registerCommand("spook.refreshSharedYaml", files.refresh),
+    commands.registerCommand("spook.refreshSharedYaml", () => {
+      cancelRefresh();
+      files.refresh();
+    }),
     window.onDidChangeWindowState((state) => {
-      if (state.focused) files.refresh();
+      cancelRefresh();
+      if (state.focused) timer = setTimeout(files.refresh, 300);
     }),
   );
-  return files.update;
+  return (remote?: Remote) => {
+    cancelRefresh();
+    files.update(remote);
+  };
 }

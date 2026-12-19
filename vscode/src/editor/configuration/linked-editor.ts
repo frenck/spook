@@ -35,6 +35,7 @@ export function registerLinkedEditor(
     const home = data && binding.matches(source) ? data : undefined;
     return {
       data: home,
+      readBlueprint: source.data.readBlueprint,
       domain,
       dashboard: source.data.area(source.path) === "dashboard",
       documentEntities: () => source.data.documentEntities(source.path),
@@ -71,6 +72,7 @@ export function registerLinkedEditor(
       data,
       current,
       documentEntities: result.documentEntities,
+      readBlueprint: result.readBlueprint,
       ...(section ?? { text: doc.getText(), start: 0 }),
     };
   };

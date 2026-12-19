@@ -204,6 +204,11 @@
         "category": "Spook"
       },
       {
+        "command": "spook.previewBlueprint",
+        "title": "Preview Expanded Blueprint",
+        "category": "Spook"
+      },
+      {
         "command": "spook.editBlueprintInput",
         "title": "Edit Blueprint Input…",
         "category": "Spook"
@@ -824,6 +829,10 @@
         {
           "command": "spook.pickIcon",
           "when": "resourceScheme == spook || (isWorkspaceTrusted && resourceScheme != spook && (resourceExtname == .yaml || resourceExtname == .yml))"
+        },
+        {
+          "command": "spook.previewBlueprint",
+          "when": "isWorkspaceTrusted && (resourceScheme == spook || resourceExtname == .yaml || resourceExtname == .yml)"
         },
         {
           "command": "spook.editBlueprintInput",

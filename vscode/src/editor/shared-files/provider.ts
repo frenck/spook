@@ -7,6 +7,8 @@ import {
   FileType,
   MarkdownString,
   TabInputText,
+  TabInputTextDiff,
+  type Tab,
   Uri,
   window,
   workspace,
@@ -16,7 +18,7 @@ import {
 } from "vscode";
 import type { Remote } from "../../connection/session.ts";
 import { validPath } from "./model.ts";
-import { readShared } from "./protocol.ts";
+import { readShared, SharedFileRevoked } from "./protocol.ts";
 
 const scheme = "spook-shared";
 const readonlyMessage = "Files shared by Home Assistant are read-only.";
@@ -31,7 +33,15 @@ type Grant = {
   mtime: number;
   size: number;
   initial?: Uint8Array;
+  reading?: Promise<Uint8Array>;
 };
+
+function addresses({ input }: Tab) {
+  if (input instanceof TabInputText) return [input.uri];
+  if (input instanceof TabInputTextDiff)
+    return [input.original, input.modified];
+  return [];
+}
 
 export function registerSharedFiles(
   context: ExtensionContext,
@@ -68,20 +78,27 @@ export function registerSharedFiles(
     return { remote, file };
   }
 
-  function revoke(files: Grant[]) {
-    if (!files.length) return;
+  function revoke(files: Grant[], stale = false) {
     const revoked = new Set(files.map(({ uri }) => uri.toString()));
     for (const key of revoked) grants.delete(key);
     const tabs = window.tabGroups.all.flatMap((group) =>
-      group.tabs.filter(
-        (tab) =>
-          tab.input instanceof TabInputText &&
-          revoked.has(tab.input.uri.toString()),
+      group.tabs.filter((tab) =>
+        addresses(tab).some(
+          (uri) =>
+            revoked.has(uri.toString()) ||
+            (stale &&
+              uri.scheme === scheme &&
+              uri.authority !== authority &&
+              /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i.test(
+                uri.authority,
+              )),
+        ),
       ),
     );
-    events.fire(
-      files.map(({ uri }) => ({ uri, type: FileChangeType.Deleted })),
-    );
+    if (files.length)
+      events.fire(
+        files.map(({ uri }) => ({ uri, type: FileChangeType.Deleted })),
+      );
     // A deleted file can otherwise stay visible in a read-only editor.
     if (tabs.length)
       void window.tabGroups.close(tabs, true).then(undefined, () => {});
@@ -107,22 +124,28 @@ export function registerSharedFiles(
         delete file.initial;
         return bytes;
       }
-      const version = file.mtime;
-      let text: string;
+      if (file.reading) return file.reading;
+      file.reading = readShared(remote, file.path).then((text) => {
+        if (lookup(uri).file !== file)
+          throw FileSystemError.Unavailable(
+            "The shared file changed. Open it again.",
+          );
+        const bytes = encoder.encode(text);
+        file.size = bytes.byteLength;
+        return bytes;
+      });
       try {
-        text = await readShared(remote, file.path);
+        return await file.reading;
       } catch (error) {
-        if (grants.get(uri.toString()) === file && version === file.mtime)
+        if (
+          error instanceof SharedFileRevoked &&
+          grants.get(uri.toString()) === file
+        )
           revoke([file]);
         throw error;
+      } finally {
+        delete file.reading;
       }
-      if (lookup(uri).file !== file || version !== file.mtime)
-        throw FileSystemError.Unavailable(
-          "The shared file changed. Open it again.",
-        );
-      const bytes = encoder.encode(text);
-      file.size = bytes.byteLength;
-      return bytes;
     },
     readDirectory() {
       throw FileSystemError.NoPermissions(
@@ -136,17 +159,20 @@ export function registerSharedFiles(
   };
 
   function update(remote?: Remote) {
-    if (connected === remote) return;
-
-    connected = remote;
-    authority = remote ? crypto.randomUUID() : undefined;
-    revoke([...grants.values()]);
+    const changed = connected !== remote;
+    if (changed) {
+      connected = remote;
+      authority = remote ? crypto.randomUUID() : undefined;
+    }
+    // Restored tabs from a previous extension host have no local grant.
+    revoke(changed ? [...grants.values()] : [], true);
   }
 
-  function refresh() {
+  function refresh(files: Iterable<Grant> = grants.values()) {
     if (!connected || connected !== current() || !workspace.isTrusted) return;
     const changes: FileChangeEvent[] = [];
-    for (const file of grants.values()) {
+    for (const file of files) {
+      if (file.reading) continue;
       file.mtime = Math.max(Date.now(), file.mtime + 1);
       delete file.initial;
       changes.push({ uri: file.uri, type: FileChangeType.Changed });
@@ -163,7 +189,10 @@ export function registerSharedFiles(
     const uri = Uri.from({ scheme, authority, path: "/" + path });
     const key = uri.toString();
     let file = grants.get(key);
-    if (!file) {
+    if (file) {
+      // VS Code reuses the open document without calling readFile again.
+      refresh([file]);
+    } else {
       // Only a successful explicit selection can grant access. Hand the
       // initial bytes to VS Code once, without fetching the same file twice.
       const initial = encoder.encode(await readShared(remote, path));
@@ -185,11 +214,24 @@ export function registerSharedFiles(
       if (lookup(uri).file === file)
         await window.showTextDocument(doc, { preview: false });
     } catch (error) {
-      if (grants.get(key) === file) grants.delete(key);
+      if (grants.get(key) === file) release(uri);
       throw error;
     } finally {
       delete file.initial;
     }
+  }
+
+  function release(uri: Uri) {
+    if (uri.scheme !== scheme || !grants.has(uri.toString())) return;
+    // Changing the language closes the document while keeping the tab.
+    if (
+      !window.tabGroups.all.some((group) =>
+        group.tabs.some((tab) =>
+          addresses(tab).some((open) => open.toString() === uri.toString()),
+        ),
+      )
+    )
+      grants.delete(uri.toString());
   }
 
   context.subscriptions.push(
@@ -198,10 +240,11 @@ export function registerSharedFiles(
       isCaseSensitive: true,
       isReadonly: new MarkdownString(readonlyMessage),
     }),
-    workspace.onDidCloseTextDocument(({ uri }) => {
-      if (uri.scheme === scheme) grants.delete(uri.toString());
+    workspace.onDidCloseTextDocument(({ uri }) => release(uri)),
+    window.tabGroups.onDidChangeTabs(({ closed }) => {
+      for (const tab of closed) addresses(tab).forEach(release);
     }),
     new Disposable(() => update()),
   );
-  return { update, open, refresh };
+  return { update, open, refresh: () => refresh() };
 }

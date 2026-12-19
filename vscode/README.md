@@ -67,6 +67,14 @@ default. To edit the definition, follow `use_blueprint.path` to open the
 blueprint in a linked folder. Editing the instance changes its inputs.
 Editing the blueprint can affect every instance that uses it.
 
+Place the cursor in an instance and run **Spook: Preview Expanded Blueprint**
+to inspect the result beside your YAML. In a configuration folder, Spook reads
+the definition from that folder. For a managed draft, the home owner must
+[share the blueprint file](#share-selected-files-from-a-home). The preview
+substitutes inputs and defaults without running actions or rendering templates.
+It is a read-only snapshot. Editing the instance clears it. Run the command
+again after making changes. Includes, secrets and aliases are unsupported.
+
 ## Explore the Spook sidebar
 
 Select the ghost in the Activity Bar or run **Spook: Show Spook Sidebar**.
