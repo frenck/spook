@@ -1,8 +1,10 @@
+import { scalar, validKeys } from "./state-config.ts";
 import { triggerConfig } from "./trigger-config.ts";
 import { conditionConfig } from "./condition-config.ts";
 import {
   isMap,
   isScalar,
+  isSeq,
   LineCounter,
   parseDocument,
   type YAMLMap,
@@ -38,9 +40,10 @@ type Kind = "trigger" | "condition" | "action";
 const logical = ["and", "or", "not"];
 
 function* enabledRows(section: unknown) {
+  if (isSeq(section) && (section.tag || section.anchor)) return;
   for (const row of rows(section)) {
     if (row.has("enabled") && row.get("enabled") !== true) continue;
-    if (!row.tag && !row.has("<<")) yield row;
+    if (!row.anchor && !row.tag && !row.has("<<")) yield row;
   }
 }
 
@@ -54,7 +57,15 @@ function* liveRows(
   if (depth > 32) return;
   for (const row of enabledRows(section)) {
     if (kind === "trigger") {
-      yield [kind, row];
+      // Home Assistant flattens one level of single-key trigger groups.
+      if (row.has("triggers")) {
+        if (
+          depth === 0 &&
+          row.items.length === 1 &&
+          validKeys(row, ["triggers"])
+        )
+          yield* liveRows(kind, row.get("triggers", true), depth + 1);
+      } else yield [kind, row];
       continue;
     }
     const group = logical.find((key) => row.has(key));
@@ -91,7 +102,10 @@ function* liveRows(
   }
 }
 
-export function observers(text: string): Observer[] {
+export function observers(
+  text: string,
+  explain?: (location: SourceLines, reason: string) => void,
+): Observer[] {
   const lines = new LineCounter();
   const doc = parseDocument(text, { lineCounter: lines, stringKeys: true });
   const root = doc.contents;
@@ -124,6 +138,19 @@ export function observers(text: string): Observer[] {
       if (kind !== "action") {
         const observation =
           kind === "trigger" ? triggerConfig(row) : conditionConfig(row);
+        if (!observation && explain && kind === "condition") {
+          const type = scalar(row.get("condition", true));
+          if (type === "trigger")
+            explain(
+              sourceLines(row.range),
+              "This condition checks which trigger started the automation. Open a recorded run to see its trigger ID.",
+            );
+          else if (type === "template")
+            explain(
+              sourceLines(row.range),
+              "The template may depend on variables from a run. Spook doesn’t evaluate it in the background. Open a recorded run to see the result.",
+            );
+        }
         if (observation)
           result.push({
             kind,

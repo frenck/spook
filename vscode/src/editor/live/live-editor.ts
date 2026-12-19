@@ -126,8 +126,7 @@ export function registerLiveEditor(
               ...conditionValues(mark.condition, values),
               {
                 label: "Live check",
-                value:
-                  "Uses current Home Assistant states. No actions are run.",
+                value: "Evaluated by Home Assistant. No actions are run.",
               },
             ]
           : undefined,
@@ -150,7 +149,16 @@ export function registerLiveEditor(
           range,
           renderOptions: after && { after },
         });
-      } else labels.push({ range, hoverMessage, renderOptions: { after } });
+      } else {
+        labels.push({ range, hoverMessage, renderOptions: { after } });
+        if (mark.endLine > mark.line)
+          labels.push({
+            range: doc
+              .lineAt(mark.line + 1)
+              .range.union(doc.lineAt(mark.endLine).range),
+            hoverMessage,
+          });
+      }
       if (mark.highlight)
         highlights.push({ range: range.union(doc.lineAt(mark.endLine).range) });
     }

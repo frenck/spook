@@ -50,14 +50,8 @@ export function duration(node: unknown) {
 
 // Rebuild the subscription from allowlisted fields. No YAML aliases,
 // template expressions or unrelated action data reach Home Assistant.
-export function stateTarget(row: YAMLMap, fields: string[]) {
-  const keys = new Set([
-    "entity_id",
-    "attribute",
-    "alias",
-    "enabled",
-    ...fields,
-  ]);
+export function validKeys(row: YAMLMap, allowed: string[]): boolean {
+  const keys = new Set(["alias", "enabled", ...allowed]);
   if (
     row.tag ||
     row.anchor ||
@@ -69,8 +63,13 @@ export function stateTarget(row: YAMLMap, fields: string[]) {
     (row.has("enabled") && scalar(row.get("enabled", true)) !== true) ||
     (row.has("alias") && !literal(scalar(row.get("alias", true))))
   )
-    return;
+    return false;
 
+  return true;
+}
+
+export function stateTarget(row: YAMLMap, fields: string[]) {
+  if (!validKeys(row, ["entity_id", "attribute", ...fields])) return;
   const entity_id = values(
     row.get("entity_id", true),
     (value) => literal(value) && entity.test(value),

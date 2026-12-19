@@ -227,3 +227,51 @@ test("live verdicts describe the exact draft rule and move with its entire block
   assert.equal(live.indicators[0].rule, "Both entities must be “off”.");
   live.dispose();
 });
+
+test("schedule rules survive line moves and changing only one schedule keeps other subscriptions", async () => {
+  const { live, calls } = fixture();
+  const yaml = `triggers:
+  - trigger: sun
+    event: sunrise
+conditions:
+  - condition: time
+    after: "08:00"`;
+  live.update(yaml);
+  await Promise.resolve();
+  calls[1].emit({ result: true });
+  live.update("\n" + yaml.replace("sunrise", "sunset"));
+  assert.equal(calls.length, 3);
+  assert.equal(calls[0].stopped, true);
+  assert.equal(calls[1].stopped, false);
+  const [check, trigger] = live.indicators;
+  assert.equal(check.tone, "pass");
+  assert.match(check.rule!, /08:00/);
+  assert.match(trigger.rule!, /sunset/);
+  calls[2].emit({ variables: {} });
+  assert.equal(live.indicators[1].tone, "flash");
+  live.dispose();
+});
+
+test("explain run-dependent conditions on hover without requesting a verdict", () => {
+  const { live, calls } = fixture();
+  live.update(`conditions:
+  - condition: trigger
+    id: motion
+actions:
+  - if:
+      - condition: template
+        value_template: "{{ trigger.id == 'motion' }}"
+    then: []`);
+  assert.equal(calls.length, 0);
+  assert.deepEqual(
+    live.indicators.map((i) => [i.line, i.endLine, i.pending, i.text]),
+    [
+      [1, 2, true, ""],
+      [5, 6, true, ""],
+    ],
+  );
+  assert.match(live.indicators[0].rule!, /trigger ID/);
+  assert.match(live.indicators[1].rule!, /variables/);
+  live.update("conditions: []");
+  assert.deepEqual(live.indicators, []);
+});

@@ -1,9 +1,11 @@
+import { checkSchedules } from "./home/schedules.mjs";
 import assert from "node:assert/strict";
 import { setTimeout as delay } from "node:timers/promises";
 import { assistant } from "./home/assistant.mjs";
 import { workbench } from "./workbench.mjs";
 
 await workbench(assistant, async ({ home, page, command, status, picker }) => {
+  await checkSchedules(home);
   await command("Connect to Home Assistant");
   await page.getByPlaceholder("https://home.example.com").fill(home.url);
   const [login] = await Promise.all([
@@ -43,6 +45,41 @@ await workbench(assistant, async ({ home, page, command, status, picker }) => {
     }
     await open();
     const line = page.locator(".monaco-editor .view-line:visible");
+    if (kind === "Automation") {
+      const hover = page.locator(".monaco-hover:visible");
+      await line
+        .filter({ hasText: /Listening|Triggered at/ })
+        .first()
+        .waitFor();
+      await line
+        .filter({ hasText: "minutes:" })
+        .first()
+        .locator("span")
+        .getByText(/^minutes:?$/)
+        .first()
+        .hover();
+      await hover
+        .filter({ hasText: "Fires every 15 minutes." })
+        .first()
+        .waitFor();
+      await page.keyboard.press("Escape");
+      await line
+        .filter({ hasText: "after:" })
+        .first()
+        .locator("span")
+        .getByText(/^after:?$/)
+        .first()
+        .hover();
+      await hover
+        .filter({
+          hasText:
+            "Local time must be at or after 21:30:00 or before 07:30:00.",
+        })
+        .first()
+        .waitFor();
+      await page.keyboard.press("Escape");
+      console.log("Verified live trigger and condition schedule hovers");
+    }
     if (kind === "Script") {
       async function expectSuggestion(expression, suffix, expected) {
         await line.filter({ hasText: expression }).first().click();

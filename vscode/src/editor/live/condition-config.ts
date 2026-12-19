@@ -1,3 +1,4 @@
+import { scheduleCondition } from "./schedule-condition.ts";
 import type { YAMLMap } from "yaml";
 import {
   duration,
@@ -15,7 +16,8 @@ export function conditionConfig(
   row: YAMLMap,
 ): Record<string, unknown> | undefined {
   const condition = scalar(row.get("condition", true));
-  if (condition !== "state" && condition !== "numeric_state") return;
+  if (condition !== "state" && condition !== "numeric_state")
+    return scheduleCondition(row);
   const fields =
     condition === "state" ? ["state", "match", "for"] : ["above", "below"];
   const target = stateTarget(row, ["condition", ...fields]);

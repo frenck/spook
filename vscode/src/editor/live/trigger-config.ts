@@ -1,3 +1,4 @@
+import { scheduleTrigger } from "./schedule-trigger.ts";
 import type { YAMLMap } from "yaml";
 import {
   duration,
@@ -15,7 +16,8 @@ export function triggerConfig(
 ): Record<string, unknown> | undefined {
   const key = row.has("trigger") ? "trigger" : "platform";
   const trigger = scalar(row.get(key, true));
-  if (trigger !== "state" && trigger !== "numeric_state") return;
+  if (trigger !== "state" && trigger !== "numeric_state")
+    return scheduleTrigger(row);
   const fields = trigger === "state" ? filters : ["above", "below"];
   const target = stateTarget(row, [key, "id", "for", ...fields]);
   if (!target) return;

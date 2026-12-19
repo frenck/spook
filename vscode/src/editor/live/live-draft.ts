@@ -1,3 +1,5 @@
+import { scheduleRule } from "./schedule-condition.ts";
+import { scheduleTriggerRule } from "./schedule-trigger.ts";
 import { conditionRule } from "./condition-rule.ts";
 import type { EditorClient } from "../../protocol/client.ts";
 import { observers, type Observer, type SourceLines } from "./observers.ts";
@@ -100,6 +102,7 @@ function reading(kind: Observer["kind"], event: unknown): Reading {
 // One subscription per distinct expression. Moving a block or splitting the
 // editor only changes where its latest reading is displayed.
 export class LiveDraft {
+  private notes: Indicator[] = [];
   private readonly watches = new Map<string, Watch>();
   private readonly client: Pick<EditorClient, "subscribe">;
   private readonly changed: () => void;
@@ -114,7 +117,20 @@ export class LiveDraft {
       string,
       { observer: Observer; locations: SourceLines[] }
     >();
-    for (const observer of observers(text)) {
+    this.notes = [];
+    const observations = observers(text, (location, rule) => {
+      if (this.notes.length < 24)
+        this.notes.push({
+          ...location,
+          kind: "condition",
+          tone: "quiet",
+          text: "",
+          description: "No live verdict",
+          pending: true,
+          rule,
+        });
+    });
+    for (const observer of observations) {
       if (!previewTemplates && observer.kind === "template") continue;
       const key = JSON.stringify([observer.type, observer.fields]);
       const match = wanted.get(key);
@@ -134,16 +150,19 @@ export class LiveDraft {
   }
 
   get indicators(): Indicator[] {
-    return Array.from(this.watches.values()).flatMap(
-      ({ kind, locations, reading, rule, condition }) =>
-        locations.map((location) => ({
-          ...location,
-          ...reading,
-          kind,
-          rule,
-          condition,
-        })),
-    );
+    return [
+      ...this.notes,
+      ...Array.from(this.watches.values()).flatMap(
+        ({ kind, locations, reading, rule, condition }) =>
+          locations.map((location) => ({
+            ...location,
+            ...reading,
+            kind,
+            rule,
+            condition,
+          })),
+      ),
+    ];
   }
 
   private start(key: string, observer: Observer, locations: SourceLines[]) {
@@ -152,7 +171,10 @@ export class LiveDraft {
       kind: observer.kind,
       locations,
       condition: observer.fields.condition,
-      rule: conditionRule(observer.fields.condition),
+      rule:
+        conditionRule(observer.fields.condition) ??
+        scheduleRule(observer.fields.condition) ??
+        scheduleTriggerRule(observer.fields.trigger),
       reading: initial,
     };
     this.watches.set(key, watch);
@@ -194,6 +216,7 @@ export class LiveDraft {
   }
 
   dispose() {
+    this.notes = [];
     for (const key of this.watches.keys()) this.remove(key);
   }
 }

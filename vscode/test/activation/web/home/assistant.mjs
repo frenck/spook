@@ -45,6 +45,7 @@ http:
   server_host: 127.0.0.1
   server_port: ${port}
 frontend:
+sun:
 automation: !include automations.yaml
 script: !include scripts.yaml
 recorder:
@@ -55,8 +56,13 @@ recorder:
     `- id: "1234567890123"
   alias: Browser smoke
   description: Original
-  triggers: []
-  conditions: []
+  triggers:
+    - trigger: time_pattern
+      minutes: "/15"
+  conditions:
+    - condition: time
+      after: "21:30:00"
+      before: "07:30:00"
   actions: []
   mode: single
 `,

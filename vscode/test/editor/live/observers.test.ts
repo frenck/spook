@@ -238,3 +238,30 @@ ${("      - " + state + "\n").repeat(23)}actions:
   assert.equal(result.length, 24);
   assert.equal(result.at(-1)?.kind, "template");
 });
+
+test("watch individual triggers in a single sublist, not the surrounding group", () => {
+  const sources = observers(`triggers:
+  - triggers:
+      - trigger: time
+        at: "06:00"
+      - platform: state
+        entity_id: light.hall
+      - trigger: webhook
+        webhook_id: private
+  - triggers: {trigger: sun, event: sunrise}
+  - triggers: [{trigger: time, at: "17:00"}]
+    alias: Invalid group
+  - triggers: [{triggers: [{trigger: time, at: "19:00"}]}]
+  - triggers: [{trigger: time, at: "20:00", enabled: false}]
+  - trigger: time_pattern
+    minutes: "/15"`);
+  assert.deepEqual(
+    sources.map(({ line, endLine, fields }) => [line, endLine, fields.trigger]),
+    [
+      [2, 3, { trigger: "time", at: "06:00" }],
+      [4, 5, { trigger: "state", entity_id: "light.hall" }],
+      [8, 8, { trigger: "sun", event: "sunrise" }],
+      [13, 14, { trigger: "time_pattern", minutes: "/15" }],
+    ],
+  );
+});

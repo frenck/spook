@@ -1245,11 +1245,17 @@ Focus Hover** for a text description of a mark. High contrast themes
 also show pass and fail labels. Set `workbench.reduceMotion` to `on`
 to skip the trigger flash.
 
-Visible automations listen for state and numeric state triggers with literal
-inputs. The whole trigger block flashes when it matches. This does not confirm
-that the automation ran.
+Visible automations listen for state, numeric state, time, time pattern and
+sun triggers, including triggers in a single `triggers:` sublist. The whole
+matching trigger flashes when it fires. This does not confirm that the
+automation ran. Hover anywhere on a supported schedule to see when it fires.
 
-Automations and scripts show live state and numeric state checks in the gutter,
+Time triggers support clock times, weekdays and references to timestamp
+sensors or date and time helpers. Time patterns must fire at most once
+per minute. Sunrise and sunset can have a fixed offset. The clock follows
+your Home Assistant time zone.
+
+Automations and scripts show live state, numeric state, clock and sun checks in the gutter,
 including conditions inside choices, loops and parallel branches. A check
 means the condition passes, a cross means it fails. Each check evaluates its
 own condition independently of whether that branch runs.
@@ -1259,7 +1265,10 @@ and whether the result reflects a draft. VS Code shows this hover over the text,
 including its indentation. Home Assistant evaluates the condition. A separate
 subscription follows just the entities used by visible checks, so the latest
 reading can change even when the verdict stays the same. Only supported
-measurements appear for attribute comparisons.
+measurements appear for attribute comparisons. Clock checks can span
+midnight and specify weekdays. Trigger ID and template conditions show a
+hover explaining why there’s no live verdict. Check a recorded run for
+the actual result.
 
 Hover over a template in an action value to see its current result.
 Spook previews simple state lookups and numeric conditionals.
