@@ -1978,7 +1978,7 @@
           "type": "boolean",
           "default": true,
           "scope": "application",
-          "description": "Warn about action IDs missing from the connected home in managed drafts and linked configuration files."
+          "description": "Warn about unknown action IDs and unsupported action data fields in managed drafts and linked configuration files."
         },
         "spook.targets.checkOnEdit": {
           "type": "boolean",

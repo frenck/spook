@@ -35,6 +35,7 @@ async def test_action_schema(
     assert (await ask(client, ACTION_SCHEMA))["result"] == {
         "schema": {
             "type": "object",
+            "additionalProperties": False,
             "required": ["mode"],
             "properties": {"mode": {"enum": ["day", "night"]}},
         }

@@ -267,6 +267,7 @@ export function registerDocuments(
   const command = documentCommands(files, current, openReference, sync.display);
   const recovery = draftRecovery(files, inspection.changed);
   const { save, compare, reload, restorePrevious } = draftEdits({
+    dataFor,
     globalState: context.globalState,
     api,
     files,

@@ -194,14 +194,29 @@ async function liveWarnings(
 ) {
   const schema = schemasFor(data);
   const local = Array.isArray(source);
+  const checkActionsOnEdit = workspace
+    .getConfiguration("spook.actions")
+    .get("checkOnEdit", true);
   const [blueprint, values, actions] = await Promise.all([
     local ? [] : checkBlueprint(source.text, source.kind, data, cancelled),
     !data.supportsSchemas && !data.supportsPlatforms
       ? []
       : local
-        ? configurationInputProblems(source, schema, cancelled)
-        : inputProblems(source.text, schema, cancelled),
-    workspace.getConfiguration("spook.actions").get("checkOnEdit", true)
+        ? configurationInputProblems(
+            source,
+            schema,
+            cancelled,
+            undefined,
+            checkActionsOnEdit,
+          )
+        : inputProblems(
+            source.text,
+            schema,
+            cancelled,
+            undefined,
+            checkActionsOnEdit,
+          ),
+    checkActionsOnEdit
       ? checkActions(local ? source : [source], data, cancelled)
       : [],
   ]);

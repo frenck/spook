@@ -10,13 +10,15 @@ import {
   boundary,
   enumCorrections,
   inputProblem,
-  type InputField,
+  type InputFields,
+  typo,
 } from "./input-schema.ts";
 
 type Problem = {
   start: number;
   end: number;
   message: string;
+  code?: "action.field";
   replacements: string[];
 };
 type Literal = {
@@ -33,9 +35,16 @@ const maxPerScope = 16;
 const batchSize = 4;
 
 type Source = Scope | "action";
-type Group = { scope: Source; name: string; inputs: Literal[] };
+type Key = {
+  field: string;
+  start: number;
+  end: number;
+  quote: string;
+  existing: Set<string>;
+};
+type Group = { scope: Source; name: string; inputs: Literal[]; keys: Key[] };
 
-type Schema = (name: string, scope: Source) => Promise<Map<string, InputField>>;
+type Schema = (name: string, scope: Source) => Promise<InputFields>;
 
 export function schemasFor(data: HomeData): Schema {
   return (name, scope) =>
@@ -46,6 +55,7 @@ function literalInputs(
   source: string | Section,
   groups: Map<string, Group>,
   counts: Record<Source, number>,
+  mode: Mode,
   offset?: number,
 ) {
   const local = typeof source !== "string";
@@ -80,6 +90,15 @@ function literalInputs(
     const id = scope + ":" + name;
     let group = groups.get(id);
     if (!group && counts[scope] >= maxPerScope) return;
+    const ensureGroup = () => {
+      if (!group) {
+        group = { scope, name, inputs: [], keys: [] };
+        groups.set(id, group);
+        counts[scope]++;
+      }
+      return group;
+    };
+    const existing = new Set<string>();
     for (const { key, value } of data.items) {
       if (!isScalar(key) || typeof key.value !== "string") continue;
       if (
@@ -90,6 +109,32 @@ function literalInputs(
         )
       )
         continue;
+      if (
+        scope === "action" &&
+        mode !== "values" &&
+        key.range &&
+        !key.anchor &&
+        !key.tag &&
+        /^[a-zA-Z_][a-zA-Z0-9_-]{0,127}$/.test(key.value)
+      ) {
+        existing.add(key.value);
+        const [start, end] = key.range;
+        const raw = text.slice(start, end);
+        const quote = raw[0] === "'" || raw[0] === '"' ? raw[0] : "";
+        if (
+          raw === quote + key.value + quote &&
+          (offset === undefined ||
+            (offset >= base + start && offset <= base + end))
+        )
+          ensureGroup().keys.push({
+            field: key.value,
+            start: start + base,
+            end: end + base,
+            quote,
+            existing,
+          });
+      }
+      if (mode === "keys") continue;
       const items = isSeq(value) ? value.items : [value];
       for (const [index, item] of items.entries()) {
         if (!isScalar(item) || item.anchor || !item.range) continue;
@@ -111,12 +156,7 @@ function literalInputs(
           !Number.isFinite(item.value)
         )
           continue;
-        if (!group) {
-          group = { scope, name, inputs: [] };
-          groups.set(id, group);
-          counts[scope]++;
-        }
-        group.inputs.push({
+        ensureGroup().inputs.push({
           field: key.value,
           index: isSeq(value) ? index : undefined,
           value: item.value,
@@ -134,8 +174,16 @@ function literalInputs(
   }
   for (const step of actionSteps(doc.contents)) {
     const name = actionName(step);
-    if (name) collect("action", name, step.get("data", true));
+    if (
+      !name ||
+      step.has("service_template") ||
+      (step.has("action") && step.has("service"))
+    )
+      continue;
+    collect("action", name, step.get("data", true));
+    collect("action", name, step.get("data_template", true));
   }
+  if (mode === "keys") return;
   for (const { scope, platform, row } of platformRows(doc.contents)) {
     collect(
       scope,
@@ -145,13 +193,30 @@ function literalInputs(
   }
 }
 
+type Mode = "all" | "values" | "keys";
+
+export function unknownActionFields(
+  text: string,
+  schema: Schema,
+  cancelled: () => boolean,
+) {
+  return checkInputs(text, schema, cancelled, "keys");
+}
+
 export function inputProblems(
   text: string,
   schema: Schema,
   cancelled: () => boolean,
   offset?: number,
+  checkKeys = true,
 ) {
-  return checkInputs(text, schema, cancelled, offset);
+  return checkInputs(
+    text,
+    schema,
+    cancelled,
+    checkKeys ? "all" : "values",
+    offset,
+  );
 }
 
 export function configurationInputProblems(
@@ -159,14 +224,22 @@ export function configurationInputProblems(
   schema: Schema,
   cancelled: () => boolean,
   offset?: number,
+  checkKeys = true,
 ) {
-  return checkInputs(sections, schema, cancelled, offset);
+  return checkInputs(
+    sections,
+    schema,
+    cancelled,
+    checkKeys ? "all" : "values",
+    offset,
+  );
 }
 
 async function checkInputs(
   source: string | Section[],
   schema: Schema,
   cancelled: () => boolean,
+  mode: Mode,
   offset?: number,
 ): Promise<Problem[]> {
   if (cancelled()) return [];
@@ -174,7 +247,7 @@ async function checkInputs(
   const pending = new Map<string, Group>();
   const counts = { action: 0, trigger: 0, condition: 0 };
   if (typeof source === "string")
-    literalInputs(source, pending, counts, offset);
+    literalInputs(source, pending, counts, mode, offset);
   else
     for (const section of source) {
       if (
@@ -182,7 +255,7 @@ async function checkInputs(
         (offset < section.start || offset > section.end)
       )
         continue;
-      literalInputs(section, pending, counts, offset);
+      literalInputs(section, pending, counts, mode, offset);
     }
   const groups = [...pending.values()];
   const problems: Problem[] = [];
@@ -194,7 +267,28 @@ async function checkInputs(
       ),
     );
     if (cancelled()) return [];
-    for (const [index, { name, inputs }] of batch.entries()) {
+    for (const [index, { name, inputs, keys }] of batch.entries()) {
+      const fields = schemas[index];
+      if (fields?.closed) {
+        for (const { field, start, end, quote, existing } of keys) {
+          if (fields.has(field)) continue;
+          const matches = [...fields.keys()]
+            .filter(
+              (candidate) => !existing.has(candidate) && typo(field, candidate),
+            )
+            .slice(0, 5);
+          const hint = matches.length
+            ? " Did you mean " + matches.join(" or ") + "?"
+            : "";
+          problems.push({
+            start,
+            end,
+            code: "action.field",
+            message: `“${field}” is not a supported field for ${name}.${hint}`,
+            replacements: matches.map((candidate) => quote + candidate + quote),
+          });
+        }
+      }
       for (const {
         field,
         index: position,

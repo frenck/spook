@@ -99,8 +99,10 @@ function property(schema: unknown, depth = 0): InputField {
   return field;
 }
 
-export function inputFields(schema: unknown): Map<string, InputField> {
-  const fields = new Map<string, InputField>();
+export type InputFields = Map<string, InputField> & { closed?: true };
+
+export function inputFields(schema: unknown): InputFields {
+  const fields: InputFields = new Map();
   if (!mapping(schema)) return fields;
   const choices = schema.anyOf ?? schema.oneOf;
   if (Array.isArray(choices) && choices.length && choices.length <= 256) {
@@ -114,7 +116,17 @@ export function inputFields(schema: unknown): Map<string, InputField> {
         ),
       );
   }
-  for (const [name, field] of objectFields(schema)) fields.set(name, field);
+  const properties = objectFields(schema);
+  for (const [name, field] of properties) fields.set(name, field);
+  // Only an explicit, complete property list can rule out an unknown key.
+  if (
+    schema.type === "object" &&
+    schema.additionalProperties === false &&
+    mapping(schema.properties) &&
+    !schema.patternProperties &&
+    properties.size === Object.keys(schema.properties).length
+  )
+    fields.closed = true;
   return fields;
 }
 

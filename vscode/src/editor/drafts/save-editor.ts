@@ -1,6 +1,7 @@
 import {
   commands,
   Range,
+  Selection,
   window,
   workspace,
   WorkspaceEdit,
@@ -10,6 +11,11 @@ import {
 import { dashboardDetails } from "../dashboards/dashboard-details.ts";
 import { firstSave } from "./first-save.ts";
 import { roundTripGuard } from "../roundtrip/guard.ts";
+import type { HomeData } from "../home/home-data.ts";
+import {
+  schemasFor,
+  unknownActionFields,
+} from "../validation/input-problems.ts";
 import type { Remote } from "../../connection/session.ts";
 import { render, type Draft, type EditorAPI } from "./draft.ts";
 import type { DraftFiles } from "../workspace/draft-files.ts";
@@ -22,6 +28,7 @@ type Options = {
     "adopt" | "persist" | "comparison" | "originalComparison" | "lookup"
   >;
   current: () => Remote | undefined;
+  dataFor?: (doc: TextDocument) => HomeData | undefined;
   stopInspection: (doc: TextDocument) => void;
   refreshExplorer: () => void;
   adopted: () => void;
@@ -34,6 +41,7 @@ export function draftEdits({
   api,
   files,
   current,
+  dataFor,
   stopInspection,
   refreshExplorer,
   adopted,
@@ -184,27 +192,68 @@ export function draftEdits({
     const submitted = doc.getText();
     const remote = current();
     const version = doc.version;
-    if (!(await roundTrip.confirm(draft, submitted))) return;
+    const data = dataFor?.(doc);
+    const valid = () =>
+      !doc.isClosed &&
+      !doc.isDirty &&
+      doc.version === version &&
+      lookup(doc.uri) === draft &&
+      current() === remote &&
+      dataFor?.(doc) === data &&
+      draft.text === submitted;
+    function check() {
+      if (!valid() || doc.getText() !== submitted)
+        throw new Error(
+          "The draft or connection changed during review. Save again to publish the latest edit.",
+        );
+    }
     if (
-      doc.isClosed ||
-      doc.version !== version ||
-      doc.getText() !== submitted ||
-      lookup(doc.uri) !== draft ||
-      current() !== remote ||
-      draft.text !== submitted
-    )
-      throw new Error(
-        "The draft or connection changed during review. Save again to publish the latest edit.",
+      draft.kind !== "dashboard" &&
+      remote?.home === draft.home &&
+      data?.supportsSchemas
+    ) {
+      const fields = await unknownActionFields(
+        submitted,
+        schemasFor(data),
+        () => !valid(),
       );
+      check();
+      if (fields.length) {
+        const lines = fields
+          .slice(0, 5)
+          .map(
+            ({ start, message }) =>
+              `Line ${doc.positionAt(start).line + 1} · ${message}`,
+          );
+        if (fields.length > lines.length)
+          lines.push(`And ${fields.length - lines.length} more.`);
+        const choice = await window.showWarningMessage(
+          "Home Assistant may reject these action fields when the actions run.",
+          { modal: true, detail: lines.join("\n") },
+          "Review",
+          "Save Anyway",
+        );
+        if (!choice) return;
+        check();
+        if (choice === "Review") {
+          const editor = await window.showTextDocument(doc, { preview: false });
+          check();
+          const { start, end } = fields[0];
+          editor.selection = new Selection(
+            doc.positionAt(start),
+            doc.positionAt(end),
+          );
+          editor.revealRange(editor.selection);
+          return;
+        }
+        if (choice !== "Save Anyway") return;
+      }
+    }
+    if (!(await roundTrip.confirm(draft, submitted))) return;
+    check();
     if (draft.isNew) {
       if (!remote)
         throw new Error("Reconnect to Home Assistant to create this draft.");
-      const valid = () =>
-        current() === remote &&
-        !doc.isClosed &&
-        version === doc.version &&
-        lookup(doc.uri) === draft &&
-        submitted === draft.text;
       const created = await firstSave(
         draft,
         remote,

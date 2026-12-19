@@ -21,6 +21,24 @@ _BOUNDS: Final = {
 }
 
 
+def _object_fields(node: dict[str, Any], depth: int) -> dict[str, Any]:
+    """Keep a closed mapping only when all its accepted names survive."""
+    properties = {
+        name: _structure(child, depth + 1)
+        for name, child in node["properties"].items()
+        if isinstance(name, str)
+    }
+    # Probatio uses schema-valued additionalProperties for dynamic keys.
+    if (
+        node.get("type") == "object"
+        and node.get("additionalProperties") is False
+        and "patternProperties" not in node
+        and len(properties) == len(node["properties"])
+    ):
+        return {"properties": properties, "additionalProperties": False}
+    return {"properties": properties}
+
+
 def _structure(node: dict[str, Any], depth: int) -> dict[str, Any]:
     """Keep structural keywords only, dropping annotations and private values."""
     if depth >= _MAX_DEPTH or node.get("writeOnly"):
@@ -29,11 +47,7 @@ def _structure(node: dict[str, Any], depth: int) -> dict[str, Any]:
     if "type" in node:
         result["type"] = node["type"]
     if "properties" in node:
-        result["properties"] = {
-            name: _structure(child, depth + 1)
-            for name, child in node["properties"].items()
-            if isinstance(name, str)
-        }
+        result.update(_object_fields(node, depth))
     if "required" in node:
         result["required"] = node["required"]
     if isinstance(node.get("items"), dict):

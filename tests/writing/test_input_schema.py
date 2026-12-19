@@ -2,13 +2,60 @@
 
 from __future__ import annotations
 
+from typing import TYPE_CHECKING
 from unittest.mock import patch
 
 import probatio
+import pytest
 
 from homeassistant.components.light import LIGHT_TURN_ON_SCHEMA
+from homeassistant.setup import async_setup_component
 
 from custom_components.spook.writing.input_schema import input_schema
+
+if TYPE_CHECKING:
+    from homeassistant.core import HomeAssistant
+
+
+async def test_registered_light(hass: HomeAssistant) -> None:
+    """Keep the closed mapping through the registered light service wrappers."""
+    assert await async_setup_component(hass, "light", {})
+    service = hass.services.async_services_for_domain("light")["turn_on"]
+    schema = await hass.async_add_executor_job(input_schema, service.schema)
+    assert schema
+    assert schema["additionalProperties"] is False
+    assert {"entity_id", "brightness_pct", "rgb_color"} <= schema["properties"].keys()
+
+
+@pytest.mark.parametrize(
+    "validator",
+    [
+        probatio.Schema({"name": str}, extra=probatio.ALLOW_EXTRA),
+        probatio.Schema({"name": str}, extra=probatio.REMOVE_EXTRA),
+        probatio.Schema({"name": str, str: int}),
+        probatio.Schema({"name": str, probatio.Match("^custom_"): str}),
+    ],
+)
+def test_open(validator: probatio.Schema) -> None:
+    """Known properties do not imply that other keys are forbidden."""
+    schema = input_schema(validator)
+    assert schema
+    assert "additionalProperties" not in schema
+
+
+@pytest.mark.parametrize(
+    "fields",
+    [
+        {"properties": {"name": {}}, "patternProperties": {"^custom_": {}}},
+        {"properties": {"name": {}, 1: {}}},
+        {"properties": {"name": {}}, "additionalProperties": None},
+    ],
+)
+def test_incomplete(fields: dict[str, object]) -> None:
+    """A filtered or incomplete set of names cannot exclude other keys."""
+    node = {"type": "object", "additionalProperties": False, **fields}
+    with patch("probatio.to_json_schema", return_value=node):
+        assert input_schema(dict) == {"type": "object", "properties": {"name": {}}}
 
 
 def test_light() -> None:
@@ -43,6 +90,7 @@ def test_nested_fields() -> None:
     )
     assert schema
     assert "private" not in str(schema)
+    assert schema["properties"]["rows"]["items"]["additionalProperties"] is False
     fields = schema["properties"]["rows"]["items"]["properties"]
     assert fields["token"] == {}
     assert fields["name"] == {"type": "string"}

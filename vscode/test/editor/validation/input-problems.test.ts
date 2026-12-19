@@ -44,7 +44,7 @@ actions:
   assert.match(problems[0].message, /brightness_pct.*0.*100/);
 });
 
-test("ignore invalid drafts, dynamic values, non-action mappings and blueprints", async () => {
+test("value checks ignore invalid drafts, dynamic values, non-action mappings and blueprints", async () => {
   const step = "{action: light.turn_on, data: {brightness_pct: 101}}";
   let requests = 0;
   for (const text of [
@@ -65,6 +65,8 @@ test("ignore invalid drafts, dynamic values, non-action mappings and blueprints"
           return fields;
         },
         active,
+        undefined,
+        false,
       ),
       [],
     );

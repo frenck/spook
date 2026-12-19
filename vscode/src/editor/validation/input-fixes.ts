@@ -71,7 +71,9 @@ export function registerInputFixes(resolve: ResolveSource) {
         const checkValue =
           context.triggerKind !== CodeActionTriggerKind.Automatic ||
           context.diagnostics.some(
-            (issue) => issue.source === "Spook" && issue.code === "input.value",
+            (issue) =>
+              issue.source === "Spook" &&
+              (issue.code === "input.value" || issue.code === "action.field"),
           );
         const unknownAction = context.diagnostics.some(
           (issue) =>
@@ -93,7 +95,11 @@ export function registerInputFixes(resolve: ResolveSource) {
         const matches = unknown.filter(
           ({ start, end }) => start <= offset && offset <= end,
         );
-        if (local && matches.length) {
+        if (
+          local &&
+          (matches.length ||
+            problems.some((issue) => issue.code === "action.field"))
+        ) {
           try {
             checkSectionEdit(doc, { start: base, text });
           } catch {
