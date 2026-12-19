@@ -199,14 +199,14 @@ lovelace:
   if (previous) use(previous);
   use("dist/spook.vsix");
   browser = await chromium.launch();
+  const empty = join(root, "empty");
+  mkdirSync(empty);
+  await run(browser, (page) => checkListing(page, installed), undefined, empty);
+  console.log(
+    "Verified the installed Spook listing, version, icon and getting started guide",
+  );
   installMixed(project);
-  await run(browser, async (page) => {
-    await offline(page);
-    await checkListing(page, installed);
-    console.log(
-      "Verified the installed Spook listing, version, icon and getting started guide",
-    );
-  });
+  await run(browser, offline);
   const formatted = source.replace("alias:   ", "alias: ");
   assert.equal(readFileSync(file, "utf8"), formatted);
   console.log("Offline YAML navigation, formatting and save passed");
