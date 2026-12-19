@@ -60,14 +60,15 @@ export type ExplorerCategory = {
   remote: Remote;
   kind: "category";
   scope: DocumentKind;
+  icon?: string;
   id: string;
   label: string;
   children: ExplorerFile[];
 };
 
-type CategoryFolders = Partial<
-  Record<"automation" | "script", { id: string; name: string }[]>
->;
+type Category = { id: string; name: string; icon?: string };
+
+type CategoryFolders = Partial<Record<"automation" | "script", Category[]>>;
 
 export async function explorerFolders(
   remote: Remote,
@@ -83,7 +84,7 @@ export async function explorerFolders(
     ]);
   return kinds.map((kind) => {
     const groups = new Map<string, ExplorerCategory>();
-    function groupFor(category: { id: string; name: string }) {
+    function groupFor(category: Category) {
       let group = groups.get(category.id);
       if (!group) {
         group = {
@@ -92,6 +93,7 @@ export async function explorerFolders(
           scope: kind,
           id: category.id,
           label: category.name,
+          ...(category.icon ? { icon: category.icon } : {}),
           children: [],
         };
         groups.set(category.id, group);

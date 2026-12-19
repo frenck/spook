@@ -3,14 +3,12 @@ import test from "node:test";
 import type { Remote } from "../../../src/connection/session.ts";
 import { entitySubmission } from "../../../src/editor/drafts/first-save.ts";
 
-const automation = `alias: Hallway
-initial_state: false
+const instance = `alias: Hallway
 description: My lights
 use_blueprint:
   path: test/light.yaml
   input:
 `;
-const script = automation.replace("initial_state: false\n", "");
 
 function home() {
   const calls: unknown[] = [];
@@ -42,13 +40,12 @@ test("validate a new automation without writing and preserve false and zero", as
   const result = await entitySubmission(
     remote,
     "automation",
-    automation + "    enabled: false\n    delay: 0\n    dim:\n",
+    instance + "    enabled: false\n    delay: 0\n    dim:\n",
   );
   assert.deepEqual(result, {
     name: "Hallway",
     config: {
       alias: "Hallway",
-      initial_state: false,
       description: "My lights",
       use_blueprint: {
         path: "test/light.yaml",
@@ -59,20 +56,34 @@ test("validate a new automation without writing and preserve false and zero", as
   assert.deepEqual(calls, [["blueprint/list", { domain: "automation" }]]);
 });
 
+test("preserve an explicit startup state on a new blueprint automation", async () => {
+  const { remote } = home();
+  for (const state of [false, true]) {
+    const { config } = await entitySubmission(
+      remote,
+      "automation",
+      `initial_state: ${state}\n` +
+        instance +
+        "    enabled: false\n    delay: 0\n",
+    );
+    assert.equal(config.initial_state, state);
+  }
+});
+
 test("blank placeholders restore visibility defaults before checking required fields by name", async () => {
   const { remote } = home();
   await assert.rejects(
     entitySubmission(
       remote,
       "script",
-      script + "    enabled:\n    light: null\n",
+      instance + "    enabled:\n    light: null\n",
     ),
     /Hall light, Delay in seconds/,
   );
   const { config } = await entitySubmission(
     remote,
     "script",
-    script + "    light: light.hall\n    delay: 2\n    enabled: ~\n",
+    instance + "    light: light.hall\n    delay: 2\n    enabled: ~\n",
   );
   assert.deepEqual(config.use_blueprint, {
     path: "test/light.yaml",
@@ -83,7 +94,7 @@ test("blank placeholders restore visibility defaults before checking required fi
 
 test("check the fresh definition and installed path on every attempt", async () => {
   const { remote, input, calls } = home();
-  const text = script + "    enabled: false\n    delay: 10\n";
+  const text = instance + "    enabled: false\n    delay: 10\n";
   await entitySubmission(remote, "script", text);
   input.extra = { name: "New input" };
   await assert.rejects(entitySubmission(remote, "script", text), /New input/);
@@ -97,14 +108,11 @@ test("check the fresh definition and installed path on every attempt", async () 
 test("reject invalid drafts before contacting the home", async () => {
   const { remote, calls } = home();
   for (const text of [
-    script,
-    automation.replace("false", "true"),
-    automation.replace("false", "'false'"),
-    automation.replace("Hallway", "' '"),
-    automation.replace("alias: Hallway", ""),
-    automation.replace("path: test/light.yaml", "path:"),
-    automation + "    - unexpected\n",
-    "id: managed\n" + automation,
+    instance.replace("Hallway", "' '"),
+    instance.replace("alias: Hallway", ""),
+    instance.replace("path: test/light.yaml", "path:"),
+    instance + "    - unexpected\n",
+    "id: managed\n" + instance,
     "alias: [",
   ])
     await assert.rejects(entitySubmission(remote, "automation", text));

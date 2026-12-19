@@ -58,21 +58,28 @@ async def test_create(
     assert opened["config"] == command["config"]
 
 
+@pytest.mark.parametrize("initial_state", [None, True, False])
 async def test_duplicate_automation(
-    hass: HomeAssistant, hass_ws_client: WebSocketGenerator
+    hass: HomeAssistant,
+    hass_ws_client: WebSocketGenerator,
+    *,
+    initial_state: bool | None,
 ) -> None:
-    """Copy the draft with a fresh ID without activating a second trigger."""
+    """Give the copy a fresh ID and preserve the requested startup behavior."""
     client = await hass_ws_client(hass)
     await ask(client, CHECK)
     source = (await ask(client, OPEN_AUTOMATION))["result"]
     draft = {**source["config"], "alias": "Hallway copy"}
-    assert (await ask(client, {**CREATE_AUTOMATION, "config": draft}))["error"][
-        "code"
-    ] == "invalid_config"
-    draft["initial_state"] = False
+    if initial_state is not None:
+        draft["initial_state"] = initial_state
     result = (await ask(client, {**CREATE_AUTOMATION, "config": draft}))["result"]
     assert result["key"] != source["key"]
-    assert hass.states.is_state(result["entity_id"], "off")
+    assert result["loaded"]
+    assert hass.states.is_state(
+        result["entity_id"], "off" if initial_state is False else "on"
+    )
+    opened = await ask(client, {**OPEN_AUTOMATION, "entity_id": result["entity_id"]})
+    assert opened["result"]["config"] == draft
     assert (await ask(client, OPEN_AUTOMATION))["result"] == source
 
 
@@ -83,7 +90,7 @@ def fixture_installed_blueprint(tmp_path: Path, domain: str) -> str:
     folder.mkdir(parents=True, exist_ok=True)
     automation = domain == "automation"
     body = (
-        "initial_state: true\ntriggers: [{trigger: state, entity_id: light.hall}]\nactions:"
+        "initial_state: false\ntriggers: [{trigger: state, entity_id: light.hall}]\nactions:"
         if automation
         else "sequence:"
     )
@@ -112,12 +119,22 @@ blueprint:
     return "test/example.yaml"
 
 
-@pytest.mark.parametrize("domain", ["automation", "script"])
+@pytest.mark.parametrize(
+    ("domain", "initial_state"),
+    [
+        ("automation", None),
+        ("automation", True),
+        ("automation", False),
+        ("script", None),
+    ],
+)
 async def test_create_from_blueprint(
     hass: HomeAssistant,
     hass_ws_client: WebSocketGenerator,
     installed_blueprint: str,
     domain: str,
+    *,
+    initial_state: bool | None,
 ) -> None:
     """Save only the instance, with no private inputs in the create response."""
     client = await hass_ws_client(hass)
@@ -128,18 +145,16 @@ async def test_create_from_blueprint(
     inputs = {"operation": "notify.send_message", "message": "private-value"}
     instance = {"path": installed_blueprint, "input": inputs}
     config: dict[str, Any] = {"alias": "My instance", "use_blueprint": instance}
-    request = {**command, "config": config}
-    if automation:
-        assert (await ask(client, request))["error"]["code"] == "invalid_config"
-        config["initial_state"] = False
+    if initial_state is not None:
+        config["initial_state"] = initial_state
 
-    created = await ask(client, request)
+    created = await ask(client, {**command, "config": config})
     assert created["success"], created
     assert "private-value" not in str(created)
     result = created["result"]
     assert result["loaded"]
     assert result["entity_id"] == f"{domain}.my_instance"
-    assert hass.states.is_state(result["entity_id"], "off")
+    assert hass.states.is_state(result["entity_id"], "on" if initial_state else "off")
     opened = await ask(client, {**opener, "entity_id": result["entity_id"]})
     assert opened["result"]["revision"] == result["revision"]
     assert opened["result"]["config"] == config

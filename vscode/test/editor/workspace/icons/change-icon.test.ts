@@ -1,10 +1,10 @@
 import assert from "node:assert/strict";
 import { registerHooks } from "node:module";
 import test from "node:test";
-import type { ExtensionContext } from "vscode";
+import type { ExtensionContext, TextDocument } from "vscode";
 import type { Remote } from "../../../../src/connection/session.ts";
 import type { HomeData } from "../../../../src/editor/home/home-data.ts";
-import type { Draft } from "../../../../src/editor/drafts/draft.ts";
+import { Draft } from "../../../../src/editor/drafts/draft.ts";
 
 const stub =
   "data:text/javascript," +
@@ -19,7 +19,7 @@ const hooks = registerHooks({
       : next(name, context);
   },
 });
-const { registerIconChange } =
+const { registerIconChange, pickDashboardIcon } =
   await import("../../../../src/editor/workspace/icons/change-icon.ts");
 hooks.deregister();
 
@@ -211,3 +211,70 @@ test("no success or retry on conflict, interrupted write or unexpected assignmen
     assert.deepEqual(statuses, []);
   }
 });
+
+for (const outcome of ["reset", "cancel", "edited", "disconnected", "dirty"]) {
+  test(`dashboard icon picker · ${outcome}`, async () => {
+    const saved = {
+      key: "dash-home",
+      revision: "one",
+      ownership: "managed" as const,
+      config: { views: [] },
+    };
+    const draft = new Draft(
+      "https://home.example/",
+      { kind: "dashboard", id: saved.key },
+      saved,
+    );
+    const doc = {
+      isDirty: outcome === "dirty",
+      version: 1,
+      getText: () => draft.text,
+    };
+    const data = {} as HomeData;
+    const calls: string[] = [];
+    let refreshed = false;
+    let active: Remote | undefined = {
+      home: draft.home,
+      client: {
+        result: { capabilities: ["dashboard.icon"] },
+        async request(type: string, fields: unknown) {
+          calls.push(type);
+          if (type === "lovelace/dashboards/list")
+            return [{ url_path: saved.key, mode: "storage", icon: "mdi:home" }];
+          if (type === "spook/editor/open_dashboard") return saved;
+          assert.equal(type, "spook/editor/dashboard_icon");
+          assert.deepEqual(fields, {
+            key: saved.key,
+            revision: "one",
+            icon: null,
+          });
+          return { ...saved, revision: "two" };
+        },
+      },
+    } as unknown as Remote;
+    window.setStatusBarMessage = () => {};
+    window.pick = (_data: unknown, _title: string, previous: string) => {
+      assert.equal(previous, "mdi:home");
+      if (outcome === "edited") doc.version++;
+      if (outcome === "disconnected") active = undefined;
+      return outcome === "cancel" ? undefined : null;
+    };
+    const result = pickDashboardIcon(
+      doc as TextDocument,
+      draft,
+      () => active,
+      () => data,
+      () => {
+        refreshed = true;
+      },
+    );
+    if (outcome === "dirty") await assert.rejects(result, /Save or reload/);
+    else await result;
+    assert.equal(
+      calls.length,
+      outcome === "dirty" ? 0 : outcome === "reset" ? 3 : 2,
+    );
+    assert.equal(refreshed, outcome === "reset");
+    assert.equal(draft.revision, outcome === "reset" ? "two" : "one");
+  });
+}

@@ -33,6 +33,21 @@ CATEGORY_OPTIONS = {
     "type": "spook/editor/category_options",
     "entity_id": "automation.hallway",
 }
+DASHBOARD_ICON = {
+    "type": "spook/editor/dashboard_icon",
+    "key": "hall-dashboard",
+    "revision": "old",
+    "icon": "mdi:lamp",
+}
+EDIT_CATEGORY = {
+    "type": "spook/editor/edit_category",
+    "scope": "automation",
+    "category_id": "test",
+    "name": "Hall",
+    "icon": None,
+    "change": "rename",
+    "value": "Hallway",
+}
 CHANGE_CATEGORY = {
     "type": "spook/editor/change_category",
     "entity_id": "automation.hallway",

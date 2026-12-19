@@ -84,8 +84,13 @@ test("a changed home or draft during staging does not create anything", async ()
   assert.deepEqual(events, ["blueprint/list", "persist creating", "persist "]);
 });
 
-test("ordinary creation uses the draft alias and sends no blueprint lookup", async () => {
-  for (const kind of ["automation", "script"] as const) {
+test("ordinary creation preserves triggers and the chosen initial state without a blueprint lookup", async () => {
+  for (const [kind, initial] of [
+    ["automation", undefined],
+    ["automation", true],
+    ["automation", false],
+    ["script", undefined],
+  ] as const) {
     const { remote, events } = setup();
     remote.client.result.capabilities = ["create", "save", "open"].map(
       (verb) => kind + "." + verb,
@@ -93,7 +98,8 @@ test("ordinary creation uses the draft alias and sends no blueprint lookup", asy
     const yaml =
       "alias: Hall\n" +
       (kind === "automation"
-        ? "initial_state: false\ntriggers: []\nactions: []"
+        ? (initial === undefined ? "" : `initial_state: ${initial}\n`) +
+          "triggers:\n  - trigger: sun\n    event: sunset\nactions: []"
         : "sequence: []");
     const draft = new Draft(
       remote.home,
@@ -107,7 +113,17 @@ test("ordinary creation uses the draft alias and sends no blueprint lookup", asy
     ) => {
       calls.push(type);
       if (type.endsWith("create_" + kind)) {
-        assert.equal((fields?.config as Record<string, unknown>).alias, "Hall");
+        assert.deepEqual(
+          fields?.config,
+          kind === "automation"
+            ? {
+                alias: "Hall",
+                ...(initial === undefined ? {} : { initial_state: initial }),
+                triggers: [{ trigger: "sun", event: "sunset" }],
+                actions: [],
+              }
+            : { alias: "Hall", sequence: [] },
+        );
         return {
           revision: "saved",
           entity_id: kind + ".hall",

@@ -100,6 +100,8 @@ async def test_compatibility(
             "dashboard.create",
             "dashboard.save",
             "dashboard.rename",
+            "dashboard.icon",
+            "editor.edit_category",
             "dashboard.delete",
             "mdi.paths",
             "template.check",

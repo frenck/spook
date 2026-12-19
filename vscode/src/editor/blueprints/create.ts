@@ -43,7 +43,6 @@ export async function prepareBlueprint(
   );
   const header = render({
     alias: blueprint.name,
-    ...(kind === "automation" && { initial_state: false }),
     use_blueprint: { path: blueprint.path },
   });
   if (!required.length)

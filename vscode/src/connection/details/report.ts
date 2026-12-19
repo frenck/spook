@@ -17,6 +17,7 @@ const features = {
     "dashboard.create",
     "dashboard.save",
     "dashboard.rename",
+    "dashboard.icon",
     "dashboard.delete",
   ],
   Documents: [
@@ -30,6 +31,7 @@ const features = {
     "editor.categories",
     "editor.ownership",
     "editor.change_category",
+    "editor.edit_category",
     "editor.change_icon",
     "editor.change_labels",
   ],
@@ -55,6 +57,7 @@ const names: Record<string, string> = {
   "automation.categories": "automation categories",
   "editor.ownership": "document sources",
   "editor.categories": "document categories",
+  "editor.edit_category": "edit folders",
   "editor.change_category": "change category",
   "editor.change_icon": "change icon",
   "editor.change_labels": "change labels",

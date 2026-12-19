@@ -26,7 +26,6 @@ test("blank drafts select a title and start without executable actions", () => {
         conditions: [],
         actions: [],
         mode: "single",
-        initial_state: false,
       });
   }
 });

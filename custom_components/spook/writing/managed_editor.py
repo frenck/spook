@@ -11,7 +11,6 @@ from typing import TYPE_CHECKING, Any, Final
 import probatio
 
 from homeassistant.components.automation import DOMAIN as AUTOMATION_DOMAIN
-from homeassistant.components.automation.const import CONF_INITIAL_STATE
 from homeassistant.components.blueprint import CONF_USE_BLUEPRINT
 from homeassistant.components.blueprint.const import CONF_INPUT
 from homeassistant.components.script import DOMAIN as SCRIPT_DOMAIN
@@ -21,8 +20,6 @@ from homeassistant.const import (
     CONF_ID,
     CONF_PATH,
     CONF_SELECTOR,
-    CONF_TRIGGER,
-    CONF_TRIGGERS,
 )
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers import entity_registry as er
@@ -304,19 +301,6 @@ class ManagedEditor:
         alias = config.get(CONF_ALIAS)
         if CONF_ID in config or not isinstance(alias, str) or not alias.strip():
             message = "A new document needs a name and cannot specify an ID."
-            raise InvalidDraftError(message)
-        if (
-            self.kind.domain == AUTOMATION_DOMAIN
-            and (
-                config.get(CONF_TRIGGERS)
-                or config.get(CONF_TRIGGER)
-                or CONF_USE_BLUEPRINT in config
-            )
-            and config.get(CONF_INITIAL_STATE) is not False
-        ):
-            message = (
-                "Set initial_state to false when creating an automation with triggers."
-            )
             raise InvalidDraftError(message)
         async with config_writing.writing(hass):
             key = config_writing.new_key(self.kind, config)

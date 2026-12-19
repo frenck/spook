@@ -10,6 +10,8 @@ from tests.ectoplasms.spook.websocket.editor.requests import (
     AUTOMATION_CATEGORIES,
     DOCUMENT_CATEGORIES,
     CATEGORY_OPTIONS,
+    DASHBOARD_ICON,
+    EDIT_CATEGORY,
     CHANGE_CATEGORY,
     ICON_OPTIONS,
     CHANGE_ICON,
@@ -52,6 +54,8 @@ if TYPE_CHECKING:
     [
         DOCUMENT_CATEGORIES,
         CATEGORY_OPTIONS,
+        DASHBOARD_ICON,
+        EDIT_CATEGORY,
         CHANGE_CATEGORY,
         ICON_OPTIONS,
         CHANGE_ICON,

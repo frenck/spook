@@ -51,6 +51,8 @@ async function treeItem(
     );
     item.iconPath = ThemeIcon.Folder;
     if (node.kind === "category") {
+      item.contextValue = "spook.categoryFolder";
+      if (node.icon) item.iconPath = await resolveIcon(node.icon, "folder");
       item.id =
         (filtered ? "filtered/" : "") + node.scope + "-category/" + node.id;
       item.description = String(node.children.length);

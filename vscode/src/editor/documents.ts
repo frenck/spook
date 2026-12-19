@@ -1,4 +1,8 @@
-import { registerIconChange } from "./workspace/icons/change-icon.ts";
+import { registerFolderEdits } from "./workspace/categories/edit.ts";
+import {
+  pickDashboardIcon,
+  registerIconChange,
+} from "./workspace/icons/change-icon.ts";
 import { registerLabelChange } from "./workspace/labels/change-labels.ts";
 import { registerReplacement } from "./targets/refactor/command.ts";
 import { registerCategoryChange } from "./workspace/change-category.ts";
@@ -326,6 +330,14 @@ export function registerDocuments(
   registerOperations(context, current);
   registerDashboardNavigation(context, lookup);
   registerLabelChange(context, current, lookup);
+  registerFolderEdits(
+    context,
+    current,
+    () => data,
+    () => {
+      void commands.executeCommand("spook.refreshExplorer");
+    },
+  );
   registerIconChange(context, current, lookup, () => data, refreshExplorer);
   const investigate = registerEntityInvestigation(
     context,
@@ -395,6 +407,9 @@ export function registerDocuments(
         throw new Error("Connect to the home that owns this draft first.");
       await search.findUses(connected, draft.ref);
     }),
+    command("changeDashboardIcon", (doc, draft) =>
+      pickDashboardIcon(doc, draft, current, () => data, refreshExplorer),
+    ),
     command("renameDocument", async (doc, draft) => {
       await rename(doc, draft);
       refreshExplorer();

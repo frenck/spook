@@ -8,7 +8,7 @@ import type { Remote } from "../../../src/connection/session.ts";
 const api =
   "data:text/javascript," +
   encodeURIComponent(`
-export const handlers=new Map(), context=new Map(), Uri={};
+export const handlers=new Map(), context=new Map(), Uri={parse:value=>value};
 export const commands={
   registerCommand:(id,run)=>handlers.set(id,run),
   executeCommand:(id,key,value)=>{if(id==="setContext") context.set(key,value)}
@@ -19,7 +19,7 @@ export const window={
 };
 export class EventEmitter {fire(){}}
 export class DataTransferItem {}
-export class ThemeIcon {}
+export class ThemeIcon { constructor(id){ this.id = id } static Folder = new ThemeIcon("folder") }
 export class TreeItem {constructor(label,state){this.label=label;this.state=state}}
 export const TreeItemCollapsibleState={Collapsed:1,Expanded:2};
 `);
@@ -114,4 +114,61 @@ test("filter cached roots, refresh labels, and discard late input from another h
   assert.equal(context.get("spook.explorerFiltered"), false);
   assert.equal(listeners.has("label_registry_updated"), false);
   assert.equal(tree.getChildren().length, 1);
+});
+
+test("category folders expose their own context and use registry icons or the folder fallback", async () => {
+  const update = registerExplorer(
+    { subscriptions: [] } as unknown as ExtensionContext,
+    () => undefined,
+    async () => {},
+  );
+  const tree = window.view.treeDataProvider;
+  const remote = {
+    name: "House",
+    home: "https://house.example/",
+    client: {
+      result: {
+        capabilities: [
+          "script.open",
+          "editor.change_category",
+          "editor.edit_category",
+        ],
+      },
+      async request(type: string, fields?: { scope: string }) {
+        if (
+          type !== "config/category_registry/list" ||
+          fields?.scope !== "script"
+        )
+          return [];
+        return [
+          { category_id: "hall", name: "Hall", icon: "custom:lamp" },
+          { category_id: "other", name: "Other", icon: null },
+        ];
+      },
+      async subscribe() {
+        return () => {};
+      },
+    },
+  };
+  const requests: string[][] = [];
+  update(remote as unknown as Remote, async (names) => {
+    requests.push([...names]);
+    return new Map([["custom:lamp", "M0 0L1 1"]]);
+  });
+  await setImmediate();
+  const [root] = tree.getChildren();
+  assert.equal(
+    (await tree.getTreeItem(root)).contextValue,
+    "spook.scriptFolder",
+  );
+  const [hall, other] = tree.getChildren(root);
+  const item = await tree.getTreeItem(hall);
+  assert.equal(item.contextValue, "spook.categoryFolder");
+  assert.equal(item.id, "script-category/hall");
+  assert.ok(item.iconPath.light && item.iconPath.dark);
+  assert.notEqual(item.iconPath.light, item.iconPath.dark);
+  const plain = await tree.getTreeItem(other);
+  assert.equal(plain.contextValue, "spook.categoryFolder");
+  assert.equal(plain.iconPath.id, "folder");
+  assert.deepEqual(requests, [["custom:lamp"]]);
 });

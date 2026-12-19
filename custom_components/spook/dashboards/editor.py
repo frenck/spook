@@ -63,12 +63,21 @@ def _check_numbers(value: Any) -> None:
         raise InvalidDraftError(message)
 
 
-def _revision(dashboard: LovelaceStorage, config: dict[str, Any]) -> str:
+def _revision(
+    dashboard: LovelaceStorage,
+    config: dict[str, Any],
+    *,
+    metadata: dict[str, Any] | None = None,
+) -> str:
     """URL paths can be reused. Bind the edit to the stored dashboard too."""
     _check_numbers(config)
     try:
         data = json.dumps(
-            [dashboard.url_path, dashboard.config, config],
+            [
+                dashboard.url_path,
+                dashboard.config if metadata is None else metadata,
+                config,
+            ],
             sort_keys=True,
             allow_nan=False,
         )
@@ -165,17 +174,53 @@ class DashboardEditor:
         if not title.strip():
             message = "A dashboard needs a title."
             raise InvalidDraftError(message)
+        return await self._async_update_metadata(
+            hass, key, revision, {"title": title.strip()}, check_access=check_access
+        )
+
+    async def async_change_icon(
+        self,
+        hass: HomeAssistant,
+        key: str,
+        revision: str,
+        icon: str | None,
+        *,
+        check_access: Callable[[], None],
+    ) -> Document:
+        """Set a dashboard icon or restore the default with None."""
+        return await self._async_update_metadata(
+            hass, key, revision, {"icon": icon}, check_access=check_access
+        )
+
+    async def _async_update_metadata(
+        self,
+        hass: HomeAssistant,
+        key: str,
+        revision: str,
+        changes: dict[str, str | None],
+        *,
+        check_access: Callable[[], None],
+    ) -> Document:
+        """Confirm the same storage item, metadata and raw dashboard after the edit."""
         async with writing(hass):
             current, collection, item_id = await self._checked_item(hass, key, revision)
+            expected = {**collection.data[item_id], **changes}
+            # Lovelace removes the icon key when resetting to its default.
+            if expected.get("icon") is None:
+                expected.pop("icon", None)
+            # Snapshot before yielding. Python equality treats true and 1 as equal.
+            expected_revision = _revision(
+                _storage(hass, key), current.config, metadata=expected
+            )
             check_access()
             try:
-                await collection.async_update_item(item_id, {"title": title.strip()})
+                await collection.async_update_item(item_id, changes)
             except (HomeAssistantError, OSError) as err:
                 raise ConfigStorageError(str(err)) from err
             latest = await self.async_open(hass, key)
             if (
-                latest.config != current.config
-                or (_storage(hass, key).config or {}).get("title") != title.strip()
+                latest.revision != expected_revision
+                or collection.data.get(item_id) != expected
             ):
                 raise ConfigConflictError
             return latest

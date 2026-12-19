@@ -118,7 +118,8 @@ test("new commands open the YAML draft with the editable name selected and no pr
       assert.deepEqual(config, { views: [{ title, cards: [] }] });
     else {
       assert.equal(config.alias, title);
-      if (kind === "automation") assert.equal(config.initial_state, false);
+      if (kind === "automation")
+        assert.ok(!Object.hasOwn(config, "initial_state"));
     }
     assert.equal(opened.length, 1);
     const [{ doc, selection, preview }] = opened;

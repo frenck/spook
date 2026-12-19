@@ -1,4 +1,10 @@
-import { commands, window, type ExtensionContext, type Uri } from "vscode";
+import {
+  commands,
+  window,
+  type ExtensionContext,
+  type TextDocument,
+  type Uri,
+} from "vscode";
 import { homeHost, studioHome } from "../../../connection/home.ts";
 import type { Remote } from "../../../connection/session.ts";
 import { mapping } from "../../../protocol/values.ts";
@@ -6,6 +12,49 @@ import type { Draft } from "../../drafts/draft.ts";
 import type { ExplorerFile } from "../explorer-model.ts";
 import type { HomeData } from "../../home/home-data.ts";
 import { chooseDocumentIcon } from "../../icons/icon-picker.ts";
+import { readDashboardIcon, changeDashboardIcon } from "./dashboard-icon.ts";
+
+export async function pickDashboardIcon(
+  doc: TextDocument,
+  draft: Draft,
+  current: () => Remote | undefined,
+  homeData: () => HomeData | undefined,
+  refresh: () => void,
+) {
+  const remote = current();
+  const data = homeData();
+  if (!remote || !data) throw new Error("Connect to Home Assistant first.");
+  if (doc.isDirty || doc.getText() !== draft.text)
+    throw new Error("Save or reload this dashboard before changing its icon.");
+
+  const { key, revision } = draft;
+  const { version } = doc;
+  const valid = () =>
+    current() === remote &&
+    homeData() === data &&
+    !doc.isClosed &&
+    doc.version === version &&
+    draft.key === key &&
+    draft.revision === revision;
+  const previous = await readDashboardIcon(remote, draft);
+  if (!valid()) return;
+  const host = homeHost(remote.home);
+  const icon = await chooseDocumentIcon(
+    data,
+    `Change icon · ${key} · ${host}`,
+    previous,
+    valid,
+  );
+  if (icon === undefined || icon === (previous ?? null) || !valid()) return;
+  await changeDashboardIcon(remote, draft, icon);
+  if (current() === remote) {
+    refresh();
+    window.setStatusBarMessage(
+      `$(check) Updated icon for ${key} · ${host}`,
+      3500,
+    );
+  }
+}
 
 function iconOptions(value: unknown, id: string) {
   if (!mapping(value) || value.entity_id !== id) return;

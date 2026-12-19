@@ -76,7 +76,6 @@ export function starter(
   if (!source) {
     const label = "New " + kind;
     const config = newConfig(kind, label);
-    if (kind === "automation") config.initial_state = false;
     const text = render(config);
     const title = kind === "dashboard" ? "Home" : label;
     const start = text.indexOf(title);

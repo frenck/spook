@@ -9,6 +9,7 @@ import voluptuous as vol
 from homeassistant.helpers import config_validation as cv
 
 from ......base.websocket import AbstractSpookWebSocketCommand
+from ......icons.editor_icons import ICON_ID
 from ....editor.icons import change_icon
 from ....editor.session import CHANGE_ICON, editor_request
 
@@ -16,8 +17,7 @@ if TYPE_CHECKING:
     from homeassistant.components.websocket_api import ActiveConnection
     from homeassistant.core import HomeAssistant
 
-# Keep the accepted identifiers in sync with the editor's icon catalog.
-_ICON = vol.All(str, vol.Match(r"^[a-zA-Z0-9_-]{1,64}:[a-zA-Z0-9_-]{1,128}\Z"), cv.icon)
+_ICON = vol.All(str, vol.Match(ICON_ID), cv.icon)
 
 
 # pylint: disable-next=too-few-public-methods

@@ -117,6 +117,7 @@ const openCommands = new Set([
   "spook/editor/open_script",
   "spook/editor/open_dashboard",
   "spook/editor/rename_dashboard",
+  "spook/editor/dashboard_icon",
 ]);
 const createCommands = new Set([
   "spook/editor/create_automation",
@@ -132,7 +133,10 @@ const deleteCommands = new Set([
 
 function requestError(type: string, fallback: string) {
   if (deleteCommands.has(type)) return editorError("uncertain_delete");
-  if (type === "spook/editor/rename_dashboard")
+  if (
+    type === "spook/editor/rename_dashboard" ||
+    type === "spook/editor/dashboard_icon"
+  )
     return editorError("uncertain_save");
   if (createCommands.has(type)) return editorError("uncertain_create");
   return editorError(saveCommands.has(type) ? "uncertain_save" : fallback);
@@ -322,6 +326,7 @@ export async function connectEditor(
     if (
       type !== "call_service" &&
       type !== "spook/editor/change_category" &&
+      type !== "spook/editor/edit_category" &&
       type !== "spook/editor/change_icon" &&
       type !== "spook/editor/change_labels" &&
       type !== "config/category_registry/create" &&

@@ -243,22 +243,22 @@ test("show empty categories only under their own root, without duplicating assig
     undefined,
     {
       automation: [
-        { id: "a", name: "Hall" },
-        { id: "b", name: "Empty" },
+        { id: "a", name: "Hall", icon: "custom:lamp" },
+        { id: "b", name: "Empty", icon: "mdi:folder" },
       ],
       script: [{ id: "a", name: "Routines" }],
     },
   );
   assert.deepEqual(
-    automations.categories.map((c) => [c.label, c.children.length]),
+    automations.categories.map((c) => [c.label, c.icon, c.children.length]),
     [
-      ["Empty", 0],
-      ["Hall", 1],
+      ["Empty", "mdi:folder", 0],
+      ["Hall", "custom:lamp", 1],
     ],
   );
   assert.deepEqual(
-    scripts.categories.map((c) => [c.label, c.children.length]),
-    [["Routines", 0]],
+    scripts.categories.map((c) => [c.label, c.icon, c.children.length]),
+    [["Routines", undefined, 0]],
   );
   assert.deepEqual(dashboards.categories, []);
 });

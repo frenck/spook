@@ -58,10 +58,14 @@ Right-click **Automations** or **Scripts** and choose **New Folder…** to
 create a Home Assistant category, even before assigning a document. Each
 category belongs to one of these two folders. Categories cannot be nested.
 
-Right-click a managed automation or script and choose **Change Icon…**.
+Right-click a category folder to rename it, change its icon or delete it.
+Only empty folders can be deleted. Hidden and disabled entries count too.
+
+Right-click a managed automation, script or dashboard and choose **Change Icon…**.
 Search by name, preview the choices and select one to update the icon in
 Home Assistant. Choose **Use default icon** to remove an override. The
-change is independent of unsaved YAML edits.
+automation and script icons can change while you edit YAML. Save dashboard
+edits first because Home Assistant tracks the icon and YAML together.
 
 Right-click a managed automation or script and choose **Change Labels…** to
 review its labels. Check or uncheck labels, then confirm the changes.
@@ -82,7 +86,8 @@ local YAML draft with the cursor at the first blank input. Edit the alias
 and fill in the values directly, or use **Quick Fix** on an input to pick a
 value. Optional inputs use the blueprint defaults. **Save to Home Assistant**
 (⌘S or Ctrl+S) creates the document. Auto Save keeps it local. To abandon
-the draft, use **Revert Local Changes**. New automations start off.
+the draft, use **Revert Local Changes**. The blueprint can set the
+automation’s startup state unless you override it in YAML.
 
 In a managed instance, complete the blueprint path, input names and supported
 values with **Trigger Suggest**. Hover over an input for its description and
@@ -589,8 +594,9 @@ draft. Type over the selected name or view title. **Duplicate Current Draft**
 starts a separate local copy, including unsaved edits.
 
 Auto Save keeps the draft local. **Save to Home Assistant** (⌘S or Ctrl+S)
-creates it on the connected home. A new automation starts off. To enable it,
-remove `initial_state: false`, save again and turn it on in Home Assistant.
+creates it on the connected home. New automations can respond to triggers as
+soon as you save them. Set `initial_state: false` to start one turned off.
+Duplicates include that setting to avoid running two copies.
 Dashboard titles and URL paths live outside the YAML, so Spook asks for both
 on first save. New dashboards are admin-only and hidden from the sidebar.
 

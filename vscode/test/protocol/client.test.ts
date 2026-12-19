@@ -197,6 +197,32 @@ for (const [kind, config] of Object.entries({
   });
 }
 
+test("dashboard icon edits require a managed document to confirm the write", async () => {
+  const s = session();
+  const client = await s.connect();
+  const command = "spook/editor/dashboard_icon";
+  const key = "dash-hall";
+  const edit = client.request(command, {
+    key,
+    revision: "a",
+    icon: "mdi:lamp",
+  });
+  const document = {
+    key,
+    revision: "b",
+    ownership: "managed",
+    config: { views: [] },
+  };
+  s.success(2, document);
+  assert.deepEqual(await edit, document);
+
+  const reset = client.request(command, { key, revision: "b", icon: null });
+  s.success(3, { ...document, revision: "c", ownership: "yaml" });
+  await assert.rejects(reset, { code: "uncertain_save" });
+  assert.equal(s.closed(), 1);
+  assert.equal(s.sent.length, 4);
+});
+
 test("incompatible and denied handshakes never open an editor", async () => {
   const a = session();
   a.authenticate();
@@ -370,6 +396,7 @@ test("slow lookups, searches and traces cannot interrupt a save", async (t) => {
     "blueprint/list",
     "spook/editor/category_options",
     "spook/editor/change_category",
+    "spook/editor/edit_category",
     "spook/editor/change_icon",
     "spook/editor/change_labels",
     "spook/editor/icon_options",

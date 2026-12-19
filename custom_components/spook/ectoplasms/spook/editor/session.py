@@ -26,6 +26,7 @@ VALIDATE: Final = "spook/editor/validate"
 AUDIT: Final = "spook/editor/audit"
 SEARCH: Final = "spook/editor/search"
 CATEGORY_OPTIONS: Final = "spook/editor/category_options"
+EDIT_CATEGORY: Final = "spook/editor/edit_category"
 CHANGE_CATEGORY: Final = "spook/editor/change_category"
 ICON_OPTIONS: Final = "spook/editor/icon_options"
 CHANGE_ICON: Final = "spook/editor/change_icon"
@@ -51,6 +52,7 @@ DELETE_SCRIPT: Final = "spook/editor/delete_script"
 OPEN_DASHBOARD: Final = "spook/editor/open_dashboard"
 CREATE_DASHBOARD: Final = "spook/editor/create_dashboard"
 SAVE_DASHBOARD: Final = "spook/editor/save_dashboard"
+DASHBOARD_ICON: Final = "spook/editor/dashboard_icon"
 RENAME_DASHBOARD: Final = "spook/editor/rename_dashboard"
 DELETE_DASHBOARD: Final = "spook/editor/delete_dashboard"
 LINKED_RUNS: Final = "spook/editor/linked_runs"
@@ -109,6 +111,8 @@ def negotiate(
             (CREATE_DASHBOARD, "dashboard.create"),
             (SAVE_DASHBOARD, "dashboard.save"),
             (RENAME_DASHBOARD, "dashboard.rename"),
+            (DASHBOARD_ICON, "dashboard.icon"),
+            (EDIT_CATEGORY, "editor.edit_category"),
             (DELETE_DASHBOARD, "dashboard.delete"),
             (MDI_PATHS, "mdi.paths"),
             ("spook/template/check", "template.check"),

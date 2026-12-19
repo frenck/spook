@@ -71,7 +71,6 @@ test("one blueprint choice produces editable YAML with only visible required inp
     assert.deepEqual(calls, [["blueprint/list", { domain: kind }]]);
     assert.deepEqual(parse(draft.text), {
       alias: name,
-      ...(kind === "automation" && { initial_state: false }),
       use_blueprint: { path, input: { on: null, lamp: null } },
     });
     assert.ok(

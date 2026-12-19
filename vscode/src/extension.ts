@@ -70,6 +70,16 @@ export function register(context: ExtensionContext, host: ConnectionHost) {
     );
     void commands.executeCommand(
       "setContext",
+      "spook.canEditCategory",
+      !!remote?.client.result.capabilities.includes("editor.edit_category"),
+    );
+    void commands.executeCommand(
+      "setContext",
+      "spook.canChangeDashboardIcon",
+      !!remote?.client.result.capabilities.includes("dashboard.icon"),
+    );
+    void commands.executeCommand(
+      "setContext",
       "spook.canChangeIcon",
       !!remote?.client.result.capabilities.includes("editor.change_icon"),
     );

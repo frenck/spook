@@ -5,7 +5,7 @@ import { mapping } from "../../../protocol/values.ts";
 import type { ExplorerFolder } from "../explorer-model.ts";
 
 type Scope = "automation" | "script";
-type Category = { id: string; name: string };
+type Category = { id: string; name: string; icon?: string };
 
 function category(row: unknown): Category | undefined {
   if (
@@ -15,14 +15,22 @@ function category(row: unknown): Category | undefined {
   )
     return;
   const name = displayName(row.name, "");
-  if (name) return { id: row.category_id, name };
+  if (!name) return;
+  const { icon } = row;
+  if (icon == null) return { id: row.category_id, name };
+  if (typeof icon === "string" && icon.trim() && !/[\p{Cc}\p{Cf}]/u.test(icon))
+    return { id: row.category_id, name, icon };
 }
 
 export async function categoryFolders(
   remote: Remote,
   scope: Scope,
 ): Promise<Category[]> {
-  if (!remote.client.result.capabilities.includes("editor.change_category"))
+  const { capabilities } = remote.client.result;
+  if (
+    !capabilities.includes("editor.change_category") &&
+    !capabilities.includes("editor.edit_category")
+  )
     return [];
   const result = await remote.client.request("config/category_registry/list", {
     scope,
@@ -39,7 +47,7 @@ export async function categoryFolders(
   return [...folders.values()];
 }
 
-function validateName(value: string, folders: Category[]) {
+export function validateName(value: string, folders: Category[]) {
   const name = value.trim();
   if (!name) return "Enter a folder name.";
   if (name === "." || name === ".." || /[/\\]/.test(name))

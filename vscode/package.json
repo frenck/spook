@@ -734,6 +734,12 @@
         "category": "Spook"
       },
       {
+        "command": "spook.changeDashboardIcon",
+        "title": "Change Icon…",
+        "icon": "$(symbol-color)",
+        "category": "Spook"
+      },
+      {
         "command": "spook.decodeTemplate",
         "title": "Inspect Decoded Template",
         "category": "Spook",
@@ -798,6 +804,24 @@
         "command": "spook.newCategoryFolder",
         "title": "New Folder…",
         "icon": "$(new-folder)",
+        "category": "Spook"
+      },
+      {
+        "command": "spook.renameCategoryFolder",
+        "title": "Rename Folder…",
+        "icon": "$(edit)",
+        "category": "Spook"
+      },
+      {
+        "command": "spook.changeCategoryIcon",
+        "title": "Change Icon…",
+        "icon": "$(symbol-color)",
+        "category": "Spook"
+      },
+      {
+        "command": "spook.deleteCategoryFolder",
+        "title": "Delete Empty Folder…",
+        "icon": "$(trash)",
         "category": "Spook"
       }
     ],
@@ -1232,6 +1256,10 @@
           "when": "!spook.newDraft && (spook.canChangeIcon && resourceScheme == spook && !(resourcePath =~ /\\/dashboards\\/[^\\/]+[.]yaml$/))"
         },
         {
+          "command": "spook.changeDashboardIcon",
+          "when": "!spook.newDraft && (spook.canChangeDashboardIcon && resourceScheme == spook && (resourcePath =~ /\\/dashboards\\/[^\\/]+[.]yaml$/))"
+        },
+        {
           "command": "spook.decodeTemplate",
           "when": "resourceScheme == spook || spook.linkedEditor"
         },
@@ -1273,6 +1301,18 @@
         },
         {
           "command": "spook.newCategoryFolder",
+          "when": "false"
+        },
+        {
+          "command": "spook.renameCategoryFolder",
+          "when": "false"
+        },
+        {
+          "command": "spook.changeCategoryIcon",
+          "when": "false"
+        },
+        {
+          "command": "spook.deleteCategoryFolder",
           "when": "false"
         },
         {
@@ -1530,6 +1570,11 @@
         {
           "command": "spook.changeIcon",
           "when": "!spook.newDraft && (spook.canChangeIcon && resourceScheme == spook && !(resourcePath =~ /\\/dashboards\\/[^\\/]+[.]yaml$/))",
+          "group": "2_spook"
+        },
+        {
+          "command": "spook.changeDashboardIcon",
+          "when": "!spook.newDraft && (spook.canChangeDashboardIcon && resourceScheme == spook && (resourcePath =~ /\\/dashboards\\/[^\\/]+[.]yaml$/))",
           "group": "2_spook"
         },
         {
@@ -1897,6 +1942,11 @@
           "group": "2_spook@3"
         },
         {
+          "command": "spook.changeDashboardIcon",
+          "when": "view == spook.home && viewItem == spook.dashboardDocument && spook.canChangeDashboardIcon",
+          "group": "2_spook@3"
+        },
+        {
           "command": "spook.removeWatch",
           "when": "view == spook.watch && viewItem == spook.watchPin",
           "group": "inline"
@@ -1905,6 +1955,21 @@
           "command": "spook.newCategoryFolder",
           "when": "view == spook.home && spook.canCategorize && (viewItem == spook.automationFolder || viewItem == spook.scriptFolder)",
           "group": "1_create@2"
+        },
+        {
+          "command": "spook.renameCategoryFolder",
+          "when": "view == spook.home && viewItem == spook.categoryFolder && spook.canEditCategory",
+          "group": "1_edit@1"
+        },
+        {
+          "command": "spook.changeCategoryIcon",
+          "when": "view == spook.home && viewItem == spook.categoryFolder && spook.canEditCategory",
+          "group": "1_edit@2"
+        },
+        {
+          "command": "spook.deleteCategoryFolder",
+          "when": "view == spook.home && viewItem == spook.categoryFolder && spook.canEditCategory",
+          "group": "3_delete@1"
         },
         {
           "command": "spook.openDiagnosticIntegration",

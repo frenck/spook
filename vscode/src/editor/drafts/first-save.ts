@@ -18,10 +18,6 @@ export async function entitySubmission(
   const config = parseDraft(text, kind);
   if (typeof config.alias !== "string" || !config.alias.trim())
     throw new Error(`Give this ${kind} a name in alias before saving.`);
-  if (kind === "automation" && config.initial_state !== false)
-    throw new Error(
-      "Keep initial_state: false for the first save so the automation starts off.",
-    );
 
   if (Object.hasOwn(config, "use_blueprint"))
     config.use_blueprint = await blueprintInputs(

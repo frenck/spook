@@ -2,12 +2,16 @@
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING, Any, override
+from itertools import chain
+from typing import TYPE_CHECKING, Any, Final, override
+import unicodedata
 
 from homeassistant.helpers import category_registry as cr, entity_registry as er
 
 from ....base.websocket import AbstractSpookWebSocketCommand
+from ....icons.editor_icons import ICON_ID
 from ....writing import config_writing
+from ....writing.managed_editor import InvalidDraftError, NotEditableError
 from .documents import document_editor, document_entry
 from .session import editor_request
 
@@ -16,6 +20,9 @@ if TYPE_CHECKING:
 
     from homeassistant.components.websocket_api import ActiveConnection
     from homeassistant.core import HomeAssistant
+
+
+_MAX_FOLDER_NAME: Final = 120
 
 
 def _assignments(hass: HomeAssistant, scopes: tuple[str, ...]) -> list[dict[str, str]]:
@@ -107,3 +114,67 @@ async def change_category(
         else:
             categories[entry.domain] = selected["id"]
         registry.async_update_entity(entity_id, categories=categories)
+
+
+def _folder_name(value: str | None) -> str:
+    """Accept the same single folder names as the editor."""
+    if not value:
+        msg = "Enter a category name."
+        raise InvalidDraftError(msg)
+    if (
+        value != value.strip()
+        or len(value) > _MAX_FOLDER_NAME
+        or value in {".", ".."}
+        or any(part in value for part in ("/", "\\", "$("))
+        or any(unicodedata.category(char) in {"Cc", "Cf"} for char in value)
+    ):
+        msg = "Enter a valid category name."
+        raise InvalidDraftError(msg)
+    return value
+
+
+def edit_category(hass: HomeAssistant, msg: dict[str, Any]) -> dict[str, Any]:
+    """Check and mutate the confirmed registry entry without yielding."""
+    scope, category_id = msg["scope"], msg["category_id"]
+    registry = cr.async_get(hass)
+    category = registry.async_get_category(scope=scope, category_id=category_id)
+    if category is None or (category.name, category.icon) != (msg["name"], msg["icon"]):
+        raise config_writing.ConfigConflictError
+    change, value = msg["change"], msg["value"]
+    if change == "rename":
+        name = _folder_name(value)
+        try:
+            category = registry.async_update(
+                scope=scope, category_id=category_id, name=name
+            )
+        except ValueError as err:
+            reason = "This category name is already in use."
+            raise InvalidDraftError(reason) from err
+    elif change == "icon":
+        if value is not None and not ICON_ID.fullmatch(value):
+            reason = "Enter a valid category icon."
+            raise InvalidDraftError(reason)
+        category = registry.async_update(
+            scope=scope, category_id=category_id, icon=value
+        )
+    elif change == "delete" and value is None:
+        # Home Assistant clears both active and restorable assignments on deletion.
+        entities = er.async_get(hass)
+        if any(
+            entry.categories.get(scope) == category_id
+            for entry in chain(
+                entities.entities.values(), entities.deleted_entities.values()
+            )
+        ):
+            reason = "Only empty categories can be deleted."
+            raise NotEditableError(reason)
+        registry.async_delete(scope=scope, category_id=category_id)
+    else:
+        reason = "Invalid category change."
+        raise InvalidDraftError(reason)
+    return {
+        "category_id": category_id,
+        "name": category.name,
+        "icon": category.icon,
+        "deleted": change == "delete",
+    }
