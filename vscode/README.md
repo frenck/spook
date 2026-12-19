@@ -1062,7 +1062,20 @@ its value. Script field suggestions include selector types and their settings.
 
 In Jinja expressions, completion includes script fields, variables declared
 earlier in the current sequence, action responses and applicable built-ins
-such as `repeat` and `wait`. **Go to Definition** on a local name jumps to its
+such as `repeat` and `wait`. Type a dot to explore the fields available
+at that step. For example, `repeat.item` appears inside a `for_each`
+sequence, and `wait.trigger` follows a wait for a trigger. Hover over the
+field to see what it means. Suggestions also follow local Jinja `set`
+assignments, loop variables and macro parameters.
+
+Type `states.light.` to find lights by name or ID. Continue with
+`.attributes.` to see the attribute names your home reports. For state
+and numeric state triggers with explicit entity IDs, the same hints work
+after `trigger.to_state.attributes.` and `trigger.from_state.attributes.`.
+The names come from current states and can differ from an earlier event.
+With several trigger types, look for **Only for** in the field details.
+
+**Go to Definition** on a local name jumps to its
 declaration in the draft. Hover for the declaration line and number of
 references. On a script field, the card also shows its description,
 selector and whether it is required. Select a name to highlight its uses or

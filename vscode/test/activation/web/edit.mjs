@@ -43,6 +43,21 @@ await workbench(assistant, async ({ home, page, command, status, picker }) => {
     }
     await open();
     const line = page.locator(".monaco-editor .view-line:visible");
+    if (kind === "Script") {
+      const template = line
+        .filter({ hasText: "states.automation.browser_smoke.state" })
+        .first();
+      await template.click();
+      await page.keyboard.press("End");
+      for (const char of 'state }}"') await page.keyboard.press("ArrowLeft");
+      await page.keyboard.press("Control+Space");
+      const choice = page
+        .locator(".suggest-widget .monaco-list-row:visible")
+        .filter({ hasText: "last_changed" })
+        .first();
+      await choice.waitFor();
+      await page.keyboard.press("Escape");
+    }
     await line.filter({ hasText: "Original" }).first().click();
     await page.keyboard.press("End");
     for (let i = 0; i < "Original".length; i++)

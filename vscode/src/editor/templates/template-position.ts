@@ -1,4 +1,5 @@
 import { parseDocument, visit } from "yaml";
+import { Bindings, receiver } from "./members/receiver.ts";
 import { activeParameter, type Callable } from "./template-functions.ts";
 
 type Kind = "function" | "filter" | "test";
@@ -17,6 +18,8 @@ type Position = {
   kind: Kind;
   call?: Call;
   quote?: string;
+  path?: string[];
+  locals?: Map<string, string>;
 };
 
 // Fallback for homes without signature metadata.
@@ -121,6 +124,7 @@ export function jinjaPosition(
   if (!scalar) return;
   const { source, at, offsets } = scalar;
   const stack: Frame[] = [];
+  const bindings = new Bindings();
   let close = "";
   let expression = 0;
   for (let i = 0; i < at; i++) {
@@ -147,6 +151,7 @@ export function jinjaPosition(
       continue;
     }
     if (!stack.length && pair === close) {
+      if (close === "%}") bindings.statement(source.slice(expression, i));
       close = "";
       i++;
       continue;
@@ -205,13 +210,23 @@ export function jinjaPosition(
   while (start > expression && /\w/.test(source[start - 1])) start--;
   while (end < source.length && /\w/.test(source[end])) end++;
   const before = source.slice(expression, start);
-  if (/\.\s*$/.test(before) || /^\d/.test(source.slice(start, end))) return;
+  if (/^\d/.test(source.slice(start, end))) return;
+  const path = receiver(before);
+  if (!path && /\.\s*$/.test(before)) return;
+  const locals = bindings.names();
+  if (
+    path &&
+    locals.get(path[0]) !== (path[0] === "loop" ? "Jinja loop" : undefined)
+  )
+    return;
   const frame = stack.at(-1);
   const position: Position = {
     start: offsets[start],
     end: offsets[end],
     kind: kindAfter(before),
   };
+  if (path) position.path = path;
+  if (locals.size) position.locals = locals;
   if (frame?.call) {
     const argument = source.slice(frame.argument, start);
     position.call = {

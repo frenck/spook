@@ -21,7 +21,11 @@ import { triggerOptions } from "../automations/trigger-groups.ts";
 import { automationPosition, platformPosition } from "./platform-position.ts";
 import { structureItems } from "./structure-completion.ts";
 import { registerTemplateHelp } from "../templates/template-help.ts";
-import { templatePosition } from "../templates/template-position.ts";
+import { members, memberCard } from "../templates/members/catalog.ts";
+import {
+  jinjaPosition,
+  templatePosition,
+} from "../templates/template-position.ts";
 import {
   yamlSelector,
   type ResolveSource,
@@ -170,6 +174,30 @@ export function registerActionCompletion(
       if (stale()) return;
       const { kind, text } = source;
       const offset = cursor - start;
+      if (/\.\s*\w*$/.test(text.slice(Math.max(0, offset - 100), offset))) {
+        const expression = jinjaPosition(text, offset);
+        if (expression?.path) {
+          const { path, start: from, end } = expression;
+          const name = text.slice(from, end);
+          if (!name) return;
+          const choices = await members(source, from, path).catch(() => []);
+          const member = choices.find((option) => option.name === name);
+          if (!member || stale()) return;
+          const card = memberCard(path, member);
+          const image =
+            data && card.icon
+              ? await hoverImage(data, card, card.id ?? name)
+              : undefined;
+          if (stale()) return;
+          return new Hover(
+            hoverContents(card, image),
+            new Range(
+              doc.positionAt(start + from),
+              doc.positionAt(start + end),
+            ),
+          );
+        }
+      }
       const key =
         kind === "dashboard"
           ? dashboardHover(text, offset)

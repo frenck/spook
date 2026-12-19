@@ -65,7 +65,8 @@ recorder:
     `browser_smoke:
   alias: Browser smoke
   description: Original
-  sequence: []
+  sequence:
+    - stop: "{{ states.automation.browser_smoke.state }}"
   mode: single
 `,
   );

@@ -50,6 +50,35 @@ exports.run = async function () {
   );
   await commands.executeCommand("undo");
   check(doc.getText() === before, "Undo did not restore the original YAML");
+  const at = before.indexOf("to_state.state") + "to_state.".length;
+  const memberPosition = doc.positionAt(at + 2);
+  await eventually("Missing scoped trigger completion", async () => {
+    const choices = await commands.executeCommand(
+      "vscode.executeCompletionItemProvider",
+      doc.uri,
+      memberPosition,
+    );
+    return choices?.items.some(
+      (item) =>
+        item.label === "state" &&
+        item.range &&
+        doc.getText(item.range.replacing ?? item.range) === "state",
+    );
+  });
+  const cards = await commands.executeCommand(
+    "vscode.executeHoverProvider",
+    doc.uri,
+    memberPosition,
+  );
+  check(
+    cards.some(
+      (card) =>
+        card.range &&
+        doc.getText(card.range) === "state" &&
+        card.contents.some((content) => content.value?.includes("trigger.to")),
+    ),
+    "Missing trigger state hover",
+  );
   const yaml = vscode.extensions.getExtension("redhat.vscode-yaml");
   if (yaml) {
     await yaml.activate();

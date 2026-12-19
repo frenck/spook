@@ -1,0 +1,101 @@
+import type { CompletionSource } from "../../completion/source.ts";
+import { targetCard, type HoverCard } from "../../hover/hover-card.ts";
+import { variablesAt } from "../../variables/variable-scope.ts";
+import { runtimeMembers } from "./runtime.ts";
+import { attributes, stateMembers } from "./states.ts";
+import { triggerEntities, triggerMembers } from "./trigger.ts";
+
+type Member = {
+  name: string;
+  detail: string;
+  description: string;
+  card?: HoverCard;
+};
+const loopFields = {
+  index: "Current iteration, starting at 1.",
+  index0: "Current iteration, starting at 0.",
+  first: "True on the first iteration.",
+  last: "True on the final iteration.",
+  length: "Total number of iterations.",
+  revindex: "Iterations remaining, including this one.",
+  revindex0: "Iterations remaining after this one.",
+  previtem: "Previous item. Undefined on the first iteration.",
+  nextitem: "Next item. Undefined on the last iteration.",
+  depth: "Nesting depth of a recursive loop, starting at 1.",
+  depth0: "Nesting depth of a recursive loop, starting at 0.",
+};
+
+export async function members(
+  { text, kind, data }: CompletionSource,
+  offset: number,
+  path: string[],
+): Promise<Member[]> {
+  const [root, domain] = path;
+  if (root === "loop")
+    return path.length === 1
+      ? Object.entries(loopFields).map(([name, description]) => ({
+          name,
+          detail: "Jinja loop",
+          description,
+        }))
+      : [];
+  if (root === "states") {
+    if (
+      !data ||
+      (kind && variablesAt(text, offset, kind).some((v) => v.name === "states"))
+    )
+      return [];
+    const entities = await data.entities();
+    const choices = stateMembers(path, entities);
+    if (path.length !== 2) return choices;
+    const byId = new Map(entities.map((e) => [e.id, e]));
+    return choices.map((choice) => {
+      const id = domain + "." + choice.name;
+      return { ...choice, card: targetCard("entity", { id }, byId.get(id)) };
+    });
+  }
+  if (!kind || kind === "dashboard") return [];
+  if (
+    root === "trigger" &&
+    kind === "automation" &&
+    data &&
+    path.length === 3 &&
+    ["to_state", "from_state"].includes(path[1]) &&
+    path[2] === "attributes"
+  ) {
+    const ids = new Set(triggerEntities(text, offset));
+    if (!ids.size) return [];
+    const names = new Map<string, string[]>();
+    for (const entity of await data.entities()) {
+      if (!ids.has(entity.id)) continue;
+      for (const { name } of attributes(entity)) {
+        const sources = names.get(name) ?? [];
+        sources.push(entity.id);
+        names.set(name, sources);
+      }
+    }
+    return [...names].map(([name, sources]) => ({
+      name,
+      detail: "State attribute",
+      description:
+        "Currently reported by " +
+        sources.slice(0, 3).join(", ") +
+        (sources.length > 3 ? " and " + (sources.length - 3) + " more." : ".") +
+        " The recorded state may differ.",
+    }));
+  }
+  return root === "trigger"
+    ? triggerMembers(text, offset, kind, path)
+    : runtimeMembers(text, offset, kind, path);
+}
+
+export function memberCard(path: string[], member: Member): HoverCard {
+  return (
+    member.card ?? {
+      kind: path[0] === "trigger" ? "trigger" : "variable",
+      title: [...path, member.name].join("."),
+      value: member.detail,
+      description: member.description,
+    }
+  );
+}

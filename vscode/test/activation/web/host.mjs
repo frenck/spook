@@ -35,7 +35,16 @@ try {
     join(folder, "dashboard.yaml"),
     "views:\n  - title: Main\n    cards:\n      - type: tile\n        entity: light.test\n  - title: Other\n    cards: []\n",
   );
-  writeFileSync(join(folder, "automations.yaml"), "- alias:   Test\n");
+  writeFileSync(
+    join(folder, "automations.yaml"),
+    `- alias:   Test
+  triggers:
+    - trigger: state
+      entity_id: light.desk
+  actions:
+    - stop: "{{ trigger.to_state.state }}"
+`,
+  );
   writeFileSync(join(folder, "ordinary.yaml"), "name:   test\n");
   execFileSync("unzip", ["-q", "dist/spook.vsix", "extension/*", "-d", root]);
   const yaml = process.env.SPOOK_TEST_YAML_EXTENSION;

@@ -12,6 +12,8 @@ import {
 import { yamlSelector, type ResolveSource } from "../completion/source.ts";
 import { variablesAt } from "../variables/variable-scope.ts";
 import type { HomeData } from "../home/home-data.ts";
+import { members, memberCard } from "./members/catalog.ts";
+import { cardMarkdown } from "../hover/hover-markdown.ts";
 import { jinjaPosition } from "./template-position.ts";
 import {
   activeParameter,
@@ -95,6 +97,11 @@ async function completions(data: HomeData, cursor: Cursor, text: string) {
 }
 
 export function registerTemplateHelp(resolve: ResolveSource) {
+  // Construct rich cards only for the item VS Code actually displays.
+  const cards = new WeakMap<
+    CompletionItem,
+    () => ReturnType<typeof cardMarkdown>
+  >();
   const completion = languages.registerCompletionItemProvider(
     yamlSelector,
     {
@@ -112,16 +119,38 @@ export function registerTemplateHelp(resolve: ResolveSource) {
             doc.positionAt(start + cursor.end).line
         )
           return;
-        const items = data
-          ? await completions(data, cursor, text).catch(() => [])
-          : [];
+        const { path } = cursor;
+        const items = path
+          ? (await members(source, cursor.start, path).catch(() => [])).map(
+              (member) => {
+                const item = new CompletionItem(
+                  member.name,
+                  CompletionItemKind.Property,
+                );
+                item.detail = member.detail;
+                cards.set(item, () => cardMarkdown(memberCard(path, member)));
+                if (member.card)
+                  item.filterText = member.name + " " + member.detail;
+                return item;
+              },
+            )
+          : data
+            ? await completions(data, cursor, text).catch(() => [])
+            : [];
         if (
-          kind &&
+          !cursor.path &&
           cursor.kind === "function" &&
           !cursor.quote &&
           !/^\s*\(/.test(text.slice(cursor.end, cursor.end + 50))
         ) {
-          for (const variable of variablesAt(text, cursor.start, kind)) {
+          const variables = kind
+            ? variablesAt(text, cursor.start, kind).filter(
+                (v) => !cursor.locals?.has(v.name),
+              )
+            : [];
+          for (const [name, detail] of cursor.locals ?? [])
+            variables.push({ name, detail });
+          for (const variable of variables) {
             const item = new CompletionItem(
               variable.name,
               CompletionItemKind.Variable,
@@ -139,7 +168,13 @@ export function registerTemplateHelp(resolve: ResolveSource) {
         for (const item of items) item.range = range;
         return items;
       },
+      resolveCompletionItem(item) {
+        const card = cards.get(item);
+        if (card) item.documentation = card();
+        return item;
+      },
     },
+    ".",
     "{",
     "|",
     " ",

@@ -97,6 +97,7 @@ export function variablesIn(
   root: YAMLMap,
   offset: number,
   kind: DocumentKind,
+  onRuntime?: (name: "wait" | "repeat" | "trigger", owner: YAMLMap) => void,
 ): Variable[] {
   if (kind === "dashboard" || root.has("use_blueprint")) return [];
   const names = new Map<string, Variable>();
@@ -114,6 +115,7 @@ export function variablesIn(
       const local = trigger.get("variables", true);
       if (contains(local, offset)) {
         builtin("trigger", "Automation trigger");
+        onRuntime?.("trigger", trigger);
         bind(declarations(local, "Trigger variable", offset));
       }
     }
@@ -133,8 +135,10 @@ export function variablesIn(
       )
         continue;
       bind(outputs(step));
-      if (step.has("wait_for_trigger") || step.has("wait_template"))
+      if (step.has("wait_for_trigger") || step.has("wait_template")) {
         builtin("wait", "Wait result");
+        onRuntime?.("wait", step);
+      }
     }
   }
 
@@ -151,6 +155,7 @@ export function variablesIn(
         const part = repeat.get(key, true);
         if (!contains(part, offset)) continue;
         builtin("repeat", "Current iteration");
+        onRuntime?.("repeat", repeat);
         if (key === "sequence") sequence(part);
       }
     }
