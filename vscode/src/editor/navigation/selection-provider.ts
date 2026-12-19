@@ -1,11 +1,13 @@
+import type { ConfigurationFile } from "../configuration/file-providers.ts";
 import { languages, Range, SelectionRange } from "vscode";
 import { selectionRanges } from "./selection.ts";
 
-export function registerSelection() {
+export function registerSelection(local?: ConfigurationFile) {
   return languages.registerSelectionRangeProvider(
-    { scheme: "spook" },
+    local?.selector ?? { scheme: "spook" },
     {
-      provideSelectionRanges(doc, positions, token) {
+      async provideSelectionRanges(doc, positions, token) {
+        if (local && !(await local.source(doc))) return;
         if (token.isCancellationRequested) return;
         const chains = selectionRanges(
           doc.getText(),

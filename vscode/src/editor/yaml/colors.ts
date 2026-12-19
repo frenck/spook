@@ -6,11 +6,10 @@ import {
   Range,
   TextEdit,
   type Disposable,
-  type DocumentSelector,
   type CancellationToken,
   type TextDocument,
 } from "vscode";
-import type { configurationProjects } from "../configuration/workspace.ts";
+import type { ConfigurationFile } from "../configuration/file-providers.ts";
 import {
   colorText,
   colorValues,
@@ -18,13 +17,7 @@ import {
   type RGB,
 } from "./color-values.ts";
 
-type LocalFile = {
-  projects: ReturnType<typeof configurationProjects>;
-  doc: TextDocument;
-  selector: DocumentSelector;
-};
-
-export function registerColors(local?: LocalFile): Disposable {
+export function registerColors(local?: ConfigurationFile): Disposable {
   // VS Code asks for presentations repeatedly as the picker moves.
   const cache = new WeakMap<
     TextDocument,
@@ -33,9 +26,8 @@ export function registerColors(local?: LocalFile): Disposable {
   async function colors(doc: TextDocument, token: CancellationToken) {
     if (token.isCancellationRequested || doc.isClosed) return [];
     if (local) {
-      if (local.doc !== doc) return [];
-      const source = await local.projects.get(doc);
-      if (!source?.current() || token.isCancellationRequested) return [];
+      if (!(await local.source(doc)) || token.isCancellationRequested)
+        return [];
     }
     const cached = cache.get(doc);
     if (cached?.version === doc.version) return cached.colors;

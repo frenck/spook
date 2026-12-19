@@ -5,8 +5,13 @@ import {
   Selection,
   TextEditorRevealType,
   window,
+  workspace,
   type TextEditor,
 } from "vscode";
+import type {
+  configurationProjects,
+  ConfigurationSource,
+} from "../configuration/workspace.ts";
 import { pathAt, resolvePath } from "./yaml-path.ts";
 
 async function copyPath(editor: TextEditor) {
@@ -22,26 +27,34 @@ async function copyPath(editor: TextEditor) {
   window.setStatusBarMessage("Spook: Copied YAML path", 2500);
 }
 
-async function goToPath(editor: TextEditor) {
+async function goToPath(editor: TextEditor, source?: ConfigurationSource) {
   const { document } = editor;
   const version = document.version;
+  const cursor = document.offsetAt(editor.selection.active);
   const input = await window.showInputBox({
     title: "Go to YAML Path",
-    prompt:
-      "Paste a YAML path or a Home Assistant validation error for this draft.",
+    prompt: "Paste a YAML path or a Home Assistant validation error.",
     placeHolder: "data['actions'][0]['data']['brightness_pct']",
   });
   if (!input?.trim() || window.activeTextEditor !== editor) return;
-  if (document.isClosed || document.version !== version) {
+  if (
+    document.isClosed ||
+    document.version !== version ||
+    (source && (!workspace.isTrusted || !source.current()))
+  ) {
     void window.showWarningMessage(
-      "The draft changed. Look up the path again.",
+      "The document or workspace changed. Look up the path again.",
     );
     return;
   }
-  const location = resolvePath(document.getText(), input.trim());
+  const location = resolvePath(
+    document.getText(),
+    input.trim(),
+    source && { domain: source.data.domain(source.path), cursor },
+  );
   if (!location) {
     void window.showInformationMessage(
-      "Could not find that path in this draft.",
+      "Could not find that path in this document.",
     );
     return;
   }
@@ -53,13 +66,27 @@ async function goToPath(editor: TextEditor) {
   editor.revealRange(selection, TextEditorRevealType.InCenterIfOutsideViewport);
 }
 
-export function registerPathCommands() {
-  function register(name: string, run: (editor: TextEditor) => Promise<void>) {
+export function registerPathCommands(
+  projects: ReturnType<typeof configurationProjects>,
+) {
+  function register(
+    name: string,
+    run: (editor: TextEditor, source?: ConfigurationSource) => Promise<void>,
+  ) {
     return commands.registerCommand(name, async () => {
       const editor = window.activeTextEditor;
-      if (editor?.document.uri.scheme !== "spook") return;
+      if (!editor) return;
       try {
-        await run(editor);
+        if (editor.document.uri.scheme === "spook") return await run(editor);
+        const source = await projects.get(editor.document);
+        if (editor !== window.activeTextEditor) return;
+        if (!source || !source.current() || !workspace.isTrusted) {
+          void window.showInformationMessage(
+            "Open a Home Assistant configuration file in a trusted workspace folder.",
+          );
+          return;
+        }
+        await run(editor, source);
       } catch (error) {
         void window.showErrorMessage(
           error instanceof Error

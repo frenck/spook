@@ -298,3 +298,72 @@ test("do not infer a blueprint domain across competing owners", async () => {
   });
   assert.equal(data.domain("shared.yaml"), undefined);
 });
+
+test("script navigation follows loaded packages and script dictionaries with exact ranges", async () => {
+  const text =
+    "- alias: Door 👻\r\n  actions:\r\n    - action: script.welcome\r\n";
+  const scripts = "'welcome':\n  sequence: []\n";
+  const data = await fixture({
+    [configuration]:
+      "script: !include scripts.yaml\nautomation: !include automations.yaml\nhomeassistant:\n  packages: !include_dir_named packages",
+    "automations.yaml": text,
+    "scripts.yaml": scripts,
+    "packages/porch.yaml":
+      "script:\n  evening:\n    sequence:\n      - action: script.welcome",
+    "unrelated.yaml": "script:\n  welcome:\n    sequence: []",
+    "packages/secrets.yaml": "script:\n  welcome:\n    sequence: []",
+  });
+  assert.deepEqual(
+    data.scriptLocations(
+      "automations.yaml",
+      text.indexOf("welcome"),
+      "definition",
+    ),
+    [
+      {
+        path: "scripts.yaml",
+        start: { line: 1, col: 2 },
+        end: { line: 1, col: 9 },
+      },
+    ],
+  );
+  assert.deepEqual(
+    data.scriptLocations("scripts.yaml", 3, "references").map((m) => m.path),
+    ["automations.yaml", "packages/porch.yaml"],
+  );
+  assert.equal(data.scriptLocations("scripts.yaml", 3, "all").length, 3);
+  assert.deepEqual(data.scriptLocations("automations.yaml", 3, "all"), []);
+});
+
+test("do not infer script definitions from a file included under conflicting domains", async () => {
+  const root =
+    "script: !include shared.yaml\nautomation: !include shared.yaml\nscript extra:\n  other:\n    sequence:\n      - action: script.welcome";
+  const data = await fixture({
+    [configuration]: root,
+    "shared.yaml": "welcome:\n  sequence: []",
+  });
+  assert.deepEqual(data.scriptLocations("shared.yaml", 1, "all"), []);
+  assert.deepEqual(
+    data.scriptLocations(configuration, root.indexOf("welcome"), "definition"),
+    [],
+  );
+});
+
+test("script names supplied by a directory include point to the file", async () => {
+  const root =
+    "script: !include_dir_named scripts\nautomation:\n  - actions:\n      - action: script.welcome";
+  const data = await fixture({
+    [configuration]: root,
+    "scripts/welcome.yaml": "sequence: []",
+  });
+  assert.deepEqual(
+    data.scriptLocations(configuration, root.indexOf("welcome"), "definition"),
+    [
+      {
+        path: "scripts/welcome.yaml",
+        start: { line: 1, col: 1 },
+        end: { line: 1, col: 1 },
+      },
+    ],
+  );
+});

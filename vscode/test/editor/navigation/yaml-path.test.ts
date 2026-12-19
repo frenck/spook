@@ -89,3 +89,65 @@ test("never follow aliases or guess across duplicate keys and broken syntax", ()
   assert.throws(() => pathAt(duplicate, 0), /duplicate/);
   assert.throws(() => resolvePath("a: [", "data['a']"), /syntax/);
 });
+
+test("copy full paths from Home Assistant tags without following references", () => {
+  const source =
+    "- alias: 👻\r\n  actions:\r\n    - !include actions.yaml\r\n  variables:\r\n    name: !secret name_key\r\n";
+  const actions = "data[0]['actions'][0]";
+  const name = "data[0]['variables']['name']";
+  for (const token of ["!include", "actions.yaml"])
+    assert.equal(pathAt(source, source.indexOf(token) + 3), actions);
+  for (const token of ["!secret", "name_key"])
+    assert.equal(pathAt(source, source.indexOf(token) + 3), name);
+  assert.equal(selected(source, name), "name_key");
+  assert.throws(() => resolvePath(source, actions + "[0]"));
+});
+
+test("validation errors can be relative to the automation or script under the cursor", () => {
+  for (const [domain, source, path] of [
+    [
+      "automation",
+      "- alias: 👻\r\n  actions: [one]\r\n- alias: Evening\r\n  actions: [two]\r\n",
+      "data['actions'][0]",
+    ],
+    [
+      "script",
+      "one:\n  sequence: [one]\ntwo:\n  sequence: [two]\n",
+      "data['sequence'][0]",
+    ],
+    [
+      undefined,
+      "script:\n  one:\n    sequence: [one]\n  two:\n    sequence: [two]\n",
+      "data['sequence'][0]",
+    ],
+  ] as const) {
+    const cursor = source.lastIndexOf("two");
+    const location = resolvePath(source, "Invalid value @ " + path, {
+      domain,
+      cursor,
+    });
+    assert.ok(location);
+    assert.equal(source.slice(location.start, location.end), "two");
+    const absolute = pathAt(source, source.indexOf("one]"))!;
+    assert.equal(
+      resolvePath(source, absolute, { domain, cursor })?.start,
+      source.indexOf("one]"),
+    );
+  }
+});
+
+test("relative lookup never searches siblings or skips an existing root key", () => {
+  const text =
+    "actions: []\nautomation:\n  - actions: [one]\n  - triggers: [two]\n";
+  for (const cursor of [text.indexOf("one"), text.indexOf("two")]) {
+    assert.throws(
+      () => resolvePath(text, "data['actions'][0]", { cursor }),
+      /this file/,
+    );
+  }
+  assert.throws(
+    () =>
+      resolvePath(text, "data['triggers'][0]", { cursor: text.indexOf("one") }),
+    /this file/,
+  );
+});

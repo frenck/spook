@@ -28,7 +28,8 @@ import {
   blueprintDiagnostics,
   registerBlueprints,
 } from "./blueprints/editor.ts";
-import { configurationFormatting } from "../yaml/format-provider.ts";
+import { fileProviders } from "./file-providers.ts";
+import { registerPathCommands } from "../navigation/path-commands.ts";
 import { configuration, type Link } from "./project.ts";
 
 function range(doc: TextDocument, ref: Include | SecretRef) {
@@ -72,7 +73,7 @@ export function registerConfiguration(
   onChange?: () => void,
   onRefresh?: () => void,
 ) {
-  const formatting = configurationFormatting(projects);
+  const providers = fileProviders(projects);
   const problems = languages.createDiagnosticCollection("spook.includes");
   const selector = { pattern: "**/*.{yaml,yml}" };
   const watcher = workspace.createFileSystemWatcher(selector.pattern);
@@ -82,7 +83,7 @@ export function registerConfiguration(
     const version = doc.version;
     const source = await projects.get(doc);
     if (doc.isClosed || doc.version !== version) return;
-    formatting.update(doc, source);
+    providers.update(doc, source);
     if (!source) return;
     const diagnostics = source.links.flatMap((link) =>
       link.problem
@@ -177,7 +178,8 @@ export function registerConfiguration(
       }
     }),
     projects,
-    formatting,
+    providers,
+    registerPathCommands(projects),
     problems,
     watcher,
     { dispose: () => clearTimeout(timer) },
@@ -185,7 +187,7 @@ export function registerConfiguration(
     watcher.onDidDelete((uri) => changed(uri)),
     watcher.onDidChange((uri) => changed(uri)),
     workspace.onDidChangeWorkspaceFolders(() => {
-      formatting.dispose();
+      providers.dispose();
       projects.invalidate();
       problems.clear();
       refresh();
@@ -196,7 +198,7 @@ export function registerConfiguration(
       else if (folderOf(doc.uri)) refresh();
     }),
     workspace.onDidCloseTextDocument((doc) => {
-      formatting.remove(doc);
+      providers.remove(doc);
       problems.delete(doc.uri);
       changed(doc.uri, true);
     }),

@@ -65,6 +65,24 @@ paths, symbolic links reported by the provider and paths outside the
 configuration folder. Large projects have scan limits. Use Home Assistant for full
 configuration validation.
 
+### Navigate automations and scripts offline
+
+Use **Go to Symbol in Editor** (⌘⇧O on macOS, Ctrl+Shift+O elsewhere)
+or the Outline view to jump to an automation, script, trigger, condition
+or action. **Expand Selection** grows from a value to the surrounding
+field, step and branch.
+
+Press **F12** on a literal `script.welcome` call to open its local definition.
+Use **Find All References** (Shift+F12) on a script key to see callers
+across included files, including targets of `script.turn_on`. Spook uses
+the current folder’s include graph and open edits. Dynamic calls and
+template strings are skipped.
+
+Run **Spook: Copy YAML Path** on a field. **Spook: Go to YAML Path…**
+accepts that path or a Home Assistant validation error. If the error uses
+a path relative to one automation or script, put the cursor in that item
+before running the command.
+
 ### Use suggestions from your home
 
 Open `configuration.yaml` or an included file and run **Spook: Link

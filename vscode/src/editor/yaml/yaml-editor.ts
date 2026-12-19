@@ -19,7 +19,6 @@ import {
 import type { HomeData } from "../home/home-data.ts";
 import { registerColors } from "./colors.ts";
 import { registerInputFixes } from "../validation/input-fixes.ts";
-import { registerPathCommands } from "../navigation/path-commands.ts";
 import { registerTriggerTools } from "../automations/trigger-tools.ts";
 import { registerSelection } from "../navigation/selection-provider.ts";
 import { registerOutline } from "../navigation/outline-provider.ts";
@@ -128,7 +127,6 @@ export function registerYamlEditor(
     registerIconCompletion(resolve),
     registerOutline(lookup),
     registerSelection(),
-    registerPathCommands(),
     registerInputFixes(resolve),
     registerFormatting(lookup, () => connected),
     workspace.onDidOpenTextDocument(check),

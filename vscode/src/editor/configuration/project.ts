@@ -1,3 +1,4 @@
+import { scriptIndex, scriptNavigation } from "../navigation/script-links.ts";
 import { instanceIndex } from "./blueprints/inputs.ts";
 import { readTags, type Include } from "./tags.ts";
 
@@ -13,6 +14,8 @@ export const configuration = "configuration.yaml";
 
 export type ParsedFile = {
   length: number;
+  domain?: Domain;
+  scripts: ReturnType<typeof scriptIndex>;
   blueprints: ReturnType<typeof instanceIndex>;
 } & ReturnType<typeof readTags>;
 
@@ -52,14 +55,14 @@ export function project(
   }
 
   const active = new Set<string>();
-  async function scan(path: string) {
+  async function scan(path: string, owner?: Domain) {
     if (links.has(path) || limited) return;
     if (links.size >= 512) {
       limited = true;
       return;
     }
     let file = parsed.get(path);
-    if (!file) {
+    if (!file || file.domain !== owner) {
       const text = await files.read(path);
       if (text.length > 1_000_000 || characters + text.length > 4_000_000) {
         limited = true;
@@ -67,6 +70,8 @@ export function project(
       }
       file = {
         length: text.length,
+        domain: owner,
+        scripts: scriptIndex(text, owner),
         blueprints: instanceIndex(text),
         ...(text.includes("!include") || text.includes("!secret")
           ? readTags(text)
@@ -97,7 +102,7 @@ export function project(
           } else {
             // A broken sibling must not hide valid files in a directory include.
             try {
-              await scan(target);
+              await scan(target, link.domain);
             } catch {
               link.problem = "Could not read " + target + ".";
             }
@@ -149,6 +154,28 @@ export function project(
     if ((await entry(configuration))?.directory === false)
       await scan(configuration);
     for (const key of parsed.keys()) if (!links.has(key)) parsed.delete(key);
+    const scripts = scriptNavigation();
+    const ambiguous = new Set<string>();
+    const named = new Map<string, boolean>();
+    for (const refs of links.values()) {
+      for (const link of refs) {
+        for (const path of link.targets) {
+          const byName =
+            link.domain === "script" && link.tag === "!include_dir_named";
+          if (
+            parsed.get(path)?.domain !== link.domain ||
+            (named.has(path) && named.get(path) !== byName)
+          )
+            ambiguous.add(path);
+          named.set(path, byName);
+        }
+      }
+    }
+    for (const [path, file] of parsed) {
+      if (ambiguous.has(path)) continue;
+      if (file.scripts.length) scripts.add(path, file.scripts);
+      if (named.get(path)) scripts.named(path);
+    }
     return {
       links,
       limited: limited || paths.limited,
@@ -161,6 +188,7 @@ export function project(
           return files.read(path);
       },
       suggestions,
+      scriptLocations: scripts.locations,
       parents,
       instanceIndex: (path: string) => parsed.get(path)?.blueprints,
       secretRefs: (path: string) => parsed.get(path)?.secrets ?? [],

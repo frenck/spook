@@ -1,9 +1,12 @@
 import { isMap, isNode, isScalar, isSeq, parseDocument, type Node } from "yaml";
 
+import { sections } from "../configuration/sections.ts";
+
 type Segment = string | number;
 type Field = {
   segment: Segment;
   node: Node;
+  tagStart?: number;
   key?: { start: number; end: number };
 };
 
@@ -23,12 +26,18 @@ function root(text: string) {
 // Only descend through actual source nodes. An alias has no children here.
 function* fields(parent: Node): Generator<Field> {
   if (isMap(parent)) {
-    for (const { key, value } of parent.items) {
-      if (!isScalar(key) || !key.range || typeof key.value !== "string")
+    for (const { key, value, srcToken } of parent.items) {
+      if (
+        !isScalar(key) ||
+        key.tag ||
+        !key.range ||
+        typeof key.value !== "string"
+      )
         continue;
       const [start, end] = key.range;
       yield {
         segment: key.value,
+        tagStart: srcToken?.sep?.find((part) => part.type === "tag")?.offset,
         node: isNode(value) ? value : key,
         key: { start, end },
       };
@@ -37,14 +46,14 @@ function* fields(parent: Node): Generator<Field> {
     const token = parent.srcToken;
     for (const [segment, node] of parent.items.entries()) {
       if (!isNode(node)) continue;
-      const dash =
-        token?.type === "block-seq"
-          ? token.items[segment]?.start.find(
-              (part) => part.type === "seq-item-ind",
-            )
+      const prefix =
+        token?.type === "block-seq" || token?.type === "flow-collection"
+          ? token.items[segment]?.start
           : undefined;
+      const dash = prefix?.find((part) => part.type === "seq-item-ind");
       yield {
         segment,
+        tagStart: prefix?.find((part) => part.type === "tag")?.offset,
         node,
         key: dash && { start: dash.offset, end: dash.offset + 1 },
       };
@@ -66,10 +75,12 @@ export function pathAt(text: string, offset: number): string | undefined {
   let parent: Node | null = root(text);
   let path = "data";
   while (parent) {
-    const field = findField(parent, ({ key, node }) => {
+    const field = findField(parent, ({ key, node, tagStart }) => {
       if (key && key.start <= offset && offset <= key.end) return true;
       if (!node.range) return false;
       const [start, end] = node.range;
+      if (tagStart !== undefined && tagStart <= offset && offset <= start)
+        return true;
       if (
         key &&
         offset > key.end &&
@@ -134,21 +145,54 @@ function segments(input: string): Segment[] {
   return parts;
 }
 
-export function resolvePath(text: string, path: string) {
-  let parent: Node | null = root(text);
+function locate(parent: Node | null, parts: Segment[]) {
   let field: Field | undefined;
-  for (const part of segments(path)) {
-    field = parent
-      ? findField(parent, ({ segment }) => segment === part)
-      : undefined;
-    if (!field)
-      throw new Error("This YAML path does not exist in the current draft.");
+  for (const part of parts) {
+    if (!parent) return;
+    field = findField(parent, ({ segment }) => segment === part);
+    if (!field) return;
     parent = field.node;
   }
   if (!field?.node.range) return;
   const [start, end] = field.node.range;
   if (start === end) return field.key;
   return { start, end };
+}
+
+export function resolvePath(
+  text: string,
+  path: string,
+  configuration?: { domain?: string; cursor: number },
+) {
+  const parts = segments(path);
+  const document = root(text);
+  const exact = locate(document, parts);
+  if (exact) return exact;
+  if (!configuration)
+    throw new Error("This YAML path does not exist in the current draft.");
+
+  // Home Assistant may validate a single automation or script. Restrict
+  // relative paths to the section under the cursor, never a sibling.
+  if (
+    typeof parts[0] === "string" &&
+    !(isMap(document) && document.has(parts[0]))
+  ) {
+    const { cursor, domain } = configuration;
+    const section = sections(text, domain).find(
+      ({ start, end }) => start <= cursor && cursor <= end,
+    );
+    if (section) {
+      const match = locate(root(section.text), parts);
+      if (match)
+        return {
+          start: section.start + match.start,
+          end: section.start + match.end,
+        };
+    }
+  }
+  throw new Error(
+    "Could not find that path in this file or the current automation or script.",
+  );
 }
 
 // Validation can report many paths for one draft. Parse once and remember

@@ -13,6 +13,10 @@ export function outline(text: string, kind: DocumentKind): OutlineItem[] {
   if (!isMap(contents)) return [];
   const items =
     kind === "dashboard" ? dashboardOutline(contents) : flowOutline(contents);
+  return trimOutline(text, items);
+}
+
+export function trimOutline(text: string, items: OutlineItem[]) {
   function trim(item: OutlineItem) {
     // YAML collections often end at the start of the next sibling's line.
     while (item.end > item.selectionEnd && /\s/.test(text[item.end - 1]))

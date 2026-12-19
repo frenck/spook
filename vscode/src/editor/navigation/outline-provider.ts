@@ -6,6 +6,8 @@ import {
   type TextDocument,
   type Uri,
 } from "vscode";
+import { configurationOutline } from "./configuration-outline.ts";
+import type { ConfigurationFile } from "../configuration/file-providers.ts";
 import type { Draft } from "../drafts/draft.ts";
 import { outline } from "./outline.ts";
 import type { OutlineItem } from "./outline-item.ts";
@@ -50,6 +52,23 @@ export function registerOutline(lookup: (uri: Uri) => Draft | undefined) {
         const draft = lookup(doc.uri);
         if (!draft || token.isCancellationRequested) return;
         return documentSymbols(doc, outline(doc.getText(), draft.kind));
+      },
+    },
+    { label: "Spook" },
+  );
+}
+
+export function registerConfigurationOutline(local: ConfigurationFile) {
+  return languages.registerDocumentSymbolProvider(
+    local.selector,
+    {
+      async provideDocumentSymbols(doc, token) {
+        const source = await local.source(doc);
+        if (!source || token.isCancellationRequested) return;
+        return documentSymbols(
+          doc,
+          configurationOutline(doc.getText(), source.data.domain(source.path)),
+        );
       },
     },
     { label: "Spook" },
