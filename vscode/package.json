@@ -839,6 +839,12 @@
         "category": "Spook"
       },
       {
+        "command": "spook.showDashboardReferences",
+        "title": "Show Dashboard References…",
+        "icon": "$(references)",
+        "category": "Spook"
+      },
+      {
         "command": "spook.duplicateDashboardCard",
         "title": "Duplicate Dashboard Card",
         "category": "Spook",
@@ -1531,6 +1537,10 @@
           "when": "spook.fileDashboard || (resourceScheme == spook && resourcePath =~ /\\/dashboards\\/[^\\/]+[.]yaml$/)"
         },
         {
+          "command": "spook.showDashboardReferences",
+          "when": "spook.fileDashboard || (resourceScheme == spook && resourcePath =~ /\\/dashboards\\/[^\\/]+[.]yaml$/)"
+        },
+        {
           "command": "spook.duplicateDashboardCard",
           "when": "spook.fileDashboard || (resourceScheme == spook && resourcePath =~ /\\/dashboards\\/[^\\/]+[.]yaml$/)"
         },
@@ -1981,6 +1991,11 @@
         },
         {
           "command": "spook.focusDashboardCard",
+          "when": "spook.fileDashboard || (resourceScheme == spook && resourcePath =~ /\\/dashboards\\/[^\\/]+[.]yaml$/)",
+          "group": "1_dashboard"
+        },
+        {
+          "command": "spook.showDashboardReferences",
           "when": "spook.fileDashboard || (resourceScheme == spook && resourcePath =~ /\\/dashboards\\/[^\\/]+[.]yaml$/)",
           "group": "1_dashboard"
         },

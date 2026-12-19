@@ -93,7 +93,7 @@ function searchTerms(root: YAMLMap, parts: DashboardPart[]) {
   }
 }
 
-export function dashboardParts(text: string) {
+export function dashboardParts(text: string, root?: YAMLMap) {
   const parts: DashboardPart[] = [];
   function visit(item: OutlineItem, breadcrumb: string, route?: string) {
     const { kind, name, detail, start, end, selectionStart } = item;
@@ -117,10 +117,12 @@ export function dashboardParts(text: string) {
     const path = breadcrumb ? breadcrumb + " › " + parent : parent;
     for (const child of item.children) visit(child, path);
   }
-  const { contents } = parseDocument(text, {
-    stringKeys: true,
-    prettyErrors: false,
-  });
+  const contents =
+    root ??
+    parseDocument(text, {
+      stringKeys: true,
+      prettyErrors: false,
+    }).contents;
   if (!isMap(contents) || contents.has("strategy")) return [];
   // Associate paths by source position so skipped or malformed views cannot
   // shift a route onto a different view with the same title.
@@ -146,7 +148,7 @@ export function dashboardParts(text: string) {
   }
   for (const view of trimOutline(text, dashboardOutline(contents)))
     visit(view, "", routes.get(view.start));
-  searchTerms(contents, parts);
+  if (!root) searchTerms(contents, parts);
   return parts;
 }
 

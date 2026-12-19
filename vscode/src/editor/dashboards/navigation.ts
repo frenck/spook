@@ -15,6 +15,8 @@ import {
   type DashboardPart,
 } from "./dashboard-parts.ts";
 
+import { chooseReference } from "./part-references.ts";
+
 const icons = {
   view: "layout",
   section: "layout-panel",
@@ -42,7 +44,8 @@ export function registerDashboardNavigation(
   context: ExtensionContext,
   resolve: ResolveSource,
 ) {
-  async function navigate(focus: boolean) {
+  async function navigate(mode: "go" | "focus" | "references") {
+    const focus = mode === "focus";
     const editor = window.activeTextEditor;
     if (!editor) return;
     const doc = editor.document;
@@ -67,6 +70,20 @@ export function registerDashboardNavigation(
       return;
     }
     const text = source.text;
+    if (mode === "references") {
+      const match = await chooseReference(doc, source, offset, current);
+      if (!match || !current()) return;
+      editor.selection = new Selection(
+        doc.positionAt(match.start),
+        doc.positionAt(match.end),
+      );
+      editor.revealRange(
+        editor.selection,
+        TextEditorRevealType.InCenterIfOutsideViewport,
+      );
+      return;
+    }
+
     const parts = dashboardParts(text);
     let part = focus ? partAt(parts, text, offset) : undefined;
     const atCursor = !!part;
@@ -138,7 +155,12 @@ export function registerDashboardNavigation(
   }
 
   context.subscriptions.push(
-    commands.registerCommand("spook.navigateDashboard", () => navigate(false)),
-    commands.registerCommand("spook.focusDashboardCard", () => navigate(true)),
+    commands.registerCommand("spook.navigateDashboard", () => navigate("go")),
+    commands.registerCommand("spook.focusDashboardCard", () =>
+      navigate("focus"),
+    ),
+    commands.registerCommand("spook.showDashboardReferences", () =>
+      navigate("references"),
+    ),
   );
 }

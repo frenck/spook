@@ -1190,6 +1190,13 @@ action or navigation path inside a card. **Spook: Focus Dashboard Part…** fold
 unrelated sections around the cursor. Choose **Show entire dashboard**
 in the picker to expand the document again. Folding leaves the YAML intact.
 
+Right-click a card, badge, section or view and choose **Show Dashboard
+References…** to see its entities, targets, actions, themes and navigation
+links. Place the cursor on `views:` to search the entire dashboard. Each
+occurrence shows its line number. Select one to highlight the value in your
+YAML. This works offline in declared YAML dashboards. When connected, you
+can also search by the names Home Assistant supplies.
+
 Open an existing storage dashboard by title or URL path. The YAML represents
 the saved configuration, including custom cards and their settings. Editing
 does not require the card to be installed in VS Code. Home Assistant still

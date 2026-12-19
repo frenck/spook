@@ -124,6 +124,26 @@ export async function offline(page) {
     .waitFor();
   await page.keyboard.press("Escape");
   console.log("Suggested a dashboard tap action offline");
+
+  // Start on the card's name, away from the destination. Enter must select
+  // the reference in this file, leaving the destination dashboard unopened.
+  await lines.filter({ hasText: "name: Open kitchen" }).first().click();
+  await command("Spook", "Show Dashboard References");
+  const destination = "/rooms-board/kitchen";
+  await rows.first().filter({ hasText: destination }).waitFor();
+  await page.keyboard.press("Enter");
+  await picker.waitFor({ state: "hidden" });
+  await page
+    .locator(".statusbar-item:visible")
+    .filter({ hasText: /Ln 9, Col (?:28|48) \(20 selected\)/ })
+    .first()
+    .waitFor();
+  await page
+    .locator(".tab.active:not(.dirty)")
+    .filter({ hasText: "entry.yaml" })
+    .waitFor();
+  console.log("Selected a navigation path from its dashboard card offline");
+
   await lines.filter({ hasText: "navigation_path:" }).first().click();
 
   // A typo in the same file should offer the unopened view as a correction.

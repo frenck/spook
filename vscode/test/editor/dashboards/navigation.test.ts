@@ -197,3 +197,84 @@ test("search descriptions retain human titles, searchable actions and escaped ic
   await commands["spook.navigateDashboard"]();
   assert.equal(editor.selection.active.offset, yaml.indexOf("Read"));
 });
+
+test("references stay inside the current card and select only the literal path offline", async () => {
+  const yaml = text.replace(
+    "light.desk",
+    `light.desk
+        tap_action: {action: navigate, navigation_path: '/my-home/night?token=private#hidden'}`,
+  );
+  const { editor, calls } = fixture("file", undefined, yaml);
+  window.showQuickPick = (items: { label: string }[]) => {
+    assert.equal(items.length, 2);
+    assert.match(items[0].label, /light.desk/);
+    assert.match(items[1].label, /my-home\/night/);
+    assert.doesNotMatch(JSON.stringify(items), /private|hidden|light.hall/);
+    return items[1];
+  };
+  await commands["spook.showDashboardReferences"]();
+  const { anchor, active } = window.activeTextEditor.selection;
+  assert.equal(yaml.slice(anchor.offset, active.offset), "/my-home/night");
+  assert.equal(editor.selection.active, active);
+  assert.deepEqual(calls, ["reveal"]);
+});
+
+test("view and root references include all occurrences with names and searchable identifiers", async () => {
+  const yaml = text.replace("light.hall", "light.desk");
+  for (const offset of [0, yaml.indexOf("Downstairs")]) {
+    const { cursor, editor } = fixture(
+      "spook",
+      async () => ({
+        kind: "dashboard",
+        text: yaml,
+        start: 0,
+        current: () => true,
+        data: {
+          targets: async () => ({ lookup: () => ({ name: "Desk $(star)" }) }),
+        } as unknown as import("../../../src/editor/home/home-data.ts").HomeData,
+      }),
+      yaml,
+    );
+    cursor.offset = offset;
+    window.showQuickPick = (
+      items: { label: string; description: string }[],
+    ) => {
+      assert.equal(items.length, 2);
+      assert.ok(items[0].label.includes("Desk \\$(star)"));
+      assert.match(items[0].description, /light.desk.*Line 5/);
+      assert.match(items[1].description, /Line 7/);
+      return items[1];
+    };
+    await commands["spook.showDashboardReferences"]();
+    assert.equal(
+      editor.selection.active.offset,
+      yaml.lastIndexOf("light.desk") + 10,
+    );
+  }
+});
+
+test("cancel, stale declarations, edits and switched editors cannot select references", async () => {
+  for (const why of ["cancel", "home", "edit", "switch"]) {
+    const { calls, doc, invalidate } = fixture();
+    window.showQuickPick = (items: unknown[]) => {
+      if (why === "cancel") return;
+      if (why === "home") invalidate();
+      if (why === "edit") doc.version++;
+      if (why === "switch") window.activeTextEditor = undefined;
+      return items[0];
+    };
+    await commands["spook.showDashboardReferences"]();
+    assert.deepEqual(calls, []);
+  }
+});
+
+test("a custom card never falls back to references in sibling cards", async () => {
+  const { messages } = fixture(
+    "file",
+    undefined,
+    text.replace("tile", "custom:tile"),
+  );
+  window.showQuickPick = () => assert.fail("no known references");
+  await commands["spook.showDashboardReferences"]();
+  assert.match(messages[0], /this card/);
+});
