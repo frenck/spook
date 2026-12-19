@@ -248,9 +248,34 @@ test("domain icons share one lookup per home and use only the component default"
   });
   assert.deepEqual(
     await Promise.all(["light", "sensor", "switch", "unknown"].map(icon)),
-    ["mdi:lamp", undefined, undefined, undefined],
+    ["mdi:lamp", "mdi:eye", undefined, undefined],
   );
   assert.deepEqual(calls, [
     ["frontend/get_icons", { category: "entity_component" }],
   ]);
+});
+
+test("domains without entity components use Home Assistant's frontend icons", async () => {
+  const icon = domainIcons({
+    async request<T>() {
+      return { resources: {} } as T;
+    },
+  });
+  for (const [domain, name] of Object.entries({
+    battery: "battery",
+    counter: "counter",
+    door: "door-open",
+    garage_door: "garage-open",
+    gate: "gate",
+    homeassistant: "home-assistant",
+    humidity: "water-percent",
+    illuminance: "brightness-6",
+    moisture: "water",
+    motion: "motion-sensor",
+    occupancy: "home-account",
+    power: "flash",
+    schedule: "calendar-clock",
+  }))
+    assert.equal(await icon(domain), "mdi:" + name);
+  assert.equal(await icon("constructor"), undefined);
 });

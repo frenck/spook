@@ -8,6 +8,7 @@ from typing import TYPE_CHECKING, Any, override
 
 from homeassistant.components.blueprint import CONF_USE_BLUEPRINT
 from homeassistant.const import CONF_PATH
+from homeassistant.helpers import entity_registry as er, label_registry as lr
 from homeassistant.helpers.entity_component import DATA_INSTANCES
 
 from ......base.websocket import AbstractSpookWebSocketCommand
@@ -82,9 +83,20 @@ class SpookWebSocketCommand(AbstractSpookWebSocketCommand):
         """Leave ownership unknown when the editor cannot verify its file."""
         with editor_request(hass, connection, msg["id"]) as check:
             check()
-            rows = []
+            rows: list[dict[str, Any]] = []
             for editor in (AUTOMATIONS, SCRIPTS):
                 with suppress(NotEditableError, ConfigStorageError):
                     rows.extend(await _ownership(hass, editor))
+            entities = er.async_get(hass)
+            labels = lr.async_get(hass)
+            for row in rows:
+                if entry := entities.async_get(row["entity_id"]):
+                    names = sorted(
+                        label.name
+                        for key in entry.labels
+                        if (label := labels.async_get_label(key))
+                    )
+                    if names:
+                        row["labels"] = names
             check()
             connection.send_result(msg["id"], rows)

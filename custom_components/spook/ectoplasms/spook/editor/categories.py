@@ -8,7 +8,7 @@ from homeassistant.helpers import category_registry as cr, entity_registry as er
 
 from ....base.websocket import AbstractSpookWebSocketCommand
 from ....writing import config_writing
-from ....writing.managed_editor import AUTOMATIONS, SCRIPTS, NotEditableError
+from .documents import document_editor, document_entry
 from .session import editor_request
 
 if TYPE_CHECKING:
@@ -16,8 +16,6 @@ if TYPE_CHECKING:
 
     from homeassistant.components.websocket_api import ActiveConnection
     from homeassistant.core import HomeAssistant
-
-    from ....writing.managed_editor import ManagedEditor
 
 
 def _assignments(hass: HomeAssistant, scopes: tuple[str, ...]) -> list[dict[str, str]]:
@@ -63,20 +61,9 @@ class CategoriesCommand(AbstractSpookWebSocketCommand):
             connection.send_result(msg["id"], _assignments(hass, self.scopes))
 
 
-def _editor(entity_id: str) -> ManagedEditor:
-    """Only automations and scripts have a managed document and a category."""
-    for editor in (AUTOMATIONS, SCRIPTS):
-        if entity_id.startswith(editor.kind.domain + "."):
-            return editor
-    raise NotEditableError(entity_id)
-
-
 async def category_options(hass: HomeAssistant, entity_id: str) -> dict[str, Any]:
     """Bind the choices to the managed document and its registry entry."""
-    document = await _editor(entity_id).async_open(hass, entity_id)
-    entry = er.async_get(hass).async_get(entity_id)
-    if entry is None or entry.unique_id != document.key:
-        raise config_writing.ConfigConflictError
+    identity, entry = await document_entry(hass, entity_id)
     choices = {
         category.category_id: {"id": category.category_id, "name": category.name}
         for category in cr.async_get(hass).async_list_categories(scope=entry.domain)
@@ -85,10 +72,7 @@ async def category_options(hass: HomeAssistant, entity_id: str) -> dict[str, Any
     if current is not None and current not in choices:
         raise config_writing.ConfigConflictError
     return {
-        "entity_id": entity_id,
-        "key": document.key,
-        "revision": document.revision,
-        "registry_id": entry.id,
+        **identity,
         "current": choices[current] if current is not None else None,
         "categories": list(choices.values()),
     }
@@ -99,7 +83,7 @@ async def change_category(
 ) -> None:
     """Compare the confirmed choices and update only the document's own scope."""
     entity_id = msg["entity_id"]
-    editor = _editor(entity_id)
+    editor = document_editor(entity_id)
     async with config_writing.mutation_lock(hass, editor.kind):
         options = await category_options(hass, entity_id)
         check()

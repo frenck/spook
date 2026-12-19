@@ -30,6 +30,7 @@ const features = {
     "editor.categories",
     "editor.ownership",
     "editor.change_category",
+    "editor.change_labels",
   ],
   Inspection: [
     "editor.inspect",
@@ -54,6 +55,7 @@ const names: Record<string, string> = {
   "editor.ownership": "document sources",
   "editor.categories": "document categories",
   "editor.change_category": "change category",
+  "editor.change_labels": "change labels",
   "editor.inspect": "inspect",
   "script.inspect": "inspect scripts",
   "editor.preview_card": "preview cards",

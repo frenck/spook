@@ -42,6 +42,19 @@ CHANGE_CATEGORY = {
     "current": None,
     "category": None,
 }
+LABEL_OPTIONS = {
+    "type": "spook/editor/label_options",
+    "entity_id": "automation.hallway",
+}
+CHANGE_LABELS = {
+    "type": "spook/editor/change_labels",
+    "entity_id": "automation.hallway",
+    "key": "hall",
+    "revision": "old",
+    "registry_id": "old",
+    "current": [],
+    "labels": [],
+}
 DOCUMENT_CATEGORIES = {"type": "spook/editor/document_categories"}
 FILES = {"type": "spook/editor/files"}
 OWNERSHIP = {"type": "spook/editor/ownership"}

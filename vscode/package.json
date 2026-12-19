@@ -275,6 +275,18 @@
         "icon": "$(list-tree)"
       },
       {
+        "command": "spook.filterExplorer",
+        "title": "Filter Home Files…",
+        "category": "Spook",
+        "icon": "$(filter)"
+      },
+      {
+        "command": "spook.clearExplorerFilter",
+        "title": "Clear Home File Filter",
+        "category": "Spook",
+        "icon": "$(clear-all)"
+      },
+      {
         "command": "spook.refreshExplorer",
         "title": "Refresh Home",
         "category": "Spook",
@@ -607,6 +619,12 @@
         "category": "Spook"
       },
       {
+        "command": "spook.changeLabels",
+        "title": "Change Labels…",
+        "icon": "$(tag)",
+        "category": "Spook"
+      },
+      {
         "command": "spook.decodeTemplate",
         "title": "Inspect Decoded Template",
         "category": "Spook",
@@ -665,6 +683,12 @@
       {
         "command": "spook.mcpStatus",
         "title": "Copilot and MCP…",
+        "category": "Spook"
+      },
+      {
+        "command": "spook.newCategoryFolder",
+        "title": "New Folder…",
+        "icon": "$(new-folder)",
         "category": "Spook"
       }
     ],
@@ -797,6 +821,14 @@
         {
           "command": "spook.showExplorer",
           "when": "spook.connected && !spook.workspace"
+        },
+        {
+          "command": "spook.filterExplorer",
+          "when": "spook.connected && !spook.workspace"
+        },
+        {
+          "command": "spook.clearExplorerFilter",
+          "when": "spook.connected && !spook.workspace && spook.explorerFiltered"
         },
         {
           "command": "spook.refreshExplorer",
@@ -1027,6 +1059,10 @@
           "when": "spook.canCategorize && resourceScheme == spook && !(resourceFilename =~ /^dashboard[.][a-z0-9_-]+[.]yaml$/)"
         },
         {
+          "command": "spook.changeLabels",
+          "when": "spook.canLabel && resourceScheme == spook && !(resourceFilename =~ /^dashboard[.][a-z0-9_-]+[.]yaml$/)"
+        },
+        {
           "command": "spook.decodeTemplate",
           "when": "resourceScheme == spook || spook.linkedEditor"
         },
@@ -1065,6 +1101,10 @@
         {
           "command": "spook.mcpStatus",
           "when": "spook.connected"
+        },
+        {
+          "command": "spook.newCategoryFolder",
+          "when": "false"
         }
       ],
       "editor/title": [
@@ -1301,6 +1341,11 @@
           "group": "2_spook"
         },
         {
+          "command": "spook.changeLabels",
+          "when": "spook.canLabel && resourceScheme == spook && !(resourceFilename =~ /^dashboard[.][a-z0-9_-]+[.]yaml$/)",
+          "group": "2_spook"
+        },
+        {
           "command": "spook.decodeTemplate",
           "when": "(resourceScheme == spook || spook.linkedEditor) && editorHasSelection",
           "group": "spook_templates"
@@ -1322,6 +1367,16 @@
         }
       ],
       "view/title": [
+        {
+          "command": "spook.filterExplorer",
+          "when": "view == spook.home",
+          "group": "navigation"
+        },
+        {
+          "command": "spook.clearExplorerFilter",
+          "when": "view == spook.home && spook.explorerFiltered",
+          "group": "navigation"
+        },
         {
           "command": "spook.refreshExplorer",
           "when": "view == spook.home",
@@ -1600,9 +1655,19 @@
           "group": "2_spook@1"
         },
         {
+          "command": "spook.changeLabels",
+          "when": "view == spook.home && viewItem == spook.document && spook.canLabel",
+          "group": "2_spook@2"
+        },
+        {
           "command": "spook.removeWatch",
           "when": "view == spook.watch && viewItem == spook.watchPin",
           "group": "inline"
+        },
+        {
+          "command": "spook.newCategoryFolder",
+          "when": "view == spook.home && spook.canCategorize && (viewItem == spook.automationFolder || viewItem == spook.scriptFolder)",
+          "group": "1_create@2"
         }
       ],
       "explorer/context": [

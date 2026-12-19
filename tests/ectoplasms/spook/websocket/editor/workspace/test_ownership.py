@@ -7,7 +7,7 @@ from unittest.mock import patch
 
 import pytest
 
-from homeassistant.helpers import entity_registry as er
+from homeassistant.helpers import entity_registry as er, label_registry as lr
 
 from custom_components.spook.writing import config_writing
 
@@ -29,8 +29,9 @@ async def test_ownership(
     """Follow registry renames, exposing only a blueprint's relative path."""
     client = await hass_ws_client(hass)
     await ask(client, CHECK)
+    label = lr.async_get(hass).async_create("Evening lights", description="private")
     er.async_get(hass).async_update_entity(
-        "script.hall", new_entity_id="script.renamed"
+        "script.hall", new_entity_id="script.renamed", labels={label.label_id}
     )
     er.async_get(hass).async_update_entity(
         "script.handmade", new_entity_id="script.manual"
@@ -66,6 +67,7 @@ caller:
             "entity_id": "script.renamed",
             "ownership": "managed",
             "script_key": "hall",
+            "labels": ["Evening lights"],
             "blueprint_path": "example/hall.yaml",
         },
         {"entity_id": "script.other", "ownership": "managed", "script_key": "other"},

@@ -18,6 +18,7 @@ export type ExplorerFile = {
   fallback: string;
   traceKey?: string;
   status?: string;
+  labels?: string[];
 };
 
 export function documentFilename({ kind, id }: DocumentRef) {
@@ -28,7 +29,7 @@ export function documentFilename({ kind, id }: DocumentRef) {
 
 function file(
   remote: Remote,
-  { kind, id, label, state, icon, traceKey }: CatalogDocument,
+  { kind, id, label, state, icon, traceKey, ownership }: CatalogDocument,
 ): ExplorerFile {
   const fallback =
     state === "Unavailable"
@@ -51,6 +52,7 @@ function file(
     fallback,
     traceKey,
     status: state,
+    labels: ownership?.labels,
   };
 }
 
@@ -63,28 +65,25 @@ export type ExplorerCategory = {
   children: ExplorerFile[];
 };
 
+type CategoryFolders = Partial<
+  Record<"automation" | "script", { id: string; name: string }[]>
+>;
+
 export async function explorerFolders(
   remote: Remote,
   assignments?: DocumentCategories | Promise<DocumentCategories>,
   only?: DocumentKind,
+  foldersByScope?: CategoryFolders | Promise<CategoryFolders>,
 ) {
-  const [{ kinds, documents, missing }, categories] = await Promise.all([
-    documentCatalog(remote, only),
-    assignments,
-  ]);
+  const [{ kinds, documents, missing }, categories, registry] =
+    await Promise.all([
+      documentCatalog(remote, only),
+      assignments,
+      foldersByScope,
+    ]);
   return kinds.map((kind) => {
     const groups = new Map<string, ExplorerCategory>();
-    const children: ExplorerFile[] = [];
-    const files = documents.filter(
-      (doc) => doc.kind === kind && doc.ownership?.source !== "file",
-    );
-    for (const doc of files) {
-      const entry = file(remote, doc);
-      const category = kind !== "dashboard" && categories?.get(doc.id);
-      if (!category) {
-        children.push(entry);
-        continue;
-      }
+    function groupFor(category: { id: string; name: string }) {
       let group = groups.get(category.id);
       if (!group) {
         group = {
@@ -97,7 +96,22 @@ export async function explorerFolders(
         };
         groups.set(category.id, group);
       }
-      group.children.push(entry);
+      return group;
+    }
+    if (kind !== "dashboard")
+      for (const category of registry?.[kind] ?? []) groupFor(category);
+    const children: ExplorerFile[] = [];
+    const files = documents.filter(
+      (doc) => doc.kind === kind && doc.ownership?.source !== "file",
+    );
+    for (const doc of files) {
+      const entry = file(remote, doc);
+      const category = kind !== "dashboard" && categories?.get(doc.id);
+      if (!category) {
+        children.push(entry);
+        continue;
+      }
+      groupFor(category).children.push(entry);
     }
     return {
       remote,
@@ -132,6 +146,40 @@ export function affectsCategories(type: string, event: unknown) {
 export type ExplorerFolder = Awaited<
   ReturnType<typeof explorerFolders>
 >[number];
+
+// Keep file objects and the full tree intact for reveal, refresh and clear.
+export function filterExplorer(roots: ExplorerFolder[], query: string) {
+  const words = query.toLowerCase().split(/\s+/).filter(Boolean);
+  if (!words.length) return roots;
+
+  function matches(file: ExplorerFile, category?: ExplorerCategory) {
+    const text = [
+      file.label,
+      file.ref.id,
+      file.filename,
+      file.status,
+      category?.label,
+      category?.id,
+      file.labels?.join(" "),
+    ]
+      .join(" ")
+      .toLowerCase();
+    return words.every((word) => text.includes(word));
+  }
+
+  return roots.flatMap((folder) => {
+    const children = folder.children.filter((file) => matches(file));
+    let count = children.length;
+    const categories = folder.categories.flatMap((category) => {
+      const files = category.children.filter((file) => matches(file, category));
+      count += files.length;
+      return files.length ? [{ ...category, children: files }] : [];
+    });
+    return count || folder.unavailable
+      ? [{ ...folder, count, children, categories }]
+      : [];
+  });
+}
 
 type State = {
   state?: unknown;

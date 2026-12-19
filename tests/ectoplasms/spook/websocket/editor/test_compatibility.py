@@ -112,6 +112,7 @@ async def test_compatibility(
             "target.registry",
             "icons.catalog",
             "editor.change_category",
+            "editor.change_labels",
             "xray.browse",
             "editor.inspect",
             "editor.reveal",

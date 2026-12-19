@@ -1,3 +1,4 @@
+import { registerLabelChange } from "./workspace/labels/change-labels.ts";
 import { registerReplacement } from "./targets/refactor/command.ts";
 import { registerCategoryChange } from "./workspace/change-category.ts";
 import { registerDashboardNavigation } from "./dashboards/navigation.ts";
@@ -302,6 +303,7 @@ export function registerDocuments(
   registerOperations(context, current);
   registerDashboardNavigation(context, lookup);
   registerCategoryChange(context, current, lookup);
+  registerLabelChange(context, current, lookup);
   const investigate = registerEntityInvestigation(
     context,
     current,

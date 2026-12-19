@@ -6,6 +6,7 @@ export type Ownership = {
   source: "file" | "managed";
   blueprint?: string;
   scriptKey?: string;
+  labels?: string[];
 };
 
 export async function documentOwnership(remote: Remote) {
@@ -32,7 +33,11 @@ export function ownershipRows(rows: unknown) {
     }
     seen.add(id);
     if (ownership !== "managed" && ownership !== "file") continue;
+    const labels = Array.isArray(row.labels)
+      ? row.labels.map((value) => displayName(value, "")).filter(Boolean)
+      : [];
     result.set(id, {
+      ...(labels.length ? { labels } : {}),
       source: ownership,
       blueprint: displayName(blueprint_path, ""),
       scriptKey:

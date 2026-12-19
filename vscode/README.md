@@ -35,6 +35,16 @@ Search by category name in **Spook: Open…**, **Spook: Open Automation** or
 **Spook: Open Script**. Each picker lists recent files first. Spook remembers
 up to ten IDs per home and looks up their current names when you open the picker.
 
+Right-click **Automations** or **Scripts** and choose **New Folder…** to
+create a Home Assistant category, even before assigning a document. Each
+category belongs to one of these two folders. Categories cannot be nested.
+
+Right-click a managed automation or script and choose **Change Labels…** to
+review its labels. Check or uncheck labels, then confirm the changes.
+These are labels assigned directly to the document. Use the filter in the
+Explorer header to find documents by name, ID, category, label or status.
+The filter only affects this view.
+
 The picker distinguishes managed documents from YAML files. For file-backed
 items, link the folder containing your Home Assistant configuration. Spook
 opens the matching automation ID, original script key or dashboard filename

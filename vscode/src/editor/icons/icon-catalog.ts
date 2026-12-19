@@ -1,3 +1,4 @@
+import { fallbackDomainIcon } from "./domain-icons.ts";
 import { mapping } from "../../protocol/values.ts";
 import { cached } from "../home/cache.ts";
 import type { EditorClient } from "../../protocol/client.ts";
@@ -100,7 +101,7 @@ export function domainIcons(client: Pick<EditorClient, "request">) {
     const group = (await load())?.[domain];
     const entry = mapping(group) && group._;
     const icon = mapping(entry) && entry.default;
-    return iconId(icon) ? icon : undefined;
+    return iconId(icon) ? icon : fallbackDomainIcon(domain);
   };
 }
 

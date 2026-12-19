@@ -7,7 +7,11 @@ from typing import TYPE_CHECKING, Any, override
 
 import voluptuous as vol
 
+from homeassistant.helpers import entity_registry as er
+
 from ....base.websocket import AbstractSpookWebSocketCommand
+from ....writing import config_writing
+from ....writing.managed_editor import AUTOMATIONS, SCRIPTS, NotEditableError
 from .session import editor_request
 
 if TYPE_CHECKING:
@@ -16,6 +20,30 @@ if TYPE_CHECKING:
 
     from ....dashboards.editor import DashboardEditor
     from ....writing.managed_editor import ManagedEditor
+
+
+def document_editor(entity_id: str) -> ManagedEditor:
+    """Only managed automations and scripts have editable registry assignments."""
+    for editor in (AUTOMATIONS, SCRIPTS):
+        if entity_id.startswith(editor.kind.domain + "."):
+            return editor
+    raise NotEditableError(entity_id)
+
+
+async def document_entry(
+    hass: HomeAssistant, entity_id: str
+) -> tuple[dict[str, str], er.RegistryEntry]:
+    """Bind registry assignments to the managed document and its revision."""
+    document = await document_editor(entity_id).async_open(hass, entity_id)
+    entry = er.async_get(hass).async_get(entity_id)
+    if entry is None or entry.unique_id != document.key:
+        raise config_writing.ConfigConflictError
+    return {
+        "entity_id": entity_id,
+        "key": document.key,
+        "revision": document.revision,
+        "registry_id": entry.id,
+    }, entry
 
 
 # pylint: disable-next=too-few-public-methods

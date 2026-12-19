@@ -5,6 +5,7 @@ import {
   affectsCategories,
   affectsExplorer,
   explorerFolders,
+  filterExplorer,
 } from "../../../src/editor/workspace/explorer-model.ts";
 
 function fixture(offline = false) {
@@ -194,4 +195,70 @@ test("an automation-only Explorer uses the configured trace key, never the entit
     folders[0].children.map((file) => file.traceKey),
     [undefined, "123"],
   );
+});
+
+test("filter across category, label, name, status, filename and entity ID without changing the catalog", async () => {
+  const lighting = { id: "light_group", name: "Lighting" };
+  const roots = await explorerFolders(
+    fixture(),
+    new Map([
+      ["automation.hall", lighting],
+      ["automation.a", lighting],
+      ["script.hall", lighting],
+    ]),
+  );
+  const file = roots[0].categories[0].children[1];
+  file.labels = ["Downstairs hall"];
+  const matches = filterExplorer(
+    roots,
+    " LIGHTING  Evening downstairs automation.hall disabled hall.yaml ",
+  );
+  assert.equal(matches.length, 1);
+  assert.equal(matches[0].count, 1);
+  assert.equal(matches[0].categories[0].children[0], file);
+  assert.equal(matches[0].categories[0].children.length, 1);
+  assert.equal(roots[0].count, 2);
+  assert.equal(roots[0].categories[0].children.length, 2);
+  assert.equal(filterExplorer(roots, "  "), roots);
+  assert.equal(
+    filterExplorer(roots, "my-dash.yaml")[0].children[0].label,
+    "Control",
+  );
+  assert.deepEqual(
+    filterExplorer(roots, "Lighting Running").map((row) => row.kind),
+    ["script"],
+  );
+  assert.deepEqual(filterExplorer(roots, "not found"), []);
+  assert.equal(
+    filterExplorer(await explorerFolders(fixture(true)), "missing")[0]
+      .unavailable,
+    true,
+  );
+});
+
+test("show empty categories only under their own root, without duplicating assigned ones", async () => {
+  const [automations, scripts, dashboards] = await explorerFolders(
+    fixture(),
+    new Map([["automation.hall", { id: "a", name: "Hall" }]]),
+    undefined,
+    {
+      automation: [
+        { id: "a", name: "Hall" },
+        { id: "b", name: "Empty" },
+      ],
+      script: [{ id: "a", name: "Routines" }],
+    },
+  );
+  assert.deepEqual(
+    automations.categories.map((c) => [c.label, c.children.length]),
+    [
+      ["Empty", 0],
+      ["Hall", 1],
+    ],
+  );
+  assert.deepEqual(
+    scripts.categories.map((c) => [c.label, c.children.length]),
+    [["Routines", 0]],
+  );
+  assert.deepEqual(dashboards.categories, []);
 });

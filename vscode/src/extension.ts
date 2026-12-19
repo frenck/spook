@@ -67,6 +67,11 @@ export function register(context: ExtensionContext, host: ConnectionHost) {
       "spook.canCategorize",
       !!remote?.client.result.capabilities.includes("editor.change_category"),
     );
+    void commands.executeCommand(
+      "setContext",
+      "spook.canLabel",
+      !!remote?.client.result.capabilities.includes("editor.change_labels"),
+    );
     mcp.update(remote);
     updateLiveHome(remote);
     status.text = remote
@@ -102,10 +107,10 @@ export function register(context: ExtensionContext, host: ConnectionHost) {
     const selected = await window.showQuickPick(items, {
       title: `Open ${title} · ${remote.name} (${homeHost(remote.home)})`,
       placeHolder: !kind
-        ? "Search by name, category, type, entity ID or dashboard path"
+        ? "Search by name, label, category, type, entity ID or dashboard path"
         : kind === "dashboard"
           ? "Search by title or URL path"
-          : "Search by name, category or entity ID",
+          : "Search by name, label, category or entity ID",
       matchOnDescription: true,
       matchOnDetail: true,
     });

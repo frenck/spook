@@ -184,6 +184,8 @@ export async function documentChoices(
               : remote.client.result.capabilities.includes(kind + ".save")
                 ? "Managed · Editable"
                 : "Managed · Read only",
+            ownership.labels?.length &&
+              "Labels · " + ownership.labels.join(", "),
             ownership.blueprint && "Blueprint · " + ownership.blueprint,
           ]
             .filter(Boolean)
