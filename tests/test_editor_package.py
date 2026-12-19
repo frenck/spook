@@ -95,7 +95,12 @@ def write_extension(
         extension.writestr("extension/package.json", json.dumps(manifest))
         for host in ("main", "browser"):
             extension.writestr("extension/" + manifest[host].removeprefix("./"), "")
-        for name in ("media/pass.svg", "media/fail.svg", "media/spook.svg"):
+        for name in (
+            "media/pass.svg",
+            "media/fail.svg",
+            "media/spook.svg",
+            "syntaxes/jinja.tmLanguage.json",
+        ):
             if name != without:
                 extension.write(editor_package.EDITOR / name, "extension/" + name)
         extension.writestr(
@@ -172,10 +177,16 @@ def test_verify_unexpected_file(checkout: Path, name: str) -> None:
 
 
 @pytest.mark.parametrize(
-    "missing", ["media/pass.svg", "media/fail.svg", "media/spook.svg"]
+    "missing",
+    [
+        "media/pass.svg",
+        "media/fail.svg",
+        "media/spook.svg",
+        "syntaxes/jinja.tmLanguage.json",
+    ],
 )
 def test_verify_missing_media(checkout: Path, missing: str) -> None:
-    """Both the activity bar and the gutter need their SVG files."""
+    """The packaged editor needs its icons and the embedded template grammar."""
     write_integration(checkout, "1.2.3")
     write_extension(checkout, "1.2.3", without=missing)
     with pytest.raises(ValueError, match=f"Missing {missing}"):

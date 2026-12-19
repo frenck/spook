@@ -1,4 +1,5 @@
 import {
+  ColorThemeKind,
   Range,
   ThemeColor,
   window,
@@ -12,6 +13,7 @@ import type { Remote } from "../../connection/session.ts";
 import type { Draft } from "../drafts/draft.ts";
 import { cardMarkdown } from "../hover/hover-markdown.ts";
 import { LiveDraft } from "./live-draft.ts";
+import { liveFeedback, liveMarks } from "./live-marks.ts";
 
 const colors = {
   quiet: "descriptionForeground",
@@ -38,70 +40,95 @@ export function registerLiveEditor(
     isWholeLine: true,
     backgroundColor: new ThemeColor("editor.findMatchHighlightBackground"),
   });
+  // High contrast themes draw little or no background, so outline the
+  // triggered block with the theme's own contrast border instead.
+  const contrastFlash = window.createTextEditorDecorationType({
+    isWholeLine: true,
+    outlineColor: new ThemeColor("contrastActiveBorder"),
+    outlineStyle: "dashed",
+    outlineWidth: "1px",
+  });
   type View = { live: LiveDraft; timer?: ReturnType<typeof setTimeout> };
   const views = new Map<TextDocument, View>();
   let remote: Remote | undefined;
+
+  const feedback = () =>
+    liveFeedback(workspace.getConfiguration("spook.live").get("feedback"));
+  const highContrast = () => {
+    const theme = window.activeColorTheme.kind;
+    return (
+      theme === ColorThemeKind.HighContrast ||
+      theme === ColorThemeKind.HighContrastLight
+    );
+  };
 
   function paint(doc: TextDocument) {
     const view = views.get(doc);
     const draft = lookup(doc.uri);
     const local = doc.isDirty || !!draft?.snapshot;
+    const contrast = highContrast();
     const conditions: Record<"pass" | "fail", DecorationOptions[]> = {
       pass: [],
       fail: [],
     };
     const labels: DecorationOptions[] = [];
     const highlights: DecorationOptions[] = [];
-    if (view && !view.timer) {
-      for (const indicator of view.live.indicators) {
-        const { line, endLine, templateRange, tone, text } = indicator;
-        if (endLine >= doc.lineCount) continue;
-        if (templateRange) {
-          const [start, end] = templateRange;
-          const hoverMessage = cardMarkdown({
-            kind: "template",
-            title: local ? "Draft template" : "Template result",
-            value: text,
-          });
-          labels.push({
-            range: new Range(doc.positionAt(start), doc.positionAt(end)),
-            hoverMessage,
-          });
-          continue;
-        }
-        const range = doc.lineAt(line).range;
-        const contentText = local ? `Draft · ${text}` : text;
-        if (tone === "pass" || tone === "fail") {
-          conditions[tone].push({
-            range,
-            hoverMessage: cardMarkdown({
-              kind: tone,
-              title: text,
-              value: local ? "Draft" : undefined,
-            }),
-          });
-          continue;
-        }
-        labels.push({
-          range,
-          renderOptions: {
-            after: {
-              contentText,
-              margin: "0 0 0 2em",
-              color: new ThemeColor(colors[tone]),
-            },
-          },
-        });
-        if (tone === "flash")
-          highlights.push({ range: range.union(doc.lineAt(endLine).range) });
-      }
+    const marks =
+      view && !view.timer
+        ? liveMarks(view.live.indicators, {
+            feedback: feedback(),
+            local,
+            reduceMotion:
+              workspace.getConfiguration("workbench").get("reduceMotion") ===
+              "on",
+            highContrast: contrast,
+          })
+        : { lines: [], templates: [] };
+
+    for (const mark of marks.templates) {
+      labels.push({
+        range: new Range(doc.positionAt(mark.start), doc.positionAt(mark.end)),
+        hoverMessage: cardMarkdown({
+          kind: "template",
+          title: local ? "Draft template" : "Template result",
+          value: mark.value,
+        }),
+      });
     }
+
+    for (const mark of marks.lines) {
+      if (mark.endLine >= doc.lineCount) continue;
+
+      const range = doc.lineAt(mark.line).range;
+      const hoverMessage = cardMarkdown({
+        kind: mark.icon ?? mark.kind,
+        title: mark.description,
+      });
+      const after = mark.label
+        ? {
+            contentText: mark.label,
+            margin: "0 0 0 2em",
+            color: new ThemeColor(colors[mark.color]),
+          }
+        : undefined;
+      if (mark.icon)
+        conditions[mark.icon].push({
+          range,
+          hoverMessage,
+          renderOptions: after && { after },
+        });
+      else labels.push({ range, hoverMessage, renderOptions: { after } });
+      if (mark.highlight)
+        highlights.push({ range: range.union(doc.lineAt(mark.endLine).range) });
+    }
+
     for (const editor of window.visibleTextEditors) {
       if (editor.document !== doc) continue;
       editor.setDecorations(pass, conditions.pass);
       editor.setDecorations(fail, conditions.fail);
       editor.setDecorations(annotations, labels);
-      editor.setDecorations(flash, highlights);
+      editor.setDecorations(contrast ? contrastFlash : flash, highlights);
+      editor.setDecorations(contrast ? flash : contrastFlash, []);
     }
   }
 
@@ -122,7 +149,11 @@ export function registerLiveEditor(
       window.visibleTextEditors.map((editor) => editor.document),
     );
     for (const doc of views.keys()) if (!visible.has(doc)) remove(doc);
-    if (!remote) return;
+    // Off means no subscriptions at all, not just hidden marks.
+    if (!remote || feedback() === "off") {
+      for (const doc of views.keys()) remove(doc);
+      return;
+    }
     for (const doc of visible) {
       const draft = lookup(doc.uri);
       if (!draft || draft.kind === "dashboard" || draft.home !== remote.home)
@@ -146,7 +177,15 @@ export function registerLiveEditor(
   context.subscriptions.push(
     window.onDidChangeVisibleTextEditors(sync),
     workspace.onDidCloseTextDocument(remove),
+    window.onDidChangeActiveColorTheme(() => {
+      for (const doc of views.keys()) paint(doc);
+    }),
     workspace.onDidChangeConfiguration((event) => {
+      if (
+        event.affectsConfiguration("spook.live.feedback") ||
+        event.affectsConfiguration("workbench.reduceMotion")
+      )
+        sync();
       if (event.affectsConfiguration("spook.templates.preview"))
         for (const [doc, view] of views)
           view.live.update(doc.getText(), previews());
@@ -169,6 +208,7 @@ export function registerLiveEditor(
     fail,
     annotations,
     flash,
+    contrastFlash,
   );
   return { changeHome, paint };
 }

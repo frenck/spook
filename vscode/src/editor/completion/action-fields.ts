@@ -110,7 +110,12 @@ export function inputSuggestions(
     if (used.has(id)) continue;
     const item: Field = {
       id,
-      required: field.required === true || input?.required === true,
+      // Form controls such as switch.turned_on's behavior are mandatory in
+      // the visual editor even when the YAML schema supplies a default.
+      required:
+        input?.required === true ||
+        (field.required === true &&
+          !(input && Object.hasOwn(field, "default"))),
     };
     const detail = [text(field.name), fieldDetail(field.selector, input)]
       .filter(Boolean)

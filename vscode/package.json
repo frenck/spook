@@ -618,6 +618,42 @@
         "title": "Change Category…",
         "icon": "$(folder)",
         "category": "Spook"
+      },
+      {
+        "command": "spook.decodeTemplate",
+        "title": "Inspect Decoded Template",
+        "category": "Spook",
+        "icon": "$(code)"
+      },
+      {
+        "command": "spook.renderTemplate",
+        "title": "Render Template",
+        "category": "Spook",
+        "icon": "$(play)"
+      },
+      {
+        "command": "spook.watchTemplate",
+        "title": "Watch Selected Template",
+        "category": "Spook",
+        "icon": "$(eye)"
+      },
+      {
+        "command": "spook.removeWatch",
+        "title": "Remove from Watch",
+        "category": "Spook",
+        "icon": "$(close)"
+      },
+      {
+        "command": "spook.insertForTarget",
+        "title": "Insert for Target…",
+        "category": "Spook",
+        "icon": "$(target)"
+      },
+      {
+        "command": "spook.compareTarget",
+        "title": "Compare Target with Saved Version…",
+        "category": "Spook",
+        "icon": "$(diff)"
       }
     ],
     "menus": {
@@ -843,6 +879,10 @@
           "when": "spook.connected && resourceScheme == spook && !(resourceFilename =~ /^dashboard[.][a-z0-9_-]+[.]yaml$/)"
         },
         {
+          "command": "spook.compareTarget",
+          "when": "spook.connected && resourceScheme == spook && !(resourceFilename =~ /^dashboard[.][a-z0-9_-]+[.]yaml$/)"
+        },
+        {
           "command": "spook.toggleWatch",
           "when": "spook.connected"
         },
@@ -985,6 +1025,26 @@
         {
           "command": "spook.changeCategory",
           "when": "spook.canCategorize && resourceScheme == spook && !(resourceFilename =~ /^dashboard[.][a-z0-9_-]+[.]yaml$/)"
+        },
+        {
+          "command": "spook.decodeTemplate",
+          "when": "resourceScheme == spook || spook.linkedEditor"
+        },
+        {
+          "command": "spook.renderTemplate",
+          "when": "spook.connected && isWorkspaceTrusted && (resourceScheme == spook || spook.linkedEditor)"
+        },
+        {
+          "command": "spook.watchTemplate",
+          "when": "spook.connected && isWorkspaceTrusted && (resourceScheme == spook || spook.linkedEditor) && editorHasSelection"
+        },
+        {
+          "command": "spook.removeWatch",
+          "when": "false"
+        },
+        {
+          "command": "spook.insertForTarget",
+          "when": "spook.connected && isWorkspaceTrusted && (resourceScheme == spook || spook.linkedEditor)"
         }
       ],
       "editor/title": [
@@ -1196,6 +1256,11 @@
           "group": "spook@4"
         },
         {
+          "command": "spook.compareTarget",
+          "when": "spook.connected && resourceScheme == spook && !(resourceFilename =~ /^dashboard[.][a-z0-9_-]+[.]yaml$/)",
+          "group": "spook@4"
+        },
+        {
           "command": "spook.navigateDashboard",
           "when": "resourceScheme == spook && resourceFilename =~ /^dashboard[.][a-z0-9_-]+[.]yaml$/",
           "group": "1_dashboard"
@@ -1209,6 +1274,26 @@
           "command": "spook.changeCategory",
           "when": "spook.canCategorize && resourceScheme == spook && !(resourceFilename =~ /^dashboard[.][a-z0-9_-]+[.]yaml$/)",
           "group": "2_spook"
+        },
+        {
+          "command": "spook.decodeTemplate",
+          "when": "(resourceScheme == spook || spook.linkedEditor) && editorHasSelection",
+          "group": "spook_templates"
+        },
+        {
+          "command": "spook.renderTemplate",
+          "when": "spook.connected && isWorkspaceTrusted && (resourceScheme == spook || spook.linkedEditor) && editorHasSelection",
+          "group": "spook_templates"
+        },
+        {
+          "command": "spook.watchTemplate",
+          "when": "spook.connected && isWorkspaceTrusted && (resourceScheme == spook || spook.linkedEditor) && editorHasSelection",
+          "group": "spook_templates"
+        },
+        {
+          "command": "spook.insertForTarget",
+          "when": "spook.connected && isWorkspaceTrusted && (resourceScheme == spook || spook.linkedEditor)",
+          "group": "spook_insert"
         }
       ],
       "view/title": [
@@ -1356,6 +1441,11 @@
           "command": "spook.filterDiagnostics",
           "when": "view == spook.diagnostics && spook.connected",
           "group": "navigation@1"
+        },
+        {
+          "command": "spook.toggleWatch",
+          "when": "view == spook.watch",
+          "group": "navigation"
         }
       ],
       "view/item/context": [
@@ -1508,6 +1598,11 @@
           "command": "spook.changeCategory",
           "when": "view == spook.home && viewItem == spook.document && spook.canCategorize",
           "group": "2_spook@1"
+        },
+        {
+          "command": "spook.removeWatch",
+          "when": "view == spook.watch && viewItem == spook.watchPin",
+          "group": "inline"
         }
       ],
       "explorer/context": [
@@ -1632,6 +1727,22 @@
           "default": "",
           "scope": "machine",
           "description": "Home Assistant URL to open in your browser from Studio Code Server. The app connects through its own internal WebSocket."
+        },
+        "spook.live.feedback": {
+          "type": "string",
+          "enum": [
+            "all",
+            "results",
+            "off"
+          ],
+          "enumDescriptions": [
+            "Show live results and listening or waiting indicators.",
+            "Show only trigger matches, condition results and template values.",
+            "Stop observing drafts and hide live feedback."
+          ],
+          "default": "all",
+          "scope": "application",
+          "description": "How much live feedback Spook shows for triggers, conditions and templates in open drafts."
         }
       }
     },
@@ -1656,6 +1767,13 @@
         {
           "id": "spook.documentOutline",
           "name": "In This Document",
+          "when": "spook.connected",
+          "visibility": "collapsed",
+          "contextualTitle": "Spook"
+        },
+        {
+          "id": "spook.watch",
+          "name": "Watch",
           "when": "spook.connected",
           "visibility": "collapsed",
           "contextualTitle": "Spook"
@@ -1716,6 +1834,15 @@
         "id": "spook.homeAssistant",
         "label": "Home Assistant"
       }
+    ],
+    "grammars": [
+      {
+        "scopeName": "spook.injection.jinja",
+        "path": "./syntaxes/jinja.tmLanguage.json",
+        "injectTo": [
+          "source.yaml"
+        ]
+      }
     ]
   },
   "scripts": {
@@ -1742,7 +1869,8 @@
     "dist/extension.cjs",
     "dist/contract.json",
     "dist/LICENSE.md",
-    "dist/desktop.cjs"
+    "dist/desktop.cjs",
+    "syntaxes/*.tmLanguage.json"
   ],
   "extensionKind": [
     "ui",

@@ -175,3 +175,34 @@ test("turning off template preview keeps the state observers", async () => {
   assert.equal(calls.length, 4);
   live.dispose();
 });
+
+test("pending readings say so and results describe what they observe", async () => {
+  const { live, calls } = fixture();
+  live.update(text);
+  assert.deepEqual(
+    live.indicators.map((i) => [i.kind, i.pending, i.description]),
+    [
+      ["trigger", true, "Trigger connecting"],
+      ["condition", true, "Condition connecting"],
+    ],
+  );
+  await Promise.resolve();
+  await Promise.resolve();
+  assert.deepEqual(
+    live.indicators.map((i) => [i.text, i.description]),
+    [
+      ["Listening", "Trigger listening for changes"],
+      ["Waiting…", "Condition waiting for a result"],
+    ],
+  );
+  calls[1].emit({ result: false });
+  calls[0].emit({ error: "unavailable" });
+  assert.deepEqual(
+    live.indicators.map((i) => [i.pending, i.description]),
+    [
+      [undefined, "Trigger unavailable"],
+      [undefined, "Condition does not pass"],
+    ],
+  );
+  live.dispose();
+});

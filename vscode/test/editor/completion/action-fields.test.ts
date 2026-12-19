@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import {
   fieldSuggestions,
+  inputSuggestions,
   optionSuggestions,
 } from "../../../src/editor/completion/action-fields.ts";
 
@@ -82,4 +83,19 @@ test("ignore unknown actions, malformed responses and non-scalar selectors", () 
     optionSuggestions({ custom: { dim: { fields } } }, "custom.dim", "mode"),
     [],
   );
+});
+
+test("respect schema defaults when the form would require an explicit choice", () => {
+  const field = new Map([["behavior", { required: true, default: "each" }]]);
+  assert.equal(
+    inputSuggestions(field, [], new Map([["behavior", { required: false }]]))[0]
+      .required,
+    false,
+  );
+  assert.equal(
+    inputSuggestions(field, [], new Map([["behavior", { required: true }]]))[0]
+      .required,
+    true,
+  );
+  assert.equal(inputSuggestions(field, [], new Map())[0].required, true);
 });

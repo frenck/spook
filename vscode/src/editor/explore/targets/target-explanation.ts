@@ -51,22 +51,26 @@ function readTarget(block: YAMLMap, exclude = false): Target | undefined {
   if (targetFields.some((field) => target[field])) return target;
 }
 
-function* owners(root: YAMLMap) {
+type Owner = { row: YAMLMap; identity: string };
+type Path = (string | number)[];
+
+function* owners(root: YAMLMap): Generator<Owner> {
   for (const step of actionSteps(root)) {
+    const name = actionName(step);
     if (
-      actionName(step) &&
+      name &&
       !(step.has("action") && step.has("service")) &&
       !step.has("service_template")
     )
-      yield step;
+      yield { row: step, identity: "action " + name };
   }
-  for (const { row, platform } of platformRows(root))
-    if (platform.includes(".")) yield row;
+  for (const { row, platform, scope } of platformRows(root))
+    if (platform.includes(".")) yield { row, identity: scope + " " + platform };
 }
 
-// Reconstruct the request from whitelisted scalar IDs. Never serialize a YAML
-// node or silently drop a dynamic exclusion from a larger selection.
-export function targetAt(text: string, offset: number) {
+// Parse only what can be read without guessing: no errors, no aliases, anchors,
+// tags or merge keys, no blueprint and one unambiguous action section.
+function parse(text: string) {
   const doc = parseDocument(text, {
     stringKeys: true,
     prettyErrors: false,
@@ -97,11 +101,16 @@ export function targetAt(text: string, offset: number) {
       }
     },
   });
-  if (ambiguous) return;
-  for (const row of owners(root)) {
-    const pair = row.items.find(
-      ({ key }) => isScalar(key) && key.value === "target",
-    );
+  if (!ambiguous) return root;
+}
+
+function targetPair(row: YAMLMap) {
+  return row.items.find(({ key }) => isScalar(key) && key.value === "target");
+}
+
+function selectedOwner(root: YAMLMap, offset: number) {
+  for (const owner of owners(root)) {
+    const pair = targetPair(owner.row);
     if (
       !pair ||
       !isScalar(pair.key) ||
@@ -110,7 +119,8 @@ export function targetAt(text: string, offset: number) {
       !pair.value.range
     )
       continue;
-    const action = row.get("action", true) ?? row.get("service", true);
+    const action =
+      owner.row.get("action", true) ?? owner.row.get("service", true);
     if (
       (offset >= pair.key.range[0] && offset < pair.value.range[1]) ||
       (isScalar(action) &&
@@ -118,8 +128,81 @@ export function targetAt(text: string, offset: number) {
         offset >= action.range[0] &&
         offset < action.range[1])
     )
-      return readTarget(pair.value);
+      return { owner, target: pair.value };
   }
+}
+
+// Reconstruct the request from whitelisted scalar IDs. Never serialize a YAML
+// node or silently drop a dynamic exclusion from a larger selection.
+export function targetAt(text: string, offset: number) {
+  const root = parse(text);
+  const selected = root && selectedOwner(root, offset);
+  if (selected) return readTarget(selected.target);
+}
+
+function locate(
+  node: unknown,
+  wanted: YAMLMap,
+  path: Path = [],
+): Path | undefined {
+  if (node === wanted) return path;
+  if (isMap(node)) {
+    for (const { key, value } of node.items) {
+      if (!isScalar(key) || typeof key.value !== "string") continue;
+      const found = locate(value, wanted, [...path, key.value]);
+      if (found) return found;
+    }
+  }
+  if (isSeq(node)) {
+    for (const [index, item] of node.items.entries()) {
+      const found = locate(item, wanted, [...path, index]);
+      if (found) return found;
+    }
+  }
+}
+
+function placements(root: YAMLMap, identity: string) {
+  return [...owners(root)]
+    .filter((owner) => owner.identity === identity)
+    .map(({ row }) => JSON.stringify(locate(root, row)));
+}
+
+export type TargetComparison =
+  | { before: Target | undefined; after: Target }
+  | { reason: "current" | "saved" | "moved" };
+
+// Pair the selected step with the saved step at the same place running the same
+// action or platform. When any step with that identity was added, removed or
+// moved, there is no honest pairing: refuse rather than compare the wrong step.
+export function compareTargetsAt(
+  saved: string,
+  current: string,
+  offset: number,
+): TargetComparison {
+  const root = parse(current);
+  const selected = root && selectedOwner(root, offset);
+  const after = selected && readTarget(selected.target);
+  if (!root || !selected || !after) return { reason: "current" };
+
+  const savedRoot = parse(saved);
+  if (!savedRoot) return { reason: "saved" };
+
+  const { identity, row } = selected.owner;
+  const path = locate(root, row);
+  const counterpart = path && savedRoot.getIn(path, true);
+  const before = [...owners(savedRoot)].find(
+    (owner) => owner.row === counterpart && owner.identity === identity,
+  );
+  if (
+    !before ||
+    placements(root, identity).join() !== placements(savedRoot, identity).join()
+  )
+    return { reason: "moved" };
+
+  const pair = targetPair(before.row);
+  if (!pair) return { before: undefined, after };
+  const target = isMap(pair.value) ? readTarget(pair.value) : undefined;
+  return target ? { before: target, after } : { reason: "saved" };
 }
 
 function source(item: unknown): Source {
@@ -182,4 +265,29 @@ export function explanation(raw: unknown) {
     }
   }
   return { entities, empty, ineffective };
+}
+
+export type Explanation = ReturnType<typeof explanation>;
+
+function effective({ entities }: Explanation) {
+  return new Set(
+    [...entities]
+      .filter(([, reasons]) => !reasons.excludes.length)
+      .map(([id]) => id),
+  );
+}
+
+// Compare what the target reaches, after exclusions. A saved step without a
+// target reached nothing, so everything the draft reaches is new.
+export function targetChange(
+  before: Explanation | undefined,
+  after: Explanation,
+) {
+  const previous = before ? effective(before) : new Set<string>();
+  const next = effective(after);
+  return {
+    added: [...next].filter((id) => !previous.has(id)).sort(),
+    removed: [...previous].filter((id) => !next.has(id)).sort(),
+    kept: [...next].filter((id) => previous.has(id)).length,
+  };
 }

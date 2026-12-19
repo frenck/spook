@@ -1,0 +1,71 @@
+{
+  "scopeName": "spook.injection.jinja",
+  "injectionSelector": "L:source.yaml string.quoted - entity.name.tag - comment - meta.embedded, L:source.yaml string.unquoted.block - comment - meta.embedded",
+  "patterns": [
+    {
+      "name": "comment.block.jinja",
+      "begin": "\\{#[-+]?",
+      "end": "[-+]?#\\}|(?=[\"']\\s*(?:$|#(?!\\})[^\"']*$))"
+    },
+    {
+      "name": "meta.embedded.inline.jinja",
+      "begin": "\\{\\{[-+]?",
+      "end": "[-+]?\\}\\}|(?=[\"']\\s*(?:$|#(?!\\})[^\"']*$))",
+      "captures": { "0": { "name": "punctuation.section.embedded.jinja" } },
+      "patterns": [{ "include": "#expression" }]
+    },
+    {
+      "name": "meta.embedded.block.jinja",
+      "begin": "\\{%[-+]?",
+      "end": "[-+]?%\\}|(?=[\"']\\s*(?:$|#(?!\\})[^\"']*$))",
+      "captures": { "0": { "name": "punctuation.section.embedded.jinja" } },
+      "patterns": [{ "include": "#expression" }]
+    }
+  ],
+  "repository": {
+    "expression": {
+      "patterns": [
+        {
+          "comment": "YAML can double a single quote or escape a double quote around a Jinja string.",
+          "name": "string.quoted.single.jinja",
+          "match": "''(?:[^'\\\\]|\\\\.)+''|'(?:[^'\\\\]|\\\\.)*'"
+        },
+        {
+          "name": "string.quoted.double.jinja",
+          "match": "\\\\\"[^\"\\n]*?\\\\\"|\"(?:[^\"\\\\]|\\\\.)*\""
+        },
+        {
+          "match": "(\\|)\\s*([a-zA-Z_]\\w*)",
+          "captures": {
+            "1": { "name": "keyword.operator.jinja" },
+            "2": { "name": "support.function.filter.jinja" }
+          }
+        },
+        {
+          "name": "keyword.control.jinja",
+          "match": "\\b(?:if|elif|else|endif|for|endfor|set|endset|do|break|continue|macro|endmacro|call|endcall|filter|endfilter|raw|endraw|block|endblock|from|import|include|as|with|endwith|extends|recursive)\\b"
+        },
+        {
+          "name": "constant.language.jinja",
+          "match": "\\b(?:true|false|none|True|False|None)\\b"
+        },
+        {
+          "name": "constant.numeric.jinja",
+          "match": "\\b\\d+(?:\\.\\d+)?(?:[eE][+-]?\\d+)?\\b"
+        },
+        {
+          "name": "keyword.operator.jinja",
+          "match": "\\b(?:and|or|not|in|is)\\b|[-+*/%~!=<>|]"
+        },
+        {
+          "name": "support.function.jinja",
+          "match": "[a-zA-Z_]\\w*(?=\\s*\\()"
+        },
+        {
+          "name": "variable.other.jinja",
+          "match": "[a-zA-Z_]\\w*"
+        }
+      ]
+    }
+  }
+}

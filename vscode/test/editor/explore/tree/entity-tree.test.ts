@@ -191,12 +191,12 @@ test("a burst of watch updates refreshes both copies of each pinned entity witho
   tree.connect(h.remote("house"), h.data);
   h.visible(true);
   await tree.load();
+  tree.watchVisible(true);
   await tree.watched.toggle("switch.one");
   await tree.watched.toggle("switch.two");
-  const [watch] = provider.getChildren();
-  const pins = provider.getChildren(watch);
+  const pins = tree.watchPins();
   assert.deepEqual(pins.map(tree.selected), ["switch.one", "switch.two"]);
-  assert.equal(provider.getParent(pins[0]), watch);
+  assert.equal(provider.getParent(pins[0]), undefined);
   await tree.reveal("switch.one");
   const leaf = h.revealed();
   assert.notEqual(leaf, pins[0]);
@@ -208,15 +208,15 @@ test("a burst of watch updates refreshes both copies of each pinned entity witho
   assert.equal(h.changes.length, 1);
   const update = h.changes[0];
   assert.ok(Array.isArray(update));
-  for (const row of [leaf, ...pins]) assert.ok(update.includes(row));
+  assert.ok(update.includes(leaf));
   assert.equal(provider.getTreeItem(leaf).description, "on");
   assert.equal(provider.getTreeItem(pins[0]).description, "on");
   assert.equal(provider.getTreeItem(pins[1]).description, "off");
-  h.visible(false);
+  tree.watchVisible(false);
   assert.equal(feed.stopped, true);
   await tree.watched.toggle("switch.two");
   assert.equal(tree.selected(pins[1]), undefined);
-  assert.equal(provider.getChildren(watch).length, 1);
+  assert.equal(tree.watchPins().length, 1);
 });
 
 test("retrying a failed registry load relocates entities with cached states", async () => {
@@ -234,28 +234,6 @@ test("retrying a failed registry load relocates entities with cached states", as
   h.visible(true);
   await h.tree.load();
   assert.equal(h.tree.leaf("switch.one")?.area, "deck");
-});
-
-test("returning to live after a pin change updates the watch heading", async (t) => {
-  t.mock.timers.enable({ apis: ["setTimeout"] });
-  const h = host();
-  h.tree.connect(h.remote("house"), h.data);
-  h.visible(true);
-  await h.tree.load();
-  await h.tree.watched.toggle("switch.one");
-  h.subscriptions.at(-1)!.send({ a: { "switch.one": { s: "off" } } });
-  t.mock.timers.tick(250);
-
-  await h.tree.watched.toggle("switch.two");
-  const [watch] = h.provider.getChildren();
-  assert.match(String(h.provider.getTreeItem(watch).description), /connecting/);
-  h.changes.length = 0;
-  h.subscriptions
-    .at(-1)!
-    .send({ a: { "switch.one": { s: "off" }, "switch.two": { s: "on" } } });
-  t.mock.timers.tick(250);
-  const update = h.changes[0];
-  assert.ok(Array.isArray(update) && update.includes(watch));
 });
 
 test("grouping by label keeps all copies selectable, revealable and live; the preference survives reopening", async (t) => {
@@ -285,6 +263,7 @@ test("grouping by label keeps all copies selectable, revealable and live; the pr
   );
   await tree.reveal("switch.one");
   assert.equal(h.revealed(), copies[0]);
+  tree.watchVisible(true);
   await tree.watched.toggle("switch.one");
   h.changes.length = 0;
   h.subscriptions.at(-1)!.send({ a: { "switch.one": { s: "on" } } });

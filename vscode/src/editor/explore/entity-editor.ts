@@ -1,3 +1,4 @@
+import { registerWatch } from "../watch/watch.ts";
 import { browseXray } from "./xray/browser.ts";
 import type { HomeData } from "../home/home-data.ts";
 import { commands, env, Uri, window, type ExtensionContext } from "vscode";
@@ -10,11 +11,12 @@ import { sourceEntity } from "./entity-at.ts";
 import { entityTree } from "./tree/entity-tree.ts";
 import { pickEntity } from "./entity-picker.ts";
 import { inspectEntity } from "./inspection/inspector.ts";
-import { explainTarget } from "./targets/explain.ts";
+import { compareTarget, explainTarget } from "./targets/explain.ts";
 import { pickDocumentEntity, pickEntityUse } from "./document-entities.ts";
 import { registerEntityDrop } from "./tree/entity-drop.ts";
 
 type Actions = {
+  original: (uri: Uri) => string | undefined;
   data: () => HomeData | undefined;
   hasFolders: () => boolean;
   localReferences: (remote: Remote, id: string) => Promise<void>;
@@ -31,6 +33,7 @@ export function registerEntities(
 ) {
   const tree = entityTree(context);
   const { watched } = tree;
+  const watch = registerWatch(context, current, tree, resolve);
   let timer: ReturnType<typeof setTimeout> | undefined;
 
   function command(
@@ -64,7 +67,7 @@ export function registerEntities(
   async function toggle(remote: Remote, id: string) {
     await watched.toggle(id);
     if (remote === current() && watched.ids().includes(id))
-      await commands.executeCommand("spook.entities.focus");
+      await commands.executeCommand("spook.watch.focus");
   }
 
   async function openInHome(
@@ -146,6 +149,7 @@ export function registerEntities(
       return;
     return {
       source,
+      uri: doc.uri,
       managed: doc.uri.scheme === "spook",
       offset: offset - source.start,
     };
@@ -179,7 +183,10 @@ export function registerEntities(
     return mode === "watch" ? toggle(remote, id) : inspect(remote, id);
   }
 
-  async function documentEntities(remote: Remote, explain: boolean) {
+  async function documentEntities(
+    remote: Remote,
+    mode: "list" | "explain" | "compare",
+  ) {
     const selected = await selection();
     if (remote !== current()) return;
     if (!selected)
@@ -189,21 +196,37 @@ export function registerEntities(
     const { source, offset } = selected;
     const { text, kind } = selected.source;
     const valid = () => current() === remote && source.current();
-    if (explain && (kind === "dashboard" || !selected.managed))
+    if (mode !== "list" && (kind === "dashboard" || !selected.managed))
       throw new Error(
         "Open a managed automation or script to explain its target.",
       );
     const catalog = await tree.load();
     if (!catalog || !valid()) return;
-    const id = explain
-      ? await explainTarget(remote, text, offset, valid, source.data)
-      : source.documentEntities
-        ? await pickEntityUse(
-            source.documentEntities(),
-            "file",
-            catalog.entities,
-          )
-        : kind && (await pickDocumentEntity(text, kind, catalog.entities));
+    let id: string | undefined;
+    if (mode === "compare") {
+      const saved = actions.original(selected.uri);
+      if (saved === undefined)
+        throw new Error("There is no saved version to compare with.");
+      id = await compareTarget(
+        remote,
+        saved,
+        text,
+        offset,
+        () => valid() && actions.original(selected.uri) === saved,
+        source.data,
+      );
+      if (actions.original(selected.uri) !== saved) return;
+    } else if (mode === "explain") {
+      id = await explainTarget(remote, text, offset, valid, source.data);
+    } else if (source.documentEntities) {
+      id = await pickEntityUse(
+        source.documentEntities(),
+        "file",
+        catalog.entities,
+      );
+    } else if (kind) {
+      id = await pickDocumentEntity(text, kind, catalog.entities);
+    }
     if (!valid() || !id) return;
     if (!catalog.entities.has(id)) {
       if (!selected.managed) return actions.localReferences(remote, id);
@@ -248,13 +271,17 @@ export function registerEntities(
       const id = tree.selected(node);
       if (id) await copy(id);
     }),
-    command("documentEntities", (remote) => documentEntities(remote, false)),
-    command("explainTarget", (remote) => documentEntities(remote, true)),
+    command("documentEntities", (remote) => documentEntities(remote, "list")),
+    command("explainTarget", (remote) => documentEntities(remote, "explain")),
+    command("compareTarget", (remote) => documentEntities(remote, "compare")),
     registerEntityDrop(current, resolve),
     { dispose: () => clearTimeout(timer) },
   );
   return {
-    connect: tree.connect,
+    connect(remote?: Remote, source?: HomeData) {
+      tree.connect(remote, source);
+      watch.update(remote);
+    },
     registryChanged() {
       clearTimeout(timer);
       timer = setTimeout(() => void tree.refresh(), 350);

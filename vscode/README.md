@@ -45,6 +45,7 @@ to another sidebar, hide it, or use its command from the keyboard.
 | ---------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Home             | Browse the house, inspect an entity or watch it change.                                                                                                                                             |
 | In This Document | Select a trigger, action, card, entity or dependency to jump to its YAML. Pin the document while working in another editor.                                                                         |
+| Watch            | Follow pinned entities and selected Jinja templates.                                                                                                                                                |
 | Automation Runs  | Expand an automation to see up to 25 recent runs. Open a trace or use the pencil to edit the automation.                                                                                            |
 | Actions          | Filter the actions available on your home, inspect inputs and open documentation. Copy an ID or insert a snippet at a blank action row or empty action list. Inserting a snippet never executes it. |
 | Icons            | Browse MDI, Spook and custom sets reported by the home. Filter by name, hover for a larger preview and copy the ID or insert it into an icon field.                                                 |
@@ -69,7 +70,7 @@ to narrow the results. The picker shows up to 250 matches at a time.
   changes from the last three hours.
 - Use **Spook: Toggle Entity Watch** to keep an eye on up to 50 entities per
   home. Spook remembers the IDs and subscribes to their states while the
-  view is visible. Use **Refresh Entities** for a fresh snapshot of the rest.
+  **Watch** view is visible. Use **Refresh Entities** for a fresh snapshot of the rest.
 - Drag an entity into managed YAML or a linked configuration to insert its ID.
   Drop several onto an empty `entity_id:` or `entities:` value or a blank list
   item under either key to insert a YAML list.
@@ -82,6 +83,14 @@ to narrow the results. The picker shows up to 250 matches at a time.
   to Home Assistant to show which entities it includes or excludes before
   action-specific filtering. This does not execute the action. Templates
   and ambiguous targets cannot be resolved this way.
+- Use **Compare Target with Saved Version…** on the same step to see
+  which entities the draft adds or removes after exclusions. Both sides
+  use today's home inventory. Spook skips comparisons when it cannot
+  match the step to its saved version.
+- On a blank list row or an empty list such as `triggers: []`, run
+  **Insert for Target…**. Pick an area, device or entity first. Home
+  Assistant lists applicable triggers, conditions or actions for that
+  position. The snippet keeps the target and adds required placeholders.
 
 Use **Explore Dependencies with X-ray…** from an entity to see what
 uses it and which devices it depends on. Follow an automation or script
@@ -497,6 +506,20 @@ leave the YAML untouched.
 
 ## Templates
 
+Spook highlights Jinja expressions, blocks and comments inside quoted
+and block YAML strings. VS Code applies this syntax highlighting to
+matching scalars in all YAML files. Highlighting runs locally.
+
+- **Inspect Decoded Template** shows the value YAML passes to Jinja.
+  An escaped copy makes newlines and folded spaces easy to check.
+- **Render Template** sends the selected Jinja expression or the template
+  under the cursor to the connected home in a trusted workspace. A
+  read-only editor beside the YAML shows the result or error. Runtime
+  variables such as `trigger` can be unavailable outside a real run.
+- **Watch Selected Template** keeps a confirmed selection in **Watch**
+  for this connection. The view pauses updates while hidden. Up to ten
+  expressions are kept in memory and cleared on disconnect.
+
 In a managed YAML draft, type `{{` for functions, `|` for filters or `is `
 for tests. Spook reads the connected Home Assistant template environment,
 including helpers registered by integrations. Type `(` to see the active
@@ -769,6 +792,12 @@ draft. Following a reference never runs the script or automation.
 
 ## Live feedback
 
+Set `spook.live.feedback` to `results` to hide waiting indicators or
+`off` to stop observing drafts. The default is `all`. Use **Show or
+Focus Hover** for a text description of a mark. High contrast themes
+also show pass and fail labels. Set `workbench.reduceMotion` to `on`
+to skip the trigger flash.
+
 Visible automations listen for simple state triggers and show the current
 result of state and numeric state conditions in the gutter. A check means
 the condition passes, a cross means it fails. Hover over the condition
@@ -872,21 +901,21 @@ Start in the feature directory under `src/editor/`. Tests follow the same path
 under `test/editor/`. Keep related behavior in the same module until it has
 a separate responsibility.
 
-| Task                                                              | Directories                                                            |
-| ----------------------------------------------------------------- | ---------------------------------------------------------------------- |
-| Navigate workspace configuration files and includes               | `configuration/`                                                       |
-| Open files, use Explorer, route commands                          | `workspace/`                                                           |
-| Create, save, reload, or merge a draft                            | `drafts/`                                                              |
-| Explain YAML keys, values and documentation links                 | `hover/`                                                               |
-| Browse, inspect, watch or drag entities                           | `explore/`, `explore/tree/`, `explore/inspection/`, `explore/targets/` |
-| Read entities, actions, and platform data from the connected home | `home/`                                                                |
-| Parse and format YAML, suggest fields, or report problems         | `yaml/`, `completion/`, `validation/`                                  |
-| Resolve targets, variables, templates, or icons                   | `targets/`, `variables/`, `templates/`, `icons/`                       |
-| Browse live actions, icons and the active document                | `actions/`, `icons/`, `outline/`                                       |
-| Read repairs and logs, check configuration or reload              | `diagnostics/`, `operations/`                                          |
-| Jump to definitions or search across files                        | `navigation/`, `search/`                                               |
-| Edit automations and dashboards or inspect the corresponding UI   | `automations/`, `dashboards/`, `inspection/`                           |
-| Show live feedback or investigate a recorded run                  | `live/`, `runs/`                                                       |
+| Task                                                              | Directories                                                                                           |
+| ----------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------- |
+| Navigate workspace configuration files and includes               | `configuration/`                                                                                      |
+| Open files, use Explorer, route commands                          | `workspace/`                                                                                          |
+| Create, save, reload, or merge a draft                            | `drafts/`                                                                                             |
+| Explain YAML keys, values and documentation links                 | `hover/`                                                                                              |
+| Browse, inspect, watch or drag entities                           | `explore/`, `explore/tree/`, `explore/inspection/`, `explore/targets/`, `watch/`, `target-insertion/` |
+| Read entities, actions, and platform data from the connected home | `home/`                                                                                               |
+| Parse and format YAML, suggest fields, or report problems         | `yaml/`, `completion/`, `validation/`                                                                 |
+| Resolve targets, variables, templates, or icons                   | `targets/`, `variables/`, `templates/`, `icons/`                                                      |
+| Browse live actions, icons and the active document                | `actions/`, `icons/`, `outline/`                                                                      |
+| Read repairs and logs, check configuration or reload              | `diagnostics/`, `operations/`                                                                         |
+| Jump to definitions or search across files                        | `navigation/`, `search/`                                                                              |
+| Edit automations and dashboards or inspect the corresponding UI   | `automations/`, `dashboards/`, `inspection/`                                                          |
+| Show live feedback or investigate a recorded run                  | `live/`, `runs/`                                                                                      |
 
 For example, follow the **Save** command from `documents.ts` to
 `workspace/document-commands.ts` to see how Spook selects the draft.

@@ -47,6 +47,8 @@ import type { RunSource } from "./runs/trace-viewer.ts";
 import { registerSearch } from "./search/search-editor.ts";
 import { registerAudit } from "./targets/audit-editor.ts";
 import { registerTargetProblems } from "./targets/target-problems.ts";
+import { registerTargetInsertion } from "./target-insertion/target-editor.ts";
+import { registerTemplateInspection } from "./templates/inspect.ts";
 import { registerValidation } from "./validation/validation-editor.ts";
 import {
   documentCommands,
@@ -149,6 +151,8 @@ export function registerDocuments(
         lookup(doc.uri) === draft,
     };
   };
+  registerTargetInsertion(context, current, resolveSource);
+  registerTemplateInspection(context, current, resolveSource);
   const yaml = registerYamlEditor(
     context,
     lookup,
@@ -269,6 +273,7 @@ export function registerDocuments(
     recordings.open,
   );
   const entities = registerEntities(context, current, resolveSource, {
+    original: (uri) => lookup(uri)?.original,
     runs: investigate,
     references: search.references,
     open: openReference,

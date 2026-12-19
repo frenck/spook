@@ -89,16 +89,8 @@ export function entityTree(context: ExtensionContext) {
   let generation = 0;
   let timer: ReturnType<typeof setTimeout> | undefined;
   const watched = watchList(context.globalState, redraw);
-  const watchRoot: Node = {
-    path: "watch",
-    value: {
-      kind: "group",
-      id: "watch",
-      name: "Watching",
-      children: [],
-      count: 0,
-    },
-  };
+  const watchChanges = new EventEmitter<void>();
+  let watchVisible = false;
   const pins = new Map<string, Node>();
 
   function selected(value: unknown) {
@@ -125,23 +117,12 @@ export function entityTree(context: ExtensionContext) {
   }
 
   function valid(node: Node) {
-    return (
-      node === watchRoot ||
-      tree.nodes.has(node) ||
-      pins.get(node.value.id) === node
-    );
+    return tree.nodes.has(node) || pins.get(node.value.id) === node;
   }
 
   function item(node: Node) {
     if (!valid(node)) return new TreeItem("Disconnected");
     const { value, path } = node;
-    if (node === watchRoot) {
-      const root = new TreeItem("Watching", TreeItemCollapsibleState.Expanded);
-      root.id = path;
-      root.iconPath = new ThemeIcon("eye");
-      root.description = watched.ids().length + " · " + watched.status();
-      return root;
-    }
     if (value.kind !== "entity") {
       const root = new TreeItem(
         display(value.name),
@@ -190,42 +171,36 @@ export function entityTree(context: ExtensionContext) {
       getTreeItem: item,
       getParent: (node) => (valid(node) ? node.parent : undefined),
       getChildren(node) {
-        if (!node) return pins.size ? [watchRoot, ...tree.roots] : tree.roots;
-        if (!valid(node)) return [];
-        return node === watchRoot ? [...pins.values()] : (node.children ?? []);
+        if (!node) return tree.roots;
+        return valid(node) ? (node.children ?? []) : [];
       },
     },
   });
 
   // Refresh only watched rows during a burst of state changes. A full
   // refresh would disturb expansion, selection and drag operations.
-  let previousStatus = watched.status();
   function redraw() {
     const ids = watched.ids();
     if (ids.length !== pins.size || ids.some((id) => !pins.has(id))) {
-      previousStatus = watched.status();
       pins.clear();
       for (const id of ids)
         pins.set(id, {
           path: "watch/" + id,
           value: leaf(id)!,
-          parent: watchRoot,
         });
       changes.fire(undefined);
+      watchChanges.fire();
       return;
     }
-    if (!view.visible || timer) return;
+    if ((!view.visible && !watchVisible) || timer) return;
     timer = setTimeout(() => {
       timer = undefined;
+      watchChanges.fire();
       if (!view.visible || !pins.size) return;
-      const updated: Node[] = [];
-      if (previousStatus !== watched.status()) updated.push(watchRoot);
-      previousStatus = watched.status();
-      for (const [id, pin] of pins) {
-        updated.push(pin);
-        for (const row of tree.leaves.get(id) ?? []) updated.push(row);
-      }
-      changes.fire(updated);
+      const updated = [...pins.keys()].flatMap(
+        (id) => tree.leaves.get(id) ?? [],
+      );
+      if (updated.length) changes.fire(updated);
     }, 150);
   }
 
@@ -291,13 +266,13 @@ export function entityTree(context: ExtensionContext) {
     }
   }
   function visibility() {
-    watched.visible(view.visible);
     if (view.visible) void refresh();
   }
   context.subscriptions.push(
     view,
     changes,
     watched,
+    watchChanges,
     view.onDidChangeVisibility(visibility),
     {
       dispose() {
@@ -316,6 +291,13 @@ export function entityTree(context: ExtensionContext) {
     group,
     leaf,
     watched,
+    watchChanges: watchChanges.event,
+    watchPins: () => [...pins.values()],
+    watchItem: item,
+    watchVisible(value: boolean) {
+      watchVisible = value;
+      watched.visible(value);
+    },
     selected,
     refresh() {
       pending = undefined;
@@ -328,7 +310,7 @@ export function entityTree(context: ExtensionContext) {
       return refresh();
     },
     async reveal(id: string) {
-      const node = tree.leaves.get(id)?.[0] ?? pins.get(id);
+      const node = tree.leaves.get(id)?.[0];
       if (node) await view.reveal(node, { select: true, focus: true });
     },
     clicked(expected: number, id: string) {

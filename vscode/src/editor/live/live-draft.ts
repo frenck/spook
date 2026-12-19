@@ -3,19 +3,58 @@ import { observers, type Observer, type SourceLines } from "./observers.ts";
 
 type Reading = {
   text: string;
+  // What a screen reader or hover says: the kind of mark and its reading.
+  description: string;
   tone: "quiet" | "pass" | "fail" | "flash";
+  // Still connecting or waiting for a first result.
+  pending?: boolean;
 };
 
-export type Indicator = SourceLines & Reading;
+export type Indicator = SourceLines & Reading & { kind: Observer["kind"] };
 type Watch = {
+  kind: Observer["kind"];
   locations: SourceLines[];
   reading: Reading;
   stop?: () => void;
   flash?: ReturnType<typeof setTimeout>;
 };
 
+const nouns = {
+  trigger: "Trigger",
+  condition: "Condition",
+  template: "Template",
+};
+
+function pending(kind: Observer["kind"], connected: boolean): Reading {
+  const noun = nouns[kind];
+  if (!connected)
+    return {
+      tone: "quiet",
+      pending: true,
+      text: "Connecting…",
+      description: `${noun} connecting`,
+    };
+  return kind === "trigger"
+    ? {
+        tone: "quiet",
+        pending: true,
+        text: "Listening",
+        description: "Trigger listening for changes",
+      }
+    : {
+        tone: "quiet",
+        pending: true,
+        text: "Waiting…",
+        description: `${noun} waiting for a result`,
+      };
+}
+
 function reading(kind: Observer["kind"], event: unknown): Reading {
-  const unavailable: Reading = { tone: "quiet", text: "Unavailable" };
+  const unavailable: Reading = {
+    tone: "quiet",
+    text: "Unavailable",
+    description: `${nouns[kind]} unavailable`,
+  };
   if (
     !event ||
     typeof event !== "object" ||
@@ -24,17 +63,18 @@ function reading(kind: Observer["kind"], event: unknown): Reading {
   )
     return unavailable;
   if (kind === "trigger" && "variables" in event) {
+    const time = new Date().toLocaleTimeString();
     return {
       tone: "flash",
-      text: `Triggered at ${new Date().toLocaleTimeString()}`,
+      text: `Triggered at ${time}`,
+      description: `Trigger fired at ${time}`,
     };
   }
   if (!("result" in event)) return unavailable;
   const value = event.result;
   if (kind === "condition" && typeof value === "boolean") {
-    return value
-      ? { tone: "pass", text: "Condition passes" }
-      : { tone: "fail", text: "Condition does not pass" };
+    const text = value ? "Condition passes" : "Condition does not pass";
+    return { tone: value ? "pass" : "fail", text, description: text };
   }
   if (
     kind === "template" &&
@@ -43,7 +83,12 @@ function reading(kind: Observer["kind"], event: unknown): Reading {
     const text = String(value)
       .replace(/[\p{Cc}\p{Cf}]/gu, " ")
       .slice(0, 80);
-    return { tone: "quiet", text: text || "(empty)" };
+    const shown = text || "(empty)";
+    return {
+      tone: "quiet",
+      text: shown,
+      description: `Template result: ${shown}`,
+    };
   }
   return unavailable;
 }
@@ -85,14 +130,15 @@ export class LiveDraft {
   }
 
   get indicators(): Indicator[] {
-    return Array.from(this.watches.values()).flatMap(({ locations, reading }) =>
-      locations.map((location) => ({ ...location, ...reading })),
+    return Array.from(this.watches.values()).flatMap(
+      ({ kind, locations, reading }) =>
+        locations.map((location) => ({ ...location, ...reading, kind })),
     );
   }
 
   private start(key: string, observer: Observer, locations: SourceLines[]) {
-    const initial: Reading = { tone: "quiet", text: "Connecting…" };
-    const watch: Watch = { locations, reading: initial };
+    const initial = pending(observer.kind, false);
+    const watch: Watch = { kind: observer.kind, locations, reading: initial };
     this.watches.set(key, watch);
     const current = () => this.watches.get(key) === watch;
     const event = (value: unknown) => {
@@ -116,8 +162,7 @@ export class LiveDraft {
         }
         watch.stop = stop;
         if (watch.reading === initial) {
-          watch.reading.text =
-            observer.kind === "trigger" ? "Listening" : "Waiting…";
+          watch.reading = pending(observer.kind, true);
           this.changed();
         }
       },

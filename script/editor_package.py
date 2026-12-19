@@ -216,7 +216,12 @@ def verify_extension(extension: ZipFile, version: str) -> None:
     if manifest["contributes"]["viewsContainers"] != containers:
         msg = "Incorrect VSIX view containers"
         raise ValueError(msg)
+    grammars = source["contributes"]["grammars"]
+    if manifest["contributes"].get("grammars") != grammars:
+        msg = "Incorrect VSIX syntax grammars"
+        raise ValueError(msg)
     media = {"media/pass.svg", "media/fail.svg"}
+    media.update(grammar["path"].removeprefix("./") for grammar in grammars)
     for views in containers.values():
         media.update(view["icon"] for view in views)
     for name in media:

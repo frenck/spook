@@ -153,12 +153,13 @@ export function watchList(
     return "spook.watch:" + home;
   }
 
-  function toggle(id: string) {
+  function toggle(id: string, removeOnly = false) {
     const selected = remote;
     const write = writes.then(async () => {
       if (!selected || disposed || selected !== remote)
         throw new Error("Connect to the selected home first.");
       if (!valid(id)) throw new Error("Choose a valid entity ID.");
+      if (removeOnly && !ids.includes(id)) return;
       const next = ids.includes(id)
         ? ids.filter((item) => item !== id)
         : [...ids, id];
