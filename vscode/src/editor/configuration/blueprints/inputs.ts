@@ -1,0 +1,276 @@
+import {
+  LineCounter,
+  isAlias,
+  isMap,
+  isScalar,
+  isSeq,
+  parseDocument,
+  visit,
+  type YAMLMap,
+} from "yaml";
+
+type Span = { start: number; end: number };
+export type BlueprintProblem = Span & {
+  message: string;
+  kind?: "unused" | "missing" | "duplicate";
+};
+export type BlueprintInput = Span & {
+  name: string;
+  description?: string;
+  selector?: string;
+  required: boolean;
+};
+export type Blueprint = {
+  domain: string;
+  inputs: Map<string, BlueprintInput>;
+  refs: (Span & { name: string })[];
+  problems: BlueprintProblem[];
+};
+export type BlueprintInstance = Span & {
+  domain?: string;
+  path: string;
+  bodyStart: number;
+  bodyEnd: number;
+  inputKey?: number;
+  inputStart?: number;
+  inputEnd?: number;
+  inputs: Map<string, Span>;
+};
+
+function root(text: string, lineCounter?: LineCounter) {
+  const doc = parseDocument(text, {
+    lineCounter,
+    schema: "failsafe",
+    resolveKnownTags: false,
+    logLevel: "error",
+    prettyErrors: false,
+  });
+  if (!doc.errors.length) return doc.contents;
+}
+
+function literal(node: unknown) {
+  if (isScalar(node) && !node.tag && typeof node.value === "string")
+    return node.value;
+}
+
+function keyAt(node: unknown) {
+  const name = literal(node);
+  if (
+    name &&
+    name !== "<<" &&
+    !/[\p{Cc}\p{Cf}]/u.test(name) &&
+    isScalar(node) &&
+    node.range
+  )
+    return { name, start: node.range[0], end: node.range[1] };
+}
+
+function empty(node: unknown) {
+  return (
+    isScalar(node) &&
+    node.type === "PLAIN" &&
+    !node.tag &&
+    /^(?:null|~)?$/i.test(node.source ?? "")
+  );
+}
+
+function alwaysVisible(definition: YAMLMap, used: Set<string>) {
+  const visible: unknown = definition.get("visible", true);
+  if (!visible) return true;
+  if (isScalar(visible))
+    return (
+      visible.type === "PLAIN" && /^(true|yes|on)$/i.test(visible.source ?? "")
+    );
+  for (const rule of isSeq(visible) ? visible.items : [visible]) {
+    if (!isMap(rule)) continue;
+    const field = literal(rule.get("field", true));
+    if (field) used.add(field);
+  }
+  // Home Assistant fills in hidden inputs at runtime. Avoid a missing-input
+  // warning when a section or input depends on another field's value.
+  return false;
+}
+
+export function blueprint(text: string): Blueprint | undefined {
+  const doc = root(text);
+  if (!isMap(doc)) return;
+  const meta = doc.get("blueprint", true);
+  if (!isMap(meta)) return;
+  const domain = literal(meta.get("domain", true));
+  if (!domain) return;
+  const inputs: Blueprint["inputs"] = new Map();
+  const refs: Blueprint["refs"] = [];
+  const problems: BlueprintProblem[] = [];
+  const used = new Set<string>();
+
+  function collect(group: YAMLMap, sectionVisible?: boolean): boolean {
+    for (const { key, value } of group.items) {
+      const entry = keyAt(key);
+      if (!entry || (!isMap(value) && !empty(value))) return false;
+      const { name: id, start, end } = entry;
+      const options = isMap(value) ? value : undefined;
+      const visible = options ? alwaysVisible(options, used) : true;
+      const children = options?.get("input", true);
+      if (children) {
+        if (
+          sectionVisible !== undefined ||
+          !isMap(children) ||
+          !collect(children, visible)
+        )
+          return false;
+        continue;
+      }
+      if (inputs.has(id)) {
+        problems.push({
+          start,
+          end,
+          kind: "duplicate",
+          message: "Duplicate blueprint input across sections.",
+        });
+        continue;
+      }
+      const selector = options?.get("selector", true);
+      inputs.set(id, {
+        start,
+        end,
+        name: literal(options?.get("name", true)) || id,
+        description: literal(options?.get("description", true)),
+        selector: isMap(selector) ? literal(selector.items[0]?.key) : undefined,
+        required:
+          sectionVisible !== false && visible && !options?.has("default"),
+      });
+    }
+    return true;
+  }
+  const group = meta.get("input", true);
+  if (group && !empty(group) && (!isMap(group) || !collect(group))) return;
+
+  let complete = true;
+  visit(doc, {
+    Node(_, node) {
+      if (isAlias(node) || node.tag?.startsWith("!include")) complete = false;
+      if (!isScalar(node) || !node.range) return;
+      const name = node.source ?? "";
+      if (node.tag === "!input") {
+        const [start, end] = node.range;
+        refs.push({ name, start, end });
+        used.add(name);
+        if (name && !inputs.has(name))
+          problems.push({ start, end, message: "Unknown blueprint input." });
+      } else if (/\{[{%]/.test(name)) {
+        for (const word of name.match(/[\w-]+/g) ?? []) used.add(word);
+      }
+    },
+  });
+  if (complete) {
+    for (const [id, { start, end }] of inputs)
+      if (!used.has(id))
+        problems.push({
+          start,
+          end,
+          message: "Unused blueprint input.",
+          kind: "unused",
+        });
+  }
+  return { domain, inputs, refs, problems };
+}
+
+function fromMapping(node: unknown): BlueprintInstance | undefined {
+  if (!isMap(node)) return;
+  const use = node.get("use_blueprint", true);
+  if (!isMap(use) || !use.range) return;
+  const path = keyAt(use.get("path", true));
+  if (
+    !path ||
+    !path.name.endsWith(".yaml") ||
+    /[\\:{}]/.test(path.name) ||
+    path.name.split("/").some((part) => !part || part.startsWith("."))
+  )
+    return;
+
+  const values = use.get("input", true);
+  const inputs = new Map<string, Span>();
+  if (isMap(values)) {
+    for (const { key } of values.items) {
+      const entry = keyAt(key);
+      if (!entry) return;
+      inputs.set(entry.name, { start: entry.start, end: entry.end });
+    }
+  } else if (values && !empty(values)) return;
+  return {
+    path: path.name,
+    start: path.start,
+    end: path.end,
+    bodyStart: use.range[0],
+    bodyEnd: use.range[1],
+    inputKey: keyAt(
+      use.items.find((pair) => literal(pair.key) === "input")?.key,
+    )?.start,
+    inputStart: values?.range?.[0],
+    inputEnd: values?.range?.[1],
+    inputs,
+  };
+}
+
+export function instance(text: string) {
+  return fromMapping(root(text));
+}
+
+function documentRows(node: unknown, domain?: string): BlueprintInstance[] {
+  let rows: unknown[] = [node];
+  if (isSeq(node)) rows = node.items;
+  else if (domain === "script" && isMap(node) && !node.has("use_blueprint"))
+    rows = node.items.map((pair) => pair.value);
+  return rows.flatMap((row) => {
+    const item = fromMapping(row);
+    if (!item) return [];
+    if (domain) item.domain = domain;
+    return [item];
+  });
+}
+
+// Only inspect document slots. Action data can contain an unrelated map
+// named use_blueprint, and must never trigger a file lookup.
+export function instances(
+  text: string,
+  lineCounter?: LineCounter,
+): BlueprintInstance[] {
+  const doc = root(text, lineCounter);
+  if (!isMap(doc) || doc.has("use_blueprint")) return documentRows(doc);
+  return doc.items.flatMap(({ key, value }) => {
+    const domain = /^(automation|script|template)(?: |$)/.exec(
+      literal(key) ?? "",
+    )?.[1];
+    if (domain) return documentRows(value, domain);
+    return fromMapping(value) ?? [];
+  });
+}
+
+export function instanceProblems(
+  item: BlueprintInstance,
+  definition: Blueprint,
+) {
+  const problems: BlueprintProblem[] = [];
+  for (const [id, span] of item.inputs) {
+    if (!definition.inputs.has(id))
+      problems.push({ ...span, message: "Unknown blueprint input." });
+  }
+  for (const [id, input] of definition.inputs) {
+    if (input.required && !item.inputs.has(id))
+      problems.push({
+        start: item.start,
+        end: item.end,
+        kind: "missing",
+        message: "Missing required blueprint input “" + id + "”.",
+      });
+  }
+  return problems;
+}
+
+// Keep source coordinates for Find All References without keeping the YAML.
+export function instanceIndex(text: string) {
+  if (!text.includes("use_blueprint")) return;
+  const lines = new LineCounter();
+  const items = instances(text, lines);
+  if (items.length) return { items, lines };
+}

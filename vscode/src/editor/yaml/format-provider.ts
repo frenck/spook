@@ -2,6 +2,7 @@ import {
   Disposable,
   languages,
   Range,
+  RelativePattern,
   TextEdit,
   workspace,
   type CancellationToken,
@@ -10,7 +11,16 @@ import {
 } from "vscode";
 import type { Remote } from "../../connection/session.ts";
 import type { Draft } from "../drafts/draft.ts";
-import { formatRange, formatYaml } from "./format.ts";
+import type {
+  ConfigurationSource,
+  configurationProjects,
+} from "../configuration/workspace.ts";
+import {
+  formatConfiguration,
+  formatConfigurationRange,
+  formatRange,
+  formatYaml,
+} from "./format.ts";
 import { formatTemplates } from "../templates/template-format.ts";
 
 async function formattedTemplate(remote: Remote, template: string) {
@@ -101,4 +111,69 @@ export function registerFormatting(
         edits(doc, token, range),
     }),
   );
+}
+
+// A global YAML selector would make VS Code offer Spook as a formatter in
+// unrelated projects. Register only the open files owned by the configuration.
+export function configurationFormatting(
+  projects: ReturnType<typeof configurationProjects>,
+) {
+  const registrations = new Map<TextDocument, Disposable>();
+  function remove(doc: TextDocument) {
+    registrations.get(doc)?.dispose();
+    registrations.delete(doc);
+  }
+  function update(doc: TextDocument, source?: ConfigurationSource) {
+    if (!source || doc.isClosed) return remove(doc);
+    if (registrations.has(doc) || /[\[\]{}*?]/.test(source.path)) return;
+    const selector = {
+      scheme: doc.uri.scheme,
+      pattern: new RelativePattern(source.folder, source.path),
+    };
+    async function edits(
+      target: TextDocument,
+      token: CancellationToken,
+      range?: Range,
+    ) {
+      if (
+        target !== doc ||
+        !(await projects.get(doc)) ||
+        token.isCancellationRequested
+      )
+        return [];
+      const text = doc.getText();
+      const start = range ? doc.offsetAt(range.start) : 0;
+      const end = range ? doc.offsetAt(range.end) : text.length;
+      const output = range
+        ? formatConfigurationRange(text, start, end)
+        : formatConfiguration(text);
+      if (!output || output === text) return [];
+      return [
+        TextEdit.replace(
+          range ?? new Range(doc.positionAt(0), doc.positionAt(end)),
+          output.slice(start, output.length - (text.length - end)),
+        ),
+      ];
+    }
+    registrations.set(
+      doc,
+      Disposable.from(
+        languages.registerDocumentFormattingEditProvider(selector, {
+          provideDocumentFormattingEdits: (target, _, token) =>
+            edits(target, token),
+        }),
+        languages.registerDocumentRangeFormattingEditProvider(selector, {
+          provideDocumentRangeFormattingEdits: (target, range, _, token) =>
+            edits(target, token, range),
+        }),
+      ),
+    );
+  }
+  return {
+    update,
+    remove,
+    dispose() {
+      for (const doc of registrations.keys()) remove(doc);
+    },
+  };
 }

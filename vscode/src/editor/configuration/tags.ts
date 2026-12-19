@@ -1,6 +1,9 @@
-import { parseDocument, visit } from "yaml";
+import { parseDocument, visit, isPair, isScalar, isSeq } from "yaml";
+
+import type { Domain } from "./paths.ts";
 
 export type Include = {
+  domain?: Domain;
   tag: string;
   directory: boolean;
   path: string;
@@ -23,12 +26,12 @@ export function readTags(text: string, cursor?: number) {
   const doc = parseDocument(text, {
     schema: "failsafe",
     resolveKnownTags: false,
-    logLevel: "silent",
+    logLevel: "error",
   });
   const includes: Include[] = [];
   const secrets: SecretRef[] = [];
   visit(doc, {
-    Scalar(key, node) {
+    Scalar(key, node, parents) {
       const { tag, range, type } = node;
       if (key === "key" || !tag || !tags.has(tag) || !range) return;
       if (type === "BLOCK_FOLDED" || type === "BLOCK_LITERAL") return;
@@ -64,14 +67,31 @@ export function readTags(text: string, cursor?: number) {
       if (cursor === undefined ? !value : cursor < start || cursor > end)
         return;
       if (tag === "!secret") secrets.push({ name: value, start, end });
-      else
+      else {
+        const owner = parents[2];
+        const domain =
+          isPair(owner) && isScalar(owner.key)
+            ? String(owner.key.value).split(" ")[0]
+            : undefined;
+        const direct =
+          parents.length === 3 ||
+          (parents.length === 4 && isSeq(parents[3])) ||
+          (domain === "script" && parents.length === 5);
         includes.push({
+          ...(cursor === undefined &&
+          direct &&
+          (domain === "automation" ||
+            domain === "script" ||
+            domain === "template")
+            ? { domain }
+            : {}),
           tag,
           directory: tag !== "!include",
           path: value,
           start,
           end,
         });
+      }
     },
   });
   return { includes, secrets };

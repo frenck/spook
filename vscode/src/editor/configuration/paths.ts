@@ -1,0 +1,120 @@
+export type Entry = { name: string; directory: boolean };
+export type ProjectFiles = {
+  list(path: string): Promise<Entry[]>;
+  read(path: string): Promise<string>;
+};
+function allowed(name: string) {
+  return (
+    !!name &&
+    !name.startsWith(".") &&
+    !/^secrets\.ya?ml$/i.test(name) &&
+    !/[\\/:\x00-\x1f]/.test(name)
+  );
+}
+
+// Work with workspace-relative paths only. Never pass an include to a URL
+// parser or let a provider interpret it as a different scheme or authority.
+export function resolvePath(source: string, path: string) {
+  if (path.startsWith("/")) return;
+  const parts = source.split("/").slice(0, -1);
+  for (const name of path.split("/")) {
+    if (!name || name === ".") continue;
+    if (name === "..") {
+      if (!parts.length) return;
+      parts.pop();
+    } else if (allowed(name)) parts.push(name);
+    else return;
+  }
+  return parts.join("/");
+}
+
+function join(parent: string, name: string) {
+  return parent ? parent + "/" + name : name;
+}
+
+export function projectPaths(files: ProjectFiles) {
+  const directories = new Map<string, Promise<Entry[]>>();
+  let limited = false;
+  function list(path: string) {
+    let result = directories.get(path);
+    if (!result) {
+      if (directories.size >= 256) {
+        limited = true;
+        return Promise.resolve([]);
+      }
+      result = files
+        .list(path)
+        .then((entries) => entries.filter((entry) => allowed(entry.name)));
+      directories.set(path, result);
+    }
+    return result;
+  }
+
+  // Check every segment against the provider's listing. The host excludes
+  // symbolic links and unknown file types before they can become candidates.
+  async function entry(path: string) {
+    let parent = "";
+    let match: Entry | undefined;
+    if (!path) return { name: "", directory: true };
+    for (const segment of path.split("/")) {
+      if (match && !match.directory) return;
+      match = (await list(parent)).find((e) => e.name === segment);
+      if (!match) return;
+      parent = join(parent, segment);
+    }
+    return match;
+  }
+
+  async function expand(path: string, targets: string[]) {
+    const entries = await list(path);
+    for (const child of entries) {
+      if (targets.length >= 512) {
+        limited = true;
+        return;
+      }
+      if (!child.directory && child.name.endsWith(".yaml"))
+        targets.push(join(path, child.name));
+    }
+    for (const child of entries) {
+      if (limited) return;
+      if (child.directory) await expand(join(path, child.name), targets);
+    }
+  }
+
+  async function isBlueprint(path: string) {
+    return !!blueprintDomain(path) && (await entry(path))?.directory === false;
+  }
+
+  async function blueprints(domain: string) {
+    if (!domains.has(domain)) return [];
+    const base = "blueprints/" + domain;
+    const paths: string[] = [];
+    if ((await entry(base))?.directory) await expand(base, paths);
+    return paths.map((path) => path.slice(base.length + 1)).sort();
+  }
+  return {
+    list,
+    entry,
+    expand,
+    isBlueprint,
+    blueprints,
+    get limited() {
+      return limited;
+    },
+  };
+}
+
+export type Domain = "automation" | "script" | "template";
+const domains = new Set<string>(["automation", "script", "template"]);
+
+export function blueprintDomain(path: string): Domain | undefined {
+  const [base, domain, ...rest] = path.split("/");
+  if (
+    base === "blueprints" &&
+    domains.has(domain) &&
+    rest.length &&
+    rest.every(allowed) &&
+    path.endsWith(".yaml")
+  )
+    return domain as Domain;
+}

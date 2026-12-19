@@ -83,6 +83,49 @@ and locations in its index. It does not send their contents to Home Assistant.
 where values will be visible. Spook avoids automatic definition previews
 for secret references.
 
+### Format configuration YAML
+
+Run **Format Document** or **Format Selection** in `configuration.yaml`,
+a reachable include or a blueprint under `blueprints/`. If VS Code asks
+which formatter to use, choose Spook. Formatting an ordinary file runs
+locally, without resolving includes, environment variables, secrets or
+template values. It preserves tag references, scalar spelling and block
+text. Spook skips unsafe edits, including anchors, aliases, merge keys
+and multiple YAML documents. Select complete lines for range formatting.
+
+### Work with blueprints
+
+Open a definition under `blueprints/automation/`, `blueprints/script/`
+or `blueprints/template/` in the same workspace as `configuration.yaml`.
+Use **Ctrl+Space** after `!input ` to complete a declared input. Hover for
+its name, selector, description and whether it is required. **F12** jumps
+to its declaration. **Find All References** includes local uses and input
+keys in reachable instances of that blueprint.
+
+In an automation, script or template using `use_blueprint`, complete
+`path:` from that domain's local blueprints. Under `input:`, complete
+remaining keys, with required ones first. Use **F12** on a path or input
+to open the corresponding blueprint. Spook needs an unambiguous owner
+such as `automation: !include automations.yaml` or a package section.
+
+**Problems** reports unknown, duplicate and unused inputs, missing files
+and missing unconditional inputs. The **Insert required blueprint inputs**
+Quick Fix adds empty fields to a block mapping. Use Tab to fill them in.
+It leaves existing values alone. Home Assistant performs final validation.
+
+### Insert snippets and IDs
+
+In managed automations and scripts, configuration files and packages,
+place the cursor on a blank list row under triggers, conditions or actions
+and run **Spook: Insert Snippet…**. You can also type `- ` and press
+**Ctrl+Space**. Use Tab to move through fields in the inserted YAML.
+Nested lists such as `choose` branches and `wait_for_trigger` use the
+appropriate snippets.
+
+Run **Spook: Generate ID** on an empty `id:` in a trigger or a file-based
+automation. Spook preserves existing IDs, quotes and comments. Home
+Assistant manages the root IDs of the automations opened through Spook.
+
 ## Search a home
 
 Select the magnifying glass in the Home Assistant Explorer view or run
@@ -278,8 +321,8 @@ the edit. Incomplete YAML, aliases and unsafe conversions are left alone.
 Comments are local to the draft because Home Assistant stores structured data.
 
 The Problems panel shows local syntax and structure checks as you type.
-Home Assistant validates the configuration on save. These tools apply only
-to Spook documents and leave other YAML files in the workspace alone.
+Home Assistant validates the configuration on save. These managed checks apply to Spook documents. For ordinary files, see
+[Navigate configuration files](#navigate-configuration-files).
 
 - Hover over a swatch to edit a quoted hex color or an `rgb_color` list
   with the VS Code color picker. Colors are opaque RGB.

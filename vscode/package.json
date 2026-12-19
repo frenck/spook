@@ -335,6 +335,16 @@
         "command": "spook.chooseSecret",
         "title": "Choose Secret Key…",
         "category": "Spook"
+      },
+      {
+        "command": "spook.insertRecipe",
+        "title": "Insert Snippet…",
+        "category": "Spook"
+      },
+      {
+        "command": "spook.generateId",
+        "title": "Generate ID",
+        "category": "Spook"
       }
     ],
     "menus": {
@@ -514,6 +524,14 @@
         {
           "command": "spook.chooseSecret",
           "when": "isWorkspaceTrusted && resourceScheme != spook && (resourceExtname == .yaml || resourceExtname == .yml)"
+        },
+        {
+          "command": "spook.insertRecipe",
+          "when": "resourceScheme == spook || isWorkspaceTrusted && (resourceExtname == .yaml || resourceExtname == .yml)"
+        },
+        {
+          "command": "spook.generateId",
+          "when": "resourceScheme == spook || isWorkspaceTrusted && (resourceExtname == .yaml || resourceExtname == .yml)"
         }
       ],
       "editor/title": [

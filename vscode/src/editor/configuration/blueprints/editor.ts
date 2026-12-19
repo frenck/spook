@@ -1,0 +1,310 @@
+import {
+  CodeAction,
+  CodeActionKind,
+  SnippetTextEdit,
+  SnippetString,
+  WorkspaceEdit,
+  CompletionItem,
+  CompletionItemKind,
+  Diagnostic,
+  DiagnosticSeverity,
+  Hover,
+  languages,
+  Location,
+  MarkdownString,
+  Position,
+  Range,
+  workspace,
+  type ExtensionContext,
+  type TextDocument,
+  type DocumentSelector,
+  type Uri,
+} from "vscode";
+import {
+  projectUri,
+  type ConfigurationSource,
+  type configurationProjects,
+} from "../workspace.ts";
+import { blueprintDomain } from "../paths.ts";
+import { scalarText } from "../tags.ts";
+import { blueprint, type BlueprintInput } from "./inputs.ts";
+import {
+  inputKey,
+  requiredInputs,
+  instanceReferences,
+  blueprintProblems,
+  instancePosition,
+  resolveBlueprint,
+} from "./usage.ts";
+
+type Span = { start: number; end: number };
+function range(doc: TextDocument, span: Span) {
+  return new Range(doc.positionAt(span.start), doc.positionAt(span.end));
+}
+
+function card(name: string, input: BlueprintInput) {
+  const body = new MarkdownString(
+    "$(symbol-parameter) **Blueprint input**\n\n",
+    true,
+  );
+  body.appendText(input.name === name ? name : input.name + " · " + name);
+  body.appendMarkdown("\n\n$(settings-gear) ");
+  body.appendText(
+    [input.selector, input.required ? "Required" : "Optional"]
+      .filter(Boolean)
+      .join(" · "),
+  );
+  if (input.description) {
+    body.appendMarkdown("\n\n");
+    body.appendText(input.description.slice(0, 400));
+  }
+  return body;
+}
+
+export async function blueprintDiagnostics(
+  doc: TextDocument,
+  source: ConfigurationSource,
+) {
+  const issues = await blueprintProblems(source, doc.getText());
+  if (!source.current()) return [];
+  return issues.map((issue) => {
+    const diagnostic = new Diagnostic(
+      range(doc, issue),
+      issue.message,
+      issue.kind === "unused"
+        ? DiagnosticSeverity.Hint
+        : DiagnosticSeverity.Warning,
+    );
+    if (issue.kind === "missing") diagnostic.code = "missing-blueprint-input";
+    return diagnostic;
+  });
+}
+
+async function at(
+  doc: TextDocument,
+  source: ConfigurationSource,
+  offset: number,
+) {
+  const contains = (s: Span) => s.start <= offset && offset <= s.end;
+  if (blueprintDomain(source.path)) {
+    const model = blueprint(doc.getText());
+    if (!model) return;
+    const ref = model.refs.find(contains);
+    const name =
+      ref?.name ?? [...model.inputs].find(([, input]) => contains(input))?.[0];
+    const input = name && model.inputs.get(name);
+    if (name && input)
+      return { name, input, path: source.path, span: ref ?? input };
+    return;
+  }
+  for (const item of source.data.instanceIndex(source.path)?.items ?? []) {
+    const field = [...item.inputs].find(([, span]) => contains(span));
+    if (!field && !contains(item)) continue;
+    const target = await resolveBlueprint(source, item);
+    if (!target?.model || !source.current()) return;
+    if (!field) return { path: target.path, span: item };
+    const [name, span] = field;
+    const input = target.model.inputs.get(name);
+    if (input) return { name, input, path: target.path, span };
+  }
+}
+
+async function suggestions(
+  doc: TextDocument,
+  source: ConfigurationSource,
+  offset: number,
+) {
+  const text = doc.getText();
+  if (blueprintDomain(source.path)) {
+    const model = blueprint(text);
+    const ref = model?.refs.find(
+      (r) =>
+        r.start <= offset &&
+        offset <= r.end &&
+        !/[\r\n]/.test(text.slice(r.start, r.end)),
+    );
+    if (!model || !ref) return;
+    return [...model.inputs].map(([name, input]) => {
+      const item = new CompletionItem(name, CompletionItemKind.Variable);
+      item.documentation = card(name, input);
+      item.detail = input.name;
+      item.range = range(doc, ref);
+      const missingSpace =
+        ref.start === ref.end && !/\s/.test(text[ref.start - 1]);
+      item.insertText =
+        (missingSpace ? " " : "") + scalarText(name, text[ref.start]);
+      item.filterText = item.insertText;
+      return item;
+    });
+  }
+  if (!text.includes("use_blueprint")) return;
+  const hit = instancePosition(text, offset);
+  if (!hit) return;
+  const replace = new Range(doc.positionAt(hit.start), doc.positionAt(offset));
+  if (hit.kind === "path") {
+    const domain = hit.item.domain ?? source.data.domain(source.path);
+    if (!domain) return;
+    const paths = await source.data.blueprints(domain).catch(() => []);
+    return paths.map((path) => {
+      const item = new CompletionItem(path, CompletionItemKind.File);
+      item.range = replace;
+      item.insertText = scalarText(path, hit.quote);
+      item.filterText = item.insertText;
+      item.detail = domain + " blueprint";
+      return item;
+    });
+  }
+  const target = await resolveBlueprint(source, hit.item);
+  if (!target?.model) return;
+  return [...target.model.inputs]
+    .filter(([name]) => !hit.item.inputs.has(name))
+    .map(([name, input]) => {
+      const item = new CompletionItem(name, CompletionItemKind.Field);
+      item.range = replace;
+      item.insertText = inputKey(name) + ": ";
+      item.documentation = card(name, input);
+      item.detail = input.required ? "Required" : "Optional";
+      item.sortText = (input.required ? "0" : "1") + name;
+      return item;
+    });
+}
+
+async function definitionDocument(doc: TextDocument, uri: Uri) {
+  if (doc.uri.toString() === uri.toString()) return doc;
+  try {
+    return await workspace.openTextDocument(uri);
+  } catch {
+    return;
+  }
+}
+
+export function registerBlueprints(
+  context: ExtensionContext,
+  selector: DocumentSelector,
+  projects: ReturnType<typeof configurationProjects>,
+) {
+  context.subscriptions.push(
+    languages.registerCodeActionsProvider(
+      selector,
+      {
+        async provideCodeActions(doc, _range, request) {
+          const issues = request.diagnostics.filter(
+            (d) => d.source === "Spook" && d.code === "missing-blueprint-input",
+          );
+          if (!issues.length) return;
+          const source = await projects.get(doc);
+          if (!source) return;
+          const item = source.data
+            .instanceIndex(source.path)
+            ?.items.find((i) => range(doc, i).isEqual(issues[0].range));
+          if (!item) return;
+          const target = await resolveBlueprint(source, item);
+          if (!source.current() || !target?.model) return;
+          const plan = requiredInputs(doc.getText(), item, target.model);
+          if (!plan) return;
+          const snippet = new SnippetString().appendText(plan.prefix);
+          for (const field of plan.fields)
+            snippet.appendText(field).appendTabstop();
+          const edit = SnippetTextEdit.insert(
+            doc.positionAt(plan.offset),
+            snippet,
+          );
+          edit.keepWhitespace = true;
+          const action = new CodeAction(
+            "Insert required blueprint inputs",
+            CodeActionKind.QuickFix,
+          );
+          action.diagnostics = issues.filter((d) =>
+            d.range.isEqual(issues[0].range),
+          );
+          action.edit = new WorkspaceEdit();
+          action.edit.set(doc.uri, [edit]);
+          return [action];
+        },
+      },
+      { providedCodeActionKinds: [CodeActionKind.QuickFix] },
+    ),
+    languages.registerReferenceProvider(selector, {
+      async provideReferences(doc, position, options, token) {
+        const source = await projects.get(doc);
+        if (!source || token.isCancellationRequested) return;
+        const hit = await at(doc, source, doc.offsetAt(position));
+        if (!hit || !source.current() || token.isCancellationRequested) return;
+        const result = instanceReferences(source.data, hit.path, hit.name).map(
+          ({ path, start, end }) =>
+            new Location(
+              projectUri(source.folder, path),
+              new Range(
+                start.line - 1,
+                start.col - 1,
+                end.line - 1,
+                end.col - 1,
+              ),
+            ),
+        );
+        const uri = projectUri(source.folder, hit.path);
+        if (!hit.input) {
+          if (options.includeDeclaration)
+            result.push(new Location(uri, new Position(0, 0)));
+          return result;
+        }
+        const target = await definitionDocument(doc, uri);
+        if (!target || !source.current() || token.isCancellationRequested)
+          return;
+        if (options.includeDeclaration)
+          result.push(new Location(uri, range(target, hit.input)));
+        for (const ref of blueprint(target.getText())?.refs ?? [])
+          if (ref.name === hit.name)
+            result.push(new Location(uri, range(target, ref)));
+        return result;
+      },
+    }),
+    languages.registerDefinitionProvider(selector, {
+      async provideDefinition(doc, position) {
+        const source = await projects.get(doc);
+        if (!source) return;
+        const hit = await at(doc, source, doc.offsetAt(position));
+        if (!hit || !source.current()) return;
+        const uri = projectUri(source.folder, hit.path);
+        if (!hit.input) return new Location(uri, new Position(0, 0));
+        const target = await definitionDocument(doc, uri);
+        if (target && source.current())
+          return new Location(uri, range(target, hit.input));
+      },
+    }),
+    languages.registerHoverProvider(selector, {
+      async provideHover(doc, position) {
+        const source = await projects.get(doc);
+        if (!source) return;
+        const hit = await at(doc, source, doc.offsetAt(position));
+        if (!hit || !source.current()) return;
+        const body = hit.input
+          ? card(hit.name, hit.input)
+          : new MarkdownString(
+              "$(file-code) **Blueprint**\n\n",
+              true,
+            ).appendText(hit.path);
+        return new Hover(body, range(doc, hit.span));
+      },
+    }),
+    languages.registerCompletionItemProvider(
+      selector,
+      {
+        async provideCompletionItems(doc, position, token) {
+          const line = doc.lineAt(position).text;
+          if (
+            !line.includes("!input") &&
+            !/^ *(?:(?:- +)?path:|[\w-]*$)/.test(line)
+          )
+            return;
+          const source = await projects.get(doc);
+          if (!source || token.isCancellationRequested) return;
+          const items = await suggestions(doc, source, doc.offsetAt(position));
+          if (source.current() && !token.isCancellationRequested) return items;
+        },
+      },
+      " ",
+      "/",
+    ),
+  );
+}

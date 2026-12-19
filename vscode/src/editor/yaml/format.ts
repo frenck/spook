@@ -1,4 +1,18 @@
-import { isAlias, isMap, isScalar, parseDocument, visit } from "yaml";
+import { isAlias, isMap, isScalar, isSeq, parseDocument, visit } from "yaml";
+
+type Mode = "draft" | "configuration";
+
+// These are references, never instructions to read a file or resolve a value.
+const referenceTags = [
+  "!include",
+  "!include_dir_list",
+  "!include_dir_named",
+  "!include_dir_merge_list",
+  "!include_dir_merge_named",
+  "!secret",
+  "!input",
+  "!env_var",
+].map((tag) => ({ tag, resolve: (value: string) => value }));
 
 type Block = {
   start: number;
@@ -8,23 +22,55 @@ type Block = {
   body: string;
 };
 
-function read(text: string) {
-  const doc = parseDocument(text, { stringKeys: true, keepSourceTokens: true });
-  if (doc.errors.length || doc.warnings.length || !isMap(doc.contents)) return;
+function read(text: string, mode: Mode) {
+  const configuration = mode === "configuration";
+  const doc = parseDocument(text, {
+    stringKeys: true,
+    keepSourceTokens: true,
+    schema: configuration ? "failsafe" : "core",
+    customTags: configuration ? referenceTags : undefined,
+    logLevel: "error",
+  });
+  if (doc.errors.length || doc.warnings.length) return;
+  if (!isMap(doc.contents) && !(configuration && isSeq(doc.contents))) return;
 
   const blocks: Block[] = [];
   const scalars: unknown[] = [];
   const comments = [doc.commentBefore, doc.comment];
   let safe = true;
   visit(doc, {
-    Node(_, node) {
-      if (isAlias(node) || node.anchor || node.tag) {
+    Node(key, node) {
+      if (
+        isAlias(node) ||
+        node.anchor ||
+        (configuration &&
+          key === "key" &&
+          isScalar(node) &&
+          node.value === "<<")
+      ) {
+        safe = false;
+        return visit.BREAK;
+      }
+      if (
+        node.tag &&
+        (!configuration ||
+          key === "key" ||
+          !isScalar(node) ||
+          !referenceTags.some(({ tag }) => tag === node.tag) ||
+          typeof node.value !== "string" ||
+          !node.value.trim() ||
+          node.srcToken?.type === "block-scalar")
+      ) {
         safe = false;
         return visit.BREAK;
       }
       if (node.commentBefore) comments.push(node.commentBefore);
       if (node.comment) comments.push(node.comment);
       if (!isScalar(node)) return;
+      // Keep the exact spelling as well as the decoded value. Home Assistant
+      // can interpret plain scalars differently from this YAML parser.
+      if (configuration && node.range && node.srcToken?.type !== "block-scalar")
+        scalars.push(node.tag, text.slice(node.range[0], node.range[1]));
       // Parsed numbers may already be rounded. Refuse to rewrite their spelling.
       scalars.push(
         node.type,
@@ -60,8 +106,8 @@ function read(text: string) {
 
 // YAML folds line breaks in > scalars before printing. Keep the author's
 // template layout and change only the indentation of the original lines.
-function restoreBlocks(text: string, blocks: Block[]) {
-  const printed = read(text);
+function restoreBlocks(text: string, blocks: Block[], mode: Mode) {
+  const printed = read(text, mode);
   if (!printed || printed.blocks.length !== blocks.length) return;
   let result = "";
   let offset = 0;
@@ -85,15 +131,23 @@ function restoreBlocks(text: string, blocks: Block[]) {
   return result + text.slice(offset);
 }
 
-export function formatYaml(text: string): string | undefined {
+export function formatYaml(text: string) {
+  return formatDocument(text, "draft");
+}
+
+export function formatConfiguration(text: string) {
+  return formatDocument(text, "configuration");
+}
+
+function formatDocument(text: string, mode: Mode): string | undefined {
   try {
-    const source = read(text.replaceAll("\r\n", "\n"));
+    const source = read(text.replaceAll("\r\n", "\n"), mode);
     if (!source) return;
     const printed = source.doc.toString({ indent: 2, lineWidth: 0 });
     const output = source.blocks.length
-      ? restoreBlocks(printed, source.blocks)
+      ? restoreBlocks(printed, source.blocks, mode)
       : printed;
-    if (!output || source.signature !== read(output)?.signature) return;
+    if (!output || source.signature !== read(output, mode)?.signature) return;
     return text.includes("\r\n") ? output.replaceAll("\n", "\r\n") : output;
   } catch {
     // An incomplete draft may not be representable by the YAML emitter.
@@ -101,11 +155,24 @@ export function formatYaml(text: string): string | undefined {
   }
 }
 
-// Keep the surrounding document as the authority on indentation. Only take
-// complete lines from the formatted copy if the whole draft still agrees.
 export function formatRange(text: string, start: number, end: number) {
-  const formatted = formatYaml(text);
-  if (!formatted || formatted === text || start >= end) return text;
+  return formatLines(text, start, end, "draft") ?? text;
+}
+
+export function formatConfigurationRange(
+  text: string,
+  start: number,
+  end: number,
+) {
+  return formatLines(text, start, end, "configuration");
+}
+
+// Keep the surrounding document as the authority on indentation. Only take
+// complete lines from the formatted copy if the whole document still agrees.
+function formatLines(text: string, start: number, end: number, mode: Mode) {
+  const formatted = formatDocument(text, mode);
+  if (!formatted) return;
+  if (formatted === text || start >= end) return text;
   const before = text.split("\n");
   const after = formatted.split("\n");
   if (after.at(-1) === "" && before.at(-1) !== "") after.pop();
@@ -120,5 +187,8 @@ export function formatRange(text: string, start: number, end: number) {
       return complete ? after[index] : line;
     })
     .join("\n");
-  return read(text)?.signature === read(output)?.signature ? output : text;
+  const source = read(text, mode);
+  if (source && source.signature === read(output, mode)?.signature)
+    return output;
+  return undefined;
 }

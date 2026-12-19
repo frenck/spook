@@ -5,6 +5,8 @@ import {
   type TextDocument,
 } from "vscode";
 import type { Remote } from "../connection/session.ts";
+import { registerRecipes } from "./automations/recipe-editor.ts";
+import { registerConfiguration } from "./configuration/configuration-editor.ts";
 import { registerActionCompletion } from "./completion/action-completion.ts";
 import { showDashboard } from "./dashboards/dashboard-browser.ts";
 import { registerCreation } from "./drafts/create-editor.ts";
@@ -60,6 +62,14 @@ export function registerDocuments(
     mounted,
     changed,
   } = files;
+  const projects = registerConfiguration(context);
+  registerRecipes(context, async (doc) => {
+    const draft = lookup(doc.uri);
+    const source = draft ? undefined : await projects.get(doc);
+    const kind = draft?.kind ?? source?.data.domain(source.path);
+    if (kind === "automation" || kind === "script") return kind;
+    if (source && !kind) return "package";
+  });
   const updateTree = registerExplorer(context, lookup, openReference);
 
   function refreshExplorer() {

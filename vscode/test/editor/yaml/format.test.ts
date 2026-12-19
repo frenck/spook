@@ -1,7 +1,12 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { parse } from "yaml";
-import { formatRange, formatYaml } from "../../../src/editor/yaml/format.ts";
+import {
+  formatConfiguration,
+  formatConfigurationRange,
+  formatRange,
+  formatYaml,
+} from "../../../src/editor/yaml/format.ts";
 
 function check(source: string, expected: string) {
   const result = formatYaml(source);
@@ -94,4 +99,105 @@ test("selection formatting keeps adjacent YAML and partial lines untouched", () 
   );
   assert.equal(formatRange(text, start + 1, end), text);
   assert.equal(formatRange(text, start, end - 4), text);
+});
+
+test("workspace roots retain all Home Assistant references without resolving them", () => {
+  const text = `default_config:
+homeassistant:
+    packages:   !include_dir_named "my packages"
+automation:   !include automations.yaml
+group:    !include_dir_merge_named groups
+sensor:   !include_dir_list sensors
+scene:  !include_dir_merge_list scenes
+http:
+    password:   !secret 'front door' # private
+    host:    !env_var HOST 127.0.0.1
+`;
+  const formatted = formatConfiguration(text);
+  assert.equal(
+    formatted,
+    `default_config:
+homeassistant:
+  packages: !include_dir_named "my packages"
+automation: !include automations.yaml
+group: !include_dir_merge_named groups
+sensor: !include_dir_list sensors
+scene: !include_dir_merge_list scenes
+http:
+  password: !secret 'front door' # private
+  host: !env_var HOST 127.0.0.1
+`,
+  );
+  assert.equal(formatConfiguration(formatted), formatted);
+  assert.equal(formatYaml(text), undefined);
+});
+
+test("workspace lists retain scalar types and spellings across YAML schemas", () => {
+  const source = `-   alias:    "On"
+    id:    000123
+    variables:
+        when:    12:00:00
+        decimal:   1.234567890123456789
+        token:   !secret 001
+        option:   !input false
+        flags:   [true, off, 'off', null, ~]
+`;
+  assert.equal(
+    formatConfiguration(source),
+    `- alias: "On"
+  id: 000123
+  variables:
+    when: 12:00:00
+    decimal: 1.234567890123456789
+    token: !secret 001
+    option: !input false
+    flags: [ true, off, 'off', null, ~ ]
+`,
+  );
+});
+
+test("workspace formatting keeps template lines, comments and CRLF", () => {
+  const source =
+    "variables:\r\n    target:   !input target\r\n    value: >- # template\r\n      {{ x\r\n        + y }}\r\n";
+  assert.equal(
+    formatConfiguration(source),
+    source.replace(/^    /gm, "  ").replace("target:   ", "target: "),
+  );
+});
+
+test("workspace formatting skips ambiguous tags and unsafe syntax", () => {
+  for (const source of [
+    "key: !custom abc",
+    "key: !include [one, two]",
+    "key: !secret",
+    "key: !input |\n  name",
+    "key: !!str 123",
+    "key: &x 1\ncopy: *x",
+    "<<: {mode: single}",
+    "key: !secret a\nkey: !secret b",
+    "key: !input first\n---\nkey: !input second",
+    'key: !secret "p\\u0061th"',
+    "broken: [",
+  ])
+    assert.equal(formatConfiguration(source), undefined, source);
+});
+
+test("workspace selections recheck the complete document before changing indentation", () => {
+  const text = "alias:   Hello\npassword:    !secret key # keep\nother:    x\n";
+  const start = text.indexOf("password");
+  const end = text.indexOf("other");
+  assert.equal(
+    formatConfigurationRange(text, start, end),
+    text.replace("password:    ", "password: "),
+  );
+  assert.equal(formatConfigurationRange(text, start + 1, end), text);
+  const nested = "parent:\n    first:  a\n    second: b\n";
+  assert.equal(
+    formatConfigurationRange(
+      nested,
+      nested.indexOf("    "),
+      nested.indexOf("    second"),
+    ),
+    undefined,
+  );
 });

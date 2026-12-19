@@ -24,6 +24,11 @@ import {
 } from "./secret-editor.ts";
 import { readTags, scalarText, type Include, type SecretRef } from "./tags.ts";
 import { configurationProjects, folderOf, projectUri } from "./workspace.ts";
+import {
+  blueprintDiagnostics,
+  registerBlueprints,
+} from "./blueprints/editor.ts";
+import { configurationFormatting } from "../yaml/format-provider.ts";
 import { configuration, type Link } from "./project.ts";
 
 function range(doc: TextDocument, ref: Include | SecretRef) {
@@ -63,6 +68,7 @@ function card(link: Link, limited: boolean) {
 
 export function registerConfiguration(context: ExtensionContext) {
   const projects = configurationProjects();
+  const formatting = configurationFormatting(projects);
   const problems = languages.createDiagnosticCollection("spook.includes");
   const selector = { pattern: "**/*.{yaml,yml}" };
   const watcher = workspace.createFileSystemWatcher(selector.pattern);
@@ -72,6 +78,7 @@ export function registerConfiguration(context: ExtensionContext) {
     const version = doc.version;
     const source = await projects.get(doc);
     if (doc.isClosed || doc.version !== version) return;
+    formatting.update(doc, source);
     if (!source) return;
     const diagnostics = source.links.flatMap((link) =>
       link.problem
@@ -93,6 +100,8 @@ export function registerConfiguration(context: ExtensionContext) {
         ),
       );
     diagnostics.push(...(await secretDiagnostics(doc, source)));
+    if (source.current())
+      diagnostics.push(...(await blueprintDiagnostics(doc, source)));
     if (!source.current()) return;
     for (const item of diagnostics) item.source = "Spook";
     problems.set(doc.uri, diagnostics);
@@ -116,6 +125,7 @@ export function registerConfiguration(context: ExtensionContext) {
   }
 
   registerSecretCommands(context, selector, projects);
+  registerBlueprints(context, selector, projects);
   context.subscriptions.push(
     commands.registerCommand("spook.includingFile", async () => {
       const doc = window.activeTextEditor?.document;
@@ -161,6 +171,7 @@ export function registerConfiguration(context: ExtensionContext) {
       }
     }),
     projects,
+    formatting,
     problems,
     watcher,
     { dispose: () => clearTimeout(timer) },
@@ -168,6 +179,7 @@ export function registerConfiguration(context: ExtensionContext) {
     watcher.onDidDelete((uri) => changed(uri)),
     watcher.onDidChange((uri) => changed(uri)),
     workspace.onDidChangeWorkspaceFolders(() => {
+      formatting.dispose();
       projects.invalidate();
       problems.clear();
       refresh();
@@ -178,6 +190,7 @@ export function registerConfiguration(context: ExtensionContext) {
       else if (folderOf(doc.uri)) refresh();
     }),
     workspace.onDidCloseTextDocument((doc) => {
+      formatting.remove(doc);
       problems.delete(doc.uri);
       changed(doc.uri, true);
     }),
@@ -252,4 +265,5 @@ export function registerConfiguration(context: ExtensionContext) {
     ),
   );
   refresh();
+  return projects;
 }

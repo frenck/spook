@@ -1,99 +1,31 @@
+import { instanceIndex } from "./blueprints/inputs.ts";
 import { readTags, type Include } from "./tags.ts";
 
-export type Entry = { name: string; directory: boolean };
-export type ProjectFiles = {
-  list(path: string): Promise<Entry[]>;
-  read(path: string): Promise<string>;
-};
+import {
+  projectPaths,
+  resolvePath,
+  blueprintDomain,
+  type ProjectFiles,
+  type Domain,
+} from "./paths.ts";
 export type Link = Include & { targets: string[]; problem?: string };
 export const configuration = "configuration.yaml";
 
-function allowed(name: string) {
-  return (
-    !!name &&
-    !name.startsWith(".") &&
-    !/^secrets\.ya?ml$/i.test(name) &&
-    !/[\\/:\x00-\x1f]/.test(name)
-  );
-}
-
-// Work with workspace-relative paths only. Never pass an include to a URL
-// parser or let a provider interpret it as a different scheme or authority.
-export function resolvePath(source: string, path: string) {
-  if (path.startsWith("/")) return;
-  const parts = source.split("/").slice(0, -1);
-  for (const name of path.split("/")) {
-    if (!name || name === ".") continue;
-    if (name === "..") {
-      if (!parts.length) return;
-      parts.pop();
-    } else if (allowed(name)) parts.push(name);
-    else return;
-  }
-  return parts.join("/");
-}
-
-function join(parent: string, name: string) {
-  return parent ? parent + "/" + name : name;
-}
-
-export type ParsedFile = { length: number } & ReturnType<typeof readTags>;
+export type ParsedFile = {
+  length: number;
+  blueprints: ReturnType<typeof instanceIndex>;
+} & ReturnType<typeof readTags>;
 
 export function project(
   files: ProjectFiles,
   parsed = new Map<string, ParsedFile>(),
 ) {
-  const directories = new Map<string, Promise<Entry[]>>();
+  const paths = projectPaths(files);
+  const { entry, expand, list } = paths;
   const links = new Map<string, Link[]>();
   let characters = 0;
   let edges = 0;
   let limited = false;
-
-  function list(path: string) {
-    let result = directories.get(path);
-    if (!result) {
-      if (directories.size >= 256) {
-        limited = true;
-        return Promise.resolve([]);
-      }
-      result = files
-        .list(path)
-        .then((entries) => entries.filter((entry) => allowed(entry.name)));
-      directories.set(path, result);
-    }
-    return result;
-  }
-
-  // Check every segment against the provider's listing. The host excludes
-  // symbolic links and unknown file types before they can become candidates.
-  async function entry(path: string) {
-    let parent = "";
-    let match: Entry | undefined;
-    if (!path) return { name: "", directory: true };
-    for (const segment of path.split("/")) {
-      if (match && !match.directory) return;
-      match = (await list(parent)).find((e) => e.name === segment);
-      if (!match) return;
-      parent = join(parent, segment);
-    }
-    return match;
-  }
-
-  async function expand(path: string, targets: string[]) {
-    const entries = await list(path);
-    for (const child of entries) {
-      if (targets.length >= 512) {
-        limited = true;
-        return;
-      }
-      if (!child.directory && child.name.endsWith(".yaml"))
-        targets.push(join(path, child.name));
-    }
-    for (const child of entries) {
-      if (limited) return;
-      if (child.directory) await expand(join(path, child.name), targets);
-    }
-  }
 
   async function resolve(source: string, link: Link) {
     const path = resolvePath(source, link.path);
@@ -102,7 +34,7 @@ export function project(
       return;
     }
     const target = await entry(path);
-    if (limited) return;
+    if (limited || paths.limited) return;
     if (!target) {
       link.problem = "Include target not found or unavailable.";
     } else if (
@@ -135,6 +67,7 @@ export function project(
       }
       file = {
         length: text.length,
+        blueprints: instanceIndex(text),
         ...(text.includes("!include") || text.includes("!secret")
           ? readTags(text)
           : { includes: [], secrets: [] }),
@@ -150,7 +83,7 @@ export function project(
     links.set(path, refs);
     active.add(path);
     for (const link of refs) {
-      if (limited) break;
+      if (limited || paths.limited) break;
       try {
         await resolve(path, link);
         edges += Math.max(1, link.targets.length);
@@ -169,7 +102,7 @@ export function project(
               link.problem = "Could not read " + target + ".";
             }
           }
-          if (limited) break;
+          if (limited || paths.limited) break;
         }
       } catch {
         link.problem = "Could not read the included YAML.";
@@ -189,7 +122,7 @@ export function project(
           item.directory ||
           (!ref.directory &&
             /\.ya?ml$/i.test(item.name) &&
-            join(dir, item.name) !== source),
+            (dir ? dir + "/" : "") + item.name !== source),
       )
       .map((item) => ({
         path: prefix + item.name + (item.directory ? "/" : ""),
@@ -205,15 +138,31 @@ export function project(
     );
   }
 
+  function domain(path: string): Domain | undefined {
+    const declared = blueprintDomain(path);
+    if (declared) return declared;
+    const owners = new Set(parents(path).map(({ link }) => link.domain));
+    if (owners.size === 1) return owners.values().next().value;
+  }
+
   async function load() {
     if ((await entry(configuration))?.directory === false)
       await scan(configuration);
     for (const key of parsed.keys()) if (!links.has(key)) parsed.delete(key);
     return {
       links,
-      limited,
+      limited: limited || paths.limited,
+      domain,
+      isBlueprint: async (path: string) =>
+        links.has(configuration) && paths.isBlueprint(path),
+      blueprints: paths.blueprints,
+      async readBlueprint(path: string) {
+        if (links.has(configuration) && (await paths.isBlueprint(path)))
+          return files.read(path);
+      },
       suggestions,
       parents,
+      instanceIndex: (path: string) => parsed.get(path)?.blueprints,
       secretRefs: (path: string) => parsed.get(path)?.secrets ?? [],
     };
   }

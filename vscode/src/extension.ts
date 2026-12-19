@@ -12,7 +12,6 @@ import { Reconnect, resumable } from "./connection/reconnect.ts";
 import { Session, connectHome, type Remote } from "./connection/session.ts";
 import { homeURL, type Home } from "./connection/home.ts";
 import { manualAddress } from "./connection/address.ts";
-import { registerConfiguration } from "./editor/configuration/configuration-editor.ts";
 import { documentChoices } from "./editor/workspace/document-picker.ts";
 import { newCommand } from "./editor/drafts/create-editor.ts";
 import {
@@ -327,7 +326,6 @@ export function register(
         );
     }),
   );
-  registerConfiguration(context);
   const updateLiveHome = registerDocuments(
     context,
     editorAPI(() => session.current, choose),

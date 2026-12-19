@@ -12,7 +12,7 @@ export function secretKeys(text: string): Map<string, KeyRange> | undefined {
   const doc = parseDocument(text, {
     schema: "failsafe",
     resolveKnownTags: false,
-    logLevel: "silent",
+    logLevel: "error",
     prettyErrors: false,
   });
   if (doc.errors.length || doc.warnings.length) return;

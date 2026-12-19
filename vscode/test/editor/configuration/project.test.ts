@@ -1,9 +1,9 @@
+import { resolvePath } from "../../../src/editor/configuration/paths.ts";
 import assert from "node:assert/strict";
 import test from "node:test";
 import {
   configuration,
   project,
-  resolvePath,
 } from "../../../src/editor/configuration/project.ts";
 import {
   scalarText,
@@ -250,4 +250,51 @@ test("index secret references in reachable files without following secrets as in
     ["token"],
   );
   assert.deepEqual(data.secretRefs("unrelated.yaml"), []);
+});
+
+test("recognize blueprint files only beneath a configuration root, without crawling unrelated YAML", async () => {
+  const bp = "blueprints/automation/home/hall.yaml";
+  const files = {
+    [bp]: "blueprint: {domain: automation}",
+    "blueprints/automation/secrets.yaml": "",
+    "blueprints/script/a.yaml": "",
+    "blueprints/automation/.private/test.yaml": "",
+    "other.yaml": "",
+  };
+  const reads: string[] = [];
+  const data = await fixture(
+    {
+      ...files,
+      [configuration]:
+        "automation kitchen: !include rooms.yaml\nscript: !include_dir_named scripts",
+      "rooms.yaml": "[]",
+      "scripts/test.yaml": "sequence: []",
+    },
+    reads,
+  );
+  assert.equal(data.domain("rooms.yaml"), "automation");
+  assert.equal(data.domain("scripts/test.yaml"), "script");
+  assert.equal(data.domain(bp), "automation");
+  assert.deepEqual(await data.blueprints("automation"), ["home/hall.yaml"]);
+  assert.equal(await data.isBlueprint(bp), true);
+  assert.equal(await (await fixture(files)).isBlueprint(bp), false);
+  for (const path of [
+    "other.yaml",
+    "blueprints/automation/secrets.yaml",
+    "blueprints/automation/../script/a.yaml",
+    "blueprints/invalid/a.yaml",
+    "blueprints/automation/.private/test.yaml",
+  ])
+    assert.equal(await data.readBlueprint(path), undefined);
+  assert.ok(!reads.includes(bp));
+  assert.equal(await data.readBlueprint(bp), files[bp]);
+});
+
+test("do not infer a blueprint domain across competing owners", async () => {
+  const data = await fixture({
+    [configuration]:
+      "automation: !include shared.yaml\nscript: !include shared.yaml",
+    "shared.yaml": "[]",
+  });
+  assert.equal(data.domain("shared.yaml"), undefined);
 });

@@ -12,8 +12,9 @@ import {
   type Project,
   type ParsedFile,
   type Link,
-  type Entry,
 } from "./project.ts";
+
+import type { Entry } from "./paths.ts";
 
 export function folderOf(uri: Uri) {
   if (
@@ -187,7 +188,11 @@ export function configurationProjects() {
       !doc.isClosed &&
       version === doc.version;
     const path = projectPath(folder, doc.uri);
-    const links = data?.links.get(path);
+    const links =
+      data?.links.get(path) ??
+      (data && (await data.isBlueprint(path).catch(() => false))
+        ? []
+        : undefined);
     if (data && links && current())
       return {
         folder,

@@ -1,0 +1,206 @@
+import { blueprintDomain } from "../paths.ts";
+import type { Project } from "../project.ts";
+import {
+  blueprint,
+  instances,
+  instanceProblems,
+  type Blueprint,
+  type BlueprintInstance,
+  type BlueprintProblem,
+} from "./inputs.ts";
+
+type Source = { data: Project; path: string };
+type Definition = { path: string; model?: Blueprint; problem?: string };
+
+// Edits to any contributing buffer produce a new project. Share one read
+// across all instances of the same blueprint for that project revision.
+const definitions = new WeakMap<Project, Map<string, Promise<Definition>>>();
+
+function definitionPath(source: Source, item: BlueprintInstance) {
+  const domain = item.domain ?? source.data.domain(source.path);
+  if (domain) return "blueprints/" + domain + "/" + item.path;
+}
+
+export function instanceReferences(
+  data: Project,
+  definition: string,
+  name?: string,
+) {
+  const hits = [];
+  for (const path of data.links.keys()) {
+    const index = data.instanceIndex(path);
+    if (!index) continue;
+    for (const item of index.items) {
+      if (definitionPath({ data, path }, item) !== definition) continue;
+      const span = name ? item.inputs.get(name) : item;
+      if (span)
+        hits.push({
+          path,
+          start: index.lines.linePos(span.start),
+          end: index.lines.linePos(span.end),
+        });
+    }
+  }
+  return hits;
+}
+
+export function resolveBlueprint(source: Source, item: BlueprintInstance) {
+  const path = definitionPath(source, item);
+  const domain = path && blueprintDomain(path);
+  if (!path || !domain) return;
+  let cache = definitions.get(source.data);
+  if (!cache) {
+    cache = new Map();
+    definitions.set(source.data, cache);
+  }
+  const found = cache.get(path);
+  if (found) return found;
+  if (cache.size >= 128) return;
+  const task = load(source.data, path, domain);
+  cache.set(path, task);
+  return task;
+}
+
+async function load(
+  data: Project,
+  path: string,
+  domain: string,
+): Promise<Definition> {
+  try {
+    const text = await data.readBlueprint(path);
+    if (text === undefined)
+      return { path, problem: "Blueprint not found in this configuration." };
+    const model = blueprint(text);
+    if (!model)
+      return { path, problem: "Could not read the blueprint definition." };
+    if (model.domain !== domain)
+      return {
+        path,
+        problem: "The blueprint domain does not match this configuration.",
+      };
+    return { path, model };
+  } catch {
+    return { path, problem: "Could not read the blueprint file." };
+  }
+}
+
+export async function blueprintProblems(source: Source, text: string) {
+  const domain = blueprintDomain(source.path);
+  if (domain) {
+    const definition = blueprint(text);
+    if (!definition) return [];
+    const result = definition.problems;
+    if (definition.domain !== domain)
+      result.push({
+        start: 0,
+        end: 1,
+        message: "The blueprint domain does not match its directory.",
+      });
+    return result;
+  }
+  if (!text.includes("use_blueprint")) return [];
+  const problems: BlueprintProblem[] = [];
+  for (const item of instances(text)) {
+    const target = await resolveBlueprint(source, item);
+    if (!target) continue;
+    if (target.problem)
+      problems.push({
+        start: item.start,
+        end: item.end,
+        message: target.problem,
+      });
+    if (target.model) problems.push(...instanceProblems(item, target.model));
+  }
+  return problems;
+}
+
+// Parse a temporary valid key or path. The probe must land at the cursor
+// inside use_blueprint, including when nested in a list or script mapping.
+export function instancePosition(text: string, offset: number) {
+  const line = text.lastIndexOf("\n", offset - 1) + 1;
+  const end = text.indexOf("\n", offset);
+  const suffix = text
+    .slice(offset, end < 0 ? undefined : end)
+    .replace(/\r$/, "");
+  if (!/^ *(?:#.*)?$/.test(suffix)) return;
+  const prefix = text.slice(line, offset);
+  const path = /^( *(?:- +)?path: +)(["']?)[\w./ -]*$/.exec(prefix);
+  if (path) {
+    const start = line + path[1].length;
+    const probe = text.slice(0, start) + "candidate.yaml" + text.slice(offset);
+    const item = instances(probe).find(
+      (i) => i.start === start && i.path === "candidate.yaml",
+    );
+    if (item) return { kind: "path" as const, item, start, quote: path[2] };
+    return;
+  }
+  const key = /^( +)[\w-]*$/.exec(prefix);
+  if (!key) return;
+  const start = line + key[1].length;
+  const probe =
+    text.slice(0, start) + "spook_candidate: null" + text.slice(offset);
+  const item = instances(probe).find(
+    (i) => i.inputs.get("spook_candidate")?.start === start,
+  );
+  if (item) {
+    item.inputs.delete("spook_candidate");
+    return { kind: "input" as const, item, start };
+  }
+}
+
+// Home Assistant resolves unquoted mapping keys such as on and 01 to
+// booleans and integers. Keep distinct input names distinct.
+export function inputKey(name: string) {
+  return /^[a-zA-Z_][a-zA-Z0-9_-]*$/.test(name) &&
+    !/^(?:yes|no|true|false|on|off|null)$/i.test(name)
+    ? name
+    : JSON.stringify(name);
+}
+
+// Insert after the header, before existing values. Check the resulting YAML
+// still binds every key to the same instance before offering a quick fix.
+export function requiredInputs(
+  text: string,
+  item: BlueprintInstance,
+  model: Blueprint,
+) {
+  const missing = [...model.inputs].filter(
+    ([key, input]) => input.required && !item.inputs.has(key),
+  );
+  if (
+    !missing.length ||
+    model.problems.some((issue) => issue.kind === "duplicate")
+  )
+    return;
+  const header = item.inputKey ?? item.start;
+  const start = text.lastIndexOf("\n", header - 1) + 1;
+  const newline = text.indexOf("\n", header);
+  const line = text
+    .slice(start, newline < 0 ? undefined : newline)
+    .replace(/\r$/, "");
+  const indent = /^ */.exec(line)![0];
+  const create = item.inputKey === undefined;
+  if (create ? !/^ +path: +/.test(line) : !/^ +input: *(?:#.*)?$/.test(line))
+    return;
+  const first = item.inputs.values().next().value;
+  const padding = first
+    ? text.slice(text.lastIndexOf("\n", first.start - 1) + 1, first.start)
+    : indent + "  ";
+  if (!/^ +$/.test(padding) || padding.length <= indent.length) return;
+  const eol = text.includes("\r\n") ? "\r\n" : "\n";
+  const prefix = create ? eol + indent + "input:" : "";
+  const fields = missing.map(([key]) => eol + padding + inputKey(key) + ": ");
+  const offset = start + line.length;
+  const probe =
+    text.slice(0, offset) + prefix + fields.join("") + text.slice(offset);
+  const updated = instances(probe).find(
+    (row) => row.bodyStart === item.bodyStart && row.path === item.path,
+  );
+  if (
+    !updated ||
+    updated.inputs.size !== item.inputs.size + missing.length ||
+    missing.some(([key]) => !updated.inputs.has(key))
+  )
+    return;
+  return { offset, prefix, fields };
+}
