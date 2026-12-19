@@ -39,6 +39,7 @@ import { documentManagement } from "./manage-editor.ts";
 import { registerCreation } from "./create-editor.ts";
 import { registerExplorer } from "./home-explorer.ts";
 import type { ExplorerFile } from "./explorer-model.ts";
+import { registerMerge } from "./merge-editor.ts";
 import { documentSync } from "./document-sync.ts";
 import { registerFiles } from "./draft-files.ts";
 
@@ -67,6 +68,15 @@ export function registerDocuments(
   let connected: Remote | undefined;
   const inspection = registerInspection(context, api, () => connected);
   const sync = documentSync(context, api, lookup, changed, inspection.changed);
+  const resolveChanges = registerMerge(
+    context,
+    api,
+    () => connected,
+    lookup,
+    comparison,
+    persist,
+    inspection.changed,
+  );
   let data: HomeData | undefined;
   let stopWatching: (() => void) | undefined;
   function dataFor(doc: TextDocument) {
@@ -334,11 +344,17 @@ export function registerDocuments(
             if (doc?.uri.scheme !== "spook" || doc.isClosed) return;
             const choice = await window.showWarningMessage(
               error.message,
+              "Resolve Changes…",
               "Compare with Saved",
             );
             if (choice && !doc.isClosed) {
               await window.showTextDocument(doc);
-              await commands.executeCommand("spook.compareDocument", doc.uri);
+              await commands.executeCommand(
+                choice === "Compare with Saved"
+                  ? "spook.compareDocument"
+                  : "spook.resolveChanges",
+                doc.uri,
+              );
             }
             return;
           }
@@ -398,6 +414,7 @@ export function registerDocuments(
     command("copyDashboardLink", dashboard("copy")),
     command("duplicateDocument", duplicate),
     command("compareDocument", compare),
+    command("resolveChanges", resolveChanges),
     command("saveDocument", save),
     command("reloadDocument", reload),
   );

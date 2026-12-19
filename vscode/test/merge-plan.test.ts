@@ -1,0 +1,94 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import { editsBetween, planMerge } from "../src/editor/merge-plan.ts";
+
+test("independent changes to nested settings merge at the field level", () => {
+  const base = {
+    alias: "Room",
+    settings: { light: "on", level: 1, old: true },
+  };
+  const local = {
+    ...base,
+    settings: { light: "off", level: 1, old: true },
+    mode: "single",
+  };
+  const remote = { ...base, settings: { light: "on", level: 2, "a.b": null } };
+  const plan = planMerge(base, local, remote);
+  assert.deepEqual(plan.conflicts, []);
+  const result = plan.resolve([]);
+  assert.deepEqual(result, {
+    alias: "Room",
+    settings: { light: "off", level: 2, "a.b": null },
+    mode: "single",
+  });
+  assert.deepEqual(editsBetween(local, result), [
+    { path: ["settings", "level"], value: 2 },
+    { path: ["settings", "old"], value: undefined },
+    { path: ["settings", "a.b"], value: null },
+  ]);
+});
+
+test("distinguish deletion from explicit null, scalar type changes and competing additions", () => {
+  const plan = planMerge(
+    { values: { a: 1, b: false, c: 2 } },
+    { values: { a: null, b: 0, new: { x: 1 } } },
+    { values: { b: "0", c: 3, new: { y: 2 } } },
+  );
+  assert.deepEqual(plan.conflicts, [
+    { path: ["values", "a"], base: 1, local: null, remote: undefined },
+    { path: ["values", "b"], base: false, local: 0, remote: "0" },
+    {
+      path: ["values", "new"],
+      base: undefined,
+      local: { x: 1 },
+      remote: { y: 2 },
+    },
+    { path: ["values", "c"], base: 2, local: undefined, remote: 3 },
+  ]);
+  assert.throws(() => plan.resolve([]));
+  assert.throws(() => plan.resolve(Array(4)));
+  assert.deepEqual(plan.resolve(["local", "remote", "local", "local"]), {
+    values: { a: null, b: "0", new: { x: 1 } },
+  });
+  assert.deepEqual(plan.resolve(["remote", "local", "remote", "remote"]), {
+    values: { b: 0, c: 3, new: { y: 2 } },
+  });
+});
+
+test("ordered actions are indivisible and a resolved copy is independent of its inputs", () => {
+  const base = { actions: [{ delay: 1 }, { delay: 2 }] };
+  const local = { actions: [{ delay: 3 }, { delay: 2 }] };
+  const remote = { actions: [{ delay: 1 }, { delay: 4 }] };
+  const plan = planMerge(base, local, remote);
+  assert.deepEqual(
+    plan.conflicts.map((c) => c.path),
+    [["actions"]],
+  );
+  const resolved = plan.resolve(["remote"]);
+  assert.deepEqual(editsBetween(local, resolved), [
+    { path: ["actions"], value: remote.actions },
+  ]);
+  (resolved.actions as { delay: number }[])[0].delay = 7;
+  assert.equal(remote.actions[0].delay, 1);
+  assert.deepEqual(plan.resolve(["local"]), local);
+});
+
+test("identical changes, including reordered mapping keys, need no choice", () => {
+  const left = { actions: [{ a: 1, b: "hi" }] };
+  const right = { actions: [{ b: "hi", a: 1 }] };
+  assert.deepEqual(planMerge({ old: true }, left, right).resolve([]), left);
+  assert.deepEqual(editsBetween(left, right), []);
+});
+
+test("prototype names are ordinary own keys and never traverse inherited properties", () => {
+  const source = JSON.parse(
+    '{"__proto__":{"custom":true},"constructor":"name","toString":"label"}',
+  );
+  const result = planMerge({}, {}, source).resolve([]);
+  assert.deepEqual(result, source);
+  assert.equal(Object.getPrototypeOf(result), Object.prototype);
+  assert.deepEqual(
+    editsBetween({}, result).map((edit) => edit.path),
+    [["__proto__"], ["constructor"], ["toString"]],
+  );
+});

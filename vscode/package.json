@@ -254,6 +254,18 @@
         "category": "Spook",
         "icon": "$(root-folder-opened)",
         "enablement": "!isWeb"
+      },
+      {
+        "command": "spook.resolveChanges",
+        "title": "Resolve Changes…",
+        "category": "Spook",
+        "icon": "$(git-merge)"
+      },
+      {
+        "command": "spook.applyMerge",
+        "title": "Apply to Draft",
+        "category": "Spook",
+        "icon": "$(check)"
       }
     ],
     "menus": {
@@ -381,6 +393,14 @@
         {
           "command": "spook.openWorkspace",
           "when": "!isWeb && !spook.workspace"
+        },
+        {
+          "command": "spook.resolveChanges",
+          "when": "resourceScheme == spook"
+        },
+        {
+          "command": "spook.applyMerge",
+          "when": "resourceScheme == spook-merge"
         }
       ],
       "editor/title": [
@@ -493,6 +513,16 @@
           "command": "spook.deleteDocument",
           "when": "resourceScheme == spook && spook.connected",
           "group": "spook@8"
+        },
+        {
+          "command": "spook.resolveChanges",
+          "when": "resourceScheme == spook",
+          "group": "1_spook"
+        },
+        {
+          "command": "spook.applyMerge",
+          "when": "resourceScheme == spook-merge",
+          "group": "navigation@1"
         }
       ],
       "editor/context": [

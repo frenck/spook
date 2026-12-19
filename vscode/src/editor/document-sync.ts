@@ -27,9 +27,8 @@ export function documentSync(
   );
   status.name = "Spook changes in Home Assistant";
   status.text = "$(compare-changes) Changed in Home Assistant";
-  status.tooltip =
-    "Your edits are still local. Compare them with Home Assistant.";
-  status.command = "spook.compareDocument";
+  status.tooltip = "Your edits are still local. Review and merge the changes.";
+  status.command = "spook.resolveChanges";
 
   function display() {
     const doc = window.activeTextEditor?.document;

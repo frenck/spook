@@ -66,7 +66,7 @@ export function registerFiles(
   let pending = Promise.resolve();
   function persist(uri: Uri, draft: Draft) {
     const id = identity(draft.home, draft.kind, draft.key);
-    const snapshot = draft.snapshot;
+    const snapshot = draft.recovery;
     decorations.fire(uri);
     const write = pending.then(async () => {
       const key = storageKey(await id);

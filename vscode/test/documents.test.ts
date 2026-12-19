@@ -255,3 +255,29 @@ test("dashboard edits preserve opaque card data, view order and root IDs", async
     await identity(home, "script", item.key),
   );
 });
+
+test("recover the merge base offline and guard the next save with the reviewed revision", async () => {
+  const draft = new Draft(home, entity, stored);
+  draft.text = proposed;
+  const restored = new Draft(home, entity, {
+    key: stored.key,
+    snapshot: JSON.parse(JSON.stringify(draft.recovery)),
+  });
+  assert.equal(restored.original, render(stored.config));
+  const updated = {
+    ...stored,
+    revision: "B",
+    config: { ...stored.config, mode: "queued" },
+  };
+  restored.receive(updated, proposed, false);
+  assert.equal(restored.conflict, true);
+  const merged = proposed + "mode: queued\n";
+  restored.rebase(updated, merged);
+  assert.equal(restored.conflict, false);
+  assert.equal(restored.recovery?.base, render(updated.config));
+  assert.equal(restored.recovery?.revision, "B");
+  await assert.rejects(restored.publish(api(), merged), { code: "conflict" });
+  assert.equal(restored.conflict, true);
+  assert.equal(restored.text, merged);
+  assert.throws(() => restored.rebase({ ...stored, key: "other" }, proposed));
+});

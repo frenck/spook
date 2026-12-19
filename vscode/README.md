@@ -62,8 +62,17 @@ becomes visible, VS Code regains focus or the home reconnects.
 
 Clean tabs reload automatically. If you have local edits, including a draft
 kept by Auto Save, select **Changed in Home Assistant** in the status bar to
-compare versions. Your draft keeps its original revision. Copy any edits you
-want to retain before using **Spook: Reload from Home Assistant**.
+review a merge, or run **Spook: Resolve Changes…**. Use **Spook: Compare with
+Saved** first to see the full differences.
+
+Spook combines independent field edits. If both sides changed the same
+field, choose which value to keep. Ordered lists such as action sequences
+stay together. Older drafts without an original version require choosing
+a whole document.
+
+Review **Saved ↔ Proposed draft** and choose **Apply to Draft** to update
+the local YAML. Closing the preview cancels the merge. Save separately to
+publish. If either version changes during review, start again from the draft.
 
 ## Create and duplicate
 

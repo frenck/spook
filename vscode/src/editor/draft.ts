@@ -75,7 +75,7 @@ export async function identity(home: string, kind: DocumentKind, key: string) {
   ).join("");
 }
 
-export type Snapshot = { text: string; revision: string };
+export type Snapshot = { text: string; revision: string; base?: string };
 
 // Staging changes the local text. Publishing or accepting a remote change
 // advances the revision used to guard the next write.
@@ -103,12 +103,23 @@ export class Draft {
     if ("snapshot" in item) {
       this.revision = item.snapshot.revision;
       this.text = item.snapshot.text;
+      this.baseline = item.snapshot.base;
       return;
     }
     this.revision = recovered?.revision ?? item.revision;
     const saved = render(item.config);
-    this.baseline = this.revision === item.revision ? saved : undefined;
+    this.baseline =
+      recovered?.base ?? (this.revision === item.revision ? saved : undefined);
     this.text = recovered?.text ?? saved;
+  }
+
+  get original() {
+    return this.baseline;
+  }
+
+  get recovery() {
+    const snapshot = this.snapshot;
+    return snapshot && { ...snapshot, base: this.baseline };
   }
 
   get conflict() {
@@ -170,15 +181,24 @@ export class Draft {
     this.revision = item.revision;
   }
 
+  rebase(item: ManagedDocument, text: string) {
+    if (item.key !== this.key)
+      throw new Error("Cannot merge different documents.");
+    this.reset(item);
+    this.text = text;
+  }
+
   async publish(api: EditorAPI, submitted: string) {
     const config = parseDraft(submitted, this.kind);
     // Also covers a lost reply. Never resend a write whose effect is unknown.
     const current = await this.remote(api);
-    if (current.revision !== this.revision)
+    if (current.revision !== this.revision) {
+      this.incoming = { base: this.revision };
       throw Object.assign(
         new Error(`The saved ${this.kind} changed. Your draft is still here.`),
         { code: "conflict" },
       );
+    }
     const result = await api.save(
       this.home,
       this.kind,
