@@ -129,6 +129,12 @@
         "title": "Stop Inspecting in Home Assistant",
         "category": "Spook",
         "icon": "$(debug-stop)"
+      },
+      {
+        "command": "spook.previewCard",
+        "title": "Preview Draft Card in Home Assistant",
+        "category": "Spook",
+        "icon": "$(preview)"
       }
     ],
     "menus": {
@@ -188,6 +194,10 @@
         {
           "command": "spook.stopInspection",
           "when": "spook.inspecting"
+        },
+        {
+          "command": "spook.previewCard",
+          "when": "resourceScheme == spook && resourceFilename =~ /^dashboard[.]/"
         }
       ],
       "editor/title": [
@@ -209,7 +219,7 @@
         {
           "command": "spook.viewDashboard",
           "when": "resourceScheme == spook && resourceFilename =~ /^dashboard[.]/",
-          "group": "navigation@12"
+          "group": "1_spook"
         },
         {
           "command": "spook.openDashboardExternal",
@@ -235,6 +245,11 @@
           "command": "spook.stopInspection",
           "when": "spook.inspecting && resourceScheme == spook",
           "group": "navigation@14"
+        },
+        {
+          "command": "spook.previewCard",
+          "when": "resourceScheme == spook && resourceFilename =~ /^dashboard[.]/",
+          "group": "navigation@12"
         }
       ],
       "editor/context": [

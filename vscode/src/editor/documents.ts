@@ -271,6 +271,7 @@ export function registerDocuments(context: ExtensionContext, api: EditorAPI) {
     command("openScript", "script"),
     command("openDashboard", "dashboard"),
     command("inspect", inspection.start),
+    command("previewCard", inspection.preview),
     command("viewDashboard", dashboard("beside")),
     command("openDashboardExternal", dashboard("external")),
     command("copyDashboardLink", dashboard("copy")),

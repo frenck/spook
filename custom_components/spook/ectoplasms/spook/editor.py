@@ -65,7 +65,7 @@ def negotiate(
         return []
     commands = hass.data[DATA_WEBSOCKET_COMMANDS]
     connection.subscriptions[_SESSION] = _Session(commands, protocol)
-    return [
+    capabilities = [
         capability
         for command, capability in (
             (OPEN, "automation.open"),
@@ -83,11 +83,14 @@ def negotiate(
             (STRUCTURE, "yaml.structure"),
             (TARGET_REGISTRY, "target.registry"),
             (ICONS, "icons.catalog"),
-            ("spook/editor/inspect", "editor.inspect"),
         )
         if command in commands
-        and (command != "spook/editor/inspect" or "spook/editor/point" in commands)
     ]
+    if "spook/editor/inspect" in commands and "spook/editor/point" in commands:
+        capabilities.append("editor.inspect")
+        if "spook/editor/preview_card" in commands:
+            capabilities.append("editor.preview_card")
+    return capabilities
 
 
 class _NegotiationRequiredError(Exception):

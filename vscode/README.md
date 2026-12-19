@@ -156,6 +156,24 @@ in common card layouts, including sections, stacks, badges and entity lists.
   the corresponding storage dashboard or view. It also follows a subview's
   `back_path`. External URLs stay untouched.
 
+### Preview a draft card
+
+Put the caret inside a card and run **Spook: Preview Draft Card in Home
+Assistant**. The browser renders the selected card in a read-only preview.
+Move to another card or edit the YAML to refresh it. Inside a stack or grid
+the preview shows the entire layout. Close the preview or stop inspection
+to end the session.
+
+This command sends the selected card's configuration through Spook to the
+paired browser signed in as the same administrator. It strips tap, hold and
+double-tap actions and does not publish the dashboard. The relay does not
+keep a copy for later connections.
+
+Supported cards include entities, entity, tile, gauge, button, sensor, glance,
+statistic, history graph, stacks, grid and conditional cards. Custom types,
+media, templates, YAML aliases and cards larger than 64 KiB are skipped.
+Unsupported or incomplete drafts clear the preview.
+
 ## Suggestions and hover
 
 Run **Trigger Suggest** in an automation or script, or type a space after the

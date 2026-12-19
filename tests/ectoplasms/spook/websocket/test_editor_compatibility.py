@@ -94,6 +94,7 @@ async def test_compatibility(
             "target.registry",
             "icons.catalog",
             "editor.inspect",
+            "editor.preview_card",
         ],
     }
 

@@ -126,3 +126,66 @@ async def test_validation(
         assert (await _ask(client, {**EDITOR, **fields}))["error"][
             "code"
         ] == "invalid_format"
+
+
+async def test_card_preview(
+    hass: HomeAssistant, hass_ws_client: WebSocketGenerator
+) -> None:
+    """A preview tab signals its presence and only receives new cards."""
+    editor = await hass_ws_client(hass)
+    browser = await hass_ws_client(hass)
+    preview = {**BROWSER, "preview": True}
+    request = {
+        "type": "spook/editor/preview_card",
+        "session": EDITOR["session"],
+        "card": {"type": "tile", "entity": "light.desk"},
+    }
+    assert (await _ask(editor, request))["error"]["code"] == "negotiation_required"
+    await _negotiate(editor)
+    assert (await _ask(editor, {**EDITOR, "preview": True}))["success"]
+    assert (await _ask(editor, request))["error"]["code"] == "not_subscribed"
+    assert (await _ask(browser, BROWSER))["error"]["code"] == "not_subscribed"
+    tab = await _ask(browser, preview)
+    assert tab["success"]
+    assert (await editor.receive_json())["event"] == {"ready": True}
+    await _negotiate(browser)
+    assert (await _ask(browser, request))["error"]["code"] == "not_subscribed"
+    other = await hass_ws_client(hass)
+    await _negotiate(other)
+    assert (await _ask(other, request))["error"]["code"] == "not_subscribed"
+    assert (await _ask(editor, {**request, "card": []}))["error"][
+        "code"
+    ] == "invalid_format"
+    large = {**request, "card": {"title": "🌙" * 16384}}
+    assert (await _ask(editor, large))["error"]["code"] == "too_large"
+    assert (await _ask(editor, request))["success"]
+    assert (await browser.receive_json())["event"] == {"card": request["card"]}
+    assert (
+        await _ask(browser, {"type": "unsubscribe_events", "subscription": tab["id"]})
+    )["success"]
+    assert (await editor.receive_json())["event"] == {"ready": False}
+    assert (await _ask(editor, request))["error"]["code"] == "not_subscribed"
+    assert (await _ask(browser, preview))["success"]
+    assert (await editor.receive_json())["event"] == {"ready": True}
+    assert (await _ask(editor, {**request, "card": None}))["success"]
+    assert (await browser.receive_json())["event"] == {"card": None}
+
+
+async def test_inspection_without_preview(
+    hass: HomeAssistant, hass_ws_client: WebSocketGenerator
+) -> None:
+    """An ordinary inspection never relays a draft or sends ready events."""
+    editor = await hass_ws_client(hass)
+    browser = await hass_ws_client(hass)
+    await _negotiate(editor)
+    assert (await _ask(editor, EDITOR))["success"]
+    assert (await _ask(browser, {**BROWSER, "preview": True}))["error"][
+        "code"
+    ] == "not_subscribed"
+    assert (await _ask(browser, BROWSER))["success"]
+    request = {
+        "type": "spook/editor/preview_card",
+        "session": EDITOR["session"],
+        "card": {},
+    }
+    assert (await _ask(editor, request))["error"]["code"] == "not_subscribed"

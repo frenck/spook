@@ -4,6 +4,8 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, Any, override
 
+import voluptuous as vol
+
 from ....base.websocket import AbstractSpookWebSocketCommand
 from ..inspection import PAIR, async_inspect
 
@@ -18,7 +20,7 @@ class SpookWebSocketCommand(AbstractSpookWebSocketCommand):
 
     command = "spook/editor/inspect"
     admin_only = True
-    schema = PAIR
+    schema = {**PAIR, vol.Optional("preview"): bool}
 
     @override
     async def async_handle(

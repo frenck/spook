@@ -69,11 +69,16 @@ import("./browser-tab")
     });
     return pageConnection().then(({ conn }) => {
       startIconProvider(conn);
-      const session = new URLSearchParams(location.search).get("spook_inspect");
-      if (session && /^[a-f0-9]{32}$/.test(session))
-        return import("./inspection").then(({ inspectPage }) =>
-          inspectPage(conn, session),
+      const params = new URLSearchParams(location.search);
+      const session = params.get("spook_inspect");
+      if (!session || !/^[a-f0-9]{32}$/.test(session)) return;
+      if (params.get("spook_preview") === "card")
+        return import("./card-preview").then(({ previewPage }) =>
+          previewPage(conn, session),
         );
+      return import("./inspection").then(({ inspectPage }) =>
+        inspectPage(conn, session),
+      );
     });
   })
   .catch(() => {
