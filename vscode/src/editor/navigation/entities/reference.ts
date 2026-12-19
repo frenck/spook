@@ -4,7 +4,7 @@ import type { DocumentKind } from "../../drafts/draft.ts";
 import { entityUnderCursor } from "../../explore/entity-at.ts";
 import { validTargetId } from "../../targets/target-references.ts";
 
-export function templateReference(
+export function entityReferenceAt(
   text: string,
   offset: number,
   kind?: DocumentKind,

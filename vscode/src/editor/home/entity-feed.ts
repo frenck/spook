@@ -10,6 +10,7 @@ function timestamp(seconds: unknown) {
 // Only retain attributes used by the editor.
 const attributes = [
   "friendly_name",
+  "editable",
   "unit_of_measurement",
   "icon",
   "device_class",

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { templateDefinitions } from "../../../../src/editor/navigation/template/definitions.ts";
+import { templateDefinitions } from "../../../../src/editor/navigation/entities/templates.ts";
 
 function definitions(text: string, area = "template") {
   return templateDefinitions({ version: 1, getText: () => text }, area);

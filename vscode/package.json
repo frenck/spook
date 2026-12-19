@@ -719,6 +719,12 @@
         "category": "Spook"
       },
       {
+        "command": "spook.openEntityDefinition",
+        "title": "Open Definition",
+        "icon": "$(go-to-file)",
+        "category": "Spook"
+      },
+      {
         "command": "spook.openTreeEntity",
         "title": "Open Entity in Home Assistant",
         "icon": "$(link-external)",
@@ -1298,6 +1304,10 @@
         },
         {
           "command": "spook.refreshActions",
+          "when": "false"
+        },
+        {
+          "command": "spook.openEntityDefinition",
           "when": "false"
         },
         {
@@ -1984,22 +1994,22 @@
         },
         {
           "command": "spook.toggleWatch",
-          "when": "view == spook.entities && (viewItem == spook.entity || viewItem == spook.watched)",
+          "when": "view == spook.entities && (viewItem =~ /^spook\\.(entity|watched)(\\.(managed|yaml))?$/)",
           "group": "inline@1"
         },
         {
           "command": "spook.copyEntityId",
-          "when": "view == spook.entities && (viewItem == spook.entity || viewItem == spook.watched)",
+          "when": "view == spook.entities && (viewItem =~ /^spook\\.(entity|watched)(\\.(managed|yaml))?$/)",
           "group": "inline@2"
         },
         {
           "command": "spook.toggleWatch",
-          "when": "view == spook.entities && (viewItem == spook.entity || viewItem == spook.watched)",
+          "when": "view == spook.entities && (viewItem =~ /^spook\\.(entity|watched)(\\.(managed|yaml))?$/)",
           "group": "1_entity@1"
         },
         {
           "command": "spook.copyEntityId",
-          "when": "view == spook.entities && (viewItem == spook.entity || viewItem == spook.watched)",
+          "when": "view == spook.entities && (viewItem =~ /^spook\\.(entity|watched)(\\.(managed|yaml))?$/)",
           "group": "1_entity@2"
         },
         {
@@ -2033,8 +2043,13 @@
           "group": "1_action@1"
         },
         {
+          "command": "spook.openEntityDefinition",
+          "when": "view == spook.entities && (viewItem =~ /^spook\\.(entity|watched)\\.managed$/ || (spook.hasLinkedFolder && viewItem =~ /^spook\\.(entity|watched)\\.yaml$/))",
+          "group": "1_entity@0"
+        },
+        {
           "command": "spook.openTreeEntity",
-          "when": "view == spook.entities && (viewItem == spook.entity || viewItem == spook.watched)",
+          "when": "view == spook.entities && (viewItem =~ /^spook\\.(entity|watched)(\\.(managed|yaml))?$/)",
           "group": "1_entity@3"
         },
         {
@@ -2064,12 +2079,12 @@
         },
         {
           "command": "spook.xrayGraph",
-          "when": "view == spook.entities && (viewItem == spook.entity || viewItem == spook.watched || viewItem == spook.device || viewItem == spook.esphomeDevice)",
+          "when": "view == spook.entities && (viewItem =~ /^spook\\.(entity|watched)(\\.(managed|yaml))?$/ || viewItem == spook.device || viewItem == spook.esphomeDevice)",
           "group": "1_entity@3"
         },
         {
           "command": "spook.xray",
-          "when": "view == spook.entities && (viewItem == spook.entity || viewItem == spook.watched)",
+          "when": "view == spook.entities && (viewItem =~ /^spook\\.(entity|watched)(\\.(managed|yaml))?$/)",
           "group": "1_entity@4"
         },
         {

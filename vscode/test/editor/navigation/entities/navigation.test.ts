@@ -25,17 +25,24 @@ const hooks = registerHooks({
   },
 });
 const { workspace } = await import(api);
-const { registerTemplateNavigation } =
-  await import("../../../../src/editor/navigation/template/navigation.ts");
+const { entityNavigation } =
+  await import("../../../../src/editor/navigation/entities/navigation.ts");
 hooks.deregister();
 
-async function host() {
+async function host(
+  id = "binary_sensor.renamed",
+  platform = "template",
+  key = "hall-door",
+  editable?: boolean,
+) {
   const files: Record<string, string> = {
     "configuration.yaml":
       "homeassistant:\n  packages: !include_dir_named packages",
     "packages/door.yaml":
       "template:\n  - unique_id: hall\n    binary_sensor:\n      - name: Front door\n        unique_id: door\n        state: '{{ true }}'",
   };
+  files["packages/door.yaml"] +=
+    "\ninput_boolean:\n  lighting: {}\nscene:\n  - id: night\n    name: Night\n    entities: {}";
   const data = await project({
     async list(path) {
       return path === "packages"
@@ -49,7 +56,7 @@ async function host() {
       return files[path];
     },
   });
-  const id = "binary_sensor.renamed";
+
   const calls: string[] = [];
   const state = { fresh: true, known: true, after: () => {}, cancelled: false };
   const remote = {
@@ -60,8 +67,8 @@ async function host() {
         state.after();
         return {
           entity_id: id,
-          unique_id: "hall-door",
-          platform: "template",
+          unique_id: key,
+          platform,
           config_entry_id: null,
         };
       },
@@ -70,15 +77,18 @@ async function host() {
   workspace.isTrusted = true;
   workspace.workspaceFolders = [folder("home")];
   const home = {
+    async entities() {
+      return [{ id, editable }];
+    },
     async targets() {
       return {
         lookup: () =>
-          state.known ? { id, integrations: ["template"] } : undefined,
+          state.known ? { id, integrations: [platform] } : undefined,
       };
     },
   } as unknown as HomeData;
   const text = "entity_id: " + id;
-  const provider = registerTemplateNavigation(
+  const provider = entityNavigation(
     {
       async forFolder() {
         return { data, current: () => state.fresh, secrets: undefined! };
@@ -89,7 +99,7 @@ async function host() {
     async () => ({ data: home, current: () => true, text, start: 0 }),
   ) as any;
   const find = () =>
-    provider.provideDefinition(
+    provider.provider.provideDefinition(
       { version: 1, offsetAt: () => text.indexOf(id) + 2 },
       {},
       {
@@ -98,7 +108,13 @@ async function host() {
         },
       },
     );
-  return { find, data, calls, state };
+  return {
+    find,
+    data,
+    calls,
+    state,
+    open: () => provider.find(remote, home, id),
+  };
 }
 
 test("F12 follows a renamed entity to its package declaration", async () => {
@@ -137,4 +153,33 @@ test("duplicate definitions and stale registry answers never pick a file", async
     workspace.workspaceFolders = [];
   };
   assert.equal(await find(), undefined);
+});
+
+test("F12 and the sidebar follow renamed helpers and scenes to the same YAML", async () => {
+  for (const [id, platform, key, line] of [
+    ["input_boolean.renamed", "input_boolean", "lighting", 7],
+    ["scene.renamed", "homeassistant", "night", 9],
+  ] as const) {
+    const { find, open } = await host(id, platform, key, false);
+    const location = await find();
+    assert.equal(location?.range.line, line);
+    const found = await open();
+    assert.deepEqual(found.location, location);
+    workspace.isTrusted = false;
+    assert.equal(found.current(), false);
+  }
+});
+test("storage helpers, absent states and different platforms cannot claim a YAML declaration", async () => {
+  for (const editable of [true, undefined]) {
+    const { find, calls } = await host(
+      "input_boolean.light",
+      "input_boolean",
+      "lighting",
+      editable,
+    );
+    assert.equal(await find(), undefined);
+    assert.deepEqual(calls, []);
+  }
+  const { open } = await host("scene.renamed", "hue", "night");
+  assert.equal(await open(), undefined);
 });

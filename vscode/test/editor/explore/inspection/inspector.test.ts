@@ -94,3 +94,28 @@ test("open entity search and expose device navigation only for a valid device", 
   assert.equal(await inspect("../invalid"), undefined);
   assert.equal(await inspect("1234567890abcdef1234567890abcdef"), "openDevice");
 });
+
+test("open definitions only for managed entities or explicit local matches", async () => {
+  for (const [id, canOpen, expected] of [
+    ["sensor.hall", false, false],
+    ["sensor.hall", true, true],
+    ["automation.start", undefined, true],
+    ["script.start", false, true],
+    ["script.start", true, true],
+  ] as const) {
+    const { remote, calls } = host("definition");
+    const result = await inspectEntity(
+      remote,
+      { ...leaf, id },
+      () => true,
+      false,
+      true,
+      canOpen,
+    );
+    assert.equal(result, expected ? "definition" : undefined);
+    assert.equal(
+      calls[0].filter((action) => action === "definition").length,
+      Number(expected),
+    );
+  }
+});

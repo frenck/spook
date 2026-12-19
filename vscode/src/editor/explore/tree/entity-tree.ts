@@ -144,6 +144,12 @@ export function entityTree(context: ExtensionContext) {
     const row = new TreeItem(display(entry.name));
     row.id = path;
     row.contextValue = pinned ? "spook.watched" : "spook.entity";
+    if (entry.source === "managed") row.contextValue += ".managed";
+    else if (
+      entry.source &&
+      (entry.source !== "helper" || entry.entity?.editable === false)
+    )
+      row.contextValue += ".yaml";
     row.description = reading(entry);
     const fallback = entry.disabled
       ? "circle-slash"

@@ -28,6 +28,7 @@ function choices(
   pinned: boolean,
   card: HoverCard,
   local: boolean,
+  canOpen: boolean,
 ): Choice[] {
   const details = [
     card.location,
@@ -58,7 +59,7 @@ function choices(
     label: "$(history) State history…",
     description: "Last " + historyHours + " hours",
   });
-  if (/^(automation|script)\./.test(leaf.id))
+  if (canOpen || /^(automation|script)\./.test(leaf.id))
     items.push({
       action: "definition",
       label: "$(go-to-file) Open definition",
@@ -217,10 +218,11 @@ export async function inspectEntity(
   current: () => boolean,
   pinned: boolean,
   local = false,
+  canOpen = false,
 ): Promise<Action | undefined> {
   if (!current()) return;
   const card = targetCard("entity", leaf, leaf.entity);
-  const items = choices(remote, leaf, pinned, card, local);
+  const items = choices(remote, leaf, pinned, card, local, canOpen);
   const title = [
     display(card.title, 64),
     display(card.value ?? "", 48),

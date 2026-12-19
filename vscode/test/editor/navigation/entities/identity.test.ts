@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { templateIdentity } from "../../../../src/editor/navigation/template/identity.ts";
+import { registryIdentity as lookup } from "../../../../src/editor/navigation/entities/identity.ts";
 
 const id = "binary_sensor.front_door";
 const entry = {
@@ -14,7 +14,7 @@ const entry = {
 };
 
 test("return only the exact template identity from an extended registry entry", () => {
-  assert.deepEqual(templateIdentity(entry, id), {
+  assert.deepEqual(registryIdentity(entry, id), {
     domain: "binary_sensor",
     uniqueId: "Upstairs-Front door_2",
   });
@@ -32,12 +32,12 @@ test("reject another platform or entity and unrelated response shapes", () => {
     { ...entry, entity_id: id.toUpperCase() },
     { ...entry, entity_id: undefined, original_entity_id: id },
   ])
-    assert.equal(templateIdentity(response, id), undefined);
+    assert.equal(registryIdentity(response, id), undefined);
 });
 
 test("never guess an identity from a registry row ID, name or malformed entity ID", () => {
   for (const unique_id of [undefined, null, "", "  ", 42, true, {}])
-    assert.equal(templateIdentity({ ...entry, unique_id }, id), undefined);
+    assert.equal(registryIdentity({ ...entry, unique_id }, id), undefined);
   for (const entity_id of [
     "",
     "sensor",
@@ -49,7 +49,7 @@ test("never guess an identity from a registry row ID, name or malformed entity I
     "sensor.hall__door",
   ])
     assert.equal(
-      templateIdentity({ ...entry, entity_id }, entity_id),
+      registryIdentity({ ...entry, entity_id }, entity_id),
       undefined,
     );
 });
@@ -57,10 +57,14 @@ test("never guess an identity from a registry row ID, name or malformed entity I
 test("only explicit null config entries identify YAML templates", () => {
   const { config_entry_id, ...partial } = entry;
   assert.equal(config_entry_id, null);
-  assert.equal(templateIdentity(partial, id), undefined);
+  assert.equal(registryIdentity(partial, id), undefined);
   for (const config_entry_id of ["ui-helper", "", false, undefined])
     assert.equal(
-      templateIdentity({ ...entry, config_entry_id }, id),
+      registryIdentity({ ...entry, config_entry_id }, id),
       undefined,
     );
 });
+
+function registryIdentity(response: unknown, id: string) {
+  return lookup(response, id, "template");
+}

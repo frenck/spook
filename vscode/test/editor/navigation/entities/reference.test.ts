@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { templateReference } from "../../../../src/editor/navigation/template/reference.ts";
+import { entityReferenceAt } from "../../../../src/editor/navigation/entities/reference.ts";
 
 test("follow literal reads and YAML targets in included files and packages", () => {
   const text = String.raw`# 👻
@@ -18,8 +18,8 @@ entity: "sensor.six"
 entity_id: sensor.seven, sensor.eight`.replaceAll("\n", "\r\n");
   for (const match of text.matchAll(/sensor\.\w+/g)) {
     const id = match[0] === "sensor.wrong" ? undefined : match[0];
-    assert.equal(templateReference(text, match.index), id);
-    assert.equal(templateReference(text, match.index + match[0].length), id);
+    assert.equal(entityReferenceAt(text, match.index), id);
+    assert.equal(entityReferenceAt(text, match.index + match[0].length), id);
   }
 });
 
@@ -40,7 +40,7 @@ test("do not follow declarations, unrelated values, secret names or dynamic expr
     "state: |\n  entity: sensor.other",
   ])
     assert.equal(
-      templateReference(text, text.indexOf("sensor.other") + 2),
+      entityReferenceAt(text, text.indexOf("sensor.other") + 2),
       undefined,
       text,
     );
@@ -58,21 +58,21 @@ test("retain the managed target rules for each document kind", () => {
     const source =
       kind === "script" ? text.replace("actions:", "sequence:") : text;
     for (const id of ["sensor.one", "sensor.three"])
-      assert.equal(templateReference(source, source.indexOf(id), kind), id);
+      assert.equal(entityReferenceAt(source, source.indexOf(id), kind), id);
     for (const id of ["light.turn_on", "sensor.two"])
       assert.equal(
-        templateReference(source, source.indexOf(id), kind),
+        entityReferenceAt(source, source.indexOf(id), kind),
         undefined,
       );
   }
   const dashboard =
     "views: [{cards: [{type: tile, entity: sensor.one}, {type: 'custom:tile', entity: sensor.two}]}]";
   assert.equal(
-    templateReference(dashboard, dashboard.indexOf("sensor.one"), "dashboard"),
+    entityReferenceAt(dashboard, dashboard.indexOf("sensor.one"), "dashboard"),
     "sensor.one",
   );
   assert.equal(
-    templateReference(dashboard, dashboard.indexOf("sensor.two"), "dashboard"),
+    entityReferenceAt(dashboard, dashboard.indexOf("sensor.two"), "dashboard"),
     undefined,
   );
 });

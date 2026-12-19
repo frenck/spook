@@ -37,6 +37,7 @@ type Actions = {
   data: () => HomeData | undefined;
   hasFolders: () => boolean;
   linked: (folder: WorkspaceFolder) => boolean;
+  openDefinition: (remote: Remote, id: string) => Promise<void>;
   localReferences: (remote: Remote, id: string) => Promise<void>;
   runs: (remote: Remote, id: string) => Promise<void>;
   references: (remote: Remote, id: string) => Promise<void>;
@@ -133,6 +134,13 @@ export function registerEntities(
     if (entity && current() === remote) await inspect(remote, entity);
   }
 
+  async function openDefinition(remote: Remote, id: string) {
+    const source = tree.leaf(id)?.source;
+    if (!source || current() !== remote) return;
+    if (source === "managed") return actions.open(remote, entityReference(id));
+    return actions.openDefinition(remote, id);
+  }
+
   async function inspect(remote: Remote, id?: string) {
     if (!id || current() !== remote) return;
     const leaf = tree.leaf(id);
@@ -148,6 +156,9 @@ export function registerEntities(
       () => current() === remote,
       watched.ids().includes(id),
       actions.hasFolders(),
+      !!leaf.source &&
+        actions.hasFolders() &&
+        (leaf.source !== "helper" || leaf.entity?.editable === false),
     );
     if (current() !== remote) return;
     switch (result) {
@@ -172,7 +183,7 @@ export function registerEntities(
       case "runs":
         return actions.runs(remote, id);
       case "definition":
-        return actions.open(remote, entityReference(id));
+        return openDefinition(remote, id);
     }
   }
 
@@ -343,6 +354,10 @@ export function registerEntities(
       if (!node) return choose(remote, "xray");
       const id = tree.selected(node);
       if (id) return xray(remote, id);
+    }),
+    command("openEntityDefinition", async (remote, node) => {
+      const id = tree.selected(node);
+      if (id) return openDefinition(remote, id);
     }),
     command("openTreeEntity", (remote, node) =>
       openInHome(remote, "entity", tree.selected(node)),

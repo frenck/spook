@@ -167,3 +167,54 @@ test("domain and label groups retain disabled and state-only entities, deduplica
   assert.equal(result.entities.size, 3);
   assert.equal(result.entities.get("light.room")?.disabled, true);
 });
+
+test("definition sources follow entity registry platforms and managed domains", () => {
+  const helpers = [
+    "input_boolean",
+    "input_select",
+    "input_number",
+    "input_text",
+    "input_button",
+    "input_datetime",
+    "timer",
+    "counter",
+  ];
+  const registry = targetRegistry({
+    devices: [{ id: "hub", integrations: ["template"] }],
+    entities: [
+      { id: "sensor.first", integrations: ["template"] },
+      { id: "sensor.second", device_id: "hub" },
+      { id: "sensor.ambiguous", integrations: ["template", "other"] },
+      { id: "scene.evening", integrations: ["homeassistant"] },
+      { id: "scene.hue", integrations: ["hue"] },
+      { id: "sensor.other", integrations: ["homeassistant"] },
+      { id: "counter.other", integrations: ["timer"] },
+      { id: "automation.start" },
+      ...helpers.map((domain) => ({
+        id: domain + ".test",
+        integrations: [domain],
+      })),
+    ],
+  });
+  const { entities } = inventory(registry, [
+    { id: "script.start", state: "off" },
+    { id: "timer.extra", state: "active" },
+  ]);
+  for (const domain of helpers)
+    assert.equal(entities.get(domain + ".test")?.source, "helper");
+  assert.equal(entities.get("sensor.first")?.source, "template");
+  assert.equal(entities.get("scene.evening")?.source, "scene");
+  assert.equal(entities.get("script.start")?.source, "managed");
+  assert.equal(entities.get("automation.start")?.source, "managed");
+  for (const id of [
+    "sensor.second",
+    "sensor.ambiguous",
+    "scene.hue",
+    "sensor.other",
+    "counter.other",
+    "timer.extra",
+  ]) {
+    assert.ok(entities.has(id));
+    assert.equal(entities.get(id)?.source, undefined, id);
+  }
+});

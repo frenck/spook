@@ -1,3 +1,4 @@
+import { definitionSource } from "../../navigation/entities/identity.ts";
 import { domainName, type DomainTitles } from "../../home/domain-names.ts";
 import type { Entity } from "../../home/entities.ts";
 import type { Target, targetRegistry } from "../../targets/target-registry.ts";
@@ -21,6 +22,7 @@ export type Leaf = {
   search: string;
   disabled?: boolean;
   entity?: Entity;
+  source?: "template" | "helper" | "scene" | "managed";
   device?: string;
   area?: string;
   floor?: string;
@@ -105,6 +107,7 @@ export function inventory(
       entity,
       search: search.includes(name) ? search : search + " " + name,
       disabled: target?.disabled,
+      source: definitionSource(id, target?.integrations),
       detail: target?.detail,
       labels: [],
       ...registry?.membership("entity", id),

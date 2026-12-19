@@ -7,6 +7,7 @@ import { actionMetadata } from "./action-catalog.ts";
 export type Entity = {
   id: string;
   state: string;
+  editable?: boolean;
   name?: string;
   unit?: string;
   icon?: string;
@@ -117,6 +118,8 @@ export function entityCatalog(states: unknown): Entity[] {
     const entity: Entity = { id, state };
     const attributes = property(entry, "attributes");
     if (mapping(attributes)) {
+      if (typeof attributes.editable === "boolean")
+        entity.editable = attributes.editable;
       const deviceClass = attributes.device_class;
       if (
         typeof deviceClass === "string" &&

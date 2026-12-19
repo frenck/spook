@@ -65,6 +65,11 @@ export function registerBindings(
   }
 
   async function refresh() {
+    void commands.executeCommand(
+      "setContext",
+      "spook.hasLinkedFolder",
+      !!workspace.workspaceFolders?.some(linked),
+    );
     offer.refresh();
     const request = ++revision;
     const doc = window.activeTextEditor?.document;

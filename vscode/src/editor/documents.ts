@@ -1,4 +1,4 @@
-import { registerTemplateNavigation } from "./navigation/template/navigation.ts";
+import { entityNavigation } from "./navigation/entities/navigation.ts";
 import { registerTemplateSnippets } from "./templates/snippets/provider.ts";
 import { registerInlineDiagnostics } from "./validation/inline/diagnostics.ts";
 import { registerFolderEdits } from "./workspace/categories/edit.ts";
@@ -351,6 +351,12 @@ export function registerDocuments(
     (uri) => lookup(uri)?.home,
     recordings.open,
   );
+  const definitions = entityNavigation(
+    projects,
+    linked.linked,
+    current,
+    resolveSource,
+  );
   const entities = registerEntities(context, current, resolveSource, {
     async evidence(remote, owner, target) {
       if (remote !== connected) return;
@@ -370,6 +376,25 @@ export function registerDocuments(
     linked: linked.linked,
     data: () => data,
     localReferences: linked.references,
+    async openDefinition(remote, id) {
+      if (!data || current() !== remote) return;
+      const found = await definitions.find(remote, data, id);
+      if (current() !== remote) return;
+      if (!found) {
+        void window.showInformationMessage(
+          "Could not match " +
+            id +
+            " to a single YAML definition in the linked folders.",
+        );
+        return;
+      }
+      const doc = await workspace.openTextDocument(found.location.uri);
+      if (found.current())
+        await window.showTextDocument(doc, {
+          selection: found.location.range,
+          preview: false,
+        });
+    },
   });
   function activeDraftChanged() {
     const doc = window.activeTextEditor?.document;
@@ -390,7 +415,7 @@ export function registerDocuments(
     window.onDidChangeActiveTextEditor(activeDraftChanged),
     registerDashboardEditing(resolveSource, registerDashboardReview(context)),
     registerDefinitions(context, api, files, current, dataFor),
-    registerTemplateNavigation(projects, linked.linked, current, resolveSource),
+    definitions.provider,
     registerAudit(current, () => data, search),
     registerBlueprintAuthoring(resolveSource),
     registerBlueprintEditing(resolveSource),
