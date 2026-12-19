@@ -210,6 +210,7 @@ export async function connectEditor(
       type === "spook/editor/mdi_paths" ||
       type === "spook/editor/target_registry" ||
       type === "spook/editor/entity_runs" ||
+      type === "spook/editor/linked_runs" ||
       type === "spook/editor/structure" ||
       type === "spook/editor/platform_schema" ||
       type === "spook/editor/action_schema" ||

@@ -1,9 +1,8 @@
 import { commands, window, type Uri } from "vscode";
 import type { Remote } from "../connection/session.ts";
 import type { Entity } from "./entities.ts";
-import { entityRuns } from "./entity-runs.ts";
-import { runTimestamp, type Run, type RecordedVisit } from "./trace-data.ts";
-import type { RunSource } from "./trace-viewer.ts";
+import { entityRuns, type RunMatch } from "./run-matches.ts";
+import { runTimestamp, type RecordedVisit } from "./trace-data.ts";
 
 const evidence = {
   target: "$(target) Action targeted entity",
@@ -11,21 +10,14 @@ const evidence = {
   configured: "$(file-code) Target in YAML only",
 };
 
-type SourceUri = (
-  home: string,
-  ref: { kind: "automation" | "script"; id: string },
-  key: string,
-) => Promise<Uri>;
-
 export function registerEntityInvestigation(
   current: () => Remote | undefined,
   entities: () => Promise<Entity[]> | undefined,
   draftHome: (uri: Uri) => string | undefined,
-  sourceUri: SourceUri,
+
   open: (
     remote: Remote,
-    target: RunSource,
-    run: Run,
+    target: RunMatch,
     visit?: RecordedVisit,
   ) => Promise<void>,
 ) {
@@ -98,15 +90,7 @@ export function registerEntityInvestigation(
         },
       );
       if (!picked || current() !== remote) return;
-      const { id, key, domain, run, visit } = picked.match;
-      const source = await sourceUri(remote.home, { kind: domain, id }, key);
-      if (remote === current())
-        await open(
-          remote,
-          { home: remote.home, id, key, domain, source },
-          run,
-          visit,
-        );
+      await open(remote, picked.match, picked.match.visit);
     } catch (error) {
       if (current() === remote)
         void window.showErrorMessage(

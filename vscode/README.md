@@ -127,6 +127,13 @@ Select a run by time, trigger or outcome. Spook opens a read-only YAML
 snapshot of the configuration Home Assistant recorded for that run.
 The last recorded step is selected first.
 
+Choose **Spook: Show Linked Runs** in a recorded run to follow a call
+into another script or automation. **Called by** returns to the exact
+calling step, including the matching visit in a loop. The picker puts
+calls from the selected step first. Spook uses explicit links recorded
+by Home Assistant. Calls may be missing if a trace expired or the caller
+falls outside the 250 most recent retained traces.
+
 Use the arrows to step backward or forward, or click the history item in
 the status bar to pick a step. Hover over a marked line for timing and
 recorded decisions, including numeric thresholds when available. Repeated

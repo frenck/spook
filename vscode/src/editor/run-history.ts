@@ -1,4 +1,9 @@
-import { window, type ExtensionContext, type TextDocument } from "vscode";
+import {
+  window,
+  type ExtensionContext,
+  type TextDocument,
+  type Uri,
+} from "vscode";
 import type { Remote } from "../connection/session.ts";
 import { render, type Draft } from "./draft.ts";
 import {
@@ -8,6 +13,8 @@ import {
   type Run,
   type RecordedVisit,
 } from "./trace-data.ts";
+import { chooseLinkedRun } from "./run-links.ts";
+import { calls, type RunMatch } from "./run-matches.ts";
 import type { ReopenDraft } from "./trace-navigation.ts";
 import { traceRanges } from "./trace-paths.ts";
 import {
@@ -27,6 +34,11 @@ export function registerHistory(
   context: ExtensionContext,
   current: () => Remote | undefined,
   reopen: ReopenDraft,
+  sourceUri: (
+    home: string,
+    ref: { kind: "automation" | "script"; id: string },
+    key: string,
+  ) => Promise<Uri>,
 ) {
   async function choose(
     doc: TextDocument,
@@ -116,7 +128,23 @@ export function registerHistory(
     };
   }
 
-  const show = registerTraceViewer(context, reopen, choose);
+  const show = registerTraceViewer(
+    context,
+    reopen,
+    choose,
+    async (doc, source, step) => {
+      const remote = current();
+      if (!remote || remote.home !== source.home)
+        throw new Error("Connect to the original home to follow this run.");
+      const link = await chooseLinkedRun(remote, doc, source, step, current);
+      if (!link) return;
+      const recording = await loadMatch(remote, link);
+      if (!recording || doc.isClosed) return;
+      if (link.relation === "caller" && !calls(recording.steps, link, source))
+        throw new Error("The recorded call is no longer available.");
+      await show(recording, link.relation === "caller" ? link.call : undefined);
+    },
+  );
   async function history(doc: TextDocument, draft: Draft) {
     if (draft.kind === "dashboard") return;
     const recording = await choose(doc, {
@@ -129,18 +157,19 @@ export function registerHistory(
     if (recording) await show(recording);
   }
 
-  async function open(
-    remote: Remote,
-    target: RunSource,
-    run: Run,
-    visit?: RecordedVisit,
-  ) {
-    const recording = await load(
+  async function loadMatch(remote: Remote, { id, domain, key, run }: RunMatch) {
+    const source = await sourceUri(remote.home, { kind: domain, id }, key);
+    if (remote !== current()) return;
+    return load(
       remote,
-      target,
+      { source, domain, key, id, home: remote.home },
       run,
       () => current() !== remote,
     );
+  }
+
+  async function open(remote: Remote, match: RunMatch, visit?: RecordedVisit) {
+    const recording = await loadMatch(remote, match);
     if (recording) await show(recording, visit);
   }
   return { history, open };

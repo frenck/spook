@@ -21,7 +21,27 @@ export function runTimestamp(run: Run) {
 
 export type RecordedVisit = { path: string; time: number };
 
+export type RunId = {
+  domain: "automation" | "script";
+  key: string;
+  runId: string;
+};
+
+function childRun(value: unknown): RunId | undefined {
+  if (!record(value)) return;
+  const { domain, item_id: key, run_id: runId } = value;
+  if (
+    (domain === "automation" || domain === "script") &&
+    typeof key === "string" &&
+    key &&
+    typeof runId === "string" &&
+    runId
+  )
+    return { domain, key, runId };
+}
+
 export type Step = RecordedVisit & {
+  child?: RunId;
   detail?: string;
   outcome: string;
   failed: boolean;
@@ -201,11 +221,13 @@ export function recordedRun(
       if (time === undefined) continue;
       const outcome = decision(entry);
       const detail = comparison(entry.result, path);
+      const child = childRun(entry.child_id);
       steps.push({
         path,
         time,
         outcome,
         ...(detail && { detail }),
+        ...(child && { child }),
         failed: outcome === "Failed" || outcome === "Template error",
       });
     }

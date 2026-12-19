@@ -50,6 +50,12 @@ SAVE = {
 OPEN_SCRIPT = {"type": "spook/editor/open_script", "entity_id": "script.hall"}
 SAVE_SCRIPT = {**SAVE, "type": "spook/editor/save_script"}
 OPEN_DASHBOARD = {"type": "spook/editor/open_dashboard", "url_path": "dash-home"}
+LINKED_RUNS = {
+    "type": "spook/editor/linked_runs",
+    "domain": "script",
+    "item_id": "hall",
+    "run_id": "absent",
+}
 ENTITY_RUNS = {"type": "spook/editor/entity_runs", "entity_id": "light.hall"}
 TARGET_REGISTRY = {"type": "spook/editor/target_registry"}
 STRUCTURE = {"type": "spook/editor/structure"}
@@ -93,6 +99,9 @@ hall: &hallway
       data:
         brightness_pct: 100
 other: *hallway
+caller:
+  sequence:
+    - action: script.hall
 """)
     return str(tmp_path)
 
@@ -132,6 +141,7 @@ async def _ask(
         PLATFORM_SCHEMA,
         STRUCTURE,
         ENTITY_RUNS,
+        LINKED_RUNS,
         TARGET_REGISTRY,
     ],
 )
@@ -627,7 +637,7 @@ async def test_entity_run_evidence(
             }
         },
     }
-    module = "custom_components.spook.ectoplasms.spook.websocket.editor_entity_runs"
+    module = "custom_components.spook.runs.editor_traces"
     with (
         patch(module + "._LIMIT", 4),
         patch(module + ".async_list_traces", side_effect=[summaries, []]),
@@ -645,3 +655,72 @@ async def test_entity_run_evidence(
     ]
     assert result["runs"][-1]["step_time"] == "2026-01-01T00:00:01+00:00"
     assert all("error" not in run for run in result["runs"])
+
+
+async def test_linked_runs(
+    hass: HomeAssistant, hass_ws_client: WebSocketGenerator
+) -> None:
+    """Follow a nested script and return to the exact calling run and visit."""
+    assert await async_setup_component(hass, "trace", {})
+    client = await hass_ws_client(hass)
+    await _ask(client, CHECK)
+    assert (await _ask(client, LINKED_RUNS))["result"] == {"runs": [], "limited": True}
+    async_mock_service(hass, "light", "turn_on")
+    await hass.services.async_call("script", "caller", {}, blocking=True)
+    (source,) = (
+        await _ask(
+            client, {"type": "trace/list", "domain": "script", "item_id": "caller"}
+        )
+    )["result"]
+    parent = {**LINKED_RUNS, "item_id": "caller", "run_id": source["run_id"]}
+    result = (await _ask(client, parent))["result"]
+    assert not result["limited"]
+    (child,) = result["runs"]
+    assert child["relation"] == "child"
+    assert child["entity_id"] == "script.hall"
+    assert child["path"] == "sequence/0"
+    assert child["step_time"]
+    assert "config" not in child
+    reverse = (await _ask(client, {**LINKED_RUNS, "run_id": child["run_id"]}))["result"]
+    assert not reverse["limited"]
+    (caller,) = reverse["runs"]
+    assert caller["relation"] == "caller"
+    assert caller["entity_id"] == "script.caller"
+    assert caller["run_id"] == source["run_id"]
+    assert caller["step_time"] == child["step_time"]
+    assert caller["path"] == child["path"]
+
+    # Direct child links remain available outside the caller search window.
+    with patch("custom_components.spook.runs.editor_traces._LIMIT", 0):
+        assert (await _ask(client, parent))["result"] == {
+            "runs": [child],
+            "limited": True,
+        }
+
+    # The same run ID under another script must never match.
+    unrelated = {**LINKED_RUNS, "run_id": child["run_id"], "item_id": "other"}
+    assert (await _ask(client, unrelated))["result"] == {"runs": [], "limited": True}
+
+    # The caller survives eviction of its child without inventing a replacement.
+    module = "custom_components.spook.ectoplasms.spook.websocket.editor_linked_runs"
+    with patch(
+        module + ".async_get_trace",
+        side_effect=[
+            {
+                "trace": {
+                    "sequence/0": [
+                        {
+                            "timestamp": child["step_time"],
+                            "child_id": {
+                                "domain": "script",
+                                "item_id": "hall",
+                                "run_id": "expired",
+                            },
+                        }
+                    ]
+                }
+            },
+            KeyError,
+        ],
+    ):
+        assert (await _ask(client, parent))["result"] == {"runs": [], "limited": True}

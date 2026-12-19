@@ -2,26 +2,20 @@
 
 from __future__ import annotations
 
-import asyncio
 from collections.abc import Mapping
-from datetime import datetime
-from heapq import nlargest
-from typing import TYPE_CHECKING, Any, Final, override
+from typing import TYPE_CHECKING, Any, override
 
 import voluptuous as vol
 
-from homeassistant.components.trace.util import async_get_trace, async_list_traces
-from homeassistant.helpers import config_validation as cv, entity_registry as er
-from homeassistant.util import dt as dt_util
+from homeassistant.helpers import config_validation as cv
 
 from ....base.websocket import AbstractSpookWebSocketCommand
+from ....runs.editor_traces import async_search
 from ..editor import ENTITY_RUNS, editor_request
 
 if TYPE_CHECKING:
     from homeassistant.components.websocket_api import ActiveConnection
     from homeassistant.core import HomeAssistant
-
-_LIMIT: Final = 250
 
 
 def _targets(value: Any, entity_id: str) -> bool:
@@ -103,61 +97,6 @@ def _evidence(
     return None
 
 
-def _start(summary: dict[str, Any]) -> float:
-    """Sort both live datetimes and restored ISO timestamps."""
-    start = summary["timestamp"]["start"]
-    if isinstance(start, str):
-        start = dt_util.parse_datetime(start)
-    return start.timestamp() if isinstance(start, datetime) else 0
-
-
-async def _search(hass: HomeAssistant, entity_id: str) -> dict[str, Any]:
-    """Search the newest retained traces across both domains."""
-    summaries = []
-    if "trace" in hass.config.components:
-        for domain in ("automation", "script"):
-            summaries.extend(await async_list_traces(hass, domain, None))
-    registry = er.async_get(hass)
-    state = hass.states.get(entity_id)
-    context_id = state.context.id if state else None
-    runs = []
-    limited = len(summaries) > _LIMIT
-    for index, summary in enumerate(nlargest(_LIMIT, summaries, key=_start)):
-        if index and index % 20 == 0:
-            await asyncio.sleep(0)
-        domain, key = summary["domain"], summary["item_id"]
-        owner = registry.async_get_entity_id(domain, domain, key)
-        if not owner:
-            limited = True
-            continue
-        try:
-            trace = await async_get_trace(hass, f"{domain}.{key}", summary["run_id"])
-        except KeyError:
-            limited = True
-            continue
-        if evidence := _evidence(trace, entity_id, context_id):
-            runs.append(
-                {
-                    **{
-                        field: summary[field]
-                        for field in (
-                            "domain",
-                            "item_id",
-                            "run_id",
-                            "timestamp",
-                            "state",
-                            "script_execution",
-                            "not_triggered",
-                        )
-                        if field in summary
-                    },
-                    "entity_id": owner,
-                    **evidence,
-                }
-            )
-    return {"runs": runs, "limited": limited}
-
-
 # pylint: disable-next=too-few-public-methods
 class SpookWebSocketCommand(AbstractSpookWebSocketCommand):
     """Report links to an entity without inferring the cause of a state change."""
@@ -176,6 +115,11 @@ class SpookWebSocketCommand(AbstractSpookWebSocketCommand):
         """Check the editor session before and after the search."""
         with editor_request(hass, connection, msg["id"]) as check:
             check()
-            result = await _search(hass, msg["entity_id"])
+            entity_id = msg["entity_id"]
+            state = hass.states.get(entity_id)
+            context_id = state.context.id if state else None
+            result = await async_search(
+                hass, lambda trace: _evidence(trace, entity_id, context_id)
+            )
             check()
             connection.send_result(msg["id"], result)

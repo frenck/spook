@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { entityRuns } from "../src/editor/entity-runs.ts";
+import { entityRuns } from "../src/editor/run-matches.ts";
 
 const action = {
   domain: "automation",

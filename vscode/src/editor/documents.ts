@@ -281,7 +281,12 @@ export function registerDocuments(context: ExtensionContext, api: EditorAPI) {
     });
   }
 
-  const recordings = registerHistory(context, () => connected, reopenDraft);
+  const recordings = registerHistory(
+    context,
+    () => connected,
+    reopenDraft,
+    sourceUri,
+  );
   context.subscriptions.push(
     definitions,
     registerActionCompletion(lookup, dataFor),
@@ -300,7 +305,6 @@ export function registerDocuments(context: ExtensionContext, api: EditorAPI) {
       () => connected,
       () => data?.entities(),
       (uri) => lookup(uri)?.home,
-      sourceUri,
       recordings.open,
     ),
     command("inspect", inspection.start),

@@ -188,6 +188,12 @@
         "command": "spook.entityRuns",
         "title": "Find Recorded Runs for Entity",
         "category": "Spook"
+      },
+      {
+        "command": "spook.linkedRuns",
+        "title": "Show Linked Runs",
+        "category": "Spook",
+        "icon": "$(call-hierarchy)"
       }
     ],
     "menus": {
@@ -287,6 +293,10 @@
         {
           "command": "spook.entityRuns",
           "when": "spook.connected"
+        },
+        {
+          "command": "spook.linkedRuns",
+          "when": "resourceScheme == spook-trace"
         }
       ],
       "editor/title": [
@@ -379,6 +389,11 @@
           "command": "spook.openTraceStep",
           "when": "resourceScheme == spook-trace",
           "group": "navigation@3.5"
+        },
+        {
+          "command": "spook.linkedRuns",
+          "when": "resourceScheme == spook-trace",
+          "group": "1_history@1"
         }
       ],
       "editor/context": [
@@ -390,6 +405,11 @@
         {
           "command": "spook.entityRuns",
           "when": "resourceScheme == spook && spook.connected",
+          "group": "navigation@9"
+        },
+        {
+          "command": "spook.linkedRuns",
+          "when": "resourceScheme == spook-trace",
           "group": "navigation@9"
         }
       ]

@@ -50,6 +50,11 @@ export function registerTraceViewer(
     source: RunSource,
     exclude: Run,
   ) => Promise<Recording | undefined>,
+  follow: (
+    doc: TextEditor["document"],
+    source: Recording,
+    step: Step | undefined,
+  ) => Promise<void>,
 ) {
   const compare = registerRunDiff(context);
   const snapshots = new Map<string, Snapshot>();
@@ -202,7 +207,9 @@ export function registerTraceViewer(
             " · " +
             step.path +
             (s.ranges.has(step.path) ? "" : " · No source"),
-          detail: step.detail,
+          detail: step.child
+            ? "Show Linked Runs to follow this call"
+            : step.detail,
           index,
         })),
         {
@@ -213,6 +220,15 @@ export function registerTraceViewer(
       );
       if (pick && window.activeTextEditor === editor)
         select(editor, s, pick.index);
+    }),
+    command("linkedRuns", async (editor, s) => {
+      try {
+        await follow(editor.document, s, s.steps[s.index]);
+      } catch (error) {
+        void window.showErrorMessage(
+          error instanceof Error ? error.message : "Could not follow this run.",
+        );
+      }
     }),
     command("compareRuns", async (editor, s) => {
       try {
@@ -234,17 +250,28 @@ export function registerTraceViewer(
 
   return async function show(recording: Recording, visit?: RecordedVisit) {
     const { run, source, steps } = recording;
+    const previous = workspace.textDocuments.find((doc) => {
+      const saved = snapshots.get(doc.uri.toString());
+      return (
+        saved &&
+        saved.source.toString() === source.toString() &&
+        saved.run.id === run.id &&
+        saved.text === recording.text
+      );
+    });
     const stamp = new Date(run.start).toLocaleTimeString(undefined, {
       hour: "2-digit",
       minute: "2-digit",
       second: "2-digit",
       fractionalSecondDigits: 3,
     });
-    const uri = Uri.from({
-      scheme: "spook-trace",
-      authority: crypto.randomUUID(),
-      path: source.path.replace(/\.yaml$/, " · Run " + stamp + ".yaml"),
-    });
+    const uri =
+      previous?.uri ??
+      Uri.from({
+        scheme: "spook-trace",
+        authority: crypto.randomUUID(),
+        path: source.path.replace(/\.yaml$/, " · Run " + stamp + ".yaml"),
+      });
     const match = visit
       ? steps.findIndex(
           (step) => step.path === visit.path && step.time === visit.time,
