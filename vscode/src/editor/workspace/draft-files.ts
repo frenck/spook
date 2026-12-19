@@ -291,3 +291,5 @@ export function registerFiles(
     changed,
   };
 }
+
+export type DraftFiles = ReturnType<typeof registerFiles>;

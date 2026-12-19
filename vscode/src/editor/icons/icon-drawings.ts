@@ -1,5 +1,5 @@
 import type { EditorClient } from "../../protocol/client.ts";
-import { mapping } from "../home/action-catalog.ts";
+import { mapping } from "../../protocol/values.ts";
 import { canonicalIcon, iconId } from "./icon-catalog.ts";
 
 function geometry(path: unknown): path is string {

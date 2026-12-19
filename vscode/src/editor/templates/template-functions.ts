@@ -1,4 +1,4 @@
-import { mapping } from "../home/action-catalog.ts";
+import { mapping } from "../../protocol/values.ts";
 import { stateChoices, type Entity } from "../home/entities.ts";
 
 type Parameter = {

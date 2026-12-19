@@ -1,6 +1,6 @@
 import { triggerOptions } from "../automations/trigger-groups.ts";
 import { targetItems } from "../targets/target-suggestions.ts";
-import { mapping } from "../home/action-catalog.ts";
+import { mapping } from "../../protocol/values.ts";
 import {
   inputSuggestions,
   selectorKind,

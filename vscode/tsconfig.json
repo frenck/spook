@@ -4,6 +4,8 @@
     "module": "NodeNext",
     "allowImportingTsExtensions": true,
     "strict": true,
+    "noUnusedLocals": true,
+    "noUnusedParameters": true,
     "resolveJsonModule": true,
     "noEmit": true,
     "types": ["node", "vscode"],

@@ -1,4 +1,4 @@
-import { mapping } from "../home/action-catalog.ts";
+import { mapping } from "../../protocol/values.ts";
 import { cached } from "../home/cache.ts";
 import type { EditorClient } from "../../protocol/client.ts";
 

@@ -1,3 +1,5 @@
+import { mapping } from "../../protocol/values.ts";
+
 type Action = {
   id: string;
   name?: string;
@@ -5,10 +7,6 @@ type Action = {
 };
 
 const identifier = /^[a-z0-9_]+$/;
-
-export function mapping(value: unknown): value is Record<string, unknown> {
-  return !!value && typeof value === "object" && !Array.isArray(value);
-}
 
 export function actionCatalog(services: unknown): Action[] {
   if (!mapping(services)) return [];

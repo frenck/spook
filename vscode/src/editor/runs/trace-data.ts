@@ -1,3 +1,5 @@
+import { mapping } from "../../protocol/values.ts";
+
 export type Run = {
   id: string;
   start: number;
@@ -28,7 +30,7 @@ export type RunId = {
 };
 
 function childRun(value: unknown): RunId | undefined {
-  if (!record(value)) return;
+  if (!mapping(value)) return;
   const { domain, item_id: key, run_id: runId } = value;
   if (
     (domain === "automation" || domain === "script") &&
@@ -49,15 +51,11 @@ export type Step = RecordedVisit & {
 
 type Data = Record<string, unknown>;
 
-function record(value: unknown): value is Data {
-  return !!value && typeof value === "object" && !Array.isArray(value);
-}
-
 function source(value: unknown, domain: string, key: string): value is Data {
   return (
     (domain === "script" || domain === "automation") &&
     !!key &&
-    record(value) &&
+    mapping(value) &&
     value.domain === domain &&
     value.item_id === key
   );
@@ -124,7 +122,7 @@ export function runs(value: unknown, domain: string, key: string): Run[] {
       !source(entry, domain, key) ||
       typeof entry.run_id !== "string" ||
       !entry.run_id ||
-      !record(entry.timestamp)
+      !mapping(entry.timestamp)
     )
       continue;
     const start = timestamp(entry.timestamp.start);
@@ -143,7 +141,7 @@ export function runs(value: unknown, domain: string, key: string): Run[] {
 }
 
 function decision(entry: Data): string {
-  const result = record(entry.result) ? entry.result : {};
+  const result = mapping(entry.result) ? entry.result : {};
   if (typeof entry.error === "string" || result.error === true) return "Failed";
   if (Array.isArray(entry.template_errors) && entry.template_errors.length)
     return "Template error";
@@ -162,13 +160,13 @@ function decision(entry: Data): string {
     return result.result ? "Passed" : "Not passed";
   if (typeof entry.path === "string" && /^trigger\/\d+$/.test(entry.path))
     return "Triggered";
-  if (record(result.params)) return "Action reached";
+  if (mapping(result.params)) return "Action reached";
   return "Recorded";
 }
 
 function comparison(value: unknown, path: string) {
   if (
-    !record(value) ||
+    !mapping(value) ||
     typeof value.result !== "boolean" ||
     !Number.isFinite(value.state)
   )
@@ -198,8 +196,8 @@ export function recordedRun(
     !source(value, domain, key) ||
     !id ||
     value.run_id !== id ||
-    !record(value.config) ||
-    !record(value.trace)
+    !mapping(value.config) ||
+    !mapping(value.trace)
   )
     return;
   const config = { ...value.config };
@@ -216,7 +214,7 @@ export function recordedRun(
     )
       continue;
     for (const entry of entries) {
-      if (!record(entry) || entry.path !== path) continue;
+      if (!mapping(entry) || entry.path !== path) continue;
       const time = timestamp(entry.timestamp);
       if (time === undefined) continue;
       const outcome = decision(entry);

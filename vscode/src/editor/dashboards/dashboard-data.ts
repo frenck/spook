@@ -1,5 +1,5 @@
 import type { EditorClient } from "../../protocol/client.ts";
-import { mapping } from "../home/action-catalog.ts";
+import { mapping } from "../../protocol/values.ts";
 import { cached } from "../home/cache.ts";
 
 export type Dashboard = { path: string; title: string; editable: boolean };

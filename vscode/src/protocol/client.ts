@@ -1,3 +1,4 @@
+import { mapping } from "./values.ts";
 import { diagnoseSetup } from "./setup.ts";
 import {
   meetsMin,
@@ -151,9 +152,7 @@ function validResult(type: string, value: unknown) {
     "ownership" in value &&
     value.ownership === "managed" &&
     "config" in value &&
-    !!value.config &&
-    typeof value.config === "object" &&
-    !Array.isArray(value.config)
+    mapping(value.config)
   );
 }
 

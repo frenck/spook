@@ -1,6 +1,6 @@
 import translations from "../../../../custom_components/spook/translations/en.json" with { type: "json" };
 import type { EditorClient } from "../../protocol/client.ts";
-import { mapping } from "../home/action-catalog.ts";
+import { mapping } from "../../protocol/values.ts";
 import type { DocumentKind } from "../drafts/draft.ts";
 
 export const MAX_TEMPLATE_TEXT_LENGTH = 100_000;

@@ -1,6 +1,7 @@
 import { iconId } from "../icons/icon-catalog.ts";
 import { fieldsOf } from "../completion/action-fields.ts";
-import { actionMetadata, mapping } from "./action-catalog.ts";
+import { mapping } from "../../protocol/values.ts";
+import { actionMetadata } from "./action-catalog.ts";
 
 export type Entity = {
   id: string;

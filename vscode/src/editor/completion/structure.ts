@@ -1,4 +1,4 @@
-import { mapping } from "../home/action-catalog.ts";
+import { mapping } from "../../protocol/values.ts";
 import type { DocumentKind } from "../drafts/draft.ts";
 import type { StructurePosition } from "./structure-position.ts";
 

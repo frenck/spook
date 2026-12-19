@@ -549,4 +549,29 @@ Both packages land in `vscode/dist`. Nothing is published.
 - `src/desktop.ts` adds OAuth, discovery and saved sessions from `src/desktop/`.
 - `src/connection/` manages the selected home and connection lifetime.
 - `src/protocol/` authenticates the socket, negotiates compatibility and matches replies.
-- `src/editor/` handles the editor API, YAML drafts, virtual files and commands.
+- `src/editor/documents.ts` wires editor features to the connected home.
+
+### Where to change editor behavior
+
+Start in the feature directory under `src/editor/`. Tests follow the same path
+under `test/editor/`. Keep related behavior in the same module until it has
+a separate responsibility.
+
+| Task                                                              | Directories                                      |
+| ----------------------------------------------------------------- | ------------------------------------------------ |
+| Open files, use Explorer, route commands                          | `workspace/`                                     |
+| Create, save, reload, or merge a draft                            | `drafts/`                                        |
+| Read entities, actions, and platform data from the connected home | `home/`                                          |
+| Parse and format YAML, suggest fields, or report problems         | `yaml/`, `completion/`, `validation/`            |
+| Resolve targets, variables, templates, or icons                   | `targets/`, `variables/`, `templates/`, `icons/` |
+| Jump to definitions or search across files                        | `navigation/`, `search/`                         |
+| Edit automations and dashboards or inspect the corresponding UI   | `automations/`, `dashboards/`, `inspection/`     |
+| Show live feedback or investigate a recorded run                  | `live/`, `runs/`                                 |
+
+For example, follow the **Save** command from `documents.ts` to
+`workspace/document-commands.ts` to see how Spook selects the draft.
+`drafts/save-editor.ts` handles the interaction, `drafts/draft.ts` tracks
+the revision, and `drafts/api.ts` sends the request.
+
+From `vscode/`, run `node --test "test/editor/drafts/*.test.ts"` for the
+draft tests or `npm test` to type-check and run the entire suite.

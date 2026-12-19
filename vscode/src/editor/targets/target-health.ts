@@ -1,4 +1,4 @@
-import { mapping } from "../home/action-catalog.ts";
+import { mapping } from "../../protocol/values.ts";
 import type { HomeData } from "../home/home-data.ts";
 import type { TargetReference } from "./target-references.ts";
 import type { Target, TargetKind } from "./target-registry.ts";

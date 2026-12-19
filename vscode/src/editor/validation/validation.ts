@@ -1,6 +1,6 @@
 import type { Remote } from "../../connection/session.ts";
 import { syntaxFixes } from "./modern-syntax.ts";
-import { mapping } from "../home/action-catalog.ts";
+import { mapping } from "../../protocol/values.ts";
 import { parseDraft, type Draft } from "../drafts/draft.ts";
 import { validationLocations } from "../navigation/yaml-path.ts";
 

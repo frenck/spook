@@ -1,4 +1,4 @@
-import { mapping } from "../home/action-catalog.ts";
+import { mapping } from "../../protocol/values.ts";
 
 export type TargetKind = "entity" | "device" | "area" | "floor" | "label";
 export type Target = {

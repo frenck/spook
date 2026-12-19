@@ -1,5 +1,5 @@
 import type { EditorClient } from "../../protocol/client.ts";
-import { mapping } from "./action-catalog.ts";
+import { mapping } from "../../protocol/values.ts";
 import { cached, schemaCache } from "./cache.ts";
 import { inputFields, type InputField } from "../validation/input-schema.ts";
 

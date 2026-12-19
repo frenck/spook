@@ -1,4 +1,4 @@
-import { mapping } from "../home/action-catalog.ts";
+import { mapping } from "../../protocol/values.ts";
 
 type Config = Record<string, unknown>;
 type Choice = "local" | "remote";

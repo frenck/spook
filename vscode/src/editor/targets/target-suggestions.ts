@@ -1,4 +1,5 @@
-import { actionMetadata, mapping } from "../home/action-catalog.ts";
+import { mapping } from "../../protocol/values.ts";
+import { actionMetadata } from "../home/action-catalog.ts";
 import {
   entityDetail,
   fieldItem,

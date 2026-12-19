@@ -119,7 +119,7 @@ export function registerTriggerTools(
     languages.registerCodeActionsProvider(
       selector,
       {
-        provideCodeActions(doc, selection, request) {
+        provideCodeActions(doc, _selection, request) {
           const issue = request.diagnostics.find(
             (d) => d.source === "Spook" && d.code === "unknown-trigger-id",
           );
