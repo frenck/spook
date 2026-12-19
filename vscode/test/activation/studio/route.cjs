@@ -1,6 +1,7 @@
 // Loaded only in the Studio Code Server test process and its extension host.
 // The disposable home accepts the same authentication frame as Supervisor.
 const { appendFileSync, existsSync } = require("node:fs");
+const traffic = process.env.SPOOK_TEST_TRAFFIC;
 const journal = process.env.SPOOK_TEST_SAVE_JOURNAL;
 const pairLog = process.env.SPOOK_TEST_PAIR_LOG;
 const validVersion = (value) =>
@@ -92,5 +93,6 @@ globalThis.WebSocket = class extends WebSocket {
       }
     }
     super.send(data);
+    if (traffic && this.#observe) appendFileSync(traffic, ".");
   }
 };

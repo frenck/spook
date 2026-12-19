@@ -146,13 +146,21 @@ export function registerOutline(
     );
   }
 
-  function problems(shown: Following) {
+  function problems(shown: Following, diagnosticsOnly = false) {
     if (!currentView(shown)) return;
-    shown.problems = problemGroup(
+    const next = problemGroup(
       shown.doc,
       shown.source,
       languages.getDiagnostics(shown.doc.uri),
     );
+    // Other extensions and other sections of this file also fire diagnostics.
+    // Compare just the bounded Problems group before rebuilding the whole tree.
+    if (
+      diagnosticsOnly &&
+      JSON.stringify(next) === JSON.stringify(shown.problems)
+    )
+      return;
+    shown.problems = next;
     paint(shown);
   }
 
@@ -375,7 +383,7 @@ export function registerOutline(
         shown &&
         uris.some((uri) => uri.toString() === shown.doc.uri.toString())
       )
-        problems(shown);
+        problems(shown, true);
     }),
     window.onDidChangeActiveTextEditor(() => {
       if (!pinned) void update();
@@ -433,6 +441,14 @@ export function registerOutline(
     else if (!remote?.client?.subscribe) monitor.stop();
     else if (following && following.version !== following.doc.version)
       return later();
+    // Configuration changes also arrive here on each local YAML edit. A
+    // pinned managed draft and its live subscriptions don't depend on them.
+    else if (
+      pinned?.doc.uri.scheme === "spook" &&
+      following?.doc === pinned.doc &&
+      currentView(following)
+    )
+      return;
     void update(true);
   };
 }

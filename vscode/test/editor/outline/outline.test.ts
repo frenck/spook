@@ -914,6 +914,10 @@ test("diagnostics refresh clickable problems in the current linked section witho
     h.children(problems).map((node) => node.label),
     ["Check Two"],
   );
+  const changes = h.changes.length;
+  h.diagnose(doc, [issue("Two")]);
+  await h.settle();
+  assert.equal(h.changes.length, changes);
   const [row] = h.children(problems);
   await h.click(row);
   assert.equal(h.shown[0].doc, doc);
@@ -1105,6 +1109,37 @@ test("a rejected filtered subscription falls back to cached reads only while vis
   h.visibility[0]({ visible: false });
   await h.settle(10_000);
   assert.equal(h.reads(), 2);
+});
+
+test("configuration edits leave a pinned managed outline and its live feed alone", async (t) => {
+  const h = host(t);
+  const subscriptions = live(h);
+  const doc = document("/arrival.yaml");
+  doc.uri.scheme = "spook";
+  h.managed(doc);
+  h.activate(doc);
+  await h.ready();
+  h.registered.get("spook.pinOutline")!();
+  await h.ready();
+
+  const other = document("/config/other.yaml");
+  h.activate(other);
+  const reads = h.requested.length;
+  const changes = h.changes.length;
+  for (let i = 0; i < 3; i++) {
+    other.version++;
+    h.emit("edit", { document: other, contentChanges: [{}] });
+    h.refresh();
+    await h.ready();
+  }
+  await h.settle();
+  assert.equal(h.requested.length, reads);
+  assert.equal(h.changes.length, changes);
+  assert.equal(subscriptions.length, 1);
+
+  await h.registered.get("spook.refreshOutline")!();
+  assert.equal(h.requested.length, reads + 1);
+  h.dispose();
 });
 
 test("open the exact recent run, follow a resolved target and discard stale rows on disconnect", async (t) => {

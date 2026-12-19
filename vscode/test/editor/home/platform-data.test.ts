@@ -129,3 +129,41 @@ test("schema requests are shared per scope and platform, and retry after failure
     { kind: "condition", platform: "spook.flapping" },
   ]);
 });
+
+test("repeat completions skip unavailable platform streams until reconnect", async () => {
+  for (const code of ["unknown_command", "unauthorized"]) {
+    const attempts: string[] = [];
+    const connect = () =>
+      platformData(
+        {
+          async request<T>() {
+            return { platforms: ["state"] } as T;
+          },
+          async subscribe(type) {
+            attempts.push(type);
+            throw Object.assign(new Error(code), { code });
+          },
+        },
+        ["platform.schema"],
+      );
+
+    const data = connect();
+    for (const scope of [
+      "trigger",
+      "trigger",
+      "condition",
+      "condition",
+    ] as const) {
+      assert.deepEqual([...(await data.catalog(scope)).keys()], ["state"]);
+    }
+    assert.deepEqual(attempts, [
+      "trigger_platforms/subscribe",
+      "condition_platforms/subscribe",
+    ]);
+    data.dispose();
+    const next = connect();
+    await next.catalog("trigger");
+    assert.equal(attempts.length, 3);
+    next.dispose();
+  }
+});

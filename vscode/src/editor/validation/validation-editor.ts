@@ -128,7 +128,7 @@ export function registerValidation(
 
   // A script save can advance its baseline without changing either buffer.
   // Keep the remote findings and notes for other scripts intact.
-  function changedScripts() {
+  function changedScripts(wanted: Set<string>) {
     const home = current()?.home;
     const result = new Set<string>();
     for (const doc of workspace.textDocuments) {
@@ -139,6 +139,7 @@ export function registerValidation(
         script.home === home &&
         !script.isNew &&
         !script.accessIssue &&
+        wanted.has("script." + script.key) &&
         changedFields(doc, script.original)
       )
         result.add("script." + script.key);
@@ -146,9 +147,14 @@ export function registerValidation(
     return result;
   }
 
-  function refreshScriptNotes() {
+  function refreshScriptNotes(edited?: string) {
     if (!callers.size) return;
-    const changed = changedScripts();
+    // Typing in an unrelated script must not trigger field parsing on each key.
+    const wanted = new Set<string>();
+    for (const { notes } of callers.values())
+      for (const { action } of notes) wanted.add(action);
+    if (edited && !wanted.has(edited)) return;
+    const changed = changedScripts(wanted);
     for (const [doc, entry] of callers) {
       const notes = entry.notes.filter(({ action }) => changed.has(action));
       if (notes.length === entry.notes.length) continue;
@@ -217,7 +223,9 @@ export function registerValidation(
         const candidates = await scriptFieldNotes(doc, draft, data, active);
         if (!active()) return;
         // A script may have been saved while resolving a renamed target.
-        const changed = candidates.length ? changedScripts() : undefined;
+        const changed = candidates.length
+          ? changedScripts(new Set(candidates.map(({ action }) => action)))
+          : undefined;
         const notes = candidates.filter(({ action }) => changed?.has(action));
         if (notes.length) {
           callers.set(doc, { findings: issues.slice(), notes });
@@ -318,8 +326,9 @@ export function registerValidation(
     workspace.onDidChangeTextDocument(({ document, contentChanges }) => {
       if (!contentChanges.length || document.uri.scheme !== "spook") return;
       schedule(document);
-      if (callers.size && lookup(document.uri)?.kind === "script")
-        refreshScriptNotes();
+      if (!callers.size) return;
+      const script = lookup(document.uri);
+      if (script?.kind === "script") refreshScriptNotes("script." + script.key);
     }),
     workspace.onDidCloseTextDocument((doc) => {
       if (doc.uri.scheme !== "spook") return;

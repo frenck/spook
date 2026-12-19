@@ -258,3 +258,17 @@ test("closing the script or saving during ownership lookup cannot leave stale no
   await pending.manual();
   assert.deepEqual(pending.published, [[]]);
 });
+
+test("script field notes skip unrelated script YAML while typing", async () => {
+  const h = fixture();
+  h.other.source.getText = () => assert.fail("read unrelated script");
+  await h.manual();
+  assert.equal(h.published[0].length, 2);
+  for (const version of [2, 3, 4]) {
+    Object.assign(h.other.source, { version });
+    workspace.edit({ document: h.other.source, contentChanges: [{}] });
+  }
+  h.refresh();
+  assert.equal(h.published.length, 1);
+  assert.equal(h.payloads.length, 1);
+});

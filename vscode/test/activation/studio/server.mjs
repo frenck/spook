@@ -19,6 +19,7 @@ export async function server({
   integration,
   installed,
   journal,
+  traffic,
 }) {
   const pairLog = join(root, "negotiated.jsonl");
   rmSync(pairLog, { force: true });
@@ -60,6 +61,7 @@ export async function server({
           SPOOK_TEST_HOME: home.url,
           SPOOK_TEST_PAIR_LOG: pairLog,
           SPOOK_TEST_SAVE_JOURNAL: journal,
+          SPOOK_TEST_TRAFFIC: traffic,
         }),
       },
     },

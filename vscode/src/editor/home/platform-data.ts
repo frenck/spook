@@ -68,8 +68,17 @@ function platforms(
             if (disposed) stop();
             else unsubscribe = stop;
           },
-          () => {
+          (error: unknown) => {
             finish?.();
+            // A missing or denied stream won't become available by typing
+            // another character. A new connection gets its own catalog.
+            if (
+              error instanceof Error &&
+              "code" in error &&
+              (error.code === "unknown_command" ||
+                error.code === "unauthorized")
+            )
+              return;
             ready = undefined;
           },
         );
