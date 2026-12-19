@@ -1,3 +1,5 @@
+import { waitDetail } from "./wait-detail.ts";
+import { elapsedDuration } from "./elapsed.ts";
 import { mapping } from "../../protocol/values.ts";
 
 export type Run = {
@@ -8,6 +10,12 @@ export type Run = {
   trigger?: string;
   failed: boolean;
 };
+
+export function runDuration(run: Run): string | undefined {
+  if (run.finish === undefined) return;
+  const elapsed = run.finish - run.start;
+  return elapsedDuration(elapsed);
+}
 
 export function runTimestamp(run: Run) {
   return new Date(run.start).toLocaleString(undefined, {
@@ -146,7 +154,13 @@ function decision(entry: Data): string {
   if (Array.isArray(entry.template_errors) && entry.template_errors.length)
     return "Template error";
   if (result.enabled === false) return "Disabled";
-  if (result.timeout === true) return "Timed out";
+  if (
+    result.timeout === true ||
+    (mapping(result.wait) &&
+      result.wait.completed === false &&
+      result.wait.remaining === 0)
+  )
+    return "Timed out";
   if (result.choice === "then") return "Then branch";
   if (result.choice === "else") return "Else branch";
   if (result.choice === "default") return "Default branch";
@@ -218,7 +232,7 @@ export function recordedRun(
       const time = timestamp(entry.timestamp);
       if (time === undefined) continue;
       const outcome = decision(entry);
-      const detail = comparison(entry.result, path);
+      const detail = waitDetail(entry.result) ?? comparison(entry.result, path);
       const child = childRun(entry.child_id);
       steps.push({
         path,

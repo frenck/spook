@@ -201,16 +201,16 @@ function host(openLocation?: Parameters<typeof registerDiagnostics>[1]) {
     } as unknown as Remote;
   };
 
+  const disposables: ExtensionContext["subscriptions"] = [];
   const { update, showLogs } = registerDiagnostics(
-    {
-      subscriptions: [],
-    } as unknown as ExtensionContext,
+    { subscriptions: disposables } as ExtensionContext,
     openLocation,
   );
   const command = (id: string) => handlers.get(id)!;
   return {
     update,
     showLogs,
+    dispose: () => disposables.forEach((item) => item.dispose()),
     revealed,
     provider: () => provider,
     view,
@@ -859,4 +859,151 @@ test("a failed check reveals its log once even when other entries arrived first"
   await h.showLogs(remote);
   await h.settle();
   assert.equal(h.revealed.length, 1);
+});
+
+async function nearExpiry() {
+  const h = host();
+  const boundary = (Date.now() - 15 * 60_000) / 1000;
+  h.answers.set("system_log/list", () => [
+    { ...logs[0], timestamp: boundary + 2 },
+    { ...logs[1], timestamp: undefined, first_occurred: boundary + 1 },
+  ]);
+  h.update(h.remote("one"));
+  h.show(true);
+  await h.settle();
+  h.picks.push("Last 15 minutes");
+  await h.command("spook.filterDiagnosticsByTime")();
+  return h;
+}
+
+test("successive local expirations invalidate stale actions and in-flight previews without requests", async (t) => {
+  t.mock.timers.enable({
+    apis: ["Date", "setTimeout"],
+    now: Date.parse("2025-12-19T10:30:00Z"),
+  });
+  const h = await nearExpiry();
+  const requests = h.requests.length;
+  const rows = () => h.rows(h.roots()[1]);
+  const old = rows()[1];
+  const args = h.describe(old).command!.arguments;
+  t.mock.timers.tick(1000);
+  assert.equal(rows().length, 2);
+  const showing = h.command("spook.showDiagnostic")(...args);
+  t.mock.timers.tick(1);
+  await showing;
+  assert.equal(rows().length, 1);
+  assert.equal(h.describe(old).label, "Disconnected");
+  await h.command("spook.copyDiagnostic")(old);
+  await h.command("spook.showDiagnostic")(...args);
+  assert.deepEqual(h.clipboard, []);
+  assert.deepEqual(h.opened, []);
+  t.mock.timers.tick(1000);
+  assert.equal(rows().length, 0);
+  assert.equal(h.describe(h.roots()[1]).description, "Nothing matches");
+  assert.equal(h.requests.length, requests);
+});
+
+test("hidden logs expire before the next refresh returns", async (t) => {
+  t.mock.timers.enable({
+    apis: ["Date", "setTimeout"],
+    now: Date.parse("2025-12-19T10:30:00Z"),
+  });
+  const h = await nearExpiry();
+  const old = h.rows(h.roots()[1])[1];
+  const delayed = gate<unknown>();
+  h.answers.set("system_log/list", () => delayed.promise);
+  h.show(false);
+  const changes = h.changes.length;
+  t.mock.timers.tick(1001);
+  assert.equal(h.changes.length, changes);
+  await h.command("spook.copyDiagnostic")(old);
+  assert.deepEqual(h.clipboard, []);
+  h.show(true);
+  assert.equal(h.rows(h.roots()[1]).length, 1);
+  t.mock.timers.tick(1000);
+  assert.equal(h.rows(h.roots()[1]).length, 0);
+  delayed.release([]);
+  await h.settle();
+});
+
+test("switching homes, clearing the time range and disposal stop local expirations", async (t) => {
+  t.mock.timers.enable({
+    apis: ["Date", "setTimeout"],
+    now: Date.parse("2025-12-19T10:30:00Z"),
+  });
+  for (const action of ["switch", "clear", "dispose"]) {
+    const h = await nearExpiry();
+    if (action === "switch") h.update(h.remote("two"));
+    if (action === "dispose") h.dispose();
+    if (action === "clear") {
+      h.picks.push("Any time");
+      await h.command("spook.filterDiagnosticsByTime")();
+    }
+    await h.settle();
+    const changes = h.changes.length;
+    const requests = h.requests.length;
+    t.mock.timers.tick(3000);
+    assert.equal(h.changes.length, changes, action);
+    assert.equal(h.requests.length, requests, action);
+  }
+});
+
+test("filtering by integration narrows both trees and All integrations restores them locally", async () => {
+  const h = host();
+  h.update(h.remote("one"));
+  h.show(true);
+  await h.settle();
+  const requests = h.requests.length;
+  const filter = h.command("spook.filterDiagnostics");
+  const counts = () => h.roots().map((root) => h.rows(root).length);
+  assert.deepEqual(counts(), [2, 2]);
+
+  h.picks.push("Filter by integration…", "Hue");
+  await filter();
+  assert.deepEqual(counts(), [1, 1]);
+  for (const root of h.roots())
+    assert.match(h.describe(h.rows(root)[0]).description!, /^hue\b/);
+  assert.equal(h.view.message, "Filtered: integration hue");
+  assert.deepEqual(h.contexts.at(-1), ["spook.diagnosticsFiltered", true]);
+
+  h.picks.push("Filter by integration…", undefined);
+  await filter();
+  assert.deepEqual(counts(), [1, 1]);
+
+  h.picks.push("Filter by integration…", "All integrations");
+  await filter();
+  assert.deepEqual(counts(), [2, 2]);
+  assert.equal(h.view.message, undefined);
+  assert.deepEqual(h.contexts.at(-1), ["spook.diagnosticsFiltered", false]);
+  assert.equal(h.requests.length, requests);
+});
+
+test("an integration picked after switching homes cannot filter the new home", async () => {
+  const h = host();
+  h.update(h.remote("one"));
+  h.show(true);
+  await h.settle();
+  const waiting = gate<unknown>();
+  const ready = gate<{ label: string }>();
+  vscode.window.showQuickPick = (choices: { label: string }[]) => {
+    const filter = choices.find(
+      (row) => row.label === "Filter by integration…",
+    );
+    if (filter) return filter;
+    const hue = choices.find((row) => row.label === "Hue");
+    assert.ok(hue);
+    ready.release(hue);
+    return waiting.promise;
+  };
+  const pending = h.command("spook.filterDiagnostics")();
+  const hue = await ready.promise;
+  h.update(h.remote("two"));
+  await h.settle();
+  waiting.release(hue);
+  await pending;
+  assert.equal(h.view.message, undefined);
+  assert.deepEqual(
+    h.roots().map((root) => h.rows(root).length),
+    [2, 2],
+  );
 });

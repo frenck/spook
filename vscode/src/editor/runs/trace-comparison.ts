@@ -1,7 +1,22 @@
+import { clip, redact } from "../diagnostics/redaction.ts";
+import type { Recording } from "./trace-viewer.ts";
 import type { Step } from "./trace-data.ts";
 
+// trace-data exposes numeric evidence only. Ignore any unrecognized detail
+// instead of treating error strings or service data as comparable values.
+function evidence(step: Step) {
+  if (
+    !step.failed &&
+    step.detail &&
+    /^Value [0-9.e+-]+(?: · expected (?:above|below) [0-9.e+-]+(?: and below [0-9.e+-]+)?)?$/.test(
+      step.detail,
+    )
+  )
+    return step.detail;
+}
+
 function annotation(step: Step, includePath: boolean) {
-  return [includePath && step.path, step.outcome, step.detail]
+  return [includePath && step.path, step.outcome, evidence(step)]
     .filter(Boolean)
     .join(" · ")
     .replace(/[\p{Cc}\s]+/gu, " ");
@@ -11,6 +26,7 @@ export function comparisonText(
   text: string,
   steps: Step[],
   ranges: Map<string, { start: number; end: number }>,
+  focus?: Step,
 ): string {
   const newline = text.includes("\r\n") ? "\r\n" : "\n";
   const lines = new Map<number, Step[]>();
@@ -29,6 +45,8 @@ export function comparisonText(
     else lines.set(offset, [step]);
   }
 
+  const note = (step: Step, shared: boolean) =>
+    (step === focus ? "# → " : "# ") + annotation(step, shared) + newline;
   let result = "";
   let cursor = 0;
   for (const [offset, visits] of [...lines].sort(([a], [b]) => a - b)) {
@@ -36,7 +54,7 @@ export function comparisonText(
     const indent = text.slice(offset).match(/^ */)?.[0] ?? "";
     const shared = visits.some((visit) => visit.path !== visits[0].path);
     for (const visit of visits) {
-      result += indent + "# " + annotation(visit, shared) + newline;
+      result += indent + note(visit, shared);
     }
     cursor = offset;
   }
@@ -49,8 +67,98 @@ export function comparisonText(
       (steps.length
         ? "# Steps without a matching line"
         : "# No steps recorded") + newline;
-    for (const step of unmatched)
-      result += "# " + annotation(step, true) + newline;
+    for (const step of unmatched) result += note(step, true);
   }
   return result;
+}
+
+type Side = Pick<Recording, "run" | "steps" | "labels" | "ranges" | "text">;
+type Visit = { path: string; number: number };
+
+// Match occurrences rather than positions in the timeline. Parallel branches
+// need not finish in the same order, and a loop can visit one path repeatedly.
+function visits(steps: Step[]) {
+  const counts = new Map<string, number>();
+  const entries = new Map<string, Visit & { step: Step }>();
+  for (const step of steps) {
+    const path = step.path;
+    const number = (counts.get(path) ?? 0) + 1;
+    counts.set(path, number);
+    entries.set(path + "#" + number, { path, number, step });
+  }
+  return entries;
+}
+
+export function comparisonPair(older: Side, newer: Side) {
+  const left = visits(older.steps);
+  const right = visits(newer.steps);
+  let decision: string | undefined;
+  let input: string | undefined;
+  let gap: string | undefined;
+  for (const [id, { step }] of left) {
+    const other = right.get(id)?.step;
+    if (!other) gap ??= id;
+    else {
+      if (step.outcome !== other.outcome) decision ??= id;
+      if (evidence(step) !== evidence(other)) input ??= id;
+    }
+  }
+  if (!gap)
+    for (const id of right.keys())
+      if (!left.has(id)) {
+        gap = id;
+        break;
+      }
+
+  function side(recording: Side, entries: typeof left) {
+    const { run, steps, labels, text, ranges } = recording;
+    const newline = text.includes("\r\n") ? "\r\n" : "\n";
+    const summary = [
+      run.outcome,
+      steps.length + " recorded " + (steps.length === 1 ? "visit" : "visits"),
+      run.trigger && clip(redact(run.trigger), 100),
+    ]
+      .filter(Boolean)
+      .join(" · ");
+    const lines = [summary];
+    if (older.text !== newer.text)
+      lines.push(
+        "Recorded YAML differs. Visits are matched by path and occurrence.",
+      );
+    function describe(title: string, id: string) {
+      const { path, number } = left.get(id) ?? right.get(id)!;
+      const label = labels.get(path);
+      const step = entries.get(id)?.step;
+      lines.push(
+        [
+          title,
+          label && clip(redact(label), 100),
+          path,
+          "visit " + number,
+          step ? annotation(step, false) : "No recorded visit",
+          id === input && step && !evidence(step) && "Input not recorded",
+        ]
+          .filter(Boolean)
+          .join(" · "),
+      );
+    }
+    if (decision) describe("First differing decision", decision);
+    if (input && input !== decision) describe("First differing input", input);
+    if (!decision && gap) describe("Unmatched visit", gap);
+    const focus = decision ?? input ?? gap;
+    return (
+      lines
+        .map(
+          (line) => "# " + line.replace(/[\p{Cc}\p{Cf}\s]+/gu, " ") + newline,
+        )
+        .join("") +
+      comparisonText(
+        text,
+        steps,
+        ranges,
+        focus ? entries.get(focus)?.step : undefined,
+      )
+    );
+  }
+  return [side(older, left), side(newer, right)];
 }

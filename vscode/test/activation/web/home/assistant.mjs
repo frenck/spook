@@ -78,6 +78,18 @@ recorder:
     state: "{{ states('automation.browser_smoke') }}"
   sequence:
     - stop: "{{ states.automation.browser_smoke.state }}"
+trace_example:
+  alias: Trace example
+  sequence:
+    - if:
+        - condition: template
+          value_template: "{{ false }}"
+      then: []
+    - if:
+        - condition: template
+          value_template: "{{ false }}"
+      then: []
+    - stop: Done
   mode: single
 `,
   );

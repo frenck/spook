@@ -1,5 +1,7 @@
 import {
+  QuickPickItemKind,
   window,
+  type QuickPickItem,
   type ExtensionContext,
   type TextDocument,
   type Uri,
@@ -9,6 +11,7 @@ import { render, type Draft } from "../drafts/draft.ts";
 import {
   recordedRun,
   runs,
+  runDuration,
   runTimestamp,
   type Run,
   type RecordedVisit,
@@ -25,10 +28,27 @@ import {
 } from "./trace-viewer.ts";
 
 function description(run: Run) {
-  const time = runTimestamp(run);
-  return run.finish === undefined
-    ? time
-    : time + " · " + (run.finish - run.start).toLocaleString() + " ms";
+  return [runTimestamp(run), runDuration(run)].filter(Boolean).join(" · ");
+}
+
+function choices(history: Run[]) {
+  const day = new Intl.DateTimeFormat(undefined, { dateStyle: "full" });
+  const items: (QuickPickItem & { run?: Run })[] = [];
+  let previous: string | undefined;
+  for (const run of history) {
+    const label = day.format(run.start);
+    if (label !== previous) {
+      items.push({ label, kind: QuickPickItemKind.Separator });
+      previous = label;
+    }
+    items.push({
+      label: (run.failed ? "$(error) " : "$(history) ") + run.outcome,
+      description: description(run),
+      detail: run.trigger,
+      run,
+    });
+  }
+  return items;
 }
 
 export function registerHistory(
@@ -54,7 +74,12 @@ export function registerHistory(
     const { domain, key } = target;
     const fields = { domain, item_id: key };
     const stale = () => doc.isClosed || current() !== remote;
-    const result = await remote.client.request("trace/list", fields);
+    if (stale()) return;
+    const result = await remote.client
+      .request("trace/list", fields)
+      .catch((error) => {
+        if (!stale()) throw error;
+      });
     if (stale()) return;
     const history = runs(result, domain, key).filter(
       (run) => run.id !== exclude?.id,
@@ -67,25 +92,16 @@ export function registerHistory(
       );
       return;
     }
-    const picked = await window.showQuickPick(
-      history.map((run) => ({
-        label: (run.failed ? "$(error) " : "$(history) ") + run.outcome,
-        description: description(run),
-        detail: run.trigger,
-        run,
-      })),
-      {
-        title:
-          (exclude ? "Compare recorded runs · " : "Recorded runs · ") +
-          target.id,
-        placeHolder: exclude
-          ? "Compare with " + description(exclude) + " · " + exclude.outcome
-          : "Choose a run to inspect its recorded YAML",
-        matchOnDescription: true,
-        matchOnDetail: true,
-      },
-    );
-    if (!picked || stale()) return;
+    const picked = await window.showQuickPick(choices(history), {
+      title:
+        (exclude ? "Compare recorded runs · " : "Recorded runs · ") + target.id,
+      placeHolder: exclude
+        ? "Compare with " + description(exclude) + " · " + exclude.outcome
+        : "Choose a run to inspect its recorded YAML",
+      matchOnDescription: true,
+      matchOnDetail: true,
+    });
+    if (!picked?.run || stale()) return;
     return load(remote, target, picked.run, stale);
   }
 

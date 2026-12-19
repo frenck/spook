@@ -14,10 +14,10 @@ const api =
     event=listener=>this.listener=listener;
     fire(value){this.listener(value)}
   }
-  export class TreeItem{}
-  export class ThemeIcon{}
+  export class TreeItem{constructor(label){this.label=label}}
+  export class ThemeIcon{constructor(id){this.id=id}}
 `);
-const { window } = await import(api);
+const { window, commands } = await import(api);
 const hooks = registerHooks({
   resolve(name, context, next) {
     return name === "vscode"
@@ -36,10 +36,14 @@ function host(t: TestContext) {
   const listeners = new Map<string, (event: unknown) => void>();
   const calls: string[] = [];
   const handlers = new Map<string, (event: unknown) => void>();
+  commands.registerCommand = (name: string, handler: () => void) => {
+    commands[name] = handler;
+  };
   let released = 0;
   let children!: (parent?: RunNode) => Promise<RunNode[]>;
   const view = {
     visible: false,
+    description: undefined as string | undefined,
     onDidExpandElement: (fn: (event: unknown) => void) =>
       handlers.set("expand", fn),
     onDidCollapseElement: (fn: (event: unknown) => void) =>
@@ -54,6 +58,7 @@ function host(t: TestContext) {
     }: {
       treeDataProvider: {
         getChildren: typeof children;
+        getTreeItem: (node: RunNode) => Promise<unknown>;
         onDidChangeTreeData: (
           fn: (node: RunNode[] | undefined) => void,
         ) => void;
@@ -61,12 +66,15 @@ function host(t: TestContext) {
     },
   ) => {
     children = provider.getChildren;
+    window.getTreeItem = provider.getTreeItem;
     provider.onDidChangeTreeData((nodes) => changes.push(nodes));
     return view;
   };
   let hold: Promise<void> | undefined;
+  const traces: unknown[] = [];
   const remote = () =>
     ({
+      name: "Home",
       client: {
         result: { capabilities: ["automation.open", "editor.categories"] },
         async request(type: string) {
@@ -83,7 +91,7 @@ function host(t: TestContext) {
             ];
           assert.equal(type, "trace/list");
           await hold;
-          return [];
+          return traces;
         },
         async subscribe(
           type: string,
@@ -107,6 +115,8 @@ function host(t: TestContext) {
   update(undefined);
   return {
     children,
+    view,
+    traces,
     calls,
     changes,
     listeners,
@@ -225,4 +235,62 @@ test("ignore old callbacks and in-flight history when switching to a home with t
   assert.deepEqual(await h.children(file), []);
   assert.equal(h.calls.length, count);
   assert.equal(h.released(), 3);
+});
+
+test("select a filter without eager trace requests, show safe run details and reset on home change", async (t) => {
+  const h = host(t);
+  await h.visible(true);
+  const run = {
+    domain: "automation",
+    item_id: "entry",
+    run_id: "one",
+    timestamp: {
+      start: "2026-03-01T04:30:00Z",
+      finish: "2026-03-01T04:30:02Z",
+    },
+    script_execution: "failed_conditions",
+    trigger: "state of light.hall",
+  };
+  h.traces.push(run, {
+    ...run,
+    run_id: "two",
+    script_execution: "error",
+    trigger: "message with private data",
+    timestamp: { start: run.timestamp.start },
+  });
+  window.showQuickPick = (items: { label: string; description?: string }[]) => {
+    assert.equal(
+      items.find((i) => i.description === "Current")?.label,
+      "All runs",
+    );
+    return items.find((i) => i.label === "Conditions not met");
+  };
+  await commands["spook.filterAutomationRuns"]();
+  assert.equal(h.view.description, "Home · Conditions not met");
+  assert.ok(!h.calls.includes("trace/list"));
+  const [, file] = await h.children();
+  const [record, summary] = await h.children(file);
+  assert.deepEqual(summary, { message: "1 match · 2 recorded runs" });
+  const item = await window.getTreeItem(record);
+  assert.equal(item.label, "Conditions not met");
+  assert.match(item.description, /state of light.hall/);
+  assert.match(item.description, /2\s*s/);
+  assert.equal(item.iconPath.id, "filter");
+  window.showQuickPick = () => undefined;
+  await commands["spook.filterAutomationRuns"]();
+  assert.equal(h.view.description, "Home · Conditions not met");
+  window.showQuickPick = () => {
+    h.switch();
+    return { label: "Errors" };
+  };
+  await commands["spook.filterAutomationRuns"]();
+  await flush();
+  assert.equal(h.view.description, "Home");
+  const [, newFile] = await h.children();
+  const [, error] = await h.children(newFile);
+  const failed = await window.getTreeItem(error);
+  assert.equal(failed.iconPath.id, "error");
+  assert.match(failed.tooltip, /Duration unavailable/);
+  assert.match(failed.tooltip, /Trigger unavailable/);
+  assert.doesNotMatch(failed.tooltip, /private/);
 });

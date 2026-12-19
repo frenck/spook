@@ -1,6 +1,10 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { recordedRun, runs } from "../../../src/editor/runs/trace-data.ts";
+import {
+  recordedRun,
+  runs,
+  runDuration,
+} from "../../../src/editor/runs/trace-data.ts";
 
 const start = "2026-01-03T13:00:00+01:00";
 const finish = "2026-01-03T12:00:04Z";
@@ -202,4 +206,41 @@ test("label triggers and action calls without retaining service arguments", () =
     ["Triggered", "Action reached"],
   );
   assert.ok(!JSON.stringify(steps).includes("private"));
+});
+
+test("show short and long recorded durations without inventing an end time", () => {
+  const record = { start: 0, id: "one", outcome: "Finished", failed: false };
+  for (const [finish, label] of [
+    [undefined, undefined],
+    [-1, undefined],
+    [0, "0 ms"],
+    [0.3, "<1 ms"],
+    [924.2, "924 ms"],
+    [1520, "1.52 s"],
+    [60000, "1 min"],
+    [3702000, "1 h 1 min 42 s"],
+  ] as const)
+    assert.equal(runDuration({ ...record, finish }), label);
+});
+
+test("a continued wait can time out without failing the run", () => {
+  const entries = [
+    { completed: false, remaining: 0 },
+    { completed: true, remaining: 0 },
+    { completed: false, remaining: null },
+  ].map((wait) => ({ path: "action/0", timestamp: start, result: { wait } }));
+  const trace = recordedRun(
+    { ...run, config: {}, trace: { "action/0": entries } },
+    "automation",
+    "42",
+    "example",
+  );
+  assert.deepEqual(
+    trace?.steps.map((s) => [s.outcome, s.failed]),
+    [
+      ["Timed out", false],
+      ["Recorded", false],
+      ["Recorded", false],
+    ],
+  );
 });

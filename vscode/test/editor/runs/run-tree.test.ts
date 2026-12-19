@@ -129,3 +129,77 @@ test("expanding an automation only shows the 25 most recent runs", async () => {
   assert.ok("match" in rows[0]);
   assert.equal(rows[0].match.run.id, "49");
 });
+
+test("filter complete history by recorded outcome before capping results", async () => {
+  const states = [
+    "failed_conditions",
+    "not_triggered",
+    "failed_single",
+    "failed_max_runs",
+    "cancelled",
+    "aborted",
+    "error",
+    "disallowed_recursion_detected",
+    "unknown",
+    "running",
+    ...Array(30).fill("finished"),
+  ];
+  const recordings = states.map((status, i) => ({
+    ...run,
+    run_id: String(i),
+    timestamp: { start: new Date(i * 1000).toISOString() },
+    script_execution: status,
+    state: status === "running" ? "running" : "stopped",
+  }));
+  const { remote } = fixture([
+    ...recordings,
+    recordings[6],
+    { ...run, item_id: "other" },
+  ]);
+  const [category] = await automationRoots(remote);
+  assert.ok("children" in category);
+  const [file] = category.children;
+  for (const [filter, expected] of [
+    ["Conditions not met", ["0"]],
+    ["Not triggered", ["1"]],
+    ["Skipped", ["3", "2"]],
+    ["Cancelled", ["4"]],
+    ["Aborted", ["5"]],
+    ["Errors", ["7", "6"]],
+    ["Unknown outcome", ["8"]],
+    ["Running", ["9"]],
+  ] as const) {
+    const rows = await recentRuns(file, filter);
+    assert.deepEqual(
+      rows.flatMap((row) => ("match" in row ? [row.match.run.id] : [])),
+      expected,
+      filter,
+    );
+    assert.deepEqual(rows.at(-1), {
+      message:
+        expected.length === 1
+          ? "1 match · 40 recorded runs"
+          : "2 matches · 40 recorded runs",
+    });
+  }
+  const finished = await recentRuns(file, "Finished");
+  assert.equal(finished.length, 26);
+  assert.deepEqual(finished.at(-1), {
+    message: "Showing 25 of 30 matches · 40 recorded runs",
+  });
+});
+
+test("distinguish zero matches from absent or unusable trace evidence", async () => {
+  for (const [raw, message] of [
+    [[run], "0 matches · 1 recorded run"],
+    [[], "No recorded runs"],
+    [[{ ...run, timestamp: null }], "No usable run records"],
+    [new Error("private"), "Could not load runs. Refresh to retry."],
+  ] as const) {
+    const [category] = await automationRoots(fixture(raw).remote);
+    assert.ok("children" in category);
+    assert.deepEqual(await recentRuns(category.children[0], "Errors"), [
+      { message },
+    ]);
+  }
+});

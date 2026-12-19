@@ -164,6 +164,10 @@ a linked file. Expand a repeated entity to jump to each use. In blueprint
 instances, select an input to jump to its key. The view stops following
 entity states when hidden.
 
+Use **Filter by integration…** in **Repairs and Logs** to narrow the
+current results to one integration. Counts reflect your other filters.
+Rows without a known integration stay visible under **All integrations**.
+
 **Repairs and Logs** masks common credentials before showing or copying
 details. **Filter Logs by Time…** narrows the log to the last 15 minutes,
 hour, six hours or day. Repairs stay visible regardless of age. When the
@@ -1025,7 +1029,14 @@ results when it cannot check every retained run.
 Open an automation or script and choose **Spook: Show Recorded Runs**.
 Select a run by time, trigger or outcome. Spook opens a read-only YAML
 snapshot of the configuration Home Assistant recorded for that run.
-The last recorded step is selected first.
+The first failed step is selected when available. Otherwise the editor
+opens at the last recorded step. Runs are grouped by day in local time.
+
+Use the filter in **Automation Runs** to focus on an outcome, such as
+errors, skipped runs or conditions that did not pass. In a recorded run,
+choose **Next Failed Step or Unmet Condition** or **Previous Failed Step
+or Unmet Condition** to move between individual visits. An unmet
+condition can be an ordinary branch in a successful run.
 
 Choose **Spook: Show Linked Runs** in a recorded run to follow a call
 into another script or automation. **Called by** returns to the exact
@@ -1049,7 +1060,8 @@ jump straight to its matching source.
 Choose **Spook: Compare Recorded Runs** from a recorded run and pick a
 second run of the same automation or script. The older run appears on the
 left. Comments show recorded results beside the YAML that ran, including
-repeated steps. The comparison omits timing differences. Both sides are
+repeated steps. The comparison identifies the first differing decision and available
+numeric evidence. It omits timing differences. Both sides are
 read-only and independent of your draft.
 
 This reads Home Assistant's retained traces. It never runs actions, attaches

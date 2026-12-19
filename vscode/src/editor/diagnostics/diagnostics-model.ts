@@ -68,6 +68,7 @@ export interface Filters {
   text: string;
   // Absent means any time.
   period?: LogPeriod;
+  integration?: string;
 }
 
 export const noFilters: Filters = {
@@ -78,7 +79,11 @@ export const noFilters: Filters = {
 
 export function filtered(filters: Filters) {
   return (
-    filters.errorsOnly || filters.ignored || !!filters.text || !!filters.period
+    filters.errorsOnly ||
+    filters.ignored ||
+    !!filters.text ||
+    !!filters.period ||
+    !!filters.integration
   );
 }
 
@@ -136,6 +141,27 @@ function integrationDomain(value: string | undefined) {
 export function integrationPage(domain: string | undefined) {
   const known = integrationDomain(domain);
   return known ? `config/integrations/integration/${known}` : undefined;
+}
+
+// Count rows, not repeated occurrences within a log entry.
+export function integrationOptions(repairs: Repair[], logs: LogEntry[]) {
+  const options = new Map<
+    string,
+    { domain: string; repairs: number; logs: number }
+  >();
+  function add(value: string | undefined, kind: "repairs" | "logs") {
+    const domain = integrationDomain(value);
+    if (!domain) return;
+    let entry = options.get(domain);
+    if (!entry) {
+      entry = { domain, repairs: 0, logs: 0 };
+      options.set(domain, entry);
+    }
+    entry[kind]++;
+  }
+  for (const repair of repairs) add(repair.integration, "repairs");
+  for (const entry of logs) add(entry.integration, "logs");
+  return [...options.values()].sort((a, b) => a.domain.localeCompare(b.domain));
 }
 
 function severity(value: unknown): Severity {
@@ -202,9 +228,11 @@ export function parseRepairs(
 }
 
 function integration(logger: string) {
-  return /^(?:homeassistant\.components|custom_components)\.([a-z0-9_]+)/.exec(
-    logger,
-  )?.[1];
+  return integrationDomain(
+    /^(?:homeassistant\.components|custom_components)\.([a-z0-9_]+)(?:\.|$)/.exec(
+      logger,
+    )?.[1],
+  );
 }
 
 function sourceLabel(value: unknown) {
@@ -272,6 +300,7 @@ function matches(haystack: string, query: string) {
 export function visibleRepairs(repairs: Repair[], filters: Filters) {
   const visible = repairs.filter(
     (repair) =>
+      (!filters.integration || repair.integration === filters.integration) &&
       (filters.ignored || !repair.ignored) &&
       (!filters.errorsOnly || repair.severity !== "warning") &&
       matches(
@@ -302,6 +331,7 @@ export function visibleLogs(
 ) {
   return logs.filter(
     (entry) =>
+      (!filters.integration || entry.integration === filters.integration) &&
       (!filters.errorsOnly || logSeverity(entry.level) !== "warning") &&
       recent(entry, filters.period, now) &&
       matches(
@@ -329,6 +359,8 @@ export function logsSummary(logs: LogEntry[], shown: number) {
 
 export function filterSummary(filters: Filters) {
   const parts: string[] = [];
+  const domain = integrationDomain(filters.integration);
+  if (domain) parts.push("integration " + domain);
   if (filters.errorsOnly) parts.push("warnings hidden");
   if (filters.ignored) parts.push("showing ignored repairs");
   if (filters.period)

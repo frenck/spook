@@ -1,3 +1,4 @@
+import { domainName } from "../home/domain-names.ts";
 import {
   commands,
   env,
@@ -16,6 +17,9 @@ import { loadDiagnostics } from "./diagnostics-data.ts";
 import {
   filtered,
   filterSummary,
+  integrationOptions,
+  visibleLogs,
+  visibleRepairs,
   logDetails,
   logPeriods,
   noFilters,
@@ -70,30 +74,39 @@ export function registerDiagnostics(
   let stopWatching: (() => void) | undefined;
   let sequence = 0;
 
+  // The range includes its exact lower bound. Retire a row on the first
+  // millisecond outside the range, using the same clock for actions and UI.
+  function expiresAt(node: Node) {
+    if (!filters.period || node.row?.type !== "log") return Infinity;
+    const { last, first } = node.row.item;
+    return (last ?? first ?? Infinity) + logPeriods[filters.period].span + 1;
+  }
+
   function rebuild() {
     clearTimeout(expiry);
     const now = Date.now();
     roots = snapshot ? diagnosticNodes(snapshot, filters, generation, now) : [];
     nodes = new WeakSet(roots.flatMap((root) => [root, ...(root.rows ?? [])]));
     if (!filters.period || !view.visible) return;
-    // Expire the oldest visible entry locally, even on quiet homes.
-    let oldest = Infinity;
-    for (const { row } of roots.find((root) => root.kind === "logs")?.rows ??
-      []) {
-      if (row?.type === "log")
-        oldest = Math.min(oldest, row.item.last ?? row.item.first ?? Infinity);
-    }
-    if (Number.isFinite(oldest)) {
-      const remaining = oldest + logPeriods[filters.period].span - now;
+    let next = Infinity;
+    for (const row of roots.find((root) => root.kind === "logs")?.rows ?? [])
+      next = Math.min(next, expiresAt(row));
+    if (Number.isFinite(next))
       expiry = setTimeout(
-        () => apply(filters),
-        Math.min(remaining + 1, 2_147_483_647),
+        () => {
+          if (current && view.visible) apply(filters);
+        },
+        Math.min(next - now, 2_147_483_647),
       );
-    }
   }
 
   function valid(value: Node | undefined): value is Node {
-    return !!value && nodes.has(value) && value.generation === generation;
+    return (
+      !!value &&
+      nodes.has(value) &&
+      value.generation === generation &&
+      Date.now() < expiresAt(value)
+    );
   }
 
   const view = window.createTreeView<Node>("spook.diagnostics", {
@@ -215,6 +228,9 @@ export function registerDiagnostics(
 
   function sync() {
     if (current && view.visible) {
+      // The hidden view had no expiry timer. Recheck cached rows immediately
+      // while the fresh request is in flight.
+      if (!stopWatching && snapshot && filters.period) apply(filters);
       stopWatching ??= watch(current);
       void refresh();
       return;
@@ -246,7 +262,8 @@ export function registerDiagnostics(
   function find(expected: number, id: string) {
     if (expected !== generation) return;
     for (const group of roots)
-      for (const leaf of group.rows ?? []) if (leaf.id === id) return leaf;
+      for (const leaf of group.rows ?? [])
+        if (leaf.id === id && valid(leaf)) return leaf;
   }
 
   function details(leaf: Node) {
@@ -282,8 +299,8 @@ export function registerDiagnostics(
     while (documents.size > documentLimit)
       documents.delete(documents.keys().next().value!);
     const doc = await workspace.openTextDocument(uri);
-    if (expected === generation)
-      await window.showTextDocument(doc, { preview: true });
+    if (valid(leaf)) await window.showTextDocument(doc, { preview: true });
+    else documents.delete(uri.toString());
   }
 
   async function openYaml(target?: Node | Uri) {
@@ -416,12 +433,54 @@ export function registerDiagnostics(
     apply({ ...filters, period: choice.period });
   }
 
+  async function filterByIntegration() {
+    const expected = generation;
+    const { repairs, logs } = snapshot ?? {};
+    const other = { ...filters, integration: undefined };
+    const options = integrationOptions(
+      repairs?.status === "ready" ? visibleRepairs(repairs.items, other) : [],
+      logs?.status === "ready" ? visibleLogs(logs.items, other) : [],
+    )
+      .map(({ domain, repairs, logs }) => ({
+        label: domainName(domain),
+        domain,
+        description:
+          domain === filters.integration ? domain + " · Current" : domain,
+        detail: [
+          repairs && (repairs === 1 ? "1 repair" : repairs + " repairs"),
+          logs && (logs === 1 ? "1 log entry" : logs + " log entries"),
+        ]
+          .filter(Boolean)
+          .join(" · "),
+      }))
+      .sort((a, b) => a.label.localeCompare(b.label));
+    const picked = await window.showQuickPick(
+      [{ label: "All integrations", domain: undefined }, ...options],
+      {
+        title: "Filter by Integration",
+        placeHolder: options.length
+          ? "Choose an integration in the current results"
+          : "No matching repairs or logs identify an integration",
+        matchOnDescription: true,
+      },
+    );
+    if (!picked || expected !== generation) return;
+    apply({ ...filters, integration: picked.domain });
+  }
+
   type Choice = QuickPickItem & {
-    action: "warnings" | "ignored" | "time" | "text" | "clear";
+    action: "warnings" | "ignored" | "time" | "text" | "clear" | "integration";
   };
   async function filter() {
     const expected = generation;
     const choices: Choice[] = [
+      {
+        label: "Filter by integration…",
+        description: filters.integration
+          ? domainName(filters.integration)
+          : undefined,
+        action: "integration",
+      },
       {
         label: filters.errorsOnly ? "Show warnings" : "Hide warnings",
         description: "Repairs and logs",
@@ -455,6 +514,7 @@ export function registerDiagnostics(
       placeHolder: filterSummary(filters) || "Showing everything",
     });
     if (!choice || expected !== generation) return;
+    if (choice.action === "integration") return filterByIntegration();
     if (choice.action === "time") return filterByTime();
     if (choice.action === "warnings")
       filters = { ...filters, errorsOnly: !filters.errorsOnly };

@@ -2,7 +2,10 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { parse } from "yaml";
 import { render } from "../../../src/editor/drafts/draft.ts";
-import { comparisonText } from "../../../src/editor/runs/trace-comparison.ts";
+import {
+  comparisonPair,
+  comparisonText,
+} from "../../../src/editor/runs/trace-comparison.ts";
 import type { Step } from "../../../src/editor/runs/trace-data.ts";
 import { traceRanges } from "../../../src/editor/runs/trace-paths.ts";
 
@@ -73,7 +76,7 @@ test("append unmatched steps safely after a keep-chomp block scalar", () => {
   ]);
   assert.ok(
     result.endsWith(`# Steps without a matching line
-# sequence/4 · Failed · bad --- key: value
+# sequence/4 · Failed
 # sequence/5 · Disabled
 `),
   );
@@ -82,4 +85,91 @@ test("append unmatched steps safely after a keep-chomp block scalar", () => {
 test("keep document markers and CRLF when no steps were recorded", () => {
   const text = "---\r\nsequence: []\r\n...";
   assert.equal(compare(text, []), text + "\r\n# No steps recorded\r\n");
+});
+
+function side(steps: Step[], text = "sequence:\n  - delay: 1\n  - delay: 2\n") {
+  return {
+    text,
+    steps,
+    run: {
+      id: "run",
+      start: 0,
+      outcome: "Finished",
+      failed: false,
+      trigger: "time pattern",
+    },
+    ranges: traceRanges(
+      text,
+      "script",
+      steps.map((s) => s.path),
+    ),
+    labels: new Map([
+      ["sequence/0", "Check light"],
+      ["sequence/1", "Wait"],
+    ]),
+  };
+}
+
+test("summarize the first differing decision and measured input by visit, independently", () => {
+  const older = side([
+    step("sequence/0", "Passed", "Value 7"),
+    step("sequence/0", "Passed", "Value 6"),
+    step("sequence/1", "Then branch"),
+  ]);
+  const newer = side([
+    step("sequence/0", "Passed", "Value 8"),
+    step("sequence/0", "Not passed", "Value 2"),
+    step("sequence/1", "Else branch"),
+  ]);
+  const [left, right] = comparisonPair(older, newer);
+  assert.match(left, /Finished · 3 recorded visits · time pattern/);
+  assert.match(
+    left,
+    /First differing decision · Check light · sequence\/0 · visit 2 · Passed · Value 6/,
+  );
+  assert.match(
+    right,
+    /First differing input · Check light · sequence\/0 · visit 1 · Passed · Value 8/,
+  );
+  assert.match(right, /# → Not passed · Value 2/);
+  assert.equal(right.match(/# →/g)?.length, 1);
+  assert.deepEqual(parse(left), parse(older.text));
+  assert.deepEqual(parse(right), parse(newer.text));
+});
+
+test("reordered parallel visits and clock changes alone do not mark a decision", () => {
+  const steps = [
+    step("sequence/0", "Passed"),
+    step("sequence/1", "Not passed"),
+  ];
+  const [left, right] = comparisonPair(
+    side(steps),
+    side([...steps].reverse().map((s) => ({ ...s, time: 500 }))),
+  );
+  assert.equal(left, right);
+  assert.doesNotMatch(left, /differing|Unmatched|→/);
+});
+
+test("unmatched visits are not verdicts, including when recorded YAML changed", () => {
+  const [left, right] = comparisonPair(
+    side([], "sequence: []\r\n"),
+    side([step("sequence/0", "Passed")]),
+  );
+  assert.match(left, /Recorded YAML differs/);
+  assert.match(left, /Unmatched visit · .*No recorded visit/);
+  assert.doesNotMatch(left, /differing decision|(?<!\r)\n/);
+  assert.match(right, /# → Passed/);
+});
+
+test("a missing measurement is explicit and errors and sensitive labels never enter added comments", () => {
+  const older = side([
+    step("sequence/0", "Passed", "Value 2 · expected above 1"),
+  ]);
+  const newer = side([step("sequence/0", "Failed", "raw API error")]);
+  newer.labels.set("sequence/0", "Check\npassword: hunter2");
+  const [left, right] = comparisonPair(older, newer);
+  assert.equal(left.match(/First differing/g)?.length, 1);
+  assert.match(right, /Failed · Input not recorded/);
+  assert.doesNotMatch(right, /raw API error|hunter2/);
+  assert.deepEqual(parse(right), parse(newer.text));
 });

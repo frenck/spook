@@ -346,6 +346,24 @@
         "icon": "$(history)"
       },
       {
+        "command": "spook.previousRunIssue",
+        "title": "Previous Failed Step or Unmet Condition",
+        "category": "Spook",
+        "icon": "$(arrow-up)"
+      },
+      {
+        "command": "spook.nextRunIssue",
+        "title": "Next Failed Step or Unmet Condition",
+        "category": "Spook",
+        "icon": "$(arrow-down)"
+      },
+      {
+        "command": "spook.filterAutomationRuns",
+        "title": "Filter Automation Runs\u2026",
+        "category": "Spook",
+        "icon": "$(filter)"
+      },
+      {
         "command": "spook.previousTraceStep",
         "title": "Previous Recorded Step",
         "category": "Spook",
@@ -1155,6 +1173,18 @@
           "when": "!spook.newDraft && (resourceScheme == spook && resourcePath =~ /\\/(automations|scripts)\\//)"
         },
         {
+          "command": "spook.previousRunIssue",
+          "when": "resourceScheme == spook-trace"
+        },
+        {
+          "command": "spook.nextRunIssue",
+          "when": "resourceScheme == spook-trace"
+        },
+        {
+          "command": "spook.filterAutomationRuns",
+          "when": "spook.connected"
+        },
+        {
           "command": "spook.previousTraceStep",
           "when": "resourceScheme == spook-trace"
         },
@@ -1713,6 +1743,16 @@
           "group": "navigation@9"
         },
         {
+          "command": "spook.previousRunIssue",
+          "when": "resourceScheme == spook-trace",
+          "group": "1_history@2"
+        },
+        {
+          "command": "spook.nextRunIssue",
+          "when": "resourceScheme == spook-trace",
+          "group": "1_history@3"
+        },
+        {
           "command": "spook.previousTraceStep",
           "when": "resourceScheme == spook-trace",
           "group": "navigation@1"
@@ -1828,6 +1868,16 @@
           "command": "spook.entityRuns",
           "when": "resourceScheme == spook && spook.connected",
           "group": "navigation@9"
+        },
+        {
+          "command": "spook.previousRunIssue",
+          "when": "resourceScheme == spook-trace",
+          "group": "1_history@2"
+        },
+        {
+          "command": "spook.nextRunIssue",
+          "when": "resourceScheme == spook-trace",
+          "group": "1_history@3"
         },
         {
           "command": "spook.linkedRuns",
@@ -2050,6 +2100,11 @@
           "command": "spook.refreshIcons",
           "when": "view == spook.icons && spook.connected",
           "group": "navigation@3"
+        },
+        {
+          "command": "spook.filterAutomationRuns",
+          "when": "view == spook.automationRuns && spook.connected",
+          "group": "navigation@1"
         },
         {
           "command": "spook.refreshAutomationRuns",

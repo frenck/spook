@@ -4,6 +4,7 @@ import {
   clock,
   filtered,
   filterSummary,
+  integrationOptions,
   integrationPage,
   logDescription,
   logDetails,
@@ -288,4 +289,69 @@ test("integration pages exist only for domains that are really known", () => {
   assert.equal(about.integration, "zwave_js");
   assert.equal(core.integration, undefined);
   assert.equal(odd.integration, undefined);
+});
+
+test("integration options count distinct rows across repairs and logs using only linkable domains", () => {
+  const entries = parseLogs([
+    ...logs,
+    { ...logs[0], name: "custom_components.hue.bridge" },
+    { ...logs[0], name: "homeassistant.components.homeassistant" },
+    { ...logs[0], name: "custom_components.hue-not-a-domain" },
+    { ...logs[0], name: "some.hue" },
+    { ...logs[0], name: "custom_components." + "a".repeat(65) },
+  ])!;
+  const more = parseRepairs({
+    issues: [
+      { domain: "homeassistant", issue_domain: "hue", issue_id: "light" },
+      { domain: "homeassistant", issue_id: "core" },
+    ],
+  })!;
+  assert.deepEqual(integrationOptions([...repairs, ...more], entries), [
+    { domain: "foo", repairs: 0, logs: 1 },
+    { domain: "hue", repairs: 2, logs: 2 },
+    { domain: "mqtt", repairs: 1, logs: 0 },
+    { domain: "zha", repairs: 1, logs: 0 },
+  ]);
+  assert.deepEqual(integrationOptions([], []), []);
+});
+
+test("exact domain filters combine with ignored, severity, time and text filters", () => {
+  const entries = parseLogs([
+    ...logs,
+    { ...logs[0], name: "custom_components.hue_extra" },
+  ])!;
+  const filter = { ...noFilters, integration: "hue" };
+  assert.equal(filtered(filter), true);
+  assert.equal(filterSummary(filter), "integration hue");
+  assert.deepEqual(visibleLogs(entries, filter), [entries[0]]);
+  assert.deepEqual(visibleRepairs(repairs, filter), [repairs[1]]);
+  assert.deepEqual(visibleLogs(entries, { ...filter, text: "energy" }), []);
+  assert.deepEqual(
+    visibleLogs(
+      entries,
+      { ...filter, period: "15m" },
+      Date.parse("2025-12-19T10:30:00Z"),
+    ),
+    [],
+  );
+  assert.deepEqual(
+    visibleRepairs(repairs, {
+      ...filter,
+      integration: "zha",
+      errorsOnly: true,
+    }),
+    [],
+  );
+  assert.deepEqual(
+    visibleRepairs(repairs, { ...filter, integration: "mqtt" }),
+    [],
+  );
+  assert.deepEqual(
+    visibleRepairs(repairs, { ...filter, integration: "mqtt", ignored: true }),
+    [repairs[2]],
+  );
+  assert.deepEqual(
+    visibleRepairs(repairs, { ...filter, integration: "hu" }),
+    [],
+  );
 });

@@ -5,7 +5,7 @@ import {
   workspace,
   type ExtensionContext,
 } from "vscode";
-import { comparisonText } from "./trace-comparison.ts";
+import { comparisonPair } from "./trace-comparison.ts";
 import { runTimestamp } from "./trace-data.ts";
 import type { Recording } from "./trace-viewer.ts";
 
@@ -38,11 +38,10 @@ export function registerRunDiff(context: ExtensionContext) {
 
   return async function compare(a: Recording, b: Recording) {
     const [older, newer] = a.run.start <= b.run.start ? [a, b] : [b, a];
-    const left = comparisonText(older.text, older.steps, older.ranges);
-    const right = comparisonText(newer.text, newer.steps, newer.ranges);
+    const [left, right] = comparisonPair(older, newer);
     if (left === right) {
       void window.showInformationMessage(
-        "No differences in the recorded YAML or step results. " +
+        "No differences in the recorded YAML, outcomes or available inputs. " +
           label(older) +
           " ↔ " +
           label(newer),
@@ -59,10 +58,10 @@ export function registerRunDiff(context: ExtensionContext) {
         label(older) + " ↔ " + label(newer),
         { preview: false },
       );
-    } catch (error) {
+    } catch {
       documents.delete(original.toString());
       documents.delete(modified.toString());
-      throw error;
+      throw new Error("Could not open the recorded run comparison.");
     }
   };
 }

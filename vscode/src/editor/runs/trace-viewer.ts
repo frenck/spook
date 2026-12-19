@@ -174,6 +174,31 @@ export function registerTraceViewer(
     status.show();
   }
 
+  function jumpToIssue(
+    editor: TextEditor,
+    snapshot: Snapshot,
+    direction: -1 | 1,
+  ) {
+    const { steps, index } = snapshot;
+    // Visit order matters. Repeats can fail more than once at the same path.
+    const issue = (step: Step) => step.failed || step.outcome === "Not passed";
+    for (
+      let i = index + direction;
+      i >= 0 && i < steps.length;
+      i += direction
+    ) {
+      if (issue(steps[i])) return select(editor, snapshot, i);
+    }
+    const where = direction === 1 ? "later" : "earlier";
+    void window.showInformationMessage(
+      !steps.length
+        ? "Home Assistant recorded no steps for this run."
+        : steps.some(issue)
+          ? "No " + where + " failed steps or unmet conditions in this run."
+          : "This run has no recorded failures or unmet conditions.",
+    );
+  }
+
   // One lens per line and kind: a repeat can visit the same step many times.
   function lenses(doc: TextEditor["document"], snapshot: Snapshot) {
     const uri = doc.uri.toString();
@@ -252,6 +277,8 @@ export function registerTraceViewer(
     command("nextTraceStep", (editor, s) =>
       select(editor, s, Math.max(0, Math.min(s.steps.length - 1, s.index + 1))),
     ),
+    command("previousRunIssue", (editor, s) => jumpToIssue(editor, s, -1)),
+    command("nextRunIssue", (editor, s) => jumpToIssue(editor, s, 1)),
     command("traceSteps", async (editor, s) => {
       if (!s.steps.length) {
         void window.showInformationMessage(

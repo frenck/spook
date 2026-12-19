@@ -15,8 +15,26 @@ import { categoryCommand } from "../workspace/document-categories.ts";
 import type { ExplorerFile } from "../workspace/explorer-model.ts";
 import { documentIcons } from "../workspace/icons/document-icons.ts";
 import type { RunMatch } from "./run-matches.ts";
-import { automationRoots, recentRuns, type RunNode } from "./run-tree.ts";
-import { runTimestamp } from "./trace-data.ts";
+import {
+  automationRoots,
+  recentRuns,
+  runFilters,
+  runOutcome,
+  type RunFilter,
+  type RunNode,
+} from "./run-tree.ts";
+import { runDuration, runTimestamp } from "./trace-data.ts";
+
+const runIcons = new Map([
+  ["Errors", "error"],
+  ["Finished", "pass"],
+  ["Running", "play-circle"],
+  ["Conditions not met", "filter"],
+  ["Skipped", "debug-step-over"],
+  ["Cancelled", "circle-slash"],
+  ["Aborted", "debug-stop"],
+  ["Unknown outcome", "question"],
+]);
 
 async function treeItem(
   node: RunNode,
@@ -27,19 +45,21 @@ async function treeItem(
     const { run } = node.match;
     const item = new TreeItem(run.outcome);
     item.contextValue = "spook.recordedRun";
-    item.description = runTimestamp(run);
-    item.tooltip = [node.file.label, run.outcome, item.description, run.trigger]
+    const duration = runDuration(run);
+    item.description = [runTimestamp(run), duration, run.trigger]
       .filter(Boolean)
       .join(" · ");
-    item.iconPath = new ThemeIcon(
-      run.failed
-        ? "error"
-        : run.outcome === "Finished"
-          ? "pass"
-          : run.outcome === "Running"
-            ? "play-circle"
-            : "history",
-    );
+    item.tooltip = [
+      node.file.label,
+      run.outcome,
+      runTimestamp(run),
+      duration ??
+        (run.outcome === "Running" ? undefined : "Duration unavailable"),
+      run.trigger ?? "Trigger unavailable",
+    ]
+      .filter(Boolean)
+      .join("\n");
+    item.iconPath = new ThemeIcon(runIcons.get(runOutcome(run)) ?? "history");
     item.command = {
       command: "spook.openRecordedRun",
       title: "Open Recorded Run",
@@ -89,6 +109,7 @@ export function registerAutomationRuns(
 ) {
   const change = new EventEmitter<RunNode[] | undefined>();
   let remote: Remote | undefined;
+  let filter: RunFilter = "All runs";
   let resolveIcon = documentIcons(undefined);
   let roots: RunNode[] = [];
   let active = new WeakSet<RunNode>();
@@ -121,7 +142,7 @@ export function registerAutomationRuns(
 
   async function history(branch: Branch) {
     branch.dirty = false;
-    const rows = await recentRuns(branch.file);
+    const rows = await recentRuns(branch.file, filter);
     if (!available(branch.file)) return [];
     branch.loading = undefined;
     for (const child of branch.rows) active.delete(child);
@@ -228,7 +249,10 @@ export function registerAutomationRuns(
     const snapshot = active;
     const home = remote;
     view.message = undefined;
-    view.description = home?.name;
+    view.description =
+      [home?.name, filter !== "All runs" && filter]
+        .filter(Boolean)
+        .join(" · ") || undefined;
     if (home && home === current() && view.visible) {
       const rows = await automationRoots(home).catch(() => undefined);
       if (snapshot !== active || home !== current() || !view.visible) return;
@@ -253,6 +277,30 @@ export function registerAutomationRuns(
       }
     }
     change.fire(undefined);
+  }
+
+  async function filterRuns() {
+    const home = remote;
+    if (!home || home !== current()) return;
+    const picked = await window.showQuickPick(
+      runFilters.map((label) => ({
+        label,
+        description: label === filter ? "Current" : undefined,
+      })),
+      {
+        title: "Filter Automation Runs",
+        placeHolder: "Choose an outcome for each automation",
+      },
+    );
+    if (
+      !picked ||
+      picked.label === filter ||
+      home !== current() ||
+      home !== remote
+    )
+      return;
+    filter = picked.label;
+    await refresh();
   }
 
   function update() {
@@ -290,6 +338,7 @@ export function registerAutomationRuns(
     view.onDidCollapseElement(({ element }) => expand(element, false)),
     view.onDidExpandElement(({ element }) => expand(element, true)),
     commands.registerCommand("spook.refreshAutomationRuns", refresh),
+    commands.registerCommand("spook.filterAutomationRuns", filterRuns),
     commands.registerCommand("spook.openRecordedRun", (node) =>
       select(node, "trace"),
     ),
@@ -307,6 +356,7 @@ export function registerAutomationRuns(
   return (paths: HomeData["icons"]) => {
     const next = current();
     if (next !== remote) {
+      filter = "All runs";
       stopWatching?.();
       stopWatching = undefined;
       resolveIcon = documentIcons(paths);
