@@ -8,7 +8,11 @@ import {
   workspace,
   type ExtensionContext,
 } from "vscode";
-import { Reconnect, resumable } from "./connection/reconnect.ts";
+import {
+  Reconnect,
+  resumable,
+  connectLinkedHome,
+} from "./connection/reconnect.ts";
 import { Session, connectHome, type Remote } from "./connection/session.ts";
 import { homeURL, type Home } from "./connection/home.ts";
 import { manualAddress } from "./connection/address.ts";
@@ -141,10 +145,11 @@ export function register(
     session.disconnect();
   }
 
-  async function connect(signal: AbortSignal) {
+  async function connect(signal: AbortSignal, requested?: Home) {
     try {
       const selected =
-        folder && !session.current ? { home: folder.home } : await pick();
+        requested ??
+        (folder && !session.current ? { home: folder.home } : await pick());
       if (!selected || signal.aborted) return;
       const home = homeURL(selected.home);
       selectedHome = home;
@@ -183,11 +188,11 @@ export function register(
     }
   }
 
-  function select() {
+  function select(requested?: Home) {
     if (pending) return pending;
     reconnect.cancel();
     interactive = new AbortController();
-    pending = connect(interactive.signal).finally(() => {
+    pending = connect(interactive.signal, requested).finally(() => {
       selectedHome = undefined;
       interactive = undefined;
       pending = undefined;
@@ -332,6 +337,17 @@ export function register(
     editorAPI(() => session.current, choose),
     select,
     async () => restoring ?? pending,
+    async (home: string) => {
+      if (disposed || !workspace.isTrusted) return;
+      return connectLinkedHome(home, {
+        pinned: folder?.home,
+        desktop: !!refresh,
+        current: session.current,
+        pending,
+        selectedHome,
+        select,
+      });
+    },
   );
   if (target) resume(target, true);
   else if (

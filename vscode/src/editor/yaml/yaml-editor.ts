@@ -1,3 +1,5 @@
+import type { Section } from "../configuration/sections.ts";
+import { checkActions } from "../validation/action-issues.ts";
 import type { ResolveSource } from "../completion/source.ts";
 import {
   Diagnostic,
@@ -45,7 +47,9 @@ export function registerYamlEditor(
   const triggerIssues = registerTriggerTools(context, lookup);
   const checks = registerTemplateChecks(context, lookup);
 
-  function check(doc: TextDocument) {
+  let catalogRevision = 0;
+
+  async function check(doc: TextDocument) {
     const draft = lookup(doc.uri);
     if (!draft) return;
     const text = doc.getText();
@@ -57,19 +61,21 @@ export function registerYamlEditor(
     problems.set(doc.uri, local);
     if (issues.length || draft.kind === "dashboard") return;
     const data = dataFor(doc);
-    if (!data || (!data.supportsSchemas && !data.supportsPlatforms)) return;
+    if (!data) return;
     const version = doc.version;
+    const request = catalogRevision;
     const cancelled = () =>
-      doc.isClosed || doc.version !== version || dataFor(doc) !== data;
-    void inputProblems(text, schemasFor(data), cancelled).then((warnings) => {
-      if (!cancelled())
-        problems.set(doc.uri, [
-          ...local,
-          ...warnings.map((issue) =>
-            diagnostic(issue, DiagnosticSeverity.Warning),
-          ),
-        ]);
-    });
+      request !== catalogRevision ||
+      doc.isClosed ||
+      doc.version !== version ||
+      dataFor(doc) !== data;
+    const warnings = await liveWarnings(
+      doc,
+      data,
+      { kind: draft.kind, text, start: 0, end: text.length },
+      cancelled,
+    );
+    if (!cancelled()) problems.set(doc.uri, [...local, ...warnings]);
   }
 
   let revision = 0;
@@ -80,23 +86,15 @@ export function registerYamlEditor(
 
   async function checkConfiguration(doc: TextDocument, request: number) {
     const source = await linked(doc);
-    if (
-      !source ||
-      (!source.data.supportsSchemas && !source.data.supportsPlatforms)
-    )
-      return;
+    if (!source) return;
     const cancelled = () => request !== revision || !source.current();
-    const warnings = await configurationInputProblems(
+    const warnings = await liveWarnings(
+      doc,
+      source.data,
       source.sections,
-      schemasFor(source.data),
       cancelled,
     );
-    if (cancelled()) return;
-    const diagnostic = diagnosticsFor(doc);
-    inputs.set(
-      doc.uri,
-      warnings.map((issue) => diagnostic(issue, DiagnosticSeverity.Warning)),
-    );
+    if (!cancelled()) inputs.set(doc.uri, warnings);
   }
 
   function refreshConfiguration() {
@@ -120,6 +118,27 @@ export function registerYamlEditor(
     timers.delete(doc);
   }
 
+  function schedule(doc: TextDocument) {
+    cancel(doc);
+    timers.set(
+      doc,
+      setTimeout(() => {
+        timers.delete(doc);
+        void check(doc);
+        void preview(doc);
+      }, 250),
+    );
+  }
+
+  function refreshActions() {
+    catalogRevision++;
+    refreshConfiguration();
+    for (const doc of workspace.textDocuments) {
+      const draft = lookup(doc.uri);
+      if (draft && draft.kind !== "dashboard") schedule(doc);
+    }
+  }
+
   context.subscriptions.push(
     problems,
     inputs,
@@ -132,15 +151,7 @@ export function registerYamlEditor(
     workspace.onDidOpenTextDocument(check),
     workspace.onDidChangeTextDocument(({ document: doc, contentChanges }) => {
       if (!contentChanges.length || !lookup(doc.uri)) return;
-      cancel(doc);
-      timers.set(
-        doc,
-        setTimeout(() => {
-          timers.delete(doc);
-          check(doc);
-          void preview(doc);
-        }, 250),
-      );
+      schedule(doc);
     }),
     workspace.onDidCloseTextDocument((doc) => {
       if (doc.uri.scheme !== "spook") return;
@@ -148,9 +159,14 @@ export function registerYamlEditor(
       problems.delete(doc.uri);
     }),
     window.onDidChangeVisibleTextEditors(refreshConfiguration),
+    workspace.onDidChangeConfiguration((event) => {
+      if (event.affectsConfiguration("spook.actions.checkOnEdit"))
+        refreshActions();
+    }),
     {
       dispose() {
         revision++;
+        catalogRevision++;
         clearTimeout(timer);
         for (const doc of timers.keys()) cancel(doc);
       },
@@ -164,12 +180,42 @@ export function registerYamlEditor(
     for (const doc of workspace.textDocuments)
       if (doc.uri.scheme === "spook") check(doc);
   }
-  return { changeHome, refreshConfiguration };
+  return { changeHome, refreshConfiguration, refreshActions };
+}
+
+async function liveWarnings(
+  doc: TextDocument,
+  data: HomeData,
+  source: Section | Section[],
+  cancelled: () => boolean,
+) {
+  const schema = schemasFor(data);
+  const local = Array.isArray(source);
+  const [values, actions] = await Promise.all([
+    !data.supportsSchemas && !data.supportsPlatforms
+      ? []
+      : local
+        ? configurationInputProblems(source, schema, cancelled)
+        : inputProblems(source.text, schema, cancelled),
+    workspace.getConfiguration("spook.actions").get("checkOnEdit", true)
+      ? checkActions(local ? source : [source], data, cancelled)
+      : [],
+  ]);
+  if (cancelled()) return [];
+  const diagnostic = diagnosticsFor(doc);
+  return [...values, ...actions].map((issue) =>
+    diagnostic(issue, DiagnosticSeverity.Warning),
+  );
 }
 
 function diagnosticsFor(doc: TextDocument) {
   return (
-    { start, end, message }: { start: number; end: number; message: string },
+    {
+      start,
+      end,
+      message,
+      code,
+    }: { start: number; end: number; message: string; code?: string },
     severity: DiagnosticSeverity,
   ) => {
     const issue = new Diagnostic(
@@ -178,7 +224,8 @@ function diagnosticsFor(doc: TextDocument) {
       severity,
     );
     issue.source = "Spook";
-    if (severity === DiagnosticSeverity.Warning) issue.code = "input.value";
+    if (severity === DiagnosticSeverity.Warning)
+      issue.code = code ?? "input.value";
     return issue;
   };
 }

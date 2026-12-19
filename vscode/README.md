@@ -111,19 +111,33 @@ before running the command.
 
 ### Use suggestions from your home
 
-Open `configuration.yaml` or an included file and run **Spook: Link
-Configuration to Home Assistant…**. In Restricted Mode, choose **Manage
-Workspace Trust**. If you trust the folder, enable trust and run the command
-again. Confirm the folder and the home.
-Each workspace folder remembers its own link in VS Code. Switching to
-another home pauses these features until you reconnect to the linked home.
-The language status menu next to the editor’s language mode shows **Local
-YAML**, **Linked** or **Link paused** and lets you link or unlink the folder.
+When you open a trusted workspace folder with `configuration.yaml` at
+its root, Spook offers to link it to Home Assistant. Choose **Link Folder…**
+to select a home and confirm the link. **Keep Offline** remembers your
+choice for that folder. Closing the notification dismisses it for this
+session. The prompt itself never connects to a home.
+
+You can always run **Spook: Link Configuration to Home Assistant…**, even
+with no editor open. In Restricted Mode, choose **Manage Workspace Trust**
+if you trust the folder. If another home is already connected, choose
+**Choose Another Home…** to switch. Connecting changes the active home
+for this window. A folder link changes only after you confirm it.
+
+Each workspace folder remembers its own link. The language status menu
+shows **Local YAML**, **Linked** or **Link paused**. When you switch homes,
+live checks pause for folders linked to the previous home. Choose
+**Connect to Linked Home…** to resume them without retyping the URL.
+Offline editing continues to work.
 
 - In an automation or script, use **Ctrl+Space** for actions, triggers,
   conditions, fields and targets. Hover over an entity for its latest state.
 - Complete Home Assistant template functions and see parameter hints.
   Use **Spook: Pick Icon…** in an icon field to browse the home's icon sets.
+- Use **Quick Fix** on an unknown action such as `light.turn_onn` to see
+  close matches registered on this home. Spook skips templates and
+  `script.*` calls because local scripts may be waiting for a reload.
+  Turn off `spook.actions.checkOnEdit` to disable these warnings in linked
+  files and managed drafts.
 - Check literal values against the home’s action, trigger and condition
   schemas. **Quick Fix** can correct a numeric limit or a likely spelling
   mistake. On an action, trigger or condition, use **Quick Fix** to insert

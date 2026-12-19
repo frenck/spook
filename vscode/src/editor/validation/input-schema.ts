@@ -155,9 +155,8 @@ export function inputProblem(
   return;
 }
 
-// Only suggest an enum correction when the input resembles a known spelling.
-// Home Assistant may coerce other literals or accept a wider form at runtime.
-function typo(value: string, candidate: string) {
+// One insertion, deletion, substitution or adjacent transposition.
+export function typo(value: string, candidate: string) {
   if (Math.abs(value.length - candidate.length) > 1) return false;
   let index = 0;
   while (index < value.length && value[index] === candidate[index]) index++;
@@ -173,6 +172,7 @@ function typo(value: string, candidate: string) {
   );
 }
 
+// Home Assistant may coerce other literals or accept a wider form at runtime.
 export function enumCorrections(field: InputField, value: string): string[] {
   const options = field.enum;
   if (

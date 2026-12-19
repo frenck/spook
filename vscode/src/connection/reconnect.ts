@@ -1,5 +1,5 @@
 import { SetupRequired } from "../protocol/setup.ts";
-import { homeURL, plainLAN } from "./home.ts";
+import { homeURL, plainLAN, type Home } from "./home.ts";
 import type { Remote } from "./session.ts";
 
 export function resumable(address?: string) {
@@ -10,6 +10,40 @@ export function resumable(address?: string) {
   } catch {
     // Invalid workspace state is never a reason to prompt for credentials.
   }
+}
+
+// A folder link identifies one exact home, including any URL path prefix.
+// Never accept the result of a picker or sign-in for another folder.
+export async function connectLinkedHome(
+  home: string,
+  connection: {
+    pinned?: string;
+    desktop: boolean;
+    current?: Remote;
+    pending?: Promise<Remote | undefined>;
+    selectedHome?: string;
+    select: (requested: Home) => Promise<Remote | undefined>;
+  },
+) {
+  const { pinned, desktop, current, pending, selectedHome, select } =
+    connection;
+  if (homeURL(home) !== home)
+    throw new Error(
+      "Link this folder again to confirm its Home Assistant address.",
+    );
+  if (!desktop && plainLAN(new URL(home)))
+    throw new Error("Use HTTPS or a loopback address in the web editor.");
+  if (pinned && pinned !== home)
+    throw new Error(
+      "This workspace belongs to a different home. Open the configuration in another window.",
+    );
+  if (pending && selectedHome !== home)
+    throw new Error(
+      "Finish or cancel the current Home Assistant sign-in first.",
+    );
+  if (!pending && current?.home === home) return current;
+  const remote = await (pending ?? select({ home }));
+  if (remote?.home === home) return remote;
 }
 
 function delay(ms: number, signal: AbortSignal) {

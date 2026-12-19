@@ -1,0 +1,128 @@
+import { isAlias, isMap, isScalar, parseDocument, visit } from "yaml";
+import { actionName, actionSteps } from "../completion/action-position.ts";
+import type { HomeData } from "../home/home-data.ts";
+import type { Section } from "../configuration/sections.ts";
+import { placeholders } from "../configuration/tags.ts";
+import { typo } from "./input-schema.ts";
+
+type ActionIssue = {
+  code: "action.unknown";
+  start: number;
+  end: number;
+  message: string;
+  replacements: string[];
+};
+
+// A script may live in the current checkout and have no registered action yet.
+function checkable(id: string) {
+  return !id.startsWith("script.") && id.length <= 255;
+}
+
+function suggestions(id: string, known: ReadonlySet<string>) {
+  const result: string[] = [];
+  if (known.size > 5000) return result;
+  for (const candidate of known) {
+    if (
+      checkable(candidate) &&
+      /^[a-z0-9_]+\.[a-z0-9_]+$/.test(candidate) &&
+      typo(id, candidate)
+    ) {
+      result.push(candidate);
+      if (result.length === 5) break;
+    }
+  }
+  return result;
+}
+
+function actionRoot({ text, kind }: Section) {
+  const doc = parseDocument(text, {
+    stringKeys: true,
+    prettyErrors: false,
+    customTags: placeholders,
+  });
+  const root = doc.contents;
+  if (
+    doc.errors.length ||
+    doc.warnings.length ||
+    !isMap(root) ||
+    root.has("use_blueprint") ||
+    root.has("sequence") !== (kind === "script") ||
+    (root.has("actions") && root.has("action"))
+  )
+    return;
+  let shared = false;
+  visit(doc, {
+    Node(key, node) {
+      if (
+        isAlias(node) ||
+        node.anchor ||
+        (node.tag && (key === "key" || !isScalar(node))) ||
+        (isMap(node) && node.has("<<"))
+      ) {
+        shared = true;
+        return visit.BREAK;
+      }
+    },
+  });
+  return shared ? undefined : root;
+}
+
+export function actionIssues(
+  sections: readonly Section[],
+  known: ReadonlySet<string>,
+): ActionIssue[] {
+  const issues: ActionIssue[] = [];
+  if (!known.size) return issues;
+  const choices = new Map<string, string[]>();
+  for (const section of sections) {
+    const root = actionRoot(section);
+    if (!root) continue;
+    for (const step of actionSteps(root)) {
+      const id = actionName(step);
+      if (
+        !id ||
+        !checkable(id) ||
+        known.has(id) ||
+        step.has("service_template") ||
+        (step.has("action") && step.has("service"))
+      )
+        continue;
+      const node = step.get("action", true) ?? step.get("service", true);
+      if (!isScalar(node) || !node.range || node.tag) continue;
+      const [start, end] = node.range;
+      const raw = section.text.slice(start, end);
+      const quote = raw[0] === "'" || raw[0] === '"' ? raw[0] : "";
+      if (raw !== quote + id + quote) continue;
+      let matches = choices.get(id);
+      if (!matches) {
+        matches = suggestions(id, known);
+        choices.set(id, matches);
+      }
+      issues.push({
+        code: "action.unknown",
+        start: section.start + start,
+        end: section.start + end,
+        message: `The connected home has no registered action “${id}”.`,
+        replacements: matches.map((match) => quote + match + quote),
+      });
+      if (issues.length === 100) return issues;
+    }
+  }
+  return issues.sort((a, b) => a.start - b.start);
+}
+
+export async function checkActions(
+  sections: readonly Section[],
+  data: HomeData,
+  cancelled: () => boolean,
+) {
+  if (
+    cancelled() ||
+    !sections.some(({ text }) => /(?:action|service)["']?[ \t]*:/.test(text))
+  )
+    return [];
+  const catalog = await data.actions().catch(() => undefined);
+  return catalog?.known && !cancelled()
+    ? actionIssues(sections, catalog.known)
+    : [];
+}

@@ -13,6 +13,7 @@ import {
   window,
   workspace,
   type ExtensionContext,
+  type WorkspaceFolder,
   type TextDocument,
   type Uri,
 } from "vscode";
@@ -78,6 +79,7 @@ export function registerConfiguration(
   options: {
     onChange?: () => void;
     onRefresh?: () => void;
+    onConfigurationCreated?: (folder: WorkspaceFolder) => void;
     live?: (doc: TextDocument) => Promise<HomeData | undefined>;
   } = {},
 ) {
@@ -221,7 +223,15 @@ export function registerConfiguration(
     problems,
     watcher,
     { dispose: () => clearTimeout(timer) },
-    watcher.onDidCreate((uri) => changed(uri)),
+    watcher.onDidCreate((uri) => {
+      changed(uri);
+      const folder = folderOf(uri);
+      if (
+        folder &&
+        uri.toString() === projectUri(folder, configuration).toString()
+      )
+        options.onConfigurationCreated?.(folder);
+    }),
     watcher.onDidDelete((uri) => changed(uri)),
     watcher.onDidChange((uri) => changed(uri)),
     workspace.onDidChangeWorkspaceFolders(() => {

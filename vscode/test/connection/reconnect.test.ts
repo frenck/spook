@@ -1,7 +1,11 @@
 import { SetupRequired, diagnoseSetup } from "../../src/protocol/setup.ts";
 import assert from "node:assert/strict";
 import test from "node:test";
-import { Reconnect, resumable } from "../../src/connection/reconnect.ts";
+import {
+  Reconnect,
+  resumable,
+  connectLinkedHome,
+} from "../../src/connection/reconnect.ts";
 import { Session, type Remote } from "../../src/connection/session.ts";
 import { editorError } from "../../src/protocol/client.ts";
 
@@ -144,4 +148,86 @@ test("resume during integration startup but stop for disabled or failed entries"
   await retry.run(true, async () => {
     throw new SetupRequired("missing");
   });
+});
+
+test("linked homes retain URL prefixes and use the explicit sign-in flow", async () => {
+  const home = "https://one.example/other/";
+  const linked = { ...remote, home };
+  const calls: unknown[] = [];
+  const connection = {
+    desktop: true,
+    current: remote,
+    select: async (requested: { home: string }) => {
+      calls.push(requested);
+      return linked;
+    },
+  };
+  assert.equal(await connectLinkedHome(remote.home, connection), remote);
+  assert.equal(await connectLinkedHome(home, connection), linked);
+  assert.deepEqual(calls, [{ home }]);
+  assert.equal(
+    await connectLinkedHome(home, {
+      ...connection,
+      select: async () => undefined,
+    }),
+    undefined,
+  );
+});
+
+test("a folder never adopts a different sign-in, even while the picker is open", async () => {
+  const home = "https://two.example/";
+  const connection = {
+    desktop: true,
+    pending: Promise.resolve(remote),
+    select: async () => assert.fail("unexpected sign-in"),
+  };
+  await assert.rejects(connectLinkedHome(home, connection), /cancel/);
+  await assert.rejects(
+    connectLinkedHome(home, { ...connection, selectedHome: remote.home }),
+    /cancel/,
+  );
+  assert.equal(
+    await connectLinkedHome(remote.home, {
+      ...connection,
+      selectedHome: remote.home,
+    }),
+    remote,
+  );
+  assert.equal(
+    await connectLinkedHome(home, { ...connection, selectedHome: home }),
+    undefined,
+  );
+});
+
+test("linked homes respect workspace pinning and the web editor's transport rules", async () => {
+  const connection = {
+    desktop: false,
+    select: async () => assert.fail("unexpected sign-in"),
+  };
+  await assert.rejects(
+    connectLinkedHome("http://one.local/", connection),
+    /HTTPS/,
+  );
+  await assert.rejects(
+    connectLinkedHome("https://two.example/", {
+      ...connection,
+      pinned: remote.home,
+    }),
+    /different home/,
+  );
+  for (const address of [
+    "bad",
+    "https://one.example",
+    "https://user:pass@one.example/",
+  ])
+    await assert.rejects(connectLinkedHome(address, connection));
+  const home = "http://one.local/";
+  const linked = { ...remote, home };
+  assert.equal(
+    await connectLinkedHome(home, {
+      desktop: true,
+      select: async () => linked,
+    }),
+    linked,
+  );
 });

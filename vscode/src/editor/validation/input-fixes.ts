@@ -14,6 +14,8 @@ import {
   inputProblems,
   schemasFor,
 } from "./input-problems.ts";
+import { checkActions } from "./action-issues.ts";
+import { checkSectionEdit } from "../configuration/sections.ts";
 import { requiredInputs } from "./required-inputs.ts";
 
 export function registerInputFixes(resolve: ResolveSource) {
@@ -39,37 +41,51 @@ export function registerInputFixes(resolve: ResolveSource) {
           context.diagnostics.some(
             (issue) => issue.source === "Spook" && issue.code === "input.value",
           );
-        const [plan, problems] = await Promise.all([
+        const unknownAction = context.diagnostics.some(
+          (issue) =>
+            issue.source === "Spook" &&
+            issue.code === "action.unknown" &&
+            issue.range.contains(range.start),
+        );
+        const section = { kind, text, start: 0, end: text.length };
+        const [plan, problems, unknown] = await Promise.all([
           requiredInputs(text, offset, data, local).catch(() => undefined),
           !checkValue
             ? []
             : local
-              ? configurationInputProblems(
-                  [{ kind, text, start: 0, end: text.length }],
-                  schema,
-                  cancelled,
-                  offset,
-                )
+              ? configurationInputProblems([section], schema, cancelled, offset)
               : inputProblems(text, schema, cancelled, offset),
+          unknownAction ? checkActions([section], data, cancelled) : [],
         ]);
         if (cancelled()) return;
-        const actions = problems.flatMap(({ start, end, replacements }) =>
-          replacements.map((value) => {
-            const fix = new CodeAction(
-              "Replace with " + value,
-              CodeActionKind.QuickFix,
-            );
-            fix.edit = new WorkspaceEdit();
-            fix.edit.replace(
-              doc.uri,
-              new Range(
-                doc.positionAt(base + start),
-                doc.positionAt(base + end),
-              ),
-              value,
-            );
-            return fix;
-          }),
+        const matches = unknown.filter(
+          ({ start, end }) => start <= offset && offset <= end,
+        );
+        if (local && matches.length) {
+          try {
+            checkSectionEdit(doc, { start: base, text });
+          } catch {
+            return;
+          }
+        }
+        const actions = [...problems, ...matches].flatMap(
+          ({ start, end, replacements }) =>
+            replacements.map((value) => {
+              const fix = new CodeAction(
+                "Replace with " + value,
+                CodeActionKind.QuickFix,
+              );
+              fix.edit = new WorkspaceEdit();
+              fix.edit.replace(
+                doc.uri,
+                new Range(
+                  doc.positionAt(base + start),
+                  doc.positionAt(base + end),
+                ),
+                value,
+              );
+              return fix;
+            }),
         );
         if (!plan) return actions;
 

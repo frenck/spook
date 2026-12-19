@@ -4,15 +4,17 @@ import {
   window,
   workspace,
   type ExtensionContext,
+  type WorkspaceFolder,
 } from "vscode";
 import type { Remote } from "../../connection/session.ts";
 import { openCommand } from "../workspace/document-commands.ts";
+import { isConfigurationFolder, linkOffer } from "./link-offer.ts";
 import type {
   configurationProjects,
   ConfigurationSource,
 } from "./workspace.ts";
 
-function bindingKey({ folder }: ConfigurationSource) {
+function bindingKey(folder: WorkspaceFolder) {
   return `spook.configurationHome:${folder.uri.toString()}`;
 }
 
@@ -22,16 +24,26 @@ export function registerBindings(
   current: () => Remote | undefined,
   select: () => Promise<Remote | undefined>,
   changed: () => void,
+  connectLinked: (home: string) => Promise<Remote | undefined>,
 ) {
   // Keep the choice outside versioned workspace settings. A checkout must
   // never decide which home's data is available in its editors.
   const state = context.workspaceState;
+
+  const linkedHome = (folder: WorkspaceFolder) =>
+    state.get<string>(bindingKey(folder));
+  const offer = linkOffer(
+    context,
+    (folder) => !!linkedHome(folder),
+    (folder) => configure("link", folder),
+  );
 
   const status = languages.createLanguageStatusItem("spook.configuration", []);
   status.name = "Spook configuration";
   let revision = 0;
 
   async function refresh() {
+    offer.refresh();
     const request = ++revision;
     const doc = window.activeTextEditor?.document;
     const source = doc && (await projects.get(doc));
@@ -41,7 +53,7 @@ export function registerBindings(
       status.selector = [];
       return;
     }
-    const home = state.get<string>(bindingKey(source));
+    const home = linkedHome(source.folder);
     const active = home && current()?.home === home;
     status.text = active
       ? "$(link) Spook · Linked"
@@ -53,16 +65,70 @@ export function registerBindings(
         ? "Suggestions and target checks from " + home
         : "Connect to " + home + " to resume suggestions."
       : "Link this folder to use suggestions from Home Assistant.";
-    status.command = home
-      ? { command: "spook.unlinkConfiguration", title: "Unlink Folder…" }
-      : { command: "spook.linkConfiguration", title: "Link Folder…" };
+    status.command =
+      home && !active
+        ? {
+            command: "spook.resumeConfiguration",
+            title: "Connect to Linked Home…",
+          }
+        : home
+          ? { command: "spook.unlinkConfiguration", title: "Unlink Folder…" }
+          : { command: "spook.linkConfiguration", title: "Link Folder…" };
     status.selector = {
       scheme: source.folder.uri.scheme,
       pattern: "**/*.{yaml,yml}",
     };
   }
 
-  async function configure(link: boolean) {
+  type Operation = "link" | "unlink" | "resume";
+
+  // Commands also work with an empty editor group or a multi-root workspace.
+  async function chooseFolder(operation: Operation) {
+    const doc = window.activeTextEditor?.document;
+    const source = doc && (await projects.get(doc));
+    if (
+      source?.current() &&
+      (operation === "link" || linkedHome(source.folder)) &&
+      (operation !== "resume" || linkedHome(source.folder) !== current()?.home)
+    )
+      return source.folder;
+    const folders = workspace.workspaceFolders ?? [];
+    const valid = await Promise.all(folders.map(isConfigurationFolder));
+    const choices = folders.flatMap((folder, i) => {
+      const home = linkedHome(folder);
+      if (!valid[i] || (!home && operation !== "link")) return [];
+      return [
+        {
+          label: folder.name,
+          description: home ?? "Local YAML",
+          detail: folder.uri.toString(true),
+          folder,
+        },
+      ];
+    });
+    if (!choices.length)
+      throw new Error(
+        operation === "link"
+          ? "Open a workspace folder with configuration.yaml at its root."
+          : "No configuration folder is linked to Home Assistant.",
+      );
+    if (operation === "resume") {
+      const paused = choices.filter(
+        (item) => linkedHome(item.folder) !== current()?.home,
+      );
+      if (paused.length === 1) return paused[0].folder;
+    }
+    if (choices.length === 1) return choices[0].folder;
+    return (
+      await window.showQuickPick(choices, {
+        title: "Select a Home Assistant configuration folder",
+        matchOnDescription: true,
+        matchOnDetail: true,
+      })
+    )?.folder;
+  }
+
+  async function configure(operation: Operation, requested?: WorkspaceFolder) {
     if (!workspace.isTrusted) {
       const manage = "Manage Workspace Trust";
       const choice = await window.showInformationMessage(
@@ -73,54 +139,99 @@ export function registerBindings(
         await commands.executeCommand("workbench.trust.manage");
       return;
     }
-    const doc = window.activeTextEditor?.document;
-    const source = doc && (await projects.get(doc));
-    if (!source || !workspace.isTrusted)
-      throw new Error(
-        "Open configuration.yaml or one of its included files in a trusted workspace folder.",
+    const folder = requested ?? (await chooseFolder(operation));
+    if (!folder || !(await isConfigurationFolder(folder))) return;
+    offer.suppress(folder);
+    const key = bindingKey(folder);
+    const previous = linkedHome(folder);
+    const name = folder.name;
+    const unchanged = async () => {
+      if (
+        !(await isConfigurationFolder(folder)) ||
+        linkedHome(folder) !== previous
+      )
+        throw new Error("The configuration or its link changed. Try again.");
+    };
+    if (operation === "resume") {
+      if (!previous || current()?.home === previous) {
+        void window.showInformationMessage(
+          previous
+            ? "Already connected to " + previous
+            : "Link this folder first.",
+        );
+        return;
+      }
+      const answer = await window.showInformationMessage(
+        `Connect to ${previous} for ${name}?`,
+        {
+          modal: true,
+          detail: current()
+            ? "This switches the active home for this window. Other folder links stay in place."
+            : "Resume live suggestions and checks for this folder.",
+        },
+        "Connect",
       );
-
-    const key = bindingKey(source);
-    const previous = state.get<string>(key);
-    const remote = link ? (current() ?? (await select())) : undefined;
-    if (link && !remote) return;
-    const name = source.folder.name;
-    if (previous === remote?.home) {
-      void window.showInformationMessage(
-        remote
-          ? `${name} is already linked to ${remote.name} (${remote.home}).`
-          : `${name} is not linked to Home Assistant.`,
-      );
+      if (answer !== "Connect") return;
+      await unchanged();
+      await connectLinked(previous);
       return;
     }
 
+    const link = operation === "link";
+    if (!link && !previous) {
+      void window.showInformationMessage(
+        `${name} is not linked to Home Assistant.`,
+      );
+      return;
+    }
+    const another = "Choose Another Home…";
+    let remote = link ? current() : undefined;
+    if (remote && previous === remote.home) {
+      const answer = await window.showInformationMessage(
+        `${name} is already linked to ${remote.name} (${remote.home}).`,
+        another,
+      );
+      if (answer !== another) return;
+      remote = undefined;
+    }
+
     const action = link ? "Link Folder" : "Unlink Folder";
-    const answer = await window.showInformationMessage(
-      remote
-        ? `Link ${name} to ${remote.name} (${remote.home})?`
-        : `Unlink ${name} from ${previous}?`,
-      {
-        modal: true,
-        detail: [
-          source.folder.uri.toString(true),
-          remote && previous ? `Replaces the link to ${previous}.` : "",
-          remote
-            ? "Use live suggestions and hovers while connected to this home. Saving still writes to your files."
-            : "Stop showing live suggestions and hovers in this folder. Your connection and files stay unchanged.",
-        ]
-          .filter(Boolean)
-          .join("\n\n"),
-      },
-      action,
-    );
-    if (answer !== action) return;
-    if (
-      !workspace.isTrusted ||
-      !source.current() ||
-      (remote && current() !== remote) ||
-      state.get(key) !== previous
-    )
-      throw new Error("The configuration or connection changed. Try again.");
+    while (true) {
+      if (link && !remote) {
+        await unchanged();
+        remote = await select();
+        if (!remote || remote.home === previous) return;
+        await unchanged();
+      }
+      const answer = await window.showInformationMessage(
+        remote
+          ? `Link ${name} to ${remote.name} (${remote.home})?`
+          : `Unlink ${name} from ${previous}?`,
+        {
+          modal: true,
+          detail: [
+            folder.uri.toString(true),
+            remote && previous ? `Replaces the link to ${previous}.` : "",
+            remote
+              ? "Use live suggestions and hovers while connected to this home. Saving still writes to your files."
+              : "Stop showing live suggestions and hovers in this folder. Your connection and files stay unchanged.",
+          ]
+            .filter(Boolean)
+            .join("\n\n"),
+        },
+        action,
+        ...(remote ? [another] : []),
+      );
+      if (answer === another && remote) {
+        remote = undefined;
+        continue;
+      }
+      if (answer !== action) return;
+      break;
+    }
+    await unchanged();
+    if (remote && current() !== remote)
+      throw new Error("The connection changed. Try again.");
 
     await state.update(key, remote?.home);
     changed();
@@ -129,6 +240,7 @@ export function registerBindings(
 
   context.subscriptions.push(
     status,
+    offer,
     {
       dispose: () => {
         revision++;
@@ -138,8 +250,9 @@ export function registerBindings(
       status.selector = [];
       void refresh();
     }),
-    openCommand("linkConfiguration", () => configure(true)),
-    openCommand("unlinkConfiguration", () => configure(false)),
+    openCommand("linkConfiguration", () => configure("link")),
+    openCommand("resumeConfiguration", () => configure("resume")),
+    openCommand("unlinkConfiguration", () => configure("unlink")),
   );
 
   function matches(source: ConfigurationSource) {
@@ -148,8 +261,8 @@ export function registerBindings(
       !!remote &&
       workspace.isTrusted &&
       source.current() &&
-      state.get(bindingKey(source)) === remote.home
+      linkedHome(source.folder) === remote.home
     );
   }
-  return { matches, refresh };
+  return { matches, refresh, configurationCreated: offer.refresh };
 }

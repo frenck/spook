@@ -50,7 +50,8 @@ export function registerDocuments(
   context: ExtensionContext,
   api: EditorAPI,
   select: () => Promise<Remote | undefined>,
-  startup?: () => Promise<unknown>,
+  startup: (() => Promise<unknown>) | undefined,
+  connectLinked: (home: string) => Promise<Remote | undefined>,
 ) {
   let connected: Remote | undefined;
   let data: HomeData | undefined;
@@ -78,6 +79,7 @@ export function registerDocuments(
     current,
     select,
     refreshConfiguration,
+    connectLinked,
   );
   const targets = registerTargetProblems(
     context,
@@ -144,6 +146,7 @@ export function registerDocuments(
   registerConfiguration(context, projects, {
     onChange: refreshConfiguration,
     onRefresh: linked.refreshStatus,
+    onConfigurationCreated: linked.configurationCreated,
     live: async (doc) => (await linked.resolve(doc))?.data,
   });
 
@@ -302,7 +305,7 @@ export function registerDocuments(
       watchHome(remote.client, data, (type, event) => {
         if (connected !== remote) return;
         if (type === "service_registered" || type === "service_removed")
-          yaml.refreshConfiguration();
+          yaml.refreshActions();
         targets.update(type, event);
         sync.refresh(type, event);
       });

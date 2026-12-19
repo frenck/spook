@@ -21,6 +21,11 @@
   "contributes": {
     "commands": [
       {
+        "command": "spook.resumeConfiguration",
+        "title": "Connect to Linked Home…",
+        "category": "Spook"
+      },
+      {
         "command": "spook.unlinkConfiguration",
         "title": "Unlink Configuration from Home Assistant…",
         "category": "Spook"
@@ -360,12 +365,16 @@
     "menus": {
       "commandPalette": [
         {
+          "command": "spook.resumeConfiguration",
+          "when": "isWorkspaceTrusted && workspaceFolderCount > 0 && !spook.workspace"
+        },
+        {
           "command": "spook.unlinkConfiguration",
-          "when": "isWorkspaceTrusted && resourceScheme != spook && (resourceExtname == .yaml || resourceExtname == .yml)"
+          "when": "isWorkspaceTrusted && workspaceFolderCount > 0 && !spook.workspace"
         },
         {
           "command": "spook.linkConfiguration",
-          "when": "resourceScheme != spook && (resourceExtname == .yaml || resourceExtname == .yml)"
+          "when": "workspaceFolderCount > 0 && !spook.workspace"
         },
         {
           "command": "spook.disconnect",
@@ -916,6 +925,12 @@
           "default": true,
           "scope": "application",
           "description": "Show the result of supported action templates on hover using Home Assistant."
+        },
+        "spook.actions.checkOnEdit": {
+          "type": "boolean",
+          "default": true,
+          "scope": "application",
+          "description": "Warn about action IDs missing from the connected home in managed drafts and linked configuration files."
         },
         "spook.targets.checkOnEdit": {
           "type": "boolean",

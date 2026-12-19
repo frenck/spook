@@ -9,7 +9,7 @@ import { platformData } from "./platform-data.ts";
 import { structureCatalog } from "../completion/structure.ts";
 import { functionCatalog } from "../templates/template-functions.ts";
 import type { InputField } from "../validation/input-schema.ts";
-import { actionCatalog } from "./action-catalog.ts";
+import { actionCatalog, knownActions } from "./action-catalog.ts";
 import { targetRegistry } from "../targets/target-registry.ts";
 import { entityCatalog } from "./entities.ts";
 
@@ -31,7 +31,11 @@ export function homeData(
         labels(),
       ]);
       const services = translatedServices(raw, resources);
-      return { services, actions: actionCatalog(services) };
+      return {
+        services,
+        actions: actionCatalog(services),
+        known: knownActions(raw),
+      };
     }, 15_000);
   }
   function loadTargets() {

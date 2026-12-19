@@ -13,9 +13,17 @@ export function registerLinkedEditor(
   current: () => Remote | undefined,
   select: () => Promise<Remote | undefined>,
   changed: () => void,
+  connectLinked: (home: string) => Promise<Remote | undefined>,
 ) {
   let data: HomeData | undefined;
-  const binding = registerBindings(context, projects, current, select, changed);
+  const binding = registerBindings(
+    context,
+    projects,
+    current,
+    select,
+    changed,
+    connectLinked,
+  );
 
   async function localSource(doc: TextDocument) {
     if (doc.uri.scheme === "spook") return;
@@ -53,6 +61,7 @@ export function registerLinkedEditor(
     at,
     resolve,
     refreshStatus: binding.refresh,
+    configurationCreated: binding.configurationCreated,
     changeHome(home?: HomeData) {
       data = home && linkedData(home);
       void binding.refresh();
