@@ -79,6 +79,8 @@ test("validate dashboard layout without assuming a custom card schema", () => {
 test("confirmed schema violations are errors, uncertain catalog and value hints stay warnings", () => {
   for (const code of [
     "action.required",
+    "action.response_required",
+    "action.response_unsupported",
     "trigger.required",
     "condition.required",
     "input.length",

@@ -3,6 +3,7 @@ import { registerHooks } from "node:module";
 import test from "node:test";
 import type { ExtensionContext } from "vscode";
 import type { Remote } from "../../../src/connection/session.ts";
+import type { CompletionSource } from "../../../src/editor/completion/source.ts";
 import type { HomeData } from "../../../src/editor/home/home-data.ts";
 
 const api =
@@ -33,7 +34,10 @@ const { registerTemplateInspection } =
   await import("../../../src/editor/templates/inspect.ts");
 hooks.deregister();
 
-function host() {
+function host(
+  source: Pick<CompletionSource, "kind" | "templateFlow"> = {},
+  expression = "{{ 1 }}",
+) {
   const opened: string[] = [];
   const subscriptions: ((event: unknown) => void)[] = [];
   let stops = 0;
@@ -45,7 +49,7 @@ function host() {
         fields: { template: string },
         listener: (event: unknown) => void,
       ) {
-        assert.equal(fields.template, "{{ 1 }}");
+        assert.equal(fields.template, expression);
         subscriptions.push(listener);
         return () => stops++;
       },
@@ -68,7 +72,8 @@ function host() {
     () => remote,
     async () => ({
       data: {} as HomeData,
-      text: "value: '{{ 1 }}'",
+      ...source,
+      text: "value: " + JSON.stringify(expression),
       start: 0,
       current: () => true,
     }),
@@ -86,6 +91,39 @@ function host() {
     stops: () => stops,
   };
 }
+
+test("manual previews explain missing run context even when a fallback succeeds", async () => {
+  for (const kind of ["script", "automation"] as const) {
+    const h = host({ kind }, "{{ forecast | default('none') }}");
+    const pending = h.render();
+    await Promise.resolve();
+    h.subscriptions[0]({ result: "none" });
+    await pending;
+    const text = workspace.provider.provideTextDocumentContent(h.opened[0]);
+    assert.match(text, /runs no actions/);
+    assert.match(text, kind === "script" ? /script inputs/ : /trigger data/);
+    assert.match(text, /action responses/);
+    assert.match(text, /recorded run/);
+    assert.match(text, /Text\n\nnone$/);
+  }
+});
+
+test("keep template errors and scope the run note to scripts and automations", async () => {
+  for (const source of [
+    { kind: "script" },
+    { kind: "dashboard" },
+    { kind: "automation", templateFlow: true },
+  ] as const) {
+    const h = host(source, "{{ forecast }}");
+    const pending = h.render();
+    await Promise.resolve();
+    h.subscriptions[0]({ level: "ERROR", error: "forecast is undefined" });
+    await pending;
+    const text = workspace.provider.provideTextDocumentContent(h.opened[0]);
+    assert.match(text, /Template error\n\nforecast is undefined$/);
+    assert.equal(text.includes("runs no actions"), source.kind === "script");
+  }
+});
 
 test("a superseded result never steals the preview", async () => {
   const h = host();

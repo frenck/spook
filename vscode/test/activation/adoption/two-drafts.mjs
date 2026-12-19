@@ -20,7 +20,11 @@ porch_receiver:
       selector:
         text: {}
   sequence:
+    - variables:
+        reply:
+          room: porch
     - stop: Done
+      response_variable: reply
 porch_caller:
   alias: Porch caller
   sequence:
@@ -28,6 +32,8 @@ porch_caller:
       data:
         old_room: kitchen
         porch_color: amber
+      response_variable: porch_reply
+    - stop: "{{ porch_reply.room }}"
 `,
   );
 }
@@ -145,6 +151,20 @@ export async function checkDraftPair(page, home) {
     .locator(".monaco-hover:visible")
     .filter({ hasText: "no longer declares" })
     .filter({ hasText: "porch_color" })
+    .first()
+    .waitFor();
+  await page.keyboard.press("Escape");
+  // Inspect the use in Jinja without invoking either script.
+  await line("porch_reply.room").click();
+  await page.keyboard.press("Home");
+  for (const char of 'stop: "{{ porch') await page.keyboard.press("ArrowRight");
+  await page.keyboard.press("ControlOrMeta+k");
+  await page.keyboard.press("ControlOrMeta+i");
+  await page
+    .locator(".monaco-hover:visible")
+    .filter({ hasText: "Action response" })
+    .filter({ hasText: "runtime after script.porch_receiver" })
+    .filter({ hasText: "does not run the action" })
     .first()
     .waitFor();
   await page.keyboard.press("Escape");

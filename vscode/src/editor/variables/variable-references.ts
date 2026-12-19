@@ -38,10 +38,8 @@ export function variableBindings(
   // A name can be assigned more than once, even in a single sequence.
   const bindings = new Map<number, Binding>();
   const fields = kind === "script" && root.get("fields", true);
-  for (const { name, detail, definition } of variableDeclarations(root, kind)) {
-    const binding: Binding = { name, detail, definition, references: [] };
-    bindings.set(definition.start, binding);
-  }
+  for (const variable of variableDeclarations(root, kind))
+    bindings.set(variable.definition.start, { ...variable, references: [] });
   if (isMap(fields))
     for (const { key, value: field } of fields.items) {
       if (!isScalar(key) || !key.range) continue;

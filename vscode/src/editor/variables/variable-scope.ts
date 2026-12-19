@@ -1,5 +1,5 @@
 import { isMap, isNode, isScalar, parseDocument, type YAMLMap } from "yaml";
-import { rows } from "../completion/action-position.ts";
+import { actionName, rows } from "../completion/action-position.ts";
 import {
   automationSlots,
   triggerSlots,
@@ -9,7 +9,12 @@ import type { DocumentKind } from "../drafts/draft.ts";
 export type Variable = {
   name: string;
   detail: string;
+  description?: string;
   definition?: { start: number; end: number };
+};
+
+type Declaration = Variable & {
+  definition: NonNullable<Variable["definition"]>;
 };
 
 function contains(node: unknown, offset: number) {
@@ -31,10 +36,7 @@ export function variablesAt(
   return isMap(root) ? variablesIn(root, offset, kind) : [];
 }
 
-function declaration(
-  node: unknown,
-  detail: string,
-): Required<Variable> | undefined {
+function declaration(node: unknown, detail: string): Declaration | undefined {
   if (!isScalar(node) || !node.range || typeof node.value !== "string") return;
   const name = node.value;
   if (!/^[_\p{ID_Start}][_\p{ID_Continue}]*$/u.test(name)) return;
@@ -57,21 +59,29 @@ function* declarations(mapping: unknown, detail: string, offset?: number) {
   }
 }
 
+export function actionResponse(step: YAMLMap) {
+  const action = step.get("action", true) ?? step.get("service", true);
+  const output = step.get("response_variable", true);
+  if (!action || !isScalar(output) || output.tag) return;
+  const response = declaration(output, "Action response");
+  if (!response) return;
+  const name = isScalar(action) && !action.tag && actionName(step);
+  response.description =
+    `Available at runtime after ${name || "the action"} returns a response. ` +
+    "Rendering this template on its own does not run the action or supply its response.";
+  return response;
+}
+
 function* outputs(step: YAMLMap) {
   yield* declarations(step.get("variables", true), "Sequence variable");
-  if (step.has("action") || step.has("service")) {
-    const response = declaration(
-      step.get("response_variable", true),
-      "Action response",
-    );
-    if (response) yield response;
-  }
+  const response = actionResponse(step);
+  if (response) yield response;
 }
 
 export function variableDeclarations(
   root: YAMLMap,
   kind: DocumentKind,
-): Required<Variable>[] {
+): Declaration[] {
   if (kind === "dashboard" || root.has("use_blueprint")) return [];
   const result =
     kind === "automation"

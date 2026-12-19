@@ -331,3 +331,75 @@ test("fix only the duration key in a managed or offline YAML section", async () 
     assert.equal(actions[0].edit.range.end, start + 6);
   }
 });
+
+test("response fixes use current metadata, preserve comments and don't reuse names", async () => {
+  const data = homeData(
+    {
+      request: async <T>() =>
+        ({
+          weather: { get_forecasts: { response: { optional: false } } },
+          light: { turn_on: {} },
+        }) as T,
+    },
+    [],
+  );
+  const text =
+    "  actions:\r\n    - action: weather.get_forecasts # result\r\n      data: {type: daily}\r\n    - action: light.turn_on\r\n      response_variable: result\r\n";
+  const prefix = "automation:\r\n";
+  const { actions } = await fixesAt(
+    data,
+    "automation",
+    text,
+    prefix,
+    "weather.get_forecasts",
+    "action.response_required",
+  );
+  const { edit } = actions[0].edit;
+  assert.equal(
+    edit.range.start,
+    (prefix + text).indexOf("\r\n    - action: light"),
+  );
+  assert.equal(edit.range.start, edit.range.end);
+  assert.equal(
+    edit.snippet.value,
+    "\r\n      response_variable: ${1:result_2}",
+  );
+  assert.equal(edit.keepWhitespace, true);
+  const removal = await fixesAt(
+    data,
+    "automation",
+    text,
+    prefix,
+    "response_variable",
+    "action.response_unsupported",
+  );
+  const { range, value } = removal.actions[0].edit;
+  assert.equal(
+    (prefix + text).slice(range.start, range.end),
+    "      response_variable: result\r\n",
+  );
+  assert.equal(value, "");
+  for (const unsafe of [
+    text.trimEnd() + " # keep",
+    text.replace("variable: result", "variable: !secret name"),
+  ]) {
+    const skipped = await fixesAt(
+      data,
+      "automation",
+      unsafe,
+      prefix,
+      "response_variable",
+      "action.response_unsupported",
+    );
+    assert.ok(!skipped.actions?.length);
+  }
+  const stale = await fixesAt(
+    data,
+    "automation",
+    text,
+    prefix,
+    "light.turn_on",
+    "action.response_required",
+  );
+  assert.ok(!stale.actions?.length);
+});

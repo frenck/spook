@@ -21,7 +21,7 @@ import {
 } from "./input-problems.ts";
 import { blueprintIssues } from "../blueprints/issues.ts";
 import { instanceCatalog } from "../blueprints/instance.ts";
-import { checkActions } from "./action-issues.ts";
+import { checkActions, responseEdit } from "./action-issues.ts";
 import { checkSectionEdit } from "../configuration/sections.ts";
 import { requiredInputs } from "./required-inputs.ts";
 
@@ -209,6 +209,47 @@ export function registerInputFixes(resolve: ResolveSource) {
             new Range(doc.positionAt(edit.start), doc.positionAt(edit.end)),
             edit.text,
           );
+          return [fix];
+        }
+        const response = context.diagnostics.find(
+          (issue) =>
+            issue.source === "Spook" &&
+            (issue.code === "action.response_required" ||
+              issue.code === "action.response_unsupported") &&
+            issue.range.contains(range.start),
+        );
+        if (response && !dashboard) {
+          const catalog = await data.actions().catch(() => undefined);
+          if (cancelled() || !catalog?.known) return;
+          const plan = responseEdit(
+            { kind, text, start: 0, end: text.length },
+            offset,
+            String(response.code),
+            catalog.services,
+          );
+          if (!plan) return;
+          if (local) {
+            try {
+              checkSectionEdit(doc, { start: base, text });
+            } catch {
+              return;
+            }
+          }
+          const fix = new CodeAction(plan.title, CodeActionKind.QuickFix);
+          fix.diagnostics = [response];
+          fix.edit = new WorkspaceEdit();
+          const target = new Range(
+            doc.positionAt(base + plan.start),
+            doc.positionAt(base + plan.end),
+          );
+          if (plan.snippet) {
+            const edit = SnippetTextEdit.replace(
+              target,
+              new SnippetString(plan.snippet),
+            );
+            edit.keepWhitespace = true;
+            fix.edit.set(doc.uri, [edit]);
+          } else fix.edit.replace(doc.uri, target, "");
           return [fix];
         }
         const schema = schemasFor(data);

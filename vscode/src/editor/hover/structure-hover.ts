@@ -118,7 +118,7 @@ const step: Fields = {
   ],
   response_variable: [
     "Action response",
-    "Store the response from this action in a variable for later steps.",
+    "Store the action’s result for later steps in this run. A template preview cannot run the action or supply its response.",
     actions,
   ],
   variables: [

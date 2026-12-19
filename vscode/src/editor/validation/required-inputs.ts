@@ -86,7 +86,7 @@ function column(text: string, offset: number) {
 
 // Append to the mapping, preserving the last line's comment and the next
 // sibling's indentation. An empty flow mapping can be replaced in place.
-function insertion(text: string, row: YAMLMap, section?: string) {
+export function insertion(text: string, row: YAMLMap, section?: string) {
   const inputs = section ? row.get(section, true) : row;
   let indent = column(text, row.range![0]);
   let start = row.range![1];

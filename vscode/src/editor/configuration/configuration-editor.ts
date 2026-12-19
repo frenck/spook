@@ -1,3 +1,4 @@
+import { responseProblems } from "../validation/response-values.ts";
 import { durationProblems } from "../validation/duration.ts";
 import { registerDashboardLinks } from "../dashboards/route-references.ts";
 import { flowContext } from "./package-scope.ts";
@@ -217,18 +218,29 @@ export function registerConfiguration(
         }
       }
       const domain = flowContext(source);
-      if (/\b(?:for|delay|timeout)\s*:/.test(text))
+      if (/\b(?:for|delay|timeout|response_variable)["']?\s*:/.test(text))
         for (const section of documentSections(doc, domain)) {
-          for (const problem of durationProblems(section.text, section.kind)) {
+          const problems = [
+            ...durationProblems(section.text, section.kind).map((problem) => ({
+              ...problem,
+              code: "duration.unit",
+            })),
+            ...(section.text.includes("response_variable")
+              ? responseProblems(section.text, section.kind)
+              : []),
+          ];
+          for (const problem of problems) {
             const item = new Diagnostic(
               new Range(
                 doc.positionAt(section.start + problem.start),
                 doc.positionAt(section.start + problem.end),
               ),
               problem.message,
-              DiagnosticSeverity.Error,
+              problem.code === "response.empty"
+                ? DiagnosticSeverity.Warning
+                : DiagnosticSeverity.Error,
             );
-            item.code = "duration.unit";
+            item.code = problem.code;
             diagnostics.push(item);
           }
         }

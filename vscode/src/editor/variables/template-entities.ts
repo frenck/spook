@@ -3,7 +3,7 @@ import { rows } from "../completion/action-position.ts";
 import { platforms } from "../configuration/authoring/template-keys.ts";
 import type { ConfigurationDocument } from "../configuration/sections.ts";
 import { templateBlocks } from "../configuration/template-flows.ts";
-import type { Variable } from "./variable-scope.ts";
+import { actionResponse, type Variable } from "./variable-scope.ts";
 
 // Only fields rendered as templates get entity scope. In particular a
 // script under turn_on and a literal unique_id are unrelated.
@@ -104,8 +104,8 @@ function scope(block: YAMLMap, entity: YAMLMap, field: string, offset: number) {
     for (const step of rows(actions)) {
       if (step.tag || step.get("enabled") === false) continue;
       bind(step.get("variables", true), "Sequence variable");
-      if (step.has("action") || step.has("service"))
-        declare(step.get("response_variable", true), "Action response");
+      const response = actionResponse(step);
+      if (response) names.set(response.name, response);
       if (step.has("wait_for_trigger") || step.has("wait_template"))
         builtin("wait", "Wait result");
     }

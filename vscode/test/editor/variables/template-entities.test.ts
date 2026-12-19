@@ -232,3 +232,26 @@ test("return the owning block in source coordinates for trigger member completio
     undefined,
   );
 });
+
+test("template entities describe runtime responses until a local variable shadows one", () => {
+  const text = `- triggers: [{trigger: event, event_type: sample}]
+  actions:
+    - service: weather.get_forecasts
+      response_variable: forecast
+  sensor:
+    - state: "{{ forecast.today }}"
+    - variables: {forecast: local}
+      state: "{{ forecast.tomorrow }}"`;
+  const response = scope(text, "forecast.today")?.find(
+    (v) => v.name === "forecast",
+  );
+  assert.match(
+    response?.description ?? "",
+    /runtime after weather\.get_forecasts/,
+  );
+  const local = scope(text, "forecast.tomorrow")?.find(
+    (v) => v.name === "forecast",
+  );
+  assert.equal(local?.detail, "Template entity variable");
+  assert.equal(local?.description, undefined);
+});

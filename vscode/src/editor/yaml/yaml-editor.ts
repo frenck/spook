@@ -1,3 +1,4 @@
+import { responseProblems } from "../validation/response-values.ts";
 import { durationProblems } from "../validation/duration.ts";
 import { scriptInputProblems } from "../scripts/input-check.ts";
 import { managedLossWarnings } from "../roundtrip/losses.ts";
@@ -94,6 +95,16 @@ export function registerYamlEditor(
           diagnostic(
             { ...problem, code: "duration.unit" },
             DiagnosticSeverity.Error,
+          ),
+        );
+    if (!issues.length && text.includes("response_variable"))
+      for (const problem of responseProblems(text, draft.kind))
+        local.push(
+          diagnostic(
+            problem,
+            problem.code === "response.empty"
+              ? DiagnosticSeverity.Warning
+              : DiagnosticSeverity.Error,
           ),
         );
     local.push(

@@ -1399,6 +1399,16 @@ completes names already in scope and follows renames. Script fields are
 public inputs and cannot be renamed here. Spook also declines edits when
 a name is assigned more than once or a template could change meaning.
 
+If the connected home requires a response, use **Quick Fix** on the
+action to add `response_variable` and choose a name. For actions that
+return no data, a quick fix can remove a standalone assignment. Spook
+leaves commented assignments for you to review. A stop marked as an
+error cannot also return a response.
+
+Hover over a response variable in a later template to see which action
+supplies it. A preview renders without running the action, so even a
+successful preview can show a fallback value instead of the real result.
+
 ### Trigger IDs
 
 In an automation, type a trigger condition's `id:` to complete explicit

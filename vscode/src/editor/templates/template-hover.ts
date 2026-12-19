@@ -32,7 +32,12 @@ export async function templateHover(source: CompletionSource, offset: number) {
       return {
         start,
         end,
-        card: { kind: "variable" as const, title: name, value: binding.detail },
+        card: {
+          kind: "variable" as const,
+          title: name,
+          value: binding.detail,
+          ...(binding.description && { description: binding.description }),
+        },
       };
     if (
       position.kind === "function" &&

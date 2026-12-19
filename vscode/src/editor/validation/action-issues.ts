@@ -1,3 +1,4 @@
+import { insertion } from "./required-inputs.ts";
 import { responseIssue, type ResponseIssue } from "./response-issues.ts";
 import { isAlias, isMap, isScalar, parseDocument, visit } from "yaml";
 import { actionName, actionSteps } from "../completion/action-position.ts";
@@ -145,4 +146,72 @@ export async function checkActions(
   return catalog?.known && !cancelled()
     ? actionIssues(sections, catalog.known, catalog.services)
     : [];
+}
+
+// Recheck the exact call against current metadata before offering an edit.
+// Do not rewrite flow YAML or discard comments on a removed assignment.
+export function responseEdit(
+  section: Section,
+  offset: number,
+  code: string,
+  services: unknown,
+) {
+  if (section.kind === "dashboard") return;
+  const root = actionRoot(section);
+  if (!root) return;
+  const { text } = section;
+  for (const step of actionSteps(root)) {
+    if (step.flow) continue;
+    const issue = responseIssue(step, services, 0);
+    if (
+      !issue ||
+      issue.code !== code ||
+      offset < issue.start ||
+      offset > issue.end
+    )
+      continue;
+    if (code === "action.response_required") {
+      const site = insertion(text, step);
+      if (!site) return;
+      const used = new Set(text.match(/[a-zA-Z_][a-zA-Z_0-9]*/g));
+      let name = "result";
+      for (let i = 2; used.has(name); i++) name = "result_" + i;
+      return {
+        title: "Store action response in a variable",
+        start: site.start,
+        end: site.end,
+        snippet:
+          (text.includes("\r\n") ? "\r\n" : "\n") +
+          " ".repeat(site.indent) +
+          "response_variable: ${1:" +
+          name +
+          "}",
+      };
+    }
+    const value = step.get("response_variable", true);
+    if (
+      !isScalar(value) ||
+      value.tag ||
+      !value.range ||
+      typeof value.value !== "string" ||
+      !/^[a-zA-Z_][a-zA-Z_0-9]*$/.test(value.value)
+    )
+      return;
+    const start = text.lastIndexOf("\n", issue.start - 1) + 1;
+    const end = value.range[1];
+    if (
+      !/^ *$/.test(text.slice(start, issue.start)) ||
+      !/^ *: *$/.test(text.slice(issue.end, value.range[0])) ||
+      /[\r\n]/.test(text.slice(value.range[0], end))
+    )
+      return;
+    const rest = /^ *(?:\r?\n|$)/.exec(text.slice(end));
+    if (!rest) return;
+    return {
+      title: "Remove unsupported response_variable",
+      start,
+      end: end + rest[0].length,
+      snippet: "",
+    };
+  }
 }

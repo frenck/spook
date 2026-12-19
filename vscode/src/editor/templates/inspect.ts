@@ -117,11 +117,23 @@ export function registerTemplateInspection(
         undefined,
         request.signal,
       );
-      if (remote === current() && workspace.isTrusted && valid())
-        await show(
-          "Template result",
-          remote.name + "\n\n" + renderedText(result),
+      if (remote !== current() || !workspace.isTrusted || !valid()) return;
+      const lines = [remote.name];
+      if (
+        !source.templateFlow &&
+        !source.templateEntity &&
+        (source.kind === "script" || source.kind === "automation")
+      ) {
+        const inputs =
+          source.kind === "script" ? "script inputs" : "trigger data";
+        lines.push(
+          "This preview runs no actions.\n" +
+            `It has no ${inputs}, run variables or action responses.\n` +
+            "Open a recorded run to inspect its variables.",
         );
+      }
+      lines.push(renderedText(result));
+      await show("Template result", lines.join("\n\n"));
     } finally {
       if (pending === request) pending = undefined;
     }

@@ -110,6 +110,8 @@ export function diagnostics(text: string, kind: DocumentKind): Problem[] {
 export function isFieldError(code?: string) {
   return (
     code === "action.required" ||
+    code === "action.response_required" ||
+    code === "action.response_unsupported" ||
     code === "trigger.required" ||
     code === "condition.required" ||
     code === "input.length" ||

@@ -135,3 +135,37 @@ test("tagged placeholders are not variable declarations or references", () => {
   assert.equal(at(text.indexOf("result }}")), undefined);
   assert.equal(at(text.lastIndexOf("result }}"))?.binding.references.length, 1);
 });
+
+test("runtime help follows the response binding through YAML and Jinja shadowing", () => {
+  const text = `variables:
+  result: private_default
+sequence:
+  - action: weather.get_forecasts
+    data:
+      type: "{{ result }}"
+    response_variable: result
+  - variables:
+      result: "{{ result.data }}"
+  - stop: "{{ result }}"
+  - service: "{{ private_action }}"
+    response_variable: result
+  - stop: "{{ result.items }}"
+  - stop: "{% set result = 1 %}{{ result }}"`;
+  const bindings = variableBindings(text, "script");
+  function card(offset: number) {
+    return variableCard(variableAt(bindings, offset)!.binding, 1);
+  }
+  assert.equal(card(text.indexOf("result }}")).description, undefined);
+  const response = card(text.indexOf("result.data"));
+  assert.equal(response.value, "Action response");
+  assert.match(response.description!, /runtime after weather\.get_forecasts/);
+  assert.match(response.description!, /does not run the action/);
+  assert.equal(
+    card(text.indexOf("result }}", text.indexOf("stop:"))).description,
+    undefined,
+  );
+  const dynamic = card(text.indexOf("result.items"));
+  assert.match(dynamic.description!, /runtime after the action/);
+  assert.doesNotMatch(JSON.stringify(bindings), /private_/);
+  assert.equal(variableAt(bindings, text.lastIndexOf("result")), undefined);
+});
