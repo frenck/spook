@@ -308,16 +308,41 @@ def with_queued(
     The recorder hands the state at the start of a read stamped with that
     start, not with when it began. A queued change from before the start is
     newer than anything written, so it is the state at the start instead.
+    When that queued change is unavailable or unknown, the written state
+    is what it carries through, so that one stays in front of it.
     """
     start_ts = start.timestamp()
-    if queued_before := [
-        change.timestamp for change in queued if change.timestamp < start_ts
-    ]:
-        first = min(queued_before)
+    if queued_before := [change for change in queued if change.timestamp < start_ts]:
+        first = queued_before[0].timestamp
+        replaced = [change for change in loaded if first <= change.timestamp < start_ts]
         loaded = [
             change for change in loaded if not first <= change.timestamp < start_ts
         ]
-    return merged(loaded, queued)
+
+        carried = [
+            change
+            for change in replaced
+            if not change.before_kept and change.state not in NOT_TOLD
+        ]
+        if queued_before[0].state in NOT_TOLD and carried:
+            loaded.append(Change(first, carried[-1].state))
+
+    return without_repeats(
+        sorted(_after_overlap(loaded, queued), key=lambda change: change.timestamp)
+    )
+
+
+def _after_overlap(loaded: list[Change], queued: list[Change]) -> list[Change]:
+    """Return the queue after what was read, without what is in both.
+
+    The recorder may have written the first of the queue by the time it was
+    read: that part ends what was read too. Only that part goes. A state
+    that comes back at the very same moment is a change of its own.
+    """
+    for overlap in range(min(len(loaded), len(queued)), 0, -1):
+        if loaded[-overlap:] == queued[:overlap]:
+            return [*loaded, *queued[overlap:]]
+    return [*loaded, *queued]
 
 
 async def async_use_history_buffer(

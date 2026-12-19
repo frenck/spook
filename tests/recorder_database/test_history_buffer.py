@@ -32,6 +32,7 @@ from custom_components.spook.recorder_database.history import (
 from custom_components.spook.recorder_database.history_buffer import (
     DATA_HISTORY_BUFFERS,
     async_use_history_buffer,
+    with_queued,
 )
 import pytest
 
@@ -666,3 +667,53 @@ async def test_a_queued_change_before_the_start_wins(
     answers = answer(changes, "on", began + timedelta(minutes=50), dt_util.utcnow())
     assert answers.time_spent == timedelta(minutes=10)
     release()
+
+
+async def test_a_queued_unavailable_before_the_start_carries(
+    hass: HomeAssistant, freezer: FrozenDateTimeFactory
+) -> None:
+    """Test a queued unavailable from before the window keeps what it carries.
+
+    The written on is the state before it: unavailable does not interrupt
+    it, so the door was on the whole window.
+    """
+    began = await _record(hass, freezer, (1, "on"))
+    freezer.move_to(began + timedelta(minutes=45))
+    unavailable = State(DOOR, "unavailable")
+    freezer.move_to(began + timedelta(minutes=60))
+
+    with patch.object(
+        get_instance(hass),
+        "async_get_queued_states",
+        return_value={DOOR: [unavailable]},
+    ):
+        buffer, release = await async_use_history_buffer(
+            hass, DOOR, timedelta(minutes=10)
+        )
+        assert buffer.loading is not None
+        await buffer.loading
+
+    changes, _ = buffer.async_changes()
+    answers = answer(changes, "on", began + timedelta(minutes=50), dt_util.utcnow())
+    assert answers.time_spent == timedelta(minutes=10)
+    release()
+
+
+def test_a_queue_partly_written_keeps_every_change() -> None:
+    """Test only what the recorder already wrote of the queue counts once.
+
+    Written: off, then on at 10. Queued: that on, then off and on again at
+    the very same moment. The last on is the state now.
+    """
+    start = dt_util.utcnow()
+    at_1 = start.timestamp() + 60
+    at_10 = start.timestamp() + 600
+    loaded = [Change(at_1, "off"), Change(at_10, "on")]
+    queued = [Change(at_10, "on"), Change(at_10, "off"), Change(at_10, "on")]
+
+    assert with_queued(loaded, queued, start) == [
+        Change(at_1, "off"),
+        Change(at_10, "on"),
+        Change(at_10, "off"),
+        Change(at_10, "on"),
+    ]
