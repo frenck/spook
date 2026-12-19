@@ -42,3 +42,54 @@ export function actionDocumentation(client: Pick<EditorClient, "request">) {
     return "/actions/" + id + "/";
   };
 }
+
+// These are the classic platforms with standalone pages on home-assistant.io.
+// The editor still gets its platform names and input schemas from the home.
+const pages = {
+  trigger: new Set(
+    "conversation device event geo_location homeassistant mqtt numeric_state persistent_notification state tag template time time_pattern webhook".split(
+      " ",
+    ),
+  ),
+  condition: new Set(
+    "and device not numeric_state or state sun template time trigger zone".split(
+      " ",
+    ),
+  ),
+};
+
+export function platformPage(
+  scope: "trigger" | "condition",
+  id: string,
+  integration?: string,
+) {
+  if (
+    !pages[scope].has(id) &&
+    !(
+      /^[a-z0-9_]+\.[a-z0-9_]+$/.test(id) &&
+      integration === "/integrations/" + id.split(".")[0] + "/"
+    )
+  )
+    return;
+  return "/" + scope + "s/" + id + "/";
+}
+
+const lightSections = new Map([
+  ["brightness_step", "brightness-step-value"],
+  ["brightness_step_pct", "brightness-step"],
+  ["rgbw_color", "rgbw-color"],
+  ["rgbww_color", "rgbww-color"],
+]);
+
+export function inputDocumentation(page: string | undefined, field?: string) {
+  if (
+    !page ||
+    !/^\/(actions|triggers|conditions)\/[a-z0-9_.]+\/$/.test(page) ||
+    !field ||
+    !/^[a-z0-9_]+$/.test(field)
+  )
+    return page;
+  const section =
+    page === "/actions/light.turn_on/" ? lightSections.get(field) : undefined;
+  return page + "#" + (section ?? field);
+}

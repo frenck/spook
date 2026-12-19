@@ -117,7 +117,7 @@ sequence:
   assert.match(result.problems[0].message, /Duplicate/);
 });
 
-test("missing required keys point at the path and extra keys point at their names", () => {
+test("missing required keys point at input and extra keys point at their names", () => {
   const text = `use_blueprint:
   path: "demo/hallway.yaml"
   input:
@@ -130,7 +130,7 @@ test("missing required keys point at the path and extra keys point at their name
   const issues = instanceProblems(item, blueprint(source)!);
   assert.deepEqual(
     issues.map((issue) => text.slice(issue.start, issue.end)),
-    ["extra", '"demo/hallway.yaml"'],
+    ["extra", "input"],
   );
   assert.match(issues[1].message, /lamp/);
   assert.deepEqual(instances(text), [item]);

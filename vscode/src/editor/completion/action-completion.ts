@@ -1,3 +1,4 @@
+import { inputDocumentation } from "../home/documentation.ts";
 import {
   CompletionItem,
   CompletionItemKind,
@@ -207,17 +208,40 @@ export function registerActionCompletion(
         id,
         entry,
       );
+      const input = card.kind === "field" || card.kind === "option";
+      const field = !input
+        ? undefined
+        : span.kind === "field"
+          ? id
+          : span.kind === "option"
+            ? span.field
+            : undefined;
       const action =
         span.kind === "action"
           ? id
-          : "action" in span &&
-              (card.kind === "field" || card.kind === "option")
+          : input && "action" in span
             ? span.action
             : undefined;
-      const [image, docs] = await Promise.all([
+      const platform =
+        "platform" in span &&
+        (input || span.kind === "platform") &&
+        span.section !== "target"
+          ? span
+          : undefined;
+      const [image, page] = await Promise.all([
         hoverImage(data, card, id),
-        action ? data.actionDocs(action).catch(() => undefined) : undefined,
+        action
+          ? data.actionDocs(action).catch(() => undefined)
+          : platform
+            ? data
+                .platformDocs(
+                  platform.scope,
+                  platform.kind === "platform" ? id : platform.platform,
+                )
+                .catch(() => undefined)
+            : undefined,
       ]);
+      const docs = inputDocumentation(page, field);
       if (stale()) return;
       return new Hover(
         hoverContents(docs ? { ...card, docs } : card, image),

@@ -57,3 +57,18 @@ export async function diagnoseSetup(request: EditorClient["request"]) {
   );
   throw new SetupRequired("inactive", starting);
 }
+
+export type SetupHandler = (
+  issue: SetupRequired,
+  request: EditorClient["request"],
+  homeassistant: string,
+) => Promise<"retry" | "cancel" | "manual">;
+
+export class SetupHandled extends Error {
+  readonly retry: boolean;
+
+  constructor(retry: boolean) {
+    super("Setup handled");
+    this.retry = retry;
+  }
+}

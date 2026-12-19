@@ -1,6 +1,10 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { documentationUrl } from "../../../src/editor/home/documentation.ts";
+import {
+  documentationUrl,
+  inputDocumentation,
+  platformPage,
+} from "../../../src/editor/home/documentation.ts";
 import { homeData } from "../../../src/editor/home/home-data.ts";
 
 test("only fixed HTTPS documentation destinations are accepted", () => {
@@ -64,4 +68,32 @@ test("action links use advertised domains only and ignore untrusted manifest URL
   assert.equal(await home.actionDocs("demo.evil"), undefined);
   assert.equal(await home.actionDocs("spook.run"), "spook");
   assert.deepEqual(integrations, ["light", "demo", "spook"]);
+});
+
+test("documentation follows YAML input names on dedicated operation pages", () => {
+  const light = "/actions/light.turn_on/";
+  for (const key of ["brightness_pct", "rgb_color"])
+    assert.equal(inputDocumentation(light, key), light + "#" + key);
+  assert.equal(inputDocumentation(light, "rgbw_color"), light + "#rgbw-color");
+  assert.equal(inputDocumentation(light, "bad/key"), light);
+  assert.equal(inputDocumentation(light), light);
+  assert.equal(inputDocumentation("spook", "name"), "spook");
+  assert.equal(
+    inputDocumentation("/integrations/script/", "name"),
+    "/integrations/script/",
+  );
+  assert.equal(
+    inputDocumentation(platformPage("trigger", "state"), "to"),
+    "/triggers/state/#to",
+  );
+  assert.equal(
+    inputDocumentation(platformPage("condition", "numeric_state"), "above"),
+    "/conditions/numeric_state/#above",
+  );
+  assert.equal(
+    platformPage("trigger", "light.turned_on", "/integrations/light/"),
+    "/triggers/light.turned_on/",
+  );
+  assert.equal(platformPage("trigger", "custom.private"), undefined);
+  assert.equal(platformPage("trigger", "zone"), undefined);
 });

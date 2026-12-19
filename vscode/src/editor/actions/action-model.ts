@@ -20,7 +20,10 @@ export function actionGroups(
     .filter(Boolean);
   const groups = new Map<string, Domain>();
   for (const action of actions) {
-    const domain = action.id.split(".")[0];
+    // Classic triggers and conditions have no integration prefix.
+    const domain = action.id.includes(".")
+      ? action.id.split(".")[0]
+      : "built-in";
     const group = groups.get(domain);
     const name = group?.name ?? domainName(domain, titles);
     if (words.length) {

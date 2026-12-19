@@ -1,3 +1,4 @@
+import type { SetupHandler } from "../../src/protocol/setup.ts";
 import assert from "node:assert/strict";
 import test from "node:test";
 import { connectEditor } from "../../src/protocol/client.ts";
@@ -10,7 +11,7 @@ const contract = {
 const save = "spook/editor/save_automation";
 const open = "spook/editor/open_automation";
 
-function session() {
+function session(setup?: SetupHandler) {
   const sent: Record<string, unknown>[] = [];
   let closed = 0;
   let notified = 0;
@@ -22,9 +23,16 @@ function session() {
       closed++;
     },
   } as unknown as WebSocket;
-  const ready = connectEditor(socket, "secret", "1.2.3", contract, () => {
-    notified++;
-  });
+  const ready = connectEditor(
+    socket,
+    "secret",
+    "1.2.3",
+    contract,
+    () => {
+      notified++;
+    },
+    setup,
+  );
   function receive(message: object) {
     socket.onmessage?.(
       new MessageEvent("message", { data: JSON.stringify(message) }),
@@ -517,3 +525,36 @@ test("delete requires an explicit confirmation from the server and never retries
     assert.equal(s.sent.length, 3);
   }
 });
+
+for (const outcome of ["retry", "cancel", "manual"] as const) {
+  test(
+    "interactive setup closes the diagnostic socket on " + outcome,
+    async () => {
+      const s = session(async (issue, request, version) => {
+        assert.equal(issue.issue, "missing");
+        assert.equal(version, "2026.12.1");
+        assert.equal(s.closed(), 0);
+        await request("marketplace/info");
+        return outcome;
+      });
+      const tick = () => new Promise((resolve) => setImmediate(resolve));
+      const rejected = assert.rejects(
+        s.ready,
+        outcome === "manual"
+          ? { issue: "missing" }
+          : { retry: outcome === "retry" },
+      );
+      s.authenticate();
+      s.failure(1, "unknown_command");
+      await tick();
+      s.success(2, { is_admin: true });
+      await tick();
+      s.failure(3, "not_found");
+      await tick();
+      assert.equal(s.sent.at(-1)?.type, "marketplace/info");
+      s.success(4, {});
+      await rejected;
+      assert.equal(s.closed(), 1);
+    },
+  );
+}

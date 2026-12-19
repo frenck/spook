@@ -1,3 +1,4 @@
+import { setup } from "./onboarding.ts";
 import {
   commands,
   Uri,
@@ -6,7 +7,7 @@ import {
   type ExtensionContext,
   type StatusBarItem,
 } from "vscode";
-import { SetupRequired } from "../protocol/setup.ts";
+import { SetupRequired, SetupHandled } from "../protocol/setup.ts";
 import { offerSetup } from "./setup.ts";
 import { connectionFailure, type ConnectionProbe } from "./diagnosis.ts";
 import { Reconnect, resumable, connectLinkedHome } from "./reconnect.ts";
@@ -156,19 +157,31 @@ export function connectionController(
       if ((!app && !token) || signal.aborted) return;
       const agreement = await contract();
       if (token) probe = host.probe;
+      const onboard = token ? setup(home, token, version, signal) : undefined;
       while (!signal.aborted) {
         try {
           const remote = await session.switchTo(
             (closed) =>
               app
                 ? studio!(version, agreement, closed)
-                : connectHome(home, token!, version, agreement, closed),
+                : connectHome(
+                    home,
+                    token!,
+                    version,
+                    agreement,
+                    closed,
+                    onboard,
+                  ),
             signal,
           );
           if (!signal.aborted) rememberHome(home);
           return remote;
         } catch (error) {
           if (signal.aborted) return;
+          if (error instanceof SetupHandled) {
+            if (error.retry) continue;
+            return;
+          }
           if (!(error instanceof SetupRequired)) throw error;
           if (!(await offerSetup(home, error.issue))) return;
         }

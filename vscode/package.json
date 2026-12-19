@@ -524,31 +524,31 @@
       },
       {
         "command": "spook.filterActions",
-        "title": "Filter Actions…",
+        "title": "Search Catalog…",
         "icon": "$(filter)",
         "category": "Spook"
       },
       {
         "command": "spook.clearActionFilter",
-        "title": "Clear Action Filter",
+        "title": "Clear Catalog Search",
         "icon": "$(clear-all)",
         "category": "Spook"
       },
       {
         "command": "spook.copyActionId",
-        "title": "Copy Action ID",
+        "title": "Copy ID",
         "icon": "$(copy)",
         "category": "Spook"
       },
       {
         "command": "spook.insertAction",
-        "title": "Insert Action in YAML",
+        "title": "Insert in YAML",
         "icon": "$(add)",
         "category": "Spook"
       },
       {
         "command": "spook.refreshActions",
-        "title": "Refresh Actions",
+        "title": "Refresh Catalog",
         "icon": "$(refresh)",
         "category": "Spook"
       },
@@ -1787,7 +1787,7 @@
         },
         {
           "id": "spook.actions",
-          "name": "Actions",
+          "name": "Catalog",
           "when": "spook.connected",
           "visibility": "collapsed",
           "contextualTitle": "Spook"

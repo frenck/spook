@@ -5,12 +5,10 @@ import {
   ColorThemeKind,
   commands,
   Disposable,
-  DocumentLink,
   Hover,
   languages,
   MarkdownString,
   Range,
-  Uri,
   window,
   type TextDocument,
 } from "vscode";
@@ -105,27 +103,6 @@ export function registerIconLinks(resolve: ResolveSource) {
     }
     return bound;
   }
-  const links = languages.registerDocumentLinkProvider(yamlSelector, {
-    async provideDocumentLinks(doc, token) {
-      if (!doc.getText().includes("icon")) return;
-      const source = await resolve(doc, 0);
-      if (
-        !source?.data?.iconCatalog ||
-        !source.current() ||
-        token.isCancellationRequested
-      )
-        return;
-      const bound = get(doc, source.data);
-      return bound.values.map((value) => {
-        const item = new DocumentLink(
-          range(doc, value),
-          Uri.parse(bound.link(value)),
-        );
-        item.tooltip = "Search Home Assistant icons";
-        return item;
-      });
-    },
-  });
   const hover = languages.registerHoverProvider(yamlSelector, {
     async provideHover(doc, position, token) {
       if (!doc.lineAt(position.line).text.includes(":")) return;
@@ -209,5 +186,5 @@ export function registerIconLinks(resolve: ResolveSource) {
         "The editor changed. Choose an icon again.",
       );
   });
-  return Disposable.from(links, hover, quickFix, follow);
+  return Disposable.from(hover, quickFix, follow);
 }

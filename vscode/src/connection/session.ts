@@ -1,3 +1,4 @@
+import type { SetupHandler } from "../protocol/setup.ts";
 import {
   connectEditor,
   editorError,
@@ -24,6 +25,7 @@ export async function connectHome(
   version: string,
   contract: Contract,
   closed: (reason?: string) => void,
+  setup?: SetupHandler,
 ): Promise<Remote> {
   return connectSocket(
     home,
@@ -32,6 +34,7 @@ export async function connectHome(
     version,
     contract,
     closed,
+    setup,
   );
 }
 
@@ -42,8 +45,16 @@ export async function connectSocket(
   version: string,
   contract: Contract,
   closed: (reason?: string) => void,
+  setup?: SetupHandler,
 ): Promise<Remote> {
-  const client = await connectEditor(socket, token, version, contract, closed);
+  const client = await connectEditor(
+    socket,
+    token,
+    version,
+    contract,
+    closed,
+    setup,
+  );
   try {
     const config = await client.request<{ components?: unknown }>("get_config");
     const mcpServer =

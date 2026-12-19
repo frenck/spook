@@ -110,11 +110,14 @@ function host() {
   };
 }
 
-test("the icon name and hover open a visual picker for the clicked range, regardless of the caret", async () => {
+test("Quick Fix and hover open a visual picker for the clicked range, regardless of the caret", async () => {
   const { doc, text, edits, click, offset, hover } = host();
-  const [, link] = await languages.links.provideDocumentLinks(doc, {});
-  assert.equal(link.range.start, offset);
-  assert.ok(!link.target.includes("message"));
+  assert.equal(languages.links, undefined);
+  const { contents } = await hover();
+  const target = contents.value.match(
+    /\[Search icons…\]\((command:[^)]+)\)/,
+  )?.[1];
+  assert.ok(target && !target.includes("message"));
   const [fix] = await languages.fixes.provideCodeActions(
     doc,
     { start: { offset } },
@@ -124,16 +127,15 @@ test("the icon name and hover open a visual picker for the clicked range, regard
   assert.equal(fix.command.command, "spook.followIcon");
   assert.deepEqual(
     fix.command.arguments,
-    JSON.parse(decodeURIComponent(link.target.split("?")[1])),
+    JSON.parse(decodeURIComponent(target.split("?")[1])),
   );
-  const { contents } = await hover();
   assert.deepEqual(contents.isTrusted, {
     enabledCommands: ["spook.followIcon"],
   });
-  assert.ok(contents.value.includes("[Search icons…](" + link.target + ")"));
+  assert.ok(contents.value.includes("[Search icons…](" + target + ")"));
   const picker = window.createQuickPick();
   window.createQuickPick = () => picker;
-  await click(link.target);
+  await click(target);
   await setImmediate();
   assert.equal(picker.items[0].id, "mdi:message-text");
   assert.deepEqual(edits, []);

@@ -32,6 +32,7 @@ export type BlueprintInstance = Span & {
   bodyStart: number;
   bodyEnd: number;
   inputKey?: number;
+  missingInputSpan: Span;
   inputStart?: number;
   inputEnd?: number;
   inputs: Map<string, Span>;
@@ -188,6 +189,15 @@ function fromMapping(node: unknown): BlueprintInstance | undefined {
   )
     return;
 
+  const inputKey = keyAt(
+    use.items.find((pair) => literal(pair.key) === "input")?.key,
+  );
+  const anchor =
+    inputKey ??
+    keyAt(
+      node.items.find((pair) => literal(pair.key) === "use_blueprint")?.key,
+    );
+  if (!anchor) return;
   const values = use.get("input", true);
   const inputs = new Map<string, Span>();
   if (isMap(values)) {
@@ -203,9 +213,8 @@ function fromMapping(node: unknown): BlueprintInstance | undefined {
     end: path.end,
     bodyStart: use.range[0],
     bodyEnd: use.range[1],
-    inputKey: keyAt(
-      use.items.find((pair) => literal(pair.key) === "input")?.key,
-    )?.start,
+    inputKey: inputKey?.start,
+    missingInputSpan: { start: anchor.start, end: anchor.end },
     inputStart: values?.range?.[0],
     inputEnd: values?.range?.[1],
     inputs,
@@ -258,8 +267,7 @@ export function instanceProblems(
   for (const [id, input] of definition.inputs) {
     if (input.required && !item.inputs.has(id))
       problems.push({
-        start: item.start,
-        end: item.end,
+        ...item.missingInputSpan,
         kind: "missing",
         message: "Missing required blueprint input “" + id + "”.",
       });

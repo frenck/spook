@@ -77,26 +77,40 @@ export function iconChoices(icons: IconChoice[], query: string, limit = 100) {
   return buckets.flat().slice(0, limit);
 }
 
+function iconResources(
+  client: Pick<EditorClient, "request">,
+  category: string,
+) {
+  return cached(async () => {
+    try {
+      const { resources } = await client.request<{ resources: unknown }>(
+        "frontend/get_icons",
+        { category },
+      );
+      if (mapping(resources)) return resources;
+    } catch {
+      // Older homes may have no icons for this category.
+    }
+  }, 300_000);
+}
+
+export function domainIcons(client: Pick<EditorClient, "request">) {
+  const load = iconResources(client, "entity_component");
+  return async (domain: string) => {
+    const group = (await load())?.[domain];
+    const entry = mapping(group) && group._;
+    const icon = mapping(entry) && entry.default;
+    return iconId(icon) ? icon : undefined;
+  };
+}
+
 // Resolve IDs against the home's icon resources. Never send text from the
 // editor as the integration name, even for an incomplete action.
 export function operationIcons(client: Pick<EditorClient, "request">) {
-  function load(category: string) {
-    return cached(async () => {
-      try {
-        const { resources } = await client.request<{ resources: unknown }>(
-          "frontend/get_icons",
-          { category },
-        );
-        if (mapping(resources)) return resources;
-      } catch {
-        // Older homes may have no icons for this category.
-      }
-    }, 300_000);
-  }
   const sources = {
-    service: load("services"),
-    trigger: load("triggers"),
-    condition: load("conditions"),
+    service: iconResources(client, "services"),
+    trigger: iconResources(client, "triggers"),
+    condition: iconResources(client, "conditions"),
   };
   return async (kind: "action" | "trigger" | "condition", id: string) => {
     if (!/^[a-z0-9_]+\.[a-z0-9_]+$/.test(id)) return;

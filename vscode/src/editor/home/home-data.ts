@@ -1,9 +1,13 @@
-import { actionDocumentation } from "./documentation.ts";
+import { actionDocumentation, platformPage } from "./documentation.ts";
 import { translations, translatedServices } from "./translations.ts";
 import type { EditorClient } from "../../protocol/client.ts";
 import { dashboardData } from "../dashboards/dashboard-data.ts";
 import { iconPaths } from "../icons/icon-drawings.ts";
-import { loadCatalog, operationIcons } from "../icons/icon-catalog.ts";
+import {
+  domainIcons,
+  loadCatalog,
+  operationIcons,
+} from "../icons/icon-catalog.ts";
 import { cached, schemaCache } from "./cache.ts";
 import { platformData } from "./platform-data.ts";
 import { structureCatalog } from "../completion/structure.ts";
@@ -70,6 +74,7 @@ export function homeData(
       catalog || capabilities.includes("mdi.paths")
         ? iconPaths(client, catalog)
         : undefined,
+    domainIcon: domainIcons(client),
     operationIcon: operationIcons(client),
     iconCatalog: catalog ? loadCatalog(client) : undefined,
     platforms: platformData(client, capabilities, language),
@@ -100,6 +105,13 @@ export function homeData(
       30_000,
     ),
     actions: () => actions(),
+    async platformDocs(scope: "trigger" | "condition", id: string) {
+      return platformPage(
+        scope,
+        id,
+        id.includes(".") ? await documentation(id, false) : undefined,
+      );
+    },
     async actionDocs(id: string) {
       const catalog = await actions();
       if (!catalog.actions.some((action) => action.id === id)) return;

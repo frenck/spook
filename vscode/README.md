@@ -7,12 +7,13 @@ After connecting, search by name or entity ID to open a UI-managed automation, s
 The home name in the status bar opens a menu to switch homes, inspect the connection
 or disconnect. Each tab stays bound to its original home.
 
-If the home doesn’t have Spook, sign in as an administrator and choose
-**Open Marketplace**. Install Spook and finish setup in Home Assistant,
-then choose **Retry Connection** in VS Code to continue the original command.
-If Spook is already installed, VS Code can open setup or its integration page
-on the selected home. Switching homes keeps the previous connection until
-the new home is ready.
+If Spook is missing, connect as an administrator in a trusted workspace.
+VS Code offers to install the matching stable release when the Marketplace
+has it and you’ve already accepted its warning in Home Assistant. Setup asks
+for separate confirmation. Spook never restarts your home automatically.
+If you need to finish in Home Assistant, follow the link and choose
+**Retry Connection** in VS Code to continue the original command.
+Switching homes keeps the previous connection until the new home is ready.
 
 ## Browse a home in Explorer
 
@@ -52,15 +53,15 @@ The ghost appears when you connect. Enable `spook.sidebar.alwaysShow` to
 keep it available in new windows before signing in. You can move any view
 to another sidebar, hide it, or use its command from the keyboard.
 
-| View             | What you can do                                                                                                                                                                                     |
-| ---------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Home             | Browse the house, inspect an entity or watch it change.                                                                                                                                             |
-| In This Document | Select a trigger, action, card, entity or dependency to jump to its YAML. Pin the document while working in another editor.                                                                         |
-| Watch            | Follow pinned entities and selected Jinja templates.                                                                                                                                                |
-| Automation Runs  | Expand an automation to see up to 25 recent runs. Open a trace or use the pencil to edit the automation.                                                                                            |
-| Actions          | Filter the actions available on your home, inspect inputs and open documentation. Copy an ID or insert a snippet at a blank action row or empty action list. Inserting a snippet never executes it. |
-| Icons            | Search by name or keyword and filter by icon set. Select an icon to preview it, copy its ID or insert it into YAML.                                                                                 |
-| Repairs and Logs | Inspect current issues and recent log entries, filter by text or severity, and open Home Assistant for the full details.                                                                            |
+| View             | What you can do                                                                                                                                                                                                                           |
+| ---------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Home             | Browse the house, inspect an entity or watch it change.                                                                                                                                                                                   |
+| In This Document | Select a trigger, action, card, entity or dependency to jump to its YAML. Pin the document while working in another editor.                                                                                                               |
+| Watch            | Follow pinned entities and selected Jinja templates.                                                                                                                                                                                      |
+| Automation Runs  | Expand an automation to see up to 25 recent runs. Open a trace or use the pencil to edit the automation.                                                                                                                                  |
+| Catalog          | Search triggers, conditions and actions together. Expand a section to browse by integration. Inspect inputs, open documentation, copy an ID or insert a snippet on a matching blank row or empty list. Inserting a snippet never runs it. |
+| Icons            | Search by name or keyword and filter by icon set. Select an icon to preview it, copy its ID or insert it into YAML.                                                                                                                       |
+| Repairs and Logs | Inspect current issues and recent log entries, filter by text or severity, and open Home Assistant for the full details.                                                                                                                  |
 
 **Icons** keeps search at the top of the grid. Try `lamp`, `mdi:lamp`
 or a keyword from a custom set. Use the arrow keys to browse results.
@@ -547,8 +548,7 @@ Home Assistant validates the configuration on save. These managed checks apply t
 - Type in an `icon`, `state_icon`, `icon_on` or `icon_off` value to search
   by name, set or keyword. Hover over the icon name and click its large
   preview or **Search icons…** to open the visual picker. Click a related
-  icon in the hover to use it immediately. You can also follow the link on
-  the icon name (⌘+click or Ctrl+click by default), use **Quick Fix**
+  icon in the hover to use it immediately. You can also use **Quick Fix**
   (⌘. or Ctrl+.) or run **Spook: Pick Icon…**
   with the cursor in the value. The picker preserves quotes and comments.
   Spook draws up to 64 literal icon references inline per document.

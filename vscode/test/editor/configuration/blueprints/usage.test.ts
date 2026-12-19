@@ -1,6 +1,7 @@
 import {
   blueprint,
   instance,
+  instances,
 } from "../../../../src/editor/configuration/blueprints/inputs.ts";
 import assert from "node:assert/strict";
 import test from "node:test";
@@ -63,7 +64,7 @@ test("report missing and unknown instance inputs against the owning blueprint", 
   const issues = await blueprintProblems(source, text);
   assert.deepEqual(
     issues.map((issue) => text.slice(issue.start, issue.end)),
-    ["wrong", "test.yaml"],
+    ["wrong", "input"],
   );
   assert.equal(reads.filter((r) => r.endsWith("test.yaml")).length, 1);
   assert.match(
@@ -72,6 +73,32 @@ test("report missing and unknown instance inputs against the owning blueprint", 
     /not found/,
   );
 });
+test("missing inputs point to the owning key and select the right fix in a list", async () => {
+  const { source } = await fixture();
+  const text = `- use_blueprint:
+    path: test.yaml
+- use_blueprint:
+    path: test.yaml
+    input:
+      delay: 2
+`;
+  const issues = await blueprintProblems(source, text);
+  const items = instances(text);
+  assert.deepEqual(
+    issues.map(({ start, end }) => text.slice(start, end)),
+    ["use_blueprint", "input"],
+  );
+  for (const [index, issue] of issues.entries()) {
+    const item = items.find(
+      ({ missingInputSpan }) =>
+        missingInputSpan.start === issue.start &&
+        missingInputSpan.end === issue.end,
+    );
+    assert.equal(item, items[index]);
+    assert.ok(requiredInputs(text, item!, blueprint(definition)!));
+  }
+});
+
 test("use package ownership even when a file contains several domains", async () => {
   const { source } = await fixture();
   const config = { ...source, path: "configuration.yaml" };

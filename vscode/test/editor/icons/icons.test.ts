@@ -11,6 +11,7 @@ import {
 } from "../../../src/editor/icons/icon-drawings.ts";
 import {
   iconCatalog,
+  domainIcons,
   operationIcons,
   iconChoices,
 } from "../../../src/editor/icons/icon-catalog.ts";
@@ -229,4 +230,27 @@ test("action and platform icons use separate home catalogs and reject malformed 
       { category },
     ]),
   );
+});
+
+test("domain icons share one lookup per home and use only the component default", async () => {
+  const calls: unknown[] = [];
+  const icon = domainIcons({
+    async request<T>(type: string, args?: Record<string, unknown>) {
+      calls.push([type, args]);
+      return {
+        resources: {
+          light: { _: { default: "mdi:lamp" } },
+          sensor: { temperature: { default: "mdi:thermometer" } },
+          switch: { _: { default: "https://example.org" } },
+        },
+      } as T;
+    },
+  });
+  assert.deepEqual(
+    await Promise.all(["light", "sensor", "switch", "unknown"].map(icon)),
+    ["mdi:lamp", undefined, undefined, undefined],
+  );
+  assert.deepEqual(calls, [
+    ["frontend/get_icons", { category: "entity_component" }],
+  ]);
 });

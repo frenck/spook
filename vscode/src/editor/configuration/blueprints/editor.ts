@@ -196,7 +196,9 @@ export function registerBlueprints(
           if (!source) return;
           const item = source.data
             .instanceIndex(source.path)
-            ?.items.find((i) => range(doc, i).isEqual(issues[0].range));
+            ?.items.find((i) =>
+              range(doc, i.missingInputSpan).isEqual(issues[0].range),
+            );
           if (!item) return;
           const target = await resolveBlueprint(source, item);
           if (!source.current() || !target?.model) return;

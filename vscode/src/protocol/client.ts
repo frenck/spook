@@ -1,5 +1,10 @@
 import { mapping } from "./values.ts";
-import { diagnoseSetup } from "./setup.ts";
+import {
+  diagnoseSetup,
+  SetupRequired,
+  SetupHandled,
+  type SetupHandler,
+} from "./setup.ts";
 import {
   meetsMin,
   type CompatibilitySuccess,
@@ -209,6 +214,7 @@ export async function connectEditor(
   version: string,
   contract: Contract,
   onClose: (reason: string) => void,
+  setup?: SetupHandler,
 ): Promise<EditorClient> {
   const { homeassistant, result } = await negotiate(
     socket,
@@ -328,7 +334,10 @@ export async function connectEditor(
   ): Promise<T> {
     if (closed) return Promise.reject(editorError("disconnected"));
     return new Promise<T>((resolve, reject) => {
-      const timer = setTimeout(() => expire(id, type), 30000);
+      const timer = setTimeout(
+        () => expire(id, type),
+        type === "marketplace/repository/install" ? 120_000 : 30_000,
+      );
       pending.set(id, {
         type,
         timer,
@@ -364,6 +373,16 @@ export async function connectEditor(
       if (!meetsMin(homeassistant, contract.homeassistant_min))
         throw editorError("home_assistant_too_old");
       throw editorError(await diagnoseSetup(request));
+    } catch (error) {
+      if (
+        setup &&
+        error instanceof SetupRequired &&
+        (error.issue === "missing" || error.issue === "unconfigured")
+      ) {
+        const outcome = await setup(error, request, homeassistant);
+        if (outcome !== "manual") throw new SetupHandled(outcome === "retry");
+      }
+      throw error;
     } finally {
       close();
     }

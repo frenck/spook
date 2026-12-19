@@ -20,22 +20,29 @@ import type { HomeData } from "../home/home-data.ts";
 import { compact } from "../hover/hover-card.ts";
 import { cardMarkdown, hoverImage } from "../hover/hover-markdown.ts";
 import {
-  actionDetails,
-  actionGroups,
-  type Action,
-  type Domain,
-  type Details,
-} from "./action-model.ts";
-import { actionSlot, actionSnippet } from "./action-insertion.ts";
+  catalog,
+  detailsFor,
+  key,
+  labels,
+  type Kind,
+  type Entry,
+  type Group,
+  type Section,
+} from "./catalog.ts";
+import { targetSlot } from "../target-insertion/target-slot.ts";
+import { actionSnippet } from "./action-insertion.ts";
+import { platformSnippet } from "./platform-insertion.ts";
 
-type Node = Action | Domain;
+type Node = Entry | Group | Section;
+type Details = NonNullable<Awaited<ReturnType<typeof detailsFor>>>;
 type Choice = QuickPickItem & { command?: "insert" | "copy" | "docs" };
 
 async function explain(details: Details) {
   const { id, card, fields } = details;
+  const label = "scope" in details ? labels[details.scope] : labels.action;
   const items: Choice[] = [
-    { label: "$(add) Insert Action", command: "insert" },
-    { label: "$(copy) Copy Action ID", command: "copy" },
+    { label: "$(add) Insert " + label, command: "insert" },
+    { label: "$(copy) Copy " + label + " ID", command: "copy" },
     { label: "$(book) Open Documentation", command: "docs" },
   ];
   for (const required of [true, false]) {
@@ -74,10 +81,45 @@ export function registerActionBrowser(
   let filter = "";
   let timer: ReturnType<typeof setTimeout> | undefined;
   let resolveIcon = documentIcons(undefined);
-  let groups = new Set<Domain>();
-  const leaves = new Map<string, Action>();
+  let sections = new Set<Section>();
+  let groups = new Set<Group>();
+  const leaves = new Map<string, Entry>();
+
+  function withIcon(row: TreeItem, node: Entry | Group, fallback: string) {
+    row.iconPath = new ThemeIcon(fallback);
+    if (!home?.icons) return row;
+    const icons = resolveIcon;
+    const icon =
+      "domain" in node
+        ? home.domainIcon(node.domain)
+        : home.operationIcon(node.scope, node.id);
+    return icon
+      .then(async (name) => {
+        if (name) row.iconPath = await icons(name, fallback);
+      })
+      .catch(() => undefined)
+      .then(() => {
+        const current =
+          "domain" in node ? groups.has(node) : leaves.get(key(node)) === node;
+        return current ? row : new TreeItem("Disconnected");
+      });
+  }
 
   function item(node: Node) {
+    if ("domains" in node) {
+      const row = new TreeItem(
+        labels[node.scope] + "s",
+        filter
+          ? TreeItemCollapsibleState.Expanded
+          : TreeItemCollapsibleState.Collapsed,
+      );
+      row.id = node.scope;
+      row.description = String(node.count);
+      row.iconPath = new ThemeIcon(
+        { trigger: "zap", condition: "filter", action: "play" }[node.scope],
+      );
+      return row;
+    }
     if ("domain" in node) {
       const row = new TreeItem(
         node.name,
@@ -85,64 +127,56 @@ export function registerActionBrowser(
           ? TreeItemCollapsibleState.Expanded
           : TreeItemCollapsibleState.Collapsed,
       );
-      row.id = "domain:" + node.domain;
+      row.id = node.scope + ":domain:" + node.domain;
       row.tooltip = node.name + " (" + node.domain + ")";
       row.description = String(node.actions.length);
-      row.iconPath = new ThemeIcon("extensions");
-      return row;
+      if (node.domain === "built-in") {
+        row.iconPath = new ThemeIcon("library");
+        row.tooltip = "Built into Home Assistant";
+        return row;
+      }
+      return withIcon(row, node, "extensions");
     }
-    if (leaves.get(node.id) !== node) return new TreeItem("Disconnected");
+    if (leaves.get(key(node)) !== node) return new TreeItem("Disconnected");
     const row = new TreeItem(
-      node.name ? compact(node.name, 90) : readableKey(node.id.split(".")[1]),
+      node.name
+        ? compact(node.name, 90)
+        : readableKey(node.id.split(".")[1] ?? node.id),
     );
     row.contextValue = "spook.action";
     row.description = node.id;
-    row.iconPath = new ThemeIcon("symbol-method");
     row.command = {
       command: "spook.explainAction",
-      title: "Inspect Action",
-      arguments: [generation, node.id],
+      title: "Inspect " + labels[node.scope],
+      arguments: [generation, node.id, node.scope],
     };
-    if (home?.icons) {
-      const icons = resolveIcon;
-      return home
-        .operationIcon("action", node.id)
-        .then(async (icon) => {
-          if (icon) row.iconPath = await icons(icon, "symbol-method");
-          return leaves.get(node.id) === node
-            ? row
-            : new TreeItem("Disconnected");
-        })
-        .catch(() => row);
-    }
-    return row;
+    return withIcon(row, node, "symbol-method");
   }
 
   async function children(parent?: Node): Promise<Node[]> {
     if (!home) return [];
-    if (parent)
+    if (parent) {
+      if ("domains" in parent && sections.has(parent)) return parent.domains;
       return "domain" in parent && groups.has(parent) ? parent.actions : [];
-    const version = generation;
-    const [catalog, titles] = await Promise.all([
-      home.actions().catch(() => undefined),
-      home.domainTitles(),
-    ]);
-    if (version !== generation) return [];
-    if (!catalog) {
-      view.message = "Could not load actions. Refresh to try again.";
-      return [];
     }
-    const domains = actionGroups(catalog.actions, filter, titles);
-    groups = new Set(domains);
+    const version = generation;
+    const result = await catalog(home, filter);
+    if (version !== generation) return [];
+    sections = new Set(result.sections);
+    groups = new Set(result.sections.flatMap((section) => section.domains));
     leaves.clear();
-    for (const { actions } of domains)
-      for (const action of actions) leaves.set(action.id, action);
-    view.message = domains.length
-      ? undefined
-      : filter
-        ? "No matching actions. Try another name or integration."
-        : "This home returned no actions.";
-    return domains;
+    for (const { actions } of groups)
+      for (const entry of actions) leaves.set(key(entry), entry);
+    view.message = result.unavailable.length
+      ? "Could not load " +
+        result.unavailable.join(", ") +
+        ". Refresh to try again."
+      : sections.size
+        ? undefined
+        : filter
+          ? "No matches. Try another name or integration."
+          : "This home returned an empty catalog.";
+    return result.sections;
   }
 
   const view = window.createTreeView<Node>("spook.actions", {
@@ -151,32 +185,31 @@ export function registerActionBrowser(
       getChildren: children,
       getTreeItem: item,
       async resolveTreeItem(row, node, token) {
-        if (!home || !("id" in node) || leaves.get(node.id) !== node)
+        if (!home || !("id" in node) || leaves.get(key(node)) !== node)
           return row;
         const data = home;
-        const details = await actionDetails(data, node.id).catch(
-          () => undefined,
-        );
+        const details = await detailsFor(data, node).catch(() => undefined);
         if (
           !details ||
           token.isCancellationRequested ||
-          leaves.get(node.id) !== node
+          leaves.get(key(node)) !== node
         )
           return row;
         const image = await hoverImage(data, details.card, node.id).catch(
           () => undefined,
         );
-        if (!token.isCancellationRequested && leaves.get(node.id) === node)
+        if (!token.isCancellationRequested && leaves.get(key(node)) === node)
           row.tooltip = cardMarkdown(details.card, image);
         return row;
       },
     },
   });
-  view.message = "Connect to Home Assistant to browse actions.";
+  view.message = "Connect to Home Assistant to browse the catalog.";
 
   function redraw(query: string, delay = 0) {
     ++generation;
     clearTimeout(timer);
+    sections.clear();
     groups.clear();
     leaves.clear();
     filter = query;
@@ -190,7 +223,7 @@ export function registerActionBrowser(
     else changes.fire();
   }
 
-  async function insert(node: Action, details?: Details) {
+  async function insert(node: Entry, details?: Details) {
     const editor = window.activeTextEditor;
     if (
       !home ||
@@ -199,7 +232,7 @@ export function registerActionBrowser(
       !editor.selection.isEmpty
     ) {
       void window.showInformationMessage(
-        "Place a single cursor on an empty action row.",
+        `Place a single cursor on an empty ${node.scope} row.`,
       );
       return;
     }
@@ -213,7 +246,7 @@ export function registerActionBrowser(
       !doc.isClosed &&
       editor.selections.length === 1 &&
       editor.selection.isEqual(selection) &&
-      leaves.get(node.id) === node;
+      leaves.get(key(node)) === node;
     const offset = doc.offsetAt(selection.active);
     const source = await resolve(doc, offset);
     if (!current()) return;
@@ -227,19 +260,19 @@ export function registerActionBrowser(
       );
       return;
     }
-    const slot = actionSlot(source, offset);
-    if (!slot) {
+    const slot = targetSlot(source, offset);
+    if (slot?.kind !== node.scope) {
       void window.showInformationMessage(
-        "Place the cursor on a blank action row or an empty list such as actions: [].",
+        `Place the cursor on a blank ${node.scope} row or an empty list such as ${node.scope}s: [].`,
       );
       return;
     }
     const action =
-      details ?? (await actionDetails(data, node.id).catch(() => undefined));
+      details ?? (await detailsFor(data, node).catch(() => undefined));
     if (!current() || !source.current()) return;
     if (!action) {
       void window.showWarningMessage(
-        "This action is unavailable. Refresh the action list.",
+        `This ${node.scope} is unavailable. Refresh the catalog.`,
       );
       return;
     }
@@ -247,7 +280,11 @@ export function registerActionBrowser(
       doc.positionAt(slot.start),
       doc.positionAt(slot.end),
     );
-    const snippet = new SnippetString(actionSnippet(action, slot));
+    const snippet = new SnippetString(
+      "scope" in action
+        ? platformSnippet(action, slot)
+        : actionSnippet(action, slot),
+    );
     if (
       !(await editor.insertSnippet(snippet, range, {
         undoStopBefore: true,
@@ -256,11 +293,11 @@ export function registerActionBrowser(
       }))
     )
       void window.showWarningMessage(
-        "Could not insert the action. Check that the editor is writable.",
+        `Could not insert the ${node.scope}. Check that the editor is writable.`,
       );
   }
 
-  async function copy(node: Action) {
+  async function copy(node: Entry) {
     await env.clipboard.writeText(node.id);
     window.setStatusBarMessage("$(check) Copied " + node.id, 2500);
   }
@@ -273,8 +310,9 @@ export function registerActionBrowser(
       if (!home) return;
       const version = generation;
       const query = await window.showInputBox({
-        title: "Filter Home Assistant Actions",
-        placeHolder: "Integration, action name or description",
+        title: "Search the Home Assistant Catalog",
+        placeHolder:
+          "Search triggers, conditions and actions by name, integration or description",
         value: filter,
         validateInput: (text) =>
           text.length > 200 ? "Use a shorter filter." : undefined,
@@ -286,33 +324,37 @@ export function registerActionBrowser(
       home?.invalidateActions();
       redraw(filter);
     }),
-    commands.registerCommand("spook.copyActionId", (node?: Action) => {
-      if (node && leaves.get(node.id) === node) return copy(node);
+    commands.registerCommand("spook.copyActionId", (node?: Entry) => {
+      if (node && leaves.get(key(node)) === node) return copy(node);
     }),
-    commands.registerCommand("spook.insertAction", (node?: Action) => {
-      if (node && leaves.get(node.id) === node) return insert(node);
+    commands.registerCommand("spook.insertAction", (node?: Entry) => {
+      if (node && leaves.get(key(node)) === node) return insert(node);
     }),
     commands.registerCommand(
       "spook.explainAction",
-      async (version: number, id: string) => {
-        const node = leaves.get(id);
+      async (version: number, id: string, scope: Kind) => {
+        const node = leaves.get(scope + ":" + id);
         if (!home || !node || version !== generation) return;
         const data = home;
-        const details = await actionDetails(data, id).catch(() => undefined);
-        if (leaves.get(id) !== node) return;
+        const details = await detailsFor(data, node).catch(() => undefined);
+        if (leaves.get(key(node)) !== node) return;
         if (!details) {
           void window.showWarningMessage(
-            "This action is unavailable. Refresh the action list.",
+            `This ${node.scope} is unavailable. Refresh the catalog.`,
           );
           return;
         }
         const choice = await explain(details);
-        if (leaves.get(id) !== node) return;
+        if (leaves.get(key(node)) !== node) return;
         if (choice === "copy") return copy(node);
         if (choice === "insert") return insert(node, details);
         if (choice === "docs") {
-          const docs = await data.actionDocs(id).catch(() => undefined);
-          if (leaves.get(id) === node)
+          const docs = await (
+            node.scope === "action"
+              ? data.actionDocs(id)
+              : data.platformDocs(node.scope, id)
+          ).catch(() => undefined);
+          if (leaves.get(key(node)) === node)
             await commands.executeCommand(
               "spook.openDocumentation",
               docs ?? details.card.docs,
@@ -325,6 +367,7 @@ export function registerActionBrowser(
         ++generation;
         clearTimeout(timer);
         leaves.clear();
+        sections.clear();
         groups.clear();
         home = undefined;
       },
@@ -336,7 +379,7 @@ export function registerActionBrowser(
       resolveIcon = documentIcons(home?.icons);
       view.message = home
         ? undefined
-        : "Connect to Home Assistant to browse actions.";
+        : "Connect to Home Assistant to browse the catalog.";
       redraw("");
     },
     refresh: () => redraw(filter, 250),
