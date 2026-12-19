@@ -219,6 +219,42 @@ class TestReadingTheRecorder:
         )
         assert answers.time_spent == timedelta(minutes=10)
 
+    async def test_unavailable_since_before_what_is_kept(
+        self, hass: HomeAssistant, freezer: FrozenDateTimeFactory
+    ) -> None:
+        """Test a state hidden behind unavailable, older than kept, is not known.
+
+        The door may have been open all along. Saying it was not would be a
+        yes under a Not. Asked for unavailable itself, it answers.
+        """
+        began = await self._record(hass, freezer, (1, "on"), (10, "unavailable"))
+        freezer.move_to(began + timedelta(days=11))
+
+        with pytest.raises(HistoryNotKnownError) as caught:
+            await async_answer_from_recorder(
+                hass, DOOR, "on", {"in_the_last": timedelta(minutes=20)}
+            )
+        assert caught.value.translation_key == "history_state_before_kept"
+
+        answers, _, _ = await async_answer_from_recorder(
+            hass, DOOR, "unavailable", {"in_the_last": timedelta(minutes=20)}
+        )
+        assert answers.time_spent == timedelta(minutes=20)
+
+    async def test_a_change_right_now_counts(
+        self, hass: HomeAssistant, freezer: FrozenDateTimeFactory
+    ) -> None:
+        """Test a door opening at the very moment it is asked about was open."""
+        began = await self._record(hass, freezer, (1, "off"), (10, "on"))
+
+        answers, _, end = await async_answer_from_recorder(
+            hass, DOOR, "on", {"in_the_last": timedelta(minutes=5)}
+        )
+        assert end == began + timedelta(minutes=10)
+        assert answers.was
+        assert answers.how_often == 1
+        assert answers.last_time == end
+
     async def test_a_stalled_flush_is_busy(
         self, hass: HomeAssistant, freezer: FrozenDateTimeFactory
     ) -> None:

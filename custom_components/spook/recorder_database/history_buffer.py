@@ -151,14 +151,7 @@ class HistoryBuffer:  # pylint: disable=too-many-instance-attributes
                 ]
             self.changes = without_repeats([*loaded, *live])
         else:
-            # Older changes, before what is known: the newest of them is the
-            # state at the moment it was known from, so that one goes.
-            older = [
-                change
-                for change in loaded
-                if change.timestamp < self.known_from.timestamp()  # type: ignore[union-attr]
-            ]
-            self.changes = without_repeats([*older, *self.changes])
+            self._async_add_older(loaded)
 
         self.known_from = start
         self._async_trim()
@@ -170,6 +163,25 @@ class HistoryBuffer:  # pylint: disable=too-many-instance-attributes
             and start > now - timedelta(days=instance.keep_days)
         ):
             self.hass.loop.call_soon(self.async_load)
+
+    @callback
+    def _async_add_older(self, loaded: list[Change]) -> None:
+        """Put changes from before what is known in front of the buffer.
+
+        The buffer holds the state at the moment it was known from (and the
+        one that carried through it, when that was unavailable or unknown):
+        the read has those too, at their own moments, so the buffer's copies
+        go.
+        """
+        known_from_ts = self.known_from.timestamp()  # type: ignore[union-attr]
+        older = [change for change in loaded if change.timestamp < known_from_ts]
+        if not older:
+            return
+
+        newer = [change for change in self.changes if change.timestamp >= known_from_ts]
+        self.changes = without_repeats(
+            sorted([*older, *newer], key=lambda change: change.timestamp)
+        )
 
     @callback
     def _async_changed(self, event: Event[EventStateChangedData]) -> None:
@@ -202,8 +214,8 @@ class HistoryBuffer:  # pylint: disable=too-many-instance-attributes
 
         The last change before the far end stays: it is the state the entity
         was in there, also when a change lands exactly on it. When that one
-        is unavailable or unknown, the state before it stays as well: that is
-        the one that carries through.
+        is unavailable or unknown, the last ordinary state before it stays as
+        well: that is the one that carries through.
         """
         if self.known_from is None:
             return
@@ -212,15 +224,26 @@ class HistoryBuffer:  # pylint: disable=too-many-instance-attributes
             return
 
         cut_ts = cut.timestamp()
-        keep_from = 0
+        boundary = 0
         for index, change in enumerate(self.changes):
             if change.timestamp >= cut_ts:
                 break
-            keep_from = index
-        while keep_from and self.changes[keep_from].state in NOT_TOLD:
-            keep_from -= 1
-        if keep_from:
-            del self.changes[:keep_from]
+            boundary = index
+
+        # Only what carries through matters of what came before the boundary:
+        # unavailable and unknown in between go, or flapping grows forever.
+        kept = []
+        if self.changes and self.changes[boundary].state in NOT_TOLD:
+            kept = next(
+                (
+                    [change]
+                    for change in reversed(self.changes[:boundary])
+                    if change.state not in NOT_TOLD
+                ),
+                [],
+            )
+        if boundary:
+            self.changes[:boundary] = kept
         self.known_from = cut
 
     @callback

@@ -24,6 +24,7 @@ from homeassistant.util import dt as dt_util
 
 from custom_components.spook.recorder_database import history_buffer
 from custom_components.spook.recorder_database.history import (
+    BEFORE_KEPT,
     Change,
     HistoryNotKnownError,
     answer,
@@ -310,6 +311,87 @@ async def test_trimming_keeps_the_state_before_unavailable(
     assert _states(changes) == ["on", "unavailable"]
     answers = answer(changes, "on", began + timedelta(minutes=5), dt_util.utcnow())
     assert answers.time_spent == timedelta(minutes=10)
+    release()
+
+
+async def test_trimming_drops_flapping_before_the_cut(
+    hass: HomeAssistant, freezer: FrozenDateTimeFactory
+) -> None:
+    """Test unavailable and unknown flapping before the far end is dropped.
+
+    Only the state that carries through it and the state at the far end
+    stay, or the buffer of an entity that keeps flapping grows forever.
+    """
+    began = await _record(hass, freezer, (1, "off"))
+    freezer.move_to(began + timedelta(minutes=2))
+
+    buffer, release = await async_use_history_buffer(hass, DOOR, timedelta(minutes=10))
+    freezer.move_to(began + timedelta(minutes=3))
+    hass.states.async_set(DOOR, "on")
+    for minute in range(4, 35):
+        freezer.move_to(began + timedelta(minutes=minute))
+        hass.states.async_set(DOOR, "unknown" if minute % 2 else "unavailable")
+
+    freezer.move_to(began + timedelta(minutes=40))
+    changes, _ = buffer.async_changes()
+
+    # On, the state at the far end (29), and what came from the far end on.
+    assert _states(changes) == [
+        "on",
+        "unknown",
+        *("unknown" if minute % 2 else "unavailable" for minute in range(30, 35)),
+    ]
+    answers = answer(changes, "on", began + timedelta(minutes=30), dt_util.utcnow())
+    assert answers.time_spent == timedelta(minutes=10)
+    release()
+
+
+async def test_a_longer_window_keeps_one_state_before_unavailable(
+    hass: HomeAssistant, freezer: FrozenDateTimeFactory
+) -> None:
+    """Test loading further back does not bring the carried state in twice."""
+    began = await _record(hass, freezer, (1, "off"), (20, "on"), (40, "unavailable"))
+    freezer.move_to(began + timedelta(minutes=60))
+
+    short, release_short = await async_use_history_buffer(
+        hass, DOOR, timedelta(minutes=15)
+    )
+    assert _states(short.changes) == ["on", "unavailable"]
+
+    long, release_long = await async_use_history_buffer(
+        hass, DOOR, timedelta(minutes=60)
+    )
+    assert long.loading is not None
+    await long.loading
+
+    changes, _ = long.async_changes()
+    assert _states(changes) == ["off", "on", "unavailable"]
+    # The recorder's own moment of going unavailable, not where a read began.
+    assert changes[-1].timestamp == (began + timedelta(minutes=40)).timestamp()
+    release_short()
+    release_long()
+
+
+async def test_what_is_not_kept_stays_not_known(
+    hass: HomeAssistant, freezer: FrozenDateTimeFactory
+) -> None:
+    """Test unavailable since before what is kept stays unknown through trims."""
+    began = await _record(hass, freezer, (1, "on"), (10, "unavailable"))
+    freezer.move_to(began + timedelta(days=11))
+
+    buffer, release = await async_use_history_buffer(hass, DOOR, timedelta(minutes=10))
+    for minutes, state in ((1, "unknown"), (2, "unavailable")):
+        freezer.move_to(began + timedelta(days=11, minutes=minutes))
+        hass.states.async_set(DOOR, state)
+
+    freezer.move_to(began + timedelta(days=11, minutes=20))
+    changes, _ = buffer.async_changes()
+
+    assert _states(changes) == [BEFORE_KEPT, "unavailable"]
+    window = (began + timedelta(days=11, minutes=10), dt_util.utcnow())
+    with pytest.raises(HistoryNotKnownError):
+        answer(changes, "on", *window)
+    assert answer(changes, "unavailable", *window).time_spent == timedelta(minutes=10)
     release()
 
 

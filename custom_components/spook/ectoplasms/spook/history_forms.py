@@ -253,8 +253,9 @@ class HistoryCondition(Condition):
                 keep_days=get_instance(self._hass).keep_days,
                 now=now,
             )
+            answers = self._answer(changes, start, end, now)
         except HomeAssistantError as err:
             condition = f"{DOMAIN}.{self.condition}"
             raise HistoryConditionError(condition, err) from err
 
-        return self._decide(self._answer(changes, start, end, now), now)
+        return self._decide(answers, now)

@@ -11,6 +11,7 @@ from homeassistant.core import SupportsResponse
 from homeassistant.helpers import config_validation as cv
 
 from ....const import DOMAIN
+from ....controls.targets import async_ensure_may_read
 from ....recorder_database.history import async_answer_from_recorder
 from ....services import AbstractSpookService
 from ..history_forms import CONF_STATE, CONF_WINDOW, window
@@ -23,7 +24,8 @@ class SpookService(AbstractSpookService):
     """Spook action that answers every history question at once.
 
     An action can wait, so it asks the recorder directly, without a buffer.
-    When the recorder cannot know, it says why instead of answering.
+    When the recorder cannot know, it says why instead of answering. Only
+    for who may read the entity, like Home Assistant's own history.
     """
 
     domain = DOMAIN
@@ -39,9 +41,12 @@ class SpookService(AbstractSpookService):
 
     async def async_handle_service(self, call: ServiceCall) -> ServiceResponse:
         """Answer the four questions about the window."""
+        entity_id = call.data[ATTR_ENTITY_ID][0]
+        await async_ensure_may_read(self.hass, call, [entity_id])
+
         answers, start, end = await async_answer_from_recorder(
             self.hass,
-            call.data[ATTR_ENTITY_ID][0],
+            entity_id,
             call.data[CONF_STATE],
             call.data[CONF_WINDOW],
         )

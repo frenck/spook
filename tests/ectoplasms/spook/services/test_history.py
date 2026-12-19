@@ -15,7 +15,8 @@ from pytest_homeassistant.components.recorder.common import (
     async_wait_recording_done,
 )
 
-from homeassistant.exceptions import ServiceValidationError
+from homeassistant.core import Context
+from homeassistant.exceptions import ServiceValidationError, Unauthorized
 from homeassistant.setup import async_setup_component
 from homeassistant.util import dt as dt_util
 
@@ -29,6 +30,7 @@ import custom_components.spook  # noqa: F401  # pylint: disable=unused-import
 
 if TYPE_CHECKING:
     from freezegun.api import FrozenDateTimeFactory
+    from pytest_homeassistant.common import MockUser
 
     from homeassistant.core import HomeAssistant
 
@@ -66,7 +68,9 @@ async def door(hass: HomeAssistant, freezer: FrozenDateTimeFactory) -> datetime:
     return began
 
 
-async def _history(hass: HomeAssistant, **data: Any) -> dict[str, Any]:
+async def _history(
+    hass: HomeAssistant, context: Context | None = None, **data: Any
+) -> dict[str, Any]:
     """Call the action and hand back its response."""
     return await hass.services.async_call(  # type: ignore[return-value]
         DOMAIN,
@@ -74,6 +78,7 @@ async def _history(hass: HomeAssistant, **data: Any) -> dict[str, Any]:
         {"entity_id": DOOR, "state": "on", **data},
         blocking=True,
         return_response=True,
+        context=context,
     )
 
 
@@ -125,3 +130,26 @@ async def test_unknown_is_an_error(hass: HomeAssistant) -> None:
 
     assert caught.value.translation_key == "history_before_keep_days"
     assert "keeps 10 days of history" in str(caught.value)
+
+
+@pytest.mark.usefixtures("door")
+async def test_only_who_may_read_the_entity(
+    hass: HomeAssistant, hass_read_only_user: MockUser
+) -> None:
+    """Test a user who may not read the entity gets no history of it.
+
+    The way Home Assistant's own history does it. With nobody behind the
+    call, like an automation, it answers.
+    """
+    window = {"in_the_last": {"minutes": 25}}
+    hass_read_only_user.mock_policy({"entities": {"entity_ids": {"light.porch": True}}})
+
+    with pytest.raises(Unauthorized):
+        await _history(hass, Context(user_id=hass_read_only_user.id), window=window)
+
+    hass_read_only_user.mock_policy({"entities": {"entity_ids": {DOOR: True}}})
+    response = await _history(
+        hass, Context(user_id=hass_read_only_user.id), window=window
+    )
+    assert response["was"] is True
+    assert (await _history(hass, window=window))["was"] is True

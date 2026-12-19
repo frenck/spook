@@ -18,6 +18,7 @@ from homeassistant.core import State
 from homeassistant.util import dt as dt_util
 
 from custom_components.spook.recorder_database.history import (
+    BEFORE_KEPT,
     Change,
     HistoryNotKnownError,
     answer,
@@ -342,3 +343,21 @@ async def test_no_recorder(hass: HomeAssistant) -> None:
         )
 
     assert caught.value.translation_key == "history_no_recorder"
+
+
+def test_before_what_is_kept_is_not_known() -> None:
+    """Test an ordinary state reaching back to before what is kept is unknown.
+
+    Unavailable and unknown themselves still answer: they are known.
+    """
+    changes = _changes((-2, BEFORE_KEPT), (-1, "unavailable"), (2, "on"))
+
+    with pytest.raises(HistoryNotKnownError) as caught:
+        answer(changes, "on", *_window(0, 3))
+    assert caught.value.translation_key == "history_state_before_kept"
+
+    assert answer(changes, "unavailable", *_window(0, 3)).time_spent == timedelta(
+        minutes=2
+    )
+    # Once an ordinary state came, what is after it is known again.
+    assert answer(changes, "on", *_window(2, 3)).time_spent == timedelta(minutes=1)

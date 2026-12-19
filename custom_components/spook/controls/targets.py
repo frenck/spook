@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
-from homeassistant.auth.permissions.const import POLICY_CONTROL
+from homeassistant.auth.permissions.const import POLICY_CONTROL, POLICY_READ
 from homeassistant.components.group import DOMAIN as GROUP_DOMAIN
 from homeassistant.const import ATTR_ENTITY_ID
 from homeassistant.core import callback, split_entity_id
@@ -169,13 +169,31 @@ async def async_ensure_may_control(
     does it for an entity action. One at a time, the ones allowed would
     already have been dealt with by the time one that is not refused.
     """
-    if (may_control := await async_permission_check(hass, call)) is None:
+    await _async_ensure_allowed(hass, call, entity_ids, POLICY_CONTROL)
+
+
+async def async_ensure_may_read(
+    hass: HomeAssistant, call: ServiceCall, entity_ids: Iterable[str]
+) -> None:
+    """Refuse the call when who called may not read one of these entities.
+
+    For an action that tells about an entity, like its history: what Home
+    Assistant's own history checks before it answers.
+    """
+    await _async_ensure_allowed(hass, call, entity_ids, POLICY_READ)
+
+
+async def _async_ensure_allowed(
+    hass: HomeAssistant, call: ServiceCall, entity_ids: Iterable[str], policy: str
+) -> None:
+    """Refuse the call when who called lacks the policy on one of these."""
+    if (allowed := await async_permission_check(hass, call)) is None:
         return
 
     for entity_id in entity_ids:
-        if not may_control(entity_id, POLICY_CONTROL):
+        if not allowed(entity_id, policy):
             raise Unauthorized(
                 context=call.context,
                 entity_id=entity_id,
-                permission=POLICY_CONTROL,
+                permission=policy,
             )

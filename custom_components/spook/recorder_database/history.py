@@ -63,6 +63,15 @@ READ_EARLIER: Final = timedelta(seconds=1)
 # was open all along, and opened once.
 NOT_TOLD: Final = frozenset({STATE_UNAVAILABLE, STATE_UNKNOWN})
 
+# The state before an unavailable or unknown one that is older than what the
+# recorder keeps. Not a state anything is in: what it was is not known, so
+# a question about an ordinary state that reaches it cannot be answered.
+BEFORE_KEPT: Final = "spook_before_kept"
+
+# Read a moment past the end of a window that runs until now: the recorder
+# leaves out a change at exactly the end, and that one is the state now.
+READ_LATER: Final = timedelta(seconds=1)
+
 # How many changes at a time are read back, looking for the state before an
 # unavailable or unknown one at the start of a window.
 LOOK_BACK_PAGE: Final = 20
@@ -255,6 +264,10 @@ def answer(  # noqa: PLR0913
     A stretch that ended exactly at the start is not in the window, unless
     `ending_at_start`: last time needs it to tell "exactly that long ago" from
     "more than that long ago".
+
+    Raises `HistoryNotKnownError` when an ordinary state is asked and the
+    window reaches into what is not known: unavailable or unknown since
+    before the oldest history the recorder keeps.
     """
     if state not in NOT_TOLD:
         changes = without_repeats(
@@ -270,7 +283,7 @@ def answer(  # noqa: PLR0913
     last_time: float | None = None
 
     for index, change in enumerate(changes):
-        if change.state != state:
+        if change.state not in (state, BEFORE_KEPT):
             continue
 
         stretch_start = change.timestamp
@@ -287,6 +300,11 @@ def answer(  # noqa: PLR0913
         # Ended exactly when the window starts: that moment is the next state.
         if stretch_start < start_ts == stretch_end and not ending_at_start:
             continue
+        # What it was in, from before what the recorder keeps, is not known.
+        if change.state == BEFORE_KEPT:
+            raise HistoryNotKnownError(
+                translation_domain=DOMAIN, translation_key="history_state_before_kept"
+            )
 
         was = True
         time_spent += max(0.0, min(stretch_end, end_ts) - max(stretch_start, start_ts))
@@ -366,8 +384,13 @@ async def async_read_changes(
             raise HistoryNotKnownError(
                 translation_domain=DOMAIN, translation_key="history_recorder_busy"
             ) from err
-        if before is not None:
-            changes = [before, *changes]
+        if before is None:
+            # Nothing ordinary as far back as kept: what it was in is not
+            # known, which is not the same as not in the state.
+            before = Change(
+                changes[0].timestamp - READ_EARLIER.total_seconds(), BEFORE_KEPT
+            )
+        changes = [before, *changes]
 
     return changes
 
@@ -402,13 +425,18 @@ async def _async_read_ordinary_before(
                 include_start_time_state=False,
             ),
         )
-        states = rows.get(entity_id.lower(), [])
-        for state in reversed(states):
+        # Newest first, whatever order the recorder hands them in.
+        states = sorted(
+            rows.get(entity_id.lower(), []),
+            key=lambda state: state.last_updated_timestamp,
+            reverse=True,
+        )
+        for state in states:
             if state.state not in NOT_TOLD:
                 return Change(state.last_changed_timestamp, state.state)
         if len(states) < LOOK_BACK_PAGE:
             return None
-        end = datetime.fromtimestamp(states[0].last_changed_timestamp, tz=UTC)
+        end = datetime.fromtimestamp(states[-1].last_updated_timestamp, tz=UTC)
     return None
 
 
@@ -457,5 +485,11 @@ async def async_answer_from_recorder(
 
     # What happened a moment ago may still be in the recorder's queue.
     await async_flush(hass)
-    changes = await async_read_changes(hass, entity_id, start, end)
-    return answer(changes, state, start, end, until_now=end >= now), start, end
+    until_now = end >= now
+    # The recorder leaves out a change at exactly the end. For a window that
+    # runs until now that one is the state now, so a moment more is read and
+    # `answer` cuts it off at the end. A completed period leaves it out.
+    changes = await async_read_changes(
+        hass, entity_id, start, end + READ_LATER if until_now else end
+    )
+    return answer(changes, state, start, end, until_now=until_now), start, end
