@@ -62,6 +62,7 @@ export function documentSync(
     if (
       !home ||
       !draft ||
+      draft.isNew ||
       draft.home !== home.home ||
       (type && !affectsDraft(type, event, draft))
     )

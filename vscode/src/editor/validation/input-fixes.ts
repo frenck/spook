@@ -14,6 +14,8 @@ import {
   inputProblems,
   schemasFor,
 } from "./input-problems.ts";
+import { blueprintIssues } from "../blueprints/issues.ts";
+import { instanceCatalog } from "../blueprints/instance.ts";
 import { checkActions } from "./action-issues.ts";
 import { checkSectionEdit } from "../configuration/sections.ts";
 import { requiredInputs } from "./required-inputs.ts";
@@ -35,6 +37,36 @@ export function registerInputFixes(resolve: ResolveSource) {
         const cancelled = () =>
           token.isCancellationRequested || !source.current();
         if (cancelled()) return;
+        if (
+          !local &&
+          text.includes("use_blueprint") &&
+          context.diagnostics.some(
+            (issue) =>
+              issue.source === "Spook" &&
+              issue.code === "blueprint.missing_input",
+          )
+        ) {
+          const installed = await instanceCatalog(text, kind, data).catch(
+            () => [],
+          );
+          if (cancelled()) return;
+          const fix = blueprintIssues(text, installed).find(
+            (issue) =>
+              issue.fix && issue.start <= offset && offset <= issue.end,
+          )?.fix;
+          if (!fix) return;
+          const action = new CodeAction(fix.title, CodeActionKind.QuickFix);
+          action.edit = new WorkspaceEdit();
+          action.edit.replace(
+            doc.uri,
+            new Range(
+              doc.positionAt(base + fix.start),
+              doc.positionAt(base + fix.end),
+            ),
+            fix.text,
+          );
+          return [action];
+        }
         const schema = schemasFor(data);
         const checkValue =
           context.triggerKind !== CodeActionTriggerKind.Automatic ||

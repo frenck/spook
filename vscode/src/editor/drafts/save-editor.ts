@@ -7,6 +7,7 @@ import {
   type TextDocument,
   type Memento,
 } from "vscode";
+import { firstSave } from "./first-save.ts";
 import { roundTripGuard } from "../roundtrip/guard.ts";
 import type { Remote } from "../../connection/session.ts";
 import { render, type Draft, type EditorAPI } from "./draft.ts";
@@ -17,7 +18,7 @@ type Options = {
   api: EditorAPI;
   files: Pick<
     DraftFiles,
-    "persist" | "comparison" | "originalComparison" | "lookup"
+    "adopt" | "persist" | "comparison" | "originalComparison" | "lookup"
   >;
   current: () => Remote | undefined;
   stopInspection: (doc: TextDocument) => void;
@@ -192,6 +193,30 @@ export function draftEdits({
       throw new Error(
         "The draft or connection changed during review. Save again to publish the latest edit.",
       );
+    if (draft.isNew) {
+      if (!remote)
+        throw new Error("Reconnect to Home Assistant to create this draft.");
+      const created = await firstSave(
+        draft,
+        remote,
+        submitted,
+        () =>
+          current() === remote &&
+          !doc.isClosed &&
+          version === doc.version &&
+          lookup(doc.uri) === draft &&
+          submitted === draft.text,
+        () => persist(doc.uri, draft),
+      );
+      await files.adopt(doc.uri, draft, submitted, created.ref, created.item);
+      refreshExplorer();
+      if (!doc.isClosed) paint(doc);
+      window.setStatusBarMessage(
+        "$(check) Created " + created.ref.id + " on " + remote.name,
+        4000,
+      );
+      return;
+    }
     let result;
     try {
       result = await draft.publish(api, submitted);

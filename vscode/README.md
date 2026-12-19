@@ -54,11 +54,12 @@ missing or ambiguous, Spook leaves your files alone. Saving a linked file
 writes to the workspace. It does not reload Home Assistant.
 
 Right-click **Automations** or **Scripts** and choose **New Automation from
-Blueprint…** or **New Script from Blueprint…**. Choose a blueprint installed
-on the connected home, name the document and fill in the required inputs.
-Leave optional inputs unset to use the blueprint defaults. **Create** saves
-the instance in Home Assistant and opens its YAML. A new automation starts
-off. Remove `initial_state: false` when you want it to start on reload.
+Blueprint…** or **New Script from Blueprint…**. Pick a blueprint to open a
+local YAML draft with the cursor at the first blank input. Edit the alias
+and fill in the values directly, or use **Quick Fix** on an input to pick a
+value. Optional inputs use the blueprint defaults. **Save to Home Assistant**
+(⌘S or Ctrl+S) creates the document. Auto Save keeps it local. To abandon
+the draft, use **Revert Local Changes**. New automations start off.
 
 In a managed instance, complete the blueprint path, input names and supported
 values with **Trigger Suggest**. Hover over an input for its description and

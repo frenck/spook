@@ -75,5 +75,11 @@ export function recoveryStore({ workspaceState: state, secrets }: Storage) {
       secrets.get(secretKey(id)),
     );
   }
-  return { persist, read, tab, remember, forget, list };
+  async function remove(id: string) {
+    await pending;
+    await secrets.delete(secretKey(id));
+    await state.update(recoveryPrefix + id, undefined);
+  }
+
+  return { persist, read, tab, remember, forget, list, remove };
 }

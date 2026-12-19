@@ -1,0 +1,208 @@
+import assert from "node:assert/strict";
+import { registerHooks } from "node:module";
+import test from "node:test";
+import type { ExtensionContext, Uri } from "vscode";
+import {
+  identity,
+  render,
+  type EditorAPI,
+  type ManagedDocument,
+} from "../../../src/editor/drafts/draft.ts";
+
+const stub =
+  "data:text/javascript," +
+  encodeURIComponent(`
+export const commands={},languages={},FileType={File:1},FileChangeType={Changed:1},
+  FileSystemError={FileNotFound:()=>new Error("Missing file"),Unavailable:message=>new Error(message)},
+  Location={},Position={},SymbolInformation={},SymbolKind={};
+export class Disposable {}
+export class EventEmitter {fire(){}}
+export class Uri {
+  static from(fields){return Object.assign(new Uri(),fields)}
+  toString(){return this.scheme+"://"+this.authority+this.path}
+}
+export const window={registerFileDecorationProvider(){}};
+export const workspace={
+  registerFileSystemProvider(scheme,provider){this.provider=provider;this.textDocuments=[]},
+  registerTextDocumentContentProvider(){},
+  onDidOpenTextDocument(listener){this.opened=listener},
+  onDidCloseTextDocument(listener){this.closed=listener},
+  async openTextDocument(uri){
+    const text=new TextDecoder().decode(await this.provider.readFile(uri));
+    const document={uri,isDirty:false,getText:()=>text};
+    this.textDocuments.push(document);
+    this.opened(document);
+    return document;
+  },
+  close(doc){
+    this.textDocuments=this.textDocuments.filter(item=>item!==doc);
+    this.closed(doc);
+  },
+};
+`);
+const { workspace } = await import(stub);
+const hooks = registerHooks({
+  resolve(name, context, next) {
+    return name === "vscode"
+      ? { url: stub, shortCircuit: true }
+      : next(name, context);
+  },
+});
+const { registerFiles } =
+  await import("../../../src/editor/workspace/draft-files.ts");
+hooks.deregister();
+
+const home = "https://house.example/";
+const ref = { kind: "automation", id: "automation.hall" } as const;
+const item: ManagedDocument = {
+  key: "42",
+  revision: "r1",
+  ownership: "managed",
+  config: {
+    alias: "Hall",
+    initial_state: false,
+    use_blueprint: { path: "test/demo.yaml" },
+  },
+};
+const submitted = "# local comment\n" + render(item.config);
+const edited = submitted.replace("Hall", "Evening");
+
+function fixture() {
+  const state = new Map<string, unknown>();
+  const secrets = new Map<string, string>();
+  const context = {
+    subscriptions: [],
+    workspaceState: {
+      keys: () => [...state.keys()],
+      get: (key: string) => state.get(key),
+      async update(key: string, value: unknown) {
+        if (value === undefined) state.delete(key);
+        else state.set(key, value);
+      },
+    },
+    secrets: {
+      async get(key: string) {
+        return secrets.get(key);
+      },
+      async store(key: string, value: string) {
+        secrets.set(key, value);
+      },
+      async delete(key: string) {
+        secrets.delete(key);
+      },
+    },
+  } as unknown as ExtensionContext;
+  const calls: unknown[] = [];
+  const api: EditorAPI = {
+    async choose() {
+      assert.fail("Unexpected picker");
+    },
+    async open(...args) {
+      calls.push(["open", ...args]);
+      return item;
+    },
+    async save(...args) {
+      calls.push(["save", ...args]);
+      return { revision: "r2", loaded: true, load_error: null };
+    },
+  };
+  const reload = () => registerFiles(context, api);
+  return { reload, files: reload(), api, state, secrets, calls };
+}
+
+function write(uri: Uri, text: string) {
+  return workspace.provider.writeFile(uri, new TextEncoder().encode(text), {
+    create: false,
+    overwrite: true,
+  });
+}
+
+test("recover a pending draft offline and adopt the created document in the original tab", async () => {
+  const { files, reload, api, calls, state, secrets } = fixture();
+  const doc = await files.openNew(home, "automation", submitted);
+  assert.match(doc.uri.authority, /^new-/);
+  const draft = files.lookup(doc.uri)!;
+  assert.ok(draft.isNew);
+  assert.equal(doc.getText(), submitted);
+  await assert.rejects(draft.publish(api, submitted), /first/);
+  workspace.close(doc);
+  const restarted = reload();
+  const { found } = await restarted.localChanges();
+  assert.equal(found.length, 1);
+  assert.equal(found[0].key, draft.key);
+  assert.doesNotMatch(JSON.stringify([...state]), /local comment/);
+  const restored = await restarted.reopenLocal(found[0]);
+  assert.equal(restored.uri.toString(), doc.uri.toString());
+  assert.equal(restored.getText(), submitted);
+  const previous = restarted.lookup(restored.uri)!;
+  await restarted.adopt(restored.uri, previous, submitted, ref, item);
+  const managed = restarted.lookup(restored.uri)!;
+  assert.ok(!managed.isNew);
+  assert.equal(managed.key, item.key);
+  assert.equal(managed.revision, item.revision);
+  assert.equal(managed.original, submitted);
+  assert.equal(managed.snapshot, undefined);
+  assert.equal(await restarted.sourceUri(home, ref, item.key), restored.uri);
+  assert.equal(secrets.size, 0);
+  assert.deepEqual((await restarted.localChanges()).found, []);
+  assert.deepEqual(calls, []);
+
+  // The unchanged URI must resolve to the registered document after reload.
+  const next = reload();
+  const reopened = await workspace.openTextDocument(doc.uri);
+  assert.equal(reopened.getText(), render(item.config));
+  assert.deepEqual(calls, [["open", home, ref]]);
+  await write(doc.uri, edited);
+  assert.deepEqual(calls, [["open", home, ref]]);
+  const changed = next.lookup(doc.uri)!;
+  assert.deepEqual(changed.snapshot, { text: edited, revision: item.revision });
+  await changed.publish(api, edited);
+  assert.deepEqual(calls.at(-1), [
+    "save",
+    home,
+    ref.kind,
+    item.key,
+    item.revision,
+    { ...item.config, alias: "Evening" },
+  ]);
+});
+
+test("a local save during creation moves recovery to the assigned identity", async () => {
+  const { files, reload, calls, secrets } = fixture();
+  const doc = await files.openNew(home, "automation", submitted);
+  const pending = files.lookup(doc.uri)!;
+  await write(doc.uri, edited);
+  await files.adopt(doc.uri, pending, submitted, ref, item);
+  workspace.close(doc);
+  const restored = reload();
+  const id = await identity(home, ref.kind, item.key);
+  assert.deepEqual([...secrets.keys()], ["spook.draft." + id]);
+  assert.deepEqual((await restored.localChanges()).found, [
+    { id, home, ref, key: item.key, dirty: false },
+  ]);
+  const reopened = await workspace.openTextDocument(doc.uri);
+  assert.equal(reopened.getText(), edited);
+  assert.equal(restored.lookup(doc.uri)?.original, submitted);
+  assert.deepEqual(calls, []);
+});
+
+test("discard only the selected pending script and recover an uncertain create without opening the home", async () => {
+  const { files, reload, calls, secrets } = fixture();
+  const first = await files.openNew(home, "script", "alias: One\n");
+  const second = await files.openNew(home, "script", "alias: Two\n");
+  const pending = files.lookup(second.uri)!;
+  pending.revision = "creating";
+  await files.persist(second.uri, pending);
+  assert.notEqual(first.uri.authority, second.uri.authority);
+  await files.discard(first.uri, files.lookup(first.uri)!);
+  assert.equal(files.lookup(first.uri), undefined);
+  assert.equal(secrets.size, 1);
+  const restarted = reload();
+  const { found } = await restarted.localChanges();
+  assert.equal(found.length, 1);
+  assert.equal(found[0].key, pending.key);
+  await assert.rejects(workspace.openTextDocument(first.uri));
+  await workspace.openTextDocument(second.uri);
+  assert.equal(restarted.lookup(second.uri)?.revision, "creating");
+  assert.deepEqual(calls, []);
+});

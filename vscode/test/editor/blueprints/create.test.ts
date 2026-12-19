@@ -4,13 +4,10 @@ import test from "node:test";
 import type { QuickPickItem } from "vscode";
 import type { Remote } from "../../../src/connection/session.ts";
 import type { BlueprintKind } from "../../../src/editor/blueprints/catalog.ts";
-import { homeData } from "../../../src/editor/home/home-data.ts";
+import { parse } from "yaml";
 
 const stub =
-  "data:text/javascript," +
-  encodeURIComponent(
-    "export const window={}; export const QuickPickItemKind={Separator:-1};",
-  );
+  "data:text/javascript," + encodeURIComponent("export const window={};");
 const { window } = await import(stub);
 const hooks = registerHooks({
   resolve(name, context, next) {
@@ -24,119 +21,91 @@ const { prepareBlueprint } =
 hooks.deregister();
 
 const path = "test/hall.yaml";
-const name = "Hallway lights";
-type Choice = QuickPickItem & { value?: unknown };
-type Scenario =
-  | "create"
-  | "cancel blueprint"
-  | "cancel name"
-  | "cancel inputs"
-  | "switch"
-  | "changed";
-
-function wizard(kind: BlueprintKind, scenario: Scenario = "create") {
+const name = "Hallway: motion #1";
+function fixture(kind: BlueprintKind, input: Record<string, unknown>) {
   const calls: unknown[] = [];
-  const client = {
-    async request<T>(type: string, fields?: Record<string, unknown>) {
-      calls.push([type, fields]);
-      assert.equal(type, "blueprint/list");
-      const changed = scenario === "changed" && calls.length > 1;
-      return {
-        [path]: {
-          metadata: {
-            name: "Motion lighting",
-            domain: kind,
-            input: {
-              quiet: { name: "Quiet mode", selector: { boolean: {} } },
-              delay: {
-                name: "Delay",
-                default: changed ? 30 : 10,
-                selector: { number: {} },
-              },
-            },
-          },
-        },
-      } as T;
-    },
-  };
   const remote = {
     name: "My home",
     home: "https://example.test/",
-    client,
+    client: {
+      async request(type: string, fields: unknown) {
+        calls.push([type, fields]);
+        return { [path]: { metadata: { name, domain: kind, input } } };
+      },
+    },
   } as unknown as Remote;
   let active = true;
-  let selections = 0;
-  window.showInputBox = () => (scenario === "cancel name" ? undefined : name);
-  window.showInformationMessage = () => {};
-  window.showWarningMessage = () => {};
-  window.showQuickPick = (items: Choice[]) => {
-    selections++;
-    if (selections === 1)
-      return scenario === "cancel blueprint" ? undefined : items[0];
-    if (scenario === "cancel inputs") return;
-    if (selections === 2)
-      return items.find((item) => item.label.includes("Quiet mode"));
-    if (selections === 3) {
-      if (scenario === "switch") active = false;
-      return items.find((item) => item.value === false);
-    }
-    assert.equal(selections, 4);
-    return items.find((item) =>
-      item.label.toLowerCase().includes("create " + kind),
-    );
+  const picks: string[] = [];
+  window.showQuickPick = (items: QuickPickItem[]) => {
+    picks.push(items[0].label);
+    return items[0];
   };
   return {
-    run: () => prepareBlueprint(remote, kind, homeData(client), () => active),
+    run: () => prepareBlueprint(remote, kind, () => active),
     calls,
-    selections: () => selections,
+    picks,
+    disconnect() {
+      active = false;
+    },
   };
 }
 
-test("prepare a disabled automation or a script, preserve false and leave defaults to Home Assistant", async () => {
+test("one blueprint choice produces editable YAML with only visible required inputs", async () => {
   for (const kind of ["automation", "script"] as const) {
-    const { run, calls } = wizard(kind);
-    assert.deepEqual(await run(), {
-      name,
-      config: {
-        alias: name,
-        ...(kind === "automation" ? { initial_state: false } : {}),
-        use_blueprint: { path, input: { quiet: false } },
+    const { run, calls, picks } = fixture(kind, {
+      enabled: { default: true },
+      delay: { default: 0 },
+      scene: { visible: false },
+      settings: {
+        visible: { field: "enabled", value: true },
+        input: {
+          on: { name: "Turn on" },
+          lamp: { selector: { entity: { domain: "light" } } },
+          hidden: { visible: { field: "enabled", value: false } },
+        },
       },
     });
-    assert.deepEqual(calls, [
-      ["blueprint/list", { domain: kind }],
-      ["blueprint/list", { domain: kind }],
-    ]);
+    const draft = await run();
+    assert.ok(draft);
+    assert.deepEqual(picks, [name]);
+    assert.deepEqual(calls, [["blueprint/list", { domain: kind }]]);
+    assert.deepEqual(parse(draft.text), {
+      alias: name,
+      ...(kind === "automation" && { initial_state: false }),
+      use_blueprint: { path, input: { on: null, lamp: null } },
+    });
+    assert.ok(
+      draft.text.slice(0, draft.offset).endsWith('  input:\n    "on": '),
+    );
+    assert.equal(draft.text.slice(draft.offset), "\n    lamp: \n");
+    assert.doesNotMatch(draft.text, /^\s*#/m);
   }
 });
 
-test("cancel the blueprint, name or input selection without writing", async () => {
-  for (const scenario of [
-    "cancel blueprint",
-    "cancel name",
-    "cancel inputs",
-  ] as const) {
-    const { run, calls } = wizard("automation", scenario);
-    assert.equal(await run(), undefined, scenario);
+test("without required inputs, leave an empty map and focus the alias", async () => {
+  const { run } = fixture("script", {
+    mode: { default: null },
+    delay: { visible: false },
+  });
+  const draft = await run();
+  assert.ok(draft);
+  assert.match(draft.text, /\n  input: \{\}\n$/);
+  assert.equal(draft.offset, draft.text.indexOf("\n"));
+  assert.deepEqual(parse(draft.text), {
+    alias: name,
+    use_blueprint: { path, input: {} },
+  });
+});
+
+test("cancelling or changing homes discards the selection without a write", async () => {
+  for (const reason of ["cancel", "switch"]) {
+    const { run, calls, disconnect } = fixture("automation", {});
+    window.showQuickPick = (items: QuickPickItem[]) => {
+      if (reason === "cancel") return;
+      disconnect();
+      return items[0];
+    };
+    assert.equal(await run(), undefined);
     assert.deepEqual(calls, [["blueprint/list", { domain: "automation" }]]);
   }
-});
-
-test("switching homes during an input prevents a stale draft", async () => {
-  const { run, calls, selections } = wizard("script", "switch");
-  assert.equal(await run(), undefined);
-  assert.equal(selections(), 3);
-  assert.deepEqual(calls, [["blueprint/list", { domain: "script" }]]);
-});
-
-test("refetch the definition and reject changed metadata before returning a document", async () => {
-  const { run, calls } = wizard("automation", "changed");
-  const result = await run().catch((error: unknown) => {
-    assert.match(String(error), /blueprint|changed/i);
-  });
-  assert.equal(result, undefined);
-  assert.deepEqual(calls, [
-    ["blueprint/list", { domain: "automation" }],
-    ["blueprint/list", { domain: "automation" }],
-  ]);
 });

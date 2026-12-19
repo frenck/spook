@@ -1,5 +1,6 @@
 import { registerScriptCalls } from "../scripts/call-editor.ts";
 import type { Section } from "../configuration/sections.ts";
+import { checkBlueprint } from "../blueprints/instance.ts";
 import { checkActions } from "../validation/action-issues.ts";
 import type { ResolveSource } from "../completion/source.ts";
 import {
@@ -193,7 +194,8 @@ async function liveWarnings(
 ) {
   const schema = schemasFor(data);
   const local = Array.isArray(source);
-  const [values, actions] = await Promise.all([
+  const [blueprint, values, actions] = await Promise.all([
+    local ? [] : checkBlueprint(source.text, source.kind, data, cancelled),
     !data.supportsSchemas && !data.supportsPlatforms
       ? []
       : local
@@ -205,7 +207,7 @@ async function liveWarnings(
   ]);
   if (cancelled()) return [];
   const diagnostic = diagnosticsFor(doc);
-  return [...values, ...actions].map((issue) =>
+  return [...blueprint, ...values, ...actions].map((issue) =>
     diagnostic(issue, DiagnosticSeverity.Warning),
   );
 }

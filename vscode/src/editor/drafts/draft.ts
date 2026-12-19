@@ -125,6 +125,10 @@ export class Draft {
     this.text = recovered?.text ?? saved;
   }
 
+  get isNew() {
+    return this.key.startsWith("new:");
+  }
+
   get original() {
     return this.baseline;
   }
@@ -187,6 +191,7 @@ export class Draft {
   }
 
   async remote(api: EditorAPI) {
+    if (this.isNew) throw new Error("Save this draft to Home Assistant first.");
     const item = await api.open(this.home, this.ref);
     if (item.key !== this.key)
       throw new Error(

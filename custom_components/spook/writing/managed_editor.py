@@ -17,6 +17,7 @@ from homeassistant.components.blueprint.const import CONF_INPUT
 from homeassistant.components.script import DOMAIN as SCRIPT_DOMAIN
 from homeassistant.const import (
     CONF_ALIAS,
+    CONF_DEFAULT,
     CONF_ID,
     CONF_PATH,
     CONF_SELECTOR,
@@ -31,9 +32,16 @@ from homeassistant.helpers.selector import selector
 from . import config_writing
 from .blueprint_writing import domain_blueprints
 
+# Home Assistant added conditional visibility in 2027.1.
+try:
+    from homeassistant.helpers.field_visibility import get_hidden_fields
+except ImportError:
+    get_hidden_fields = None
+
 if TYPE_CHECKING:
     from collections.abc import Callable
 
+    from homeassistant.components.blueprint import Blueprint
     from homeassistant.core import Context, HomeAssistant
 
 
@@ -93,6 +101,19 @@ def _check_automation_ids(current: Any) -> None:
         raise NotEditableError(message)
 
 
+def _visible_inputs(blueprint: Blueprint, inputs: dict[str, Any]) -> dict[str, Any]:
+    """Evaluate visibility with defaults before Home Assistant replaces hidden values."""
+    if get_hidden_fields is None:
+        return inputs
+    defaults = {
+        name: field[CONF_DEFAULT]
+        for name, field in blueprint.inputs.items()
+        if field and CONF_DEFAULT in field
+    }
+    hidden = get_hidden_fields(blueprint.input_visibility, defaults | inputs)
+    return {name: value for name, value in inputs.items() if name not in hidden}
+
+
 async def _async_check_blueprint_inputs(
     hass: HomeAssistant,
     domain: str,
@@ -114,14 +135,18 @@ async def _async_check_blueprint_inputs(
             and previous.get(CONF_PATH) == config[CONF_USE_BLUEPRINT][CONF_PATH]
             else None
         )
-        for name, value in instance.inputs.items():
+        # A previously hidden input is newly active, even if its raw value
+        # has not changed. Check its selector on the first edit exposing it.
+        old = (
+            _visible_inputs(instance.blueprint, existing)
+            if isinstance(existing, dict)
+            else {}
+        )
+        for name, value in _visible_inputs(instance.blueprint, instance.inputs).items():
             # A renamed or stricter selector must not block unrelated edits.
             # Compare JSON types too, including nested booleans and numbers.
-            if (
-                isinstance(existing, dict)
-                and name in existing
-                and json.dumps(existing[name], sort_keys=True)
-                == json.dumps(value, sort_keys=True)
+            if name in old and json.dumps(old[name], sort_keys=True) == json.dumps(
+                value, sort_keys=True
             ):
                 continue
             if name not in definitions:

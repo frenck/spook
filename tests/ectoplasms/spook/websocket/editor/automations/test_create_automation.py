@@ -256,3 +256,54 @@ async def test_legacy_blueprint_inputs(
     config["use_blueprint"]["input"]["retired"] = [0]
     assert (await ask(client, request))["error"]["code"] == "invalid_config"
     assert storage.read_bytes() == before
+
+
+@pytest.mark.parametrize("domain", ["automation", "script"])
+async def test_hidden_blueprint_inputs(
+    blueprint_request: tuple[MockHAClientWebSocket, dict[str, Any]],
+    tmp_path: Path,
+    domain: str,
+) -> None:
+    """Ignore hidden selectors until a change makes the supplied value active."""
+    pytest.importorskip("homeassistant.helpers.field_visibility")
+    client, request = blueprint_request
+    instance = request["config"]["use_blueprint"]
+    instance["path"] = "test/visibility.yaml"
+    path = tmp_path / "blueprints" / domain / instance["path"]
+    body = "triggers: []\nactions:" if domain == "automation" else "sequence:"
+    path.write_text(f"""
+blueprint:
+  name: Visibility
+  domain: {domain}
+  input:
+    show_message:
+      default: false
+    details:
+      visible: {{field: show_message, value: true}}
+      input:
+        message:
+          default: fallback
+          selector:
+            text: {{}}
+{body}
+  - action: notify.send_message
+    data:
+      message: !input message
+""")
+    instance["input"] = {"message": ["private-value"]}
+    saved = await ask(client, request)
+    assert saved["result"]["loaded"]
+    assert "private-value" not in str(saved)
+    storage = tmp_path / f"{domain}s.yaml"
+    before = storage.read_bytes()
+    instance["input"]["show_message"] = True
+    save = {
+        **(SAVE_AUTOMATION if domain == "automation" else SAVE_SCRIPT),
+        "key": saved["result"].get("key", "hall"),
+        "revision": saved["result"]["revision"],
+        "config": request["config"],
+    }
+    rejected = await ask(client, save)
+    assert rejected["error"]["code"] == "invalid_config"
+    assert "private-value" not in str(rejected)
+    assert storage.read_bytes() == before

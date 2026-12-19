@@ -192,6 +192,11 @@
         "category": "Spook"
       },
       {
+        "command": "spook.editBlueprintInput",
+        "title": "Edit Blueprint Input…",
+        "category": "Spook"
+      },
+      {
         "command": "spook.inspect",
         "title": "Inspect in Home Assistant",
         "category": "Spook",
@@ -765,6 +770,10 @@
         {
           "command": "spook.pickIcon",
           "when": "resourceScheme == spook || (isWorkspaceTrusted && resourceScheme != spook && (resourceExtname == .yaml || resourceExtname == .yml))"
+        },
+        {
+          "command": "spook.editBlueprintInput",
+          "when": "spook.connected && resourceScheme == spook && resourcePath =~ /\\/(automations|scripts)\\//"
         },
         {
           "command": "spook.inspect",

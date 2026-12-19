@@ -97,9 +97,10 @@ export function registerFiles(
     }
     if (!address || address.uri !== key)
       throw FileSystemError.FileNotFound(uri);
-    const id = native
-      ? await identity(address.home, address.ref.kind, address.key)
-      : uri.authority;
+    const id =
+      native || uri.authority.startsWith("new-")
+        ? await identity(address.home, address.ref.kind, address.key)
+        : uri.authority;
     if (
       native &&
       (address.home !== folder.home ||
@@ -218,13 +219,14 @@ export function registerFiles(
     if (!snapshot || snapshot.text === snapshot.base)
       throw new Error("This draft is no longer saved locally.");
     // Do not resolve a possibly reused mounted filename through the live catalog.
-    const mountedUri = mounted.source(home, ref);
+    const pending = key.startsWith("new:");
+    const mountedUri = !pending && mounted.source(home, ref);
     const uri =
       mountedUri &&
       storage.tab(tabKey(mountedUri))?.key === key &&
       !files.has(mountedUri.toString())
         ? mountedUri
-        : detachedUri(id, home, ref);
+        : detachedUri(pending ? "new-" + id : id, home, ref);
     if (!files.has(uri.toString())) {
       paths.set(id, uri);
       files.set(uri.toString(), {
@@ -233,6 +235,63 @@ export function registerFiles(
       });
     }
     return workspace.openTextDocument(uri);
+  }
+
+  async function openNew(
+    home: string,
+    kind: "automation" | "script",
+    text: string,
+    label?: string,
+  ) {
+    const key = "new:" + crypto.randomUUID();
+    const ref = { kind, id: label || "New " + kind };
+    const id = await identity(home, kind, key);
+    const uri = detachedUri("new-" + id, home, ref);
+    const draft = new Draft(home, ref, {
+      key,
+      snapshot: { revision: "", text },
+    });
+    await persist(uri, draft);
+    paths.set(id, uri);
+    files.set(uri.toString(), { draft, mtime: Date.now() });
+    return workspace.openTextDocument(uri);
+  }
+
+  // VS Code keeps the original tab URI. Subsequent saves must use the
+  // registered entity and revision, including after a window reload.
+  async function adopt(
+    uri: Uri,
+    previous: Draft,
+    submitted: string,
+    ref: DocumentRef,
+    item: ManagedDocument,
+  ) {
+    const { home } = previous;
+    const id = await identity(home, ref.kind, item.key);
+    const old = await identity(home, ref.kind, previous.key);
+    const open = files.get(uri.toString());
+    const latest = open?.draft.key === previous.key ? open.draft : previous;
+    const draft = new Draft(home, ref, item, {
+      revision: item.revision,
+      text: latest.text,
+      base: submitted,
+    });
+    if (open?.draft === latest) open.draft = draft;
+    paths.delete(old);
+    paths.set(id, uri);
+    await storage.remember(tabKey(uri), address(uri, draft));
+    await persist(uri, draft);
+    await storage.remove(old);
+  }
+
+  async function discard(uri: Uri, draft: Draft) {
+    if (!draft.isNew || files.get(uri.toString())?.draft !== draft) return;
+    const id = await identity(draft.home, draft.kind, draft.key);
+    await storage.remove(id);
+    await storage.forget(tabKey(uri));
+    paths.delete(id);
+    files.delete(uri.toString());
+    events.fire([{ type: FileChangeType.Deleted, uri }]);
   }
 
   async function attach(home: string, ref: DocumentRef, item: ManagedDocument) {
@@ -311,6 +370,9 @@ export function registerFiles(
   );
   const lookup = (uri: Uri) => files.get(uri.toString())?.draft;
   return {
+    openNew,
+    adopt,
+    discard,
     localChanges,
     reopenLocal,
     originalComparison,

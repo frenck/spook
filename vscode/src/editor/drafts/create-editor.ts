@@ -1,8 +1,9 @@
 import { prepareBlueprint } from "../blueprints/create.ts";
-import type { HomeData } from "../home/home-data.ts";
+import type { DraftFiles } from "../workspace/draft-files.ts";
 import { homeHost } from "../../connection/home.ts";
 import {
   commands,
+  Selection,
   Uri,
   window,
   type ExtensionContext,
@@ -34,7 +35,7 @@ export function registerCreation(
     ref: DocumentRef,
     item: ManagedDocument,
   ) => Promise<void>,
-  dataFor: () => HomeData | undefined,
+  openNew: DraftFiles["openNew"],
 ) {
   async function create(
     kind: DocumentKind,
@@ -52,12 +53,16 @@ export function registerCreation(
     if (!canCreate(remote, kind))
       throw new Error(`Update Spook and reconnect to create a ${kind}.`);
     if (fromBlueprint && kind !== "dashboard") {
-      const data = dataFor();
-      if (!data) throw new Error("Reconnect to load blueprints for this home.");
-      const valid = () => current() === remote && dataFor() === data;
-      const plan = await prepareBlueprint(remote, kind, data, valid);
+      const valid = () => current() === remote;
+      const plan = await prepareBlueprint(remote, kind, valid);
       if (!plan || !valid()) return;
-      return finish(remote, kind, plan.name, plan.config);
+      const doc = await openNew(remote.home, kind, plan.text, plan.label);
+      const cursor = doc.positionAt(plan.offset);
+      await window.showTextDocument(doc, {
+        preview: false,
+        selection: new Selection(cursor, cursor),
+      });
+      return;
     }
     const host = homeHost(remote.home);
     const version = source?.doc.version;

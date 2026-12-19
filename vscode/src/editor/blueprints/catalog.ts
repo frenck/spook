@@ -1,6 +1,7 @@
 import { displayName } from "../../connection/home.ts";
 import type { EditorClient } from "../../protocol/client.ts";
 import { mapping } from "../../protocol/values.ts";
+import { combineVisibility, type Visibility } from "./visibility.ts";
 
 export type BlueprintKind = "automation" | "script";
 export type BlueprintInput = {
@@ -8,6 +9,8 @@ export type BlueprintInput = {
   name: string;
   description?: string;
   required: boolean;
+  visible?: Visibility;
+  hidden?: boolean;
   selector?: Record<string, unknown>;
   section?: string;
   default?: unknown;
@@ -37,19 +40,21 @@ function description(value: unknown) {
 
 function inputsOf(input: unknown) {
   const inputs = new Map<string, BlueprintInput>();
-  function collect(group: unknown, section?: string, visible = true): boolean {
+  function collect(
+    group: unknown,
+    section?: string,
+    parent: Visibility = [],
+  ): boolean {
     if (!mapping(group)) return false;
     for (const [id, raw] of Object.entries(group)) {
       if (!/^[\p{L}\p{N}_-]+$/u.test(id) || id === "__proto__") return false;
       const field = raw === null ? {} : raw;
       if (!mapping(field)) return false;
       const name = displayName(field.name, id) || id;
-      // Home Assistant fills in hidden inputs. Conditional visibility depends
-      // on values that the user may not have supplied yet.
-      const alwaysVisible =
-        visible && (!Object.hasOwn(field, "visible") || field.visible === true);
+      const visible = combineVisibility(parent, field.visible);
+      if (visible === undefined) return false;
       if (Object.hasOwn(field, "input")) {
-        if (section || !collect(field.input, name, alwaysVisible)) return false;
+        if (section || !collect(field.input, name, visible)) return false;
         continue;
       }
       if (inputs.has(id)) return false;
@@ -58,8 +63,9 @@ function inputsOf(input: unknown) {
         id,
         name,
         ...description(field.description),
-        required: alwaysVisible && !hasDefault,
+        required: visible !== false && !visible.length && !hasDefault,
       };
+      if (visible === false || visible.length) item.visible = visible;
       if (section) item.section = section;
       if (hasDefault) item.default = field.default;
       if (Object.hasOwn(field, "selector")) {

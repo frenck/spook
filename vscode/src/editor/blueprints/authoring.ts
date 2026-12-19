@@ -10,6 +10,7 @@ import {
   type TextDocument,
 } from "vscode";
 import { selectorOptions } from "../completion/action-fields.ts";
+import { instanceCatalog } from "./instance.ts";
 import { acceptsEntity } from "./selectors.ts";
 import type { ResolveSource } from "../completion/source.ts";
 import { instance } from "../configuration/blueprints/inputs.ts";
@@ -186,7 +187,11 @@ export function inputCard(input: BlueprintInput): BlueprintCard {
   const facts = [
     selectorType(input),
     input.section,
-    input.required ? "Required" : "Optional",
+    input.hidden
+      ? "Hidden by current settings"
+      : input.required
+        ? "Required"
+        : "Optional",
   ].filter(Boolean);
   lines.push(facts.join(" · "));
   if ("default" in input) {
@@ -241,7 +246,7 @@ export function blueprintSuggestions(
   if (!target) return [];
   if (position.kind === "input")
     return target.inputs
-      .filter((input) => !position.used.has(input.id))
+      .filter((input) => !input.hidden && !position.used.has(input.id))
       .map((input) => ({
         label: input.id,
         kind: "input",
@@ -252,7 +257,7 @@ export function blueprintSuggestions(
       }));
 
   const input = target.inputs.find((field) => field.id === position.input);
-  if (!input) return [];
+  if (!input || input.hidden) return [];
   if (selectorType(input) === "boolean" && !position.quote)
     return ["true", "false"].map((value) => ({
       label: value,
@@ -353,9 +358,9 @@ export function registerBlueprintAuthoring(resolve: ResolveSource) {
     return { source, data: source.data, kind, stale };
   }
 
-  async function installed(data: HomeData, kind: BlueprintKind) {
+  async function installed(data: HomeData, kind: BlueprintKind, text: string) {
     try {
-      return blueprintIndex(await data.blueprints(kind));
+      return blueprintIndex(await instanceCatalog(text, kind, data));
     } catch {
       return;
     }
@@ -373,7 +378,7 @@ export function registerBlueprintAuthoring(resolve: ResolveSource) {
         const offset = cursor - source.start;
         const hit = blueprintPosition(source.text, offset);
         if (!hit) return;
-        const index = await installed(data, kind);
+        const index = await installed(data, kind, source.text);
         if (!index || stale()) return;
         let entities: Entity[] = [];
         let registry: Registry;
@@ -423,7 +428,7 @@ export function registerBlueprintAuthoring(resolve: ResolveSource) {
         const found = await context(doc, cursor, token);
         if (!found) return;
         const { source, data, kind, stale } = found;
-        const index = await installed(data, kind);
+        const index = await installed(data, kind, source.text);
         if (!index || stale()) return;
         const hit = blueprintHover(source.text, cursor - source.start, index);
         if (!hit) return;

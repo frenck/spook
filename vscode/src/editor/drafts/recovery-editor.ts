@@ -67,6 +67,19 @@ export function draftRecovery(
   }
 
   async function revertLocal(doc: TextDocument, draft: Draft) {
+    if (draft.isNew) {
+      const version = doc.version;
+      const discard = await window.showWarningMessage(
+        "Discard this new " + draft.kind + " and its local recovery copy?",
+        { modal: true },
+        "Discard",
+      );
+      if (!discard || doc.isClosed || doc.version !== version) return;
+      if (doc.isDirty && !(await doc.save())) return;
+      if (!doc.isDirty && doc.version === version)
+        await files.discard(doc.uri, draft);
+      return;
+    }
     const text = original(draft);
     const version = doc.version;
     if (doc.getText() === text && !draft.snapshot) {
