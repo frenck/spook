@@ -62,6 +62,15 @@ function messages(doc: TextDocument): DecorationOptions[] {
   });
 }
 
+function errorLensMessages(doc: TextDocument) {
+  // Activation can be delayed. Only an explicit opt-out is reliable here.
+  const settings = workspace.getConfiguration("errorLens", doc);
+  return (
+    settings.get("enabled") !== false &&
+    settings.get("messageEnabled") !== false
+  );
+}
+
 export function registerInlineDiagnostics(): Disposable {
   const decoration = window.createTextEditorDecorationType({});
   const painted = new WeakSet<TextEditor>();
@@ -79,7 +88,9 @@ export function registerInlineDiagnostics(): Disposable {
         const mode = workspace
           .getConfiguration("spook", doc)
           .get<string>("inlineDiagnostics", "auto");
-        const enabled = mode === "always" || (mode === "auto" && !installed);
+        const enabled =
+          mode === "always" ||
+          (mode === "auto" && (!installed || !errorLensMessages(doc)));
         marks =
           enabled && !doc.isClosed && !pending.has(key) ? messages(doc) : [];
         cache.set(doc, marks);
@@ -101,7 +112,12 @@ export function registerInlineDiagnostics(): Disposable {
     window.onDidChangeVisibleTextEditors(() => refresh()),
     extensions.onDidChange(() => refresh()),
     workspace.onDidChangeConfiguration((event) => {
-      if (event.affectsConfiguration("spook.inlineDiagnostics")) refresh();
+      if (
+        event.affectsConfiguration("spook.inlineDiagnostics") ||
+        event.affectsConfiguration("errorLens.enabled") ||
+        event.affectsConfiguration("errorLens.messageEnabled")
+      )
+        refresh();
     }),
     workspace.onDidChangeTextDocument(({ document, contentChanges }) => {
       // Diagnostics belong to the previous text until the provider updates.

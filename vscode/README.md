@@ -787,6 +787,8 @@ asking.
 Spook shows one message beside each affected line. Errors take priority over
 warnings. Open **Problems** for the full list. With `spook.inlineDiagnostics`
 set to `auto`, Spook leaves inline messages to Error Lens when installed.
+If you disable Error Lens or turn off its inline messages, Spook resumes
+showing its own diagnostics.
 Choose `off` to hide Spook’s inline messages or `always` to show them even
 alongside Error Lens. Squiggles and quick fixes remain available.
 
@@ -1688,6 +1690,23 @@ says 100%. After saving, the next motion requests 10%. At 30 lx, the
 condition fails and there is no light request. The test checks the trace
 for each motion event, the light service calls and the simulated output,
 then reopens the editor to verify the saved value.
+
+### Test alongside other extensions
+
+Set `SPOOK_CODE_SERVER_ROOT` as described below. From `vscode/`, pass the
+five unpacked extension directories to the test. Each directory should
+contain its extension’s `package.json`.
+
+```sh
+npm run test:coexistence -- "$YAML" "$PRETTIER" "$ICON_THEME" "$ERROR_LENS" "$ESPHOME"
+```
+
+The test copies Red Hat YAML, Prettier, Material Icon Theme, Error Lens and
+ESPHome into a disposable profile alongside the packaged Spook VSIX. Use
+trusted extension copies. The test runs their code without connecting to
+a home. It checks formatter selection, the YAML tab icon, firmware language
+ownership, duplicate keys and inline diagnostics when you toggle Error Lens
+messages. It leaves your installed extensions and settings alone.
 
 ### Test the Studio Code Server preview
 

@@ -1,0 +1,117 @@
+import assert from "node:assert/strict";
+import { join, resolve } from "node:path";
+import { readFileSync, rmSync } from "node:fs";
+import { setTimeout as delay } from "node:timers/promises";
+import { availablePort } from "../web/home/assistant.mjs";
+import { spawn } from "node:child_process";
+import { randomBytes } from "node:crypto";
+import { once } from "node:events";
+
+export async function server({
+  directory,
+  root,
+  profile,
+  extensions,
+  folder,
+  browser,
+  check,
+  home,
+  integration,
+  installed,
+  journal,
+}) {
+  const pairLog = join(root, "negotiated.jsonl");
+  rmSync(pairLog, { force: true });
+  const origin = "http://127.0.0.1:" + (await availablePort());
+  const password = randomBytes(32).toString("hex");
+  const child = spawn(
+    join(directory, "lib/node"),
+    [
+      ...(home
+        ? ["--require", resolve("test/activation/studio/route.cjs")]
+        : []),
+      directory,
+      "--bind-addr",
+      new URL(origin).host,
+      "--auth",
+      "password",
+      "--user-data-dir",
+      profile,
+      "--extensions-dir",
+      extensions,
+      "--disable-telemetry",
+      "--disable-update-check",
+      "--disable-proxy",
+      "--disable-workspace-trust",
+      folder,
+    ],
+    {
+      stdio: "ignore",
+      detached: true,
+      env: {
+        PATH: process.env.PATH,
+        HOME: profile,
+        CODE_SERVER_CONFIG: join(profile, "config.yaml"),
+        PASSWORD: password,
+        ...(home && {
+          HASS_SERVER: "http://supervisor/core",
+          HASS_TOKEN: home.token,
+          SUPERVISOR_TOKEN: home.token,
+          SPOOK_TEST_HOME: home.url,
+          SPOOK_TEST_PAIR_LOG: pairLog,
+          SPOOK_TEST_SAVE_JOURNAL: journal,
+        }),
+      },
+    },
+  );
+  const stopped = once(child, "close").catch(() => {});
+  const page = await browser.newPage();
+  page.setDefaultTimeout(20000);
+  try {
+    for (let i = 0; i < 150; i++) {
+      if (!child.pid || child.exitCode !== null)
+        throw new Error("code-server failed to start");
+      if (
+        (
+          await fetch(origin + "/healthz", {
+            signal: AbortSignal.timeout(1000),
+          }).catch(() => undefined)
+        )?.ok
+      )
+        break;
+      await delay(100);
+    }
+    await page.goto(origin + "/?folder=" + encodeURIComponent(folder));
+    const input = page.locator("input[type=password]");
+    await input.fill(password);
+    await input.press("Enter");
+    await page.locator(".monaco-workbench").waitFor();
+    await check(page);
+    if (home) {
+      const version =
+        integration ??
+        JSON.parse(readFileSync("dist/release.json", "utf8")).version;
+      const records = readFileSync(pairLog, "utf8")
+        .trim()
+        .split("\n")
+        .map((line) => JSON.parse(line));
+      for (const row of records) {
+        assert.equal(row.extension, installed);
+        assert.equal(row.integration, version);
+        assert.equal(row.protocol, 1);
+      }
+      console.log(
+        "Verified protocol 1 with extension",
+        installed,
+        "and integration",
+        version,
+      );
+    }
+  } finally {
+    await page.close();
+    if (child.pid && child.exitCode === null && !child.signalCode) {
+      process.kill(-child.pid, "SIGTERM");
+    }
+    await stopped;
+  }
+}

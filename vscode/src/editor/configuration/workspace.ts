@@ -193,6 +193,8 @@ export function configurationProjects() {
   async function get(
     doc: TextDocument,
   ): Promise<ConfigurationSource | undefined> {
+    // A broad directory include can also cover files owned by ESPHome.
+    if (doc.languageId === "esphome") return;
     const folder = folderOf(doc.uri);
     if (!folder) return;
     const version = doc.version;

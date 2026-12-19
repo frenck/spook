@@ -1,3 +1,4 @@
+import { server } from "./server.mjs";
 import { installBlueprint } from "../hallway/blueprint-home.mjs";
 import { checkBlueprint } from "../hallway/blueprint.mjs";
 import { checkMovieNight } from "../hallway/movie-night.mjs";
@@ -18,9 +19,6 @@ import { checkDiagnostics } from "./diagnostics.mjs";
 import { checkRuns } from "./runs.mjs";
 import { checkLive } from "./live.mjs";
 import assert from "node:assert/strict";
-import { spawn } from "node:child_process";
-import { randomBytes } from "node:crypto";
-import { once } from "node:events";
 import {
   mkdtempSync,
   mkdirSync,
@@ -32,7 +30,7 @@ import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { setTimeout as delay } from "node:timers/promises";
 import { chromium } from "playwright";
-import { assistant, availablePort } from "../web/home/assistant.mjs";
+import { assistant } from "../web/home/assistant.mjs";
 import { offline } from "./offline.mjs";
 import { install } from "./install.mjs";
 
@@ -62,101 +60,20 @@ const preferences = {
 };
 
 let installed;
-async function run(browser, check, home, folder = project, integration) {
-  const pairLog = join(root, "negotiated.jsonl");
-  rmSync(pairLog, { force: true });
-  const origin = "http://127.0.0.1:" + (await availablePort());
-  const password = randomBytes(32).toString("hex");
-  const child = spawn(
-    join(directory, "lib/node"),
-    [
-      ...(home
-        ? ["--require", resolve("test/activation/studio/route.cjs")]
-        : []),
-      directory,
-      "--bind-addr",
-      new URL(origin).host,
-      "--auth",
-      "password",
-      "--user-data-dir",
-      profile,
-      "--extensions-dir",
-      extensions,
-      "--disable-telemetry",
-      "--disable-update-check",
-      "--disable-proxy",
-      "--disable-workspace-trust",
-      folder,
-    ],
-    {
-      stdio: "ignore",
-      detached: true,
-      env: {
-        PATH: process.env.PATH,
-        HOME: profile,
-        CODE_SERVER_CONFIG: join(profile, "config.yaml"),
-        PASSWORD: password,
-        ...(home && {
-          HASS_SERVER: "http://supervisor/core",
-          HASS_TOKEN: home.token,
-          SUPERVISOR_TOKEN: home.token,
-          SPOOK_TEST_HOME: home.url,
-          SPOOK_TEST_PAIR_LOG: pairLog,
-          SPOOK_TEST_SAVE_JOURNAL: journal,
-        }),
-      },
-    },
-  );
-  const stopped = once(child, "close").catch(() => {});
-  const page = await browser.newPage();
-  page.setDefaultTimeout(20000);
-  try {
-    for (let i = 0; i < 150; i++) {
-      if (!child.pid || child.exitCode !== null)
-        throw new Error("code-server failed to start");
-      if (
-        (
-          await fetch(origin + "/healthz", {
-            signal: AbortSignal.timeout(1000),
-          }).catch(() => undefined)
-        )?.ok
-      )
-        break;
-      await delay(100);
-    }
-    await page.goto(origin + "/?folder=" + encodeURIComponent(folder));
-    const input = page.locator("input[type=password]");
-    await input.fill(password);
-    await input.press("Enter");
-    await page.locator(".monaco-workbench").waitFor();
-    await check(page);
-    if (home) {
-      const version =
-        integration ??
-        JSON.parse(readFileSync("dist/release.json", "utf8")).version;
-      const records = readFileSync(pairLog, "utf8")
-        .trim()
-        .split("\n")
-        .map((line) => JSON.parse(line));
-      for (const row of records) {
-        assert.equal(row.extension, installed);
-        assert.equal(row.integration, version);
-        assert.equal(row.protocol, 1);
-      }
-      console.log(
-        "Verified protocol 1 with extension",
-        installed,
-        "and integration",
-        version,
-      );
-    }
-  } finally {
-    await page.close();
-    if (child.pid && child.exitCode === null && !child.signalCode) {
-      process.kill(-child.pid, "SIGTERM");
-    }
-    await stopped;
-  }
+function run(browser, check, home, folder = project, integration) {
+  return server({
+    directory,
+    root,
+    profile,
+    extensions,
+    folder,
+    browser,
+    check,
+    home,
+    integration,
+    installed,
+    journal,
+  });
 }
 
 async function managed(page, home, rollback = false) {

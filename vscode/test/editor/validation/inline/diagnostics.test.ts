@@ -63,14 +63,15 @@ function host() {
       },
     };
   };
+  const first = editor();
   const state = {
     installed: false,
+    errorLens: new Map<typeof first.document, Record<string, boolean>>(),
     mode: "auto",
     disposed: false,
     reads: 0,
     issues: [issue(0, "Initial")],
   };
-  const first = editor();
   Object.assign(window, {
     visibleTextEditors: [first],
     createTextEditorDecorationType: () => ({
@@ -93,7 +94,10 @@ function host() {
     onDidChangeDiagnostics: listen("diagnostics"),
   });
   Object.assign(workspace, {
-    getConfiguration: () => ({ get: () => state.mode }),
+    getConfiguration: (section: string, doc: typeof first.document) => ({
+      get: (name: string) =>
+        section === "errorLens" ? state.errorLens.get(doc)?.[name] : state.mode,
+    }),
     onDidChangeConfiguration: listen("configuration"),
     onDidChangeTextDocument: listen("edit"),
     onDidCloseTextDocument: listen("close"),
@@ -161,6 +165,27 @@ test("auto tracks Error Lens installation and settings at runtime", () => {
   registration.dispose();
   assert.ok(state.disposed);
   assert.equal(listeners.size, 0);
+});
+
+test("auto restores inline messages only where Error Lens messages are disabled", () => {
+  const { first, state, fire } = host();
+  const managed = editor("spook");
+  window.visibleTextEditors.push(managed);
+  state.installed = true;
+  const registration = registerInlineDiagnostics();
+  for (const setting of ["enabled", "messageEnabled"]) {
+    const config = {
+      affectsConfiguration: (key: string) => key === "errorLens." + setting,
+    };
+    state.errorLens.set(first.document, { [setting]: false });
+    fire("configuration", config);
+    assert.equal(first.marks.length, 1);
+    assert.equal(managed.marks.length, 0);
+    state.errorLens.delete(first.document);
+    fire("configuration", config);
+    assert.equal(first.marks.length, 0);
+  }
+  registration.dispose();
 });
 
 test("edits clear both splits until fresh diagnostics arrive and unrelated events leave them alone", () => {
