@@ -225,7 +225,8 @@ await workbench(assistant, async ({ home, page, command, status, picker }) => {
     await menu
       .getByText("New " + kind + "…", { exact: true })
       .first()
-      .click();
+      .hover();
+    await page.keyboard.press("Enter");
     const lines = page.locator(".monaco-editor .view-line:visible");
     await lines
       .filter({ hasText: "New " + scope })
