@@ -1672,6 +1672,16 @@ first, upgrades it, rolls back in the same profile and reopens the saved
 automation. Each install checks the reported version, desktop bundle
 and profile settings.
 
+Set `SPOOK_PREVIOUS_ZIP` as well to point to a trusted earlier
+`spook.zip` by absolute path. The test saves an automation with the new
+extension and the older integration, then with the older extension and
+the new integration. It checks which versions connected and which protocol
+they negotiated. Use versions that support a common protocol.
+
+The separate `npm run test:sign-in` check simulates incompatible versions,
+insufficient permissions and a malformed reply in VS Code Web. It checks
+the notice for each failure and reconnects to a compatible home.
+
 For an app preview, pin the tested `spook.vsix` and its SHA-256 from the
 same verified release as `spook.zip`. Keep the prior pair available for
 rollback. In a separate preview profile, use `spook-yaml` for Home Assistant

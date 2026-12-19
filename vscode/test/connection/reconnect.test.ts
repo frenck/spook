@@ -231,3 +231,47 @@ test("linked homes respect workspace pinning and the web editor's transport rule
     linked,
   );
 });
+
+test("report only definitive permission and compatibility errors and stop retrying", async () => {
+  for (const code of [
+    "client_too_old",
+    "server_too_old",
+    "home_assistant_too_old",
+    "unauthorized",
+    "invalid_response",
+    "auth_invalid",
+    "timeout",
+    "disconnected",
+  ]) {
+    const retry = new Reconnect(async () => {});
+    const failure = Object.assign(new Error("private"), { code });
+    let calls = 0;
+    const reports: Error[] = [];
+    await retry.run(
+      true,
+      async () => {
+        if (++calls === 1) throw editorError("disconnected");
+        throw failure;
+      },
+      (error) => {
+        reports.push(error);
+      },
+    );
+    const definitive = code.endsWith("_too_old") || code === "unauthorized";
+    assert.deepEqual(reports, definitive ? [failure] : [], code);
+    if (definitive) assert.equal(calls, 2);
+  }
+});
+
+test("a superseded reconnect cannot warn about an old handshake", async () => {
+  const retry = new Reconnect();
+  const first = retry.run(
+    true,
+    async () => {
+      throw editorError("client_too_old");
+    },
+    () => assert.fail("stale warning"),
+  );
+  assert.equal(await retry.run(true, async () => remote), remote);
+  await first;
+});

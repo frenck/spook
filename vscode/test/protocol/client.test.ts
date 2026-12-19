@@ -362,6 +362,24 @@ test("subscription denial and cleanup failures leave other subscriptions running
   await assert.rejects(listen(), { code: "disconnected" });
 });
 
+test("a denied editor subscription closes the session once and prevents further writes", async () => {
+  for (const code of ["unauthorized", "negotiation_required"]) {
+    const s = session();
+    const client = await s.connect();
+    const listening = client.subscribe("spook/editor/web_listen", {}, () => {
+      assert.fail("Unexpected event after denial");
+    });
+    s.failure(2, code);
+    await assert.rejects(listening, { code });
+    s.receive({ type: "event", id: 2, event: "late" });
+    await assert.rejects(client.request(save), { code: "disconnected" });
+    assert.equal(s.sent.length, 3);
+    client.close();
+    assert.equal(s.notified(), 1);
+    assert.equal(s.closed(), 1);
+  }
+});
+
 test("a slow subscription cannot cancel another subscription", async (t) => {
   t.mock.timers.enable({ apis: ["setTimeout"] });
   const s = session();
@@ -395,6 +413,9 @@ test("slow lookups, searches and traces cannot interrupt a save", async (t) => {
   const client = await s.connect();
   const reads = [
     "call_service",
+    "spook/editor/validate",
+    "spook/editor/audit",
+    "spook/editor/files",
     "spook/editor/esphome_nodes",
     "spook/editor/shared_yaml",
     "spook/editor/redeem",

@@ -19,6 +19,7 @@ export type CompatibilitySuccess = {
 };
 
 export type CompatibilityFailure = {
+  minimum?: string;
   reason:
     | "unauthorized"
     | "unknown_command"
@@ -121,6 +122,10 @@ export function check(
     return { reason: "invalid_response" };
   }
 
+  const required = meetsMin(minimum, contract.homeassistant_min)
+    ? minimum
+    : contract.homeassistant_min;
+
   // A denial never enables editor operations. Only expose known reasons.
   if (reason !== null) {
     if (
@@ -131,18 +136,36 @@ export function check(
     ) {
       return { reason: "invalid_response" };
     }
-    return { reason };
+    return reason === "home_assistant_too_old"
+      ? { reason, minimum: required }
+      : { reason };
   }
 
   if (
     !meetsMin(homeassistant, contract.homeassistant_min) ||
     !meetsMin(homeassistant, minimum)
   ) {
-    return { reason: "home_assistant_too_old" };
+    return { reason: "home_assistant_too_old", minimum: required };
   }
   const highest = Math.min(high, contract.protocol_max);
   if (highest < Math.max(low, contract.protocol_min) || protocol !== highest) {
     return { reason: "invalid_response" };
   }
   return { reason: null, version, protocol, capabilities };
+}
+
+// Only validated version numbers may reach a notification. Connection errors
+// can otherwise include server-supplied messages or even credentials.
+export class HomeAssistantUpgrade extends Error {
+  readonly code = "home_assistant_too_old";
+  constructor(installed: string, required: string) {
+    super(
+      installed.length <= 32 &&
+        required.length <= 32 &&
+        parseVersion(installed) &&
+        parseVersion(required)
+        ? `Home Assistant ${installed} is installed. Update Home Assistant to ${required} or later before updating Spook, then reconnect.`
+        : "Update Home Assistant before using the editor.",
+    );
+  }
 }

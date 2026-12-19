@@ -12,7 +12,36 @@ const allowed = (origin) =>
   origin === editor ||
   /^http:\/\/[a-z0-9-]+\.localhost:19397$/.test(origin);
 const version = "2026.12.1";
+const olderVersion = "2025.1.1";
 const token = () => randomBytes(32).toString("base64url");
+
+// Replies that deny an interactive connection. The client must refuse each one
+// without accepting any operation on that socket.
+function refusal(scenario, id, result) {
+  if (scenario === "unauthorized")
+    return {
+      type: "result",
+      id,
+      success: false,
+      error: { code: "unauthorized", message: "Administrator required" },
+    };
+  if (scenario === "malformed_protocol")
+    return {
+      type: "result",
+      id,
+      success: true,
+      result: { ...result, protocol: "1" },
+    };
+  // home_assistant_too_old is denied by the auth_ok version, not by the reply.
+  if (scenario === "home_assistant_too_old")
+    return { type: "result", id, success: true, result };
+  return {
+    type: "result",
+    id,
+    success: true,
+    result: { ...result, protocol: null, reason: scenario },
+  };
+}
 
 // This fixture only handles one sign-in at a time. Nothing survives the test.
 export async function testHome() {
@@ -26,6 +55,9 @@ export async function testHome() {
   let grant;
   let access;
   let refresh;
+  // A denial applies to the next connection only, so later ones are normal.
+  let plan;
+  const refused = { handshakes: [], requests: 0 };
 
   async function handle(request, response) {
     response.setHeader("Cache-Control", "no-store");
@@ -130,8 +162,11 @@ export async function testHome() {
     verifyClient: ({ origin }) => allowed(origin),
   });
   sockets.on("connection", (socket) => {
+    const denial = plan;
+    plan = undefined;
     let authenticated;
     let ready = false;
+    let refusing = false;
     const send = (frame) => socket.send(JSON.stringify(frame));
     socket.on("error", () => socket.terminate());
     socket.on("message", (data) => {
@@ -147,10 +182,16 @@ export async function testHome() {
           send({ type: "auth_invalid", message: "Invalid session" });
           return socket.close();
         }
-        authenticated = access;
-        return send({ type: "auth_ok", ha_version: version });
+        authenticated = refresh;
+        const haVersion =
+          denial === "home_assistant_too_old" ? olderVersion : version;
+        return send({ type: "auth_ok", ha_version: haVersion });
       }
-      if (authenticated !== access || !Number.isSafeInteger(id))
+      if (refusing) {
+        refused.requests++;
+        return socket.close();
+      }
+      if (authenticated !== refresh || !Number.isSafeInteger(id))
         return socket.close();
       const success = (result) =>
         send({ type: "result", id, success: true, result });
@@ -163,9 +204,7 @@ export async function testHome() {
         typeof message.version === "string" &&
         message.version
       ) {
-        ready = true;
-        counts.handshake++;
-        return success({
+        const result = {
           version: "4.0.0",
           homeassistant_min: version,
           protocol_min: 1,
@@ -173,7 +212,15 @@ export async function testHome() {
           protocol: 1,
           reason: null,
           capabilities: ["automation.open", "script.open", "dashboard.open"],
-        });
+        };
+        if (denial) {
+          refusing = true;
+          refused.handshakes.push(denial);
+          return send(refusal(denial, id, result));
+        }
+        ready = true;
+        counts.handshake++;
+        return success(result);
       }
       if (ready && type === "get_config")
         return success({
@@ -198,6 +245,14 @@ export async function testHome() {
   return {
     url: "http://127.0.0.1:" + server.address().port,
     counts,
+    refused,
+    // Arms a denial for the next connection. allow() clears one never used.
+    deny(scenario) {
+      plan = scenario;
+    },
+    allow() {
+      plan = undefined;
+    },
     async close() {
       const closed = once(server, "close");
       sockets.close();

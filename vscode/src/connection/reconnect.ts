@@ -78,6 +78,7 @@ export class Reconnect {
   async run(
     startup: boolean,
     open: (signal: AbortSignal) => Promise<Remote | undefined>,
+    report?: (error: Error, signal: AbortSignal) => void | Promise<void>,
   ) {
     this.active?.abort();
     const controller = new AbortController();
@@ -96,6 +97,15 @@ export class Reconnect {
         if (signal.aborted || !(error instanceof Error)) return;
         if (error instanceof SetupRequired && error.starting) continue;
         const code = "code" in error ? error.code : undefined;
+        if (
+          code === "client_too_old" ||
+          code === "server_too_old" ||
+          code === "home_assistant_too_old" ||
+          code === "unauthorized"
+        ) {
+          await report?.(error, signal);
+          return;
+        }
         if (
           code !== "disconnected" &&
           code !== "timeout" &&

@@ -7,6 +7,7 @@ import {
   type SetupHandler,
 } from "./setup.ts";
 import {
+  HomeAssistantUpgrade,
   meetsMin,
   type CompatibilitySuccess,
   type Contract,
@@ -88,8 +89,10 @@ const optionalReads = new Set([
   "repairs/list_issues",
   "spook/editor/ownership",
   "spook/editor/action_schema",
+  "spook/editor/audit",
   "spook/editor/automation_categories",
   "spook/editor/esphome_nodes",
+  "spook/editor/files",
   "spook/editor/shared_yaml",
   "spook/editor/redeem",
   "blueprint/list",
@@ -108,6 +111,7 @@ const optionalReads = new Set([
   "spook/editor/structure",
   "spook/editor/target_registry",
   "spook/editor/template_functions",
+  "spook/editor/validate",
   "spook/template/check",
   "spook/template/format",
   "spook/xray/impact",
@@ -247,6 +251,11 @@ export async function connectEditor(
   });
   if (result.reason !== null && result.reason !== "unknown_command") {
     socket.close();
+    if (result.reason === "home_assistant_too_old")
+      throw new HomeAssistantUpgrade(
+        homeassistant,
+        result.minimum ?? contract.homeassistant_min,
+      );
     throw editorError(result.reason);
   }
   let closed = false;
@@ -326,7 +335,13 @@ export async function connectEditor(
     else if (error.code === "error" || error.code === "not_found")
       entry.reject(requestError(entry.type, error.code));
     else entry.reject(error);
-    if (listeners.delete(message.id) || entry.type === "unsubscribe_events")
+    // Core may deny a single event stream. A protected editor subscription
+    // losing permission invalidates the negotiated session just like a write.
+    const subscription = listeners.delete(message.id);
+    if (
+      (subscription && !entry.type.startsWith("spook/editor/")) ||
+      entry.type === "unsubscribe_events"
+    )
       return;
     if (error.code === "negotiation_required" || error.code === "unauthorized")
       close(error.code);
@@ -405,7 +420,10 @@ export async function connectEditor(
   if (result.reason !== null) {
     try {
       if (!meetsMin(homeassistant, contract.homeassistant_min))
-        throw editorError("home_assistant_too_old");
+        throw new HomeAssistantUpgrade(
+          homeassistant,
+          contract.homeassistant_min,
+        );
       throw editorError(await diagnoseSetup(request));
     } catch (error) {
       if (

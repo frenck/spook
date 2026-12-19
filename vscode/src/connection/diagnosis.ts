@@ -1,3 +1,4 @@
+import { HomeAssistantUpgrade } from "../protocol/compatibility.ts";
 import { editorError } from "../protocol/client.ts";
 import { studioHome } from "./home.ts";
 
@@ -50,6 +51,7 @@ export async function connectionFailure(
   fallback = "Could not connect. Check the Home Assistant address and network.",
 ): Promise<string> {
   if (!(error instanceof Error)) return fallback;
+  if (error instanceof HomeAssistantUpgrade) return error.message;
   const network = networkFailure(error) ?? networkFailure(error.cause);
   if (network) return network;
   const code = "code" in error ? error.code : undefined;
@@ -64,9 +66,12 @@ export async function connectionFailure(
         : "This account lacks permission to use the editor. Sign in with a Home Assistant administrator account.";
     case "unknown_command":
       return "This Spook installation lacks the requested editor feature. Check for an integration update.";
+    case "client_too_old":
+      return home === studioHome
+        ? "Update the Studio Code Server app to get a compatible Spook extension, then reconnect."
+        : editorError(code).message;
     case "home_assistant_too_old":
     case "server_too_old":
-    case "client_too_old":
     case "timeout":
     case "negotiation_required":
     case "invalid_response":

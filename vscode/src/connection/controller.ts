@@ -90,27 +90,41 @@ export function connectionController(
     status.text = "$(sync~spin) Spook: Reconnecting";
     status.tooltip = home === studioHome ? "Studio Code Server" : home;
     status.show();
+    async function report(error: Error, signal: AbortSignal) {
+      const current = () =>
+        !signal.aborted && !disposed && target === home && !session.current;
+      const message = await connectionFailure(error, home);
+      if (!current()) return;
+      // Do not block startup or draft recovery on a notification.
+      void window.showWarningMessage(message, "Reconnect").then((choice) => {
+        if (choice === "Reconnect" && current()) void select({ home });
+      });
+    }
     const restore = reconnect
-      .run(startup, async (signal) => {
-        if (desktop && !workspace.isTrusted) return;
-        if (home === studioHome) {
-          if (!studio || !workspace.isTrusted) return;
+      .run(
+        startup,
+        async (signal) => {
+          if (desktop && !workspace.isTrusted) return;
+          if (home === studioHome) {
+            if (!studio || !workspace.isTrusted) return;
+            const agreement = await contract();
+            if (signal.aborted) return;
+            return session.switchTo(
+              (closed) => studio(version, agreement, closed),
+              signal,
+            );
+          }
+          const token = await refresh(home, signal);
+          if (!token || signal.aborted) return;
           const agreement = await contract();
           if (signal.aborted) return;
           return session.switchTo(
-            (closed) => studio(version, agreement, closed),
+            (closed) => connectHome(home, token, version, agreement, closed),
             signal,
           );
-        }
-        const token = await refresh(home, signal);
-        if (!token || signal.aborted) return;
-        const agreement = await contract();
-        if (signal.aborted) return;
-        return session.switchTo(
-          (closed) => connectHome(home, token, version, agreement, closed),
-          signal,
-        );
-      })
+        },
+        report,
+      )
       .finally(() => {
         if (restoring !== restore) return;
         restoring = undefined;

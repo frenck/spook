@@ -176,3 +176,22 @@ test("different release versions can share capabilities", () => {
     capabilities: ["read", "validate"],
   });
 });
+
+test("an upgrade uses the stricter Home Assistant requirement even when the server refuses negotiation", () => {
+  for (const minimum of ["2026.11.0", "2027.1.0"]) {
+    for (const denial of [true, false]) {
+      const result = check(
+        "2026.10.0",
+        contract,
+        reply({
+          homeassistant_min: minimum,
+          ...(denial && { protocol: null, reason: "home_assistant_too_old" }),
+        }),
+      );
+      assert.deepEqual(result, {
+        reason: "home_assistant_too_old",
+        minimum: minimum === "2026.11.0" ? contract.homeassistant_min : minimum,
+      });
+    }
+  }
+});

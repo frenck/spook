@@ -59,9 +59,11 @@ export function registerInspection(
     stop();
     const id = generation;
     inspected = doc;
+    const active = () =>
+      id === generation && current() === remote && !doc.isClosed;
     const saved = render((await draft.remote(api)).config);
     const editor = window.activeTextEditor;
-    if (id !== generation || editor?.document !== doc) return;
+    if (!active() || editor?.document !== doc) return;
     const key = draft.key;
     if (
       kind !== "dashboard" &&
@@ -78,13 +80,7 @@ export function registerInspection(
             draft.ref.id,
           )?.slice(1) ?? draft.ref.id);
     const base = await browserHome(draft.home);
-    if (
-      !base ||
-      id !== generation ||
-      current() !== remote ||
-      window.activeTextEditor !== editor
-    )
-      return;
+    if (!base || !active() || window.activeTextEditor !== editor) return;
     const url = new URL(route, base);
     const session = crypto.randomUUID().replaceAll("-", "");
     url.searchParams.set("spook_inspect", session);
@@ -96,7 +92,7 @@ export function registerInspection(
     const ready = () => {
       // A slow sign-in must not take focus from an unrelated editor.
       if (
-        id === generation &&
+        active() &&
         browserTab &&
         browserTab === window.tabGroups.activeTabGroup.activeTab &&
         window.visibleTextEditors.includes(editor)
@@ -114,10 +110,10 @@ export function registerInspection(
           editor,
           draft,
           saved,
-          () => id === generation,
+          active,
           end,
         );
-    if (!release || id !== generation || doc.isClosed) {
+    if (!release || !active()) {
       release?.();
       return;
     }
@@ -125,16 +121,32 @@ export function registerInspection(
     void commands.executeCommand("setContext", "spook.inspecting", true);
     try {
       const browser = "workbench.action.browser.open";
-      if ((await commands.getCommands(true)).includes(browser)) {
-        await commands.executeCommand(browser, {
-          url: url.href,
-          openToSide: true,
-        });
+      let opened = false;
+      try {
+        const available = (await commands.getCommands(true)).includes(browser);
+        if (!active()) return end();
+        if (available) {
+          await commands.executeCommand(browser, {
+            url: url.href,
+            openToSide: true,
+          });
+          opened = true;
+        }
+      } catch {
+        // Some hosts advertise the browser but cannot open it. Keep the
+        // same pairing session and the user's validated browser address.
+      }
+      if (!active()) return end();
+      if (opened) {
         browserTab = window.tabGroups.activeTabGroup.activeTab;
-      } else if (!(await env.openExternal(Uri.parse(url.href))))
-        throw new Error("Could not open Home Assistant.");
+        return;
+      }
+      const external = await env.openExternal(Uri.parse(url.href));
+      if (!active()) return end();
+      if (!external) throw new Error("Could not open Home Assistant.");
     } catch (error) {
-      if (id === generation) stop();
+      if (!active()) return end();
+      end();
       throw error;
     }
   }

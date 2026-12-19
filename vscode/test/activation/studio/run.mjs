@@ -1,3 +1,4 @@
+import { checkPair } from "./pair.mjs";
 import { checkMixed, installMixed } from "../adoption/mixed.mjs";
 import { checkDraftPair, installDraftPair } from "../adoption/two-drafts.mjs";
 import { checkIntegration } from "../adoption/actions.mjs";
@@ -36,6 +37,7 @@ if (!process.env.SPOOK_CODE_SERVER_ROOT)
   );
 const directory = resolve(process.env.SPOOK_CODE_SERVER_ROOT);
 const binary = join(directory, "bin/code-server");
+const previousZip = process.env.SPOOK_PREVIOUS_ZIP;
 const previous = process.env.SPOOK_PREVIOUS_VSIX;
 const root = mkdtempSync(join(tmpdir(), "spook-studio-"));
 const journal = join(root, "save-events");
@@ -54,7 +56,10 @@ const preferences = {
   "[spook-yaml]": { "editor.defaultFormatter": "frenck.spook" },
 };
 
-async function run(browser, check, home) {
+let installed;
+async function run(browser, check, home, folder = project, integration) {
+  const pairLog = join(root, "negotiated.jsonl");
+  rmSync(pairLog, { force: true });
   const origin = "http://127.0.0.1:" + (await availablePort());
   const password = randomBytes(32).toString("hex");
   const child = spawn(
@@ -76,7 +81,7 @@ async function run(browser, check, home) {
       "--disable-update-check",
       "--disable-proxy",
       "--disable-workspace-trust",
-      project,
+      folder,
     ],
     {
       stdio: "ignore",
@@ -91,6 +96,7 @@ async function run(browser, check, home) {
           HASS_TOKEN: home.token,
           SUPERVISOR_TOKEN: home.token,
           SPOOK_TEST_HOME: home.url,
+          SPOOK_TEST_PAIR_LOG: pairLog,
           SPOOK_TEST_SAVE_JOURNAL: journal,
         }),
       },
@@ -113,12 +119,32 @@ async function run(browser, check, home) {
         break;
       await delay(100);
     }
-    await page.goto(origin + "/?folder=" + encodeURIComponent(project));
+    await page.goto(origin + "/?folder=" + encodeURIComponent(folder));
     const input = page.locator("input[type=password]");
     await input.fill(password);
     await input.press("Enter");
     await page.locator(".monaco-workbench").waitFor();
     await check(page);
+    if (home) {
+      const version =
+        integration ??
+        JSON.parse(readFileSync("dist/release.json", "utf8")).version;
+      const records = readFileSync(pairLog, "utf8")
+        .trim()
+        .split("\n")
+        .map((line) => JSON.parse(line));
+      for (const row of records) {
+        assert.equal(row.extension, installed);
+        assert.equal(row.integration, version);
+        assert.equal(row.protocol, 1);
+      }
+      console.log(
+        "Verified protocol 1 with extension",
+        installed,
+        "and integration",
+        version,
+      );
+    }
   } finally {
     await page.close();
     if (child.pid && child.exitCode === null && !child.signalCode) {
@@ -239,7 +265,8 @@ lovelace:
   const source = "- alias:   Studio test\n  triggers: []\n  actions: []\n";
   writeFileSync(file, source);
   function use(vsix) {
-    console.log("Installed Spook", install(binary, profile, extensions, vsix));
+    installed = install(binary, profile, extensions, vsix);
+    console.log("Installed Spook", installed);
     assert.deepEqual(JSON.parse(readFileSync(settings, "utf8")), preferences);
   }
   if (previous) use(previous);
@@ -293,9 +320,49 @@ lovelace:
     home,
   );
   writeFileSync(settings, JSON.stringify(preferences));
+  if (previousZip) {
+    const older = join(root, "older-home");
+    const alt = join(root, "alternate", "configuration");
+    mkdirSync(alt, { recursive: true });
+    writeFileSync(
+      join(alt, "configuration.yaml"),
+      "homeassistant:\n  name: Test Home\n",
+    );
+    const priorHome = await assistant(older, undefined, resolve(previousZip));
+    try {
+      const priorVersion = JSON.parse(
+        readFileSync(
+          join(older, "home/custom_components/spook/manifest.json"),
+          "utf8",
+        ),
+      ).version;
+      assert.notEqual(priorVersion, installed);
+      await run(
+        browser,
+        (page) => checkPair(page, priorHome, "Original", "New extension"),
+        priorHome,
+        alt,
+        priorVersion,
+      );
+    } finally {
+      await priorHome.close();
+    }
+  }
   if (previous) {
     use(previous);
-    await run(browser, (page) => managed(page, home, true), home);
+    await run(
+      browser,
+      async (page) => {
+        await managed(page, home, true);
+        await checkPair(
+          page,
+          home,
+          "From Home Assistant after reconnect",
+          "Older extension",
+        );
+      },
+      home,
+    );
     assert.equal(readFileSync(file, "utf8"), linked);
   }
   console.log("Studio Code Server checks passed");

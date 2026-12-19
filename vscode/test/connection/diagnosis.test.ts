@@ -1,3 +1,4 @@
+import { HomeAssistantUpgrade } from "../../src/protocol/compatibility.ts";
 import assert from "node:assert/strict";
 import test from "node:test";
 import { connectionFailure } from "../../src/connection/diagnosis.ts";
@@ -82,4 +83,35 @@ test("never probe Studio Code Server or a cancelled connection", async () => {
     /Restart/,
   );
   assert.equal(calls, 0);
+});
+
+test("upgrade instructions identify the affected host and only show validated versions", async () => {
+  const hint = await connectionFailure(
+    new HomeAssistantUpgrade("2026.10.1", "2026.12.1"),
+    home,
+  );
+  assert.match(
+    hint,
+    /Home Assistant 2026\.10\.1.*Update Home Assistant to 2026\.12\.1.*before updating Spook/,
+  );
+  for (const unsafe of [
+    "token=private",
+    "2026.2.1\nprivate",
+    "2026.12.1b" + "9".repeat(80),
+  ]) {
+    for (const error of [
+      new HomeAssistantUpgrade(unsafe, "2026.12.1"),
+      new HomeAssistantUpgrade("2026.10.0", unsafe),
+    ]) {
+      assert.ok(!(await connectionFailure(error, home)).includes(unsafe));
+    }
+  }
+  assert.match(
+    await connectionFailure(failure("client_too_old"), studioHome),
+    /Update the Studio Code Server app/,
+  );
+  assert.match(
+    await connectionFailure(failure("client_too_old"), home),
+    /Update the Spook extension/,
+  );
 });

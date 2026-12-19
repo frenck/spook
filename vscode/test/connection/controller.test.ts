@@ -15,7 +15,7 @@ const api =
     joinPath: (uri, name) => ({ ...uri, path: uri.path + "/" + name })
   };
 `);
-const { workspace } = await import(api);
+const { workspace, window } = await import(api);
 const hooks = registerHooks({
   resolve(specifier, context, next) {
     return specifier === "vscode"
@@ -33,12 +33,14 @@ function start({
   trusted = true,
   roots = ["file"],
   stat = async () => ({ type: 1 }),
+  studio,
 }: {
   saved?: string;
   mounted?: string;
   trusted?: boolean;
   roots?: string[];
   stat?: (path: string) => Promise<{ type: number }>;
+  studio?: () => Promise<Remote>;
 } = {}) {
   const calls: string[] = [];
   let grant: () => void;
@@ -78,6 +80,7 @@ function start({
       },
       async studio() {
         calls.push(studioHome);
+        if (studio) return studio();
         return { home: studioHome, client: { close() {} } } as Remote;
       },
     },
@@ -155,4 +158,47 @@ test("removing the root during discovery prevents Studio startup", async () => {
   workspace.workspaceFolders.shift();
   await controller.startup();
   assert.deepEqual(controller.calls, ["/0/configuration.yaml"]);
+});
+
+test("Studio startup warns once about denied access and ignores a stale reconnect button", async () => {
+  const warnings: string[] = [];
+  let click!: (button: string) => void;
+  window.showWarningMessage = (message: string, button: string) => {
+    warnings.push(message);
+    assert.equal(button, "Reconnect");
+    return new Promise<string>((resolve) => {
+      click = resolve;
+    });
+  };
+  const controller = start({
+    saved: studioHome,
+    async studio() {
+      throw Object.assign(new Error("private"), { code: "unauthorized" });
+    },
+  });
+  await controller.startup();
+  assert.equal(warnings.length, 1);
+  assert.match(warnings[0], /Studio Code Server.*permission/);
+  assert.doesNotMatch(warnings[0], /private|studio-code-server\.invalid/);
+  controller.disconnect();
+  click("Reconnect");
+  await controller.startup();
+  assert.deepEqual(controller.calls, [studioHome]);
+});
+
+test("Reconnect on a version warning opens the same home explicitly", async () => {
+  let attempts = 0;
+  window.showWarningMessage = async () => "Reconnect";
+  const controller = start({
+    saved: studioHome,
+    async studio() {
+      if (++attempts === 1)
+        throw Object.assign(new Error(), { code: "server_too_old" });
+      return { home: studioHome, client: { close() {} } } as Remote;
+    },
+  });
+  await controller.startup();
+  await controller.startup();
+  assert.equal(attempts, 2);
+  assert.equal(controller.session.current?.home, studioHome);
 });

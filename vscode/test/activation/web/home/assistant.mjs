@@ -18,7 +18,7 @@ export async function availablePort() {
   return port;
 }
 
-function configure(root, port) {
+function configure(root, port, integration) {
   const config = join(root, "home");
   mkdirSync(join(config, ".storage"), { recursive: true });
   // Skip optional onboarding services that reach out to external providers.
@@ -97,7 +97,7 @@ trace_example:
   mkdirSync(join(config, "custom_components"));
   execFileSync("unzip", [
     "-q",
-    "dist/spook.zip",
+    integration,
     "-d",
     join(config, "custom_components/spook"),
   ]);
@@ -152,10 +152,14 @@ function documents(url, token) {
   };
 }
 
-export async function assistant(root, customize) {
+export async function assistant(
+  root,
+  customize,
+  integration = "dist/spook.zip",
+) {
   const port = await availablePort();
   const url = "http://127.0.0.1:" + port;
-  const config = configure(root, port);
+  const config = configure(root, port, integration);
   customize?.(config);
   // Check that our instance owns the port before creating its owner.
   const marker = randomBytes(16).toString("hex");

@@ -2,6 +2,16 @@ import assert from "node:assert/strict";
 import { setTimeout as delay } from "node:timers/promises";
 import { testHome } from "./home.mjs";
 import { workbench } from "./workbench.mjs";
+
+// Each denial on an interactive reconnect and a part of the notice it shows.
+const refusals = [
+  ["client_too_old", "Update the Spook extension"],
+  ["server_too_old", "Update the Spook integration"],
+  ["home_assistant_too_old", "Home Assistant 2025.1.1 is installed"],
+  ["unauthorized", "administrator"],
+  ["malformed_protocol", "Unexpected Home Assistant response"],
+];
+
 await workbench(testHome, async ({ home, page, command, status, picker }) => {
   async function waitFor(field, expected) {
     for (let i = 0; i < 100; i++) {
@@ -14,6 +24,31 @@ await workbench(testHome, async ({ home, page, command, status, picker }) => {
   await page.getByPlaceholder("https://home.example.com").fill(home.url);
   await page.keyboard.press("Enter");
   await status("Test Home");
+
+  for (const [scenario, notice] of refusals) {
+    home.deny(scenario);
+    try {
+      await command("Reconnect to Home Assistant");
+      await page
+        .locator(".notifications-toasts")
+        .getByText(notice)
+        .first()
+        .waitFor();
+    } finally {
+      home.allow();
+    }
+  }
+  assert.deepEqual(
+    home.refused.handshakes,
+    refusals.map(([scenario]) => scenario),
+  );
+  assert.equal(
+    home.refused.requests,
+    0,
+    "A denied socket accepted an operation",
+  );
+  assert.equal(home.counts.handshake, 1);
+
   await command("Reconnect to Home Assistant");
   await waitFor("handshake", 2);
   await status("Test Home");
@@ -28,7 +63,8 @@ await workbench(testHome, async ({ home, page, command, status, picker }) => {
   assert.deepEqual(home.counts, {
     authorize: 1,
     exchange: 1,
-    refresh: 1,
+    // One refresh per reconnect, denied or not.
+    refresh: refusals.length + 1,
     handshake: 2,
     revoke: 1,
   });
