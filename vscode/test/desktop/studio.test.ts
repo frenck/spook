@@ -54,7 +54,7 @@ const api =
  export const QuickPickItemKind={Separator:-1},commands={},workspace={},window={},env={},Uri={joinPath:()=>"",parse:value=>value};
  export const FileType={File:1},ProgressLocation={},FileSystemError={},StatusBarAlignment={Left:1};
  export const registerMcp=()=>({update(){}}),newCommand=()=>{};
- export const registerDocuments=()=>remote=>{window.current=remote};
+ export const registerDocuments=()=>({updateLiveHome(remote){window.current=remote}});
 `);
 const { commands, workspace, window, env } = await import(api);
 const hooks = registerHooks({
@@ -166,7 +166,7 @@ function host(
   let choice = studioHome;
   const oauth: string[] = [];
   const studio = studioConnection(app, () => workspace.isTrusted)!;
-  const disconnect = register(context, {
+  const { disconnect } = register(context, {
     desktop,
     async signIn(home) {
       oauth.push(home);

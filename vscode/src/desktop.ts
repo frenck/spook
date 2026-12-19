@@ -95,7 +95,7 @@ export function activate(context: ExtensionContext) {
     );
   }
 
-  const disconnect = register(context, {
+  const { disconnect, depart } = register(context, {
     desktop: true,
     registerHandoff,
     probe: probeWebSocket,
@@ -119,6 +119,7 @@ export function activate(context: ExtensionContext) {
     revoke,
     confirmNetwork,
     disconnect,
+    depart,
     clearPins,
   };
   context.subscriptions.push(

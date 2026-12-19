@@ -221,7 +221,7 @@ export function register(context: ExtensionContext, host: ConnectionHost) {
         );
     }),
   );
-  const updateLiveHome = registerDocuments(
+  const { updateLiveHome, depart } = registerDocuments(
     context,
     editorAPI(() => session.current, choose),
     select,
@@ -231,17 +231,17 @@ export function register(context: ExtensionContext, host: ConnectionHost) {
     host.registerHandoff,
   );
   start();
-  return disconnect;
+  return { disconnect, depart };
 }
 
 export function activate(context: ExtensionContext) {
   const { signIn, sessions } = registerWebSignIn(context);
-  const disconnect = register(context, {
+  const { disconnect, depart } = register(context, {
     desktop: false,
     registerHandoff: registerWebHandoff,
     signIn,
     pick: () => pickWebHome(sessions),
     refresh: (home, signal) => sessions.refresh(home, signal),
   });
-  registerWebSignOut(context, sessions, disconnect);
+  registerWebSignOut(context, sessions, disconnect, depart);
 }

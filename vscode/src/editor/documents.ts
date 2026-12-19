@@ -58,6 +58,7 @@ import {
 } from "./drafts/draft.ts";
 import { documentManagement } from "./drafts/manage-editor.ts";
 import { registerMerge } from "./drafts/merge-editor.ts";
+import { draftDeparture } from "./drafts/departure.ts";
 import { draftRecovery } from "./drafts/recovery-editor.ts";
 import { draftEdits } from "./drafts/save-editor.ts";
 import { homeData, watchHome, type HomeData } from "./home/home-data.ts";
@@ -310,6 +311,11 @@ export function registerDocuments(
 
   const command = documentCommands(files, current, openReference, sync.display);
   const recovery = draftRecovery(files, inspection.changed);
+  const { depart, writing } = draftDeparture(files, recovery.pick);
+  const writeCommand = (name: string, action: Parameters<typeof command>[1]) =>
+    command(name, (doc, draft) =>
+      writing(draft.home, () => action(doc, draft)),
+    );
   const { save, compare, reload, restorePrevious } = draftEdits({
     dataFor,
     globalState: context.globalState,
@@ -484,14 +490,14 @@ export function registerDocuments(
         throw new Error("Connect to the home that owns this draft first.");
       await search.findUses(connected, draft.ref);
     }),
-    command("changeDashboardIcon", (doc, draft) =>
+    writeCommand("changeDashboardIcon", (doc, draft) =>
       pickDashboardIcon(doc, draft, current, () => data, refreshExplorer),
     ),
-    command("renameDocument", async (doc, draft) => {
+    writeCommand("renameDocument", async (doc, draft) => {
       await rename(doc, draft);
       refreshExplorer();
     }),
-    command("deleteDocument", async (doc, draft) => {
+    writeCommand("deleteDocument", async (doc, draft) => {
       await remove(doc, draft);
       refreshExplorer();
     }),
@@ -505,11 +511,11 @@ export function registerDocuments(
     command("compareDocument", compare),
     command("resolveChanges", resolveChanges),
     command("validateDraft", validation.manual),
-    command("saveDocument", save),
+    writeCommand("saveDocument", save),
     command("reloadDocument", reload),
-    command("restorePrevious", restorePrevious),
+    writeCommand("restorePrevious", restorePrevious),
   );
-  return (remote?: Remote) => {
+  function updateLiveHome(remote?: Remote) {
     clearPreviews();
     stopWatching?.();
     data?.platforms.dispose();
@@ -559,5 +565,6 @@ export function registerDocuments(
       });
     live.changeHome(remote);
     yaml.changeHome(remote);
-  };
+  }
+  return { updateLiveHome, depart };
 }

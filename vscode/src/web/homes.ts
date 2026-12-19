@@ -23,6 +23,11 @@ export function registerWebSignOut(
   context: ExtensionContext,
   sessions: WebSessions,
   disconnect: (home: string) => void,
+  depart: (
+    home: string,
+    action: "signOut",
+    leave: () => Promise<void>,
+  ) => Promise<void>,
 ) {
   context.subscriptions.push(
     commands.registerCommand("spook.signOut", async () => {
@@ -33,17 +38,32 @@ export function registerWebSignOut(
         );
         return;
       }
+      // Each sign-in gets a distinct lifetime, even at the same address.
+      const offered = new Map(
+        homes.map((home) => [home, sessions.signal(home)]),
+      );
       const home = await window.showQuickPick(homes, {
         title: "Sign out of Home Assistant in this tab",
       });
-      if (!home || !sessions.homes().includes(home)) return;
-      disconnect(home);
+      if (!home) return;
+      const session = offered.get(home);
+      if (!session || sessions.signal(home) !== session) return;
       try {
-        await sessions.signOut(home);
-        void window.showInformationMessage("Signed out of " + home);
+        await depart(home, "signOut", async () => {
+          if (sessions.signal(home) !== session) return;
+          disconnect(home);
+          try {
+            await sessions.signOut(home);
+            void window.showInformationMessage("Signed out of " + home);
+          } catch {
+            void window.showWarningMessage(
+              "Signed out locally. Revoke the session in your Home Assistant profile.",
+            );
+          }
+        });
       } catch {
         void window.showWarningMessage(
-          "Signed out locally. Revoke the session in your Home Assistant profile.",
+          "Could not check local drafts. Sign-out cancelled.",
         );
       }
     }),

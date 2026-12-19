@@ -205,10 +205,13 @@ export function registerFiles(
     );
   }
 
-  async function localChanges(cache?: Map<string, LocalDraft | null>) {
+  async function localChanges(
+    cache?: Map<string, LocalDraft | null>,
+    home?: string,
+  ) {
     const open = workspace.textDocuments.flatMap((doc) => {
       const draft = lookup(doc.uri);
-      return draft
+      return draft && (home === undefined || draft.home === home)
         ? [
             {
               draft,
@@ -218,7 +221,7 @@ export function registerFiles(
           ]
         : [];
     });
-    return storage.list(open, cache);
+    return storage.list(open, cache, home);
   }
 
   async function reopenLocal({ home, ref, key, id }: LocalDraft) {

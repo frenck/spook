@@ -4,6 +4,8 @@ import type { Session } from "./oauth.ts";
 
 type Saved = Home & Session;
 const key = "spook.session";
+type Storage = Pick<SecretStorage, "get" | "store" | "delete">;
+const writes = new WeakMap<Storage, Promise<void>>();
 
 // Names show up in pickers and the status bar: one short line, nothing hidden.
 export const maxNameLength = 64;
@@ -17,8 +19,8 @@ export function cleanName(name: string) {
 }
 
 export class Homes {
-  private readonly secrets: Pick<SecretStorage, "get" | "store" | "delete">;
-  constructor(secrets: Pick<SecretStorage, "get" | "store" | "delete">) {
+  private readonly secrets: Storage;
+  constructor(secrets: Storage) {
     this.secrets = secrets;
   }
   private async all(): Promise<Saved[]> {
@@ -32,42 +34,66 @@ export class Homes {
     if (entries.length) await this.secrets.store(key, JSON.stringify(entries));
     else await this.secrets.delete(key);
   }
+  // Every home shares one secret. Serialize the entire read-modify-write
+  // operation, including the session check made after a departure prompt.
+  private change<T>(apply: (entries: Saved[]) => Promise<T>) {
+    const pending = writes.get(this.secrets) ?? Promise.resolve();
+    const result = pending.then(() => this.all()).then(apply);
+    writes.set(
+      this.secrets,
+      result.then(
+        () => {},
+        () => {},
+      ),
+    );
+    return result;
+  }
+
   async list(): Promise<Home[]> {
+    await writes.get(this.secrets);
     return (await this.all()).map(({ home, name }) => ({ home, name }));
   }
   async get(home: string) {
+    await writes.get(this.secrets);
     return (await this.all()).find((entry) => entry.home === home);
   }
-  async update(home: string, session?: Session & { name?: string }) {
-    const others = (await this.all()).filter((entry) => entry.home !== home);
-    if (session) others.unshift({ ...session, home });
-    await this.save(others);
+  update(home: string, session?: Session & { name?: string }) {
+    return this.change(async (entries) => {
+      const others = entries.filter((entry) => entry.home !== home);
+      if (session) others.unshift({ ...session, home });
+      await this.save(others);
+    });
   }
 
   // Keeps the session and its place in the list. An empty name falls back to
   // the address. Returns false when the home is not remembered.
-  async rename(home: string, name: string) {
-    const entries = await this.all();
-    const entry = entries.find((item) => item.home === home);
-    if (!entry) return false;
+  rename(home: string, name: string) {
+    return this.change(async (entries) => {
+      const entry = entries.find((item) => item.home === home);
+      if (!entry) return false;
 
-    const cleaned = cleanName(name);
-    if (cleaned) entry.name = cleaned;
-    else delete entry.name;
+      const cleaned = cleanName(name);
+      if (cleaned) entry.name = cleaned;
+      else delete entry.name;
 
-    await this.save(entries);
-    return true;
+      await this.save(entries);
+      return true;
+    });
   }
 
-  // Drops the saved session on this device only. Drafts live under their own
-  // keys and stay. Returns the forgotten session, so the caller can still
-  // revoke it, or undefined when there was nothing to forget.
-  async forget(home: string) {
-    const entries = await this.all();
-    const entry = entries.find((item) => item.home === home);
-    if (!entry) return;
-
-    await this.save(entries.filter((item) => item !== entry));
-    return entry;
+  // A new login can replace the selected session while a prompt is open.
+  // Leave the replacement and its local state intact.
+  forget(home: string, expectedRefreshToken?: string) {
+    return this.change(async (entries) => {
+      const entry = entries.find((item) => item.home === home);
+      if (
+        !entry ||
+        (expectedRefreshToken !== undefined &&
+          entry.refreshToken !== expectedRefreshToken)
+      )
+        return;
+      await this.save(entries.filter((item) => item !== entry));
+      return entry;
+    });
   }
 }

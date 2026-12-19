@@ -44,18 +44,6 @@ export const connectionUI: ConnectionUI = {
       validateInput: validate,
     });
   },
-  async confirmForget(home) {
-    const answer = await window.showWarningMessage(
-      `Forget ${homeLabel(home)} on this device?`,
-      {
-        modal: true,
-        detail:
-          "Spook removes the saved session from this device. Drafts stay. The session stays valid in Home Assistant until you revoke it in your profile, or use Sign out instead.",
-      },
-      "Forget",
-    );
-    return answer === "Forget";
-  },
   info(message) {
     void window.showInformationMessage(message);
   },

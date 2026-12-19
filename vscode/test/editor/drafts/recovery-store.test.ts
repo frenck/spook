@@ -4,7 +4,7 @@ import { Draft, identity } from "../../../src/editor/drafts/draft.ts";
 import { recoveryStore } from "../../../src/editor/drafts/recovery-store.ts";
 import type { TabAddress } from "../../../src/editor/drafts/restore.ts";
 
-function storage() {
+function storage(read?: (key: string) => void) {
   const state = new Map<string, unknown>();
   const secrets = new Map<string, string>();
   const store = recoveryStore({
@@ -18,6 +18,7 @@ function storage() {
     },
     secrets: {
       async get(key) {
+        read?.(key);
         return secrets.get(key);
       },
       async store(key, value) {
@@ -144,4 +145,31 @@ test("one damaged record never exposes its YAML or hides the other drafts", asyn
     });
     assert.equal(secrets.get("spook.draft." + id), raw);
   }
+});
+
+test("departure reads only the selected home's recovery copies and legacy addresses", async () => {
+  const reads: string[] = [];
+  const { store, secrets } = storage((key) => reads.push(key));
+  const second = { ...address, home: "https://other.example/" };
+  await store.persist(second, edited(second));
+  const legacy = { ...address, key: "older" };
+  const oldId = await identity(legacy.home, legacy.ref.kind, legacy.key);
+  await store.remember("legacy", legacy);
+  secrets.set("spook.draft." + oldId, "broken");
+  const pending = store.persist(address, edited());
+  const { found, unreadable } = await store.list(
+    [{ draft: edited(second), dirty: true }],
+    undefined,
+    address.home,
+  );
+  await pending;
+  assert.equal(unreadable, 1);
+  assert.deepEqual(
+    found.map((item) => item.id),
+    [id],
+  );
+  assert.deepEqual(
+    reads.sort(),
+    ["spook.draft." + id, "spook.draft." + oldId].sort(),
+  );
 });

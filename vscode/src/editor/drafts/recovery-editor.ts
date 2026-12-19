@@ -40,8 +40,8 @@ export function draftRecovery(
   files: DraftFiles,
   stopInspection: (doc: TextDocument) => void,
 ) {
-  async function pick() {
-    const { found, unreadable } = await files.localChanges(new Map());
+  async function pick(home?: string) {
+    const { found, unreadable } = await files.localChanges(new Map(), home);
     if (unreadable)
       void window.showWarningMessage(
         "Some local drafts could not be read. Their recovery copies were left untouched.",
@@ -69,7 +69,9 @@ export function draftRecovery(
         entry,
       })),
       {
-        title: "Local Drafts in This Workspace",
+        title: home
+          ? "Local Drafts · " + homeHost(home)
+          : "Local Drafts in This Workspace",
         placeHolder: "Open a draft by name or home",
         matchOnDescription: true,
         matchOnDetail: true,

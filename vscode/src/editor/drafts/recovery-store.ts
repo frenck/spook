@@ -71,13 +71,15 @@ export function recoveryStore({ workspaceState: state, secrets }: Storage) {
   async function list(
     open: { draft: Draft; dirty: boolean; text?: string }[],
     cache?: Map<string, LocalDraft | null>,
+    home?: string,
   ) {
     await pending;
     const keys = state.keys();
     const addresses = [recoveryPrefix, tabPrefix].flatMap((prefix) =>
       keys
         .filter((key) => key.startsWith(prefix))
-        .flatMap((key) => state.get<TabAddress>(key) ?? []),
+        .flatMap((key) => state.get<TabAddress>(key) ?? [])
+        .filter((entry) => home === undefined || entry.home === home),
     );
     // If cleanup failed after creation, the original provisional snapshot
     // must not take over the tab now pointing at the registered document.
@@ -91,7 +93,9 @@ export function recoveryStore({ workspaceState: state, secrets }: Storage) {
     );
     return localDrafts(
       active,
-      open,
+      home === undefined
+        ? open
+        : open.filter(({ draft }) => draft.home === home),
       async (id) => secrets.get(secretKey(id)),
       cache,
     );

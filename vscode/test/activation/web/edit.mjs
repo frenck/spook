@@ -364,16 +364,51 @@ await workbench(assistant, async ({ home, page, command, status, picker }) => {
   await edit.waitFor();
   await assert.rejects(home.read("Automation"), /404/);
   console.log("Verified local copy after external deletion");
-  await command("Sign Out");
-  await Promise.all([
-    responseFor("/auth/revoke"),
-    picker
+  let revocations = 0;
+  function countRevocations(request) {
+    if (
+      request.url() === home.url + "/auth/revoke" &&
+      request.method() === "POST"
+    )
+      revocations++;
+  }
+  page.context().on("request", countRevocations);
+  const dialog = page
+    .locator(".monaco-dialog-box:visible")
+    .filter({ hasText: "Sign out with unpublished drafts?" });
+  const button = (name) => dialog.getByRole("button", { name, exact: true });
+  async function signOut() {
+    await command("Sign Out");
+    await picker
       .locator(".monaco-list-row")
       .filter({ hasText: home.url })
       .first()
-      .click(),
-  ]);
+      .click();
+    for (const name of ["Review Drafts", "Sign Out", "Cancel"])
+      await button(name).waitFor();
+    assert.equal(revocations, 0);
+  }
+
+  await signOut();
+  await button("Review Drafts").click();
+  await dialog.waitFor({ state: "hidden" });
+  await picker
+    .getByText("Local Drafts · " + new URL(home.url).host, { exact: true })
+    .waitFor();
+  await picker
+    .locator(".monaco-list-row:visible")
+    .filter({ hasText: "Browser smoke copy" })
+    .filter({ hasText: "New automation" })
+    .first()
+    .waitFor();
+  await page.keyboard.press("Escape");
+  await picker.waitFor({ state: "hidden" });
+  await status("Test Home");
+  await signOut();
+  await Promise.all([responseFor("/auth/revoke"), button("Sign Out").click()]);
   await status("Spook: Disconnected");
+  page.context().off("request", countRevocations);
+  assert.equal(revocations, 1);
   console.log(
     "Spook web Home Assistant login, edit, save, reopen and sign-out passed",
   );

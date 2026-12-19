@@ -69,3 +69,46 @@ test("forget removes one session and leaves drafts alone", async () => {
   assert.equal(secrets.values.has("spook.session"), false);
   assert.equal(secrets.values.get("spook.draft.abc"), "{}");
 });
+
+test("concurrent changes to different homes keep all updates in order", async () => {
+  const secrets = storage();
+  const first = new Homes(secrets);
+  const second = new Homes(secrets);
+  const a = "https://kitchen.example/";
+  const b = "https://garage.example/";
+  await Promise.all([
+    first.update(a, kitchen),
+    second.update(b, garage),
+    first.rename(a, "Kitchen"),
+    second.forget(b, garage.refreshToken),
+  ]);
+  assert.deepEqual(await first.list(), [{ home: a, name: "Kitchen" }]);
+});
+
+test("conditional forget checks the token after a queued replacement", async () => {
+  const homes = new Homes(storage());
+  const home = "https://kitchen.example/";
+  await homes.update(home, kitchen);
+  const replacement = { ...kitchen, refreshToken: "new" };
+  const [, forgotten] = await Promise.all([
+    homes.update(home, replacement),
+    homes.forget(home, kitchen.refreshToken),
+  ]);
+  assert.equal(forgotten, undefined);
+  assert.equal((await homes.get(home))?.refreshToken, "new");
+  assert.equal((await homes.forget(home, "new"))?.refreshToken, "new");
+});
+
+test("failed storage writes surface to the caller without blocking later changes", async () => {
+  const secrets = storage();
+  const homes = new Homes(secrets);
+  const store = secrets.store;
+  secrets.store = async () => {
+    throw new Error("offline");
+  };
+  const home = "https://kitchen.example/";
+  await assert.rejects(homes.update(home, kitchen), /offline/);
+  secrets.store = store;
+  await homes.update(home, kitchen);
+  assert.equal((await homes.get(home))?.refreshToken, kitchen.refreshToken);
+});

@@ -1342,6 +1342,12 @@ to check your account, permissions, versions and available features.
 Use **Manage Saved Homes…** on desktop to rename a connection, sign out or
 forget a session locally without revoking it. Stored drafts are retained.
 
+Before sign-out or forgetting a home, Spook checks for unpublished drafts
+for that home in this workspace, including closed tabs. **Review Drafts**
+keeps you signed in and opens just those drafts. Signing out leaves local
+changes in place. Reconnect to the same home to publish them. Wait for any
+managed save to finish before signing out.
+
 **Session activity** in Connection Details shows current pending requests
 and active subscriptions, plus timings and failures for the last 100
 completed requests. The counts include subscription setup and connection

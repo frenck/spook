@@ -52,9 +52,6 @@ async function setup(
           assert.equal(validate(answers.name), undefined);
         return answers.name;
       },
-      async confirmForget() {
-        return answers.forget ?? false;
-      },
       info: (message) => void log.push("info: " + message),
       warn: (message) => void log.push("warn: " + message),
     },
@@ -63,6 +60,9 @@ async function setup(
       if (answers.revokeFails) throw new Error("offline");
     },
     confirmNetwork: async () => answers.network ?? true,
+    async depart(_, action, leave) {
+      if (action === "signOut" || answers.forget) await leave();
+    },
     disconnect: (home) => void disconnected.push(home),
     clearPins: async (home) => void cleared.push(home),
   };
@@ -162,4 +162,88 @@ test("pin storage errors warn without undoing sign out", async () => {
   assert.equal(await homes.get(address), undefined);
   assert.match(log[0], /^warn: .*pinned documents/);
   assert.doesNotMatch(log.join(" "), /private storage details/);
+});
+
+for (const action of ["signOut", "forget"] as const) {
+  test(
+    action + " waits for draft confirmation before changing the home",
+    async () => {
+      const { deps, homes, revoked, cleared, disconnected } = await setup({
+        action,
+      });
+      const prompts: string[] = [];
+      deps.depart = async (home, operation) => {
+        prompts.push(home + " " + operation);
+      };
+      await manageHomes(deps);
+      assert.deepEqual(prompts, [address + " " + action]);
+      assert.deepEqual(revoked, []);
+      assert.deepEqual(cleared, []);
+      assert.deepEqual(disconnected, []);
+      assert.equal(
+        (await homes.get(address))?.refreshToken,
+        session.refreshToken,
+      );
+    },
+  );
+
+  test(
+    action + " preserves a replacement session while confirmation is open",
+    async () => {
+      const { deps, homes, revoked, cleared, disconnected, log } = await setup({
+        action,
+      });
+      deps.depart = async (home, _, leave) => {
+        await homes.update(home, { ...session, refreshToken: "replacement" });
+        await leave();
+      };
+      await manageHomes(deps);
+      assert.deepEqual(revoked, []);
+      assert.deepEqual(cleared, []);
+      assert.deepEqual(disconnected, []);
+      assert.equal((await homes.get(address))?.refreshToken, "replacement");
+      assert.match(log[0], /session .*changed/);
+      assert.doesNotMatch(log.join(" "), /replacement|secret-token/);
+    },
+  );
+}
+
+test("sign out leaves a new login intact when revocation completes", async () => {
+  const { deps, homes, cleared, disconnected, log } = await setup();
+  deps.revoke = async (home, saved) => {
+    assert.equal(saved.refreshToken, session.refreshToken);
+    await homes.update(home, { ...session, refreshToken: "replacement" });
+  };
+  await signOutHome(deps);
+  assert.deepEqual(cleared, []);
+  assert.deepEqual(disconnected, []);
+  assert.equal((await homes.get(address))?.refreshToken, "replacement");
+  assert.doesNotMatch(log.join(" "), /Signed out/);
+});
+
+test("a replacement just before removal keeps its live connection and pins", async () => {
+  const { deps, homes, disconnected, cleared } = await setup({ forget: true });
+  const forget = homes.forget.bind(homes);
+  homes.forget = async (home, expected) => {
+    await homes.update(home, { ...session, refreshToken: "replacement" });
+    return forget(home, expected);
+  };
+  await forgetHome(deps);
+  assert.equal((await homes.get(address))?.refreshToken, "replacement");
+  assert.deepEqual(disconnected, []);
+  assert.deepEqual(cleared, []);
+});
+
+test("the departure guard covers revocation through local cleanup", async () => {
+  const { deps, homes, revoked, cleared, disconnected } = await setup();
+  deps.depart = async (_, action, leave) => {
+    assert.equal(action, "signOut");
+    assert.deepEqual(revoked, []);
+    await leave();
+    assert.equal(await homes.get(address), undefined);
+    assert.deepEqual(revoked, [address + " secret-token"]);
+    assert.deepEqual(cleared, [address]);
+    assert.deepEqual(disconnected, [address]);
+  };
+  await signOutHome(deps);
 });
