@@ -20,6 +20,7 @@ import {
   type Draft,
   type EditorAPI,
 } from "./draft.ts";
+import type { RunSource } from "./trace-viewer.ts";
 import { registerHistory } from "./run-history.ts";
 import { registerInspection } from "./inspect-editor.ts";
 import { showDashboard } from "./dashboard-browser.ts";
@@ -122,6 +123,26 @@ export function registerDocuments(context: ExtensionContext, api: EditorAPI) {
     const uri = await attach(home, ref, item);
     const doc = await workspace.openTextDocument(uri);
     await window.showTextDocument(doc, { preview: false });
+  }
+
+  async function reopenDraft({ home, domain, id, key, source }: RunSource) {
+    const remote = connected;
+    if (!remote || remote.home !== home)
+      throw new Error(
+        "Connect to the home that owns this " + domain + " first.",
+      );
+    const ref = { kind: domain, id };
+    const item = await api.open(home, ref);
+    if (remote !== connected || item.key !== key)
+      throw new Error(
+        "The original " +
+          domain +
+          " is no longer available on this connection.",
+      );
+    const uri = await attach(home, ref, item);
+    if (uri.toString() !== source.toString())
+      throw new Error("Could not identify the original draft.");
+    return workspace.openTextDocument(uri);
   }
 
   async function compare(doc: TextDocument, draft: Draft) {
@@ -273,7 +294,7 @@ export function registerDocuments(context: ExtensionContext, api: EditorAPI) {
     command("openDashboard", "dashboard"),
     command(
       "runHistory",
-      registerHistory(context, () => connected),
+      registerHistory(context, () => connected, reopenDraft),
     ),
     command("inspect", inspection.start),
     command("previewCard", inspection.preview),

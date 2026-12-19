@@ -2,6 +2,7 @@ import { window, type ExtensionContext, type TextDocument } from "vscode";
 import type { Remote } from "../connection/session.ts";
 import { render, type Draft } from "./draft.ts";
 import { recordedRun, runs, runTimestamp, type Run } from "./trace-data.ts";
+import type { ReopenDraft } from "./trace-navigation.ts";
 import { traceRanges } from "./trace-paths.ts";
 import {
   registerTraceViewer,
@@ -19,6 +20,7 @@ function description(run: Run) {
 export function registerHistory(
   context: ExtensionContext,
   current: () => Remote | undefined,
+  reopen: ReopenDraft,
 ) {
   async function choose(
     doc: TextDocument,
@@ -98,7 +100,7 @@ export function registerHistory(
     };
   }
 
-  const show = registerTraceViewer(context, choose);
+  const show = registerTraceViewer(context, reopen, choose);
   return async function history(doc: TextDocument, draft: Draft) {
     if (draft.kind === "dashboard") return;
     const recording = await choose(doc, {

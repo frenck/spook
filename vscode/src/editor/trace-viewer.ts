@@ -12,6 +12,10 @@ import {
   type ExtensionContext,
   type TextEditor,
 } from "vscode";
+import {
+  registerTraceNavigation,
+  type ReopenDraft,
+} from "./trace-navigation.ts";
 import { registerRunDiff } from "./run-diff.ts";
 import { cardMarkdown } from "./hover-markdown.ts";
 import type { traceRanges } from "./trace-paths.ts";
@@ -40,6 +44,7 @@ function elapsed(step: Step, run: Run) {
 
 export function registerTraceViewer(
   context: ExtensionContext,
+  reopen: ReopenDraft,
   choose: (
     doc: TextEditor["document"],
     source: RunSource,
@@ -48,6 +53,7 @@ export function registerTraceViewer(
 ) {
   const compare = registerRunDiff(context);
   const snapshots = new Map<string, Snapshot>();
+  const navigate = registerTraceNavigation(context, snapshots, reopen);
   const marks = window.createTextEditorDecorationType({});
   const focus = window.createTextEditorDecorationType({
     isWholeLine: true,
@@ -220,24 +226,10 @@ export function registerTraceViewer(
         );
       }
     }),
-    command("compareTrace", (editor, s) => {
-      if (
-        !workspace.textDocuments.some(
-          (doc) => doc.uri.toString() === s.source.toString(),
-        )
-      ) {
-        void window.showInformationMessage(
-          "Reopen the original draft to compare this run.",
-        );
-        return;
-      }
-      return commands.executeCommand(
-        "vscode.diff",
-        editor.document.uri,
-        s.source,
-        "Recorded run ↔ Draft",
-      );
-    }),
+    command("compareTrace", (editor, s) => navigate(editor, s)),
+    command("openTraceStep", (editor, s) =>
+      navigate(editor, s, s.steps[s.index]?.path),
+    ),
   );
 
   return async function show(recording: Recording) {

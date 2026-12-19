@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { render } from "../src/editor/draft.ts";
-import { traceRanges } from "../src/editor/trace-paths.ts";
+import { draftStep, traceRanges } from "../src/editor/trace-paths.ts";
 
 function check(
   text: string,
@@ -117,4 +117,68 @@ test("never guess missing steps, manual triggers, action data or conflicting sec
     "invalid: [",
   ])
     assert.equal(traceRanges(text + extra, "automation", ["action/0"]).size, 0);
+});
+
+test("locate a recorded entity in a reformatted draft with unrelated edits", () => {
+  const recorded = render({
+    conditions: [
+      { condition: "numeric_state", entity_id: "sensor.lux", below: 20 },
+    ],
+    actions: [{ delay: 1 }],
+  });
+  const draft = [
+    "alias: New name",
+    "conditions:",
+    "  - condition: numeric_state # guard",
+    "    entity_id: 'sensor.lux'",
+    "    below: 20",
+    "actions: [{delay: 2}]",
+  ].join("\n");
+  const path = "condition/0/entity_id/0";
+  const span = draftStep(recorded, draft, "automation", path);
+  assert.ok(span);
+  assert.equal(draft.slice(span.start, span.end), "'sensor.lux'");
+  assert.equal(
+    draftStep(recorded, draft.replace("20", "30"), "automation", path),
+    undefined,
+  );
+});
+
+test("reject a matching nested action when its branch changed", () => {
+  const recorded = "sequence: [{if: '{{ ready }}', then: [{delay: 5}]}]";
+  const path = "sequence/0/then/0";
+  assert.ok(draftStep(recorded, recorded, "script", path));
+  assert.equal(
+    draftStep(recorded, recorded.replace("ready", "away"), "script", path),
+    undefined,
+  );
+});
+
+test("never relocate a shifted, repeated, missing or unsafe step", () => {
+  const recorded = "sequence: [{delay: 1}]";
+  const duplicate = "sequence: [{delay: 1}, {delay: 1}]";
+  for (const draft of [
+    duplicate,
+    "sequence: [{delay: 2}, {delay: 1}]",
+    "sequence: []",
+    "sequence: [",
+    "sequence: [{delay: '1'}]",
+    "sequence: [{delay: 1, delay: 1}]",
+    "alias: &a 1\nsequence: [{delay: *a}]",
+    "sequence: [{delay: .inf}]",
+    "sequence: [{delay: 1}]\nuse_blueprint: {}",
+  ])
+    assert.equal(
+      draftStep(recorded, draft, "script", "sequence/0"),
+      undefined,
+      draft,
+    );
+  assert.equal(
+    draftStep(duplicate, recorded, "script", "sequence/0"),
+    undefined,
+  );
+  assert.equal(
+    draftStep(recorded, recorded, "script", "sequence/0/unknown"),
+    undefined,
+  );
 });

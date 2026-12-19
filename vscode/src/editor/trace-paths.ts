@@ -26,6 +26,40 @@ export function traceRanges(
   kind: "automation" | "script",
   paths: string[],
 ): Map<string, Span> {
+  return indexSteps(text, kind, paths);
+}
+
+// A path is positional. Checking only its leaf could point at an identical
+// entity in a different condition or an action under a changed branch.
+export function draftStep(
+  recorded: string,
+  draft: string,
+  kind: "automation" | "script",
+  path: string,
+): Span | undefined {
+  const parent = path.split("/", 2).join("/");
+  function locate(text: string) {
+    const steps = new Map<string, string>();
+    const span = indexSteps(text, kind, [path], steps).get(path);
+    const value = steps.get(parent);
+    if (!span || !value) return;
+    for (const [other, candidate] of steps) {
+      if (other !== parent && candidate === value) return;
+    }
+    return { span, value };
+  }
+  const before = locate(recorded);
+  if (!before) return;
+  const after = locate(draft);
+  return before.value === after?.value ? after.span : undefined;
+}
+
+function indexSteps(
+  text: string,
+  kind: "automation" | "script",
+  paths: string[],
+  topLevel?: Map<string, string>,
+): Map<string, Span> {
   const ranges = new Map<string, Span>();
   if (!paths.length) return ranges;
   const wanted = new Set(paths);
@@ -43,7 +77,20 @@ export function traceRanges(
   )
     return ranges;
   const markers = new Map<unknown, number>();
+  let unsafe = false;
   visit(doc, {
+    Alias() {
+      unsafe = true;
+    },
+    Scalar(_, node) {
+      const value = node.value;
+      if (
+        typeof value === "number" &&
+        (!Number.isFinite(value) ||
+          (Number.isInteger(value) && !Number.isSafeInteger(value)))
+      )
+        unsafe = true;
+    },
     Seq(_, seq) {
       const token = seq.srcToken;
       if (token?.type !== "block-seq") return;
@@ -54,8 +101,13 @@ export function traceRanges(
     },
   });
 
+  if (topLevel && (unsafe || root.has("id"))) return ranges;
+
   function record(path: string, node: unknown) {
-    if (!wanted.has(path) || !isNode(node) || !node.range) return;
+    if (!isNode(node) || !node.range) return;
+    if (topLevel && /^[a-z]+\/\d+$/.test(path))
+      topLevel.set(path, JSON.stringify(node));
+    if (!wanted.has(path)) return;
     const start = markers.get(node) ?? node.range[0];
     let end = node.range[1];
     while (end > start && /\s/.test(text[end - 1])) end--;

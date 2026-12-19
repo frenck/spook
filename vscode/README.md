@@ -118,6 +118,12 @@ recorded decisions, including numeric thresholds when available. Repeated
 steps appear separately in the picker. **Compare Recorded Run with Draft**
 opens a diff with your current YAML.
 
+Choose **Spook: Open Recorded Step in Draft** to jump from the selected
+step to the editable YAML, even if you closed the draft. If the step no
+longer matches, Spook opens a comparison so you can review the changes.
+With the draft open, use **Go to Definition** (F12) on a recorded step to
+jump straight to its matching source.
+
 Choose **Spook: Compare Recorded Runs** from a recorded run and pick a
 second run of the same automation or script. The older run appears on the
 left. Comments show recorded results beside the YAML that ran, including
