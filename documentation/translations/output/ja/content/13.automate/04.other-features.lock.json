@@ -1538,8 +1538,8 @@
     },
     {
       "id": "was",
-      "hash": "fbda08752334e1df",
-      "source": "8a099babf404eb7e",
+      "hash": "5d7f4e7a38012bf1",
+      "source": "3ebbd2436f628f66",
       "glossary": {
         "And if": "条件（And if）",
         "Add condition": "条件を追加",
@@ -1552,6 +1552,7 @@
         "Required": "必須",
         "attribute": "属性",
         "automation": "オートメーション",
+        "automation editor": "オートメーションエディタ",
         "condition": "条件",
         "entity": "エンティティ",
         "label": "ラベル",
@@ -1572,8 +1573,8 @@
     },
     {
       "id": "time-spent",
-      "hash": "b39ede6cef5b849a",
-      "source": "e8241aa856741cdc",
+      "hash": "bcf4fe7e67df0825",
+      "source": "652be53b70591f70",
       "glossary": {
         "And if": "条件（And if）",
         "Add condition": "条件を追加",
@@ -1586,6 +1587,7 @@
         "Required": "必須",
         "attribute": "属性",
         "automation": "オートメーション",
+        "automation editor": "オートメーションエディタ",
         "condition": "条件",
         "entity": "エンティティ",
         "label": "ラベル",
@@ -1606,8 +1608,8 @@
     },
     {
       "id": "how-often",
-      "hash": "039537dd16e22190",
-      "source": "43a0a40eba6e6ab1",
+      "hash": "a9d0cd1cfce01b81",
+      "source": "0f0f1666d7d08f57",
       "glossary": {
         "And if": "条件（And if）",
         "Add condition": "条件を追加",
@@ -1619,6 +1621,7 @@
         "Required": "必須",
         "attribute": "属性",
         "automation": "オートメーション",
+        "automation editor": "オートメーションエディタ",
         "condition": "条件",
         "entity": "エンティティ",
         "label": "ラベル",
@@ -1640,8 +1643,8 @@
     },
     {
       "id": "last-time",
-      "hash": "f77652decc7a17c6",
-      "source": "b03525873b61089b",
+      "hash": "4060f1850d7dadbf",
+      "source": "290eda4c94143f40",
       "glossary": {
         "And if": "条件（And if）",
         "Add condition": "条件を追加",
@@ -1653,6 +1656,7 @@
         "Required": "必須",
         "attribute": "属性",
         "automation": "オートメーション",
+        "automation editor": "オートメーションエディタ",
         "condition": "条件",
         "entity": "エンティティ",
         "label": "ラベル",
@@ -1673,8 +1677,8 @@
     },
     {
       "id": "history-of-an-entity",
-      "hash": "39fb6e5d898edd39",
-      "source": "77f24ddf51ddaf1c",
+      "hash": "bbb95a9debc1f81a",
+      "source": "c7c8cf25ba121ab5",
       "glossary": {
         "Add action": "アクションを追加",
         "Targets": "対象",

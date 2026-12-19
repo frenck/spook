@@ -1522,8 +1522,8 @@
     },
     {
       "id": "was",
-      "hash": "7d28088807f49529",
-      "source": "8a099babf404eb7e",
+      "hash": "54012cf983a60edd",
+      "source": "3ebbd2436f628f66",
       "glossary": {
         "And if": "且如果",
         "Add condition": "添加条件",
@@ -1536,6 +1536,7 @@
         "Required": "必填",
         "attribute": "属性",
         "automation": "自动化",
+        "automation editor": "自动化编辑器",
         "condition": "条件",
         "entity": "实体",
         "label": "标签",
@@ -1556,8 +1557,8 @@
     },
     {
       "id": "time-spent",
-      "hash": "1113561ca46839f8",
-      "source": "e8241aa856741cdc",
+      "hash": "e19f2f28ed0e09e5",
+      "source": "652be53b70591f70",
       "glossary": {
         "And if": "且如果",
         "Add condition": "添加条件",
@@ -1570,6 +1571,7 @@
         "Required": "必填",
         "attribute": "属性",
         "automation": "自动化",
+        "automation editor": "自动化编辑器",
         "condition": "条件",
         "entity": "实体",
         "label": "标签",
@@ -1590,8 +1592,8 @@
     },
     {
       "id": "how-often",
-      "hash": "d44ad421d7d9064d",
-      "source": "43a0a40eba6e6ab1",
+      "hash": "aa11c61d4cfb022c",
+      "source": "0f0f1666d7d08f57",
       "glossary": {
         "And if": "且如果",
         "Add condition": "添加条件",
@@ -1603,6 +1605,7 @@
         "Required": "必填",
         "attribute": "属性",
         "automation": "自动化",
+        "automation editor": "自动化编辑器",
         "condition": "条件",
         "entity": "实体",
         "label": "标签",
@@ -1624,8 +1627,8 @@
     },
     {
       "id": "last-time",
-      "hash": "25648590e28efc2b",
-      "source": "b03525873b61089b",
+      "hash": "a512be91d4e9ed17",
+      "source": "290eda4c94143f40",
       "glossary": {
         "And if": "且如果",
         "Add condition": "添加条件",
@@ -1637,6 +1640,7 @@
         "Required": "必填",
         "attribute": "属性",
         "automation": "自动化",
+        "automation editor": "自动化编辑器",
         "condition": "条件",
         "entity": "实体",
         "label": "标签",
@@ -1657,8 +1661,8 @@
     },
     {
       "id": "history-of-an-entity",
-      "hash": "86d5879a35a9bade",
-      "source": "77f24ddf51ddaf1c",
+      "hash": "801a9f74138b7342",
+      "source": "c7c8cf25ba121ab5",
       "glossary": {
         "Add action": "添加动作",
         "Targets": "目标",

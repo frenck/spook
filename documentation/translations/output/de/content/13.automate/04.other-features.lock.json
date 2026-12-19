@@ -1076,8 +1076,8 @@
     },
     {
       "id": "was",
-      "hash": "b31bb122356e2bdb",
-      "source": "8a099babf404eb7e",
+      "hash": "519bf5f6d3a51795",
+      "source": "3ebbd2436f628f66",
       "glossary": {
         "And if": "Und wenn",
         "Add condition": "Bedingung hinzufügen",
@@ -1090,6 +1090,7 @@
         "Required": "Erforderlich",
         "attribute": "Attribut",
         "automation": "Automation",
+        "automation editor": "Automations-Editor",
         "condition": "Bedingung",
         "entity": "Entität",
         "label": "Label",
@@ -1100,8 +1101,8 @@
     },
     {
       "id": "time-spent",
-      "hash": "aa9811145ded5c15",
-      "source": "e8241aa856741cdc",
+      "hash": "5f819b34aaffbd9e",
+      "source": "652be53b70591f70",
       "glossary": {
         "And if": "Und wenn",
         "Add condition": "Bedingung hinzufügen",
@@ -1114,6 +1115,7 @@
         "Required": "Erforderlich",
         "attribute": "Attribut",
         "automation": "Automation",
+        "automation editor": "Automations-Editor",
         "condition": "Bedingung",
         "entity": "Entität",
         "label": "Label",
@@ -1124,8 +1126,8 @@
     },
     {
       "id": "how-often",
-      "hash": "7f44d6dbaec3e121",
-      "source": "43a0a40eba6e6ab1",
+      "hash": "98af29d1bcc8d6fb",
+      "source": "0f0f1666d7d08f57",
       "glossary": {
         "And if": "Und wenn",
         "Add condition": "Bedingung hinzufügen",
@@ -1137,6 +1139,7 @@
         "Required": "Erforderlich",
         "attribute": "Attribut",
         "automation": "Automation",
+        "automation editor": "Automations-Editor",
         "condition": "Bedingung",
         "entity": "Entität",
         "label": "Label",
@@ -1147,8 +1150,8 @@
     },
     {
       "id": "last-time",
-      "hash": "61903690c939a7c4",
-      "source": "b03525873b61089b",
+      "hash": "223361636398ed00",
+      "source": "290eda4c94143f40",
       "glossary": {
         "And if": "Und wenn",
         "Add condition": "Bedingung hinzufügen",
@@ -1160,6 +1163,7 @@
         "Required": "Erforderlich",
         "attribute": "Attribut",
         "automation": "Automation",
+        "automation editor": "Automations-Editor",
         "condition": "Bedingung",
         "entity": "Entität",
         "label": "Label",
@@ -1170,8 +1174,8 @@
     },
     {
       "id": "history-of-an-entity",
-      "hash": "d83409d5372ee157",
-      "source": "77f24ddf51ddaf1c",
+      "hash": "8c4b9e7a8b90ca9f",
+      "source": "c7c8cf25ba121ab5",
       "glossary": {
         "Add action": "Aktion hinzufügen",
         "Targets": "Ziele",

@@ -213,6 +213,20 @@ automation:
   front_door_light:
     name: 玄関ドアが開いたら廊下の照明
     description: ドアの照明ブループリントから作成。
+  night_door_check:
+    name: 夜の玄関ドア確認
+    description: 過去1時間に玄関ドアが開いていたら、11時に鍵を確認するよう知らせます。
+    message: 過去1時間に玄関ドアが開きました。鍵はかかっていますか？
+  dehumidifier_break:
+    name: 除湿機の休憩
+    description: 今日6時間運転したら除湿機を休ませます。
+  welcome_light:
+    name: おかえりライト
+    description: 今日初めて玄関ドアが開いたときに廊下の照明をつけます。
+  dehumidifier_check:
+    name: 除湿機の確認
+    description: 除湿機が2日間運転していないときに知らせます。
+    message: 除湿機が2日間運転していません。タンクが満水では？
 
 script:
   goodnight: おやすみ

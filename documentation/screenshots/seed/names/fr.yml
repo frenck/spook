@@ -213,6 +213,20 @@ automation:
   front_door_light:
     name: Lumière du couloir quand la porte d'entrée s'ouvre
     description: Faite avec le blueprint de lumière à la porte.
+  night_door_check:
+    name: Vérification de la porte le soir
+    description: "À onze heures, demande pour la serrure si la porte d'entrée a été ouverte dans la dernière heure."
+    message: "La porte d'entrée a été ouverte dans la dernière heure. Est-elle verrouillée ?"
+  dehumidifier_break:
+    name: Pause du déshumidificateur
+    description: "Laisse le déshumidificateur se reposer dès qu'il a tourné six heures aujourd'hui."
+  welcome_light:
+    name: "Lumière d'accueil"
+    description: "Allume la lumière du couloir la première fois que la porte d'entrée s'ouvre aujourd'hui."
+  dehumidifier_check:
+    name: Contrôle du déshumidificateur
+    description: "Prévient quand le déshumidificateur n'a pas tourné depuis deux jours."
+    message: "Le déshumidificateur n'a pas tourné depuis deux jours. Le réservoir est-il plein ?"
 
 script:
   goodnight: Bonne nuit

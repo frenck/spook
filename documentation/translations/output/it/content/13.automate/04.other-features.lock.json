@@ -1525,8 +1525,8 @@
     },
     {
       "id": "was",
-      "hash": "52de538348859ec3",
-      "source": "8a099babf404eb7e",
+      "hash": "cb17ea8d27d94ad3",
+      "source": "3ebbd2436f628f66",
       "glossary": {
         "And if": "e se",
         "Add condition": "Aggiungi condizione",
@@ -1539,6 +1539,7 @@
         "Required": "Obbligatorio",
         "attribute": "attributo",
         "automation": "automazione",
+        "automation editor": "editor di automazione",
         "condition": "condizione",
         "entity": "entità",
         "label": "etichetta",
@@ -1559,8 +1560,8 @@
     },
     {
       "id": "time-spent",
-      "hash": "cb5f61eef39b403c",
-      "source": "e8241aa856741cdc",
+      "hash": "aed093ed6c80b799",
+      "source": "652be53b70591f70",
       "glossary": {
         "And if": "e se",
         "Add condition": "Aggiungi condizione",
@@ -1573,6 +1574,7 @@
         "Required": "Obbligatorio",
         "attribute": "attributo",
         "automation": "automazione",
+        "automation editor": "editor di automazione",
         "condition": "condizione",
         "entity": "entità",
         "label": "etichetta",
@@ -1593,8 +1595,8 @@
     },
     {
       "id": "how-often",
-      "hash": "8027443ad9c31506",
-      "source": "43a0a40eba6e6ab1",
+      "hash": "859984448208abef",
+      "source": "0f0f1666d7d08f57",
       "glossary": {
         "And if": "e se",
         "Add condition": "Aggiungi condizione",
@@ -1606,6 +1608,7 @@
         "Required": "Obbligatorio",
         "attribute": "attributo",
         "automation": "automazione",
+        "automation editor": "editor di automazione",
         "condition": "condizione",
         "entity": "entità",
         "label": "etichetta",
@@ -1628,8 +1631,8 @@
     },
     {
       "id": "last-time",
-      "hash": "caa881ca35f2acc9",
-      "source": "b03525873b61089b",
+      "hash": "a555cda0c90c69e7",
+      "source": "290eda4c94143f40",
       "glossary": {
         "And if": "e se",
         "Add condition": "Aggiungi condizione",
@@ -1641,6 +1644,7 @@
         "Required": "Obbligatorio",
         "attribute": "attributo",
         "automation": "automazione",
+        "automation editor": "editor di automazione",
         "condition": "condizione",
         "entity": "entità",
         "label": "etichetta",
@@ -1661,8 +1665,8 @@
     },
     {
       "id": "history-of-an-entity",
-      "hash": "2dad679aac8e7df7",
-      "source": "77f24ddf51ddaf1c",
+      "hash": "d547434b80a3e7e7",
+      "source": "c7c8cf25ba121ab5",
       "glossary": {
         "Add action": "Aggiungi azione",
         "Targets": "Destinatari",

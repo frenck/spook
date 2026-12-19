@@ -212,6 +212,20 @@ automation:
   front_door_light:
     name: Flurlicht, wenn die Haustür aufgeht
     description: Aus der Blaupause für Licht an der Tür gemacht.
+  night_door_check:
+    name: Haustür-Check am Abend
+    description: Fragt um elf nach dem Schloss, wenn die Haustür in der letzten Stunde offen war.
+    message: "Die Haustür war in der letzten Stunde offen. Ist sie abgeschlossen?"
+  dehumidifier_break:
+    name: Pause für den Luftentfeuchter
+    description: Gönnt dem Luftentfeuchter eine Pause, sobald er heute sechs Stunden gelaufen ist.
+  welcome_light:
+    name: Willkommenslicht
+    description: Schaltet das Flurlicht ein, wenn die Haustür heute zum ersten Mal aufgeht.
+  dehumidifier_check:
+    name: Luftentfeuchter prüfen
+    description: Sagt Bescheid, wenn der Luftentfeuchter zwei Tage nicht gelaufen ist.
+    message: "Der Luftentfeuchter ist zwei Tage nicht gelaufen. Ist der Tank voll?"
 
 script:
   goodnight: Gute Nacht

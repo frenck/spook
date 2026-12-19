@@ -212,6 +212,20 @@ automation:
   front_door_light:
     name: Luce del corridoio quando si apre la porta d'ingresso
     description: Fatta con il blueprint della luce alla porta.
+  night_door_check:
+    name: Controllo della porta la sera
+    description: "Alle undici chiede della serratura se la porta d'ingresso è stata aperta nell'ultima ora."
+    message: "La porta d'ingresso è stata aperta nell'ultima ora. È chiusa a chiave?"
+  dehumidifier_break:
+    name: Pausa del deumidificatore
+    description: Fa riposare il deumidificatore appena ha funzionato sei ore oggi.
+  welcome_light:
+    name: Luce di benvenuto
+    description: "Accende la luce del corridoio la prima volta che oggi si apre la porta d'ingresso."
+  dehumidifier_check:
+    name: Controllo del deumidificatore
+    description: Avvisa quando il deumidificatore non funziona da due giorni.
+    message: "Il deumidificatore non funziona da due giorni. Il serbatoio è pieno?"
 
 script:
   goodnight: Buonanotte

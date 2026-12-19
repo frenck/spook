@@ -1161,8 +1161,8 @@
     },
     {
       "id": "was",
-      "hash": "68003ebf87143089",
-      "source": "8a099babf404eb7e",
+      "hash": "a5b897297c1cfff7",
+      "source": "3ebbd2436f628f66",
       "glossary": {
         "And if": "E se",
         "Add condition": "Adicionar condição",
@@ -1175,6 +1175,7 @@
         "Required": "Obrigatório",
         "attribute": "atributo",
         "automation": "automação",
+        "automation editor": "editor de automação",
         "condition": "condição",
         "entity": "entidade",
         "label": "etiqueta",
@@ -1187,8 +1188,8 @@
     },
     {
       "id": "time-spent",
-      "hash": "f1b9ff056c57a3a2",
-      "source": "e8241aa856741cdc",
+      "hash": "45c4e3e972b00c41",
+      "source": "652be53b70591f70",
       "glossary": {
         "And if": "E se",
         "Add condition": "Adicionar condição",
@@ -1201,6 +1202,7 @@
         "Required": "Obrigatório",
         "attribute": "atributo",
         "automation": "automação",
+        "automation editor": "editor de automação",
         "condition": "condição",
         "entity": "entidade",
         "label": "etiqueta",
@@ -1213,8 +1215,8 @@
     },
     {
       "id": "how-often",
-      "hash": "661214f2293d8194",
-      "source": "43a0a40eba6e6ab1",
+      "hash": "170f577392b4ee89",
+      "source": "0f0f1666d7d08f57",
       "glossary": {
         "And if": "E se",
         "Add condition": "Adicionar condição",
@@ -1226,6 +1228,7 @@
         "Required": "Obrigatório",
         "attribute": "atributo",
         "automation": "automação",
+        "automation editor": "editor de automação",
         "condition": "condição",
         "entity": "entidade",
         "label": "etiqueta",
@@ -1238,8 +1241,8 @@
     },
     {
       "id": "last-time",
-      "hash": "34a874b58210196f",
-      "source": "b03525873b61089b",
+      "hash": "8b36d8249e57de04",
+      "source": "290eda4c94143f40",
       "glossary": {
         "And if": "E se",
         "Add condition": "Adicionar condição",
@@ -1251,6 +1254,7 @@
         "Required": "Obrigatório",
         "attribute": "atributo",
         "automation": "automação",
+        "automation editor": "editor de automação",
         "condition": "condição",
         "entity": "entidade",
         "label": "etiqueta",
@@ -1263,8 +1267,8 @@
     },
     {
       "id": "history-of-an-entity",
-      "hash": "0acd305dd8b6575a",
-      "source": "77f24ddf51ddaf1c",
+      "hash": "1aac80fc7165e158",
+      "source": "c7c8cf25ba121ab5",
       "glossary": {
         "Add action": "Adicionar ação",
         "Targets": "Alvos",

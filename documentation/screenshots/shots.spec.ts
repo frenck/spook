@@ -13,7 +13,7 @@ import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { expect, test, type Locator, type Page } from "@playwright/test";
-import { action } from "./actions";
+import { action, actionWithResponse, relabelChoices } from "./actions";
 import {
   flowDialog,
   helperForm,
@@ -79,6 +79,22 @@ function startInverse(page: Page, language: string) {
  * The page of a device, without the activity column: what it is, and what
  * it has.
  */
+// How the hallway light was before the History shot switched it.
+let hallwayLightWas: string | undefined;
+
+/** Switches the hallway light, through the switch it runs on. */
+async function switchHallwayLight(page: Page, service: "turn_on" | "turn_off") {
+  await page.evaluate(
+    (service) =>
+      (document.querySelector("home-assistant") as any).hass.callService(
+        "input_boolean",
+        service,
+        { entity_id: "input_boolean.hallway_light" },
+      ),
+    service,
+  );
+}
+
 function devicePage(page: Page): Locator[] {
   const device = page.locator("ha-config-device-page");
   // Not the header: it runs the whole width, over the activity column too.
@@ -349,6 +365,37 @@ const actions: Shot[] = [
   action("select.random", { target: { entity_id: "select.ghost_mood" } }),
   action("spook.boo"),
   action("spook.random_fail"),
+  // The hallway light goes on and off first, so History has something to
+  // tell, and is left the way it was found.
+  actionWithResponse(
+    "spook.history",
+    {
+      target: { entity_id: "light.hallway_light" },
+      data: { state: "on", window: { minutes: 3 } },
+    },
+    async (page) => {
+      hallwayLightWas = await page.evaluate(
+        () =>
+          (document.querySelector("home-assistant") as any).hass.states[
+            "input_boolean.hallway_light"
+          ]?.state,
+      );
+      for (const [service, seconds] of [
+        ["turn_on", 3],
+        ["turn_off", 1],
+        ["turn_on", 2],
+        ["turn_off", 0],
+      ] as const) {
+        await switchHallwayLight(page, service);
+        await page.waitForTimeout(seconds * 1_000);
+      }
+    },
+    async (page) => {
+      if (hallwayLightWas === "on") {
+        await switchHallwayLight(page, "turn_on");
+      }
+    },
+  ),
   action("repairs.ignore_all"),
   action("repairs.unignore_all"),
   action("recorder.import_statistics", (name) => ({
@@ -1393,6 +1440,8 @@ function automationPart(
   key: string,
   automation: string,
   position = 0,
+  // A taller window, for options that would run off the bottom.
+  viewport?: { width: number; height: number },
 ): Shot {
   const row = (page: Page) =>
     page
@@ -1413,6 +1462,7 @@ function automationPart(
       await page
         .locator("manual-automation-editor .fab-positioner")
         .evaluate((element) => (element.style.visibility = "hidden"));
+      await relabelChoices(page, "ha-automation-sidebar");
       await page.waitForTimeout(500);
     },
     // The automation, and what is selected opened next to it.
@@ -1421,8 +1471,13 @@ function automationPart(
       page.locator("ha-automation-sidebar"),
     ],
     padding: 0,
+    viewport,
   };
 }
+
+// A window tall enough for the history conditions, which have more options
+// than fit the usual one.
+const TALL = { width: 1280, height: 1100 };
 
 // Each of Spook's triggers and conditions, in the automation of the seed
 // made for it, by its ID in seed/automations.yaml.
@@ -1463,6 +1518,10 @@ const conditions: Shot[] = [
   automationPart("condition", "quota", "1732000000036"),
   automationPart("condition", "is_available", "1732000000037"),
   automationPart("condition", "is_signed_in", "1732000000039"),
+  automationPart("condition", "was", "1732000000041"),
+  automationPart("condition", "time_spent", "1732000000042", 0, TALL),
+  automationPart("condition", "how_often", "1732000000043", 0, TALL),
+  automationPart("condition", "last_time", "1732000000044", 0, TALL),
 ];
 
 // Spook's helpers that set up in one step, filled in.
