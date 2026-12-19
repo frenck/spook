@@ -26,7 +26,7 @@ function siblings(items: unknown[], offset: number) {
   );
 }
 
-function inTarget(
+export function inTarget(
   row: YAMLMap,
   owner: Owner,
   offset: number,

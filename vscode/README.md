@@ -117,6 +117,17 @@ the published dashboard in your browser. Local changes stay private until you
 save to Home Assistant. Entity suggestions, hover and Go to Definition work
 in common card layouts, including sections, stacks, badges and entity lists.
 
+- In a card gesture, choose a `perform_action` from the connected home.
+  Its target and data fields use the same live suggestions as scripts.
+  Legacy `call-service` gestures are supported too.
+- Search area and device references by name. Pick an installed `theme`
+  and hover to see its light and dark primary colors when supplied as hex.
+- In a navigate action, type a view title or path in `navigation_path`.
+  Spook suggests dashboard roots and the views of drafts open for that
+  home, including unsaved edits. **Go to Definition** follows a link to
+  the corresponding storage dashboard or view. It also follows a subview's
+  `back_path`. External URLs stay untouched.
+
 ## Suggestions and hover
 
 Run **Trigger Suggest** in an automation or script, or type a space after the

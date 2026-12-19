@@ -11,7 +11,8 @@ import {
 import { referenceCard } from "./hover-card.ts";
 import { cardImage, cardMarkdown } from "./hover-markdown.ts";
 import type { Draft } from "./draft.ts";
-import { dashboardPosition } from "./action-position.ts";
+import { dashboardCursor } from "./dashboard-position.ts";
+import { openRoutes } from "./dashboard-navigation.ts";
 import { automationPosition } from "./platform-position.ts";
 import { structureItems } from "./structure-completion.ts";
 import { registerTemplateHelp } from "./template-help.ts";
@@ -32,10 +33,13 @@ export function registerActionCompletion(
 ) {
   function positionFor(doc: TextDocument, offset: number, data: HomeData) {
     const text = doc.getText();
+    const draft = lookup(doc.uri);
     const span =
-      lookup(doc.uri)?.kind === "dashboard"
-        ? dashboardPosition(text, offset)
+      draft?.kind === "dashboard"
+        ? dashboardCursor(text, offset)
         : automationPosition(text, offset);
+    if (span?.kind === "navigation")
+      return { ...span, routes: draft ? openRoutes(draft.home, lookup) : [] };
     return span ?? templatePosition(text, offset, data.functions);
   }
 
@@ -123,6 +127,7 @@ export function registerActionCompletion(
     },
     " ",
     ".",
+    "/",
     '"',
     "'",
   );
@@ -131,11 +136,6 @@ export function registerActionCompletion(
     async provideHover(doc, position, token) {
       const data = dataFor(doc);
       if (!data) return;
-      const range = doc.getWordRangeAtPosition(
-        position,
-        /[\p{L}\p{N}_-]+(?:\.[\p{L}\p{N}_-]+)?/u,
-      );
-      if (!range) return;
       const version = doc.version;
       const span = await positionFor(doc, doc.offsetAt(position), data);
       if (
@@ -145,6 +145,14 @@ export function registerActionCompletion(
         dataFor(doc) !== data
       )
         return;
+      const range =
+        span.kind === "navigation" || span.kind === "theme"
+          ? new Range(doc.positionAt(span.start), doc.positionAt(span.end))
+          : doc.getWordRangeAtPosition(
+              position,
+              /[\p{L}\p{N}_-]+(?:\.[\p{L}\p{N}_-]+)?/u,
+            );
+      if (!range) return;
       const id = doc.getText(range);
       const entry = await describe(data, span, id).catch(() => undefined);
       if (
@@ -155,7 +163,11 @@ export function registerActionCompletion(
       )
         return;
       const card = referenceCard(
-        span.kind === "platform" ? span.scope : span.kind,
+        span.kind === "platform"
+          ? span.scope
+          : span.kind === "registry"
+            ? span.target
+            : span.kind,
         id,
         entry,
       );

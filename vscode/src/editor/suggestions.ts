@@ -4,6 +4,10 @@ import {
   selectorKind,
   optionSuggestions,
 } from "./action-fields.ts";
+import {
+  dashboardSuggestions,
+  type DashboardReference,
+} from "./dashboard-suggestions.ts";
 import type { Context } from "./action-position.ts";
 import { targetDomains } from "./entities.ts";
 import type { HomeData } from "./home-data.ts";
@@ -14,13 +18,26 @@ import { platformSuggestions } from "./platform-suggestions.ts";
 import type { TargetContext } from "./target-position.ts";
 import { targetItems, targetSuggestions } from "./target-suggestions.ts";
 
-type EditorContext = Context | PlatformContext | TargetContext;
+type EditorContext =
+  Context | PlatformContext | TargetContext | DashboardReference;
+
+function isDashboardReference(
+  context: EditorContext,
+): context is DashboardReference {
+  return (
+    context.kind === "navigation" ||
+    context.kind === "theme" ||
+    context.kind === "registry"
+  );
+}
 
 export async function describe(
   data: HomeData,
   context: EditorContext,
   id: string,
 ) {
+  if (isDashboardReference(context))
+    return (await dashboardSuggestions(data, context, "", id))[0];
   if ("exclude" in context)
     return (await targetSuggestions(data, context, "", id)).find(
       (item) => item.label === id,
@@ -68,6 +85,8 @@ export async function suggestions(
   context: EditorContext,
   quote: string,
 ): Promise<Suggestion[]> {
+  if (isDashboardReference(context))
+    return dashboardSuggestions(data, context, quote);
   if ("exclude" in context) return targetSuggestions(data, context, quote);
   if ("scope" in context) return platformSuggestions(data, context, quote);
   if (context.kind === "action") {

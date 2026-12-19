@@ -2,9 +2,10 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import {
   completionPosition,
-  dashboardPosition,
   documentReference,
 } from "../src/editor/action-position.ts";
+
+import { dashboardCursor } from "../src/editor/dashboard-position.ts";
 
 function complete(draft: string) {
   const text = draft.replace("|", "");
@@ -46,7 +47,11 @@ test("skip lookalike keys outside action steps", () => {
     assert.equal(complete(section), undefined);
 });
 
-function inspect(draft: string, resolve = completionPosition) {
+function inspect(
+  draft: string,
+  resolve:
+    typeof completionPosition | typeof dashboardCursor = completionPosition,
+) {
   const text = draft.replace("|", "");
   const position = resolve(text, draft.indexOf("|"));
   if (!position) return;
@@ -180,14 +185,11 @@ test("dashboard entity suggestions stay within layout slots", () => {
     "sections:\n      - cards:\n          - type: vertical-stack\n            cards:\n              - type: conditional\n                card:\n                  entity: ",
   ]) {
     const view = `views:\n  - title: Home\n    ${location}`;
-    assert.deepEqual(
-      inspect(view + "'light.ha|ll' # name", dashboardPosition),
-      {
-        kind: "entity",
-        replaced: "light.hall",
-      },
-    );
-    assert.deepEqual(inspect(view + "|", dashboardPosition), {
+    assert.deepEqual(inspect(view + "'light.ha|ll' # name", dashboardCursor), {
+      kind: "entity",
+      replaced: "light.hall",
+    });
+    assert.deepEqual(inspect(view + "|", dashboardCursor), {
       kind: "entity",
       replaced: "",
     });
@@ -205,18 +207,18 @@ test("dashboard suggestions ignore templates, comments and arbitrary custom sett
     card + "tap_action:\n          data:\n            entity: |",
     "actions:\n  - action: |",
   ])
-    assert.equal(inspect(draft, dashboardPosition), undefined);
+    assert.equal(inspect(draft, dashboardCursor), undefined);
 });
 
 test("dashboard definitions resolve a script in a card and ignore unrelated settings", () => {
   const text =
     "views:\n  - cards:\n      - type: button\n        entity: script.hall\n        name: script.other";
   assert.equal(
-    documentReference(text, text.indexOf("hall"), dashboardPosition),
+    documentReference(text, text.indexOf("hall"), dashboardCursor),
     "script.hall",
   );
   assert.equal(
-    documentReference(text, text.indexOf("other"), dashboardPosition),
+    documentReference(text, text.indexOf("other"), dashboardCursor),
     undefined,
   );
 });

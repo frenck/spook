@@ -1,0 +1,173 @@
+import {
+  isMap,
+  isScalar,
+  isSeq,
+  parseDocument,
+  visit,
+  type YAMLMap,
+} from "yaml";
+import {
+  actionDataContext,
+  at,
+  positionAt,
+  rows,
+  type Context,
+} from "./action-position.ts";
+import { inTarget, type TargetContext } from "./target-position.ts";
+
+export type DashboardContext =
+  | Context
+  | TargetContext
+  | { kind: "navigation" }
+  | { kind: "theme" }
+  | { kind: "registry"; target: "area" | "device" | "floor" | "label" };
+
+const gestures = [
+  "tap_action",
+  "hold_action",
+  "double_tap_action",
+  "icon_tap_action",
+  "icon_hold_action",
+  "icon_double_tap_action",
+];
+
+// Only follow layout slots. A custom card's other settings and action
+// payloads can contain arbitrary mappings with the same keys.
+function* cards(node: unknown): Generator<YAMLMap> {
+  for (const card of rows(node)) {
+    yield card;
+    for (const key of ["cards", "card", "entities", "badges", "elements"])
+      yield* cards(card.get(key, true));
+  }
+}
+
+export function* dashboardCards(root: YAMLMap) {
+  for (const view of rows(root.get("views", true))) {
+    const header = view.get("header", true);
+    if (isMap(header)) yield* cards(header.get("card", true));
+    yield* cards(view.get("badges", true));
+    yield* cards(view.get("cards", true));
+    for (const section of rows(view.get("sections", true)))
+      yield* cards(section.get("cards", true));
+  }
+}
+
+export function* dashboardActions(root: YAMLMap) {
+  for (const card of dashboardCards(root)) {
+    for (const key of gestures) {
+      const action = card.get(key, true);
+      if (isMap(action)) yield action;
+    }
+  }
+}
+
+function tapContext(action: YAMLMap, offset: number) {
+  const type = action.get("action");
+  if (type !== "perform-action" && type !== "call-service") return;
+
+  const key = type === "perform-action" ? "perform_action" : "service";
+  if (at(action.get(key, true), offset)) return { kind: "action" } as const;
+  const name = action.get(key);
+  if (typeof name !== "string" || !/^[a-z0-9_]+\.[a-z0-9_]+$/.test(name))
+    return;
+  const data = action.get("data", true) ?? action.get("service_data", true);
+  return (
+    inTarget(action, { scope: "action", name }, offset) ??
+    actionDataContext(data, name, offset)
+  );
+}
+
+function scalarList(value: unknown, offset: number) {
+  return (
+    isSeq(value) &&
+    value.items.some((item) => isScalar(item) && at(item, offset))
+  );
+}
+
+function dashboardContext(
+  root: YAMLMap,
+  offset: number,
+): DashboardContext | undefined {
+  for (const view of rows(root.get("views", true))) {
+    if (at(view.get("theme", true), offset)) return { kind: "theme" };
+    if (view.get("subview") === true && at(view.get("back_path", true), offset))
+      return { kind: "navigation" };
+    if (scalarList(view.get("badges", true), offset)) return { kind: "entity" };
+  }
+  for (const card of dashboardCards(root)) {
+    if (at(card.get("theme", true), offset)) return { kind: "theme" };
+    if (
+      card.get("type") === "area" &&
+      !card.get("tap_action") &&
+      at(card.get("navigation_path", true), offset)
+    )
+      return { kind: "navigation" };
+    if (
+      at(card.get("entity", true), offset) ||
+      scalarList(card.get("entities", true), offset) ||
+      scalarList(card.get("badges", true), offset)
+    )
+      return { kind: "entity" };
+    if (at(card.get("area", true), offset))
+      return { kind: "registry", target: "area" };
+    for (const target of ["area", "device", "floor", "label"] as const)
+      if (at(card.get(target + "_id", true), offset))
+        return { kind: "registry", target };
+  }
+  for (const action of dashboardActions(root)) {
+    if (!action.range || offset < action.range[0] || offset >= action.range[1])
+      continue;
+    if (
+      action.get("action") === "navigate" &&
+      at(action.get("navigation_path", true), offset)
+    )
+      return { kind: "navigation" };
+    if (
+      action.get("action") === "more-info" &&
+      at(action.get("entity", true), offset)
+    )
+      return { kind: "entity" };
+    const result = tapContext(action, offset);
+    if (result) return result;
+  }
+}
+
+// A theme can contain spaces or emoji and a route can include slashes.
+// Let YAML identify the whole scalar, excluding comments and outer quotes.
+export function dashboardCursor(text: string, cursor: number) {
+  const line = text.lastIndexOf("\n", cursor - 1) + 1;
+  const match =
+    /^[ \t]*(?:-[ \t]+)*(?:theme|navigation_path|back_path):[ \t]+/.exec(
+      text.slice(line, cursor),
+    );
+  if (!match) return positionAt(text, cursor, dashboardContext);
+
+  const root = parseDocument(text, {
+    stringKeys: true,
+    prettyErrors: false,
+  }).contents;
+  if (!isMap(root)) return;
+  const offset = line + match[0].length;
+  const context = dashboardContext(root, offset);
+  if (context?.kind !== "theme" && context?.kind !== "navigation")
+    return positionAt(text, cursor, dashboardContext);
+  let span: { start: number; end: number } | undefined;
+  visit(root, {
+    Scalar(_, node) {
+      if (node.range?.[0] !== offset) return;
+      const [start, end] = node.range;
+      if (node.type === "PLAIN") span = { start, end };
+      if (node.type === "QUOTE_SINGLE" || node.type === "QUOTE_DOUBLE")
+        span = { start: start + 1, end: end - 1 };
+      return visit.BREAK;
+    },
+  });
+  if (
+    !span ||
+    cursor < span.start ||
+    cursor > span.end ||
+    /\r|\n|\{\{|\[\[/.test(text.slice(span.start, span.end))
+  )
+    return;
+  return { ...span, ...context };
+}

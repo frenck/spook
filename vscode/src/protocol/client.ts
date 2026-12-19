@@ -204,6 +204,8 @@ export async function connectEditor(
 
   function expire(id: number, type: string) {
     if (
+      type === "frontend/get_themes" ||
+      type === "lovelace/dashboards/list" ||
       type === "spook/editor/icons" ||
       type === "spook/editor/mdi_paths" ||
       type === "spook/editor/target_registry" ||

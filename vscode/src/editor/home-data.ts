@@ -1,4 +1,5 @@
 import type { EditorClient } from "../protocol/client.ts";
+import { dashboardData } from "./dashboard-data.ts";
 import { iconPaths } from "./icon-drawings.ts";
 import { loadCatalog } from "./icon-catalog.ts";
 import { cached, schemaCache } from "./cache.ts";
@@ -44,6 +45,7 @@ export function homeData(
   let actions = loadActions();
   const supportsSchemas = capabilities.includes("action.schema");
   return {
+    dashboard: dashboardData(client),
     icons:
       catalog || capabilities.includes("mdi.paths")
         ? iconPaths(client, catalog)

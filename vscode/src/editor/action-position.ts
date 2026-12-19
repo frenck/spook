@@ -80,23 +80,29 @@ export function actionContext(
     if (isMap(target) && at(target.get("entity_id", true), offset))
       return { kind: "entity", action };
 
-    const data = step.get("data", true);
-    if (!isMap(data)) continue;
-    for (const { key, value } of data.items) {
-      if (!isScalar(key) || typeof key.value !== "string") continue;
-      if (at(key, offset)) {
-        const existing = data.items.flatMap((item) =>
-          item.key !== key && isScalar(item.key)
-            ? [String(item.key.value)]
-            : [],
-        );
-        return { kind: "field", action, existing };
-      }
-      if (at(value, offset))
-        return key.value === "entity_id"
-          ? { kind: "entity", action }
-          : { kind: "option", action, field: key.value };
+    const context = actionDataContext(step.get("data", true), action, offset);
+    if (context) return context;
+  }
+}
+
+export function actionDataContext(
+  data: unknown,
+  action: string,
+  offset: number,
+): Context | undefined {
+  if (!isMap(data)) return;
+  for (const { key, value } of data.items) {
+    if (!isScalar(key) || typeof key.value !== "string") continue;
+    if (at(key, offset)) {
+      const existing = data.items.flatMap((item) =>
+        item.key !== key && isScalar(item.key) ? [String(item.key.value)] : [],
+      );
+      return { kind: "field", action, existing };
     }
+    if (at(value, offset))
+      return key.value === "entity_id"
+        ? { kind: "entity", action }
+        : { kind: "option", action, field: key.value };
   }
 }
 
@@ -132,46 +138,6 @@ function tokenAt(text: string, cursor: number) {
   return { start, end, offset: start - value[1].length, key: false };
 }
 
-function entityRow(node: unknown, offset: number): boolean {
-  const value = isMap(node) ? node.get("entity", true) : node;
-  return isScalar(value) && value.range?.[0] === offset;
-}
-
-function entityList(node: unknown, offset: number) {
-  return isSeq(node) && node.items.some((item) => entityRow(item, offset));
-}
-
-// Only follow dashboard layout slots. A custom card's other settings
-// can contain arbitrary mappings, including keys named "entity".
-function cardEntity(node: unknown, offset: number): boolean {
-  for (const card of rows(node)) {
-    if (
-      entityRow(card, offset) ||
-      entityList(card.get("entities", true), offset) ||
-      cardEntity(card.get("cards", true), offset) ||
-      cardEntity(card.get("card", true), offset)
-    )
-      return true;
-  }
-  return false;
-}
-
-function dashboardContext(root: YAMLMap, offset: number): Context | undefined {
-  for (const view of rows(root.get("views", true))) {
-    if (
-      entityList(view.get("badges", true), offset) ||
-      cardEntity(view.get("cards", true), offset)
-    )
-      return { kind: "entity" };
-    for (const section of rows(view.get("sections", true))) {
-      if (cardEntity(section.get("cards", true), offset))
-        return { kind: "entity" };
-    }
-  }
-}
-
-// Give even a half-written field a valid YAML node. Match its source
-// position in the parsed tree so text inside block scalars cannot qualify.
 export function positionAt<T extends { kind: string }>(
   text: string,
   cursor: number,
@@ -193,14 +159,15 @@ export function completionPosition(text: string, cursor: number) {
   return positionAt(text, cursor, actionContext);
 }
 
-export function dashboardPosition(text: string, cursor: number) {
-  return positionAt(text, cursor, dashboardContext);
-}
-
 export function documentReference(
   text: string,
   cursor: number,
-  locate = completionPosition,
+  locate: (
+    text: string,
+    cursor: number,
+  ) =>
+    | { start: number; end: number; kind: string }
+    | undefined = completionPosition,
 ) {
   const span = locate(text, cursor);
   if (!span) return;

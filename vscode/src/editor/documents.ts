@@ -17,10 +17,14 @@ import {
   entityReference,
   render,
   type DocumentKind,
+  type DocumentRef,
   type Draft,
   type EditorAPI,
 } from "./draft.ts";
-import { dashboardPosition, documentReference } from "./action-position.ts";
+import { dashboardCursor } from "./dashboard-position.ts";
+import { dashboardLinks } from "./dashboard-routes.ts";
+import { dashboardLocation, openDashboards } from "./dashboard-navigation.ts";
+import { documentReference } from "./action-position.ts";
 import { registerActionCompletion } from "./action-completion.ts";
 import { homeData, watchHome, type HomeData } from "./home-data.ts";
 import { jinjaPosition } from "./template-position.ts";
@@ -62,28 +66,57 @@ export function registerDocuments(context: ExtensionContext, api: EditorAPI) {
             );
           }
         }
+        const link =
+          draft.kind === "dashboard"
+            ? dashboardLinks(text).find(
+                ({ start, end }) => start <= offset && offset <= end,
+              )
+            : undefined;
+        const id = link?.path.split("/")[1];
+        if (link && id) {
+          const open = openDashboards(draft.home, lookup).get(id);
+          if (open) return dashboardLocation(open, id, link.path);
+        }
         if (!remote || draft.home !== remote.home) return;
-        const entityId = documentReference(
-          text,
-          offset,
-          draft.kind === "dashboard" ? dashboardPosition : undefined,
-        );
-        if (!entityId) return;
         const version = doc.version;
+        const stale = () =>
+          token.isCancellationRequested ||
+          remote !== connected ||
+          doc.isClosed ||
+          doc.version !== version;
         try {
-          const ref = entityReference(entityId);
+          let ref: DocumentRef;
+          if (id) {
+            const dashboards = await dataFor(doc)?.dashboard.dashboards();
+            if (
+              stale() ||
+              !dashboards?.some(
+                (item) => item.editable && item.path === "/" + id,
+              )
+            )
+              return;
+            ref = { kind: "dashboard", id };
+          } else {
+            const entityId = documentReference(
+              text,
+              offset,
+              draft.kind === "dashboard" ? dashboardCursor : undefined,
+            );
+            if (!entityId) return;
+            ref = entityReference(entityId);
+          }
           const item = await api.open(draft.home, ref);
-          if (
-            token.isCancellationRequested ||
-            remote !== connected ||
-            doc.isClosed ||
-            doc.version !== version
-          )
-            return;
+          if (stale()) return;
           const uri = await attach(draft.home, ref, item);
+          if (stale()) return;
+          if (link) {
+            const target = await workspace.openTextDocument(uri);
+            if (!stale()) return dashboardLocation(target, ref.id, link.path);
+            return;
+          }
           return new Location(uri, new Position(0, 0));
         } catch {
-          // Generic script actions and package entities have no editable definition.
+          // Stale links and unmanaged objects may have no editable definition.
           return;
         }
       },

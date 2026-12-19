@@ -2,6 +2,8 @@ import type { Entity } from "./entities.ts";
 import type { Target, TargetKind } from "./target-registry.ts";
 
 const symbols = {
+  theme: "color-mode",
+  navigation: "go-to-file",
   entity: "symbol-property",
   device: "device-desktop",
   area: "location",
@@ -24,6 +26,7 @@ export type HoverCard = {
   id?: string;
   icon?: string;
   location?: string;
+  colors?: { label: string; color: string }[];
   limits?: string;
   changed?: string;
   description?: string;
