@@ -38,12 +38,22 @@ export async function checkLive(page) {
   await views.filter({ hasText: "sensor.test_temperature" }).first().click();
   await page.keyboard.press("End");
   await page.keyboard.press("ArrowLeft");
-  await page.keyboard.press("ControlOrMeta+.");
-  await page
+  const render = page
     .locator(".action-widget .monaco-list-row:visible")
     .filter({ hasText: "Render Template" })
-    .first()
-    .click();
+    .first();
+  // Linking the folder rebuilds the project index before actions are available.
+  for (let attempt = 0; ; attempt++) {
+    await page.keyboard.press("ControlOrMeta+.");
+    try {
+      await render.waitFor({ timeout: 1000 });
+      break;
+    } catch (error) {
+      if (attempt === 5 || error.name !== "TimeoutError") throw error;
+      await page.keyboard.press("Escape");
+    }
+  }
+  await render.click();
   await views.filter({ hasText: "Dependencies" }).first().waitFor();
   await views
     .filter({ hasText: /Entities.*sensor.test_temperature/ })
@@ -64,21 +74,26 @@ export async function checkLive(page) {
     .filter({ hasText: "sensor.test_temperature" })
     .filter({ hasText: "unknown" })
     .first();
-  await watch.click({ button: "right" });
-  await page.getByText("Save Template Watch…", { exact: true }).first().click();
+  async function watchMenu(row, label) {
+    await row.click({ button: "right" });
+    await page
+      .locator(".monaco-menu:visible")
+      .getByText(label, { exact: true })
+      .first()
+      .hover();
+    await page.keyboard.press("Enter");
+  }
+  await watchMenu(watch, "Save Template Watch…");
   await input.fill("Temperature check");
   await page.keyboard.press("Enter");
   const saved = watches.filter({ hasText: "Temperature check" }).first();
-  await saved.click({ button: "right" });
-  await page.getByText("Pause Template Watch", { exact: true }).first().click();
-  await saved.filter({ hasText: "Paused" }).click({ button: "right" });
-  await page
-    .getByText("Resume Template Watch…", { exact: true })
-    .first()
-    .click();
+  await watchMenu(saved, "Pause Template Watch");
+  await watchMenu(
+    saved.filter({ hasText: "Paused" }),
+    "Resume Template Watch…",
+  );
   await modal.getByRole("button", { name: "Resume", exact: true }).click();
-  await saved.filter({ hasText: "unknown" }).click({ button: "right" });
-  await page.getByText("Remove from Watch", { exact: true }).first().click();
+  await watchMenu(saved.filter({ hasText: "unknown" }), "Remove from Watch");
   await saved.waitFor({ state: "hidden" });
   console.log("Saved, paused, resumed and removed a named template watch");
   await page.keyboard.press("ControlOrMeta+p");
