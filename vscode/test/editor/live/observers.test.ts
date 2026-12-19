@@ -104,11 +104,11 @@ test("never attach unsupported triggers or approximate more complex conditions",
     observers(`triggers:
   - {trigger: webhook, webhook_id: example}
   - {trigger: state, entity_id: light.a, enabled: false}
-  - {trigger: state, entity_id: light.b, for: "00:05:00"}
+  - {trigger: state, entity_id: light.b, for: "{{ duration }}"}
   - {trigger: state, platform: webhook, entity_id: light.a}
   - {trigger: state, entity_id: light.a, to: "{{ states('sensor.a') }}"}
 conditions:
-  - {condition: numeric_state, entity_id: sensor.a, below: 1, attribute: voltage}
+  - {condition: numeric_state, entity_id: sensor.a, below: 1, value_template: "{{ state.state }}"}
   - {condition: state, entity_id: light.a, state: on, enabled: false}
   - {condition: numeric_state, entity_id: sensor.a, above: .inf}
   - {condition: numeric_state, entity_id: sensor.a}
@@ -149,4 +149,92 @@ sequence:
   ]);
   for (const key of ["action", "actions"])
     assert.deepEqual(observers(`${key}: []\n${script}`), []);
+});
+
+const state = "{condition: state, entity_id: light.hall, state: 'on'}";
+const preview = `{action: light.turn_on, data: {brightness_pct: "${template}"}}`;
+
+test("nested script and automation branches observe only leaf conditions and safe templates", () => {
+  for (const section of ["actions", "sequence"]) {
+    const text = `${section}:
+  - if:
+      - condition: and
+        conditions:
+          - or:
+              - not: ${state}
+    then:
+      - choose:
+          - conditions: ${state}
+            sequence:
+              - repeat:
+                  while: ${state}
+                  sequence:
+                    - parallel:
+                        - sequence:
+                            - ${preview}
+                        - ${state}
+        default: ${preview}
+    else:
+      - repeat:
+          sequence: ${preview}
+          until: ${state}`;
+    const result = observers(text);
+    assert.deepEqual(
+      result.map(({ line, kind }) => [line, kind]),
+      [
+        [5, "condition"],
+        [8, "condition"],
+        [11, "condition"],
+        [15, "template"],
+        [16, "condition"],
+        [17, "template"],
+        [20, "template"],
+        [21, "condition"],
+      ],
+    );
+    for (const { templateRange } of result)
+      if (templateRange)
+        assert.equal(text.slice(...templateRange), '"' + template + '"');
+  }
+});
+
+test("disabled ancestors, wait triggers and lookalike service data stay inert", () => {
+  assert.deepEqual(
+    observers(`conditions:
+  - enabled: false
+    condition: or
+    conditions: ${state}
+actions:
+  - enabled: false
+    if: ${state}
+    then: ${preview}
+    else: ${preview}
+  - enabled: "{{ enabled }}"
+    parallel: ${preview}
+  - choose:
+      - enabled: false
+        conditions: ${state}
+        sequence: ${preview}
+  - wait_for_trigger:
+      - trigger: state
+        entity_id: light.hall
+  - variables:
+      sequence: ${preview}
+  - action: script.run
+    data:
+      if: ${state}
+      sequence: ${preview}
+      then: ${preview}`),
+    [],
+  );
+});
+
+test("nested logical groups share the subscription limit with action previews", () => {
+  const text = `conditions:
+  - and:
+${("      - " + state + "\n").repeat(23)}actions:
+  - parallel: [${preview}, ${preview}]`;
+  const result = observers(text);
+  assert.equal(result.length, 24);
+  assert.equal(result.at(-1)?.kind, "template");
 });

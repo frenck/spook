@@ -20,6 +20,7 @@ export type LineMark = {
   kind: "trigger" | "condition";
   icon?: "pass" | "fail";
   rule?: string;
+  condition?: unknown;
   label?: string;
   color: "quiet" | "flash";
   highlight: boolean;
@@ -66,6 +67,7 @@ export function liveMarks(
         kind,
         icon: tone,
         rule: indicator.rule,
+        condition: indicator.condition,
         label: options.highContrast ? draft + text : undefined,
         color: "quiet",
         highlight: false,

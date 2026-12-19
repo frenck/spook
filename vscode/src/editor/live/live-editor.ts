@@ -1,3 +1,5 @@
+import { conditionFeed } from "./condition-feed.ts";
+import { conditionValues } from "./condition-rule.ts";
 import {
   ColorThemeKind,
   Range,
@@ -51,6 +53,20 @@ export function registerLiveEditor(
   type View = { live: LiveDraft; timer?: ReturnType<typeof setTimeout> };
   const views = new Map<TextDocument, View>();
   let remote: Remote | undefined;
+  const readings = conditionFeed(() => {
+    for (const doc of views.keys()) paint(doc);
+  });
+
+  function followConditions() {
+    const conditions = Array.from(views.values()).flatMap(({ live }) =>
+      live.indicators.flatMap((item) => item.condition ?? []),
+    );
+    readings.follow(remote?.client, conditions);
+  }
+  function update(doc: TextDocument, live: LiveDraft) {
+    live.update(doc.getText(), previews());
+    followConditions();
+  }
 
   const feedback = () =>
     liveFeedback(workspace.getConfiguration("spook.live").get("feedback"));
@@ -96,6 +112,7 @@ export function registerLiveEditor(
       });
     }
 
+    const values = readings.values();
     for (const mark of marks.lines) {
       if (mark.endLine >= doc.lineCount) continue;
 
@@ -106,6 +123,7 @@ export function registerLiveEditor(
         description: mark.rule,
         facts: mark.icon
           ? [
+              ...conditionValues(mark.condition, values),
               {
                 label: "Live check",
                 value:
@@ -153,6 +171,7 @@ export function registerLiveEditor(
     clearTimeout(view.timer);
     view.live.dispose();
     views.delete(doc);
+    followConditions();
     paint(doc);
   }
 
@@ -179,12 +198,14 @@ export function registerLiveEditor(
       }
       const live = new LiveDraft(remote.client, () => paint(doc));
       views.set(doc, { live });
-      live.update(doc.getText(), previews());
+      update(doc, live);
     }
   }
 
   function changeHome(next?: Remote) {
+    remote = undefined;
     for (const doc of views.keys()) remove(doc);
+    readings.follow(undefined, []);
     remote = next;
     sync();
   }
@@ -202,8 +223,7 @@ export function registerLiveEditor(
       )
         sync();
       if (event.affectsConfiguration("spook.templates.preview"))
-        for (const [doc, view] of views)
-          view.live.update(doc.getText(), previews());
+        for (const [doc, view] of views) update(doc, view.live);
     }),
     workspace.onDidSaveTextDocument((doc) => {
       if (views.has(doc)) paint(doc);
@@ -214,7 +234,7 @@ export function registerLiveEditor(
       clearTimeout(view.timer);
       view.timer = setTimeout(() => {
         view.timer = undefined;
-        view.live.update(document.getText(), previews());
+        update(document, view.live);
       }, 250);
       paint(document);
     }),

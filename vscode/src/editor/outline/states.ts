@@ -1,6 +1,6 @@
 import type { Remote } from "../../connection/session.ts";
 import type { CompletionSource } from "../completion/source.ts";
-import { entityFeed } from "../explore/tree/watch.ts";
+import { entityFeed } from "../home/entity-feed.ts";
 import type { Entity } from "../home/entities.ts";
 import type { States } from "./view.ts";
 

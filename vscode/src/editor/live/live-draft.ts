@@ -12,9 +12,10 @@ type Reading = {
 };
 
 export type Indicator = SourceLines &
-  Reading & { kind: Observer["kind"]; rule?: string };
+  Reading & { kind: Observer["kind"]; condition?: unknown; rule?: string };
 type Watch = {
   kind: Observer["kind"];
+  condition?: unknown;
   rule?: string;
   locations: SourceLines[];
   reading: Reading;
@@ -134,8 +135,14 @@ export class LiveDraft {
 
   get indicators(): Indicator[] {
     return Array.from(this.watches.values()).flatMap(
-      ({ kind, locations, reading, rule }) =>
-        locations.map((location) => ({ ...location, ...reading, kind, rule })),
+      ({ kind, locations, reading, rule, condition }) =>
+        locations.map((location) => ({
+          ...location,
+          ...reading,
+          kind,
+          rule,
+          condition,
+        })),
     );
   }
 
@@ -144,6 +151,7 @@ export class LiveDraft {
     const watch: Watch = {
       kind: observer.kind,
       locations,
+      condition: observer.fields.condition,
       rule: conditionRule(observer.fields.condition),
       reading: initial,
     };

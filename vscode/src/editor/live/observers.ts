@@ -1,11 +1,13 @@
+import { triggerConfig } from "./trigger-config.ts";
+import { conditionConfig } from "./condition-config.ts";
 import {
   isMap,
   isScalar,
-  isSeq,
   LineCounter,
   parseDocument,
   type YAMLMap,
 } from "yaml";
+import { rows } from "../completion/action-position.ts";
 
 export type SourceLines = {
   line: number;
@@ -21,9 +23,8 @@ export type Observer = SourceLines & {
 
 const limit = 24;
 const entity = /^[a-z0-9_]+\.[a-z0-9_]+$/;
-const state = /^[^{}\r\n]{1,255}$/;
 
-// Preview a direct state lookup or the hallway's numeric conditional. Never
+// Preview direct state lookups and simple numeric conditionals. Never
 // run arbitrary Jinja, loops or action configuration in the background.
 const id = String.raw`(?:'[a-z0-9_]+\.[a-z0-9_]+'|"[a-z0-9_]+\.[a-z0-9_]+")`;
 const value = String.raw`(?:'[^'{}\\\r\n]+'|"[^"{}\\\r\n]+")`;
@@ -33,59 +34,60 @@ const simple = new RegExp(
   String.raw`^\s*\{\{\s*(?:states\(\s*${id}\s*\)|${check}|${number}\s+if\s+${check}\s+else\s+${number})\s*\}\}\s*$`,
 );
 
-function only(row: YAMLMap, keys: string[]) {
-  return row.items.every(
-    ({ key }) => isScalar(key) && keys.includes(String(key.value)),
-  );
+type Kind = "trigger" | "condition" | "action";
+const logical = ["and", "or", "not"];
+
+function* enabledRows(section: unknown) {
+  for (const row of rows(section)) {
+    if (row.has("enabled") && row.get("enabled") !== true) continue;
+    if (!row.tag && !row.has("<<")) yield row;
+  }
 }
 
-function config(row: YAMLMap, kind: "trigger" | "condition") {
-  const ids = row.get("entity_id", true);
-  const values = (isSeq(ids) ? ids.items : [ids]).map((v) =>
-    isScalar(v) ? v.value : undefined,
-  );
-  if (
-    !values.length ||
-    values.length > 16 ||
-    !values.every((v) => typeof v === "string" && entity.test(v))
-  )
-    return;
-  const entity_id = isSeq(ids) ? values : values[0];
-  const common = ["entity_id", "alias", "enabled"];
-  if (kind === "trigger") {
-    const key = row.has("trigger") ? "trigger" : "platform";
-    if (
-      row.get(key) !== "state" ||
-      !only(row, [...common, key, "id", "from", "to"])
-    )
-      return;
-    const trigger: Record<string, unknown> = { trigger: "state", entity_id };
-    for (const field of ["from", "to"]) {
-      if (!row.has(field)) continue;
-      const match = row.get(field);
-      if (typeof match !== "string" || !state.test(match)) return;
-      trigger[field] = match;
+// Walk only control-flow slots. A disabled parent hides all its descendants,
+// and a wait_for_trigger step must never attach another trigger subscription.
+function* liveRows(
+  kind: Kind,
+  section: unknown,
+  depth = 0,
+): Generator<[Kind, YAMLMap]> {
+  if (depth > 32) return;
+  for (const row of enabledRows(section)) {
+    if (kind === "trigger") {
+      yield [kind, row];
+      continue;
     }
-    return trigger;
-  }
-  const condition = row.get("condition");
-  if (condition === "state" && only(row, [...common, "condition", "state"])) {
-    const match = row.get("state");
-    if (typeof match === "string" && state.test(match))
-      return { condition, entity_id, state: match };
-  }
-  if (
-    condition === "numeric_state" &&
-    only(row, [...common, "condition", "above", "below"])
-  ) {
-    const result: Record<string, unknown> = { condition, entity_id };
-    for (const field of ["above", "below"]) {
-      if (!row.has(field)) continue;
-      const threshold = row.get(field);
-      if (typeof threshold !== "number" || !Number.isFinite(threshold)) return;
-      result[field] = threshold;
+    const group = logical.find((key) => row.has(key));
+    if (kind === "condition" || row.has("condition") || group) {
+      if (logical.includes(String(row.get("condition"))))
+        yield* liveRows("condition", row.get("conditions", true), depth + 1);
+      else if (group && !row.has("condition"))
+        yield* liveRows("condition", row.get(group, true), depth + 1);
+      else yield ["condition", row];
+      continue;
     }
-    if (row.has("above") || row.has("below")) return result;
+    if (row.has("action") || row.has("service")) {
+      yield ["action", row];
+    } else if (row.has("if")) {
+      yield* liveRows("condition", row.get("if", true), depth + 1);
+      yield* liveRows("action", row.get("then", true), depth + 1);
+      yield* liveRows("action", row.get("else", true), depth + 1);
+    } else if (row.has("choose")) {
+      for (const branch of enabledRows(row.get("choose", true))) {
+        yield* liveRows("condition", branch.get("conditions", true), depth + 1);
+        yield* liveRows("action", branch.get("sequence", true), depth + 1);
+      }
+      yield* liveRows("action", row.get("default", true), depth + 1);
+    } else if (row.has("repeat")) {
+      for (const repeat of enabledRows(row.get("repeat", true))) {
+        yield* liveRows("condition", repeat.get("while", true), depth + 1);
+        yield* liveRows("action", repeat.get("sequence", true), depth + 1);
+        yield* liveRows("condition", repeat.get("until", true), depth + 1);
+      }
+    } else if (row.has("parallel") || row.has("sequence")) {
+      const key = row.has("parallel") ? "parallel" : "sequence";
+      yield* liveRows("action", row.get(key, true), depth + 1);
+    }
   }
 }
 
@@ -109,23 +111,19 @@ export function observers(text: string): Observer[] {
   });
   const script = root.has("sequence");
   if (script && (root.has("actions") || root.has("action"))) return [];
-  for (const kind of ["trigger", "condition", "action"] as const) {
-    if (script && kind !== "action") continue;
-    const plural = kind + "s";
-    if (root.has(kind) && root.has(plural)) continue;
+  for (const slot of ["trigger", "condition", "action"] as const) {
+    if (script && slot !== "action") continue;
+    const plural = slot + "s";
+    if (root.has(slot) && root.has(plural)) continue;
     const section = script
       ? root.get("sequence", true)
-      : root.get(root.has(kind) ? kind : plural, true);
-    for (const row of isSeq(section) ? section.items : [section]) {
+      : root.get(root.has(slot) ? slot : plural, true);
+    for (const [kind, row] of liveRows(slot, section)) {
       if (result.length >= limit) return result;
-      if (
-        !isMap(row) ||
-        !row.range ||
-        (row.has("enabled") && row.get("enabled") !== true)
-      )
-        continue;
+      if (!row.range) continue;
       if (kind !== "action") {
-        const observation = config(row, kind);
+        const observation =
+          kind === "trigger" ? triggerConfig(row) : conditionConfig(row);
         if (observation)
           result.push({
             kind,

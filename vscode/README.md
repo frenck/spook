@@ -887,12 +887,21 @@ Focus Hover** for a text description of a mark. High contrast themes
 also show pass and fail labels. Set `workbench.reduceMotion` to `on`
 to skip the trigger flash.
 
-Visible automations listen for simple state triggers and show the current
-result of state and numeric state conditions in the gutter. A check means
-the condition passes, a cross means it fails. Hover anywhere in the condition’s YAML
-block to see the live result, the rule being checked and whether it reflects
-a draft. VS Code shows this hover over the text, including its indentation. The entire trigger block
-flashes when it matches. This does not confirm that the automation ran.
+Visible automations listen for state and numeric state triggers with literal
+inputs. The whole trigger block flashes when it matches. This does not confirm
+that the automation ran.
+
+Automations and scripts show live state and numeric state checks in the gutter,
+including conditions inside choices, loops and parallel branches. A check
+means the condition passes, a cross means it fails. Each check evaluates its
+own condition independently of whether that branch runs.
+
+Hover over a condition’s YAML to see the rule, the latest available readings
+and whether the result reflects a draft. VS Code shows this hover over the text,
+including its indentation. Home Assistant evaluates the condition. A separate
+subscription follows just the entities used by visible checks, so the latest
+reading can change even when the verdict stays the same. Only supported
+measurements appear for attribute comparisons.
 
 Hover over a template in an action value to see its current result.
 Spook previews simple state lookups and numeric conditionals.
