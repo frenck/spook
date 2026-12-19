@@ -133,7 +133,14 @@ test("search the full inventory beyond the first 250 rows by alias, location and
     },
   });
   assert.equal(
-    await pickEntity("Home", leaves, "Find entity"),
+    (
+      await pickEntity(
+        "Home",
+        leaves,
+        "Find entity",
+        new AbortController().signal,
+      )
+    )?.leaf.id,
     "light.lamp_299",
   );
   assert.ok(disposed);

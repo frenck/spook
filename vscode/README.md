@@ -197,7 +197,14 @@ location. The location tree includes floors, areas and devices.
 Use **Filter Entities…** to hide disabled, hidden or unavailable entities
 independently. Your Watch list stays visible. Use **Spook: Find Entity…** to search across the home by name, ID,
 alias, label, location or state. Combine words such as `kitchen unavailable`
-to narrow the results. The picker shows up to 250 matches at a time.
+to narrow the results. Search ignores accents and puts exact names and IDs
+first, followed by prefix matches. The picker shows up to 250 matches at
+a time. Their readings update while the picker is open. Changing values
+leave the results in place until you edit the filter.
+
+Press Enter to inspect the selected entity. Use the buttons on a result
+to open its definition, find references or look it up in Home Assistant.
+The buttons depend on the connected home's capabilities and linked folders.
 
 - Select an entity or run **Spook: Inspect Entity…** with the cursor on its
   ID. The inspector shows the owning integration when available. Search

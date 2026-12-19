@@ -1,3 +1,4 @@
+import { checkFindEntity } from "./find-entity.mjs";
 import { checkPair } from "./pair.mjs";
 import { checkMixed, installMixed } from "../adoption/mixed.mjs";
 import { checkDraftPair, installDraftPair } from "../adoption/two-drafts.mjs";
@@ -162,6 +163,7 @@ async function managed(page, home, rollback = false) {
     .waitFor();
   console.log("Connected automatically to the disposable home");
   if (!rollback) {
+    await checkFindEntity(page, home);
     await checkLive(page);
     await checkIntegration(page, home);
     console.log("Linked file checks followed the cursor and stopped");

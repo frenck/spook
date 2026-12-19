@@ -21,6 +21,7 @@ import type { Remote } from "../../connection/session.ts";
 import type { ResolveSource } from "../completion/source.ts";
 import { entityReference, type DocumentRef } from "../drafts/draft.ts";
 import { sourceEntity } from "./entity-at.ts";
+import type { Leaf } from "./tree/inventory.ts";
 import { entityTree } from "./tree/entity-tree.ts";
 import { pickEntity } from "./entity-picker.ts";
 import { inspectEntity } from "./inspection/inspector.ts";
@@ -51,6 +52,7 @@ export function registerEntities(
   resolve: ResolveSource,
   actions: Actions,
 ) {
+  let picking: AbortController | undefined;
   const graph = registerGraph(context);
   const firmware = firmwareNavigation(current, actions.linked, diagram);
   const tree = entityTree(context);
@@ -142,9 +144,9 @@ export function registerEntities(
     return actions.openDefinition(remote, id);
   }
 
-  async function inspect(remote: Remote, id?: string) {
+  async function inspect(remote: Remote, id?: string, picked?: Leaf) {
     if (!id || current() !== remote) return;
-    const leaf = tree.leaf(id);
+    const leaf = picked ?? tree.leaf(id);
     if (!leaf) {
       void window.showInformationMessage(
         id + " is not available on " + remote.name + ".",
@@ -224,15 +226,35 @@ export function registerEntities(
       return;
     const candidate =
       selected && sourceEntity(selected.source, selected.offset);
-    const id =
-      candidate && catalog.entities.has(candidate)
-        ? candidate
-        : await pickEntity(
-            remote.name,
-            catalog.entities.values(),
-            mode === "watch" ? "Toggle watch" : "Find entity",
-          );
-    if (!id || remote !== current()) return;
+    let id =
+      candidate && catalog.entities.has(candidate) ? candidate : undefined;
+    if (!id) {
+      picking?.abort();
+      const controller = (picking = new AbortController());
+      const result = await pickEntity(
+        remote.name,
+        catalog.entities.values(),
+        mode === "watch" ? "Toggle watch" : "Find entity",
+        controller.signal,
+        mode === "find" ? { remote, local: actions.hasFolders() } : undefined,
+      ).finally(() => {
+        if (picking === controller) picking = undefined;
+      });
+      if (!result || controller.signal.aborted || remote !== current()) return;
+      id = result.leaf.id;
+      if (!tree.leaf(id)) return;
+      switch (result.action) {
+        case "definition":
+          return openDefinition(remote, id);
+        case "references":
+          return actions.references(remote, id);
+        case "localReferences":
+          return actions.localReferences(remote, id);
+        case "openEntity":
+          return openInHome(remote, "entity", id);
+      }
+      if (mode === "find") return inspect(remote, id, result.leaf);
+    }
     if (mode === "graph") return diagram(remote, id);
     if (mode === "xray") return xray(remote, id);
     return mode === "watch" ? toggle(remote, id) : inspect(remote, id);
@@ -389,7 +411,12 @@ export function registerEntities(
     command("explainTarget", (remote) => documentEntities(remote, "explain")),
     command("compareTarget", (remote) => documentEntities(remote, "compare")),
     registerEntityDrop(current, resolve),
-    { dispose: () => clearTimeout(timer) },
+    {
+      dispose: () => {
+        clearTimeout(timer);
+        picking?.abort();
+      },
+    },
   );
   return {
     selected: tree.selected,
@@ -399,6 +426,7 @@ export function registerEntities(
       if (current() === remote) await inspect(remote, id);
     },
     connect(remote?: Remote, source?: HomeData) {
+      picking?.abort();
       graph.clear();
       tree.connect(remote, source);
       watch.update(remote);
