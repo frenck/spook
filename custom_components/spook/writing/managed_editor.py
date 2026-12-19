@@ -117,6 +117,25 @@ class ManagedEditor:
             raise config_writing.ConfigConflictError
         return item
 
+    async def async_files(self, hass: HomeAssistant) -> dict[str, str]:
+        """Resolve registered entities from one read of the editor file."""
+        current = await config_writing.async_current(hass, self.kind)
+        self._check_storage(current)
+        items = (
+            ((item[CONF_ID], item) for item in current)
+            if self.kind.domain == AUTOMATION_DOMAIN
+            else current.items()
+        )
+        return {
+            entity_id: key
+            for key, item in items
+            if isinstance(key, str)
+            and key.strip()
+            and isinstance(item, dict)
+            and (self.kind.domain != SCRIPT_DOMAIN or CONF_ID not in item)
+            and (entity_id := config_writing.entity_id_of(hass, self.kind, key))
+        }
+
     async def async_open(self, hass: HomeAssistant, entity_id: str) -> Document:
         """Open the stored document, never a package or its running expansion."""
         if config_writing.domain_of(entity_id) != self.kind.domain:

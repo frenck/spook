@@ -247,6 +247,13 @@
         "title": "Refresh Home",
         "category": "Spook",
         "icon": "$(refresh)"
+      },
+      {
+        "command": "spook.openWorkspace",
+        "title": "Open Home as Workspace…",
+        "category": "Spook",
+        "icon": "$(root-folder-opened)",
+        "enablement": "!isWeb"
       }
     ],
     "menus": {
@@ -365,11 +372,15 @@
         },
         {
           "command": "spook.showExplorer",
-          "when": "spook.connected"
+          "when": "spook.connected && !spook.workspace"
         },
         {
           "command": "spook.refreshExplorer",
-          "when": "spook.connected"
+          "when": "spook.connected && !spook.workspace"
+        },
+        {
+          "command": "spook.openWorkspace",
+          "when": "!isWeb && !spook.workspace"
         }
       ],
       "editor/title": [
@@ -521,6 +532,11 @@
           "command": "spook.refreshExplorer",
           "when": "view == spook.home",
           "group": "navigation"
+        },
+        {
+          "command": "spook.openWorkspace",
+          "when": "view == spook.home && !isWeb",
+          "group": "navigation@2"
         }
       ],
       "view/item/context": [
@@ -569,6 +585,38 @@
           "when": "view == spook.home && viewItem == spook.document",
           "group": "3_delete"
         }
+      ],
+      "explorer/context": [
+        {
+          "command": "spook.newAutomation",
+          "when": "spook.workspace && resourceScheme == spook && explorerResourceIsFolder && resourceFilename == automations",
+          "group": "1_spook"
+        },
+        {
+          "command": "spook.newScript",
+          "when": "spook.workspace && resourceScheme == spook && explorerResourceIsFolder && resourceFilename == scripts",
+          "group": "1_spook"
+        },
+        {
+          "command": "spook.newDashboard",
+          "when": "spook.workspace && resourceScheme == spook && explorerResourceIsFolder && resourceFilename == dashboards",
+          "group": "1_spook"
+        },
+        {
+          "command": "spook.duplicateDocument",
+          "when": "spook.workspace && resourceScheme == spook && !explorerResourceIsFolder",
+          "group": "2_spook"
+        },
+        {
+          "command": "spook.renameDocument",
+          "when": "spook.workspace && resourceScheme == spook && !explorerResourceIsFolder",
+          "group": "2_spook"
+        },
+        {
+          "command": "spook.deleteDocument",
+          "when": "spook.workspace && resourceScheme == spook && !explorerResourceIsFolder",
+          "group": "2_spook"
+        }
       ]
     },
     "keybindings": [
@@ -607,7 +655,7 @@
         {
           "id": "spook.home",
           "name": "Home Assistant",
-          "when": "spook.connected",
+          "when": "spook.connected && !spook.workspace",
           "visibility": "visible",
           "contextualTitle": "Spook"
         }

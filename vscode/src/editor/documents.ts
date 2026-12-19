@@ -47,9 +47,13 @@ export function registerDocuments(
   select: () => Promise<Remote | undefined>,
   startup?: () => Promise<unknown>,
 ) {
-  const { attach, sourceUri, file, persist, comparison, lookup } =
+  const { attach, sourceUri, file, persist, comparison, lookup, mounted } =
     registerFiles(context, api, startup);
-  const explorer = registerExplorer(context, lookup, openReference);
+  const updateTree = registerExplorer(context, lookup, openReference);
+  function explorer(remote?: Remote) {
+    updateTree(remote);
+    mounted.update(remote);
+  }
   const live = registerLiveEditor(context, lookup);
   let connected: Remote | undefined;
   const inspection = registerInspection(context, api, () => connected);
@@ -276,6 +280,16 @@ export function registerDocuments(
           if (typeof action === "string") {
             await open(action === "all" ? undefined : action);
             return;
+          }
+          if (
+            target instanceof Uri &&
+            mounted.path(target) &&
+            doc?.uri.toString() !== target.toString()
+          ) {
+            const remote = connected;
+            const entry = await mounted.entry(target);
+            if (!remote || connected !== remote) return;
+            doc = await openReference(remote, entry.ref);
           }
           if (target && !(target instanceof Uri)) {
             doc = await openReference(target.remote, target.ref);

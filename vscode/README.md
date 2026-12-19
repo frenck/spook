@@ -26,6 +26,22 @@ like any other Explorer view. **Spook: Show Home in Explorer** brings it back.
 These are managed Home Assistant documents. The view does not mount a
 configuration directory or change your workspace folders.
 
+## Open a dedicated home workspace
+
+On desktop, run **Spook: Open Home as Workspace**. Confirm to switch the
+current window to a virtual folder for the selected home. Explorer lists
+the managed YAML files under `automations`, `scripts` and `dashboards`.
+This requires a Spook integration that advertises `editor.files`.
+
+Use **Go to Symbol in Workspace** (⌘T or Ctrl+T) to find any managed
+filename, including files you haven’t opened. You can also enter
+`#hallway` in Quick Open. Plain Quick Open may show only recent files.
+
+Use Spook’s context menu actions to create, duplicate, rename and delete
+managed items. Renaming changes the display name and keeps the filename
+stable. Generic filesystem moves, deletes and new files are unsupported.
+This workspace exposes no raw configuration files or secrets files.
+
 ## Reconnection and recovery
 
 On desktop, Spook can reuse your saved OAuth session after a connection

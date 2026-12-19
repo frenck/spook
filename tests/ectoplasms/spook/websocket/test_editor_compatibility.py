@@ -78,6 +78,7 @@ async def test_compatibility(
         "capabilities": []
         if case["reason"]
         else [
+            "editor.files",
             "automation.open",
             "automation.create",
             "automation.save",

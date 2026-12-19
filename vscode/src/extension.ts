@@ -14,6 +14,7 @@ import { homeURL, type Home } from "./connection/home.ts";
 import { manualAddress } from "./connection/address.ts";
 import { documentChoices } from "./editor/document-picker.ts";
 import { newCommand } from "./editor/create-editor.ts";
+import { workspaceHome, openHomeWorkspace } from "./editor/home-workspace.ts";
 import { registerDocuments } from "./editor/documents.ts";
 import type { DocumentKind } from "./editor/draft.ts";
 import { editorAPI } from "./editor/api.ts";
@@ -37,12 +38,16 @@ export function register(
   const session = new Session(display, (home) => {
     if (!pending) void resume(home, false);
   });
+  const folder = workspaceHome(context);
   const workspaceKey = "spook.connectedHome";
   const remember =
     !!refresh && workspace.isTrusted && !!workspace.workspaceFolders?.length;
   let target = remember
-    ? resumable(context.workspaceState.get<string>(workspaceKey))
+    ? resumable(
+        context.workspaceState.get<string>(workspaceKey, folder?.home ?? ""),
+      )
     : undefined;
+  if (folder && folder.home !== target) target = undefined;
   let disposed = false;
   let restoring: Promise<Remote | undefined> | undefined;
   let interactive: AbortController | undefined;
@@ -68,6 +73,11 @@ export function register(
   function display(remote?: Remote) {
     if (disposed) return;
     void commands.executeCommand("setContext", "spook.reconnecting", false);
+    void commands.executeCommand(
+      "setContext",
+      "spook.workspace",
+      !!folder && remote?.home === folder.home,
+    );
     updateLiveHome(remote);
     status.text = remote
       ? `$(remote) ${remote.name}`
@@ -79,7 +89,8 @@ export function register(
 
   function rememberHome(home?: string) {
     target = resumable(home);
-    if (remember) void context.workspaceState.update(workspaceKey, target);
+    if (remember)
+      void context.workspaceState.update(workspaceKey, target ?? "");
   }
 
   async function contract() {
@@ -128,7 +139,8 @@ export function register(
 
   async function connect(signal: AbortSignal) {
     try {
-      const selected = await pick();
+      const selected =
+        folder && !session.current ? { home: folder.home } : await pick();
       if (!selected || signal.aborted) return;
       const home = homeURL(selected.home);
       selectedHome = home;
@@ -223,10 +235,23 @@ export function register(
     const remote = session.current;
     const action = await window.showQuickPick(
       [
-        {
-          label: "$(list-tree) Show Home in Explorer",
-          command: "spook.showExplorer",
-        },
+        ...(folder?.home === remote.home
+          ? []
+          : [
+              {
+                label: "$(list-tree) Show Home in Explorer",
+                command: "spook.showExplorer",
+              },
+              ...(refresh &&
+              remote.client.result.capabilities.includes("editor.files")
+                ? [
+                    {
+                      label: "$(root-folder-opened) Open Home as Workspace…",
+                      command: "spook.openWorkspace",
+                    },
+                  ]
+                : []),
+            ]),
         { label: "$(search) Open…", command: "spook.openDocument" },
         {
           label: "$(file-code) Open Automation…",
@@ -261,6 +286,24 @@ export function register(
       },
     },
     commands.registerCommand("spook.connection", menu),
+    commands.registerCommand("spook.openWorkspace", async () => {
+      const remote = session.current ?? (await select());
+      if (!remote || !refresh) return;
+      if (remote.home === folder?.home) {
+        await commands.executeCommand("workbench.view.explorer");
+        return;
+      }
+      const choice = await window.showInformationMessage(
+        `Open ${remote.name} as a workspace?`,
+        {
+          modal: true,
+          detail: `This window will switch to the managed YAML files on ${remote.home}. Your project stays on disk.`,
+        },
+        "Open Workspace",
+      );
+      if (choice === "Open Workspace" && remote === session.current)
+        await openHomeWorkspace(context, remote);
+    }),
     commands.registerCommand("spook.connect", async () => {
       await select();
     }),
@@ -284,9 +327,18 @@ export function register(
     context,
     editorAPI(() => session.current, choose),
     select,
-    async () => restoring,
+    async () => restoring ?? pending,
   );
   if (target) resume(target, true);
+  else if (
+    folder &&
+    !resumable(folder.home) &&
+    remember &&
+    context.workspaceState.get(workspaceKey) === undefined
+  ) {
+    // A LAN home needs explicit HTTP consent in this window.
+    void select();
+  }
   return disconnect;
 }
 

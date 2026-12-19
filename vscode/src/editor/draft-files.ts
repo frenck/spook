@@ -20,6 +20,8 @@ import {
   type ManagedDocument,
 } from "./draft.ts";
 
+import { workspaceHome } from "./home-workspace.ts";
+import { workspaceFiles } from "./workspace-files.ts";
 import { documentFilename } from "./explorer-model.ts";
 import { restoreDraft, type TabAddress } from "./restore.ts";
 
@@ -27,7 +29,9 @@ const encode = new TextEncoder();
 const decode = new TextDecoder("utf-8", { fatal: true });
 
 function readonlyOperation(): never {
-  throw FileSystemError.NoPermissions("Open a document through Spook.");
+  throw FileSystemError.NoPermissions(
+    "Use the Spook actions in the Explorer context menu to manage Home Assistant documents.",
+  );
 }
 
 // VS Code owns saving the local buffer. Only the explicit command holds a
@@ -38,6 +42,17 @@ export function registerFiles(
   startup?: () => Promise<unknown>,
 ) {
   const events = new EventEmitter<FileChangeEvent[]>();
+  const folder = workspaceHome(context);
+  const mounted = workspaceFiles(folder, startup, (changes) => {
+    for (const { type, uri } of changes) {
+      if (
+        type === FileChangeType.Deleted &&
+        !files.get(uri.toString())?.draft.snapshot
+      )
+        void context.workspaceState.update(tabKey(uri), undefined);
+    }
+    events.fire(changes);
+  });
   const decorations = new EventEmitter<Uri>();
   const files = new Map<string, { draft: Draft; mtime: number }>();
   const comparisons = new Map<string, string>();
@@ -46,33 +61,49 @@ export function registerFiles(
     if (!item) throw FileSystemError.FileNotFound(uri);
     return item;
   }
-  const storageKey = (uri: Uri) => "spook.draft." + uri.authority;
+  const storageKey = (id: string) => "spook.draft." + id;
   // Serialize SecretStorage updates so a slow local save cannot replace a newer draft.
   let pending = Promise.resolve();
   function persist(uri: Uri, draft: Draft) {
-    const key = storageKey(uri);
+    const id = identity(draft.home, draft.kind, draft.key);
     const snapshot = draft.snapshot;
     decorations.fire(uri);
-    const write = pending.then(() =>
-      snapshot
+    const write = pending.then(async () => {
+      const key = storageKey(await id);
+      return snapshot
         ? context.secrets.store(key, JSON.stringify(snapshot))
-        : context.secrets.delete(key),
-    );
+        : context.secrets.delete(key);
+    });
     pending = write.catch(() => {});
     return write;
   }
-  const tabKey = (uri: Uri) => "spook.tab." + uri.authority;
+  const tabKey = (uri: Uri) =>
+    "spook.tab." + (mounted.path(uri) ? uri.toString() : uri.authority);
   const restoring = new Map<string, Promise<void>>();
   async function restore(uri: Uri) {
     const key = uri.toString();
-    const address = context.workspaceState.get<TabAddress>(tabKey(uri));
+    let address = context.workspaceState.get<TabAddress>(tabKey(uri));
+    const native = folder && mounted.path(uri);
+    if (native && !address) {
+      const entry = await mounted.entry(uri);
+      address = { ...entry, uri: key, home: folder.home };
+    }
     if (!address || address.uri !== key)
       throw FileSystemError.FileNotFound(uri);
+    const id = native
+      ? await identity(address.home, address.ref.kind, address.key)
+      : uri.authority;
+    if (
+      native &&
+      (address.home !== folder.home ||
+        mounted.source(address.home, address.ref)?.toString() !== key)
+    )
+      throw FileSystemError.FileNotFound(uri);
     await pending;
-    const saved = await context.secrets.get(storageKey(uri));
+    const saved = await context.secrets.get(storageKey(id));
     const draft = await restoreDraft(
       address,
-      uri.authority,
+      id,
       saved ? JSON.parse(saved) : undefined,
       api,
       startup,
@@ -84,7 +115,7 @@ export function registerFiles(
       );
     });
     if (files.has(key)) return;
-    paths.set(uri.authority, uri);
+    paths.set(id, uri);
     files.set(key, { draft, mtime: Date.now() });
   }
 
@@ -105,6 +136,16 @@ export function registerFiles(
     onDidChangeFile: events.event,
     watch: () => new Disposable(() => {}),
     async stat(uri) {
+      if (mounted.directory(uri))
+        return { type: FileType.Directory, ctime: 0, mtime: 0, size: 0 };
+      if (
+        mounted.path(uri) &&
+        !files.has(uri.toString()) &&
+        !context.workspaceState.get(tabKey(uri))
+      ) {
+        await mounted.entry(uri);
+        return { type: FileType.File, ctime: 0, mtime: 0, size: 0 };
+      }
       const { draft, mtime } = await resolveFile(uri);
       return {
         type: FileType.File,
@@ -121,7 +162,7 @@ export function registerFiles(
       item.mtime = Math.max(Date.now(), item.mtime + 1);
       events.fire([{ type: FileChangeType.Changed, uri }]);
     },
-    readDirectory: () => [],
+    readDirectory: mounted.readDirectory,
     createDirectory: readonlyOperation,
     delete: readonlyOperation,
     rename: readonlyOperation,
@@ -133,6 +174,7 @@ export function registerFiles(
     const id = await identity(home, kind, storageKey);
     const uri =
       paths.get(id) ??
+      mounted.source(home, ref) ??
       Uri.from({
         scheme: "spook",
         authority: id,
@@ -143,11 +185,16 @@ export function registerFiles(
 
   async function attach(home: string, ref: DocumentRef, item: ManagedDocument) {
     const uri = await sourceUri(home, ref, item.key);
-    paths.set(uri.authority, uri);
+    const id = await identity(home, ref.kind, item.key);
+    paths.set(id, uri);
     const key = uri.toString();
     await pending;
-    const saved = await context.secrets.get(storageKey(uri));
+    const saved = await context.secrets.get(storageKey(id));
     const existing = files.get(key);
+    if (existing && existing.draft.key !== item.key)
+      throw new Error(
+        "This file was replaced. Close the old tab before opening it again.",
+      );
     if (existing) existing.draft.ref = ref;
     else {
       const draft = new Draft(
@@ -172,6 +219,7 @@ export function registerFiles(
   }
 
   context.subscriptions.push(
+    mounted,
     events,
     decorations,
     window.registerFileDecorationProvider({
@@ -213,5 +261,5 @@ export function registerFiles(
     }),
   );
   const lookup = (uri: Uri) => files.get(uri.toString())?.draft;
-  return { attach, sourceUri, file, persist, comparison, lookup };
+  return { attach, sourceUri, file, persist, comparison, lookup, mounted };
 }

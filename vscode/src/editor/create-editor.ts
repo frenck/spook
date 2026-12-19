@@ -1,9 +1,11 @@
 import {
   commands,
+  Uri,
   window,
   type ExtensionContext,
   type TextDocument,
 } from "vscode";
+import { workspaceHome, relativePath } from "./home-workspace.ts";
 import type { ExplorerFolder } from "./explorer-model.ts";
 import type { Remote } from "../connection/session.ts";
 import {
@@ -118,8 +120,19 @@ export function registerCreation(
     context.subscriptions.push(
       commands.registerCommand(
         newCommand(kind),
-        async (folder?: ExplorerFolder) => {
-          if (folder && (folder.remote !== current() || folder.kind !== kind))
+        async (folder?: ExplorerFolder | Uri) => {
+          if (folder instanceof Uri) {
+            const mounted = workspaceHome(context);
+            if (
+              !mounted ||
+              current()?.home !== mounted.home ||
+              relativePath(mounted, folder) !== "/" + kind + "s"
+            )
+              return;
+          } else if (
+            folder &&
+            (folder.remote !== current() || folder.kind !== kind)
+          )
             return;
           try {
             await create(kind);
