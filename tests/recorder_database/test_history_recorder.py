@@ -255,6 +255,28 @@ class TestReadingTheRecorder:
         assert answers.how_often == 1
         assert answers.last_time == end
 
+    async def test_recording_switched_off_is_not_known(
+        self, hass: HomeAssistant, freezer: FrozenDateTimeFactory
+    ) -> None:
+        """Test history is not known while recording is switched off.
+
+        The recorder drops what happens meanwhile, so no record is not no.
+        """
+        began = await self._record(hass, freezer, (1, "off"))
+        freezer.move_to(began + timedelta(minutes=10))
+        get_instance(hass).set_enable(False)
+
+        try:
+            with pytest.raises(HistoryNotKnownError) as caught:
+                await async_answer_from_recorder(
+                    hass, DOOR, "on", {"in_the_last": timedelta(minutes=5)}
+                )
+        finally:
+            get_instance(hass).set_enable(True)
+
+        assert caught.value.translation_key == "history_recording_off"
+        assert "Recording is switched off" in str(caught.value)
+
     async def test_a_stalled_flush_is_busy(
         self, hass: HomeAssistant, freezer: FrozenDateTimeFactory
     ) -> None:

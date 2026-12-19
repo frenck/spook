@@ -1948,6 +1948,9 @@
     "history_could_not_load": {
       "message": "History is not known: it could not be loaded from the recorder. It is tried again in a minute."
     },
+    "history_recording_off": {
+      "message": "Recording is switched off, so the history is not known."
+    },
     "history_state_before_kept": {
       "message": "History is not known: the entity was unavailable or unknown since before the oldest history the recorder keeps, so the state it was in then is not known."
     }

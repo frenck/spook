@@ -366,6 +366,11 @@ async def async_read_changes(
         raise HistoryNotKnownError(
             translation_domain=DOMAIN, translation_key="history_recorder_busy"
         )
+    # Switched off, the recorder drops what happens: no record is not a no.
+    if not get_instance(hass).enabled:
+        raise HistoryNotKnownError(
+            translation_domain=DOMAIN, translation_key="history_recording_off"
+        )
 
     try:
         rows = await async_ask_in_time(

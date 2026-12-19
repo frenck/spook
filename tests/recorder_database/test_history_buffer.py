@@ -620,3 +620,21 @@ async def test_nothing_kept_while_nothing_is_known(
 
     assert buffer.changes == []
     release()
+
+
+async def test_no_load_while_recording_is_switched_off(
+    hass: HomeAssistant, freezer: FrozenDateTimeFactory
+) -> None:
+    """Test the buffer does not load history while recording is switched off."""
+    await _record(hass, freezer, (1, "off"))
+    get_instance(hass).set_enable(False)
+
+    try:
+        buffer, release = await async_use_history_buffer(hass, DOOR, timedelta(hours=1))
+        with pytest.raises(HistoryNotKnownError) as caught:
+            buffer.async_changes()
+    finally:
+        get_instance(hass).set_enable(True)
+
+    assert caught.value.translation_key == "history_could_not_load"
+    release()
