@@ -1,3 +1,4 @@
+import { scriptInputProblems } from "../scripts/input-check.ts";
 import { managedLossWarnings } from "../roundtrip/losses.ts";
 import { callProblems } from "../templates/calls/problems.ts";
 import { syntaxProblems } from "./syntax-problems.ts";
@@ -243,48 +244,58 @@ async function liveDiagnostics(
     .get("checkOnEdit", true);
   let watched: Entity[] = [];
   const sections = local ? source : [source];
-  const [blueprint, values, actions, support, calls] = await Promise.all([
-    local || source.kind === "dashboard"
-      ? []
-      : checkBlueprint(source.text, source.kind, data, cancelled),
-    !data.supportsSchemas && !data.supportsPlatforms
-      ? []
-      : local
-        ? configurationInputProblems(
-            source,
-            schema,
-            cancelled,
-            undefined,
-            checkActionsOnEdit,
-          )
-        : inputProblems(
-            source.text,
-            schema,
-            cancelled,
-            undefined,
-            checkActionsOnEdit,
-          ),
-    checkActionsOnEdit ? checkActions(sections, data, cancelled) : [],
-    checkActionsOnEdit
-      ? checkCapabilities(sections, data, cancelled, (entities) => {
-          watched = entities;
-        }).catch(() => [])
-      : [],
-    callProblems(sections, data, cancelled).catch(() => []),
-  ]);
+  const [blueprint, values, actions, support, calls, scripts] =
+    await Promise.all([
+      local || source.kind === "dashboard"
+        ? []
+        : checkBlueprint(source.text, source.kind, data, cancelled),
+      !data.supportsSchemas && !data.supportsPlatforms
+        ? []
+        : local
+          ? configurationInputProblems(
+              source,
+              schema,
+              cancelled,
+              undefined,
+              checkActionsOnEdit,
+            )
+          : inputProblems(
+              source.text,
+              schema,
+              cancelled,
+              undefined,
+              checkActionsOnEdit,
+            ),
+      checkActionsOnEdit ? checkActions(sections, data, cancelled) : [],
+      checkActionsOnEdit
+        ? checkCapabilities(sections, data, cancelled, (entities) => {
+            watched = entities;
+          }).catch(() => [])
+        : [],
+      callProblems(sections, data, cancelled).catch(() => []),
+      checkActionsOnEdit
+        ? scriptInputProblems(sections, data, cancelled).catch(() => [])
+        : [],
+    ]);
   if (cancelled()) return [];
   observe?.(watched);
   const reported = new Set(values.map((issue) => issue.start));
   const additional = support.filter((issue) => !reported.has(issue.start));
   const diagnostic = diagnosticsFor(doc);
-  return [...blueprint, ...values, ...actions, ...additional, ...calls].map(
-    (issue) =>
-      diagnostic(
-        issue,
-        isFieldError(issue.code) || issue.code?.startsWith("template.call.")
-          ? DiagnosticSeverity.Error
-          : DiagnosticSeverity.Warning,
-      ),
+  return [
+    ...blueprint,
+    ...values,
+    ...actions,
+    ...additional,
+    ...calls,
+    ...scripts.filter((issue) => !reported.has(issue.start)),
+  ].map((issue) =>
+    diagnostic(
+      issue,
+      isFieldError(issue.code) || issue.code?.startsWith("template.call.")
+        ? DiagnosticSeverity.Error
+        : DiagnosticSeverity.Warning,
+    ),
   );
 }
 

@@ -1309,6 +1309,16 @@ For a single script target, completion under `data.variables` uses that
 script’s fields. Spook checks the script key and entity ID separately so
 renaming an entity keeps the original action name working.
 
+Press **F12** on an input key to open its declaration in the called script.
+This works for direct calls in local configuration files and for managed
+calls, including a single `script.turn_on` target confirmed by Home Assistant.
+
+With action checks enabled, Spook compares calls with the fields registered
+on the connected home. A missing required input is a warning because scripts
+can run without it. Use **Quick Fix** to insert blank inputs or correct a
+likely typo. Spook leaves other variables alone. Reload local script changes
+in Home Assistant to update the registered fields.
+
 Place the cursor on the action line and choose **Refactor…** to switch
 between waiting and starting in the background. Review the change before
 saving, especially if later actions depend on the result. The refactor

@@ -52,6 +52,25 @@ export async function offline(page) {
   await page.keyboard.press("ControlOrMeta+s");
   await tab(":not(.dirty)").waitFor();
 
+  await page.keyboard.press("ControlOrMeta+p");
+  await input.fill("arrival.yaml");
+  await rows.filter({ hasText: "arrival.yaml" }).first().click();
+  await lines.filter({ hasText: "room: kitchen" }).first().click();
+  await page.keyboard.press("Home");
+  await page.keyboard.press("ArrowRight");
+  await page.keyboard.press("F12");
+  await page
+    .locator(".tab.active")
+    .filter({ hasText: "welcome.yaml" })
+    .waitFor();
+  await lines.filter({ hasText: "Greeting location" }).first().waitFor();
+  await page
+    .locator(".statusbar-item")
+    .filter({ hasText: /Ln 2, Col 3/ })
+    .first()
+    .waitFor();
+  console.log("Followed a script input to its YAML declaration offline");
+
   // The target dashboard has never been opened. Completion and definition
   // must find its second view through the local dashboard declarations.
   await page.keyboard.press("ControlOrMeta+p");

@@ -158,6 +158,15 @@ async function managed(page, home, rollback = false) {
 let browser, home;
 try {
   mkdirSync(project);
+  mkdirSync(join(project, "scripts"));
+  writeFileSync(
+    join(project, "scripts", "welcome.yaml"),
+    "fields:\n  room:\n    name: Greeting location\nsequence: []\n",
+  );
+  writeFileSync(
+    join(project, "scripts", "arrival.yaml"),
+    "sequence:\n  - action: script.welcome\n    data:\n      room: kitchen\n",
+  );
   mkdirSync(join(profile, "User"), { recursive: true });
   writeFileSync(settings, JSON.stringify(preferences));
   writeFileSync(
@@ -166,6 +175,7 @@ try {
   name: Test Home
   elevation: 0
 automation: !include automations.yaml
+script: !include_dir_named scripts
 lovelace:
   dashboards:
     entry-board:

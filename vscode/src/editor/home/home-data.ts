@@ -49,11 +49,12 @@ export function homeData(
       };
     }, 15_000);
   }
+  const supportsScriptIdentities = capabilities.includes("editor.ownership");
   function loadScripts() {
     return cached(
       async () =>
         scriptIdentities(
-          capabilities.includes("editor.ownership")
+          supportsScriptIdentities
             ? await client.request("spook/editor/ownership")
             : undefined,
         ),
@@ -100,7 +101,14 @@ export function homeData(
     platforms: platformData(client, capabilities, language),
     supportsPlatforms: capabilities.includes("platform.schema"),
     supportsSchemas,
-    scripts: () => scripts(),
+    supportsScriptIdentities,
+    async scripts() {
+      const current = scripts;
+      const result = await current();
+      // A reload or registry rename can reassign an action while ownership
+      // is loading. Do not navigate or rewrite a call using the old identity.
+      return current === scripts ? result : scriptIdentities(undefined);
+    },
     invalidateActions() {
       scripts = loadScripts();
       schemas.clear();
@@ -211,6 +219,11 @@ export function watchHome(
       subscriptions.push(
         watch(kind + "_registry_updated", data.invalidateTargets),
       );
+  } else if (data.supportsScriptIdentities) {
+    // Ownership and the target registry are negotiated independently.
+    subscriptions.push(
+      watch("entity_registry_updated", data.invalidateTargets),
+    );
   }
   return () => {
     for (const subscription of subscriptions)

@@ -331,7 +331,14 @@ export function registerDocuments(
     api,
     files,
     current,
-    refreshExplorer,
+    refreshExplorer(scriptChanged) {
+      if (scriptChanged) {
+        data?.invalidateActions();
+        yaml.refreshActions();
+        actions.refresh();
+      }
+      refreshExplorer();
+    },
     adopted: activeDraftChanged,
     stopInspection: inspection.changed,
     paint: live.paint,

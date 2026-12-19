@@ -28,7 +28,7 @@ type Options = {
   current: () => Remote | undefined;
   dataFor?: (doc: TextDocument) => HomeData | undefined;
   stopInspection: (doc: TextDocument) => void;
-  refreshExplorer: () => void;
+  refreshExplorer: (scriptChanged?: boolean) => void;
   adopted: () => void;
   paint: (doc: TextDocument) => void;
   beforeWrite?: (draft: Draft) => void;
@@ -315,7 +315,7 @@ export function draftEdits({
           folder,
           () => current() === remote,
         ));
-      refreshExplorer();
+      refreshExplorer(draft.kind === "script" && current() === remote);
       adopted();
       if (!doc.isClosed) paint(doc);
       if (folder && !assigned) {
@@ -362,7 +362,7 @@ export function draftEdits({
       }
       return;
     }
-    refreshExplorer();
+    refreshExplorer(draft.kind === "script" && current() === remote);
     stopInspection(doc);
     // A closed editor may already have been reopened with a newer local draft.
     if (!doc.isClosed) {

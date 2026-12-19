@@ -1,0 +1,98 @@
+import { fieldsOf, reservedActionFields } from "../completion/action-fields.ts";
+import type { ValidationSection } from "../configuration/sections.ts";
+import type { HomeData } from "../home/home-data.ts";
+import { typo } from "../validation/input-schema.ts";
+import { scriptCallSites } from "./input-sites.ts";
+
+type ScriptIssue = {
+  start: number;
+  end: number;
+  message: string;
+  code: "script.missing_input" | "script.input_typo";
+  missing?: string[];
+  replacement?: string;
+};
+
+// Script fields describe the author's expectations. Other variables may
+// still be intentional, and the script runner does not enforce required.
+export async function scriptInputProblems(
+  sections: ValidationSection[],
+  data: HomeData,
+  cancelled: () => boolean,
+): Promise<ScriptIssue[]> {
+  if (cancelled()) return [];
+  const calls = sections.flatMap((section) =>
+    section.text.includes("script.") ? scriptCallSites(section) : [],
+  );
+  if (!calls.length) return [];
+  const [{ services }, scripts] = await Promise.all([
+    data.actions(),
+    calls.some((call) => call.entity)
+      ? data.scripts().catch(() => undefined)
+      : undefined,
+  ]);
+  if (cancelled()) return [];
+  const result: ScriptIssue[] = [];
+  const catalog = new Map<string, ReturnType<typeof fieldsOf>>();
+  for (const call of calls) {
+    const action = call.entity ? scripts?.action(call.entity) : call.action;
+    if (!action) continue;
+    const fields = catalog.get(action) ?? fieldsOf(services, action);
+    catalog.set(action, fields);
+    if (!fields.size) continue;
+    const supplied = new Set(call.fields.map((field) => field.id));
+    const missing = [...fields].flatMap(([key, field]) =>
+      field.required === true &&
+      !supplied.has(key) &&
+      (call.entity || !reservedActionFields.has(key))
+        ? [key]
+        : [],
+    );
+    if (!missing.length) continue;
+    const corrected = new Set<string>();
+    if (call.fields.length <= 128 && missing.length <= 128)
+      for (const field of call.fields) {
+        if (
+          fields.has(field.id) ||
+          field.id.length < 3 ||
+          reservedActionFields.has(field.id)
+        )
+          continue;
+        const matches = missing.filter((id) => typo(field.id, id));
+        if (matches.length !== 1) continue;
+        const replacement = matches[0];
+        if (
+          !/^[a-z_][a-z0-9_]*$/.test(replacement) ||
+          /^(yes|no|true|false|on|off|null|__proto__)$/.test(replacement)
+        )
+          continue;
+        if (
+          call.fields.some(
+            (other) =>
+              other !== field &&
+              !fields.has(other.id) &&
+              typo(other.id, replacement),
+          )
+        )
+          continue;
+        corrected.add(replacement);
+        result.push({
+          start: field.start,
+          end: field.end,
+          code: "script.input_typo",
+          message: `“${field.id}” is not declared by ${action}. Did you mean the required input “${replacement}”?`,
+          replacement,
+        });
+      }
+    const remaining = missing.filter((id) => !corrected.has(id));
+    if (remaining.length)
+      result.push({
+        start: call.start,
+        end: call.end,
+        code: "script.missing_input",
+        message: `${action} marks ${remaining.map((id) => "“" + id + "”").join(", ")} as required. This call leaves ${remaining.length === 1 ? "it" : "them"} out.`,
+        missing: remaining,
+      });
+  }
+  return result.sort((a, b) => a.start - b.start);
+}

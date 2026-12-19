@@ -52,6 +52,7 @@ import { registerPathCommands } from "../navigation/path-commands.ts";
 import { configurationTriggerIssues } from "../automations/trigger-tools.ts";
 import { configurationSyntaxIssues } from "../validation/configuration-syntax.ts";
 import { configurationYaml } from "./sections.ts";
+import { scriptFieldDefinition } from "./script-field.ts";
 import { configuration, type Link } from "./project.ts";
 
 function range(doc: TextDocument, ref: Include | SecretRef) {
@@ -315,7 +316,7 @@ export function registerConfiguration(
       if (contentChanges.length) changed(document.uri, true);
     }),
     languages.registerDefinitionProvider(selector, {
-      async provideDefinition(doc, position) {
+      async provideDefinition(doc, position, token) {
         const source = await projects.get(doc);
         const link = source?.links.find((ref) =>
           range(doc, ref).contains(position),
@@ -325,6 +326,24 @@ export function registerConfiguration(
             (path) =>
               new Location(projectUri(source.folder, path), new Position(0, 0)),
           );
+        if (!source || token.isCancellationRequested) return;
+        const field = await scriptFieldDefinition(
+          source.data,
+          source.path,
+          doc.getText(),
+          doc.offsetAt(position),
+        );
+        if (!field || !source.current() || token.isCancellationRequested)
+          return;
+        return new Location(
+          projectUri(source.folder, field.path),
+          new Range(
+            field.start.line - 1,
+            field.start.col - 1,
+            field.end.line - 1,
+            field.end.col - 1,
+          ),
+        );
       },
     }),
     languages.registerHoverProvider(selector, {

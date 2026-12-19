@@ -269,3 +269,48 @@ test("a mismatched target opens a picker bound to the exact document version and
   assert.deepEqual(fix.command.arguments.slice(1), [1, start + 1]);
   assert.equal(fix.edit, undefined);
 });
+
+test("script quick fixes recheck ownership and only edit the caller", async () => {
+  const data = homeData(
+    {
+      async request<T>(type: string) {
+        return (
+          type === "spook/editor/ownership"
+            ? [
+                {
+                  entity_id: "script.hall",
+                  script_key: "welcome",
+                  ownership: "managed",
+                },
+              ]
+            : { script: { welcome: { fields: { room: { required: true } } } } }
+        ) as T;
+      },
+    },
+    ["editor.ownership"],
+  );
+  const text =
+    "actions:\n  - action: script.turn_on\n    target: {entity_id: script.hall}\n";
+  const { actions } = await fixesAt(
+    data,
+    "automation",
+    text,
+    "# Hall\n",
+    "script.turn_on",
+    "script.missing_input",
+  );
+  assert.equal(
+    actions[0].edit.value,
+    "\n    data:\n      variables:\n        room:",
+  );
+  const typo = await fixesAt(
+    data,
+    "automation",
+    text + "    data:\n      variables:\n        'rom': entry\n",
+    "",
+    "rom",
+    "script.input_typo",
+  );
+  assert.equal(typo.actions[0].edit.value, "room");
+  assert.equal(typo.actions[0].edit.range.start, typo.start);
+});

@@ -1,3 +1,5 @@
+import { scriptInputProblems } from "../scripts/input-check.ts";
+import { scriptInputEdit } from "../scripts/input-edit.ts";
 import { callProblems } from "../templates/calls/problems.ts";
 import { checkCapabilities } from "./capabilities/check.ts";
 import {
@@ -122,6 +124,56 @@ export function registerInputFixes(resolve: ResolveSource) {
             fix.text,
           );
           return [action];
+        }
+        const scriptIssue = context.diagnostics.find(
+          (issue) =>
+            issue.source === "Spook" &&
+            (issue.code === "script.missing_input" ||
+              issue.code === "script.input_typo") &&
+            issue.range.contains(range.start),
+        );
+        if (scriptIssue) {
+          const section = { kind, text, start: base, end: base + text.length };
+          const issues = await scriptInputProblems(
+            [section],
+            data,
+            cancelled,
+          ).catch(() => []);
+          if (cancelled()) return;
+          const issue = issues.find(
+            (item) =>
+              item.code === scriptIssue.code &&
+              item.start <= cursor &&
+              cursor <= item.end,
+          );
+          if (!issue) return;
+          if (local) {
+            try {
+              checkSectionEdit(doc, section);
+            } catch {
+              return;
+            }
+          }
+          const edit = issue.missing
+            ? scriptInputEdit(section, issue.start, issue.missing)
+            : issue.replacement
+              ? { start: issue.start, end: issue.end, text: issue.replacement }
+              : undefined;
+          if (!edit) return;
+          const fix = new CodeAction(
+            issue.missing
+              ? "Add script inputs — " + issue.missing.join(", ")
+              : "Rename input to “" + issue.replacement + "”",
+            CodeActionKind.QuickFix,
+          );
+          fix.diagnostics = [scriptIssue];
+          fix.edit = new WorkspaceEdit();
+          fix.edit.replace(
+            doc.uri,
+            new Range(doc.positionAt(edit.start), doc.positionAt(edit.end)),
+            edit.text,
+          );
+          return [fix];
         }
         const schema = schemasFor(data);
         const checkValue =
