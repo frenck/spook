@@ -100,3 +100,164 @@ test("distinguish null, empty text, zero, false and structured values", () => {
   );
   assert.match(renderedText({ result: { a: [1] } }), /Mapping\n\n\{\n  "a"/);
 });
+
+test("pre-cancelled renders never subscribe", async () => {
+  const signal = AbortSignal.abort();
+  const result = await renderOnce(
+    { subscribe: () => assert.fail("cancelled") },
+    "{{ x }}",
+    8000,
+    signal,
+  );
+  assert.match(renderedText(result), /cancelled/);
+});
+
+test("cancel before acknowledgement drops late events and releases exactly once", async () => {
+  let acknowledge!: (stop: () => void) => void;
+  let emit!: (value: unknown) => void;
+  let disposed = 0;
+  const controller = new AbortController();
+  const pending = renderOnce(
+    {
+      subscribe(_, __, listener) {
+        emit = listener;
+        return new Promise((resolve) => {
+          acknowledge = resolve;
+        });
+      },
+    },
+    "{{ x }}",
+    8000,
+    controller.signal,
+  );
+  controller.abort();
+  assert.match(renderedText(await pending), /cancelled/);
+  emit({ result: "late" });
+  acknowledge(() => disposed++);
+  await Promise.resolve();
+  controller.abort();
+  assert.equal(disposed, 1);
+});
+
+test("aborting an acknowledged subscription settles even when cleanup throws", async () => {
+  const controller = new AbortController();
+  let disposed = 0;
+  const pending = renderOnce(
+    {
+      async subscribe() {
+        return () => {
+          disposed++;
+          throw new Error("already disconnected");
+        };
+      },
+    },
+    "{{ x }}",
+    8000,
+    controller.signal,
+  );
+  await Promise.resolve();
+  controller.abort();
+  assert.match(renderedText(await pending), /cancelled/);
+  assert.equal(disposed, 1);
+});
+
+test("subscription failures stay private whether thrown or rejected", async () => {
+  for (const subscribe of [
+    () => {
+      throw new Error("private");
+    },
+    async () => {
+      throw new Error("private");
+    },
+  ]) {
+    const output = await renderOnce({ subscribe }, "{{ x }}");
+    assert.match(renderedText(output), /could not render/);
+    assert.doesNotMatch(renderedText(output), /private/);
+  }
+});
+
+const listeners = {
+  all: false,
+  time: true,
+  entities: ["light.desk"],
+  domains: ["sensor"],
+};
+async function eventResult(event: unknown) {
+  const controller = new AbortController();
+  let disposed = 0;
+  const output = await renderOnce(
+    {
+      async subscribe(_, __, listener) {
+        listener({ level: "WARNING", error: "warning" });
+        listener(event);
+        return () => disposed++;
+      },
+    },
+    "{{ x }}",
+    8000,
+    controller.signal,
+  );
+  controller.abort();
+  assert.equal(disposed, 1);
+  return output;
+}
+
+test("show only reported dependencies after the typed result", async () => {
+  const output = await eventResult({
+    result: false,
+    listeners: { ...listeners, other: "private" },
+  });
+  assert.deepEqual(output, { result: false, listeners });
+  assert.equal(
+    renderedText(output),
+    "Boolean\n\nfalse\n\nDependencies\n\nEntities · light.desk\nDomains · sensor\nTime · every minute",
+  );
+  assert.deepEqual(
+    await eventResult({
+      result: 0,
+      listeners: { ...listeners, entities: ["invalid\nprivate"] },
+    }),
+    { result: 0 },
+  );
+  assert.deepEqual(
+    await eventResult({ level: "ERROR", error: "missing", listeners }),
+    { error: "missing" },
+  );
+  assert.equal(renderedText({ result: null }), "No value\n\nnull");
+});
+
+test("keep large, global and empty listener summaries concise", () => {
+  const many = Array.from({ length: 200 }, (_, i) => "light.desk_" + i);
+  const preview = renderedText({
+    result: 0,
+    listeners: { ...listeners, entities: many },
+  });
+  assert.match(preview, /195 more/);
+  assert.doesNotMatch(preview, /light.desk_5/);
+  const global = renderedText({
+    result: "",
+    listeners: { ...listeners, all: true },
+  });
+  assert.match(global, /All entity states\nTime/);
+  assert.doesNotMatch(global, /desk/);
+  const none = renderedText({
+    result: null,
+    listeners: { all: false, entities: [], domains: [], time: false },
+  });
+  assert.match(none, /None reported/);
+});
+
+test("a failed late cleanup cannot replace a completed render", async () => {
+  const result = await renderOnce(
+    {
+      async subscribe(_, __, listener) {
+        listener({ result: "done" });
+        return async () => {
+          throw new Error("already disconnected");
+        };
+      },
+    },
+    "{{ x }}",
+  );
+  assert.deepEqual(result, { result: "done" });
+});

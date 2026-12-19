@@ -32,6 +32,28 @@ export async function checkLive(page) {
   await command("Link Configuration to Home Assistant");
   await page.getByRole("button", { name: "Link Folder", exact: true }).click();
   await page.keyboard.press("ControlOrMeta+p");
+  await input.fill("arrival.yaml");
+  await rows.filter({ hasText: "arrival.yaml" }).first().click();
+  const views = page.locator(".monaco-editor .view-line:visible");
+  await views.filter({ hasText: "sensor.test_temperature" }).first().click();
+  await page.keyboard.press("End");
+  await page.keyboard.press("ArrowLeft");
+  await page.keyboard.press("ControlOrMeta+.");
+  await page
+    .locator(".action-widget .monaco-list-row:visible")
+    .filter({ hasText: "Render Template" })
+    .first()
+    .click();
+  await views.filter({ hasText: "Dependencies" }).first().waitFor();
+  await views
+    .filter({ hasText: /Entities.*sensor.test_temperature/ })
+    .first()
+    .click();
+  await page.keyboard.press("ControlOrMeta+w");
+  console.log(
+    "Rendered a template from its YAML refactor and verified its dependency",
+  );
+  await page.keyboard.press("ControlOrMeta+p");
   await input.fill("automations.yaml");
   await rows.filter({ hasText: "automations.yaml" }).first().click();
 

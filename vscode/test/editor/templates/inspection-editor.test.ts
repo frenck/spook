@@ -1,0 +1,138 @@
+import assert from "node:assert/strict";
+import { registerHooks } from "node:module";
+import test from "node:test";
+import type { ExtensionContext } from "vscode";
+import type { Remote } from "../../../src/connection/session.ts";
+import type { HomeData } from "../../../src/editor/home/home-data.ts";
+
+const api =
+  "data:text/javascript," +
+  encodeURIComponent(`
+export const commands={registerCommand(id,fn){this[id]=fn}};
+export const window={
+  onDidChangeActiveTextEditor(fn){this.activate=fn},
+  onDidChangeTextEditorSelection(fn){this.select=fn},
+};
+export const workspace={isTrusted:true,
+  onDidChangeTextDocument(fn){this.edit=fn},
+  onDidCloseTextDocument(fn){this.close=fn},
+  registerTextDocumentContentProvider(_,provider){this.provider=provider}
+};
+export const Uri={from:({authority})=>authority, parse:s=>s}, ViewColumn={Beside:2};
+export class EventEmitter {fire(){}}
+`);
+const { commands, window, workspace } = await import(api);
+const hooks = registerHooks({
+  resolve(name, ctx, next) {
+    return name === "vscode"
+      ? { url: api, shortCircuit: true }
+      : next(name, ctx);
+  },
+});
+const { registerTemplateInspection } =
+  await import("../../../src/editor/templates/inspect.ts");
+hooks.deregister();
+
+function host() {
+  const opened: string[] = [];
+  const subscriptions: ((event: unknown) => void)[] = [];
+  let stops = 0;
+  const remote = {
+    name: "Home",
+    client: {
+      async subscribe(
+        _: string,
+        fields: { template: string },
+        listener: (event: unknown) => void,
+      ) {
+        assert.equal(fields.template, "{{ 1 }}");
+        subscriptions.push(listener);
+        return () => stops++;
+      },
+    },
+  } as unknown as Remote;
+  const document = { version: 2, uri: "spook://test", offsetAt: Number };
+  const selection = {
+    start: 11,
+    end: 11,
+    isEmpty: true,
+    isEqual(other: unknown) {
+      return other === this;
+    },
+  };
+  const editor = { document, selection };
+  window.activeTextEditor = editor;
+  window.showTextDocument = (uri: string) => opened.push(uri);
+  const clear = registerTemplateInspection(
+    { subscriptions: [] } as unknown as ExtensionContext,
+    () => remote,
+    async () => ({
+      data: {} as HomeData,
+      text: "value: '{{ 1 }}'",
+      start: 0,
+      current: () => true,
+    }),
+  );
+  const render = commands["spook.renderTemplate"] as (
+    guard?: unknown,
+  ) => Promise<void>;
+  return {
+    editor,
+    document,
+    clear,
+    render,
+    subscriptions,
+    opened,
+    stops: () => stops,
+  };
+}
+
+test("a superseded result never steals the preview", async () => {
+  const h = host();
+  const first = h.render();
+  await Promise.resolve();
+  const second = h.render();
+  await Promise.resolve();
+  h.subscriptions[0]({ result: "old" });
+  h.subscriptions[1]({ result: "new" });
+  await Promise.all([first, second]);
+  assert.equal(h.stops(), 2);
+  assert.equal(h.opened.length, 1);
+  const read = () => workspace.provider.provideTextDocumentContent(h.opened[0]);
+  assert.equal(read(), "Home\n\nText\n\nnew");
+  h.clear();
+  assert.equal(read(), "");
+});
+
+test("cancel the subscription when the editor, selection, text or home changes", async () => {
+  for (const change of ["editor", "selection", "text", "home"]) {
+    const h = host();
+    const result = h.render();
+    await Promise.resolve();
+    if (change === "editor") window.activate(undefined);
+    if (change === "selection") window.select({ textEditor: h.editor });
+    if (change === "text")
+      workspace.edit({ document: h.document, contentChanges: [{}] });
+    if (change === "home") h.clear();
+    h.subscriptions[0]({ result: "stale" });
+    await result;
+    assert.equal(h.stops(), 1);
+    assert.deepEqual(h.opened, []);
+  }
+});
+
+test("an old refactor or changed document cannot send a different expression", async () => {
+  const h = host();
+  const guard = { uri: h.document.uri, start: 11, end: 11, version: 2 };
+  for (const mismatch of [
+    { version: 1 },
+    { start: 12 },
+    { end: 13 },
+    { uri: "spook://other" },
+  ])
+    await h.render({ ...guard, ...mismatch });
+  const result = h.render(guard);
+  h.document.version++;
+  await result;
+  assert.equal(h.subscriptions.length, 0);
+});

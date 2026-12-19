@@ -950,13 +950,19 @@ theme enables semantic highlighting. You can also choose **Home Assistant
 YAML** for syntax highlighting in a standalone file. Spook leaves
 unrelated YAML files alone.
 
+Place the cursor in a template or select a Jinja expression and open
+**Refactor…** to see the available commands.
+
 - **Inspect Decoded Template** shows the value YAML passes to Jinja.
   An escaped copy makes newlines and folded spaces easy to check.
 - **Render Template** sends the selected Jinja expression or the template
   under the cursor to the connected home in a trusted workspace. A
-  read-only editor beside the YAML shows the result or error. Runtime
-  variables such as `trigger` can be unavailable outside a real run.
-- **Watch Selected Template** keeps a confirmed selection in **Watch**
+  read-only editor beside the YAML shows the result or error and any
+  dependencies reported for that rendering. Moving the cursor or editing
+  the YAML cancels a pending render. Switching homes clears the previews.
+  Runtime variables such as `trigger` can be unavailable outside a real run.
+- **Watch Template** keeps the selected expression or the template under
+  the cursor in **Watch** after confirmation
   for this connection. The view pauses updates while hidden. Up to ten
   expressions are kept in memory and cleared on disconnect.
 

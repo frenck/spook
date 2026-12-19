@@ -36,7 +36,18 @@ const { entityTree } =
   await import("../../../src/editor/explore/tree/entity-tree.ts");
 hooks.deregister();
 
-function host() {
+function selection(start: number, end = start) {
+  return {
+    start,
+    end,
+    isEmpty: start === end,
+    isEqual(other: { start: number; end: number }) {
+      return other.start === start && other.end === end;
+    },
+  };
+}
+
+function host(text = "{{ states('light.hall') }}", start = 0) {
   const storage = new Map<string, unknown>();
   const context = {
     subscriptions: [],
@@ -77,18 +88,22 @@ function host() {
     fields: unknown;
   }[] = [];
   let active: Remote;
-  const text = "{{ states('light.hall') }}";
+  const source = { text, start, current: () => true, data: {} as HomeData };
   workspace.isTrusted = true;
   window.activeTextEditor = {
-    document: { uri: { path: "/test.yaml" }, offsetAt: (n: number) => n },
-    selection: { start: 0, end: text.length, isEqual: () => true },
+    document: {
+      uri: { path: "/test.yaml", toString: () => "file:///test.yaml" },
+      version: 1,
+      offsetAt: (n: number) => n,
+    },
+    selection: selection(start, start + text.length),
   };
   window.showInformationMessage = () => "Watch";
   const watch = registerWatch(
     context,
     () => active,
     tree,
-    async () => ({ text, start: 0, current: () => true, data: {} as HomeData }),
+    async () => source,
   );
   function connect(home: string) {
     active = {
@@ -114,6 +129,7 @@ function host() {
   connect("house");
   return {
     tree,
+    source,
     connect,
     feeds,
     storage,
@@ -196,4 +212,137 @@ test("selected templates require trust and consent, never persist, and discard l
   assert.deepEqual(h.provider.getChildren(), []);
   h.connect("house");
   assert.deepEqual(h.provider.getChildren(), []);
+});
+
+test("watch decodes the whole scalar at a linked cursor and preserves explicit fragments", async () => {
+  const text = "message: >-\n  Hall\n  {{ states('light.hall') }}\n";
+  const h = host(text, 50);
+  const add = h.handlers["spook.watchTemplate"];
+  h.visible(true);
+  const editor = window.activeTextEditor;
+  const start = 50 + text.indexOf("{{");
+  editor.selection = selection(start);
+  const guard = {
+    uri: editor.document.uri.toString(),
+    version: 1,
+    start,
+    end: start,
+  };
+  await add(guard);
+  const fragment = "{{ states('light.hall') }}";
+  const end = start + fragment.length;
+  editor.selection = selection(start, end);
+  await add({ ...guard, end });
+  assert.deepEqual(
+    h.feeds.map((feed) => feed.fields),
+    ["Hall " + fragment, fragment].map((template) => ({
+      template,
+      strict: true,
+      report_errors: true,
+      timeout: 1,
+    })),
+  );
+  assert.equal(h.storage.size, 0);
+});
+
+test("reject malformed and stale watch actions before asking to send", async () => {
+  const text = "message: '{{ 1 }}'";
+  const h = host(text, 80);
+  const start = 80 + text.indexOf("1");
+  window.activeTextEditor.selection = selection(start);
+  const guard = { uri: "file:///test.yaml", version: 1, start, end: start };
+  let prompts = 0;
+  window.showInformationMessage = () => {
+    prompts++;
+    return "Watch";
+  };
+  const add = h.handlers["spook.watchTemplate"];
+  for (const invalid of [
+    null,
+    [],
+    {},
+    false,
+    { ...guard, uri: "file:///other.yaml" },
+    { ...guard, version: 2 },
+    { ...guard, start: start - 80 },
+    { ...guard, end: start + 1 },
+    { ...guard, start: String(start) },
+  ])
+    await add(invalid);
+  assert.equal(prompts, 0);
+  assert.deepEqual(h.provider.getChildren(), []);
+  await add();
+  assert.equal(prompts, 1);
+  assert.equal(h.provider.getChildren().length, 1);
+});
+
+test("recheck editor, selection, trust and source after resolution and consent", async () => {
+  for (const phase of ["resolve", "confirm"]) {
+    for (const change of [
+      "home",
+      "trust",
+      "source",
+      "version",
+      "cursor",
+      "editor",
+      "closed",
+    ]) {
+      const h = host('value: "{{ 1 }}"');
+      h.visible(true);
+      const editor = window.activeTextEditor;
+      editor.selection = selection(11);
+      function invalidate() {
+        switch (change) {
+          case "home":
+            h.connect("other");
+            break;
+          case "trust":
+            workspace.isTrusted = false;
+            break;
+          case "source":
+            h.source.current = () => false;
+            break;
+          case "version":
+            editor.document.version++;
+            break;
+          case "cursor":
+            editor.selection = selection(12);
+            break;
+          case "editor":
+            window.activeTextEditor = undefined;
+            break;
+          case "closed":
+            editor.document.isClosed = true;
+            break;
+        }
+      }
+      let prompts = 0;
+      window.showInformationMessage = () => {
+        prompts++;
+        invalidate();
+        return "Watch";
+      };
+      const pending = h.handlers["spook.watchTemplate"]();
+      if (phase === "resolve") invalidate();
+      await pending;
+      assert.equal(prompts, phase === "resolve" ? 0 : 1, change);
+      assert.deepEqual(h.provider.getChildren(), [], change);
+      assert.equal(h.feeds.length, 0);
+    }
+  }
+});
+
+test("cursor watch skips comments, secrets, non-templates and oversized scalars", async () => {
+  for (const text of [
+    "value: ok # {{ 1 }}",
+    "value: !secret '{{ name }}'",
+    "value: plain",
+    "value: '{{ 1 }} !secret foo'",
+    "value: '{{ 1 }}" + "x".repeat(4096) + "'",
+  ]) {
+    const h = host(text);
+    window.activeTextEditor.selection = selection(text.length - 2);
+    await h.handlers["spook.watchTemplate"]();
+    assert.deepEqual(h.provider.getChildren(), []);
+  }
 });

@@ -1,0 +1,75 @@
+import {
+  CodeAction,
+  CodeActionKind,
+  CodeActionTriggerKind,
+  languages,
+  workspace,
+  type Disposable,
+} from "vscode";
+import { yamlSelector, type ResolveSource } from "../completion/source.ts";
+import { decodedTemplate, selectedTemplate } from "./decoded.ts";
+
+export function registerInspectionActions(resolve: ResolveSource): Disposable {
+  const kind = CodeActionKind.Refactor;
+  return languages.registerCodeActionsProvider(
+    yamlSelector,
+    {
+      async provideCodeActions(doc, range, context, token) {
+        if (
+          token.isCancellationRequested ||
+          context.triggerKind === CodeActionTriggerKind.Automatic ||
+          (context.only && !context.only.contains(kind)) ||
+          /(?:^|\/)secrets\.ya?ml$/i.test(doc.uri.path)
+        )
+          return;
+        const { version } = doc;
+        const start = doc.offsetAt(range.start);
+        const end = doc.offsetAt(range.end);
+        const source = await resolve(doc, start);
+        if (
+          !source?.current() ||
+          token.isCancellationRequested ||
+          doc.isClosed ||
+          doc.version !== version ||
+          start < source.start ||
+          end > source.start + source.text.length
+        )
+          return;
+
+        const offset = start - source.start;
+        const scalar = decodedTemplate(source.text, offset);
+        if (!scalar || end - source.start > scalar.end) return;
+        const template =
+          end > start
+            ? selectedTemplate(source.text, offset, end - source.start)
+            : scalar.value;
+        if (!template) return;
+
+        // Keep private YAML out of command arguments. The command checks
+        // the document and selection again before reading the template.
+        const actions: CodeAction[] = [];
+        function offer(title: string, command: string) {
+          const action = new CodeAction(title, kind);
+          action.command = {
+            command,
+            title,
+            arguments: [{ uri: doc.uri.toString(), version, start, end }],
+          };
+          actions.push(action);
+        }
+        offer("Inspect Decoded Template", "spook.decodeTemplate");
+        if (
+          source.data &&
+          workspace.isTrusted &&
+          !/!secret\b/i.test(template)
+        ) {
+          offer("Render Template", "spook.renderTemplate");
+          if (template.length <= 4096)
+            offer("Watch Template", "spook.watchTemplate");
+        }
+        return actions;
+      },
+    },
+    { providedCodeActionKinds: [kind] },
+  );
+}

@@ -1,3 +1,4 @@
+import { registerInspectionActions } from "./templates/inspection-actions.ts";
 import { registerNavigationChecks } from "./dashboards/navigation-checks.ts";
 import { registerViewRename } from "./dashboards/editing/rename-editor.ts";
 import { draftRoutes } from "./dashboards/dashboard-navigation.ts";
@@ -213,7 +214,12 @@ export function registerDocuments(
     };
   };
   registerTargetInsertion(context, current, resolveSource);
-  registerTemplateInspection(context, current, resolveSource);
+  const clearTemplates = registerTemplateInspection(
+    context,
+    current,
+    resolveSource,
+  );
+  context.subscriptions.push(registerInspectionActions(resolveSource));
   const yaml = registerYamlEditor(
     context,
     lookup,
@@ -545,6 +551,7 @@ export function registerDocuments(
     writeCommand("restorePrevious", restorePrevious),
   );
   function updateLiveHome(remote?: Remote) {
+    if (connected !== remote) clearTemplates();
     clearPreviews();
     stopWatching?.();
     data?.platforms.dispose();

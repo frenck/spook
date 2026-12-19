@@ -165,7 +165,7 @@ try {
   );
   writeFileSync(
     join(project, "scripts", "arrival.yaml"),
-    "sequence:\n  - action: script.welcome\n    data:\n      room: kitchen\n  - delay:\n      seconds: 5\n",
+    "sequence:\n  - action: script.welcome\n    data:\n      room: kitchen\n  - delay:\n      seconds: 5\n  - variables:\n      summary: \"{{ states('sensor.test_temperature') }}\"\n",
   );
   mkdirSync(join(profile, "User"), { recursive: true });
   writeFileSync(settings, JSON.stringify(preferences));

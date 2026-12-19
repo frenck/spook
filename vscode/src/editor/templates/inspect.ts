@@ -1,5 +1,7 @@
+import { matchesInspection } from "./inspection-target.ts";
 import {
   commands,
+  EventEmitter,
   Uri,
   ViewColumn,
   window,
@@ -18,6 +20,20 @@ export function registerTemplateInspection(
 ) {
   const snapshots = new Map<string, string>();
   const scheme = "spook-template";
+  const changed = new EventEmitter<Uri>();
+  let pending: AbortController | undefined;
+
+  function cancel() {
+    pending?.abort();
+    pending = undefined;
+  }
+
+  function clear() {
+    cancel();
+    const previous = [...snapshots.keys()];
+    snapshots.clear();
+    for (const address of previous) changed.fire(Uri.parse(address));
+  }
 
   async function show(title: string, text: string) {
     const uri = Uri.from({
@@ -38,67 +54,106 @@ export function registerTemplateInspection(
     }
   }
 
-  async function inspect(render: boolean) {
+  async function inspect(render: boolean, guard: unknown) {
     const editor = window.activeTextEditor;
-    if (!editor) return;
-    const { document, selection } = editor;
-    const start = document.offsetAt(selection.start);
-    const end = document.offsetAt(selection.end);
-    const remote = current();
-    const source = await resolve(document, start);
-    if (
-      !source?.current() ||
-      end > source.start + source.text.length ||
-      !selection.isEqual(editor.selection) ||
-      window.activeTextEditor !== editor
-    )
-      return;
-    const offset = start - source.start;
-    const template =
-      render && !selection.isEmpty
-        ? selectedTemplate(source.text, offset, end - source.start)
-        : decodedTemplate(source.text, offset)?.value;
-    if (!template) {
-      void window.showInformationMessage(
-        render
-          ? "Select a Jinja expression or place the cursor inside a YAML template."
-          : "Place the cursor inside a YAML scalar containing a template.",
+    if (!editor || !matchesInspection(editor, guard)) return;
+    cancel();
+    const request = (pending = new AbortController());
+    try {
+      const { document, selection } = editor;
+      const version = document.version;
+      const start = document.offsetAt(selection.start);
+      const end = document.offsetAt(selection.end);
+      const remote = current();
+      const source = await resolve(document, start);
+      const valid = () =>
+        !request.signal.aborted &&
+        !document.isClosed &&
+        document.version === version &&
+        window.activeTextEditor === editor &&
+        editor.document === document &&
+        selection.isEqual(editor.selection) &&
+        source?.current();
+      if (
+        !source ||
+        !valid() ||
+        start < source.start ||
+        end > source.start + source.text.length
+      )
+        return;
+      const offset = start - source.start;
+      const template =
+        render && !selection.isEmpty
+          ? selectedTemplate(source.text, offset, end - source.start)
+          : decodedTemplate(source.text, offset)?.value;
+      if (!template) {
+        void window.showInformationMessage(
+          render
+            ? "Select a Jinja expression or place the cursor inside a YAML template."
+            : "Place the cursor inside a YAML scalar containing a template.",
+        );
+        return;
+      }
+      if (!render) {
+        return show(
+          "Decoded template",
+          template + "\n\nEscaped value\n\n" + JSON.stringify(template),
+        );
+      }
+      if (
+        !remote ||
+        !workspace.isTrusted ||
+        !source.data ||
+        remote !== current()
+      ) {
+        void window.showInformationMessage(
+          "Connect to the home linked to this document in a trusted workspace.",
+        );
+        return;
+      }
+      const result = await renderOnce(
+        remote.client,
+        template,
+        undefined,
+        request.signal,
       );
-      return;
+      if (remote === current() && workspace.isTrusted && valid())
+        await show(
+          "Template result",
+          remote.name + "\n\n" + renderedText(result),
+        );
+    } finally {
+      if (pending === request) pending = undefined;
     }
-    if (!render) {
-      return show(
-        "Decoded template",
-        template + "\n\nEscaped value\n\n" + JSON.stringify(template),
-      );
-    }
-    if (
-      !remote ||
-      !workspace.isTrusted ||
-      !source.data ||
-      remote !== current()
-    ) {
-      void window.showInformationMessage(
-        "Connect to the home linked to this document in a trusted workspace.",
-      );
-      return;
-    }
-    const result = await renderOnce(remote.client, template);
-    if (remote === current() && source.current())
-      await show(
-        "Template result",
-        remote.name + "\n\n" + renderedText(result),
-      );
   }
 
   context.subscriptions.push(
+    changed,
+    { dispose: cancel },
+    window.onDidChangeActiveTextEditor(cancel),
+    window.onDidChangeTextEditorSelection((event) => {
+      if (event.textEditor === window.activeTextEditor) cancel();
+    }),
+    workspace.onDidChangeTextDocument((event) => {
+      if (
+        event.document === window.activeTextEditor?.document &&
+        event.contentChanges.length
+      )
+        cancel();
+    }),
     workspace.registerTextDocumentContentProvider(scheme, {
-      provideTextDocumentContent: (uri) => snapshots.get(uri.toString()),
+      onDidChange: changed.event,
+      provideTextDocumentContent: (uri) => snapshots.get(uri.toString()) ?? "",
     }),
     workspace.onDidCloseTextDocument((doc) =>
       snapshots.delete(doc.uri.toString()),
     ),
-    commands.registerCommand("spook.decodeTemplate", () => inspect(false)),
-    commands.registerCommand("spook.renderTemplate", () => inspect(true)),
+    commands.registerCommand("spook.decodeTemplate", (guard) =>
+      inspect(false, guard),
+    ),
+    commands.registerCommand("spook.renderTemplate", (guard) =>
+      inspect(true, guard),
+    ),
   );
+  return clear;
 }

@@ -903,7 +903,7 @@
       },
       {
         "command": "spook.watchTemplate",
-        "title": "Watch Selected Template",
+        "title": "Watch Template",
         "category": "Spook",
         "icon": "$(eye)"
       },
@@ -1516,7 +1516,7 @@
         },
         {
           "command": "spook.watchTemplate",
-          "when": "spook.connected && isWorkspaceTrusted && (resourceScheme == spook || spook.linkedEditor) && editorHasSelection"
+          "when": "spook.connected && isWorkspaceTrusted && (resourceScheme == spook || spook.linkedEditor)"
         },
         {
           "command": "spook.removeWatch",

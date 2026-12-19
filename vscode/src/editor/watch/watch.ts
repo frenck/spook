@@ -12,7 +12,8 @@ import { mapping } from "../../protocol/values.ts";
 import type { ResolveSource } from "../completion/source.ts";
 import { display } from "../explore/inspection/attributes.ts";
 import type { entityTree } from "../explore/tree/entity-tree.ts";
-import { selectedTemplate } from "../templates/decoded.ts";
+import { matchesInspection } from "../templates/inspection-target.ts";
+import { decodedTemplate, selectedTemplate } from "../templates/decoded.ts";
 
 type Entities = ReturnType<typeof entityTree>;
 type Template = {
@@ -61,7 +62,7 @@ export function registerWatch(
     view.description = [active?.name, status].filter(Boolean).join(" · ");
     view.message =
       active && !status && !templates.size
-        ? "Toggle an entity watch or watch a selected template."
+        ? "Toggle an entity watch or watch a template in the editor."
         : undefined;
     changes.fire();
   }
@@ -117,50 +118,47 @@ export function registerWatch(
     redraw();
   }
 
-  async function addTemplate() {
+  async function addTemplate(guard?: unknown) {
     const editor = window.activeTextEditor;
     const remote = active;
     if (!remote || remote !== current() || !workspace.isTrusted) return;
-    if (
-      !editor ||
-      editor.selection.isEmpty ||
-      /(?:^|\/)secrets\.ya?ml$/i.test(editor.document.uri.path)
-    ) {
+    if (!editor || /(?:^|\/)secrets\.ya?ml$/i.test(editor.document.uri.path)) {
       void window.showInformationMessage(
-        "Select a template in a managed document or linked configuration file.",
+        "Open a template in a managed document or linked configuration file.",
       );
       return;
     }
     const { document, selection } = editor;
     const startOffset = document.offsetAt(selection.start);
     const endOffset = document.offsetAt(selection.end);
+    const version = document.version;
+    if (document.isClosed || !matchesInspection(editor, guard)) return;
     const source = await resolve(document, startOffset);
     const valid = () =>
       active === remote &&
       remote === current() &&
       workspace.isTrusted &&
-      source?.current() &&
+      !document.isClosed &&
+      document.version === version &&
+      editor.document === document &&
+      (!source || source.current()) &&
       window.activeTextEditor === editor &&
       selection.isEqual(editor.selection);
+    if (!valid()) return;
     if (!source?.data) {
       void window.showInformationMessage(
         "Connect to the home linked to this document.",
       );
       return;
     }
-    if (!valid()) return;
-    const text =
-      startOffset >= source.start &&
-      endOffset <= source.start + source.text.length
-        ? selectedTemplate(
-            source.text,
-            startOffset - source.start,
-            endOffset - source.start,
-          )
-        : undefined;
+    const offset = startOffset - source.start;
+    const end = endOffset - source.start;
+    const text = selection.isEmpty
+      ? decodedTemplate(source.text, offset)?.value
+      : selectedTemplate(source.text, offset, end);
     if (!text || text.length > 4096 || /!secret\b/i.test(text)) {
       void window.showInformationMessage(
-        "Select one template of up to 4096 characters without secrets.",
+        "Select a template or place the cursor inside one. Watch accepts up to 4096 characters without secrets.",
       );
       return;
     }
@@ -178,6 +176,7 @@ export function registerWatch(
         {
           modal: true,
           detail:
+            (selection.isEmpty ? "Watch uses the entire YAML value. " : "") +
             "The template stays in memory until you remove it or disconnect.",
         },
         "Watch",
