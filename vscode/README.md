@@ -1386,6 +1386,33 @@ Save shortcut, checks each change through Home Assistant’s own APIs,
 reopens each editor and signs out. It removes the temporary home on exit.
 No existing home, profile or access token is required.
 
+### Test the Studio Code Server preview
+
+Use the standalone code-server 4.146.0 archive for your platform. Extract
+it, then point `SPOOK_CODE_SERVER_ROOT` at the directory containing
+`bin/code-server` and `lib/node`. From `vscode/`, run `npm run test:studio`
+with the same prerequisites and packaged files as `test:home`.
+
+The test installs the VSIX in a temporary profile, follows an include,
+formats and saves a local automation offline, then starts a disposable
+Home Assistant. A test-only Node preload routes the Supervisor WebSocket
+to that home. The extension must connect automatically and save an
+automation through the desktop extension host. The test checks the result
+through Home Assistant’s API. It does not exercise ingress or an app image.
+
+To rehearse an upgrade, set `SPOOK_PREVIOUS_VSIX` to an absolute path
+to a trusted, compatible earlier Spook VSIX. The test installs that package
+first, upgrades it, rolls back in the same profile and reopens the saved
+automation. Each install checks the reported version, desktop bundle
+and profile settings.
+
+For an app preview, pin the tested `spook.vsix` and its SHA-256 from the
+same verified release as `spook.zip`. Keep the prior pair available for
+rollback. In a separate preview profile, use `spook-yaml` for Home Assistant
+YAML and `frenck.spook` as its default formatter. Keep existing ESPHome
+associations and user settings. Verify a real ingress session and browser
+links before changing the app defaults.
+
 ## Source layout
 
 - `src/extension.ts` registers the shared VS Code commands and status bar.

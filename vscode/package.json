@@ -2532,6 +2532,7 @@
   "scripts": {
     "test": "tsc --noEmit && node --test \"test/**/*.test.ts\" \"test/themes/*.test.mjs\"",
     "test:home": "uv run --project .. --frozen --with home-assistant-frontend==20261125.5 --with rf-protocols==4.3.0 node test/activation/web/edit.mjs",
+    "test:studio": "uv run --project .. --frozen --with home-assistant-frontend==20261125.5 --with rf-protocols==4.3.0 node test/activation/studio/run.mjs",
     "test:sign-in": "node test/activation/web/sign-in.mjs",
     "test:web": "node test/activation/web/host.mjs",
     "build": "node build.mjs",

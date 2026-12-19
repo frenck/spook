@@ -1,0 +1,183 @@
+import assert from "node:assert/strict";
+import { spawn } from "node:child_process";
+import { randomBytes } from "node:crypto";
+import { once } from "node:events";
+import {
+  mkdtempSync,
+  mkdirSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
+import { tmpdir } from "node:os";
+import { join, resolve } from "node:path";
+import { setTimeout as delay } from "node:timers/promises";
+import { chromium } from "playwright";
+import { assistant, availablePort } from "../web/home/assistant.mjs";
+import { offline } from "./offline.mjs";
+import { install } from "./install.mjs";
+
+if (!process.env.SPOOK_CODE_SERVER_ROOT)
+  throw new Error(
+    "Set SPOOK_CODE_SERVER_ROOT to the unpacked standalone code-server directory.",
+  );
+const directory = resolve(process.env.SPOOK_CODE_SERVER_ROOT);
+const binary = join(directory, "bin/code-server");
+const previous = process.env.SPOOK_PREVIOUS_VSIX;
+const root = mkdtempSync(join(tmpdir(), "spook-studio-"));
+const profile = join(root, "profile");
+const extensions = join(root, "extensions");
+const project = join(root, "config");
+const file = join(project, "automations.yaml");
+const settings = join(profile, "User/settings.json");
+const preferences = {
+  "workbench.startupEditor": "none",
+  "editor.renderWhitespace": "none",
+  "files.autoSave": "off",
+  "extensions.autoUpdate": "off",
+  "editor.fontSize": 15,
+  "files.associations": { "*.yaml": "spook-yaml" },
+  "[spook-yaml]": { "editor.defaultFormatter": "frenck.spook" },
+};
+
+async function run(browser, check, home) {
+  const origin = "http://127.0.0.1:" + (await availablePort());
+  const password = randomBytes(32).toString("hex");
+  const child = spawn(
+    join(directory, "lib/node"),
+    [
+      ...(home
+        ? ["--require", resolve("test/activation/studio/route.cjs")]
+        : []),
+      directory,
+      "--bind-addr",
+      new URL(origin).host,
+      "--auth",
+      "password",
+      "--user-data-dir",
+      profile,
+      "--extensions-dir",
+      extensions,
+      "--disable-telemetry",
+      "--disable-update-check",
+      "--disable-proxy",
+      "--disable-workspace-trust",
+      project,
+    ],
+    {
+      stdio: "ignore",
+      detached: true,
+      env: {
+        PATH: process.env.PATH,
+        HOME: profile,
+        CODE_SERVER_CONFIG: join(profile, "config.yaml"),
+        PASSWORD: password,
+        ...(home && {
+          HASS_SERVER: "http://supervisor/core",
+          HASS_TOKEN: home.token,
+          SUPERVISOR_TOKEN: home.token,
+          SPOOK_TEST_HOME: home.url,
+        }),
+      },
+    },
+  );
+  const stopped = once(child, "close").catch(() => {});
+  const page = await browser.newPage();
+  page.setDefaultTimeout(20000);
+  try {
+    for (let i = 0; i < 150; i++) {
+      if (!child.pid || child.exitCode !== null)
+        throw new Error("code-server failed to start");
+      if (
+        (
+          await fetch(origin + "/healthz", {
+            signal: AbortSignal.timeout(1000),
+          }).catch(() => undefined)
+        )?.ok
+      )
+        break;
+      await delay(100);
+    }
+    await page.goto(origin + "/?folder=" + encodeURIComponent(project));
+    const input = page.locator("input[type=password]");
+    await input.fill(password);
+    await input.press("Enter");
+    await page.locator(".monaco-workbench").waitFor();
+    await check(page);
+  } finally {
+    await page.close();
+    if (child.pid && child.exitCode === null && !child.signalCode) {
+      process.kill(-child.pid, "SIGTERM");
+    }
+    await stopped;
+  }
+}
+
+async function managed(page, home, rollback = false) {
+  await page
+    .locator(".statusbar-item")
+    .filter({ hasText: "Test Home" })
+    .first()
+    .waitFor();
+  console.log("Connected automatically to the disposable home");
+  const picker = page.locator(".quick-input-widget");
+  await page.keyboard.press("F1");
+  await picker.locator("input").first().fill(">Spook: Open Automation");
+  const rows = picker.locator(".monaco-list-row:visible");
+  await rows.filter({ hasText: "Open Automation" }).first().click();
+  await rows.filter({ hasText: "Browser smoke" }).first().click();
+  const lines = page.locator(".monaco-editor .view-line:visible");
+  if (rollback) {
+    await lines.filter({ hasText: "Studio update" }).first().waitFor();
+    return;
+  }
+  await lines.filter({ hasText: "Original" }).first().click();
+  await page.keyboard.press("End");
+  for (let i = 0; i < "Original".length; i++)
+    await page.keyboard.press("Shift+ArrowLeft");
+  await page.keyboard.insertText("Studio update");
+  await page.keyboard.press("ControlOrMeta+s");
+  for (
+    let i = 0;
+    i < 60 && (await home.read("Automation")) !== "Studio update";
+    i++
+  )
+    await delay(200);
+  assert.equal(await home.read("Automation"), "Studio update");
+}
+
+let browser, home;
+try {
+  mkdirSync(project);
+  mkdirSync(join(profile, "User"), { recursive: true });
+  writeFileSync(settings, JSON.stringify(preferences));
+  writeFileSync(
+    join(project, "configuration.yaml"),
+    "automation: !include automations.yaml\n",
+  );
+  const source = "- alias:   Studio test\n  triggers: []\n  actions: []\n";
+  writeFileSync(file, source);
+  function use(vsix) {
+    console.log("Installed Spook", install(binary, profile, extensions, vsix));
+    assert.deepEqual(JSON.parse(readFileSync(settings, "utf8")), preferences);
+  }
+  if (previous) use(previous);
+  use("dist/spook.vsix");
+  browser = await chromium.launch();
+  await run(browser, offline);
+  const formatted = source.replace("alias:   ", "alias: ");
+  assert.equal(readFileSync(file, "utf8"), formatted);
+  console.log("Offline YAML navigation, formatting and save passed");
+  home = await assistant(root);
+  await run(browser, (page) => managed(page, home), home);
+  if (previous) {
+    use(previous);
+    await run(browser, (page) => managed(page, home, true), home);
+    assert.equal(readFileSync(file, "utf8"), formatted);
+  }
+  console.log("Studio Code Server checks passed");
+} finally {
+  await browser?.close();
+  await home?.close();
+  rmSync(root, { recursive: true, force: true });
+}

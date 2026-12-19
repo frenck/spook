@@ -9,7 +9,7 @@ import { isDeepStrictEqual } from "node:util";
 import { dashboard } from "./dashboard.mjs";
 import { onboard } from "./onboard.mjs";
 
-async function availablePort() {
+export async function availablePort() {
   const server = createServer();
   server.listen(0, "127.0.0.1");
   await once(server, "listening");
@@ -173,6 +173,7 @@ export async function assistant(root) {
           url,
           close,
           username,
+          token,
           password,
           ...documents(url, token),
         };
