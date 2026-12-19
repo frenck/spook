@@ -18,7 +18,7 @@ type Problem = {
   start: number;
   end: number;
   message: string;
-  code?: "action.field";
+  code?: `${Source}.field` | "action.conflict";
   replacements: string[];
 };
 type Literal = {
@@ -40,7 +40,7 @@ type Key = {
   start: number;
   end: number;
   quote: string;
-  existing: Set<string>;
+  existing: Map<string, number>;
 };
 type Group = { scope: Source; name: string; inputs: Literal[]; keys: Key[] };
 
@@ -50,6 +50,27 @@ export function schemasFor(data: HomeData): Schema {
   return (name, scope) =>
     scope === "action" ? data.schema(name) : data.platforms.schema(scope, name);
 }
+
+const common = {
+  trigger: new Set([
+    "platform",
+    "trigger",
+    "alias",
+    "id",
+    "enabled",
+    "variables",
+    "note",
+    "options",
+  ]),
+  condition: new Set([
+    "condition",
+    "alias",
+    "enabled",
+    "note",
+    "options",
+    "continue_on_error",
+  ]),
+};
 
 function literalInputs(
   source: string | Section,
@@ -85,7 +106,12 @@ function literalInputs(
   });
   if (shared) return;
 
-  function collect(scope: Source, name: string, data: unknown) {
+  function collect(
+    scope: Source,
+    name: string,
+    data: unknown,
+    classic = false,
+  ) {
     if (!isMap(data)) return;
     const id = scope + ":" + name;
     let group = groups.get(id);
@@ -98,26 +124,19 @@ function literalInputs(
       }
       return group;
     };
-    const existing = new Set<string>();
+    const existing = new Map<string, number>();
     for (const { key, value } of data.items) {
       if (!isScalar(key) || typeof key.value !== "string") continue;
-      if (
-        scope !== "action" &&
-        !name.includes(".") &&
-        ["platform", "trigger", "condition", "alias", "id", "enabled"].includes(
-          key.value,
-        )
-      )
+      if (classic && scope !== "action" && common[scope].has(key.value))
         continue;
       if (
-        scope === "action" &&
         mode !== "values" &&
         key.range &&
         !key.anchor &&
         !key.tag &&
         /^[a-zA-Z_][a-zA-Z0-9_-]{0,127}$/.test(key.value)
       ) {
-        existing.add(key.value);
+        existing.set(key.value, key.range[0] + base);
         const [start, end] = key.range;
         const raw = text.slice(start, end);
         const quote = raw[0] === "'" || raw[0] === '"' ? raw[0] : "";
@@ -183,19 +202,24 @@ function literalInputs(
     collect("action", name, step.get("data", true));
     collect("action", name, step.get("data_template", true));
   }
-  if (mode === "keys") return;
   for (const { scope, platform, row } of platformRows(doc.contents)) {
-    collect(
-      scope,
-      platform,
-      platform.includes(".") ? row.get("options", true) : row,
-    );
+    if (!platform.includes(".")) {
+      collect(scope, platform, row, true);
+      // Home Assistant flattens options only on a row with base keys alone.
+      if (
+        row.items.some(
+          ({ key }) => !isScalar(key) || !common[scope].has(String(key.value)),
+        )
+      )
+        continue;
+    }
+    collect(scope, platform, row.get("options", true));
   }
 }
 
 type Mode = "all" | "values" | "keys";
 
-export function unknownActionFields(
+export function fieldProblems(
   text: string,
   schema: Schema,
   cancelled: () => boolean,
@@ -267,28 +291,9 @@ async function checkInputs(
       ),
     );
     if (cancelled()) return [];
-    for (const [index, { name, inputs, keys }] of batch.entries()) {
+    for (const [index, { name, inputs, keys, scope }] of batch.entries()) {
       const fields = schemas[index];
-      if (fields?.closed) {
-        for (const { field, start, end, quote, existing } of keys) {
-          if (fields.has(field)) continue;
-          const matches = [...fields.keys()]
-            .filter(
-              (candidate) => !existing.has(candidate) && typo(field, candidate),
-            )
-            .slice(0, 5);
-          const hint = matches.length
-            ? " Did you mean " + matches.join(" or ") + "?"
-            : "";
-          problems.push({
-            start,
-            end,
-            code: "action.field",
-            message: `“${field}” is not a supported field for ${name}.${hint}`,
-            replacements: matches.map((candidate) => quote + candidate + quote),
-          });
-        }
-      }
+      if (fields) problems.push(...keyProblems(name, scope, keys, fields));
       for (const {
         field,
         index: position,
@@ -333,4 +338,47 @@ async function checkInputs(
     }
   }
   return problems.sort((a, b) => a.start - b.start);
+}
+
+function keyProblems(
+  name: string,
+  scope: Source,
+  keys: Key[],
+  fields: InputFields,
+): Problem[] {
+  const problems: Problem[] = [];
+  for (const { field, start, end, quote, existing } of keys) {
+    if (scope === "action" && fields.exclusivePairs) {
+      const conflicts = fields.exclusivePairs.flatMap(([a, b]) => {
+        const other = field === a ? b : field === b ? a : undefined;
+        return other && (existing.get(other) ?? Infinity) < start
+          ? [other]
+          : [];
+      });
+      if (conflicts.length)
+        problems.push({
+          start,
+          end,
+          code: "action.conflict",
+          message: `${name} cannot use “${field}” together with ${conflicts.map((key) => `“${key}”`).join(" or ")}. Choose one.`,
+          replacements: [],
+        });
+    }
+    if (!fields.closed || fields.has(field)) continue;
+    const matches = [...fields.keys()]
+      .filter((candidate) => !existing.has(candidate) && typo(field, candidate))
+      .slice(0, 5);
+    const hint = matches.length
+      ? " Did you mean " + matches.join(" or ") + "?"
+      : "";
+    const owner = scope === "action" ? name : `the ${name} ${scope}`;
+    problems.push({
+      start,
+      end,
+      code: `${scope}.field`,
+      message: `“${field}” is not a supported field for ${owner}.${hint}`,
+      replacements: matches.map((candidate) => quote + candidate + quote),
+    });
+  }
+  return problems;
 }

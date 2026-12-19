@@ -4,7 +4,7 @@ import { inputFields } from "../../../src/editor/validation/input-schema.ts";
 import {
   configurationInputProblems,
   inputProblems,
-  unknownActionFields,
+  fieldProblems,
 } from "../../../src/editor/validation/input-problems.ts";
 import { sections } from "../../../src/editor/configuration/sections.ts";
 
@@ -18,7 +18,8 @@ const light = {
   additionalProperties: false,
   allOf: [{ not: { required: ["brightness_pct", "brightness"] } }],
 };
-const schema = async () => inputFields(light);
+const schema = async (_name: string, scope: string) =>
+  inputFields(scope === "action" ? light : undefined);
 const example = `alias: Hallway lighting
 triggers:
   - trigger: state
@@ -36,7 +37,7 @@ mode: single`;
 
 test("flag only zaphot in the hallway automation, on edit and before publish", async () => {
   const issues = await inputProblems(example, schema, active);
-  assert.deepEqual(issues, await unknownActionFields(example, schema, active));
+  assert.deepEqual(issues, await fieldProblems(example, schema, active));
   assert.equal(issues.length, 1);
   const [issue] = issues;
   assert.equal(issue.code, "action.field");
@@ -118,22 +119,45 @@ test("skip open, unavailable or partial schemas and dynamic names", async () => 
       .replace("data:", "data: &shared")
       .replace("mode: single", "variables: *shared"),
   ]) {
-    assert.deepEqual(await unknownActionFields(text, schema, active), []);
+    assert.deepEqual(await fieldProblems(text, schema, active), []);
   }
 });
 
-test("publish check ignores bounds and never requests platform schemas", async () => {
+test("publish check ignores bounds and checks the trigger too", async () => {
   const text = example.replace("brightness_pct: 10", "brightness_pct: 101");
   const seen: string[] = [];
-  const issues = await unknownActionFields(
+  const issues = await fieldProblems(
     text,
     async (name, scope) => {
       seen.push(scope + " " + name);
-      return schema();
+      return schema(name, scope);
     },
     active,
   );
-  assert.deepEqual(seen, ["action light.turn_on"]);
+  assert.deepEqual(seen, ["action light.turn_on", "trigger state"]);
   assert.equal(issues.length, 1);
   assert.equal((await inputProblems(text, schema, active)).length, 2);
+});
+
+test("flag only the later conflicting key in the same action", async () => {
+  const yaml = `actions:
+  - action: light.turn_on
+    data: {brightness_pct: 10}
+  - action: light.turn_on
+    data: {brightness: 80}
+  - action: light.turn_on
+    data:
+      brightness: 128
+      brightness_pct: "{{ level }}"`;
+  const lookup = async () =>
+    inputFields({
+      ...light,
+      properties: { ...light.properties, brightness: {} },
+    });
+  const issues = await fieldProblems(yaml, lookup, active);
+  assert.deepEqual(await inputProblems(yaml, lookup, active), issues);
+  assert.equal(issues.length, 1);
+  assert.equal(issues[0].code, "action.conflict");
+  assert.equal(issues[0].start, yaml.lastIndexOf("brightness_pct"));
+  assert.match(issues[0].message, /brightness_pct.*brightness/);
 });

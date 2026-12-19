@@ -598,11 +598,14 @@ the operation.
 
 ## Editing
 
-When the connected home supplies a complete list of accepted action fields,
-Spook marks unsupported keys under `data` and `data_template` as you type.
+Spook checks trigger and condition options and action fields under `data`
+and `data_template` as you type. It warns about unknown keys only when
+the connected home supplies a complete list of accepted fields.
 For example, `zaphot: true` under `light.turn_on` gets a warning on
 `zaphot`. For a close typo, use **Quick Fix** to replace just the key.
 Actions that accept arbitrary data keep accepting custom fields.
+If a single action sets both `brightness` and `brightness_pct`, Spook
+marks the second key and explains why you need to choose one.
 
 Before publishing a managed automation or script with unsupported fields,
 choose **Review** to jump to the first field or **Save Anyway** to continue.

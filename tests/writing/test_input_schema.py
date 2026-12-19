@@ -24,6 +24,10 @@ async def test_registered_light(hass: HomeAssistant) -> None:
     schema = await hass.async_add_executor_job(input_schema, service.schema)
     assert schema
     assert schema["additionalProperties"] is False
+    pairs = schema["allOf"][-1]["not"]["anyOf"]
+    assert any(
+        set(pair["required"]) == {"brightness", "brightness_pct"} for pair in pairs
+    )
     assert {"entity_id", "brightness_pct", "rgb_color"} <= schema["properties"].keys()
 
 
@@ -103,3 +107,19 @@ def test_unavailable() -> None:
     assert input_schema(lambda value: value) is None
     with patch("probatio.to_json_schema", side_effect=RuntimeError):
         assert input_schema(str) is None
+
+
+def test_conditional_exclusions() -> None:
+    """Dropping a constraint inside a negation could invent a conflict."""
+    node = {
+        "type": "object",
+        "properties": {"a": {}, "b": {}},
+        "allOf": [
+            {"not": {"required": ["a", "b"], "if": {"const": "private"}}},
+            {"not": {"anyOf": [{"required": ["a", "unknown"]}]}},
+        ],
+    }
+    with patch("probatio.to_json_schema", return_value=node):
+        schema = input_schema(dict)
+    assert schema
+    assert schema["allOf"] == [{}, {}]

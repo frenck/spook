@@ -26,6 +26,7 @@ hooks.deregister();
 function fixture(
   kind: "script" | "automation" | "dashboard" = "script",
   fresh = false,
+  source?: string,
 ) {
   const home = "https://one.example/";
   const ref = { kind, id: kind + ".hall" };
@@ -36,9 +37,10 @@ function fixture(
     snapshot: { text: "alias: Hall\n", revision },
   });
   const text =
-    kind === "dashboard"
+    source ??
+    (kind === "dashboard"
       ? "views: []\n"
-      : `alias: Hall\n${kind === "script" ? "sequence" : "initial_state: false\nactions"}:\n  - action: light.turn_on\n    data:\n      brightnes: 123\n`;
+      : `alias: Hall\n${kind === "script" ? "sequence" : "initial_state: false\nactions"}:\n  - action: light.turn_on\n    data:\n      brightnes: 123\n`);
   const calls: string[] = [];
   const doc = {
     uri: {},
@@ -73,6 +75,17 @@ function fixture(
   window.setStatusBarMessage = () => {};
   const data = {
     supportsSchemas: true,
+    supportsPlatforms: false,
+    platforms: {
+      async schema(scope: string, name: string) {
+        calls.push(scope + "." + name);
+        return inputFields({
+          type: "object",
+          properties: { entity_id: {} },
+          additionalProperties: false,
+        });
+      },
+    },
     async schema(action: string) {
       calls.push(action);
       return inputFields({
@@ -190,4 +203,62 @@ test("incomplete schemas cannot block a save", async () => {
   window.showWarningMessage = () => assert.fail("Unexpected review");
   await save();
   assert.deepEqual(calls, ["stage", "publish", "persist"]);
+});
+
+test("platform-only homes review trigger and condition fields together", async () => {
+  const { save, data, calls } = fixture(
+    "automation",
+    false,
+    `alias: Hall
+triggers:
+  - trigger: state
+    entit_id: light.hall
+conditions:
+  - condition: state
+    enity_id: light.hall
+actions: []
+`,
+  );
+  data.supportsSchemas = false;
+  data.supportsPlatforms = true;
+  window.showWarningMessage = (
+    message: string,
+    options: { detail: string },
+  ) => {
+    assert.doesNotMatch(message, /action/);
+    const lines = options.detail.split("\n");
+    assert.equal(lines.length, 2);
+    assert.match(lines[0], /Line 4 .*entit_id/);
+    assert.match(lines[1], /Line 7 .*enity_id/);
+  };
+  await save();
+  assert.deepEqual(calls, ["stage", "trigger.state", "condition.state"]);
+});
+
+test("save shows one warning for mutually exclusive action fields", async () => {
+  const { save, data, calls } = fixture(
+    "script",
+    false,
+    `sequence:
+  - action: light.turn_on
+    data:
+      brightness: 128
+      brightness_pct: 50
+`,
+  );
+  data.schema = async () =>
+    inputFields({
+      type: "object",
+      properties: { brightness: {}, brightness_pct: {} },
+      additionalProperties: false,
+      allOf: [{ not: { required: ["brightness", "brightness_pct"] } }],
+    });
+  window.showWarningMessage = (_: string, options: { detail: string }) => {
+    assert.match(options.detail, /^Line 5 /);
+    assert.match(options.detail, /\bbrightness\b/);
+    assert.match(options.detail, /brightness_pct/);
+    assert.equal(options.detail.split("\n").length, 1);
+  };
+  await save();
+  assert.deepEqual(calls, ["stage"]);
 });

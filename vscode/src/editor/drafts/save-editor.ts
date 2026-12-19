@@ -12,10 +12,7 @@ import { dashboardDetails } from "../dashboards/dashboard-details.ts";
 import { firstSave } from "./first-save.ts";
 import { roundTripGuard } from "../roundtrip/guard.ts";
 import type { HomeData } from "../home/home-data.ts";
-import {
-  schemasFor,
-  unknownActionFields,
-} from "../validation/input-problems.ts";
+import { schemasFor, fieldProblems } from "../validation/input-problems.ts";
 import type { Remote } from "../../connection/session.ts";
 import { render, type Draft, type EditorAPI } from "./draft.ts";
 import type { DraftFiles } from "../workspace/draft-files.ts";
@@ -210,9 +207,9 @@ export function draftEdits({
     if (
       draft.kind !== "dashboard" &&
       remote?.home === draft.home &&
-      data?.supportsSchemas
+      (data?.supportsSchemas || data?.supportsPlatforms)
     ) {
-      const fields = await unknownActionFields(
+      const fields = await fieldProblems(
         submitted,
         schemasFor(data),
         () => !valid(),
@@ -228,7 +225,7 @@ export function draftEdits({
         if (fields.length > lines.length)
           lines.push(`And ${fields.length - lines.length} more.`);
         const choice = await window.showWarningMessage(
-          "Home Assistant may reject these action fields when the actions run.",
+          "Home Assistant may reject these fields.",
           { modal: true, detail: lines.join("\n") },
           "Review",
           "Save Anyway",

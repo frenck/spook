@@ -30,6 +30,7 @@ async def test_platform_schema(
         assert {"state", "numeric_state", "time"} <= set(names)
         assert not any("." in name for name in names)
         response = await ask(client, {**request, "platform": "state"})
+        assert response["result"]["schema"]["additionalProperties"] is False
         fields = response["result"]["schema"]["properties"]
         assert "entity_id" in fields
         assert ("from" if kind == "trigger" else "state") in fields
@@ -49,4 +50,5 @@ async def test_spook_platform_options(
         ("condition", "spook.chance", "percentage"),
     ):
         result = await ask(client, {**PLATFORM_SCHEMA, "kind": kind, "platform": key})
+        assert result["result"]["schema"]["additionalProperties"] is False
         assert field in result["result"]["schema"]["properties"]

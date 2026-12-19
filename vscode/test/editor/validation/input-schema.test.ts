@@ -97,3 +97,61 @@ test("alternative input objects expose optional keys without branch-specific lim
   });
   assert.deepEqual(fields.get("speed"), { required: false });
 });
+
+test("action inputs retain distinct Probatio exclusions across groups", () => {
+  const fields = inputFields({
+    type: "object",
+    additionalProperties: false,
+    properties: {
+      color_name: {},
+      rgb_color: {},
+      white: {},
+      brightness: {},
+      brightness_pct: {},
+    },
+    allOf: [
+      {
+        not: {
+          anyOf: [
+            { required: ["color_name", "rgb_color"] },
+            { required: ["white", "color_name"] },
+            { required: ["rgb_color", "color_name"] },
+          ],
+        },
+      },
+      { not: { required: ["brightness", "brightness_pct"] } },
+    ],
+  });
+  assert.equal(fields.closed, true);
+  assert.deepEqual(fields.exclusivePairs, [
+    ["color_name", "rgb_color"],
+    ["white", "color_name"],
+    ["brightness", "brightness_pct"],
+  ]);
+});
+
+test("conditional, malformed or unknown pairs cannot rule out inputs", () => {
+  const pair = { required: ["a", "b"] };
+  const fields = inputFields({
+    properties: { a: {}, b: {}, c: {} },
+    anyOf: [{ allOf: [{ not: pair }] }, {}],
+    allOf: [
+      null,
+      {},
+      { not: { anyOf: [pair], required: ["c"] } },
+      {
+        not: {
+          anyOf: [
+            null,
+            { ...pair, properties: { a: { const: 1 } } },
+            { required: ["a", "b", "c"] },
+            { required: ["a", "missing"] },
+            { required: ["a", "a"] },
+            { required: "ab" },
+          ],
+        },
+      },
+    ],
+  });
+  assert.equal(fields.exclusivePairs, undefined);
+});

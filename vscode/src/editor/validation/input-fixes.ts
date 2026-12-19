@@ -73,7 +73,10 @@ export function registerInputFixes(resolve: ResolveSource) {
           context.diagnostics.some(
             (issue) =>
               issue.source === "Spook" &&
-              (issue.code === "input.value" || issue.code === "action.field"),
+              (issue.code === "input.value" ||
+                issue.code === "action.field" ||
+                issue.code === "trigger.field" ||
+                issue.code === "condition.field"),
           );
         const unknownAction = context.diagnostics.some(
           (issue) =>
@@ -97,8 +100,7 @@ export function registerInputFixes(resolve: ResolveSource) {
         );
         if (
           local &&
-          (matches.length ||
-            problems.some((issue) => issue.code === "action.field"))
+          (matches.length || problems.some((issue) => issue.code !== undefined))
         ) {
           try {
             checkSectionEdit(doc, { start: base, text });

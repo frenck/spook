@@ -99,7 +99,37 @@ function property(schema: unknown, depth = 0): InputField {
   return field;
 }
 
-export type InputFields = Map<string, InputField> & { closed?: true };
+export type InputFields = Map<string, InputField> & {
+  closed?: true;
+  exclusivePairs?: [string, string][];
+};
+
+// Probatio excludes each pair with not(anyOf(required, ...)). Additional
+// constraints inside the negation could make the exclusion conditional.
+function exclusivePairs(allOf: unknown, fields: InputFields) {
+  const pairs: [string, string][] = [];
+  if (!Array.isArray(allOf) || allOf.length > 256) return pairs;
+  const seen = new Set<string>();
+  for (const clause of allOf) {
+    if (!mapping(clause) || !mapping(clause.not)) continue;
+    const excluded = clause.not;
+    if (Object.keys(excluded).length !== 1) continue;
+    const choices = excluded.anyOf ?? [excluded];
+    if (!Array.isArray(choices) || choices.length > 256) continue;
+    for (const choice of choices) {
+      if (!mapping(choice) || Object.keys(choice).length !== 1) continue;
+      const { required } = choice;
+      if (!Array.isArray(required) || required.length !== 2) continue;
+      const [a, b] = required;
+      if (a === b || !fields.has(a) || !fields.has(b)) continue;
+      const key = a < b ? `${a}:${b}` : `${b}:${a}`;
+      if (seen.has(key)) continue;
+      seen.add(key);
+      pairs.push([a, b]);
+    }
+  }
+  return pairs;
+}
 
 export function inputFields(schema: unknown): InputFields {
   const fields: InputFields = new Map();
@@ -118,6 +148,8 @@ export function inputFields(schema: unknown): InputFields {
   }
   const properties = objectFields(schema);
   for (const [name, field] of properties) fields.set(name, field);
+  const pairs = exclusivePairs(schema.allOf, fields);
+  if (pairs.length) fields.exclusivePairs = pairs;
   // Only an explicit, complete property list can rule out an unknown key.
   if (
     schema.type === "object" &&

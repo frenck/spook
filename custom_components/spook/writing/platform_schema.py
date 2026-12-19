@@ -127,8 +127,10 @@ async def async_platform_schema(
     schema = await hass.async_add_executor_job(input_schema, validator)
     if not schema:
         return None
-    options = schema.get("properties", {}).get("options")
+    fields = schema.get("properties", {})
     # Migrated platforms such as zone still accept their options at the top level.
-    if "." in key or options is not None:
-        return options
+    # A legacy platform may also have an input named options alongside other
+    # inputs. Unwrapping it would incorrectly exclude those sibling fields.
+    if "." in key or fields.keys() == {"options"}:
+        return fields.get("options")
     return schema

@@ -39,6 +39,26 @@ def _object_fields(node: dict[str, Any], depth: int) -> dict[str, Any]:
     return {"properties": properties}
 
 
+def _exclusions(schema: dict[str, Any]) -> list[dict[str, Any]]:
+    """Only keep unconditional exclusions between known field names."""
+    properties = schema.get("properties", {})
+    pairs = []
+    for clause in schema.get("allOf", []):
+        excluded = clause.get("not")
+        if clause.get("writeOnly") or not isinstance(excluded, dict):
+            continue
+        choices = excluded["anyOf"] if excluded.keys() == {"anyOf"} else [excluded]
+        for choice in choices:
+            if choice.keys() != {"required"}:
+                continue
+            match choice["required"]:
+                case [str() as first, str() as second] if (
+                    first in properties and second in properties
+                ):
+                    pairs.append({"required": [first, second]})
+    return pairs
+
+
 def _structure(node: dict[str, Any], depth: int) -> dict[str, Any]:
     """Keep structural keywords only, dropping annotations and private values."""
     if depth >= _MAX_DEPTH or node.get("writeOnly"):
@@ -67,7 +87,11 @@ def _structure(node: dict[str, Any], depth: int) -> dict[str, Any]:
 def input_schema(validator: Any) -> dict[str, Any] | None:
     """Export one validator off the event loop, tolerating custom integrations."""
     try:
-        schema = _structure(probatio.to_json_schema(validator), 0)
+        raw = probatio.to_json_schema(validator)
+        schema = _structure(raw, 0)
+        if "allOf" in schema and (pairs := _exclusions(raw)):
+            schema["allOf"] = [clause for clause in schema["allOf"] if clause]
+            schema["allOf"].append({"not": {"anyOf": pairs}})
         if schema and len(json.dumps(schema, allow_nan=False)) <= _MAX_BYTES:
             return schema
     except Exception:  # noqa: BLE001  # pylint: disable=broad-exception-caught
