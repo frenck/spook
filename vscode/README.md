@@ -178,6 +178,20 @@ such as `repeat` and `wait`. **Go to Definition** on a local name jumps to its
 declaration in the draft. The editor keeps branch-local variables inside
 that branch and does not infer values from a future run.
 
+### Trigger IDs
+
+In an automation, type a trigger condition's `id:` to complete explicit
+IDs and automatic zero-based IDs from the current draft. Shared IDs appear
+once. Hover to see the matching triggers, use **Go to Definition** to reach
+them and **Find All References** to locate their conditions.
+
+**Rename Symbol** (F2) updates a shared ID and its literal condition
+references in one draft edit. Automatic IDs, collisions and possible
+`trigger.id` template dependencies block the rename. Template expressions
+are outside this local reference search. For a missing ID, use **Quick Fix**
+to choose an existing trigger. Disabled triggers retain their place in the
+numbering.
+
 ### Triggers and conditions
 
 Type a space after `trigger:`, legacy `platform:` or `condition:` to see

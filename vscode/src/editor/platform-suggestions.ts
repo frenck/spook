@@ -1,3 +1,4 @@
+import { triggerOptions } from "./trigger-groups.ts";
 import { targetItems } from "./target-suggestions.ts";
 import { mapping } from "./action-catalog.ts";
 import {
@@ -152,7 +153,7 @@ export async function platformSuggestions(
   const metadata = fields(meta ?? {});
   if (context.kind === "option") {
     if (context.triggerIds)
-      return context.triggerIds.map((value) => optionItem({ value }, quote));
+      return hover ? [] : triggerOptions(context.triggerIds, quote);
     const selector = metadata.get(context.field)?.selector;
     if (platform === "zone" && context.field === "zone")
       return targetItems(data, "entity", quote, ["zone"], hover);

@@ -1,11 +1,8 @@
 import { isMap, isScalar, isSeq, type YAMLMap } from "yaml";
 import { actionContext, at, positionAt } from "./action-position.ts";
 
-import {
-  platformRows,
-  triggerSlots,
-  type PlatformRow,
-} from "./automation-rows.ts";
+import { platformRows, type PlatformRow } from "./automation-rows.ts";
+import { triggerDefinitions, type TriggerId } from "./trigger-ids.ts";
 import type { Scope } from "./platform-data.ts";
 import { targetContext } from "./target-position.ts";
 type Section = "options" | "target";
@@ -20,7 +17,7 @@ export type PlatformContext = {
       kind: "option";
       field: string;
       entityIds?: string[];
-      triggerIds?: string[];
+      triggerIds?: TriggerId[];
     }
 );
 
@@ -92,15 +89,17 @@ function context(root: YAMLMap, offset: number) {
       result.platform === "trigger" &&
       result.field === "id"
     ) {
-      const ids = new Set<string>();
-      for (const [, row] of triggerSlots(
-        root.get("triggers", true) ?? root.get("trigger", true),
-      )) {
-        const id = row.get("id");
-        if (typeof id === "string" && id && !/[{}\p{Cc}]/u.test(id))
-          ids.add(id);
-      }
-      result.triggerIds = [...ids];
+      const values = entry.row.get("id", true);
+      const used = new Set(
+        isSeq(values)
+          ? values.items.flatMap((item) =>
+              isScalar(item) && !at(item, offset) ? [String(item.value)] : [],
+            )
+          : [],
+      );
+      result.triggerIds = triggerDefinitions(root).filter(
+        (entry) => !used.has(entry.id),
+      );
     }
     return result;
   }

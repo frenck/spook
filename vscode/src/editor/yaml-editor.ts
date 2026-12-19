@@ -17,6 +17,7 @@ import type { HomeData } from "./home-data.ts";
 import { registerColors } from "./colors.ts";
 import { registerInputFixes } from "./input-fixes.ts";
 import { registerPathCommands } from "./path-commands.ts";
+import { registerTriggerTools } from "./trigger-tools.ts";
 import { registerSelection } from "./selection-provider.ts";
 import { registerOutline } from "./outline-provider.ts";
 import { diagnostics } from "./diagnostics.ts";
@@ -36,6 +37,7 @@ export function registerYamlEditor(
   const icons = window.createTextEditorDecorationType({});
   const timers = new Map<TextDocument, ReturnType<typeof setTimeout>>();
   let connected: Remote | undefined;
+  const triggerIssues = registerTriggerTools(context, lookup);
   const checks = registerTemplateChecks(context, lookup);
 
   function paint(doc: TextDocument, decorations: DecorationOptions[]) {
@@ -106,10 +108,10 @@ export function registerYamlEditor(
       issue.source = "Spook";
       return issue;
     }
-    problems.set(
-      doc.uri,
-      issues.map((issue) => diagnostic(issue, DiagnosticSeverity.Error)),
-    );
+    const local = issues.length
+      ? issues.map((issue) => diagnostic(issue, DiagnosticSeverity.Error))
+      : triggerIssues(doc);
+    problems.set(doc.uri, local);
     if (issues.length || draft.kind === "dashboard") return;
     const data = dataFor(doc);
     if (!data || (!data.supportsSchemas && !data.supportsPlatforms)) return;
@@ -125,12 +127,12 @@ export function registerYamlEditor(
       cancelled,
     ).then((warnings) => {
       if (!cancelled())
-        problems.set(
-          doc.uri,
-          warnings.map((issue) =>
+        problems.set(doc.uri, [
+          ...local,
+          ...warnings.map((issue) =>
             diagnostic(issue, DiagnosticSeverity.Warning),
           ),
-        );
+        ]);
     });
   }
 

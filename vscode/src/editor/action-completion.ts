@@ -13,7 +13,8 @@ import { cardImage, cardMarkdown } from "./hover-markdown.ts";
 import type { Draft } from "./draft.ts";
 import { dashboardCursor } from "./dashboard-position.ts";
 import { openRoutes } from "./dashboard-navigation.ts";
-import { automationPosition } from "./platform-position.ts";
+import { triggerOptions } from "./trigger-groups.ts";
+import { automationPosition, platformPosition } from "./platform-position.ts";
 import { structureItems } from "./structure-completion.ts";
 import { registerTemplateHelp } from "./template-help.ts";
 import { templatePosition } from "./template-position.ts";
@@ -49,7 +50,7 @@ export function registerActionCompletion(
     {
       async provideCompletionItems(doc, position, token) {
         const data = dataFor(doc);
-        if (!data) return;
+        if (!data && lookup(doc.uri)?.kind !== "automation") return;
         const text = doc.getText();
         const version = doc.version;
         const stale = () =>
@@ -57,17 +58,22 @@ export function registerActionCompletion(
           version !== doc.version ||
           dataFor(doc) !== data;
         const offset = doc.offsetAt(position);
-        const span = await positionFor(doc, offset, data);
+        const span = data
+          ? await positionFor(doc, offset, data)
+          : platformPosition(text, offset);
         if (stale()) return;
         if (!span) {
           const draft = lookup(doc.uri);
-          if (!draft) return;
+          if (!draft || !data) return;
           const items = await structureItems(doc, offset, draft.kind, data);
           return stale() ? undefined : items;
         }
-        const items = await suggestions(data, span, text[span.start - 1]).catch(
-          () => [],
-        );
+        const quote = text[span.start - 1];
+        const items = data
+          ? await suggestions(data, span, quote).catch(() => [])
+          : "triggerIds" in span && span.triggerIds
+            ? triggerOptions(span.triggerIds, quote)
+            : [];
         if (stale()) return;
         const range = new Range(
           doc.positionAt(span.start),
@@ -128,6 +134,8 @@ export function registerActionCompletion(
     " ",
     ".",
     "/",
+    "[",
+    ",",
     '"',
     "'",
   );
