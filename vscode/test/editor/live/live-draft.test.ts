@@ -368,3 +368,36 @@ test("linked exclusions check the entire section-relative block before sharing s
   assert.deepEqual(live.indicators, []);
   live.dispose();
 });
+
+test("explain templated numeric comparisons without sending the template or guessing a result", () => {
+  const { live, calls } = fixture();
+  const text = `sequence:
+  - if:
+      - condition: numeric_state
+        entity_id: sensor.room
+        above: 21
+        value_template: >-
+          {{ state.state | float + private_offset }}
+    then: []`;
+  live.update(text);
+  const [note] = live.indicators;
+  assert.deepEqual(
+    [note.line, note.endLine, note.description],
+    [2, 6, "No live verdict"],
+  );
+  assert.match(note.rule!, /value_template.*run variables.*recorded run/);
+  assert.doesNotMatch(JSON.stringify(live.indicators), /private_offset/);
+  live.updateLinked({ text, line: 12, start: 80 });
+  assert.equal(live.indicators[0].line, 14);
+  assert.equal(live.indicators[0].rule, note.rule);
+  for (const field of ["enabled: false", "invalid: true"]) {
+    live.update(text.replace("above: 21", field));
+    assert.deepEqual(live.indicators, []);
+  }
+  assert.deepEqual(calls, []);
+  live.update(text.split("        value_template:")[0]);
+  assert.equal(calls.length, 1);
+  assert.equal(live.indicators.length, 1);
+  assert.match(live.indicators[0].rule!, /above 21/);
+  live.dispose();
+});

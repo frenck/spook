@@ -2,8 +2,16 @@ import { clip, redact } from "../diagnostics/redaction.ts";
 import type { Recording } from "./trace-viewer.ts";
 import type { Step } from "./trace-data.ts";
 
-// trace-data exposes numeric evidence only. Ignore any unrecognized detail
-// instead of treating error strings or service data as comparable values.
+// Keep the fixed waitDetail labels, never the remaining time or raw result.
+function waitStatus(step: Step) {
+  if (step.failed || !step.detail) return;
+  if (step.detail === "Wait timed out") return step.detail;
+  return /^(Wait completed|Waiting when recorded)(?: · (?:<1 ms|[0-9.e+]+ (?:ms|s|h|min)(?: [0-9]+ (?:min|s)){0,2}) remaining)?$/.exec(
+    step.detail,
+  )?.[1];
+}
+
+// Only numeric evidence is a measured input.
 function evidence(step: Step) {
   if (
     !step.failed &&
@@ -16,7 +24,12 @@ function evidence(step: Step) {
 }
 
 function annotation(step: Step, includePath: boolean) {
-  return [includePath && step.path, step.outcome, evidence(step)]
+  const wait = waitStatus(step);
+  const outcome =
+    wait && ["Recorded", "Timed out"].includes(step.outcome)
+      ? undefined
+      : step.outcome;
+  return [includePath && step.path, outcome, wait, evidence(step)]
     .filter(Boolean)
     .join(" · ")
     .replace(/[\p{Cc}\s]+/gu, " ");
@@ -99,7 +112,13 @@ export function comparisonPair(older: Side, newer: Side) {
     const other = right.get(id)?.step;
     if (!other) gap ??= id;
     else {
-      if (step.outcome !== other.outcome) decision ??= id;
+      const before = waitStatus(step);
+      const after = waitStatus(other);
+      if (
+        step.outcome !== other.outcome ||
+        (before && after && before !== after)
+      )
+        decision ??= id;
       if (evidence(step) !== evidence(other)) input ??= id;
     }
   }

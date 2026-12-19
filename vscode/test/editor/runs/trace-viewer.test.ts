@@ -47,7 +47,11 @@ const { registerTraceViewer } =
   await import("../../../src/editor/runs/trace-viewer.ts");
 hooks.deregister();
 
-async function viewer(steps: Step[]) {
+async function viewer(
+  steps: Step[],
+  current?: () =>
+    import("../../../src/connection/session.ts").Remote | undefined,
+) {
   const messages: string[] = [];
   const lines: number[] = [];
   window.showInformationMessage = (message: string) => messages.push(message);
@@ -66,8 +70,12 @@ async function viewer(steps: Step[]) {
     unexpected,
     unexpected,
     unexpected,
+    current,
   );
   const recording = {
+    home: "home",
+    domain: "script",
+    key: "test",
     source: { path: "/test.yaml" },
     text: "actions: []",
     run: { id: "run", outcome: "Finished", start: 0, failed: false },
@@ -127,4 +135,50 @@ test("distinguish a run with no issues from one with no recorded steps", async (
   empty.previous();
   assert.match(empty.messages[0], /no steps/i);
   assert.deepEqual(empty.lines, []);
+});
+
+test("inspecting a visit drops pending variable changes on step or connection changes", async () => {
+  let finish!: (value: unknown) => void;
+  let calls = 0;
+  let active = true;
+  const remote = {
+    home: "home",
+    client: {
+      request(type: string, fields: unknown) {
+        assert.equal(type, "trace/get");
+        assert.deepEqual(fields, {
+          domain: "script",
+          item_id: "test",
+          run_id: "run",
+        });
+        calls++;
+        return new Promise((resolve) => {
+          finish = resolve;
+        });
+      },
+    },
+  } as unknown as import("../../../src/connection/session.ts").Remote;
+  const h = await viewer(
+    [0, 1].map((i) => ({
+      time: i,
+      path: "sequence/" + i,
+      failed: false,
+      outcome: "Recorded",
+    })),
+    () => (active ? remote : undefined),
+  );
+  window.showQuickPick = () => assert.fail("stale visit");
+  const inspect = commands["spook.traceVariables"];
+  const first = inspect();
+  commands["spook.previousTraceStep"]();
+  finish({});
+  await first;
+  const second = inspect();
+  active = false;
+  finish({});
+  await second;
+  assert.equal(h.messages.length, 0);
+  await inspect();
+  assert.match(h.messages[0], /original home/);
+  assert.equal(calls, 2);
 });

@@ -89,7 +89,8 @@ trace_example:
         - condition: template
           value_template: "{{ false }}"
       then: []
-    - stop: Done
+    - variables:
+        hallway_score: 37
   mode: single
 `,
   );

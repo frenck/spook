@@ -16,8 +16,20 @@ export type TriggerId = {
   role: "definition" | "reference";
   implicit?: boolean;
   disabled?: boolean;
+  conditionIds?: ReadonlySet<string>;
   title?: string;
 };
+
+// Home Assistant validates enabled with cv.boolean before trying a template.
+function disabled(row: YAMLMap) {
+  const value = row.get("enabled");
+  return (
+    value === false ||
+    value === 0 ||
+    (typeof value === "string" &&
+      /^(?:0|false|no|off|disable)$/i.test(value.trim()))
+  );
+}
 
 function list(value: unknown): unknown[] {
   return isSeq(value) ? value.items : [value];
@@ -85,7 +97,7 @@ function definitions(root: YAMLMap) {
           ? alias.trim()
           : platform.value,
       ...(implicit && { implicit: true }),
-      ...(row.get("enabled") === false && { disabled: true }),
+      ...(disabled(row) && { disabled: true }),
     });
   }
   return items;
@@ -130,12 +142,13 @@ export function mappedTriggerIds(root: YAMLMap): TriggerId[] | undefined {
   if (!result) return;
 
   // Slots visit parents before children, including disabled branches.
-  const disabled: [number, number][] = [];
+  const disabledRanges: [number, number][] = [];
   for (const [section, row] of automationSlots(root, "automation")) {
     if (shadowsTrigger(row)) return;
-    if (row.get("enabled") === false && row.range)
-      disabled.push([row.range[0], row.range[1]]);
+    if (disabled(row) && row.range)
+      disabledRanges.push([row.range[0], row.range[1]]);
     if (section !== "condition" || row.get("condition") !== "trigger") continue;
+    const conditionIds = new Set<string>();
     for (const item of list(row.get("id", true))) {
       const node = literal(item);
       if (!node) return;
@@ -148,12 +161,14 @@ export function mappedTriggerIds(root: YAMLMap): TriggerId[] | undefined {
           ? String(node.value)
           : node.value;
       if (!identifier(id)) continue;
+      conditionIds.add(id);
       result.push({
         role: "reference",
         id,
+        conditionIds,
         start,
         end,
-        ...(disabled.some(([a, b]) => a <= start && end <= b) && {
+        ...(disabledRanges.some(([a, b]) => a <= start && end <= b) && {
           disabled: true,
         }),
       });

@@ -31,6 +31,25 @@ export function triggerProblem(group: TriggerGroup) {
     return "All triggers with the ID “" + group.id + "” are disabled.";
 }
 
+export function triggerAlternatives(
+  groups: ReadonlyMap<string, TriggerGroup>,
+  entry: TriggerId,
+) {
+  const group = groups.get(entry.id);
+  if (
+    !group ||
+    entry.disabled ||
+    entry.role !== "reference" ||
+    !triggerProblem(group)
+  )
+    return [];
+  return [...groups.values()].filter(
+    (candidate) =>
+      !entry.conditionIds?.has(candidate.id) &&
+      candidate.definitions.some((definition) => !definition.disabled),
+  );
+}
+
 export function triggerSummary({ definitions }: TriggerGroup) {
   const first = definitions[0];
   const parts: string[] = [];

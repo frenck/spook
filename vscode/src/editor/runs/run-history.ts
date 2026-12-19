@@ -167,6 +167,7 @@ export function registerHistory(
         throw new Error("The recorded call is no longer available.");
       await show(recording, link.relation === "caller" ? link.call : undefined);
     },
+    current,
   );
   async function history(doc: TextDocument, draft: Draft) {
     if (draft.kind === "dashboard") return;

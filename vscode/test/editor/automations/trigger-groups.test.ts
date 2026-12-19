@@ -4,6 +4,7 @@ import { sections } from "../../../src/editor/configuration/sections.ts";
 import {
   configurationTriggers,
   triggerAt,
+  triggerAlternatives,
   triggerCard,
   triggerGroups,
   triggerProblem,
@@ -124,4 +125,53 @@ test("ignore indirect trigger IDs without hiding valid sibling automations", () 
     );
     assert.deepEqual(configurationTriggers(sections(text, "script")), []);
   }
+});
+
+test("fix disabled and missing IDs with reachable groups absent from the same condition", () => {
+  const entries = triggerIds(
+    source + "[parked, 2]\n  - condition: trigger\n    id: [motion, missing]",
+  );
+  assert.ok(entries);
+  const groups = triggerGroups(entries);
+  function options(id: string) {
+    return triggerAlternatives(groups, groups.get(id)!.references[0]).map(
+      (group) => group.id,
+    );
+  }
+  assert.deepEqual(options("parked"), ["motion"]);
+  assert.deepEqual(options("missing"), ["2"]);
+  assert.deepEqual(options("motion"), []);
+  assert.deepEqual(options("2"), []);
+});
+
+test("interpret literal enabled options like Home Assistant and leave templates unresolved", () => {
+  const entries = triggerIds(`triggers:
+  - trigger: event
+    enabled: " OFF "
+  - trigger: state
+    id: shared
+    enabled: 0
+  - trigger: sun
+    id: shared
+    enabled: no
+  - trigger: time
+    enabled: "{{ dynamic }}"
+conditions:
+  - condition: trigger
+    id: [0, shared, 3]
+actions:
+  - enabled: "Disable"
+    if:
+      - condition: trigger
+        id: missing
+    then: []
+`);
+  assert.ok(entries);
+  const groups = triggerGroups(entries);
+  assert.match(triggerProblem(groups.get("0")!)!, /disabled/);
+  assert.match(triggerProblem(groups.get("shared")!)!, /disabled/);
+  assert.equal(triggerProblem(groups.get("3")!), undefined);
+  const inactive = groups.get("missing")!.references[0];
+  assert.equal(inactive.disabled, true);
+  assert.deepEqual(triggerAlternatives(groups, inactive), []);
 });

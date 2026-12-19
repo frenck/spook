@@ -1081,6 +1081,13 @@ recorded decisions, including numeric thresholds when available. Repeated
 steps appear separately in the picker. **Compare Recorded Run with Draft**
 opens a diff with your current YAML.
 
+Choose **Spook: Inspect Recorded Variables** to see changes Home Assistant
+recorded at the selected visit. Spook reads that trace again from the
+original home. It shows numbers, booleans, trigger source details and
+the size of lists and action responses. Text values, sensitive-looking
+names and payload contents stay hidden. A missing change does not tell
+you whether a variable existed earlier in the run.
+
 Choose **Spook: Open Recorded Step in Draft** to jump from the selected
 step to the editable YAML, even if you closed the draft. If the step no
 longer matches, Spook opens a comparison so you can review the changes.
@@ -1091,7 +1098,8 @@ Choose **Spook: Compare Recorded Runs** from a recorded run and pick a
 second run of the same automation or script. The older run appears on the
 left. Comments show recorded results beside the YAML that ran, including
 repeated steps. The comparison identifies the first differing decision and available
-numeric evidence. It omits timing differences. Both sides are
+numeric evidence. It distinguishes waits that finished, timed out or were
+still pending. It omits timing differences. Both sides are
 read-only and independent of your draft.
 
 This reads Home Assistant's retained traces. It never runs actions, attaches
@@ -1377,6 +1385,9 @@ then suggest its attribute names and state values. A trigger condition's
 tools also work inside `wait_for_trigger`, `if`, `choose`, repeat conditions
 and logical condition groups. Platform validators that cannot be described
 leave the available selectors and YAML editing intact.
+
+If a trigger ID is missing or all its triggers are disabled, use **Quick Fix**
+to choose an enabled alternative. IDs already in the condition are omitted.
 
 ## Call a script
 

@@ -123,3 +123,33 @@ actions:
   ]);
   assert.equal(result[1].children[0].kind, "condition");
 });
+
+test("nested scene shortcuts select the exact scene or alias in each branch", () => {
+  const text = `sequence:
+  - if: "{{ ready }}"
+    then:
+      - scene: scene.evening
+      - scene: scene.evening
+    else:
+      - alias: Evening lights
+        scene: scene.evening
+      - action: script.run
+        data: {scene: scene.hidden}
+`;
+  const [sequence] = outline(text);
+  const [, then, otherwise] = sequence.children[0].children;
+  assert.deepEqual(names(then.children), ["scene.evening", "scene.evening"]);
+  assert.deepEqual(
+    then.children.map((item) => item.selectionStart),
+    [...text.matchAll(/scene\.evening/g)]
+      .slice(0, 2)
+      .map((match) => match.index),
+  );
+  assert.deepEqual(names(otherwise.children), ["Evening lights", "script.run"]);
+  const step = otherwise.children[0];
+  assert.equal(step.detail, "scene.evening");
+  assert.equal(
+    text.slice(step.selectionStart, step.selectionEnd),
+    "Evening lights",
+  );
+});

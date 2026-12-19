@@ -1,4 +1,4 @@
-// The disposable script only checks two false conditions and stops. Seed
+// The disposable script checks two false conditions and sets a variable. Seed
 // a recording outside the editor so browsing never has to execute a script.
 export async function checkRuns(page, home) {
   const response = await fetch(
@@ -40,6 +40,13 @@ export async function checkRuns(page, home) {
     .filter({ hasText: /Finished.*\d+\/\d+/ })
     .first();
   await status.waitFor();
+  await command("Inspect Recorded Variables");
+  await rows
+    .filter({ hasText: /hallway_score\D*37(?!\d)/ })
+    .first()
+    .waitFor();
+  await page.keyboard.press("Escape");
+  await picker.waitFor({ state: "hidden" });
   const issue = status.filter({ hasText: "Not passed" });
   const previous = "Previous Failed Step or Unmet Condition";
   await command(previous);
@@ -54,5 +61,7 @@ export async function checkRuns(page, home) {
     .waitFor();
   await command("Next Failed Step or Unmet Condition");
   await status.filter({ hasText: later }).waitFor();
-  console.log("Stepped between unmet conditions in a finished script trace");
+  console.log(
+    "Inspected a recorded variable and stepped between unmet conditions",
+  );
 }

@@ -18,6 +18,8 @@ import {
   registerTraceNavigation,
   type ReopenDraft,
 } from "./trace-navigation.ts";
+import type { Remote } from "../../connection/session.ts";
+import { stepChanges } from "./step-changes.ts";
 import { registerRunDiff } from "./run-diff.ts";
 import { cardMarkdown } from "../hover/hover-markdown.ts";
 import type { traceRanges } from "./trace-paths.ts";
@@ -73,6 +75,7 @@ export function registerTraceViewer(
     step: Step | undefined,
     direct?: boolean,
   ) => Promise<void>,
+  current: () => Remote | undefined = () => undefined,
 ) {
   const compare = registerRunDiff(context);
   const snapshots = new Map<string, Snapshot>();
@@ -279,6 +282,52 @@ export function registerTraceViewer(
     ),
     command("previousRunIssue", (editor, s) => jumpToIssue(editor, s, -1)),
     command("nextRunIssue", (editor, s) => jumpToIssue(editor, s, 1)),
+    command("traceVariables", async (editor, s) => {
+      const step = s.steps[s.index];
+      if (!step)
+        return window.showInformationMessage(
+          "Home Assistant recorded no steps for this run.",
+        );
+      const remote = current();
+      if (!remote || remote.home !== s.home)
+        return window.showInformationMessage(
+          "Connect to the original home to inspect recorded variables.",
+        );
+      const value = await remote.client
+        .request("trace/get", {
+          domain: s.domain,
+          item_id: s.key,
+          run_id: s.run.id,
+        })
+        .catch(() => undefined);
+      if (
+        remote !== current() ||
+        window.activeTextEditor !== editor ||
+        editor.document.isClosed ||
+        snapshots.get(editor.document.uri.toString()) !== s ||
+        s.steps[s.index] !== step
+      )
+        return;
+      const changes = stepChanges(value, s, step);
+      if (!changes)
+        return window.showInformationMessage(
+          "This recorded visit is no longer available or cannot be uniquely identified.",
+        );
+      if (!changes.length)
+        return window.showInformationMessage(
+          "Home Assistant recorded no variable changes for this visit.",
+        );
+      await window.showQuickPick(changes, {
+        title:
+          "Recorded changes · Step " +
+          (s.index + 1) +
+          " · " +
+          stepName(s, step),
+        placeHolder:
+          "Only changes at this visit are shown. Text and payload contents stay hidden.",
+        matchOnDescription: true,
+      });
+    }),
     command("traceSteps", async (editor, s) => {
       if (!s.steps.length) {
         void window.showInformationMessage(

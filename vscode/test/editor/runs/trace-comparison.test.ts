@@ -173,3 +173,40 @@ test("a missing measurement is explicit and errors and sensitive labels never en
   assert.doesNotMatch(right, /raw API error|hunter2/);
   assert.deepEqual(parse(right), parse(newer.text));
 });
+
+test("compare wait states by visit without treating time remaining as an input", () => {
+  const wait = (detail: string) => step("sequence/1", "Recorded", detail);
+  const older = side([
+    wait("Wait completed · <1 ms remaining"),
+    wait("Waiting when recorded · 1 h 2 min 3 s remaining"),
+  ]);
+  const newer = side([
+    wait("Wait completed · 1.52 s remaining"),
+    wait("Wait completed"),
+  ]);
+  const [left, right] = comparisonPair(older, newer);
+  assert.match(
+    left,
+    /First differing decision · Wait · sequence\/1 · visit 2 · Waiting when recorded/,
+  );
+  assert.match(right, /# → Wait completed/);
+  assert.doesNotMatch(
+    left + right,
+    /remaining|differing input|Input not recorded/,
+  );
+  assert.deepEqual(parse(left), parse(older.text));
+});
+
+test("omit unknown or failed wait details and distinguish timeout from completion", () => {
+  const [left, right] = comparisonPair(
+    side([step("sequence/1", "Timed out", "Wait timed out")]),
+    side([step("sequence/1", "Recorded", "Wait completed · 0 ms remaining")]),
+  );
+  assert.match(left, /# → Wait timed out/);
+  assert.match(right, /# → Wait completed/);
+  const result = compare("sequence: [{delay: 1}]", [
+    step("sequence/0", "Recorded", "Wait completed · private remaining"),
+    { ...step("sequence/0", "Failed", "Wait completed"), failed: true },
+  ]);
+  assert.doesNotMatch(result, /Wait completed|private/);
+});

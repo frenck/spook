@@ -99,7 +99,11 @@ function named(value: unknown, fallback: (row: Data) => string) {
 
 // Follow a trace path through the recorded configuration, the same way
 // trace-paths.ts follows it through the YAML text.
-function resolve(config: Data, path: string): string | undefined {
+function resolve(
+  config: Data,
+  path: string,
+  onAction?: (node: Data) => void,
+): string | undefined {
   const parts = path.split("/");
   const head = parts.shift();
   let node: unknown;
@@ -184,6 +188,7 @@ function resolve(config: Data, path: string): string | undefined {
       return conditionPath(node, parts, label);
     } else return;
   }
+  if (!parts.length && mapping(node)) onAction?.(node);
   return parts.length ? undefined : label;
 }
 
@@ -231,4 +236,16 @@ export function stepLabels(config: Data, paths: Iterable<string>) {
     if (label) labels.set(path, label);
   }
   return labels;
+}
+
+export function stepResponse(config: Data, path: string) {
+  let response: string | undefined;
+  resolve(config, path, (node) => {
+    if (
+      typeof only(node, "action", "service") === "string" &&
+      typeof node.response_variable === "string"
+    )
+      response = node.response_variable;
+  });
+  return response;
 }

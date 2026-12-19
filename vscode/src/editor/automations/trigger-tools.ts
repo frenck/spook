@@ -27,6 +27,7 @@ import type { ConfigurationFile } from "../configuration/file-providers.ts";
 import {
   triggerCard,
   configurationTriggers,
+  triggerAlternatives,
   triggerAt,
   triggerScope,
   triggerProblem,
@@ -147,18 +148,14 @@ function providers(
       {
         async provideCodeActions(doc, _selection, request) {
           const issue = request.diagnostics.find(
-            (d) => d.source === "Spook" && d.code === "unknown-trigger-id",
+            (d) =>
+              d.source === "Spook" &&
+              (d.code === "unknown-trigger-id" ||
+                d.code === "disabled-trigger-id"),
           );
           if (!issue) return;
           const match = await at(doc, issue.range.start);
-          if (
-            !match ||
-            match.group.definitions.length ||
-            match.entry.disabled ||
-            match.entry.role !== "reference" ||
-            !issue.range.isEqual(range(doc, match.entry))
-          )
-            return;
+          if (!match || !issue.range.isEqual(range(doc, match.entry))) return;
           if (doc.uri.scheme !== "spook") {
             try {
               checkSectionEdit(doc, match.scope);
@@ -168,8 +165,10 @@ function providers(
           }
           const source = range(doc, match.entry);
           const actions: CodeAction[] = [];
-          for (const group of match.scope.groups.values()) {
-            if (!group.definitions.some((entry) => !entry.disabled)) continue;
+          for (const group of triggerAlternatives(
+            match.scope.groups,
+            match.entry,
+          )) {
             const label = "Use trigger ID “" + group.id + "”";
             const action = new CodeAction(
               [label, triggerSummary(group)].filter(Boolean).join(" · "),

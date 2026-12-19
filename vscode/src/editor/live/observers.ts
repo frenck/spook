@@ -1,4 +1,4 @@
-import { scalar, validKeys } from "./state-config.ts";
+import { scalar, stateTarget, thresholds, validKeys } from "./state-config.ts";
 import { triggerConfig } from "./trigger-config.ts";
 import { conditionConfig } from "./condition-config.ts";
 import {
@@ -140,10 +140,27 @@ export function observers(
           kind === "trigger" ? triggerConfig(row) : conditionConfig(row);
         if (!observation && explain && kind === "condition") {
           const type = scalar(row.get("condition", true));
+          const template = scalar(row.get("value_template", true));
           if (type === "trigger")
             explain(
               sourceLines(row.range),
               "This condition checks which trigger started the automation. Open a recorded run to see its trigger ID.",
+            );
+          else if (
+            type === "numeric_state" &&
+            typeof template === "string" &&
+            template.trim() &&
+            stateTarget(row, [
+              "condition",
+              "above",
+              "below",
+              "value_template",
+            ]) &&
+            thresholds(row)
+          )
+            explain(
+              sourceLines(row.range),
+              "Home Assistant compares the number returned by value_template with the thresholds. The template can use the entity’s state and run variables. Spook doesn’t render it in the background. Open a recorded run to see the result.",
             );
           else if (type === "template")
             explain(

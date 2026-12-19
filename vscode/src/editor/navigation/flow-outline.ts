@@ -74,6 +74,7 @@ const fields = {
     "action",
     "service",
     "service_template",
+    "scene",
     "if",
     "choose",
     "repeat",
@@ -128,6 +129,7 @@ function rows(value: unknown, role: Role): OutlineItem[] {
     const identifier = [
       "action",
       "service",
+      "scene",
       "trigger",
       "platform",
       "condition",
