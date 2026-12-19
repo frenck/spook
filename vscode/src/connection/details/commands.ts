@@ -1,5 +1,6 @@
 import {
   commands,
+  env,
   QuickPickItemKind,
   window,
   type ExtensionContext,
@@ -7,9 +8,9 @@ import {
 } from "vscode";
 import { displayName, studioHome } from "../home.ts";
 import type { Remote } from "../session.ts";
-import { connectionReport, featureGroups } from "./report.ts";
+import { activityRows, connectionReport, featureGroups } from "./report.ts";
 
-type Item = QuickPickItem & { command?: string };
+type Item = QuickPickItem & { command?: string; copy?: string };
 
 export function registerConnectionDetails(
   context: ExtensionContext,
@@ -55,6 +56,24 @@ export function registerConnectionDetails(
             label: "$(debug-disconnect) Disconnect",
             command: "spook.disconnect",
           },
+    ];
+    const activity = client.activity?.();
+    if (activity) {
+      const rows = activityRows(activity);
+      items.push(
+        { label: "Session activity", kind: QuickPickItemKind.Separator },
+        {
+          label: "$(copy) Copy Session Activity",
+          detail:
+            "Copy only counts and latency, without home or account details.",
+          copy: rows
+            .map(({ label, description }) => `${label} · ${description}`)
+            .join("\n"),
+        },
+        ...rows,
+      );
+    }
+    items.push(
       { label: "Versions", kind: QuickPickItemKind.Separator },
       {
         label: "Home Assistant",
@@ -73,7 +92,7 @@ export function registerConnectionDetails(
       { label: "Editor access", kind: QuickPickItemKind.Separator },
       { label: "Local YAML editing", description: "Available offline" },
       { label: "Remote editing", description: "Requires administrator access" },
-    ];
+    );
     for (const supported of [false, true]) {
       const groups = featureGroups(result.capabilities, supported);
       if (groups.length)
@@ -92,8 +111,19 @@ export function registerConnectionDetails(
       matchOnDescription: true,
       matchOnDetail: true,
     });
-    if (choice?.command && current() === remote)
-      await commands.executeCommand(choice.command);
+    if (!choice || current() !== remote) return;
+    if (choice.command) await commands.executeCommand(choice.command);
+    if (choice.copy) {
+      try {
+        await env.clipboard.writeText(choice.copy);
+      } catch {
+        void window.showErrorMessage(
+          "Could not copy session activity to the clipboard.",
+        );
+        return;
+      }
+      void window.showInformationMessage("Session activity copied.");
+    }
   }
   context.subscriptions.push(
     commands.registerCommand("spook.details", show),

@@ -2296,6 +2296,7 @@
   },
   "scripts": {
     "test": "tsc --noEmit && node --test \"test/**/*.test.ts\"",
+    "test:web": "node test/activation/web/host.mjs",
     "build": "node build.mjs",
     "package": "vsce package --no-dependencies --no-git-tag-version --no-update-package-json"
   },
@@ -2303,6 +2304,7 @@
     "@types/multicast-dns": "^7.2.4",
     "@types/node": "^26.6.12",
     "@types/vscode": "1.100.0",
+    "@vscode/test-web": "0.0.81",
     "@vscode/vsce": "^4.1.1",
     "esbuild": "^0.28.2",
     "typescript": "^7.1.2"

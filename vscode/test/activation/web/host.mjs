@@ -1,0 +1,88 @@
+import { execFileSync, spawnSync } from "node:child_process";
+import {
+  copyFileSync,
+  mkdirSync,
+  mkdtempSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
+import { tmpdir } from "node:os";
+import { join, resolve } from "node:path";
+
+// Serve only the packaged extension and disposable files. Never mount the
+// checkout or the user's configuration in the browser.
+const root = mkdtempSync(join(tmpdir(), "spook-web-"));
+try {
+  const tests = join(root, "tests");
+  const folder = join(root, "home");
+  mkdirSync(tests);
+  mkdirSync(folder);
+  writeFileSync(
+    join(tests, "package.json"),
+    JSON.stringify({
+      name: "spook-test",
+      publisher: "local",
+      version: "0.0.1",
+      engines: { vscode: "^1.100.0" },
+    }),
+  );
+  copyFileSync(new URL("./run.cjs", import.meta.url), join(tests, "run.cjs"));
+  writeFileSync(
+    join(folder, "configuration.yaml"),
+    "automation: !include automations.yaml\nlovelace:\n  dashboards:\n    test-dashboard:\n      mode: yaml\n      filename: dashboard.yaml\n",
+  );
+  writeFileSync(
+    join(folder, "dashboard.yaml"),
+    "views:\n  - title: Main\n    cards:\n      - type: tile\n        entity: light.test\n  - title: Other\n    cards: []\n",
+  );
+  writeFileSync(join(folder, "automations.yaml"), "- alias:   Test\n");
+  writeFileSync(join(folder, "ordinary.yaml"), "name:   test\n");
+  execFileSync("unzip", ["-q", "dist/spook.vsix", "extension/*", "-d", root]);
+  const yaml = process.env.SPOOK_TEST_YAML_EXTENSION;
+  const result = spawnSync(
+    "vscode-test-web",
+    [
+      "--testRunnerDataDir",
+      resolve("node_modules/.cache/vscode-test-web"),
+      "--quality",
+      "stable",
+      "--host",
+      "localhost",
+      "--port",
+      "19397",
+      "--browser",
+      "chromium",
+      "--headless",
+      "--extensionDevelopmentPath",
+      tests,
+      "--extensionTestsPath",
+      join(tests, "run.cjs"),
+      "--extensionPath",
+      join(root, "extension"),
+      ...(yaml ? ["--extensionPath", resolve(yaml)] : []),
+      folder,
+    ],
+    {
+      encoding: "utf8",
+      timeout: 120000,
+      killSignal: "SIGKILL",
+      maxBuffer: 4 * 1024 * 1024,
+    },
+  );
+  if (result.error) throw result.error;
+  const output = result.stdout + "\n" + result.stderr;
+  if (result.status !== 0) {
+    console.error(output);
+    throw new Error("VS Code web host failed");
+  }
+  for (const marker of [
+    "Spook web host checks passed",
+    ...(yaml ? ["Red Hat YAML coexistence passed"] : []),
+  ]) {
+    const line = output.split("\n").find((line) => line.includes(marker));
+    if (!line) throw new Error("Missing test result: " + marker);
+    console.log(line);
+  }
+} finally {
+  rmSync(root, { recursive: true, force: true });
+}

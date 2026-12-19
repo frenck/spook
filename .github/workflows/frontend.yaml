@@ -131,6 +131,12 @@ jobs:
           python3 script/editor_package.py v6.1.1
           node --test vscode/test/activation/activate.test.cjs
 
+      - name: Test the packaged extension in VS Code Web
+        working-directory: ./vscode
+        run: |
+          npx --no-install playwright install chromium --only-shell
+          npm run test:web
+
       # What the release job does with the packages it is handed: they are
       # the ones that were built, from this commit.
       - name: 🔍 Check the packages are the ones that were built

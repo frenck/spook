@@ -1,0 +1,125 @@
+const vscode = require("vscode");
+
+function check(ok, message) {
+  if (!ok) throw new Error(message);
+}
+
+async function eventually(reason, probe) {
+  for (let attempt = 0; attempt < 50; attempt++) {
+    const value = await probe();
+    if (value) return value;
+    await new Promise((resolve) => setTimeout(resolve, 100));
+  }
+  throw new Error(reason);
+}
+
+exports.run = async function () {
+  const { workspace, window, languages, commands, Uri } = vscode;
+  const extension = vscode.extensions.getExtension("frenck.spook");
+  check(extension, "Spook missing from the web host");
+  await extension.activate();
+  check(extension.isActive, "Web worker activation failed");
+  const folder = workspace.workspaceFolders?.[0]?.uri;
+  check(
+    workspace.isTrusted && folder?.scheme === "vscode-test-web",
+    "Expected the virtual test workspace",
+  );
+  const open = (name) => workspace.openTextDocument(Uri.joinPath(folder, name));
+  const root = await open("configuration.yaml");
+  await window.showTextDocument(root);
+  const target = Uri.joinPath(folder, "automations.yaml");
+  await eventually("Include definition missing", async () => {
+    const locations = await commands.executeCommand(
+      "vscode.executeDefinitionProvider",
+      root.uri,
+      root.positionAt(root.getText().indexOf("automations.yaml") + 1),
+    );
+    return locations?.some(
+      (location) => location.uri?.toString() === target.toString(),
+    );
+  });
+  const doc = await open("automations.yaml");
+  await window.showTextDocument(doc);
+  const before = doc.getText();
+  await commands.executeCommand("spook.formatConfiguration");
+  check(
+    doc.getText().includes("alias: Test") &&
+      doc.getText() !== before &&
+      doc.isDirty,
+    "Expected a local unsaved formatting edit",
+  );
+  await commands.executeCommand("undo");
+  check(doc.getText() === before, "Undo did not restore the original YAML");
+  const yaml = vscode.extensions.getExtension("redhat.vscode-yaml");
+  if (yaml) {
+    await yaml.activate();
+    const editor = await window.showTextDocument(doc);
+    check(
+      await editor.edit((edit) =>
+        edit.insert(doc.positionAt(before.length), "  alias: Repeated\n"),
+      ),
+      "Could not insert duplicate key",
+    );
+    const duplicates = () =>
+      languages
+        .getDiagnostics(doc.uri)
+        .filter((item) => item.message.includes("unique"));
+    await eventually("Other validator did not report duplicate", () =>
+      duplicates().some((item) => item.source === "YAML"),
+    );
+    await new Promise((resolve) => setTimeout(resolve, 700));
+    check(
+      duplicates().length === 1 && duplicates()[0].source === "YAML",
+      "Double reporting the same key",
+    );
+    await commands.executeCommand("undo");
+    await eventually("Old diagnostic remained", () => !duplicates().length);
+    console.log("Red Hat YAML coexistence passed", yaml.packageJSON.version);
+  }
+  const local = await languages.setTextDocumentLanguage(doc, "spook-yaml");
+  check(local.languageId === "spook-yaml", "Home Assistant YAML mode missing");
+  const editor = await window.showTextDocument(local);
+  const duplicate = "  alias: Repeated\n";
+  check(
+    await editor.edit((edit) =>
+      edit.insert(local.positionAt(before.length), duplicate),
+    ),
+    "Failed to make an unsaved edit",
+  );
+  const hasDuplicate = () =>
+    languages
+      .getDiagnostics(local.uri)
+      .some(
+        (item) => item.source === "Spook" && item.message.includes("unique"),
+      );
+  await eventually("No duplicate key problem", hasDuplicate);
+  await commands.executeCommand("undo");
+  await eventually("Stale duplicate key problem", () => !hasDuplicate());
+  const dashboard = await open("dashboard.yaml");
+  await window.showTextDocument(dashboard);
+  const position = dashboard.positionAt(dashboard.getText().indexOf("tile"));
+  await eventually("Missing dashboard card refactor", async () => {
+    const choices = await commands.executeCommand(
+      "vscode.executeCodeActionProvider",
+      dashboard.uri,
+      new vscode.Range(position, position),
+      "refactor.rewrite",
+    );
+    return choices?.some(
+      (action) => action.command?.command === "spook.moveDashboardCardTo",
+    );
+  });
+  const unrelated = await open("ordinary.yaml");
+  await window.showTextDocument(unrelated);
+  const edits = await commands.executeCommand(
+    "vscode.executeFormatDocumentProvider",
+    unrelated.uri,
+    { tabSize: 2, insertSpaces: true },
+  );
+  if (!yaml) check(!edits?.length, "Unexpected formatter on unrelated YAML");
+  console.log(
+    "Spook web host checks passed",
+    vscode.version,
+    extension.packageJSON.version,
+  );
+};

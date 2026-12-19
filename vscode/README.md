@@ -1169,6 +1169,14 @@ to check your account, permissions, versions and available features.
 Use **Manage Saved Homes…** on desktop to rename a connection, sign out or
 forget a session locally without revoking it. Stored drafts are retained.
 
+**Session activity** in Connection Details shows current pending requests
+and active subscriptions, plus timings and failures for the last 100
+completed requests. The counts include subscription setup and connection
+checks. Incoming events are not requests. **Copy Session Activity** copies
+only these counts, timings and fixed group names. No home or account
+details, YAML, entity IDs or error messages are included. Reconnecting
+starts a fresh session.
+
 Choose a signed-in home, select a nearby Home Assistant instance or enter
 a URL. Desktop discovery queries `_home-assistant._tcp.local` for a few
 seconds while the picker is open. If multicast is unavailable, you can
@@ -1244,6 +1252,14 @@ as an extension development host. For a test release, build the frontends
 with `npm run build:release` in `../frontend`, then run
 `python3 script/editor_package.py v6.1.1` from the repository root.
 Both packages land in `vscode/dist`. Nothing is published.
+
+After packaging, run `npx playwright install chromium --only-shell` and
+`npm run test:web` from `vscode/`. The test starts stable VS Code Web in
+headless Chromium on localhost port 19397. It loads the packaged browser
+extension and opens a disposable virtual workspace. Set
+`SPOOK_TEST_YAML_EXTENSION` to the directory of a trusted installed
+Red Hat YAML extension to also check for duplicate diagnostics. The test
+uses no Home Assistant credentials.
 
 ## Source layout
 

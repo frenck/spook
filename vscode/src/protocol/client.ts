@@ -1,3 +1,4 @@
+import { activity, type ActivitySnapshot } from "./activity.ts";
 import { mapping } from "./values.ts";
 import {
   diagnoseSetup,
@@ -17,6 +18,7 @@ type Listener = (event: unknown) => void;
 export interface EditorClient {
   readonly homeassistant: string;
   readonly result: CompatibilitySuccess;
+  activity?(): ActivitySnapshot & { pending: number; subscriptions: number };
   request<T>(type: string, fields?: Record<string, unknown>): Promise<T>;
   subscribe(
     type: string,
@@ -214,6 +216,7 @@ function validResult(type: string, value: unknown) {
 
 interface Pending {
   type: string;
+  finish: ReturnType<ReturnType<typeof activity>["start"]>;
   resolve(value: unknown): void;
   reject(error: Error): void;
   timer: ReturnType<typeof setTimeout>;
@@ -247,14 +250,23 @@ export async function connectEditor(
   let nextId = 2; // The compatibility request used the first ID.
   const pending = new Map<number, Pending>();
   const listeners = new Map<number, Listener>();
+  const stats = activity();
 
-  function close(reason = "disconnected") {
+  function close(reason = "disconnected", cause?: Pending) {
     if (closed) return;
     closed = true;
     socket.onclose = socket.onerror = socket.onmessage = null;
     socket.close();
     for (const entry of pending.values()) {
       clearTimeout(entry.timer);
+      // Only the request that closed the socket timed out or failed.
+      entry.finish(
+        entry !== cause
+          ? "disconnected"
+          : reason === "timeout"
+            ? "timeout"
+            : "failed",
+      );
       entry.reject(requestError(entry.type, reason));
     }
     pending.clear();
@@ -295,11 +307,12 @@ export async function connectEditor(
         ? !validResult(entry.type, message.result)
         : typeof message.error?.code !== "string")
     ) {
-      close("invalid_response");
+      close("invalid_response", entry);
       return;
     }
     pending.delete(message.id);
     clearTimeout(entry.timer);
+    entry.finish(message.success ? "success" : "failed");
     if (message.success) {
       entry.resolve(message.result);
       return;
@@ -334,10 +347,12 @@ export async function connectEditor(
       !listeners.has(id) &&
       type !== "unsubscribe_events"
     ) {
-      close("timeout");
+      close("timeout", pending.get(id));
       return;
     }
-    pending.get(id)?.reject(editorError("timeout"));
+    const entry = pending.get(id);
+    entry?.finish("timeout");
+    entry?.reject(editorError("timeout"));
     pending.delete(id);
     unsubscribe(id);
   }
@@ -355,6 +370,7 @@ export async function connectEditor(
       );
       pending.set(id, {
         type,
+        finish: stats.start(type),
         timer,
         resolve: (value) => resolve(value as T),
         reject,
@@ -406,6 +422,13 @@ export async function connectEditor(
   return {
     homeassistant,
     result,
+    activity() {
+      // Startup installs a listener early so events preceding the response
+      // are delivered. It counts as pending until Home Assistant confirms it.
+      let subscriptions = 0;
+      for (const id of listeners.keys()) if (!pending.has(id)) subscriptions++;
+      return { ...stats.snapshot(), pending: pending.size, subscriptions };
+    },
     request,
     subscribe,
     close: () => close("closed"),

@@ -8,9 +8,9 @@ import { studioHome } from "../../../src/connection/home.ts";
 const api =
   "data:text/javascript," +
   encodeURIComponent(`
-export const commands={}, window={}, QuickPickItemKind={Separator:-1};
+export const commands={}, env={clipboard:{}}, window={}, QuickPickItemKind={Separator:-1};
 `);
-const { commands, window } = await import(api);
+const { commands, env, window } = await import(api);
 const hooks = registerHooks({
   resolve(specifier, context, next) {
     return specifier === "vscode"
@@ -88,6 +88,7 @@ test("live details distinguish the server's supported and missing script operati
       "spook.openHome",
     ])
       assert.ok(text.includes(value), value);
+    assert.doesNotMatch(text, /Session activity/i);
     assert.deepEqual(
       items.filter((i) => i.label === "Scripts").map((i) => i.description),
       ["create, save, delete", "open"],
@@ -129,4 +130,76 @@ test("discard the report and actions when the session changes, even for the same
   };
   await show();
   assert.deepEqual(executed, []);
+});
+
+test("copy includes exactly the displayed session metrics and fixed group names", async () => {
+  const { state, show, calls, executed } = host();
+  const snapshot = {
+    pending: 2,
+    subscriptions: 3,
+    count: 10,
+    p50: 21,
+    p95: 148,
+    failed: 2,
+    timeouts: 1,
+    groups: [
+      { label: "Documents", count: 6 },
+      { label: "Home data", count: 4 },
+      { label: "private command", count: 1 },
+    ],
+    secret: "private detail",
+  };
+  state.current.client.activity = () => snapshot;
+  const expected = [
+    "Pending requests · 2",
+    "Active subscriptions · 3",
+    "Recent requests · 10 completed (up to 100)",
+    "Latency · Median 21 ms · 95th percentile 148 ms",
+    "Failures · 2 total · 1 timed out",
+    "Requests · Documents · 6",
+    "Requests · Home data · 4",
+  ];
+  const copied: string[] = [];
+  env.clipboard.writeText = (text: string) => copied.push(text);
+  window.showInformationMessage = () => {};
+  window.showQuickPick = (items: Item[]) => {
+    const start = items.findIndex((i) => i.label === "Session activity");
+    const end = items.findIndex((i) => i.label === "Versions");
+    assert.deepEqual(
+      items.slice(start + 2, end).map((i) => i.label + " · " + i.description),
+      expected,
+    );
+    assert.doesNotMatch(JSON.stringify(items), /private/);
+    snapshot.pending++;
+    return items.find((i) => i.label.includes("Copy Session Activity"));
+  };
+  await show();
+  assert.deepEqual(copied, [expected.join("\n")]);
+  assert.deepEqual(calls, ["get_config", "auth/current_user"]);
+  assert.deepEqual(executed, []);
+});
+
+test("empty sessions omit latency and a stale selection never writes the clipboard", async () => {
+  const { state, show } = host();
+  state.current.client.activity = () => ({
+    pending: 1,
+    subscriptions: 0,
+    count: 0,
+    p50: 0,
+    p95: 0,
+    failed: 0,
+    timeouts: 0,
+    groups: [],
+  });
+  let writes = 0;
+  env.clipboard.writeText = () => writes++;
+  window.showQuickPick = (items: Item[]) => {
+    assert.ok(!items.some((i) => i.label === "Latency"));
+    const copy = items.find((i) => i.label.includes("Copy Session Activity"));
+    assert.ok(copy);
+    state.current = { ...state.current };
+    return copy;
+  };
+  await show();
+  assert.equal(writes, 0);
 });

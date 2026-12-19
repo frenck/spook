@@ -1,6 +1,41 @@
+import { activityGroups } from "../../protocol/activity.ts";
 import { mapping } from "../../protocol/values.ts";
 import { displayName } from "../home.ts";
 import type { Remote } from "../session.ts";
+
+// These rows also form the entire clipboard report. Only local group names
+// and aggregate measurements belong here.
+export function activityRows(
+  activity: ReturnType<NonNullable<Remote["client"]["activity"]>>,
+) {
+  const { pending, subscriptions, count, p50, p95, failed, timeouts } =
+    activity;
+  const rows = [
+    { label: "Pending requests", description: String(pending) },
+    { label: "Active subscriptions", description: String(subscriptions) },
+    { label: "Recent requests", description: `${count} completed (up to 100)` },
+  ];
+  if (count) {
+    rows.push(
+      {
+        label: "Latency",
+        description: `Median ${p50} ms · 95th percentile ${p95} ms`,
+      },
+      {
+        label: "Failures",
+        description: `${failed} total · ${timeouts} timed out`,
+      },
+    );
+    for (const group of activity.groups) {
+      if (activityGroups.includes(group.label))
+        rows.push({
+          label: `Requests · ${group.label}`,
+          description: String(group.count),
+        });
+    }
+  }
+  return rows;
+}
 
 // Group the capabilities from the handshake by what people do in the editor.
 // This is a report only. Home Assistant checks access on every operation.

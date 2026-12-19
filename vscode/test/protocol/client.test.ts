@@ -268,6 +268,11 @@ test("disconnect rejects all pending requests without repeating the save", async
   await assert.rejects(reading, { code: "disconnected" });
   assert.equal(s.sent.length, 6);
   assert.equal(s.notified(), 1);
+  const snapshot = client.activity!();
+  assert.equal(snapshot.pending, 0);
+  assert.equal(snapshot.failed, 4);
+  assert.equal(snapshot.timeouts, 0);
+  assert.equal(snapshot.count, 4);
 });
 
 test("timeout closes the connection and ignores late replies", async (t) => {
@@ -595,3 +600,85 @@ for (const outcome of ["retry", "cancel", "manual"] as const) {
     },
   );
 }
+
+test("activity separates pending requests from acknowledged subscriptions and ignores events", async () => {
+  const s = session();
+  const client = await s.connect();
+  function check(
+    pending: number,
+    subscriptions: number,
+    count: number,
+    failed: number,
+  ) {
+    const snapshot = client.activity!();
+    assert.equal(snapshot.pending, pending);
+    assert.equal(snapshot.subscriptions, subscriptions);
+    assert.equal(snapshot.count, count);
+    assert.equal(snapshot.failed, failed);
+  }
+  check(0, 0, 0, 0);
+  const first = client.subscribe("subscribe_events", {}, () => {});
+  const read = client.request("get_states");
+  s.receive({ type: "event", id: 2, event: "early" });
+  check(2, 0, 0, 0);
+  s.success(2, null);
+  const stop = await first;
+  s.receive({ type: "event", id: 2, event: "active" });
+  check(1, 1, 1, 0);
+  s.success(3, []);
+  await read;
+  const denied = client.subscribe("subscribe_events", {}, () => {});
+  s.failure(4, "unauthorized");
+  await assert.rejects(denied, { code: "unauthorized" });
+  check(0, 1, 3, 1);
+  stop();
+  stop();
+  check(1, 0, 3, 1);
+  s.success(5, null);
+  check(0, 0, 4, 1);
+  client.close();
+});
+
+test("activity counts a timed out subscription once, even after a late reply", async (t) => {
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  const s = session();
+  const client = await s.connect();
+  const listen = client.subscribe("subscribe_events", {}, () => {});
+  t.mock.timers.tick(30_000);
+  await assert.rejects(listen, { code: "timeout" });
+  const before = client.activity!();
+  assert.equal(before.count, 1);
+  assert.equal(before.timeouts, 1);
+  assert.equal(before.pending, 1); // The unsubscribe request.
+  assert.equal(before.subscriptions, 0);
+  s.success(2, null);
+  assert.deepEqual(client.activity!(), before);
+  s.success(3, null);
+  assert.equal(client.activity!().count, 2);
+  assert.equal(client.activity!().pending, 0);
+  client.close();
+});
+
+test("a fatal timeout only counts its own deadline and clears all live activity", async (t) => {
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  const s = session();
+  const client = await s.connect();
+  const first = client.subscribe("subscribe_events", {}, () => {});
+  s.success(2, null);
+  await first;
+  const saving = client.request(save);
+  t.mock.timers.tick(1000);
+  const other = client.request("get_states");
+  t.mock.timers.tick(29_000);
+  await assert.rejects(saving, { code: "uncertain_save" });
+  await assert.rejects(other, { code: "timeout" });
+  const snapshot = client.activity!();
+  assert.equal(snapshot.pending, 0);
+  assert.equal(snapshot.subscriptions, 0);
+  assert.equal(snapshot.timeouts, 1);
+  assert.equal(snapshot.failed, 2);
+  assert.equal(snapshot.count, 3);
+  client.close();
+  await assert.rejects(client.request(open), { code: "disconnected" });
+  assert.deepEqual(client.activity!(), snapshot);
+});
