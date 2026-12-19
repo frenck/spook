@@ -41,6 +41,7 @@ test("align changed script fields and trigger evidence, retaining zero and false
 
 test("omit the pair for unsafe values, private fields and unrecognized keys", () => {
   const unsafe = inputs({
+    "field.balance": 98334,
     "field.api_token": 111,
     "field.entry_code": 123,
     "field.key": true,
@@ -72,13 +73,13 @@ test("omit the pair for unsafe values, private fields and unrecognized keys", ()
 
 test("only the first ten safe changes in sorted order are compared", () => {
   const values = Array.from("lkjihgfedcba", (letter) => "field." + letter);
-  const a = new Map(values.map((key) => [key, 0]));
-  const b = inputs({ "field.a": 0 });
+  const a = new Map(values.map((key) => [key, false]));
+  const b = inputs({ "field.a": false });
   const [left, right] = inputDiff(a, b);
   const keys = Array.from("bcdefghijk", (letter) => "field." + letter);
   assert.deepEqual(
     left,
-    keys.map((key) => key + " · 0"),
+    keys.map((key) => key + " · false"),
   );
   assert.deepEqual(
     right,

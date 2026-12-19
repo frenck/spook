@@ -6,17 +6,24 @@ type Part = "view" | "section" | "card" | "badge" | "entity";
 function label(map: YAMLMap, ...keys: string[]) {
   for (const key of keys) {
     const node = map.get(key, true);
-    if (!isScalar(node) || typeof node.value !== "string") continue;
+    if (!isScalar(node) || node.tag || typeof node.value !== "string") continue;
     const name = node.value.trim().replace(/\s+/gu, " ");
     if (name) return { node, name };
   }
+}
+
+function custom(map: YAMLMap) {
+  const type = map.get("type");
+  return typeof type === "string" && type.trimStart().startsWith("custom:");
 }
 
 function describe(map: YAMLMap, kind: Part, index: number) {
   const title =
     kind === "view"
       ? label(map, "title", "path")
-      : label(map, "title", "name", "heading", "entity");
+      : custom(map)
+        ? label(map, "title", "name")
+        : label(map, "title", "name", "heading", "entity");
   const type = label(map, "type");
   const role =
     kind === "view" && map.get("subview") === true
@@ -38,7 +45,7 @@ function describe(map: YAMLMap, kind: Part, index: number) {
       (isScalar(map.items[0]?.key) ? map.items[0].key : map),
     name,
     kind,
-    type?.name.startsWith("custom:") ? [] : children(map, kind),
+    custom(map) ? [] : children(map, kind),
     detail,
   );
 }
@@ -52,6 +59,7 @@ function entries(value: unknown, kind: Part) {
     } else if (
       (kind === "badge" || kind === "entity") &&
       isScalar(item) &&
+      !item.tag &&
       typeof item.value === "string" &&
       item.value.trim()
     )
@@ -61,7 +69,7 @@ function entries(value: unknown, kind: Part) {
 }
 
 function sidebarSections(view: YAMLMap, sidebar: unknown) {
-  if (!isMap(sidebar) || sidebar.has("strategy")) return [];
+  if (!isMap(sidebar) || sidebar.has("strategy") || custom(sidebar)) return [];
   const type = view.get("type");
   // Without an explicit layout, a view defaults to sections unless it is
   // a panel or has a cards list without a sections list.
@@ -114,7 +122,12 @@ function children(map: YAMLMap, kind: Part): OutlineItem[] {
           result.push(describe(value, "card", 0));
         break;
       case "header":
-        if (kind === "view" && isMap(value) && !value.has("strategy")) {
+        if (
+          kind === "view" &&
+          isMap(value) &&
+          !value.has("strategy") &&
+          !custom(value)
+        ) {
           const card = value.get("card", true);
           if (isMap(card) && !card.has("strategy"))
             result.push(describe(card, "card", 0));

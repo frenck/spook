@@ -101,6 +101,28 @@ function scalarList(value: unknown, offset: number) {
   );
 }
 
+// Dashboard visibility uses its own condition language. Older state checks
+// omit "condition" and spell the entity key "entity".
+function conditionEntity(value: unknown, offset: number): boolean {
+  if (!isSeq(value) || value.tag) return false;
+  for (const row of rows(value)) {
+    if (row.tag || row.has("<<") || opaque(row)) continue;
+    const type = row.get("condition");
+    if (type === "and" || type === "or" || type === "not") {
+      if (conditionEntity(row.get("conditions", true), offset)) return true;
+    } else if (
+      type === "state" ||
+      type === "numeric_state" ||
+      (!row.has("condition") && (row.has("state") || row.has("state_not")))
+    ) {
+      if (row.has("entity") === row.has("entity_id")) continue;
+      const entity = row.get(row.has("entity") ? "entity" : "entity_id", true);
+      if (isScalar(entity) && !entity.tag && at(entity, offset)) return true;
+    }
+  }
+  return false;
+}
+
 function dashboardContext(
   root: YAMLMap,
   offset: number,
@@ -149,6 +171,14 @@ function dashboardContext(
       return { kind: "entity" };
     const result = tapContext(action, offset);
     if (result) return result;
+  }
+  for (const card of dashboardCards(root, true)) {
+    if (
+      conditionEntity(card.get("visibility", true), offset) ||
+      (card.get("type") === "conditional" &&
+        conditionEntity(card.get("conditions", true), offset))
+    )
+      return { kind: "entity" };
   }
 }
 

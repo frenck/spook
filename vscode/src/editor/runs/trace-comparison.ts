@@ -12,7 +12,8 @@ function waitStatus(step: Step) {
   )?.[1];
 }
 
-// Only numeric evidence is a measured input.
+// Compare numeric evidence in memory. There is no field name to establish
+// whether a reading is safe to copy into a diff.
 function evidence(step: Step) {
   if (
     !step.failed &&
@@ -30,7 +31,7 @@ function annotation(step: Step, includePath: boolean) {
     wait && ["Recorded", "Timed out"].includes(step.outcome)
       ? undefined
       : step.outcome;
-  return [includePath && step.path, outcome, wait, evidence(step)]
+  return [includePath && step.path, outcome, wait]
     .filter(Boolean)
     .join(" · ")
     .replace(/[\p{Cc}\s]+/gu, " ");

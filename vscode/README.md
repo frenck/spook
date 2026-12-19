@@ -1107,7 +1107,8 @@ opens a diff with your current YAML.
 
 Choose **Spook: Inspect Recorded Variables** to see changes Home Assistant
 recorded at the selected visit. Spook reads that trace again from the
-original home. It shows numbers, booleans, trigger source details and
+original home. It shows numbers for common controls and counters such as `brightness_pct`
+and `count`, booleans, trigger source details and
 the size of lists and action responses. Text values, sensitive-looking
 names and payload contents stay hidden. A missing change does not tell
 you whether a variable existed earlier in the run.
@@ -1121,10 +1122,10 @@ jump straight to its matching source.
 Choose **Spook: Compare Recorded Runs** from a recorded run and pick a
 second run of the same automation or script. The older run appears on the
 left. Comments show recorded results beside the YAML that ran, including
-repeated steps. The comparison identifies the first differing decision and available
-numeric evidence. It also shows up to ten changes in the trigger index,
-platform and entity ID or in numeric and boolean script fields with matching
-selectors. **Recorded field** means the value seen at the first script step.
+repeated steps. The comparison identifies the first differing decision and the first
+change in measured inputs without copying raw readings into the diff. It also shows up to ten changes in the trigger index,
+platform and entity ID or in boolean script fields and recognized numeric controls
+with matching selectors. **Recorded field** means the value seen at the first script step.
 The script may already have changed it. Spook omits text, payloads and
 sensitive-looking field names. Check the recorded YAML before sharing it.
 
@@ -1178,6 +1179,10 @@ skips generated views, unknown layouts and occupied panels. The last
 card of a nested stack or panel can be copied. Moving it would leave the
 container empty. Some layouts with inline YAML, aliases or tags cannot
 be changed safely.
+
+In built-in cards and badges, entity completion and hover also work inside
+visibility rules. Conditional cards support nested `and`, `or` and `not`
+groups with state and numeric state checks.
 
 Run **Spook: Go to Dashboard Part…** to search the current draft by
 view, section, card or badge. You can also search for an entity ID,

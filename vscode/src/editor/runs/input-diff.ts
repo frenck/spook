@@ -1,5 +1,5 @@
 import { redact } from "../diagnostics/redaction.ts";
-import { isSafeVariableName } from "./step-changes.ts";
+import { isSafeVariableName, visibleNumber } from "./step-changes.ts";
 
 export type RecordedInputs = ReadonlyMap<string, number | boolean | string>;
 
@@ -7,7 +7,7 @@ export function safeValue(key: string, value: unknown) {
   if (key.startsWith("field."))
     return (
       isSafeVariableName(key.slice(6)) &&
-      (typeof value === "boolean" || Number.isFinite(value))
+      (typeof value === "boolean" || visibleNumber(key.slice(6), value))
     );
   if (key === "trigger.idx")
     return (

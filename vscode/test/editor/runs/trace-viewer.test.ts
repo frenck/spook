@@ -111,7 +111,13 @@ test("open a unique visit, fall back for a missing visit and refuse ambiguous na
   const missing = await viewer(steps, undefined, { ...visit, time: 3 });
   assert.deepEqual(missing.lines, [1]);
   assert.match(missing.messages[0], /no longer available/);
-  const ambiguous = await viewer([...steps, step], undefined, visit);
+  const active = window.activeTextEditor;
+  const ambiguous = await viewer(
+    [...steps, { ...step, failed: true, outcome: "Failed" }],
+    undefined,
+    visit,
+  );
+  assert.equal(window.activeTextEditor, active);
   assert.deepEqual(ambiguous.lines, []);
   assert.match(ambiguous.messages[0], /Multiple visits.*timestamp/);
 });

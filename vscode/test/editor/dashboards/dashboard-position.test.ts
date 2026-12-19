@@ -177,3 +177,44 @@ test("navigation in sidebar sections leaves the query, fragment and quotes intac
     assert.equal(inspect(text + "|"), undefined);
   }
 });
+
+test("complete dashboard visibility and conditional card entities inside logical groups", () => {
+  for (const draft of [
+    card +
+      "visibility:\n          - condition: state\n            entity_id: 'light.h|all' # keep",
+    view +
+      "badges:\n      - type: entity\n        visibility:\n          - condition: numeric_state\n            entity: light.h|all",
+    view +
+      "cards:\n      - type: conditional\n        conditions:\n          - entity: light.h|all\n            state_not: unavailable",
+    card +
+      "visibility:\n          - condition: or\n            conditions:\n              - condition: not\n                conditions:\n                  - condition: state\n                    entity: light.h|all",
+  ])
+    assert.deepEqual(
+      inspect(draft),
+      { kind: "entity", replaced: "light.hall" },
+      draft,
+    );
+  assert.deepEqual(
+    inspect(
+      card +
+        "visibility:\n          - condition: state\n            entity_id: |",
+    ),
+    { kind: "entity", replaced: "" },
+  );
+});
+
+test("ignore non-entity conditions, action data and opaque visibility settings", () => {
+  const visibility =
+    "visibility:\n          - condition: state\n            entity: |";
+  for (const draft of [
+    "strategy: {}\n" + card + visibility,
+    card.replace("button", "custom:button") + visibility,
+    card + visibility.replace("state", "user"),
+    card + visibility.replace("visibility:", "conditions:"),
+    card + visibility + "\n            entity_id: light.other",
+    card + visibility.replace("entity:", "state:"),
+    tap +
+      "perform_action: light.turn_on\n          data:\n            visibility:\n              - condition: state\n                entity: |",
+  ])
+    assert.equal(inspect(draft), undefined, draft);
+});

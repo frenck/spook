@@ -11,6 +11,45 @@ const evidence = {
   configured: "$(file-code) Target in YAML only",
 };
 
+function visitChoices(visits: RecordedVisit[]) {
+  const clock = new Intl.DateTimeFormat(undefined, {
+    hour: "2-digit",
+    minute: "2-digit",
+    second: "2-digit",
+    fractionalSecondDigits: 3,
+  });
+  const digits = new Intl.NumberFormat(undefined, { minimumIntegerDigits: 3 });
+  const totals = new Map<string, number>();
+  const seen = new Map<string, number>();
+  for (const { path } of visits) totals.set(path, (totals.get(path) ?? 0) + 1);
+  return visits.map((visit, index) => {
+    const { path, time } = visit;
+    const occurrence = (seen.get(path) ?? 0) + 1;
+    seen.set(path, occurrence);
+    const total = totals.get(path)!;
+    // Intl formats milliseconds. Keep Home Assistant's remaining three
+    // digits next to them, before any localized day period.
+    const ms = Math.floor(time);
+    const micros = Math.round((time - ms) * 1000);
+    const stamp = clock
+      .formatToParts(ms)
+      .map(({ type, value }) =>
+        type === "fractionalSecond" && micros
+          ? value + digits.format(micros)
+          : value,
+      )
+      .join("");
+    return {
+      label: "Visit " + (index + 1) + " · " + stamp,
+      description:
+        total > 1
+          ? path + " · Occurrence " + occurrence + " of " + total
+          : path,
+      visit,
+    };
+  });
+}
+
 export function registerEntityInvestigation(
   context: ExtensionContext,
   current: () => Remote | undefined,
@@ -77,31 +116,15 @@ export function registerEntityInvestigation(
     const { match } = picked;
     const visits = match.visits;
     if (visits && visits.length > 1) {
-      const choice = await window.showQuickPick(
-        visits.map((visit, index) => ({
-          label:
-            "Visit " +
-            (index + 1) +
-            " · " +
-            new Date(visit.time).toLocaleTimeString(undefined, {
-              hour: "2-digit",
-              minute: "2-digit",
-              second: "2-digit",
-              fractionalSecondDigits: 3,
-            }),
-          description: visit.path,
-          visit,
-        })),
-        {
-          title: id + " · " + match.id,
-          placeHolder: match.visitsLimited
-            ? "Only the first " +
-              visits.length +
-              " visits are available. Choose one to inspect."
-            : "Choose the recorded action to inspect.",
-          matchOnDescription: true,
-        },
-      );
+      const choice = await window.showQuickPick(visitChoices(visits), {
+        title: id + " · " + match.id,
+        placeHolder: match.visitsLimited
+          ? "Only the first " +
+            visits.length +
+            " visits are available. Choose one to inspect."
+          : "Choose the recorded action to inspect.",
+        matchOnDescription: true,
+      });
       if (!choice || current() !== remote) return;
       return open(remote, match, choice.visit);
     }

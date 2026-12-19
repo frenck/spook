@@ -34,7 +34,7 @@ function fixture(
   const node = {};
   const requests: unknown[] = [];
   const opened: { id: string; visit?: RecordedVisit }[] = [];
-  const picks: unknown[][] = [];
+  const picks: { label: string; description?: string }[][] = [];
   const remote = {
     home: "https://one.test/",
     client: {
@@ -62,7 +62,9 @@ function fixture(
   } as unknown as Remote;
   let current = remote;
   window.showErrorMessage = (message: string) => assert.fail(message);
-  window.showQuickPick = async (items: { visit?: RecordedVisit }[]) => {
+  window.showQuickPick = async (
+    items: { label: string; description?: string; visit?: RecordedVisit }[],
+  ) => {
     picks.push(items);
     if (picks.length === 1) return items[0];
     if (choice === "cancel") return;
@@ -137,4 +139,23 @@ test("legacy and single-visit matches jump straight from the run picker", async 
       },
     ]);
   }
+});
+
+test("distinguish visits a microsecond apart and count repeated paths separately", async () => {
+  const other = { ...first, path: "action/1" };
+  const h = fixture([first, other, second]);
+  await h.run();
+  const [a, b, c] = h.picks[1];
+  const digits = new Intl.NumberFormat(undefined, { useGrouping: false });
+  assert.ok(a.label.includes(digits.format(123456)));
+  assert.ok(c.label.includes(digits.format(123457)));
+  assert.deepEqual(
+    [a.description, b.description, c.description],
+    [path + " · Occurrence 1 of 2", "action/1", path + " · Occurrence 2 of 2"],
+  );
+  assert.match(c.label, /^Visit 3 · /);
+  assert.deepEqual(h.opened[0].visit, {
+    path,
+    time: Date.parse(second.step_time) + 0.457,
+  });
 });

@@ -231,3 +231,21 @@ test("skip generated views and focus a custom card as a single unit", () => {
   assert.ok(parts.every((part) => !part.search));
   assert.deepEqual(dashboardParts("strategy: {type: demo}\n" + text), []);
 });
+
+test("custom card options and tagged labels stay out of picker names and search", () => {
+  const parts = dashboardParts(`views:
+  - title: Home
+    cards:
+      - type: custom:widget
+        name: !secret private_name
+        entity: light.private
+        tap_action: {action: navigate, navigation_path: /private}
+        cards: [{type: tile, entity: light.private}]
+      - type: tile
+        entity: !secret private_entity`);
+  assert.deepEqual(
+    parts.map(({ name }) => name),
+    ["Home", "custom:widget", "tile"],
+  );
+  assert.ok(parts.every((part) => !part.search));
+});

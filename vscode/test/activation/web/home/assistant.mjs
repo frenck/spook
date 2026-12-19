@@ -108,7 +108,8 @@ trace_example:
           value_template: "{{ false }}"
       then: []
     - variables:
-        hallway_score: 37
+        count: 37
+        hallway_score: 918733
   mode: single
 `,
   );

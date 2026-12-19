@@ -42,7 +42,11 @@ export async function checkRuns(page, home) {
   await status.waitFor();
   await command("Inspect Recorded Variables");
   await rows
-    .filter({ hasText: /hallway_score\D*37(?!\d)/ })
+    .filter({ hasText: /count\D*37(?!\d)/ })
+    .first()
+    .waitFor();
+  await rows
+    .filter({ hasText: /hallway_score.*Number hidden/ })
     .first()
     .waitFor();
   await page.keyboard.press("Escape");

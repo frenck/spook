@@ -35,8 +35,8 @@ test("place visits in source order and preserve repeated outcomes without timing
   assert.equal(
     result,
     `sequence:
-  # Passed · Value 12
-  # Not passed · Value 19
+  # Passed
+  # Not passed
   - delay: 1
   # Recorded
   - stop: Done
@@ -122,16 +122,17 @@ test("summarize the first differing decision and measured input by visit, indepe
     step("sequence/1", "Else branch"),
   ]);
   const [left, right] = comparisonPair(older, newer);
+  assert.doesNotMatch(left + right, /Value \d/);
   assert.match(left, /Finished · 3 recorded visits · time pattern/);
   assert.match(
     left,
-    /First differing decision · Check light · sequence\/0 · visit 2 · Passed · Value 6/,
+    /First differing decision · Check light · sequence\/0 · visit 2 · Passed/,
   );
   assert.match(
     right,
-    /First differing input · Check light · sequence\/0 · visit 1 · Passed · Value 8/,
+    /First differing input · Check light · sequence\/0 · visit 1 · Passed/,
   );
-  assert.match(right, /# → Not passed · Value 2/);
+  assert.match(right, /# → Not passed/);
   assert.equal(right.match(/# →/g)?.length, 1);
   assert.deepEqual(parse(left), parse(older.text));
   assert.deepEqual(parse(right), parse(newer.text));

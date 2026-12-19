@@ -165,3 +165,21 @@ test("ignore sidebar-shaped custom options and non-grid or generated sections", 
   );
   for (const view of views) assert.deepEqual(view.children, []);
 });
+
+test("custom header and sidebar options cannot supply outline children", () => {
+  const [view] = outline(`views:
+  - type: sections
+    header:
+      type: custom:header
+      card: {type: tile, entity: light.hidden}
+    sidebar:
+      type: custom:sidebar
+      sections: [{cards: [{type: tile, entity: light.hidden}]}]
+    sections:
+      - cards: [{type: custom:wrapper, name: Visible}]`);
+  assert.deepEqual(
+    view.children.map((item) => item.name),
+    ["Section 1"],
+  );
+  assert.equal(view.children[0].children[0].name, "Visible");
+});

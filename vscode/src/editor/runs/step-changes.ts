@@ -16,10 +16,21 @@ export function isSafeVariableName(name: string) {
   );
 }
 
-function summary(value: unknown): string {
+// An unfamiliar numeric field could hold a coordinate, identifier or credential.
+export function visibleNumber(name: string, value: unknown) {
+  return (
+    Number.isFinite(value) &&
+    /^(?:brightness|brightness_pct|count|current_position|delay|dim_level|duration|hours|level|milliseconds|minutes|percentage|position|seconds|speed|transition|volume_level)$/.test(
+      name,
+    )
+  );
+}
+
+function summary(name: string, value: unknown): string {
   if (value === null) return "Null";
-  if (typeof value === "boolean" || Number.isFinite(value))
-    return String(value);
+  if (typeof value === "boolean") return String(value);
+  if (typeof value === "number")
+    return visibleNumber(name, value) ? String(value) : "Number hidden";
   if (Array.isArray(value))
     return value.length + (value.length === 1 ? " item" : " items");
   if (mapping(value)) {
@@ -89,14 +100,14 @@ export function stepChanges(
         rows.push({ label: "trigger.idx", description: data.idx });
       rows.push({
         label: name,
-        description: "Trigger data · " + summary(data),
+        description: "Trigger data · " + summary(name, data),
       });
       continue;
     }
     rows.push({
       label: name,
       description:
-        (name === response ? "Action response · " : "") + summary(data),
+        (name === response ? "Action response · " : "") + summary(name, data),
     });
   }
   if (hidden)
