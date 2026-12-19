@@ -175,3 +175,37 @@ test("only unconfirmed new drafts carry the creation warning, open or closed", a
     }
   }
 });
+
+test("the sidebar caches closed draft metadata and invalidates it when a live editor takes over", async () => {
+  const cache = new Map();
+  let reads = 0;
+  const read = async () => {
+    reads++;
+    return JSON.stringify({
+      text: "alias: Upstairs\ndescription: hidden contents",
+      base: "alias: Before",
+      revision: "A",
+    });
+  };
+  for (let i = 0; i < 2; i++) {
+    const result = await localDrafts([address], [], read, cache);
+    assert.equal(result.found[0].name, "Upstairs");
+    assert.equal(result.found[0].hasOriginal, true);
+  }
+  assert.equal(reads, 1);
+  assert.ok(!JSON.stringify([...cache]).includes("hidden contents"));
+  const draft = new Draft(address.home, address.ref, item);
+  const live = await localDrafts(
+    [address],
+    [{ draft, dirty: true, text: "alias: Downstairs" }],
+    read,
+    cache,
+  );
+  assert.equal(live.found[0].name, "Downstairs");
+  assert.equal(cache.size, 0);
+  assert.equal(
+    (await localDrafts([address], [], async () => undefined, cache)).found
+      .length,
+    0,
+  );
+});

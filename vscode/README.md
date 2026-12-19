@@ -121,6 +121,7 @@ to another sidebar, hide it, or use its command from the keyboard.
 | ---------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Home             | Browse the house, inspect an entity or watch it change.                                                                                                                                                                                   |
 | In This Document | Jump to YAML, check problems, explore targets and open recent runs. Pin the document while working in another editor.                                                                                                                     |
+| Local Drafts     | Open, compare or discard unpublished edits grouped by home, even while disconnected.                                                                                                                                                      |
 | Watch            | Follow pinned entities and selected Jinja templates.                                                                                                                                                                                      |
 | Automation Runs  | Expand an automation to see up to 25 recent runs. Open a trace or use the pencil to edit the automation.                                                                                                                                  |
 | Catalog          | Search triggers, conditions and actions together. Expand a section to browse by integration. Inspect inputs, open documentation, copy an ID or insert a snippet on a matching blank row or empty list. Inserting a snippet never runs it. |
@@ -644,6 +645,14 @@ Restored tabs use the original home and document identity. Clean tabs read
 the current version from that home. Staged local drafts can reopen offline
 and retain the original revision for conflict checks. Reconnecting never
 replays an interrupted write.
+
+Run **Spook: Show Local Drafts** to see unpublished work in the sidebar.
+Expand a home and select a draft to reopen it. **Unsaved changes** means
+the latest edit is in the editor buffer. **Saved locally** means VS Code
+keeps a recovery copy. Neither status confirms a save to Home Assistant.
+Use the diff icon to compare with the original, or right-click to discard
+changes after confirmation. A draft marked **Creation unconfirmed** may
+already exist on the home. Check there before creating another copy.
 
 Use **Spook: Open Local Draft…** or the history icon in Home Assistant’s
 Explorer header to find unpublished work in this workspace, even after

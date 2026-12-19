@@ -1,3 +1,4 @@
+import { registerLocalDrafts } from "./workspace/changes/view.ts";
 import { entityNavigation } from "./navigation/entities/navigation.ts";
 import { registerTemplateSnippets } from "./templates/snippets/provider.ts";
 import { registerInlineDiagnostics } from "./validation/inline/diagnostics.ts";
@@ -279,6 +280,11 @@ export function registerDocuments(
   }
 
   const command = documentCommands(files, current, openReference, sync.display);
+  const refreshLocalDrafts = registerLocalDrafts(
+    context,
+    files,
+    () => current()?.home,
+  );
   const recovery = draftRecovery(files, inspection.changed);
   const { save, compare, reload, restorePrevious } = draftEdits({
     dataFor,
@@ -471,6 +477,7 @@ export function registerDocuments(
     data?.platforms.dispose();
     inspection.stop();
     connected = remote;
+    refreshLocalDrafts();
     data =
       remote &&
       homeData(remote.client, remote.client.result.capabilities, env.language);

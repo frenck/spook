@@ -74,6 +74,19 @@ await workbench(assistant, async ({ home, page, command, status, picker }) => {
       await page.keyboard.press("Shift+ArrowLeft");
     await page.keyboard.insertText("Updated");
     await line.filter({ hasText: "Updated" }).first().waitFor();
+    if (kind === "Automation") {
+      await command("Show Local Drafts");
+      const draft = page
+        .locator(".monaco-list-row:visible")
+        .filter({ hasText: "Unsaved changes" })
+        .filter({ hasText: "Browser smoke" })
+        .first();
+      await draft.waitFor({ timeout: 10000 });
+      assert.equal(await home.read(kind), "Original");
+      await draft.click();
+      await line.filter({ hasText: "Updated" }).first().click();
+      console.log("Local Drafts revealed the unpublished automation");
+    }
     await page.keyboard.press("ControlOrMeta+s");
     for (let i = 0; i < 60 && (await home.read(kind)) !== "Updated"; i++)
       await delay(200);

@@ -1,3 +1,4 @@
+import { draftTitle } from "../workspace/changes/title.ts";
 import {
   Draft,
   identity,
@@ -51,6 +52,8 @@ export type LocalDraft = Pick<TabAddress, "home" | "ref" | "key"> & {
   id: string;
   dirty: boolean;
   creationPending?: boolean;
+  name?: string;
+  hasOriginal?: boolean;
 };
 
 export function readSnapshot(raw: string | undefined): Snapshot | undefined {
@@ -80,17 +83,19 @@ export function readSnapshot(raw: string | undefined): Snapshot | undefined {
 
 export async function localDrafts(
   addresses: TabAddress[],
-  open: { draft: Draft; dirty: boolean }[],
+  open: { draft: Draft; dirty: boolean; text?: string }[],
   read: (id: string) => Promise<string | undefined>,
+  cache?: Map<string, LocalDraft | null>,
 ) {
   const found: LocalDraft[] = [];
   const seen = new Set<string>();
   let unreadable = 0;
   // A live buffer wins over its last staged version, even after undo or save.
-  for (const { draft, dirty } of open) {
+  for (const { draft, dirty, text } of open) {
     const { home, ref, key } = draft;
     const id = await identity(home, ref.kind, key);
     seen.add(id);
+    cache?.delete(id);
     if (dirty || draft.snapshot)
       found.push({
         id,
@@ -98,6 +103,10 @@ export async function localDrafts(
         ref,
         key,
         dirty,
+        ...(cache && {
+          name: draftTitle(text ?? draft.text, ref.kind),
+          hasOriginal: draft.original !== undefined,
+        }),
         ...(draft.isNew && draft.revision === "creating"
           ? { creationPending: true }
           : {}),
@@ -111,18 +120,32 @@ export async function localDrafts(
         if (seen.has(id)) return;
         seen.add(id);
         try {
+          const cached = cache?.get(id);
+          if (cached !== undefined) {
+            if (cached) found.push(cached);
+            return;
+          }
           const snapshot = readSnapshot(await read(id));
-          if (snapshot && snapshot.text !== snapshot.base)
-            found.push({
-              id,
-              home,
-              ref,
-              key,
-              dirty: false,
-              ...(key.startsWith("new:") && snapshot.revision === "creating"
-                ? { creationPending: true }
-                : {}),
-            });
+          if (!snapshot || snapshot.text === snapshot.base) {
+            cache?.set(id, null);
+            return;
+          }
+          const entry: LocalDraft = {
+            id,
+            home,
+            ref,
+            key,
+            dirty: false,
+            ...(cache && {
+              name: draftTitle(snapshot.text, ref.kind),
+              hasOriginal: snapshot.base !== undefined,
+            }),
+            ...(key.startsWith("new:") && snapshot.revision === "creating"
+              ? { creationPending: true }
+              : {}),
+          };
+          found.push(entry);
+          cache?.set(id, entry);
         } catch {
           unreadable++;
         }

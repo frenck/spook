@@ -954,6 +954,30 @@
         "command": "spook.formatConfiguration",
         "title": "Format Home Assistant YAML",
         "category": "Spook"
+      },
+      {
+        "command": "spook.refreshLocalChanges",
+        "title": "Refresh Local Drafts",
+        "icon": "$(refresh)",
+        "category": "Spook"
+      },
+      {
+        "command": "spook.compareLocalDraft",
+        "title": "Compare with Original",
+        "icon": "$(diff)",
+        "category": "Spook"
+      },
+      {
+        "command": "spook.discardLocalDraft",
+        "title": "Discard Local Changes…",
+        "icon": "$(discard)",
+        "category": "Spook"
+      },
+      {
+        "command": "spook.showLocalChanges",
+        "title": "Show Local Drafts",
+        "category": "Spook",
+        "icon": "$(edit)"
       }
     ],
     "menus": {
@@ -1473,6 +1497,18 @@
         {
           "command": "spook.formatConfiguration",
           "when": "isWorkspaceTrusted && !editorReadonly && (resourceScheme == spook || spook.configurationFile)"
+        },
+        {
+          "command": "spook.refreshLocalChanges",
+          "when": "false"
+        },
+        {
+          "command": "spook.compareLocalDraft",
+          "when": "false"
+        },
+        {
+          "command": "spook.discardLocalDraft",
+          "when": "false"
         }
       ],
       "editor/title": [
@@ -1929,6 +1965,11 @@
           "command": "spook.openSharedYaml",
           "when": "spook.connected && isWorkspaceTrusted && view == spook.home",
           "group": "1_spook"
+        },
+        {
+          "command": "spook.refreshLocalChanges",
+          "when": "view == spook.localChanges",
+          "group": "navigation"
         }
       ],
       "view/item/context": [
@@ -2136,6 +2177,16 @@
           "command": "spook.openDiagnosticIntegration",
           "when": "view == spook.diagnostics && viewItem =~ /\\.integration$/",
           "group": "1_diagnostics"
+        },
+        {
+          "command": "spook.compareLocalDraft",
+          "when": "view == spook.localChanges && viewItem == spook.changedLocal",
+          "group": "inline"
+        },
+        {
+          "command": "spook.discardLocalDraft",
+          "when": "view == spook.localChanges && (viewItem == spook.changedLocal || viewItem == spook.newLocal)",
+          "group": "2_edit"
         }
       ],
       "explorer/context": [
@@ -2327,6 +2378,13 @@
           "name": "Home",
           "when": "spook.panelAvailable || config.spook.sidebar.alwaysShow",
           "visibility": "visible",
+          "contextualTitle": "Spook"
+        },
+        {
+          "id": "spook.localChanges",
+          "name": "Local Drafts",
+          "when": "spook.panelAvailable || config.spook.sidebar.alwaysShow",
+          "visibility": "collapsed",
           "contextualTitle": "Spook"
         },
         {

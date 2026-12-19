@@ -1,6 +1,11 @@
 import type { ExtensionContext } from "vscode";
 import { identity, type Draft } from "./draft.ts";
-import { localDrafts, readSnapshot, type TabAddress } from "./restore.ts";
+import {
+  localDrafts,
+  readSnapshot,
+  type TabAddress,
+  type LocalDraft,
+} from "./restore.ts";
 
 type Storage = {
   workspaceState: Pick<
@@ -63,7 +68,10 @@ export function recoveryStore({ workspaceState: state, secrets }: Storage) {
       await state.update(tabPrefix + key, undefined);
   }
 
-  async function list(open: { draft: Draft; dirty: boolean }[]) {
+  async function list(
+    open: { draft: Draft; dirty: boolean; text?: string }[],
+    cache?: Map<string, LocalDraft | null>,
+  ) {
     await pending;
     const keys = state.keys();
     const addresses = [recoveryPrefix, tabPrefix].flatMap((prefix) =>
@@ -81,7 +89,12 @@ export function recoveryStore({ workspaceState: state, secrets }: Storage) {
     const active = addresses.filter(
       (entry) => !entry.key.startsWith("new:") || !registered.has(entry.uri),
     );
-    return localDrafts(active, open, async (id) => secrets.get(secretKey(id)));
+    return localDrafts(
+      active,
+      open,
+      async (id) => secrets.get(secretKey(id)),
+      cache,
+    );
   }
   async function remove(id: string) {
     await pending;

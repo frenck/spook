@@ -204,12 +204,20 @@ export function registerFiles(
     );
   }
 
-  async function localChanges() {
+  async function localChanges(cache?: Map<string, LocalDraft | null>) {
     const open = workspace.textDocuments.flatMap((doc) => {
       const draft = lookup(doc.uri);
-      return draft ? [{ draft, dirty: doc.isDirty }] : [];
+      return draft
+        ? [
+            {
+              draft,
+              dirty: doc.isDirty,
+              text: cache && doc.isDirty ? doc.getText() : undefined,
+            },
+          ]
+        : [];
     });
-    return storage.list(open);
+    return storage.list(open, cache);
   }
 
   async function reopenLocal({ home, ref, key, id }: LocalDraft) {
@@ -322,6 +330,7 @@ export function registerFiles(
     await storage.forget(tabKey(uri));
     paths.delete(id);
     files.delete(uri.toString());
+    decorations.fire(uri);
     events.fire([{ type: FileChangeType.Deleted, uri }]);
   }
 
@@ -413,6 +422,7 @@ export function registerFiles(
     adopt,
     discard,
     localChanges,
+    onDraftChange: decorations.event,
     reopenLocal,
     originalComparison,
     attach,

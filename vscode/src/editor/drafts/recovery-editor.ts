@@ -9,11 +9,12 @@ import {
   type TextDocument,
 } from "vscode";
 import type { DraftFiles } from "../workspace/draft-files.ts";
-import { displayName, homeHost, studioHome } from "../../connection/home.ts";
+import { displayName, homeHost } from "../../connection/home.ts";
 import { parseDraft, type Draft } from "./draft.ts";
 import type { LocalDraft } from "./restore.ts";
 
 function draftLabel(entry: LocalDraft, files: DraftFiles) {
+  if (entry.name) return entry.name;
   if (!entry.key.startsWith("new:")) return entry.ref.id;
   const fallback = "New " + entry.ref.kind;
   const name =
@@ -40,7 +41,7 @@ export function draftRecovery(
   stopInspection: (doc: TextDocument) => void,
 ) {
   async function pick() {
-    const { found, unreadable } = await files.localChanges();
+    const { found, unreadable } = await files.localChanges(new Map());
     if (unreadable)
       void window.showWarningMessage(
         "Some local drafts could not be read. Their recovery copies were left untouched.",
@@ -55,10 +56,10 @@ export function draftRecovery(
     const selected = await window.showQuickPick(
       found.map((entry) => ({
         label: draftLabel(entry, files),
-        description:
-          entry.home === studioHome ? homeHost(entry.home) : entry.home,
+        description: homeHost(entry.home),
         detail: [
           (entry.key.startsWith("new:") ? "New " : "") + entry.ref.kind,
+          entry.name && !entry.key.startsWith("new:") && entry.ref.id,
           entry.dirty ? "Unsaved changes" : "Saved locally",
           entry.creationPending &&
             "Creation unconfirmed. Check Home Assistant before creating another copy.",
