@@ -36,13 +36,15 @@
     },
     {
       "id": "actions",
-      "hash": "8ee3643bc1704165",
-      "source": "d1c37a4675f04ec8",
+      "hash": "35b0c99e9ccb792d",
+      "source": "482c47412606c518",
       "glossary": {
-        "action": "ação"
+        "action": "ação",
+        "condition": "condição",
+        "entity": "entidade"
       },
-      "model": "manual",
-      "date": "2026-11-25"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-19"
     },
     {
       "id": "boo",
@@ -1108,8 +1110,8 @@
     },
     {
       "id": "entity-is-available",
-      "hash": "23d0cd1672d59f8f",
-      "source": "a2a18fd330197a4b",
+      "hash": "8d7844b3e3b51397",
+      "source": "b7bb70c5ab2c6a3b",
       "glossary": {
         "Not": "Não",
         "And if": "E se",
@@ -1136,8 +1138,161 @@
         "search for": "pesquise por",
         "string": "texto"
       },
-      "model": "manual",
-      "date": "2026-12-07"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-19"
+    },
+    {
+      "id": "history",
+      "hash": "eb29728185c7b5a6",
+      "source": "1e53b3f4fda1b720",
+      "glossary": {
+        "Period": "Período",
+        "Not": "Não",
+        "action": "ação",
+        "automation": "automação",
+        "condition": "condição",
+        "entity": "entidade",
+        "restart": "reiniciar",
+        "state": "estado",
+        "template": "template"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-19"
+    },
+    {
+      "id": "was",
+      "hash": "68003ebf87143089",
+      "source": "8a099babf404eb7e",
+      "glossary": {
+        "And if": "E se",
+        "Add condition": "Adicionar condição",
+        "Entity": "Entidade",
+        "State": "Estado",
+        "Period": "Período",
+        "Save": "Salvar",
+        "Attribute": "Atributo",
+        "Type": "Tipo",
+        "Required": "Obrigatório",
+        "attribute": "atributo",
+        "automation": "automação",
+        "condition": "condição",
+        "entity": "entidade",
+        "label": "etiqueta",
+        "state": "estado",
+        "search for": "pesquise por",
+        "string": "texto"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-19"
+    },
+    {
+      "id": "time-spent",
+      "hash": "f1b9ff056c57a3a2",
+      "source": "e8241aa856741cdc",
+      "glossary": {
+        "And if": "E se",
+        "Add condition": "Adicionar condição",
+        "Entity": "Entidade",
+        "State": "Estado",
+        "Duration": "Duração",
+        "Save": "Salvar",
+        "Attribute": "Atributo",
+        "Type": "Tipo",
+        "Required": "Obrigatório",
+        "attribute": "atributo",
+        "automation": "automação",
+        "condition": "condição",
+        "entity": "entidade",
+        "label": "etiqueta",
+        "state": "estado",
+        "search for": "pesquise por",
+        "string": "texto"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-19"
+    },
+    {
+      "id": "how-often",
+      "hash": "661214f2293d8194",
+      "source": "43a0a40eba6e6ab1",
+      "glossary": {
+        "And if": "E se",
+        "Add condition": "Adicionar condição",
+        "Entity": "Entidade",
+        "State": "Estado",
+        "Save": "Salvar",
+        "Attribute": "Atributo",
+        "Type": "Tipo",
+        "Required": "Obrigatório",
+        "attribute": "atributo",
+        "automation": "automação",
+        "condition": "condição",
+        "entity": "entidade",
+        "label": "etiqueta",
+        "state": "estado",
+        "search for": "pesquise por",
+        "string": "texto"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-19"
+    },
+    {
+      "id": "last-time",
+      "hash": "34a874b58210196f",
+      "source": "b03525873b61089b",
+      "glossary": {
+        "And if": "E se",
+        "Add condition": "Adicionar condição",
+        "Entity": "Entidade",
+        "State": "Estado",
+        "Save": "Salvar",
+        "Attribute": "Atributo",
+        "Type": "Tipo",
+        "Required": "Obrigatório",
+        "attribute": "atributo",
+        "automation": "automação",
+        "condition": "condição",
+        "entity": "entidade",
+        "label": "etiqueta",
+        "state": "estado",
+        "search for": "pesquise por",
+        "string": "texto"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-19"
+    },
+    {
+      "id": "history-of-an-entity",
+      "hash": "0acd305dd8b6575a",
+      "source": "77f24ddf51ddaf1c",
+      "glossary": {
+        "Add action": "Adicionar ação",
+        "Targets": "Alvos",
+        "State": "Estado",
+        "Response variable": "Variável de resposta",
+        "Save": "Salvar",
+        "Attribute": "Atributo",
+        "Type": "Tipo",
+        "Required": "Obrigatório",
+        "Key": "Chave",
+        "action": "ação",
+        "area": "área",
+        "attribute": "atributo",
+        "automation": "automação",
+        "condition": "condição",
+        "device": "dispositivo",
+        "entity": "entidade",
+        "floor": "andar",
+        "label": "etiqueta",
+        "restart": "reiniciar",
+        "script": "script",
+        "state": "estado",
+        "template": "template",
+        "search for": "pesquise por",
+        "string": "texto"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-19"
     }
   ]
 }

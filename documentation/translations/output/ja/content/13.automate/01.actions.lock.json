@@ -2993,6 +2993,19 @@
       "date": "2026-12-11"
     },
     {
+      "id": "history",
+      "hash": "dd07dfc5853949d4",
+      "source": "9c7e09a384092759",
+      "glossary": {
+        "action": "アクション",
+        "entity": "エンティティ",
+        "state": "状態",
+        "try this action": "このアクションを試す"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-19"
+    },
+    {
       "id": "statistics-set-sampling",
       "hash": "842176e82d456a6b",
       "source": "5301d184281e0004",

@@ -1,0 +1,282 @@
+"""Spook - Your homie. The recent history of an entity, kept in memory.
+
+Conditions in Home Assistant are asked without waiting: only their setup
+can wait. So a history condition cannot ask the recorder when it is
+checked. It loads its window once, when it is set up, and keeps up with
+what happens from then on. Conditions about the same entity share one
+buffer; it reaches as far back as the longest of their windows, and is let
+go when the last of them is unloaded.
+
+The order of the setup is the point. The live listener goes on first, then
+the recorder is asked: whatever happens during the question is caught live,
+and the rows of the answer from that moment on are dropped. What happened
+just before the listener went on is still in the recorder's queue, so that
+is flushed (or read from the queue, before the recorder is ready) first.
+"""
+
+from __future__ import annotations
+
+import asyncio
+from dataclasses import dataclass, field
+from datetime import datetime, timedelta
+from typing import TYPE_CHECKING, Final
+
+from homeassistant.core import CALLBACK_TYPE, Event, HomeAssistant, callback
+from homeassistant.helpers.event import async_track_state_change_event
+from homeassistant.helpers.recorder import get_instance
+from homeassistant.util import dt as dt_util
+from homeassistant.util.hass_dict import HassKey
+
+from ..const import DOMAIN, LOGGER
+from .history import (
+    Change,
+    HistoryNotKnownError,
+    async_check_recorded,
+    async_flush,
+    async_read_changes,
+    changes_from_states,
+    without_repeats,
+)
+
+if TYPE_CHECKING:
+    from homeassistant.helpers.event import EventStateChangedData
+
+# How long a condition's setup waits for its history. The automation is not
+# held up longer than this; the history keeps loading after, and until it is
+# there the condition says it does not know yet.
+SETUP_WAITS: Final = 10
+
+# How long after a failed load it is tried again, when asked.
+RETRY_AFTER: Final = timedelta(minutes=1)
+
+DATA_HISTORY_BUFFERS: HassKey[dict[str, HistoryBuffer]] = HassKey(
+    "spook_history_buffers"
+)
+
+
+@dataclass(slots=True, eq=False)
+class HistoryBuffer:  # pylint: disable=too-many-instance-attributes
+    """The changes of one entity, from `known_from` on, kept up live."""
+
+    hass: HomeAssistant
+    entity_id: str
+    # How far back each user of the buffer needs it, by who asked.
+    reaches: dict[object, timedelta] = field(default_factory=dict)
+    changes: list[Change] = field(default_factory=list)
+    # From when on the changes are complete. `None` until the first load is in.
+    known_from: datetime | None = None
+    # What arrived live while the first load ran.
+    live_during_load: list[Change] | None = None
+    loading: asyncio.Task[None] | None = None
+    failed_at: datetime | None = None
+    unsubscribe: CALLBACK_TYPE | None = None
+
+    @property
+    def reach(self) -> timedelta:
+        """Return how far back the buffer must reach: the longest window wins."""
+        return max(self.reaches.values(), default=timedelta())
+
+    @callback
+    def async_start(self) -> None:
+        """Listen first, then load."""
+        self.unsubscribe = async_track_state_change_event(
+            self.hass, [self.entity_id], self._async_changed
+        )
+        self.async_load()
+
+    @callback
+    def async_stop(self) -> None:
+        """Stop listening and loading."""
+        if self.unsubscribe is not None:
+            self.unsubscribe()
+            self.unsubscribe = None
+        if self.loading is not None and not self.loading.done():
+            self.loading.cancel()
+        self.loading = None
+
+    @callback
+    def async_load(self) -> None:
+        """Load what is missing at the far end, in the background."""
+        if self.loading is not None and not self.loading.done():
+            return
+        self.failed_at = None
+        self.loading = self.hass.async_create_background_task(
+            self._async_load(),
+            f"Spook loads the history of {self.entity_id}",
+            eager_start=True,
+        )
+
+    async def _async_load(self) -> None:
+        """Load the changes from the far end of the reach to what is known."""
+        now = dt_util.utcnow()
+        instance = get_instance(self.hass)
+        # Never further back than the recorder keeps: before that, nothing
+        # is answered anyway.
+        start = max(now - self.reach, now - timedelta(days=instance.keep_days))
+
+        first_load = self.known_from is None
+        if first_load:
+            self.live_during_load = []
+            end = None
+        else:
+            if self.known_from is not None and start >= self.known_from:
+                return
+            end = self.known_from
+
+        try:
+            queued = instance.async_get_queued_states([self.entity_id])
+            if first_load and queued is None:
+                await async_flush(self.hass)
+            loaded = await async_read_changes(self.hass, self.entity_id, start, end)
+        except HistoryNotKnownError as err:
+            LOGGER.debug("Could not load the history of %s: %s", self.entity_id, err)
+            self.failed_at = dt_util.utcnow()
+            if first_load:
+                self.live_during_load = None
+            return
+
+        if first_load:
+            # What is still queued comes after the rows that are written.
+            if queued:
+                loaded = without_repeats(
+                    [*loaded, *changes_from_states(queued.get(self.entity_id, []))]
+                )
+            live = self.live_during_load or []
+            self.live_during_load = None
+            if live:
+                # What arrived live is the truth from its first moment on.
+                loaded = [
+                    change for change in loaded if change.timestamp < live[0].timestamp
+                ]
+            self.changes = without_repeats([*loaded, *live])
+        else:
+            # Older changes, before what is known: the newest of them is the
+            # state at the moment it was known from, so that one goes.
+            older = [
+                change
+                for change in loaded
+                if change.timestamp < self.known_from.timestamp()  # type: ignore[union-attr]
+            ]
+            self.changes = without_repeats([*older, *self.changes])
+
+        self.known_from = start
+        self._async_trim()
+
+        # A condition with a longer window came along while this loaded.
+        if (
+            self.reaches
+            and now - self.reach < start
+            and start > now - timedelta(days=instance.keep_days)
+        ):
+            self.hass.loop.call_soon(self.async_load)
+
+    @callback
+    def _async_changed(self, event: Event[EventStateChangedData]) -> None:
+        """Keep up with a change of the entity."""
+        new_state = event.data["new_state"]
+        old_state = event.data["old_state"]
+        if (
+            new_state is not None
+            and old_state is not None
+            and new_state.state == old_state.state
+        ):
+            return
+
+        change = (
+            Change(new_state.last_changed_timestamp, new_state.state)
+            if new_state is not None
+            else Change(event.time_fired_timestamp, None)
+        )
+        if self.live_during_load is not None:
+            self.live_during_load.append(change)
+            return
+        if self.changes and self.changes[-1].state == change.state:
+            return
+        self.changes.append(change)
+        self._async_trim()
+
+    @callback
+    def _async_trim(self) -> None:
+        """Drop what no window reaches any more.
+
+        The last change at or before the far end stays: it is the state the
+        entity was in there.
+        """
+        if self.known_from is None:
+            return
+        cut = dt_util.utcnow() - self.reach
+        if cut <= self.known_from:
+            return
+
+        cut_ts = cut.timestamp()
+        keep_from = 0
+        for index, change in enumerate(self.changes):
+            if change.timestamp > cut_ts:
+                break
+            keep_from = index
+        if keep_from:
+            del self.changes[:keep_from]
+        self.known_from = cut
+
+    @callback
+    def async_changes(self) -> tuple[list[Change], datetime]:
+        """Return the changes and from when they are complete.
+
+        Raises `HistoryNotKnownError` while the history is loading, or after
+        loading it failed (then it is tried again, after a while).
+        """
+        if self.known_from is None:
+            if self.failed_at is not None:
+                if dt_util.utcnow() - self.failed_at >= RETRY_AFTER:
+                    self.async_load()
+                raise HistoryNotKnownError(
+                    translation_domain=DOMAIN, translation_key="history_could_not_load"
+                )
+            raise HistoryNotKnownError(
+                translation_domain=DOMAIN, translation_key="history_loading"
+            )
+
+        self._async_trim()
+        return self.changes, self.known_from
+
+
+async def async_use_history_buffer(
+    hass: HomeAssistant, entity_id: str, reach: timedelta
+) -> tuple[HistoryBuffer, CALLBACK_TYPE]:
+    """Get the shared buffer of an entity, reaching at least this far back.
+
+    Waits a while for its history to load. Returns the buffer and what to
+    call to let it go. Raises `HistoryNotKnownError` when the recorder does
+    not keep this entity; then there is nothing to buffer.
+    """
+    async_check_recorded(hass, entity_id)
+
+    buffers = hass.data.setdefault(DATA_HISTORY_BUFFERS, {})
+    user = object()
+    if (buffer := buffers.get(entity_id)) is None:
+        buffer = buffers[entity_id] = HistoryBuffer(hass, entity_id)
+        buffer.reaches[user] = reach
+        buffer.async_start()
+    else:
+        longer = reach > buffer.reach
+        buffer.reaches[user] = reach
+        if longer and buffer.known_from is not None:
+            buffer.async_load()
+
+    @callback
+    def _async_release() -> None:
+        buffer.reaches.pop(user, None)
+        if buffer.reaches:
+            return
+        buffer.async_stop()
+        if buffers.get(entity_id) is buffer:
+            del buffers[entity_id]
+
+    if (loading := buffer.loading) is not None and not loading.done():
+        try:
+            async with asyncio.timeout(SETUP_WAITS):
+                await asyncio.shield(loading)
+        except TimeoutError:
+            LOGGER.debug("The history of %s is still loading", entity_id)
+
+    return buffer, _async_release

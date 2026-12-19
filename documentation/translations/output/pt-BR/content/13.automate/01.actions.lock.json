@@ -2723,6 +2723,18 @@
       "date": "2026-12-11"
     },
     {
+      "id": "history",
+      "hash": "ad3315ec9ba96722",
+      "source": "9c7e09a384092759",
+      "glossary": {
+        "action": "ação",
+        "entity": "entidade",
+        "state": "estado"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-19"
+    },
+    {
       "id": "statistics-set-sampling",
       "hash": "95782f40dbc2a3f2",
       "source": "5301d184281e0004",

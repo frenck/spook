@@ -81,6 +81,8 @@ tools:
     description: Reads the state of many entities at once, with their attributes and since when, like every battery level or all lights that are on. By entity ID, a pattern like `sensor.*_battery`, or a whole domain. It changes nothing.
   spook__timeline:
     description: What happened between two moments, for one entity, one area or the whole home, with what caused each change.
+  spook__history:
+    description: 'Looks back at the history of one entity, for one state: was it in it, how long, how often did it go into it, and when was it last. Like "how many times did the front door open today". Says so when the recorder does not keep that far back.'
   spook__why:
     description: 'Why an entity changed, like "why did the hallway light turn on": followed back through the automations and scripts to where it started. When it started with Home Assistant starting, or with a reload, it says so.'
   spook__why_not:

@@ -26,7 +26,7 @@ import json
 from pathlib import Path
 import re
 import sys
-from typing import Any, NamedTuple
+from typing import Any, Final, NamedTuple
 
 import yaml
 
@@ -219,8 +219,17 @@ def _fields(described: dict[str, Any], translated: dict[str, Any]) -> list[str]:
     return lines
 
 
-def _target(target: dict[str, Any] | None) -> str:
+# Actions whose target takes exactly one entity. Home Assistant's target
+# selector cannot say so: it always offers devices, areas, floors and labels
+# too, and the action refuses those. Said here, so an agent does not try.
+ONE_ENTITY_TARGET: Final = frozenset({"spook.history"})
+
+
+def _target(target: dict[str, Any] | None, name: str) -> str:
     """Describe what an entry can be pointed at."""
+    if name in ONE_ENTITY_TARGET:
+        return "Target: exactly one entity, by `entity_id`. No devices, areas, floors or labels."
+
     filters = (target or {}).get("entity") or []
     if isinstance(filters, dict):
         filters = [filters]
@@ -327,7 +336,7 @@ def _entry(  # noqa: PLR0913  # pylint: disable=too-many-arguments
         lines += [_RESPONSES[response], ""]
 
     if "target" in described:
-        lines += [_target(described["target"]), ""]
+        lines += [_target(described["target"], name), ""]
 
     if fields := described.get("fields"):
         lines += [

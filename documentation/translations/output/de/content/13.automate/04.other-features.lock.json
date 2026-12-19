@@ -36,13 +36,15 @@
     },
     {
       "id": "actions",
-      "hash": "5de7abc36f959954",
-      "source": "d1c37a4675f04ec8",
+      "hash": "7a0be537d57b626d",
+      "source": "482c47412606c518",
       "glossary": {
-        "action": "Aktion"
+        "action": "Aktion",
+        "condition": "Bedingung",
+        "entity": "Entität"
       },
-      "model": "manual",
-      "date": "2026-11-25"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-19"
     },
     {
       "id": "boo",
@@ -1025,8 +1027,8 @@
     },
     {
       "id": "entity-is-available",
-      "hash": "72bd1d0131f634ad",
-      "source": "a2a18fd330197a4b",
+      "hash": "44a97b6e19a96a21",
+      "source": "b7bb70c5ab2c6a3b",
       "glossary": {
         "Not": "Nicht",
         "And if": "Und wenn",
@@ -1051,8 +1053,151 @@
         "state": "Zustand",
         "trigger": "Auslöser"
       },
-      "model": "manual",
-      "date": "2026-12-07"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-19"
+    },
+    {
+      "id": "history",
+      "hash": "083b9911dd6502b6",
+      "source": "1e53b3f4fda1b720",
+      "glossary": {
+        "Period": "Zeitraum",
+        "Not": "Nicht",
+        "action": "Aktion",
+        "automation": "Automation",
+        "condition": "Bedingung",
+        "entity": "Entität",
+        "restart": "neu starten",
+        "state": "Zustand",
+        "template": "Template"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-19"
+    },
+    {
+      "id": "was",
+      "hash": "b31bb122356e2bdb",
+      "source": "8a099babf404eb7e",
+      "glossary": {
+        "And if": "Und wenn",
+        "Add condition": "Bedingung hinzufügen",
+        "Entity": "Entität",
+        "State": "Zustand",
+        "Period": "Zeitraum",
+        "Save": "Speichern",
+        "Attribute": "Attribut",
+        "Type": "Typ",
+        "Required": "Erforderlich",
+        "attribute": "Attribut",
+        "automation": "Automation",
+        "condition": "Bedingung",
+        "entity": "Entität",
+        "label": "Label",
+        "state": "Zustand"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-19"
+    },
+    {
+      "id": "time-spent",
+      "hash": "aa9811145ded5c15",
+      "source": "e8241aa856741cdc",
+      "glossary": {
+        "And if": "Und wenn",
+        "Add condition": "Bedingung hinzufügen",
+        "Entity": "Entität",
+        "State": "Zustand",
+        "Duration": "Dauer",
+        "Save": "Speichern",
+        "Attribute": "Attribut",
+        "Type": "Typ",
+        "Required": "Erforderlich",
+        "attribute": "Attribut",
+        "automation": "Automation",
+        "condition": "Bedingung",
+        "entity": "Entität",
+        "label": "Label",
+        "state": "Zustand"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-19"
+    },
+    {
+      "id": "how-often",
+      "hash": "7f44d6dbaec3e121",
+      "source": "43a0a40eba6e6ab1",
+      "glossary": {
+        "And if": "Und wenn",
+        "Add condition": "Bedingung hinzufügen",
+        "Entity": "Entität",
+        "State": "Zustand",
+        "Save": "Speichern",
+        "Attribute": "Attribut",
+        "Type": "Typ",
+        "Required": "Erforderlich",
+        "attribute": "Attribut",
+        "automation": "Automation",
+        "condition": "Bedingung",
+        "entity": "Entität",
+        "label": "Label",
+        "state": "Zustand"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-19"
+    },
+    {
+      "id": "last-time",
+      "hash": "61903690c939a7c4",
+      "source": "b03525873b61089b",
+      "glossary": {
+        "And if": "Und wenn",
+        "Add condition": "Bedingung hinzufügen",
+        "Entity": "Entität",
+        "State": "Zustand",
+        "Save": "Speichern",
+        "Attribute": "Attribut",
+        "Type": "Typ",
+        "Required": "Erforderlich",
+        "attribute": "Attribut",
+        "automation": "Automation",
+        "condition": "Bedingung",
+        "entity": "Entität",
+        "label": "Label",
+        "state": "Zustand"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-19"
+    },
+    {
+      "id": "history-of-an-entity",
+      "hash": "d83409d5372ee157",
+      "source": "77f24ddf51ddaf1c",
+      "glossary": {
+        "Add action": "Aktion hinzufügen",
+        "Targets": "Ziele",
+        "State": "Zustand",
+        "Response variable": "Antwortvariable",
+        "Save": "Speichern",
+        "Attribute": "Attribut",
+        "Type": "Typ",
+        "Required": "Erforderlich",
+        "Key": "Schlüssel",
+        "action": "Aktion",
+        "area": "Bereich",
+        "attribute": "Attribut",
+        "automation": "Automation",
+        "condition": "Bedingung",
+        "device": "Gerät",
+        "entity": "Entität",
+        "floor": "Etage",
+        "label": "Label",
+        "restart": "neu starten",
+        "script": "Skript",
+        "state": "Zustand",
+        "template": "Template"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-19"
     }
   ]
 }

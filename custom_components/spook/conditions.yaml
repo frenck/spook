@@ -116,3 +116,201 @@ is_signed_in:
       example: "01:00:00"
       selector:
         duration:
+was:
+  fields:
+    entity:
+      required: true
+      example: binary_sensor.front_door
+      selector:
+        entity:
+    state:
+      required: true
+      example: "on"
+      context:
+        filter_entity: entity
+      selector:
+        state:
+    window:
+      required: true
+      example:
+        in_the_last:
+          days: 3
+      default:
+        active_choice: in_the_last
+        in_the_last:
+          hours: 1
+        period: today
+      selector:
+        choose:
+          translation_key: history_window
+          choices:
+            in_the_last:
+              selector:
+                duration:
+                  enable_day: true
+            period:
+              selector:
+                select:
+                  translation_key: history_period
+                  mode: dropdown
+                  options:
+                    - today
+                    - yesterday
+                    - this_week
+                    - last_week
+                    - this_month
+                    - last_month
+                    - this_year
+time_spent:
+  fields:
+    entity:
+      required: true
+      example: binary_sensor.front_door
+      selector:
+        entity:
+    state:
+      required: true
+      example: "on"
+      context:
+        filter_entity: entity
+      selector:
+        state:
+    window:
+      required: true
+      example:
+        in_the_last:
+          days: 3
+      default:
+        active_choice: in_the_last
+        in_the_last:
+          hours: 1
+        period: today
+      selector:
+        choose:
+          translation_key: history_window
+          choices:
+            in_the_last:
+              selector:
+                duration:
+                  enable_day: true
+            period:
+              selector:
+                select:
+                  translation_key: history_period
+                  mode: dropdown
+                  options:
+                    - today
+                    - yesterday
+                    - this_week
+                    - last_week
+                    - this_month
+                    - last_month
+                    - this_year
+    comparison:
+      required: true
+      example: at_least
+      selector:
+        select:
+          translation_key: history_comparison
+          options:
+            - at_least
+            - less_than
+    duration:
+      required: true
+      example:
+        hours: 2
+      selector:
+        duration:
+          enable_day: true
+how_often:
+  fields:
+    entity:
+      required: true
+      example: binary_sensor.front_door
+      selector:
+        entity:
+    state:
+      required: true
+      example: "on"
+      context:
+        filter_entity: entity
+      selector:
+        state:
+    window:
+      required: true
+      example:
+        in_the_last:
+          days: 3
+      default:
+        active_choice: in_the_last
+        in_the_last:
+          hours: 1
+        period: today
+      selector:
+        choose:
+          translation_key: history_window
+          choices:
+            in_the_last:
+              selector:
+                duration:
+                  enable_day: true
+            period:
+              selector:
+                select:
+                  translation_key: history_period
+                  mode: dropdown
+                  options:
+                    - today
+                    - yesterday
+                    - this_week
+                    - last_week
+                    - this_month
+                    - last_month
+                    - this_year
+    comparison:
+      required: true
+      example: at_least
+      selector:
+        select:
+          translation_key: history_comparison
+          options:
+            - at_least
+            - at_most
+    times:
+      required: true
+      example: 3
+      selector:
+        number:
+          min: 1
+          step: 1
+          mode: box
+last_time:
+  fields:
+    entity:
+      required: true
+      example: binary_sensor.front_door
+      selector:
+        entity:
+    state:
+      required: true
+      example: "on"
+      context:
+        filter_entity: entity
+      selector:
+        state:
+    comparison:
+      required: true
+      example: more_than
+      selector:
+        select:
+          translation_key: history_comparison
+          options:
+            - more_than
+            - less_than
+    how_long_ago:
+      required: true
+      example:
+        hours: 2
+      selector:
+        duration:
+          enable_day: true

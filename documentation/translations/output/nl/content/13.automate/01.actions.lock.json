@@ -2720,6 +2720,18 @@
       "date": "2026-12-11"
     },
     {
+      "id": "history",
+      "hash": "4f774a25c367658c",
+      "source": "9c7e09a384092759",
+      "glossary": {
+        "action": "actie",
+        "entity": "entiteit",
+        "state": "status"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-19"
+    },
+    {
       "id": "statistics-set-sampling",
       "hash": "2a55c35f2a286228",
       "source": "5301d184281e0004",

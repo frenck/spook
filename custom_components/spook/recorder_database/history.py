@@ -1,0 +1,360 @@
+"""Spook - Your homie. The history of one entity, and four questions about it.
+
+Was it in a state, for how long, how often did it go into it, and when was
+it last in it. The conditions answer from a buffer kept in memory (see
+`history_buffer.py`), the action and the AI tool ask the recorder directly.
+Both come here for the window, for whether the recorder can know, and for
+the answers themselves.
+
+Unknown is not no. When the recorder cannot know, because the entity is not
+recorded or the window starts before what it keeps, this raises
+`HistoryNotKnownError` instead of answering. Under a `not`, a no would turn
+"no data" into a yes.
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+from datetime import UTC, datetime, timedelta
+from functools import partial
+from typing import TYPE_CHECKING, Any, Final
+
+from homeassistant.const import STATE_UNAVAILABLE, STATE_UNKNOWN
+from homeassistant.exceptions import ServiceValidationError
+from homeassistant.helpers.recorder import DATA_INSTANCE, get_instance
+from homeassistant.util import dt as dt_util
+
+from ..const import DOMAIN
+from .questions import RecorderDidNotAnswer, async_ask_in_time, recorder_can_answer
+
+if TYPE_CHECKING:
+    from collections.abc import Iterable, Sequence
+
+    from homeassistant.core import HomeAssistant, State
+
+WINDOW_IN_THE_LAST: Final = "in_the_last"
+WINDOW_PERIOD: Final = "period"
+
+# The calendar periods, each with the furthest back it can ever reach: the
+# start of the period seen from its last moment. An hour more for the day
+# that is 25 hours long when the clocks go back.
+PERIOD_REACH: Final = {
+    "today": timedelta(days=1, hours=1),
+    "yesterday": timedelta(days=2, hours=1),
+    "this_week": timedelta(days=7, hours=1),
+    "last_week": timedelta(days=14, hours=1),
+    "this_month": timedelta(days=31, hours=1),
+    "last_month": timedelta(days=62, hours=1),
+    "this_year": timedelta(days=366, hours=1),
+}
+
+# How much earlier than asked the recorder is read from. See
+# `async_read_changes`.
+READ_EARLIER: Final = timedelta(seconds=1)
+
+# States that mean "Home Assistant could not tell", not something the entity
+# did. A door that was open, went unavailable for a minute and came back open
+# was open all along, and opened once.
+NOT_TOLD: Final = frozenset({STATE_UNAVAILABLE, STATE_UNKNOWN})
+
+
+class HistoryNotKnownError(ServiceValidationError):
+    """Raised when the history cannot answer, saying why in its message.
+
+    A validation error, so the action hands it to whoever called it as it
+    is. The conditions turn it into a condition error with the same words.
+    """
+
+
+@dataclass(frozen=True, slots=True)
+class Change:
+    """The entity went into a state at a moment. `None` is removed."""
+
+    timestamp: float
+    state: str | None
+
+
+@dataclass(frozen=True, slots=True)
+class Answers:
+    """All four answers about one state in one window."""
+
+    was: bool
+    time_spent: timedelta
+    how_often: int
+    # When it was last in the state within the window: now when it still
+    # is, `None` when it was not in it at all.
+    last_time: datetime | None
+
+
+def window_bounds(window: dict[str, Any], now: datetime) -> tuple[datetime, datetime]:
+    """Return where a window starts and ends, in UTC.
+
+    Periods follow the calendar in Home Assistant's time zone. Weeks start
+    on Monday: Home Assistant has no setting for the first day of the week,
+    only the frontend has, per person.
+    """
+    if WINDOW_IN_THE_LAST in window:
+        return now - window[WINDOW_IN_THE_LAST], now
+
+    local_now = dt_util.as_local(now)
+    today = local_now.date()
+    period = window[WINDOW_PERIOD]
+
+    def _day(day: Any) -> datetime:
+        return dt_util.as_utc(dt_util.start_of_local_day(day))
+
+    this_week = today - timedelta(days=today.weekday())
+    this_month = today.replace(day=1)
+    last_month = (this_month - timedelta(days=1)).replace(day=1)
+    bounds = {
+        "today": (_day(today), now),
+        "yesterday": (_day(today - timedelta(days=1)), _day(today)),
+        "this_week": (_day(this_week), now),
+        "last_week": (_day(this_week - timedelta(days=7)), _day(this_week)),
+        "this_month": (_day(this_month), now),
+        "last_month": (_day(last_month), _day(this_month)),
+        "this_year": (_day(today.replace(month=1, day=1)), now),
+    }
+    return bounds[period]
+
+
+def window_reach(window: dict[str, Any]) -> timedelta:
+    """Return the furthest back a window can ever start, from now."""
+    if WINDOW_IN_THE_LAST in window:
+        return window[WINDOW_IN_THE_LAST]  # type: ignore[no-any-return]
+    return PERIOD_REACH[window[WINDOW_PERIOD]]
+
+
+def async_check_recorded(hass: HomeAssistant, entity_id: str) -> None:
+    """Raise when the recorder does not keep the history of this entity."""
+    if DATA_INSTANCE not in hass.data:
+        raise HistoryNotKnownError(
+            translation_domain=DOMAIN, translation_key="history_no_recorder"
+        )
+
+    entity_filter = get_instance(hass).entity_filter
+    if entity_filter is not None and not entity_filter(entity_id):
+        raise HistoryNotKnownError(
+            translation_domain=DOMAIN,
+            translation_key="history_entity_excluded",
+            translation_placeholders={"entity_id": entity_id},
+        )
+
+
+def async_recorder_known_from(hass: HomeAssistant, now: datetime) -> datetime:
+    """Return from when on the recorder can know anything at all.
+
+    Not before what it keeps (`keep_days`), not before its oldest row, and
+    not before it first started. A purge leaves rows a little older than
+    `keep_days` until the next night; those are not counted on.
+    """
+    instance = get_instance(hass)
+    known_from = now - timedelta(days=instance.keep_days)
+    # The recorder keeps the start of its runs without a time zone, in UTC.
+    first_start = instance.recorder_runs_manager.first.start
+    if first_start.tzinfo is None:
+        first_start = first_start.replace(tzinfo=UTC)
+    known_from = max(known_from, first_start)
+
+    oldest_ts = instance.states_manager.oldest_ts
+    if oldest_ts is None:
+        # Nothing recorded yet, so nothing is known before now.
+        return now
+    return max(known_from, datetime.fromtimestamp(oldest_ts, tz=UTC))
+
+
+def check_known(
+    start: datetime, known_from: datetime, *, keep_days: int, now: datetime
+) -> None:
+    """Raise when a window starts before what is known."""
+    if start >= known_from:
+        return
+
+    # The plainest reason first: asked further back than kept on purpose.
+    if start < now - timedelta(days=keep_days):
+        raise HistoryNotKnownError(
+            translation_domain=DOMAIN,
+            translation_key="history_before_keep_days",
+            translation_placeholders={"days": str(keep_days)},
+        )
+    raise HistoryNotKnownError(
+        translation_domain=DOMAIN,
+        translation_key="history_before_recorded",
+        translation_placeholders={
+            "known_from": dt_util.as_local(known_from).strftime("%Y-%m-%d %H:%M")
+        },
+    )
+
+
+def changes_from_states(states: Iterable[State | None]) -> list[Change]:
+    """Return the changes of state in states, oldest first, without repeats.
+
+    `None` is an entity that was removed, as the recorder queues it.
+    Attribute changes are dropped, only the state counts.
+    """
+    changes: list[Change] = []
+    for state in states:
+        if state is None:
+            changes.append(Change(dt_util.utcnow().timestamp(), None))
+            continue
+        changes.append(Change(state.last_changed_timestamp, state.state))
+    return without_repeats(changes)
+
+
+def without_repeats(changes: Iterable[Change]) -> list[Change]:
+    """Return the changes without one that repeats the state before it."""
+    kept: list[Change] = []
+    for change in changes:
+        if kept and kept[-1].state == change.state:
+            continue
+        kept.append(change)
+    return kept
+
+
+def answer(
+    changes: Sequence[Change],
+    state: str,
+    start: datetime,
+    end: datetime,
+) -> Answers:
+    """Answer the four questions about a state in a window.
+
+    `changes` hold the state the entity was in at the start of the window
+    as well, as the last change at or before it. Before the first change,
+    the entity did not exist.
+
+    Unless `unavailable` or `unknown` is what is asked, those are left out:
+    they do not end or start a stretch, the state before them carries on.
+    """
+    if state not in NOT_TOLD:
+        changes = without_repeats(
+            change for change in changes if change.state not in NOT_TOLD
+        )
+
+    start_ts = start.timestamp()
+    end_ts = end.timestamp()
+
+    was = False
+    time_spent = 0.0
+    how_often = 0
+    last_time: float | None = None
+
+    for index, change in enumerate(changes):
+        if change.state != state:
+            continue
+
+        stretch_start = change.timestamp
+        stretch_end = (
+            changes[index + 1].timestamp if index + 1 < len(changes) else end_ts
+        )
+
+        # Not within the window at all.
+        if stretch_start > end_ts or stretch_end < start_ts:
+            continue
+        # Ended exactly when the window starts: that moment is the next state.
+        if stretch_start < start_ts == stretch_end:
+            continue
+
+        was = True
+        time_spent += max(0.0, min(stretch_end, end_ts) - max(stretch_start, start_ts))
+        last_time = min(stretch_end, end_ts)
+
+        # Already in the state when the window started: that is not going in.
+        if stretch_start > start_ts:
+            how_often += 1
+
+    return Answers(
+        was=was,
+        time_spent=timedelta(seconds=time_spent),
+        how_often=how_often,
+        last_time=None
+        if last_time is None
+        else datetime.fromtimestamp(last_time, tz=UTC),
+    )
+
+
+async def async_read_changes(
+    hass: HomeAssistant,
+    entity_id: str,
+    start: datetime,
+    end: datetime | None = None,
+) -> list[Change]:
+    """Read the changes of an entity from the recorder, with the one at start.
+
+    Raises `HistoryNotKnownError` when the recorder did not answer in time.
+    The rows still queued, not written yet, are not in it: flush first when
+    that matters, or add `async_get_queued_states`.
+    """
+    # Late, the recorder's history module pulls in SQLAlchemy.
+    # pylint: disable=import-outside-toplevel
+    from sqlalchemy.exc import SQLAlchemyError  # noqa: PLC0415
+
+    from homeassistant.components.recorder import (  # noqa: PLC0415
+        history as recorder_history,
+    )
+
+    if not recorder_can_answer(hass):
+        raise HistoryNotKnownError(
+            translation_domain=DOMAIN, translation_key="history_recorder_busy"
+        )
+
+    try:
+        rows = await async_ask_in_time(
+            hass,
+            partial(
+                recorder_history.state_changes_during_period,
+                hass,
+                # A change at exactly the start is neither the state at the
+                # start nor a change after it to the recorder: it would be
+                # lost. Asked from a moment earlier, it is in.
+                start - READ_EARLIER,
+                end,
+                entity_id,
+                no_attributes=True,
+                include_start_time_state=True,
+            ),
+        )
+    except (RecorderDidNotAnswer, SQLAlchemyError) as err:
+        raise HistoryNotKnownError(
+            translation_domain=DOMAIN, translation_key="history_recorder_busy"
+        ) from err
+
+    return changes_from_states(rows.get(entity_id.lower(), []))
+
+
+async def async_flush(hass: HomeAssistant) -> None:
+    """Wait until what the recorder has queued is in the database."""
+    if (commit := get_instance(hass).async_get_commit_future()) is not None:
+        await commit
+
+
+async def async_answer_from_recorder(
+    hass: HomeAssistant,
+    entity_id: str,
+    state: str,
+    window: dict[str, Any],
+) -> tuple[Answers, datetime, datetime]:
+    """Answer the four questions straight from the recorder.
+
+    Returns the answers and the window they are about. Raises
+    `HistoryNotKnownError` when they cannot be known.
+    """
+    async_check_recorded(hass, entity_id)
+    if not recorder_can_answer(hass):
+        raise HistoryNotKnownError(
+            translation_domain=DOMAIN, translation_key="history_recorder_busy"
+        )
+
+    now = dt_util.utcnow()
+    start, end = window_bounds(window, now)
+    check_known(
+        start,
+        async_recorder_known_from(hass, now),
+        keep_days=get_instance(hass).keep_days,
+        now=now,
+    )
+
+    # What happened a moment ago may still be in the recorder's queue.
+    await async_flush(hass)
+    changes = await async_read_changes(hass, entity_id, start, end)
+    return answer(changes, state, start, end), start, end
