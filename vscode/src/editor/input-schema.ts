@@ -9,6 +9,7 @@ export type InputField = {
   maximum?: number;
   enum?: Scalar[];
   prefixItems?: InputField[];
+  uncertainBounds?: boolean;
 };
 
 const types = new Set([
@@ -43,6 +44,8 @@ function alternatives(branches: InputField[]): InputField {
     field.minimum = Math.min(...branches.map((b) => b.minimum!));
   if (branches.every((b) => b.maximum !== undefined))
     field.maximum = Math.max(...branches.map((b) => b.maximum!));
+  if (field.minimum !== undefined || field.maximum !== undefined)
+    field.uncertainBounds = true;
   if (branches.every((b) => b.enum))
     field.enum = [...new Set(branches.flatMap((b) => b.enum!))];
   return field;
@@ -67,6 +70,21 @@ function property(schema: unknown, depth = 0): InputField {
     delete field.minimum;
     delete field.maximum;
   }
+  if (
+    (field.minimum !== undefined || field.maximum !== undefined) &&
+    [
+      "multipleOf",
+      "exclusiveMinimum",
+      "exclusiveMaximum",
+      "not",
+      "allOf",
+      "anyOf",
+      "oneOf",
+      "if",
+      "$ref",
+    ].some((key) => Object.hasOwn(schema, key))
+  )
+    field.uncertainBounds = true;
   if (Array.isArray(schema.prefixItems) && schema.prefixItems.length <= 64)
     field.prefixItems = schema.prefixItems.map((item) =>
       property(item, depth + 1),
@@ -135,4 +153,58 @@ export function inputProblem(
   else if (maximum !== undefined && value > maximum)
     return `Expected a value of at most ${maximum}.`;
   return;
+}
+
+// Only suggest an enum correction when the input resembles a known spelling.
+// Home Assistant may coerce other literals or accept a wider form at runtime.
+function typo(value: string, candidate: string) {
+  if (Math.abs(value.length - candidate.length) > 1) return false;
+  let index = 0;
+  while (index < value.length && value[index] === candidate[index]) index++;
+  if (value.length > candidate.length)
+    return value.slice(index + 1) === candidate.slice(index);
+  if (candidate.length > value.length)
+    return value.slice(index) === candidate.slice(index + 1);
+  return (
+    value.slice(index + 1) === candidate.slice(index + 1) ||
+    (value[index] === candidate[index + 1] &&
+      value[index + 1] === candidate[index] &&
+      value.slice(index + 2) === candidate.slice(index + 2))
+  );
+}
+
+export function enumCorrections(field: InputField, value: string): string[] {
+  const options = field.enum;
+  if (
+    !options ||
+    options.length > 128 ||
+    (field.type && field.type !== "string") ||
+    !options.every(
+      (option): option is string =>
+        typeof option === "string" && /^[a-z_][a-z0-9_-]*$/i.test(option),
+    ) ||
+    options.some((option) => option.toLowerCase() === value.toLowerCase())
+  )
+    return [];
+  return options
+    .filter((option) => typo(value.toLowerCase(), option.toLowerCase()))
+    .slice(0, 5);
+}
+
+export function boundary(field: InputField, value: number) {
+  if (
+    field.enum ||
+    field.uncertainBounds ||
+    (field.type && field.type !== "number" && field.type !== "integer")
+  )
+    return;
+  const { minimum, maximum } = field;
+  if (minimum !== undefined && value < minimum) {
+    const lower = field.type === "integer" ? Math.ceil(minimum) : minimum;
+    if (maximum === undefined || lower <= maximum) return lower;
+  }
+  if (maximum !== undefined && value > maximum) {
+    const upper = field.type === "integer" ? Math.floor(maximum) : maximum;
+    if (minimum === undefined || upper >= minimum) return upper;
+  }
 }

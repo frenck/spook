@@ -148,13 +148,20 @@ async def async_validate_config(
     what it validates in place, like `trigger` to `triggers`: hand in a copy
     to keep what was written.
     """
-    view = editor_view(hass, domain)
     try:
-        view.key_schema(key)
-        if view.data_validator is not None:
-            await view.data_validator(hass, key, config)
-        elif view.data_schema is not None:
-            view.data_schema(config)
+        await async_check_config(hass, domain, key, config)
     except (probatio.Invalid, HomeAssistantError) as err:
         return str(err)
     return None
+
+
+async def async_check_config(
+    hass: HomeAssistant, domain: str, key: str, config: dict[str, Any]
+) -> None:
+    """Run the editor checks, preserving structured exceptions and field paths."""
+    view = editor_view(hass, domain)
+    view.key_schema(key)
+    if view.data_validator is not None:
+        await view.data_validator(hass, key, config)
+    elif view.data_schema is not None:
+        view.data_schema(config)

@@ -1,6 +1,7 @@
 import {
   CodeAction,
   CodeActionKind,
+  CodeActionTriggerKind,
   languages,
   Range,
   SnippetString,
@@ -11,6 +12,7 @@ import {
 } from "vscode";
 import type { Draft } from "./draft.ts";
 import type { HomeData } from "./home-data.ts";
+import { inputProblems } from "./input-problems.ts";
 import { requiredInputs } from "./required-inputs.ts";
 
 export function registerInputFixes(
@@ -33,19 +35,45 @@ export function registerInputFixes(
         )
           return;
         const version = doc.version;
-        const plan = await requiredInputs(
-          doc.getText(),
-          doc.offsetAt(range.start),
-          data,
-        );
-        if (
-          !plan ||
+        const text = doc.getText();
+        const offset = doc.offsetAt(range.start);
+        const cancelled = () =>
           token.isCancellationRequested ||
           doc.isClosed ||
           doc.version !== version ||
-          dataFor(doc) !== data
-        )
-          return;
+          dataFor(doc) !== data;
+        const [plan, problems] = await Promise.all([
+          requiredInputs(text, offset, data),
+          context.triggerKind === CodeActionTriggerKind.Automatic &&
+          !context.diagnostics.some((issue) => issue.source === "Spook")
+            ? []
+            : inputProblems(
+                text,
+                (name, scope) =>
+                  scope === "action"
+                    ? data.schema(name)
+                    : data.platforms.schema(scope, name),
+                cancelled,
+                offset,
+              ),
+        ]);
+        if (cancelled()) return;
+        const actions = problems.flatMap(({ start, end, replacements }) =>
+          replacements.map((value) => {
+            const fix = new CodeAction(
+              "Replace with " + value,
+              CodeActionKind.QuickFix,
+            );
+            fix.edit = new WorkspaceEdit();
+            fix.edit.replace(
+              doc.uri,
+              new Range(doc.positionAt(start), doc.positionAt(end)),
+              value,
+            );
+            return fix;
+          }),
+        );
+        if (!plan) return actions;
 
         const action = new CodeAction(
           "Add missing required fields — " + plan.fields.join(", "),
@@ -58,7 +86,7 @@ export function registerInputFixes(
         edit.keepWhitespace = true;
         action.edit = new WorkspaceEdit();
         action.edit.set(doc.uri, [edit]);
-        return [action];
+        return [...actions, action];
       },
     },
     { providedCodeActionKinds: [CodeActionKind.QuickFix] },

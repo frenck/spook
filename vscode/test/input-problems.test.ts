@@ -161,3 +161,76 @@ actions:
     ["31", "11"],
   );
 });
+
+test("repair only the numeric literal, respecting integer bounds and cursor position", async () => {
+  const schema = inputFields({
+    properties: {
+      level: { type: "integer", minimum: 0.3, maximum: 10.7 },
+      speed: { maximum: 2, multipleOf: 3 },
+    },
+  });
+  const text = "sequence: [{action: test.run, data: {level: 11, speed: 5}}]";
+  const problems = await inputProblems(text, async () => schema, active);
+  assert.deepEqual(
+    problems.map((p) => p.replacements),
+    [["10"], []],
+  );
+  assert.deepEqual(
+    await inputProblems(text, async () => schema, active, text.indexOf("11")),
+    problems.slice(0, 1),
+  );
+});
+
+test("offer quoted and bare enum repairs across triggers, conditions and actions", async () => {
+  const schema = inputFields({
+    properties: { mode: { enum: ["off", "slow", "fast"] } },
+  });
+  const text = `triggers:
+  - trigger: custom.test
+    options: {mode: 'slwo'}
+conditions:
+  - condition: custom.test
+    options: {mode: offe}
+actions:
+  - action: test.run
+    data: {mode: "fas"}`;
+  const issues = await inputProblems(text, async () => schema, active);
+  assert.deepEqual(
+    issues.map((p) => p.replacements),
+    [["'slow'"], ['"off"'], ['"fast"']],
+  );
+});
+
+test("never guess enum corrections for templates, coercions, unknown branches or unrelated strings", async () => {
+  const text = `sequence:
+  - action: test.call
+    data: {mode: slwo, mix: slwo, flag: "true", same: SLOW, other: unavailable, dynamic: "{{ speed }}"}`;
+  const schema = inputFields({
+    properties: {
+      mode: { anyOf: [{ enum: ["slow"] }, {}] },
+      mix: { enum: ["slow", false] },
+      flag: { enum: ["trues"] },
+      same: { enum: ["slow"] },
+      other: { enum: ["slow"] },
+      dynamic: { enum: ["speed"] },
+    },
+  });
+  assert.deepEqual(await inputProblems(text, async () => schema, active), []);
+});
+
+test("do not offer a boundary from a different branch or rewrite shared aliases", async () => {
+  const fields = inputFields({
+    properties: { level: { oneOf: [{ maximum: 3 }, { maximum: 5 }] } },
+  });
+  const text = "sequence: [{action: test.run, data: {level: 9}}]";
+  const problems = await inputProblems(text, async () => fields, active);
+  assert.deepEqual(problems[0].replacements, []);
+  assert.deepEqual(
+    await inputProblems(
+      "variables: {n: &level 9}\n" + text.replace("9", "*level"),
+      async () => fields,
+      active,
+    ),
+    [],
+  );
+});

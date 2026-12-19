@@ -42,6 +42,7 @@ import type { ExplorerFile } from "./explorer-model.ts";
 import { registerMerge } from "./merge-editor.ts";
 import { documentSync } from "./document-sync.ts";
 import { registerTargetProblems } from "./target-problems.ts";
+import { registerValidation } from "./validation-editor.ts";
 import { registerAudit } from "./audit-editor.ts";
 import { registerSearch } from "./search-editor.ts";
 import { registerFiles } from "./draft-files.ts";
@@ -70,6 +71,7 @@ export function registerDocuments(
   }
   const live = registerLiveEditor(context, lookup);
   let connected: Remote | undefined;
+  const validation = registerValidation(context, lookup, () => connected);
   const inspection = registerInspection(context, api, () => connected);
   const sync = documentSync(context, api, lookup, changed, inspection.changed);
   const resolveChanges = registerMerge(
@@ -255,7 +257,33 @@ export function registerDocuments(
       return;
     }
     const submitted = doc.getText();
-    const result = await draft.publish(api, submitted);
+    const remote = connected;
+    const version = doc.version;
+    let result;
+    try {
+      result = await draft.publish(api, submitted);
+    } catch (error) {
+      // Only a definitive rejection warrants a read-only follow-up. Never retry
+      // the write or diagnose a newer buffer as the rejected draft.
+      if (!(
+        error instanceof Error &&
+        "code" in error &&
+        error.code === "invalid_config" &&
+        remote &&
+        remote === connected &&
+        remote.client.result.capabilities.includes("editor.validate") &&
+        !doc.isClosed &&
+        version === doc.version &&
+        lookup(doc.uri) === draft
+      ))
+        throw error;
+      try {
+        await validation.rejected(doc, draft);
+      } catch {
+        throw error;
+      }
+      return;
+    }
     explorer(connected);
     inspection.changed(doc);
     // A closed editor may already have been reopened with a newer local draft.
@@ -442,6 +470,7 @@ export function registerDocuments(
     command("duplicateDocument", duplicate),
     command("compareDocument", compare),
     command("resolveChanges", resolveChanges),
+    command("validateDraft", validation.manual),
     command("saveDocument", save),
     command("reloadDocument", reload),
   );
@@ -453,6 +482,7 @@ export function registerDocuments(
     explorer(remote);
     data = remote && homeData(remote.client, remote.client.result.capabilities);
     sync.changeHome(remote);
+    validation.refresh();
     updateTargets();
     stopWatching =
       remote &&

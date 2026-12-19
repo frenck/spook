@@ -1,14 +1,25 @@
-import { isMap, isScalar, isSeq, parseDocument } from "yaml";
+import { isMap, isScalar, isSeq, parseDocument, visit } from "yaml";
 import { platformRows } from "./automation-rows.ts";
 import type { Scope } from "./platform-data.ts";
 import { actionName, actionSteps } from "./action-position.ts";
-import { inputProblem, type InputField } from "./input-schema.ts";
+import { optionItem } from "./completion-items.ts";
+import {
+  boundary,
+  enumCorrections,
+  inputProblem,
+  type InputField,
+} from "./input-schema.ts";
 
-type Problem = { start: number; end: number; message: string };
+type Problem = {
+  start: number;
+  end: number;
+  message: string;
+  replacements: string[];
+};
 type Literal = {
   field: string;
   index?: number;
-  value: number;
+  value: number | string;
   start: number;
   end: number;
 };
@@ -20,13 +31,23 @@ const batchSize = 4;
 type Source = Scope | "action";
 type Group = { scope: Source; name: string; inputs: Literal[] };
 
-function numericInputs(text: string) {
+function literalInputs(text: string, offset?: number) {
   const groups = new Map<string, Group>();
   const counts = { action: 0, trigger: 0, condition: 0 };
   const doc = parseDocument(text, { stringKeys: true, prettyErrors: false });
   if (doc.errors.length || doc.warnings.length || !isMap(doc.contents))
     return groups;
   if (doc.contents.has("use_blueprint")) return groups;
+
+  // An edit inside an anchor can change other callers too.
+  let shared = false;
+  visit(doc, {
+    Alias() {
+      shared = true;
+      return visit.BREAK;
+    },
+  });
+  if (shared) return groups;
 
   function collect(scope: Source, name: string, data: unknown) {
     if (!isMap(data)) return;
@@ -35,16 +56,34 @@ function numericInputs(text: string) {
     if (!group && counts[scope] >= maxPerScope) return;
     for (const { key, value } of data.items) {
       if (!isScalar(key) || typeof key.value !== "string") continue;
+      if (
+        scope !== "action" &&
+        !name.includes(".") &&
+        ["platform", "trigger", "condition", "alias", "id", "enabled"].includes(
+          key.value,
+        )
+      )
+        continue;
       const items = isSeq(value) ? value.items : [value];
       for (const [index, item] of items.entries()) {
-        if (
-          !isScalar(item) ||
+        if (!isScalar(item) || item.anchor || !item.range) continue;
+        const [start, end] = item.range;
+        if (offset !== undefined && (offset < start || offset > end)) continue;
+        if (typeof item.value === "string") {
+          // Skip dynamic values, coercible strings, and block scalars.
+          if (
+            !/^[a-z_][a-z0-9_-]{2,63}$/i.test(item.value) ||
+            !["PLAIN", "QUOTE_SINGLE", "QUOTE_DOUBLE"].includes(
+              item.type ?? "",
+            ) ||
+            /^(yes|no|true|false|on|off|null)$/i.test(item.value)
+          )
+            continue;
+        } else if (
           typeof item.value !== "number" ||
-          !Number.isFinite(item.value) ||
-          !item.range
+          !Number.isFinite(item.value)
         )
           continue;
-        const [start, end] = item.range;
         if (!group) {
           group = { scope, name, inputs: [] };
           groups.set(id, group);
@@ -78,9 +117,10 @@ export async function inputProblems(
   text: string,
   schema: (name: string, scope: Source) => Promise<Map<string, InputField>>,
   cancelled: () => boolean,
+  offset?: number,
 ): Promise<Problem[]> {
   if (cancelled()) return [];
-  const groups = [...numericInputs(text).values()];
+  const groups = [...literalInputs(text, offset).values()];
   const problems: Problem[] = [];
   for (let i = 0; i < groups.length; i += batchSize) {
     const batch = groups.slice(i, i + batchSize);
@@ -98,11 +138,31 @@ export async function inputProblems(
             ? definition
             : definition?.prefixItems?.[position];
         if (!input) continue;
+        if (typeof value === "string") {
+          const choices = enumCorrections(input, value);
+          if (!choices.length) continue;
+          const quote = ["'", '"'].includes(text[start]) ? text[start] : "";
+          const replacements = choices.map(
+            (choice) =>
+              quote +
+              (optionItem({ value: choice }, quote).insertText ?? choice) +
+              quote,
+          );
+          problems.push({
+            start,
+            end,
+            message: `${name} · ${field} — Did you mean ${choices.join(" or ")}?`,
+            replacements,
+          });
+          continue;
+        }
         const message = inputProblem(input, value);
+        const limit = boundary(input, value);
         if (message)
           problems.push({
             start,
             end,
+            replacements: limit === undefined ? [] : [String(limit)],
             message: `${name} · ${field} — ${message}`,
           });
       }

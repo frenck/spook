@@ -290,6 +290,18 @@
         "title": "Check Home Targets",
         "category": "Spook",
         "icon": "$(checklist)"
+      },
+      {
+        "command": "spook.validateDraft",
+        "title": "Validate Draft",
+        "category": "Spook",
+        "icon": "$(checklist)"
+      },
+      {
+        "command": "spook.validateOpen",
+        "title": "Validate Open Drafts",
+        "category": "Spook",
+        "icon": "$(checklist)"
       }
     ],
     "menus": {
@@ -441,6 +453,14 @@
         {
           "command": "spook.checkHomeTargets",
           "when": "spook.connected"
+        },
+        {
+          "command": "spook.validateDraft",
+          "when": "resourceScheme == spook && spook.connected"
+        },
+        {
+          "command": "spook.validateOpen",
+          "when": "spook.connected"
         }
       ],
       "editor/title": [
@@ -563,6 +583,16 @@
           "command": "spook.applyMerge",
           "when": "resourceScheme == spook-merge",
           "group": "navigation@1"
+        },
+        {
+          "command": "spook.validateDraft",
+          "when": "resourceScheme == spook && spook.connected",
+          "group": "navigation@9"
+        },
+        {
+          "command": "spook.validateOpen",
+          "when": "spook.connected && resourceScheme == spook",
+          "group": "1_spook"
         }
       ],
       "editor/context": [
@@ -610,6 +640,11 @@
           "command": "spook.entityReferences",
           "when": "resourceScheme == spook && spook.connected",
           "group": "navigation@9"
+        },
+        {
+          "command": "spook.validateDraft",
+          "when": "resourceScheme == spook && spook.connected",
+          "group": "spook@1"
         }
       ],
       "view/title": [
@@ -630,6 +665,11 @@
         },
         {
           "command": "spook.checkHomeTargets",
+          "when": "view == spook.home",
+          "group": "1_check"
+        },
+        {
+          "command": "spook.validateOpen",
           "when": "view == spook.home",
           "group": "1_check"
         }
@@ -768,6 +808,12 @@
           "default": true,
           "scope": "application",
           "description": "Warn about missing and disabled targets in open Spook drafts using the connected home’s registries and states."
+        },
+        "spook.validation.checkOnEdit": {
+          "type": "boolean",
+          "default": false,
+          "scope": "application",
+          "description": "Send edited Spook drafts to their own Home Assistant instance for validation after a pause in typing. Requires a trusted workspace."
         }
       }
     },

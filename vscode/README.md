@@ -159,6 +159,34 @@ the operation.
 The editor shows a YAML representation of the stored object. Comments and layout
 may change after reopening. Automations in hand-written packages are read-only.
 
+## Validate before saving
+
+Select the checklist in the editor toolbar or run **Spook: Validate Draft**.
+Spook sends the current configuration to its own Home Assistant instance
+without saving, reloading or running it. Automations and scripts go through
+Home Assistant’s editor validators. Dashboard validation checks the
+structure accepted by Spook’s storage editor. Custom card settings may
+still fail in the browser.
+
+Findings appear in **Problems**. Spook selects the first issue and
+highlights the nearest parent when a required field is missing. A save
+rejected for invalid configuration also requests this explanation.
+Validation does not check for a concurrent edit. The save still does.
+
+After validation succeeds, Spook checks for common mistakes, deprecated
+options and legacy syntax. Use **Quick Fix** (⌘. or Ctrl+.) to update
+one legacy field or all supported suggestions in this draft. Dashboard
+action names and associated fields change together. Syntax updates are
+local, undoable edits. Review the result before saving.
+
+**Spook: Validate Open Drafts** checks open tabs for the connected home
+one at a time. It skips busy or changed drafts. Closing a tab, editing it
+or switching homes invalidates pending findings. To automatically check
+edits after a one-second pause in a trusted workspace, enable
+`spook.validation.checkOnEdit`. This is off by default. Remote checks
+require the `editor.validate` capability and show up to 100 findings
+per draft.
+
 ## Navigate a draft
 
 Open **Go to Symbol in Editor** (⌘⇧O or Ctrl+Shift+O) to find a step by
@@ -180,6 +208,8 @@ condition and open **Quick Fix** (⌘. or Ctrl+.). **Add missing required
 fields** uses the connected home's schema. Tab between the blanks to
 supply values. This edits only the draft. Ambiguous requirements and
 unsupported forms such as populated inline mappings are left alone.
+For supported inputs, Quick Fix also suggests numeric limits and likely
+corrections to misspelled options from the connected home's schema.
 
 Hover over an entity for its name, current value and last change. Spook
 uses the home's icon when available and includes location and numeric

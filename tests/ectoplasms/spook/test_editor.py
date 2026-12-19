@@ -48,6 +48,12 @@ CREATE_SCRIPT = {
     "type": "spook/editor/create_script",
     "config": {"alias": "My copy", "sequence": []},
 }
+VALIDATE = {
+    "type": "spook/editor/validate",
+    "kind": "automation",
+    "key": "hall",
+    "config": CREATE["config"],
+}
 AUDIT = {"type": "spook/editor/audit"}
 SEARCH = {"type": "spook/editor/search", "query": "light.hall"}
 FILES = {"type": "spook/editor/files"}
@@ -142,6 +148,7 @@ async def _ask(
         FILES,
         SEARCH,
         AUDIT,
+        VALIDATE,
         OPEN,
         CREATE,
         CREATE_SCRIPT,
@@ -1003,3 +1010,98 @@ async def test_audit(hass: HomeAssistant, hass_ws_client: WebSocketGenerator) ->
             "files": result["files"][:2],
             "truncated": True,
         }
+
+
+@pytest.mark.parametrize(
+    ("kind", "config"),
+    [
+        ("automation", CREATE["config"]),
+        ("script", CREATE_SCRIPT["config"]),
+        ("dashboard", {"views": [{"cards": [{"type": "custom:untouched"}]}]}),
+    ],
+)
+async def test_validate(
+    hass: HomeAssistant,
+    hass_ws_client: WebSocketGenerator,
+    kind: str,
+    config: dict[str, Any],
+) -> None:
+    """Checking a draft does not require opening or saving any stored document."""
+    client = await hass_ws_client(hass)
+    await _ask(client, CHECK)
+    module = "custom_components.spook.ectoplasms.spook.websocket.editor_validate"
+    lint = [
+        {
+            "message": "Review this field.",
+            "path": ["alias"],
+            "severity": "info",
+            "code": "alias",
+        }
+    ]
+    with (
+        patch(f"{module}.editor_lint", return_value=lint) as check,
+        patch.object(config_writing, "async_current") as read,
+    ):
+        result = await _ask(client, {**VALIDATE, "kind": kind, "config": config})
+    assert result["result"] == {"issues": lint, "truncated": False}
+    read.assert_not_called()
+    check.assert_called_once_with(hass, kind, config)
+
+
+@pytest.mark.parametrize(
+    ("kind", "config", "paths"),
+    [
+        (
+            "automation",
+            {
+                "trigger": [{"platform": "state", "entity_id": "x"}],
+                "action": [{"delay": "bad"}],
+            },
+            [["trigger", 0, "entity_id"], ["action", 0, "delay"]],
+        ),
+        ("script", {"sequence": [{"delay": "bad"}]}, [["sequence", 0, "delay"]]),
+        ("dashboard", {"views": {}}, [["views"]]),
+        ("script", {"id": "other", "sequence": []}, [["id"]]),
+    ],
+)
+async def test_validation_errors(
+    hass: HomeAssistant,
+    hass_ws_client: WebSocketGenerator,
+    kind: str,
+    config: dict[str, Any],
+    paths: list[list[Any]],
+) -> None:
+    """Report each error on the keys submitted, including legacy automation keys."""
+    client = await hass_ws_client(hass)
+    await _ask(client, CHECK)
+    result = (await _ask(client, {**VALIDATE, "kind": kind, "config": config}))[
+        "result"
+    ]
+    assert not result["truncated"]
+    assert sorted(issue["path"] for issue in result["issues"]) == sorted(paths)
+    for issue in result["issues"]:
+        assert issue["code"] == "invalid_config"
+        assert issue["severity"] == "error"
+        assert issue["message"]
+
+
+async def test_validation_limits(
+    hass: HomeAssistant, hass_ws_client: WebSocketGenerator
+) -> None:
+    """Do not echo a secret value or send an unbounded response."""
+    client = await hass_ws_client(hass)
+    await _ask(client, CHECK)
+    module = "custom_components.spook.ectoplasms.spook.websocket.editor_validate"
+    secret = probatio.Invalid("private value", path=["field"])
+    secret.secret = True
+    with (
+        patch(
+            f"{module}.async_check_config",
+            side_effect=probatio.MultipleInvalid([secret, probatio.Invalid("x" * 600)]),
+        ),
+        patch(f"{module}._MAX_ISSUES", 1),
+    ):
+        result = (await _ask(client, VALIDATE))["result"]
+    assert result["truncated"]
+    assert len(result["issues"]) == 1
+    assert "private value" not in str(result)

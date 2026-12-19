@@ -150,3 +150,50 @@ export function resolvePath(text: string, path: string) {
   if (start === end) return field.key;
   return { start, end };
 }
+
+// Validation can report many paths for one draft. Parse once and remember
+// the fields of each visited mapping or sequence. Missing required fields
+// belong on the nearest existing parent, never on a neighbouring value.
+export function validationLocations(text: string) {
+  const document = root(text);
+  const index = new WeakMap<Node, Map<Segment, Field>>();
+  const first = document?.range?.[0] ?? 0;
+  return (path: Segment[]) => {
+    let parent: Node | null = document;
+    let key: { start: number; end: number } | undefined;
+    let exact = true;
+    for (const segment of path) {
+      if (!parent) {
+        exact = false;
+        break;
+      }
+      let children = index.get(parent);
+      if (!children) {
+        children = new Map(
+          [...fields(parent)].map((field) => [field.segment, field]),
+        );
+        index.set(parent, children);
+      }
+      const field = children.get(segment);
+      if (!field) {
+        exact = false;
+        break;
+      }
+      key = field.key;
+      parent = field.node;
+    }
+    const range = parent?.range;
+    const value =
+      range && isScalar(parent) && range[0] !== range[1]
+        ? { start: range[0], end: range[1] }
+        : undefined;
+    const fallback = range?.[0] ?? first;
+    return {
+      exact,
+      key,
+      value,
+      span: (exact && value) ||
+        key || { start: fallback, end: Math.min(text.length, fallback + 1) },
+    };
+  };
+}
