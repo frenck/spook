@@ -28,6 +28,12 @@ export const referenceTags = [...tags, "!input", "!env_var"].map((tag) => ({
   resolve: (value: string) => value,
 }));
 
+// Validation must never treat the name of a secret or input as its value.
+export const placeholders = referenceTags.map(({ tag }) => ({
+  tag,
+  resolve: () => null,
+}));
+
 export function readTags(text: string, cursor?: number) {
   const doc = parseDocument(text, {
     schema: "failsafe",

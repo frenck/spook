@@ -1,7 +1,11 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { inputFields } from "../../../src/editor/validation/input-schema.ts";
-import { inputProblems } from "../../../src/editor/validation/input-problems.ts";
+import { sections } from "../../../src/editor/configuration/sections.ts";
+import {
+  configurationInputProblems,
+  inputProblems,
+} from "../../../src/editor/validation/input-problems.ts";
 
 const fields = new Map([
   ["brightness_pct", { required: false, minimum: 0, maximum: 100 }],
@@ -233,4 +237,115 @@ test("do not offer a boundary from a different branch or rewrite shared aliases"
     ),
     [],
   );
+});
+
+test("linked packages share schemas and preserve absolute cursor and quoted edit ranges", async () => {
+  const text = `automation:
+  - alias: 👻
+    triggers:
+      - trigger: custom.level
+        options: {mode: 'slwo'}
+    actions:
+      - action: custom.level
+        data: {mode: "slwo"}
+script:
+  evening:
+    sequence:
+      - action: custom.level
+        data: {mode: slwo}
+`.replaceAll("\n", "\r\n");
+  const parts = sections(text, undefined);
+  const calls: string[] = [];
+  const schema = async (name: string, scope: string) => {
+    calls.push(scope + " " + name);
+    return inputFields({ properties: { mode: { enum: ["slow"] } } });
+  };
+  const issues = await configurationInputProblems(parts, schema, active);
+  assert.deepEqual(calls.sort(), [
+    "action custom.level",
+    "trigger custom.level",
+  ]);
+  assert.deepEqual(
+    issues.map(({ start, end, replacements }) => [
+      text.slice(start, end),
+      ...replacements,
+    ]),
+    [
+      ["'slwo'", "'slow'"],
+      ['"slwo"', '"slow"'],
+      ["slwo", "slow"],
+    ],
+  );
+  assert.deepEqual(
+    await configurationInputProblems(
+      parts,
+      schema,
+      active,
+      text.lastIndexOf("slwo"),
+    ),
+    issues.slice(-1),
+  );
+});
+
+test("configuration checks ignore placeholders, templates and shared mappings", async () => {
+  const text = `- actions:
+    - action: !secret private.call
+      data: {brightness_pct: 102}
+    - action: light.turn_on
+      data:
+        brightness_pct: !input 103
+    - action: light.turn_on
+      data: {brightness_pct: !env_var MODE}
+    - action: light.turn_on
+      data: {brightness_pct: "{{ level }}"}
+    - action: light.turn_on
+      data: {brightness_pct: 104}
+- actions:
+    - action: light.turn_on
+      data: &shared {brightness_pct: 105}
+- actions:
+    - action: light.turn_on
+      data: *shared
+`;
+  const requests: string[] = [];
+  const issues = await configurationInputProblems(
+    sections(text, "automation"),
+    async (name) => {
+      requests.push(name);
+      return fields;
+    },
+    active,
+  );
+  assert.deepEqual(requests, ["light.turn_on"]);
+  assert.deepEqual(
+    issues.map(({ start, end }) => text.slice(start, end)),
+    ["104"],
+  );
+});
+
+test("one request budget covers all scripts, with targeted lookups beyond the cap", async () => {
+  const text = Array.from(
+    { length: 24 },
+    (_, i) => `item_${i}:
+  sequence:
+    - action: custom.action_${i}
+      data: {brightness_pct: 201}`,
+  ).join("\n");
+  const parts = sections(text, "script");
+  let requests = 0;
+  const schema = async () => {
+    requests++;
+    return fields;
+  };
+  assert.equal(
+    (await configurationInputProblems(parts, schema, active)).length,
+    16,
+  );
+  assert.equal(requests, 16);
+  const last = text.lastIndexOf("201");
+  assert.equal(
+    (await configurationInputProblems(parts, schema, active, last))[0].start,
+    last,
+  );
+  assert.equal(requests, 17);
 });

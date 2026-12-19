@@ -21,6 +21,7 @@ import {
   formatRange,
   formatYaml,
 } from "./format.ts";
+import { registerColors } from "./colors.ts";
 import { formatTemplates } from "../templates/template-format.ts";
 
 async function formattedTemplate(remote: Remote, template: string) {
@@ -158,6 +159,7 @@ export function configurationFormatting(
     registrations.set(
       doc,
       Disposable.from(
+        registerColors({ projects, doc, selector }),
         languages.registerDocumentFormattingEditProvider(selector, {
           provideDocumentFormattingEdits: (target, _, token) =>
             edits(target, token),

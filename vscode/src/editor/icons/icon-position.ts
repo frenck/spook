@@ -10,7 +10,8 @@ export function iconReferences(text: string) {
   visit(doc, {
     Pair(_, { key, value }) {
       if (!isScalar(key) || !fields.has(String(key.value))) return;
-      if (!isScalar(value) || !value.range || !iconId(value.value)) return;
+      if (!isScalar(value) || value.tag || !value.range || !iconId(value.value))
+        return;
       if (!["PLAIN", "QUOTE_SINGLE", "QUOTE_DOUBLE"].includes(value.type ?? ""))
         return;
       icons.push({

@@ -2,7 +2,7 @@ import { isMap, isScalar, isSeq, parseDocument, type YAMLMap } from "yaml";
 import { actionName, rows } from "../completion/action-position.ts";
 import { automationSlots } from "../automations/automation-rows.ts";
 import type { Section } from "../configuration/sections.ts";
-import { referenceTags } from "../configuration/tags.ts";
+import { placeholders } from "../configuration/tags.ts";
 import type { DocumentKind } from "../drafts/draft.ts";
 import type { TargetKind } from "./target-registry.ts";
 
@@ -129,12 +129,6 @@ export function targetReferences(
 ): TargetReference[] {
   return scanTargets(text, kind) ?? [];
 }
-
-// Tagged scalars are references even if the input name resembles an ID.
-const placeholders = referenceTags.map(({ tag }) => ({
-  tag,
-  resolve: () => null,
-}));
 
 export function configurationTargets(sections: Section[]): TargetReference[] {
   return sections.flatMap(({ kind, text, start }) =>

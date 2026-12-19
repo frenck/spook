@@ -43,7 +43,7 @@ export function sections(text: string, domain: string | undefined): Section[] {
   const result: Section[] = [];
   function collect(kind: Kind, value: unknown) {
     for (const map of kind === "automation" ? rows(value) : scripts(value)) {
-      if (!map.range || map.flow || map.tag) continue;
+      if (!map.range || map.flow || map.tag || map.anchor) continue;
       const [first, last] = map.range;
       const start = first ? text.lastIndexOf("\n", first - 1) + 1 : 0;
       if (!/^ *(?:- +)?$/.test(text.slice(start, first))) continue;

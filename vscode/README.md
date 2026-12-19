@@ -80,6 +80,12 @@ YAML**, **Linked** or **Link paused** and lets you link or unlink the folder.
   conditions, fields and targets. Hover over an entity for its latest state.
 - Complete Home Assistant template functions and see parameter hints.
   Use **Spook: Pick Icon…** in an icon field to browse the home's icon sets.
+- Check literal values against the home’s action, trigger and condition
+  schemas. **Quick Fix** can correct a numeric limit or a likely spelling
+  mistake. On an action, trigger or condition, use **Quick Fix** to insert
+  missing required fields, then press Tab to fill them in.
+- Preview supported icons next to their names. Click a color swatch to
+  edit a literal RGB or hex color. Color editing also works offline.
 - Check **Problems** for broken targets in visible automations and scripts.
   Use **Quick Fix** to replace one occurrence or all matching targets in
   the file. Comments, template strings and tagged inputs are left alone.

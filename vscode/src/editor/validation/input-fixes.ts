@@ -7,55 +7,50 @@ import {
   SnippetString,
   SnippetTextEdit,
   WorkspaceEdit,
-  type TextDocument,
-  type Uri,
 } from "vscode";
-import type { Draft } from "../drafts/draft.ts";
-import type { HomeData } from "../home/home-data.ts";
-import { inputProblems } from "./input-problems.ts";
+import { yamlSelector, type ResolveSource } from "../completion/source.ts";
+import {
+  configurationInputProblems,
+  inputProblems,
+  schemasFor,
+} from "./input-problems.ts";
 import { requiredInputs } from "./required-inputs.ts";
 
-export function registerInputFixes(
-  lookup: (uri: Uri) => Draft | undefined,
-  dataFor: (doc: TextDocument) => HomeData | undefined,
-) {
+export function registerInputFixes(resolve: ResolveSource) {
   return languages.registerCodeActionsProvider(
-    { scheme: "spook" },
+    yamlSelector,
     {
       async provideCodeActions(doc, range, context, token) {
         if (context.only && !context.only.contains(CodeActionKind.QuickFix))
           return;
-        const draft = lookup(doc.uri);
-        const data = dataFor(doc);
-        if (
-          !draft ||
-          draft.kind === "dashboard" ||
-          !data ||
-          token.isCancellationRequested
-        )
+        const cursor = doc.offsetAt(range.start);
+        const source = await resolve(doc, cursor);
+        if (!source?.data || !source.kind || source.kind === "dashboard")
           return;
-        const version = doc.version;
-        const text = doc.getText();
-        const offset = doc.offsetAt(range.start);
+        const { data, text, kind, start: base } = source;
+        const offset = cursor - base;
+        const local = doc.uri.scheme !== "spook";
         const cancelled = () =>
-          token.isCancellationRequested ||
-          doc.isClosed ||
-          doc.version !== version ||
-          dataFor(doc) !== data;
+          token.isCancellationRequested || !source.current();
+        if (cancelled()) return;
+        const schema = schemasFor(data);
+        const checkValue =
+          context.triggerKind !== CodeActionTriggerKind.Automatic ||
+          context.diagnostics.some(
+            (issue) => issue.source === "Spook" && issue.code === "input.value",
+          );
         const [plan, problems] = await Promise.all([
-          requiredInputs(text, offset, data),
-          context.triggerKind === CodeActionTriggerKind.Automatic &&
-          !context.diagnostics.some((issue) => issue.source === "Spook")
+          requiredInputs(text, offset, data, local).catch(() => undefined),
+          !checkValue
             ? []
-            : inputProblems(
-                text,
-                (name, scope) =>
-                  scope === "action"
-                    ? data.schema(name)
-                    : data.platforms.schema(scope, name),
-                cancelled,
-                offset,
-              ),
+            : local
+              ? configurationInputProblems(
+                  [{ kind, text, start: 0, end: text.length }],
+                  schema,
+                  cancelled,
+                  offset,
+                )
+              : inputProblems(text, schema, cancelled, offset),
         ]);
         if (cancelled()) return;
         const actions = problems.flatMap(({ start, end, replacements }) =>
@@ -67,7 +62,10 @@ export function registerInputFixes(
             fix.edit = new WorkspaceEdit();
             fix.edit.replace(
               doc.uri,
-              new Range(doc.positionAt(start), doc.positionAt(end)),
+              new Range(
+                doc.positionAt(base + start),
+                doc.positionAt(base + end),
+              ),
               value,
             );
             return fix;
@@ -80,7 +78,10 @@ export function registerInputFixes(
           CodeActionKind.QuickFix,
         );
         const edit = SnippetTextEdit.replace(
-          new Range(doc.positionAt(plan.start), doc.positionAt(plan.end)),
+          new Range(
+            doc.positionAt(base + plan.start),
+            doc.positionAt(base + plan.end),
+          ),
           new SnippetString(plan.snippet),
         );
         edit.keepWhitespace = true;

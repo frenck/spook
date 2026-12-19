@@ -61,3 +61,30 @@ icon_color: "{{ '#fff' }}"`),
     assert.deepEqual(colorValues(`rgb_color: [${channels}]`), []);
   }
 });
+
+test("package colors skip tagged references and anchors, retaining literal siblings", () => {
+  const text = `automation:
+  - triggers: !include motion.yaml
+    actions:
+      - action: light.turn_on
+        data:
+          rgb_color: [12, 34, 56]
+          color: !secret '#abc'
+          icon_color: !input "#fff"
+          badge_color: &shared '#666'
+          text_color: *shared
+      - data: &defaults
+          color: '#ccc'
+      - data:
+          rgb_color: [1, &green 2, 3]
+      - data:
+          rgb_color: [1, !secret 2, 3]
+      - data:
+          rgb_color: !input [1, 2, 3]
+      - data:
+          color: '#456'`;
+  assert.deepEqual(
+    colorValues(text).map(({ start, end }) => text.slice(start, end)),
+    ["12, 34, 56", "'#456'"],
+  );
+});

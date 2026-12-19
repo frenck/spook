@@ -23,8 +23,12 @@ export function linkedData(home: HomeData): HomeData {
       icons && iconCatalog
         ? async (names) => {
             const catalog = await iconCatalog();
+            const requested = new Set(names.map(canonicalIcon));
+            const available = new Set(
+              catalog.filter(({ id }) => requested.has(id)).map(({ id }) => id),
+            );
             const known = names.filter((name) =>
-              catalog.some((icon) => icon.id === canonicalIcon(name)),
+              available.has(canonicalIcon(name)),
             );
             return known.length ? icons(known) : new Map();
           }

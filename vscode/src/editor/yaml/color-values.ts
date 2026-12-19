@@ -1,4 +1,4 @@
-import { isScalar, isSeq, parseDocument, visit } from "yaml";
+import { isNode, isScalar, isSeq, parseDocument, visit } from "yaml";
 
 export type RGB = [number, number, number];
 type Span = { start: number; end: number };
@@ -31,7 +31,13 @@ function rgbColor(text: string, value: unknown): ColorValue | undefined {
   const channels: Span[] = [];
   const rgb: RGB = [0, 0, 0];
   for (const [index, item] of value.items.entries()) {
-    if (!isScalar(item) || !item.range || typeof item.value !== "number")
+    if (
+      !isScalar(item) ||
+      item.tag ||
+      item.anchor ||
+      !item.range ||
+      typeof item.value !== "number"
+    )
       return;
     const [start, end] = item.range;
     if (!/^(0|[1-9]\d{0,2})$/.test(text.slice(start, end)) || item.value > 255)
@@ -47,8 +53,21 @@ export function colorValues(text: string): ColorValue[] {
   if (doc.errors.length) return [];
   const colors: ColorValue[] = [];
   visit(doc, {
+    // A tagged value can be a secret key. Editing an anchor also changes
+    // every alias using it, including aliases in unrelated mappings.
+    Node(_, node) {
+      if (node.tag || node.anchor) return visit.SKIP;
+    },
     Pair(_, { key, value }) {
-      if (!isScalar(key) || typeof key.value !== "string") return;
+      if (
+        !isScalar(key) ||
+        key.tag ||
+        typeof key.value !== "string" ||
+        !isNode(value) ||
+        value.tag ||
+        value.anchor
+      )
+        return visit.SKIP;
       const name = key.value;
       let color: ColorValue | undefined;
       if (name === "rgb_color") color = rgbColor(text, value);

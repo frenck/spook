@@ -152,3 +152,10 @@ test("request drawings by full name and render only safe geometry", async () => 
   ])
     assert.equal(iconImage({ ...drawing, ...patch }, true), undefined);
 });
+
+test("do not draw a placeholder even when its key resembles an icon", () => {
+  assert.deepEqual(
+    iconReferences("icon: !secret mdi:lamp\nicon_on: !input mdi:fan\n"),
+    [],
+  );
+});

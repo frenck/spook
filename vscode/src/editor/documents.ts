@@ -66,20 +66,22 @@ export function registerDocuments(
     changed,
   } = files;
   const projects = configurationProjects();
-  const linked = registerLinkedEditor(context, projects, current, select, () =>
-    targets.refreshConfiguration(),
+  function refreshConfiguration() {
+    targets.refreshConfiguration();
+    yaml.refreshConfiguration();
+  }
+  const linked = registerLinkedEditor(
+    context,
+    projects,
+    current,
+    select,
+    refreshConfiguration,
   );
   const targets = registerTargetProblems(
     context,
     lookup,
     dataFor,
     linked.resolve,
-  );
-  registerConfiguration(
-    context,
-    projects,
-    targets.refreshConfiguration,
-    linked.refreshStatus,
   );
   registerRecipes(context, async (doc) => {
     const draft = lookup(doc.uri);
@@ -130,11 +132,18 @@ export function registerDocuments(
         lookup(doc.uri) === draft,
     };
   };
-  const changeYamlHome = registerYamlEditor(
+  const yaml = registerYamlEditor(
     context,
     lookup,
     dataFor,
     resolveSource,
+    linked.resolve,
+  );
+  registerConfiguration(
+    context,
+    projects,
+    refreshConfiguration,
+    linked.refreshStatus,
   );
 
   async function open(kind?: DocumentKind) {
@@ -288,10 +297,12 @@ export function registerDocuments(
       data &&
       watchHome(remote.client, data, (type, event) => {
         if (connected !== remote) return;
+        if (type === "service_registered" || type === "service_removed")
+          yaml.refreshConfiguration();
         targets.update(type, event);
         sync.refresh(type, event);
       });
     live.changeHome(remote);
-    changeYamlHome(remote);
+    yaml.changeHome(remote);
   };
 }

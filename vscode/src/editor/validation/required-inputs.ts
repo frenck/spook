@@ -15,6 +15,7 @@ import {
   platformRows,
   type PlatformRow,
 } from "../automations/automation-rows.ts";
+import { placeholders } from "../configuration/tags.ts";
 import type { HomeData } from "../home/home-data.ts";
 
 type Owner = PlatformRow | { scope: "action"; platform: string; row: YAMLMap };
@@ -27,8 +28,12 @@ function* owners(root: YAMLMap): Generator<Owner> {
   yield* platformRows(root);
 }
 
-function ownerAt(text: string, offset: number) {
-  const doc = parseDocument(text, { stringKeys: true, prettyErrors: false });
+function ownerAt(text: string, offset: number, configuration: boolean) {
+  const doc = parseDocument(text, {
+    stringKeys: true,
+    prettyErrors: false,
+    customTags: configuration ? placeholders : undefined,
+  });
   const root = doc.contents;
   if (
     doc.errors.length ||
@@ -39,8 +44,16 @@ function ownerAt(text: string, offset: number) {
     return;
   let unsafe = false;
   visit(doc, {
-    Node(_, node) {
-      if (isAlias(node) || node.anchor || node.tag) {
+    Node(key, node) {
+      if (
+        isAlias(node) ||
+        node.anchor ||
+        (node.tag &&
+          (!configuration ||
+            key === "key" ||
+            !isScalar(node) ||
+            !placeholders.some(({ tag }) => tag === node.tag)))
+      ) {
         unsafe = true;
         return visit.BREAK;
       }
@@ -95,6 +108,7 @@ function insertion(text: string, row: YAMLMap, section?: string) {
     if (inputs === undefined) header = " ".repeat(indent) + section + ":";
     else if (
       isScalar(inputs) &&
+      !inputs.tag &&
       inputs.range &&
       inputs.range[0] === inputs.range[1]
     )
@@ -116,8 +130,9 @@ export async function requiredInputs(
   text: string,
   offset: number,
   data: HomeData,
+  configuration = false,
 ) {
-  const owner = ownerAt(text, offset);
+  const owner = ownerAt(text, offset, configuration);
   if (!owner || owner.row.flow) return;
   const { row, platform, scope } = owner;
   const action = scope === "action";

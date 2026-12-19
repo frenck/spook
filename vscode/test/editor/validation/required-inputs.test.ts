@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { parse } from "yaml";
+import { sections } from "../../../src/editor/configuration/sections.ts";
 import { homeData } from "../../../src/editor/home/home-data.ts";
 import { requiredInputs } from "../../../src/editor/validation/required-inputs.ts";
 
@@ -120,4 +121,69 @@ test("leave nonempty flow collections, templates, aliases, lookalikes and existi
     "actions:\n  - action: x.¦y\n    data: [",
   ])
     assert.equal(await edit(text, schema("value")), undefined, text);
+});
+
+test("linked packages preserve list columns, CRLF and occupied tagged fields", async () => {
+  const text = [
+    "automation:",
+    "  - alias: Hallway 👻",
+    "    triggers:",
+    "      - trigger: state",
+    "        entity_id: !input sensor",
+    "    actions:",
+    "      - action: notify.send_message",
+    "        data:",
+    "          title: !secret title # keep",
+    "  - alias: Next",
+    "    actions: []",
+  ].join("\r\n");
+  const [section] = sections(text, undefined);
+  const data = home(schema("title", "message"));
+  const at = section.text.indexOf("notify.");
+  assert.equal(await requiredInputs(section.text, at, data), undefined);
+  const plan = await requiredInputs(section.text, at, data, true);
+  assert.ok(plan);
+  assert.deepEqual(plan.fields, ["message"]);
+  assert.equal(
+    text.slice(0, section.start + plan.start) +
+      plan.snippet +
+      text.slice(section.start + plan.end),
+    text.replace("# keep", "# keep\r\n          message: $1"),
+  );
+});
+
+test("linked scripts reject dynamic owners, opaque mappings, keys, and duplicate data", async () => {
+  for (const step of [
+    "action: !input light.turn_on",
+    "service: !secret light.turn_on",
+    "action: light.turn_on\n    data: !include fields.yaml",
+    "action: light.turn_on\n    data: !input",
+    "action: light.turn_on\n    data:\n      !input key: test",
+    "action: light.turn_on\n    data: {}\n    data: {}",
+    "action: light.turn_on\n    alias: !unknown title",
+    "action: light.turn_on\n    data:\n      value: !input sensor",
+    "action: light.turn_on\n    data: &args {}",
+  ]) {
+    const text = "sequence:\n  - " + step;
+    assert.equal(
+      await requiredInputs(
+        text,
+        text.indexOf("light."),
+        home(schema("value")),
+        true,
+      ),
+      undefined,
+      step,
+    );
+  }
+  const text = "triggers:\n  - trigger: !input state";
+  assert.equal(
+    await requiredInputs(
+      text,
+      text.indexOf("state"),
+      home(schema("entity_id")),
+      true,
+    ),
+    undefined,
+  );
 });

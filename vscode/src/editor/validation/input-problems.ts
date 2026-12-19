@@ -1,5 +1,8 @@
 import { isMap, isScalar, isSeq, parseDocument, visit } from "yaml";
+import type { Section } from "../configuration/sections.ts";
+import { placeholders } from "../configuration/tags.ts";
 import { platformRows } from "../automations/automation-rows.ts";
+import type { HomeData } from "../home/home-data.ts";
 import type { Scope } from "../home/platform-data.ts";
 import { actionName, actionSteps } from "../completion/action-position.ts";
 import { optionItem } from "../completion/completion-items.ts";
@@ -20,6 +23,7 @@ type Literal = {
   field: string;
   index?: number;
   value: number | string;
+  quote: string;
   start: number;
   end: number;
 };
@@ -31,23 +35,45 @@ const batchSize = 4;
 type Source = Scope | "action";
 type Group = { scope: Source; name: string; inputs: Literal[] };
 
-function literalInputs(text: string, offset?: number) {
-  const groups = new Map<string, Group>();
-  const counts = { action: 0, trigger: 0, condition: 0 };
-  const doc = parseDocument(text, { stringKeys: true, prettyErrors: false });
-  if (doc.errors.length || doc.warnings.length || !isMap(doc.contents))
-    return groups;
-  if (doc.contents.has("use_blueprint")) return groups;
+type Schema = (name: string, scope: Source) => Promise<Map<string, InputField>>;
+
+export function schemasFor(data: HomeData): Schema {
+  return (name, scope) =>
+    scope === "action" ? data.schema(name) : data.platforms.schema(scope, name);
+}
+
+function literalInputs(
+  source: string | Section,
+  groups: Map<string, Group>,
+  counts: Record<Source, number>,
+  offset?: number,
+) {
+  const local = typeof source !== "string";
+  const text = local ? source.text : source;
+  const base = local ? source.start : 0;
+  const doc = parseDocument(text, {
+    stringKeys: true,
+    prettyErrors: false,
+    customTags: local ? placeholders : undefined,
+  });
+  if (doc.errors.length || doc.warnings.length || !isMap(doc.contents)) return;
+  if (doc.contents.has("use_blueprint")) return;
 
   // An edit inside an anchor can change other callers too.
   let shared = false;
   visit(doc, {
+    Collection(_, node) {
+      // An alias outside this section will not appear in the projected tree.
+      if (!node.anchor || !local) return;
+      shared = true;
+      return visit.BREAK;
+    },
     Alias() {
       shared = true;
       return visit.BREAK;
     },
   });
-  if (shared) return groups;
+  if (shared) return;
 
   function collect(scope: Source, name: string, data: unknown) {
     if (!isMap(data)) return;
@@ -67,7 +93,8 @@ function literalInputs(text: string, offset?: number) {
       const items = isSeq(value) ? value.items : [value];
       for (const [index, item] of items.entries()) {
         if (!isScalar(item) || item.anchor || !item.range) continue;
-        const [start, end] = item.range;
+        const start = item.range[0] + base;
+        const end = item.range[1] + base;
         if (offset !== undefined && (offset < start || offset > end)) continue;
         if (typeof item.value === "string") {
           // Skip dynamic values, coercible strings, and block scalars.
@@ -93,6 +120,12 @@ function literalInputs(text: string, offset?: number) {
           field: key.value,
           index: isSeq(value) ? index : undefined,
           value: item.value,
+          quote:
+            item.type === "QUOTE_SINGLE"
+              ? "'"
+              : item.type === "QUOTE_DOUBLE"
+                ? '"'
+                : "",
           start,
           end,
         });
@@ -110,17 +143,48 @@ function literalInputs(text: string, offset?: number) {
       platform.includes(".") ? row.get("options", true) : row,
     );
   }
-  return groups;
 }
 
-export async function inputProblems(
+export function inputProblems(
   text: string,
-  schema: (name: string, scope: Source) => Promise<Map<string, InputField>>,
+  schema: Schema,
+  cancelled: () => boolean,
+  offset?: number,
+) {
+  return checkInputs(text, schema, cancelled, offset);
+}
+
+export function configurationInputProblems(
+  sections: Section[],
+  schema: Schema,
+  cancelled: () => boolean,
+  offset?: number,
+) {
+  return checkInputs(sections, schema, cancelled, offset);
+}
+
+async function checkInputs(
+  source: string | Section[],
+  schema: Schema,
   cancelled: () => boolean,
   offset?: number,
 ): Promise<Problem[]> {
   if (cancelled()) return [];
-  const groups = [...literalInputs(text, offset).values()];
+  // Share the lookup budget across the entire file, not each list item.
+  const pending = new Map<string, Group>();
+  const counts = { action: 0, trigger: 0, condition: 0 };
+  if (typeof source === "string")
+    literalInputs(source, pending, counts, offset);
+  else
+    for (const section of source) {
+      if (
+        offset !== undefined &&
+        (offset < section.start || offset > section.end)
+      )
+        continue;
+      literalInputs(section, pending, counts, offset);
+    }
+  const groups = [...pending.values()];
   const problems: Problem[] = [];
   for (let i = 0; i < groups.length; i += batchSize) {
     const batch = groups.slice(i, i + batchSize);
@@ -131,7 +195,14 @@ export async function inputProblems(
     );
     if (cancelled()) return [];
     for (const [index, { name, inputs }] of batch.entries()) {
-      for (const { field, index: position, value, start, end } of inputs) {
+      for (const {
+        field,
+        index: position,
+        value,
+        quote,
+        start,
+        end,
+      } of inputs) {
         const definition = schemas[index]?.get(field);
         const input =
           position === undefined
@@ -141,7 +212,6 @@ export async function inputProblems(
         if (typeof value === "string") {
           const choices = enumCorrections(input, value);
           if (!choices.length) continue;
-          const quote = ["'", '"'].includes(text[start]) ? text[start] : "";
           const replacements = choices.map(
             (choice) =>
               quote +

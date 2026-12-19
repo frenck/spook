@@ -93,3 +93,13 @@ test("skip ambiguous or unrelated mappings and references", () => {
     assert.deepEqual(sections(text, kind), []);
   assert.deepEqual(sections("alias: Test\nactions: []", undefined), []);
 });
+
+test("do not project a script root shared with other sections", () => {
+  assert.deepEqual(
+    sections(
+      "script:\n  night: &shared\n    sequence: []\n  day: *shared\n",
+      undefined,
+    ),
+    [],
+  );
+});

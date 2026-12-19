@@ -6,8 +6,11 @@ import {
   Range,
   TextEdit,
   type Disposable,
+  type DocumentSelector,
+  type CancellationToken,
   type TextDocument,
 } from "vscode";
+import type { configurationProjects } from "../configuration/workspace.ts";
 import {
   colorText,
   colorValues,
@@ -15,13 +18,25 @@ import {
   type RGB,
 } from "./color-values.ts";
 
-export function registerColors(): Disposable {
+type LocalFile = {
+  projects: ReturnType<typeof configurationProjects>;
+  doc: TextDocument;
+  selector: DocumentSelector;
+};
+
+export function registerColors(local?: LocalFile): Disposable {
   // VS Code asks for presentations repeatedly as the picker moves.
   const cache = new WeakMap<
     TextDocument,
     { version: number; colors: ColorValue[] }
   >();
-  function colors(doc: TextDocument) {
+  async function colors(doc: TextDocument, token: CancellationToken) {
+    if (token.isCancellationRequested || doc.isClosed) return [];
+    if (local) {
+      if (local.doc !== doc) return [];
+      const source = await local.projects.get(doc);
+      if (!source?.current() || token.isCancellationRequested) return [];
+    }
     const cached = cache.get(doc);
     if (cached?.version === doc.version) return cached.colors;
     const values = colorValues(doc.getText());
@@ -29,10 +44,10 @@ export function registerColors(): Disposable {
     return values;
   }
   return languages.registerColorProvider(
-    { scheme: "spook" },
+    local?.selector ?? { scheme: "spook" },
     {
-      provideDocumentColors(doc) {
-        return colors(doc).map(
+      async provideDocumentColors(doc, token) {
+        return (await colors(doc, token)).map(
           ({ start, end, rgb: [r, g, b] }) =>
             new ColorInformation(
               new Range(doc.positionAt(start), doc.positionAt(end)),
@@ -40,10 +55,10 @@ export function registerColors(): Disposable {
             ),
         );
       },
-      provideColorPresentations(color, { document, range }) {
+      async provideColorPresentations(color, { document, range }, token) {
         const start = document.offsetAt(range.start);
         const end = document.offsetAt(range.end);
-        const value = colors(document).find(
+        const value = (await colors(document, token)).find(
           (v) => v.start === start && v.end === end,
         );
         if (!value) return [];
