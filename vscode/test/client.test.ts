@@ -367,3 +367,73 @@ test("late template replies cannot disconnect the editor", async (t) => {
   assert.equal(s.closed(), 0);
   client.close();
 });
+
+for (const issue of [
+  "missing",
+  "unconfigured",
+  "inactive",
+  "outdated",
+  "unauthorized",
+  "invalid_response",
+  "error",
+]) {
+  test(`diagnose unavailable editor: ${issue}`, async () => {
+    const s = session();
+    const tick = () => new Promise((resolve) => setImmediate(resolve));
+    s.authenticate();
+    s.failure(1, "unknown_command");
+    const rejected = assert.rejects(
+      s.ready,
+      ["unauthorized", "invalid_response", "error"].includes(issue)
+        ? { code: issue }
+        : { issue },
+    );
+    await tick();
+    assert.deepEqual(s.sent.at(-1), { id: 2, type: "auth/current_user" });
+    s.success(2, { is_admin: issue !== "unauthorized" });
+    if (issue !== "unauthorized") {
+      await tick();
+      assert.deepEqual(s.sent.at(-1), {
+        id: 3,
+        type: "manifest/get",
+        integration: "spook",
+      });
+      if (issue === "missing") s.failure(3, "not_found");
+      else if (issue === "error") s.failure(3, "unexpected");
+      else {
+        s.success(3, { domain: "spook" });
+        await tick();
+        assert.deepEqual(s.sent.at(-1), {
+          id: 4,
+          type: "config_entries/get",
+          domain: "spook",
+        });
+        s.success(
+          4,
+          issue === "unconfigured"
+            ? []
+            : issue === "invalid_response"
+              ? [{}]
+              : [
+                  {
+                    domain: "spook",
+                    state: issue === "inactive" ? "not_loaded" : "loaded",
+                  },
+                ],
+        );
+      }
+    }
+    await rejected;
+    assert.equal(s.closed(), 1);
+    assert.equal(s.notified(), 0);
+  });
+}
+
+test("an older home must update before installing Spook", async () => {
+  const s = session();
+  s.receive({ type: "auth_required" });
+  s.receive({ type: "auth_ok", ha_version: "2026.11.0" });
+  s.failure(1, "unknown_command");
+  await assert.rejects(s.ready, { code: "home_assistant_too_old" });
+  assert.equal(s.sent.length, 2);
+});

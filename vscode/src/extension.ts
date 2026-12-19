@@ -1,3 +1,5 @@
+import { SetupRequired } from "./protocol/setup.ts";
+import { offerSetup } from "./connection/setup.ts";
 import {
   commands,
   StatusBarAlignment,
@@ -73,9 +75,16 @@ export function register(
         Uri.joinPath(context.extensionUri, "dist/contract.json"),
       );
       const contract = JSON.parse(new TextDecoder().decode(bytes));
-      return await session.switchTo((closed) =>
-        connectHome(home, token, version, contract, closed),
-      );
+      while (true) {
+        try {
+          return await session.switchTo((closed) =>
+            connectHome(home, token, version, contract, closed),
+          );
+        } catch (error) {
+          if (!(error instanceof SetupRequired)) throw error;
+          if (!(await offerSetup(home, error.issue))) return;
+        }
+      }
     } catch (error) {
       const message =
         error instanceof Error &&

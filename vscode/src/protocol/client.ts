@@ -1,4 +1,9 @@
-import type { CompatibilitySuccess, Contract } from "./compatibility.ts";
+import { diagnoseSetup } from "./setup.ts";
+import {
+  meetsMin,
+  type CompatibilitySuccess,
+  type Contract,
+} from "./compatibility.ts";
 import { AuthenticationError, negotiate } from "./handshake.ts";
 
 type Listener = (event: unknown) => void;
@@ -16,6 +21,7 @@ export interface EditorClient {
 }
 
 const guidance = {
+  not_found: "Home Assistant could not find the requested item.",
   unauthorized: "Sign in with a Home Assistant administrator account.",
   home_assistant_too_old: "Update Home Assistant before using the editor.",
   client_too_old: "Update the Spook extension in VS Code.",
@@ -117,7 +123,7 @@ export async function connectEditor(
       error?.name === "TimeoutError" ? "timeout" : "disconnected",
     );
   });
-  if (result.reason !== null) {
+  if (result.reason !== null && result.reason !== "unknown_command") {
     socket.close();
     throw editorError(result.reason);
   }
@@ -139,7 +145,7 @@ export async function connectEditor(
     }
     pending.clear();
     listeners.clear();
-    onClose();
+    if (result.reason === null) onClose();
   }
 
   socket.onerror = socket.onclose = () => close();
@@ -186,7 +192,8 @@ export async function connectEditor(
     }
     const error = editorError(message.error.code);
     entry.reject(
-      saveCommands.has(entry.type) && error.code === "error"
+      saveCommands.has(entry.type) &&
+        (error.code === "error" || error.code === "not_found")
         ? editorError("uncertain_save")
         : error,
     );
@@ -267,6 +274,16 @@ export async function connectEditor(
     listeners.set(id, listener);
     await send(id, type, fields);
     return () => unsubscribe(id);
+  }
+
+  if (result.reason !== null) {
+    try {
+      if (!meetsMin(homeassistant, contract.homeassistant_min))
+        throw editorError("home_assistant_too_old");
+      throw editorError(await diagnoseSetup(request));
+    } finally {
+      close();
+    }
   }
 
   return { homeassistant, result, request, subscribe, close: () => close() };

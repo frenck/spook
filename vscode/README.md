@@ -5,6 +5,13 @@ After connecting, search by name or entity ID to open a UI-managed automation, s
 The home name in the status bar opens a menu to switch homes, inspect the connection
 or disconnect. Each tab stays bound to its original home.
 
+If the home doesn’t have Spook, sign in as an administrator and choose
+**Open Marketplace**. Install Spook and finish setup in Home Assistant,
+then choose **Retry Connection** in VS Code to continue the original command.
+If Spook is already installed, VS Code can open setup or its integration page
+on the selected home. Switching homes keeps the previous connection until
+the new home is ready.
+
 ## Editing
 
 - Press **⌘S** or **Ctrl+S** with the Spook YAML editor focused to validate,

@@ -58,7 +58,7 @@ function parseVersion(v: string): [number, number, number, boolean] | null {
 }
 
 // Returns true when version meets minimum. Pre-releases of the same base do not.
-function meetsMin(version: string, minimum: string): boolean {
+export function meetsMin(version: string, minimum: string): boolean {
   const v = parseVersion(version);
   const m = parseVersion(minimum);
   if (!v || !m) return false;
