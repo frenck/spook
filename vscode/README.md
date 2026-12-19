@@ -58,6 +58,11 @@ Right-click **Automations** or **Scripts** and choose **New Folder…** to
 create a Home Assistant category, even before assigning a document. Each
 category belongs to one of these two folders. Categories cannot be nested.
 
+Right-click a managed automation or script and choose **Change Icon…**.
+Search by name, preview the choices and select one to update the icon in
+Home Assistant. Choose **Use default icon** to remove an override. The
+change is independent of unsaved YAML edits.
+
 Right-click a managed automation or script and choose **Change Labels…** to
 review its labels. Check or uncheck labels, then confirm the changes.
 These are labels assigned directly to the document. Use the filter in the
@@ -103,12 +108,20 @@ to another sidebar, hide it, or use its command from the keyboard.
 | View             | What you can do                                                                                                                                                                                                                           |
 | ---------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Home             | Browse the house, inspect an entity or watch it change.                                                                                                                                                                                   |
-| In This Document | Select a trigger, action, card, entity or dependency to jump to its YAML. Pin the document while working in another editor.                                                                                                               |
+| In This Document | Jump to YAML, check problems, explore targets and open recent runs. Pin the document while working in another editor.                                                                                                                     |
 | Watch            | Follow pinned entities and selected Jinja templates.                                                                                                                                                                                      |
 | Automation Runs  | Expand an automation to see up to 25 recent runs. Open a trace or use the pencil to edit the automation.                                                                                                                                  |
 | Catalog          | Search triggers, conditions and actions together. Expand a section to browse by integration. Inspect inputs, open documentation, copy an ID or insert a snippet on a matching blank row or empty list. Inserting a snippet never runs it. |
 | Icons            | Search by name or keyword and filter by icon set. Select an icon to preview it, copy its ID or insert it into YAML.                                                                                                                       |
 | Repairs and Logs | Inspect current issues and recent log entries, filter by text or severity, and open Home Assistant for the full details.                                                                                                                  |
+
+**In This Document** shows up to 50 problems for the current document or
+linked section. Select a problem to jump to the exact YAML. For managed
+automations and scripts, expand **Recent runs** for the last five retained
+recordings. Selecting a run opens its recorded configuration without
+executing anything. **Resolved targets** shows the entities included by
+up to eight static group targets before action-specific filtering. Expand a
+step to see up to 32 entities and select one to find the target in YAML.
 
 Drag a trigger, condition or action from **Catalog** onto a matching blank
 list item or empty list in an automation or script. This inserts editable

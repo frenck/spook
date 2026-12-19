@@ -70,6 +70,11 @@ export function register(context: ExtensionContext, host: ConnectionHost) {
     );
     void commands.executeCommand(
       "setContext",
+      "spook.canChangeIcon",
+      !!remote?.client.result.capabilities.includes("editor.change_icon"),
+    );
+    void commands.executeCommand(
+      "setContext",
       "spook.canLabel",
       !!remote?.client.result.capabilities.includes("editor.change_labels"),
     );

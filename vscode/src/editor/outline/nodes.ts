@@ -1,3 +1,4 @@
+import type { RunMatch } from "../runs/run-matches.ts";
 import type { OutlineItem } from "../navigation/outline-item.ts";
 import type { Content, Input, Place, Use } from "./content.ts";
 
@@ -10,6 +11,7 @@ export type Node = {
   icon: string;
   // Where a click goes, in document offsets.
   target?: Place;
+  match?: RunMatch;
   entity?: { id: string; uses: number };
   children: Node[];
 };

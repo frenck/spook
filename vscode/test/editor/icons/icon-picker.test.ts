@@ -19,10 +19,11 @@ const hooks = registerHooks({
       : next(name, context);
   },
 });
-const { pickIcon } = await import("../../../src/editor/icons/icon-picker.ts");
+const { chooseDocumentIcon, pickIcon } =
+  await import("../../../src/editor/icons/icon-picker.ts");
 hooks.deregister();
 
-function open() {
+function open(override?: { icon?: string; current?: () => boolean }) {
   const text = "icon: mdi:home\nicon_on: 'hass:zzz' # keep";
   const edits: string[] = [];
   const batches: string[][] = [];
@@ -60,6 +61,7 @@ function open() {
   let hide!: () => void;
   let change!: (query: string) => void;
   const picker = {
+    title: "",
     items: [] as QuickPickItem[],
     selectedItems: [] as QuickPickItem[],
     busy: false,
@@ -76,17 +78,27 @@ function open() {
       accept = fn;
     },
   };
-  window.activeTextEditor = editor;
+  window.activeTextEditor = override ? undefined : editor;
   window.createQuickPick = () => picker;
   window.showWarningMessage = () => {};
-  pickIcon(
-    editor as unknown as TextEditor,
-    data as unknown as HomeData,
-    () => true,
-    text.indexOf("zzz"),
-  );
+  const result = override
+    ? chooseDocumentIcon(
+        data as unknown as HomeData,
+        "Choose an icon for Hall",
+        override.icon,
+        override.current ?? (() => true),
+      )
+    : undefined;
+  if (!override)
+    pickIcon(
+      editor as unknown as TextEditor,
+      data as unknown as HomeData,
+      () => true,
+      text.indexOf("zzz"),
+    );
   return {
     picker,
+    result,
     edits,
     batches,
     editor,
@@ -147,4 +159,52 @@ test("cancel pending results and reject edits after the document changes", async
   editor.document.version++;
   await select(1);
   assert.deepEqual(edits, []);
+});
+
+test("choose a document icon by keyword without an active editor", async (t) => {
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  const { picker, change, result, select, edits } = open({});
+  await setImmediate();
+  assert.equal(picker.title, "Choose an icon for Hall");
+  assert.ok(!picker.items.some((item) => item.label.includes("default icon")));
+  change("reading");
+  t.mock.timers.tick(150);
+  await setImmediate();
+  assert.equal(picker.items.length, 1);
+  assert.ok(picker.items[0].iconPath);
+  await select(0);
+  assert.equal(await result, "custom:desk_lamp");
+  assert.deepEqual(edits, []);
+});
+
+test("resetting a document override is distinct from paging and cancelling", async () => {
+  const { picker, batches, result, select } = open({ icon: "hass:zzz" });
+  await setImmediate();
+  assert.match(picker.items[0].description!, /hass:zzz · Current/);
+  assert.match(picker.items[1].label, /Use default icon/);
+  await select(41);
+  assert.equal(new Set(batches.flat()).size, 44);
+  assert.equal(picker.items.length, 45);
+  await select(1);
+  assert.equal(await result, null);
+
+  const cancelled = open({ icon: "mdi:zzz" });
+  cancelled.hide();
+  assert.equal(await cancelled.result, undefined);
+  await setImmediate();
+  assert.deepEqual(cancelled.picker.items, []);
+});
+
+test("a stale document picker cannot select or reset an override", async () => {
+  for (const index of [1, 2]) {
+    let current = true;
+    const { result, select } = open({
+      icon: "mdi:zzz",
+      current: () => current,
+    });
+    await setImmediate();
+    current = false;
+    await select(index);
+    assert.equal(await result, undefined);
+  }
 });

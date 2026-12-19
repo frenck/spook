@@ -42,6 +42,19 @@ CHANGE_CATEGORY = {
     "current": None,
     "category": None,
 }
+ICON_OPTIONS = {
+    "type": "spook/editor/icon_options",
+    "entity_id": "automation.hallway",
+}
+CHANGE_ICON = {
+    "type": "spook/editor/change_icon",
+    "entity_id": "automation.hallway",
+    "key": "hall",
+    "revision": "old",
+    "registry_id": "old",
+    "current": None,
+    "icon": "mdi:lamp",
+}
 LABEL_OPTIONS = {
     "type": "spook/editor/label_options",
     "entity_id": "automation.hallway",

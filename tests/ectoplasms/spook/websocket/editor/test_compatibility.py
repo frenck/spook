@@ -116,6 +116,7 @@ async def test_compatibility(
             "editor.handoff",
             "editor.web_handoff",
             "editor.change_category",
+            "editor.change_icon",
             "editor.change_labels",
             "xray.browse",
             "editor.inspect",

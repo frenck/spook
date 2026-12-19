@@ -19,7 +19,10 @@ type Selection = Partial<Record<Field, string[]>>;
 type Target = Selection & { exclude?: Selection };
 export type Source = { type: TargetKind; id: string };
 
-function readTarget(block: YAMLMap, exclude = false): Target | undefined {
+export function readTarget(
+  block: YAMLMap,
+  exclude = false,
+): Target | undefined {
   const target: Target = {};
   for (const { key, value } of block.items) {
     if (!isScalar(key) || typeof key.value !== "string") return;
@@ -70,7 +73,7 @@ function* owners(root: YAMLMap): Generator<Owner> {
 
 // Parse only what can be read without guessing: no errors, no aliases, anchors,
 // tags or merge keys, no blueprint and one unambiguous action section.
-function parse(text: string) {
+export function parseTargetDocument(text: string) {
   const doc = parseDocument(text, {
     stringKeys: true,
     prettyErrors: false,
@@ -135,7 +138,7 @@ function selectedOwner(root: YAMLMap, offset: number) {
 // Reconstruct the request from whitelisted scalar IDs. Never serialize a YAML
 // node or silently drop a dynamic exclusion from a larger selection.
 export function targetAt(text: string, offset: number) {
-  const root = parse(text);
+  const root = parseTargetDocument(text);
   const selected = root && selectedOwner(root, offset);
   if (selected) return readTarget(selected.target);
 }
@@ -179,12 +182,12 @@ export function compareTargetsAt(
   current: string,
   offset: number,
 ): TargetComparison {
-  const root = parse(current);
+  const root = parseTargetDocument(current);
   const selected = root && selectedOwner(root, offset);
   const after = selected && readTarget(selected.target);
   if (!root || !selected || !after) return { reason: "current" };
 
-  const savedRoot = parse(saved);
+  const savedRoot = parseTargetDocument(saved);
   if (!savedRoot) return { reason: "saved" };
 
   const { identity, row } = selected.owner;

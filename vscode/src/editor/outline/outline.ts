@@ -6,6 +6,7 @@ import {
   workspace,
   type ExtensionContext,
   type TextDocument,
+  type Uri,
 } from "vscode";
 import type { Remote } from "../../connection/session.ts";
 import {
@@ -15,7 +16,12 @@ import {
 } from "../completion/source.ts";
 import { outlineStates } from "./states.ts";
 import { covers, readContent, type Place } from "./content.ts";
-import { indexNodes, outlineNodes } from "./nodes.ts";
+import type { Draft } from "../drafts/draft.ts";
+import type { RunMatch } from "../runs/run-matches.ts";
+import { problemGroup } from "./problems.ts";
+import { watchRuns, type RecentRun } from "./recent-runs.ts";
+import { resolvedTargets } from "./resolved-targets.ts";
+import { indexNodes, outlineNodes, type Node } from "./nodes.ts";
 import { createOutlineView, revealCommand, type Model } from "./view.ts";
 
 // Typing and moving the cursor settle before the YAML is read again.
@@ -36,6 +42,10 @@ type Following = Target & {
   title?: string;
   source: CompletionSource;
   model: Model;
+  nodes: Node[];
+  problems?: Node;
+  targets?: Node;
+  draft?: Draft;
   places: ReadonlyMap<string, Place>;
   remote?: Remote;
   ids: string[];
@@ -51,11 +61,23 @@ export function registerOutline(
   context: ExtensionContext,
   resolve: ResolveSource,
   current: () => Remote | undefined,
+  managed?: {
+    lookup: (uri: Uri) => Draft | undefined;
+    open: (remote: Remote, match: RunMatch) => Promise<void>;
+  },
 ) {
   const view = createOutlineView();
   let following: Following | undefined;
   let pinned: Target | undefined;
   let generation = 0;
+  let revision = 0;
+  let history:
+    | { draft: Draft; remote: Remote; rows?: RecentRun[]; stop: () => void }
+    | undefined;
+  function stopHistory() {
+    history?.stop();
+    history = undefined;
+  }
   let settling: ReturnType<typeof setTimeout> | undefined;
   const active = () =>
     view.visible && window.state.focused ? current() : undefined;
@@ -87,7 +109,86 @@ export function registerOutline(
       : undefined;
   }
 
+  function currentView(shown: Following) {
+    return (
+      following === shown &&
+      view.visible &&
+      window.state.focused &&
+      current() === shown.remote &&
+      shown.source.current() &&
+      !shown.doc.isClosed
+    );
+  }
+
+  function paint(shown: Following) {
+    if (!currentView(shown)) return;
+    const nodes = [...shown.nodes];
+    if (shown.problems) nodes.unshift(shown.problems);
+    if (shown.targets) nodes.push(shown.targets);
+    if (history && history.draft === shown.draft && history.rows?.length)
+      nodes.push({
+        id: "runs",
+        label: "Recent runs",
+        description: String(history.rows.length),
+        icon: "history",
+        children: history.rows,
+      });
+    shown.model = { generation: ++revision, nodes };
+    shown.places = indexNodes(nodes).places;
+    view.show(
+      shown.model,
+      monitor.states,
+      !nodes.length
+        ? nothingFound
+        : shown.ids.length && !monitor.states && !monitor.pending
+          ? noStates
+          : undefined,
+    );
+  }
+
+  function problems(shown: Following) {
+    if (!currentView(shown)) return;
+    shown.problems = problemGroup(
+      shown.doc,
+      shown.source,
+      languages.getDiagnostics(shown.doc.uri),
+    );
+    paint(shown);
+  }
+
+  function details(shown: Following) {
+    const { remote, draft, source } = shown;
+    if (history && (history.remote !== remote || history.draft !== draft))
+      stopHistory();
+    if (
+      !draft ||
+      !remote ||
+      !source.data ||
+      draft.home !== remote.home ||
+      draft.kind === "dashboard"
+    )
+      return;
+    if (!history && !draft.isNew) {
+      const stop = watchRuns(remote, draft, (rows) => {
+        if (history?.draft !== draft || history.remote !== remote) return;
+        history.rows = rows;
+        if (following?.draft === draft) paint(following);
+      });
+      history = { remote, draft, stop };
+    }
+    void resolvedTargets(remote, source, () => !currentView(shown))
+      .then((targets) => {
+        if (!targets || !currentView(shown)) return;
+        shown.targets = targets;
+        shown.ids = indexNodes([...shown.nodes, targets]).entities;
+        void monitor.follow(source, shown.ids);
+        paint(shown);
+      })
+      .catch(() => undefined);
+  }
+
   function clear() {
+    stopHistory();
     following = undefined;
     monitor.stop();
     view.show(undefined, undefined, noDocument);
@@ -107,6 +208,8 @@ export function registerOutline(
       previous.source.current()
     ) {
       void monitor.follow(previous.source, previous.ids);
+      if (!history && previous.draft) details(previous);
+      problems(previous);
       return;
     }
     clear();
@@ -138,7 +241,10 @@ export function registerOutline(
     const key = [doc.uri, doc.version, source.start, source.kind, remote?.home]
       .map(String)
       .join("|");
-    if (!force && following?.key === key && following.source.current()) return;
+    if (!force && following?.key === key && following.source.current()) {
+      void monitor.follow(following.source, following.ids);
+      return;
+    }
 
     // Read in one go while the source is current, so lines match the offsets.
     const content = readContent(source);
@@ -157,19 +263,14 @@ export function registerOutline(
       title: content.title,
       source,
       model: { generation: run, nodes },
+      nodes,
+      draft: managed?.lookup(doc.uri),
       places,
       ids: entities,
       remote,
     };
-    view.show(
-      following.model,
-      monitor.states,
-      !nodes.length
-        ? nothingFound
-        : entities.length && !monitor.states && !monitor.pending
-          ? noStates
-          : undefined,
-    );
+    details(following);
+    problems(following);
     describe();
   }
 
@@ -177,6 +278,7 @@ export function registerOutline(
     if (view.visible && window.state.focused) void update(true);
     else {
       ++generation;
+      stopHistory();
       monitor.stop();
     }
   }
@@ -205,6 +307,7 @@ export function registerOutline(
       return;
     }
     setPinned({ doc: following.doc, offset: following.offset });
+    void update();
   }
 
   function unpin() {
@@ -217,12 +320,31 @@ export function registerOutline(
     const shown = following;
     if (!shown || expected !== shown.model.generation) return;
     const place = typeof id === "string" ? shown.places.get(id) : undefined;
-    if (!place) return;
 
     // Offsets belong to the text they were read from. Never guess after an edit.
     const { doc } = shown;
-    if (doc.isClosed || doc.version !== shown.version) {
+    if (!currentView(shown) || doc.version !== shown.version) {
       void update(true);
+      return;
+    }
+    if (!place) {
+      const run = history?.rows?.find((row) => row.id === id);
+      if (
+        !run ||
+        !managed ||
+        !shown.remote ||
+        !shown.draft ||
+        managed.lookup(doc.uri) !== shown.draft
+      )
+        return;
+      try {
+        await managed.open(shown.remote, run.match);
+      } catch {
+        if (currentView(shown))
+          void window.showErrorMessage(
+            "This run is no longer available. Refresh the document outline to see retained runs.",
+          );
+      }
       return;
     }
     try {
@@ -247,6 +369,14 @@ export function registerOutline(
     view.changes,
     view.tree.onDidChangeVisibility(visibility),
     window.onDidChangeWindowState(visibility),
+    languages.onDidChangeDiagnostics(({ uris }) => {
+      const shown = following;
+      if (
+        shown &&
+        uris.some((uri) => uri.toString() === shown.doc.uri.toString())
+      )
+        problems(shown);
+    }),
     window.onDidChangeActiveTextEditor(() => {
       if (!pinned) void update();
     }),
@@ -260,8 +390,14 @@ export function registerOutline(
         following?.doc === document &&
         following.version === document.version &&
         covers(following.source, offset)
-      )
+      ) {
+        // A slower request for another section must not take over.
+        ++generation;
+        clearTimeout(settling);
+        if (view.visible && window.state.focused)
+          void monitor.follow(following.source, following.ids);
         return;
+      }
       later();
     }),
     workspace.onDidChangeTextDocument(({ document, contentChanges }) => {
@@ -272,12 +408,17 @@ export function registerOutline(
       if (pinned?.doc === doc) unpin();
       else if (following?.doc === doc) void update();
     }),
+    commands.registerCommand("spook.refreshOutline", () => {
+      stopHistory();
+      return update(true);
+    }),
     commands.registerCommand("spook.pinOutline", pin),
     commands.registerCommand("spook.unpinOutline", unpin),
     commands.registerCommand(revealCommand, reveal),
     {
       dispose() {
         generation++;
+        stopHistory();
         clearTimeout(settling);
         monitor.stop();
         following = undefined;

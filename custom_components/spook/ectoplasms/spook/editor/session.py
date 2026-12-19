@@ -27,6 +27,8 @@ AUDIT: Final = "spook/editor/audit"
 SEARCH: Final = "spook/editor/search"
 CATEGORY_OPTIONS: Final = "spook/editor/category_options"
 CHANGE_CATEGORY: Final = "spook/editor/change_category"
+ICON_OPTIONS: Final = "spook/editor/icon_options"
+CHANGE_ICON: Final = "spook/editor/change_icon"
 LABEL_OPTIONS: Final = "spook/editor/label_options"
 CHANGE_LABELS: Final = "spook/editor/change_labels"
 DOCUMENT_CATEGORIES: Final = "spook/editor/document_categories"
@@ -127,12 +129,14 @@ def negotiate(
         capabilities.append("editor.handoff")
         if WEB_LISTEN in commands and WEB_SEND in commands:
             capabilities.append("editor.web_handoff")
-    if CATEGORY_OPTIONS in commands and CHANGE_CATEGORY in commands:
-        capabilities.append("editor.change_category")
-    if LABEL_OPTIONS in commands and CHANGE_LABELS in commands:
-        capabilities.append("editor.change_labels")
-    if "spook/xray/impact" in commands and "spook/xray/reach" in commands:
-        capabilities.append("xray.browse")
+    for first, second, capability in (
+        (CATEGORY_OPTIONS, CHANGE_CATEGORY, "editor.change_category"),
+        (ICON_OPTIONS, CHANGE_ICON, "editor.change_icon"),
+        (LABEL_OPTIONS, CHANGE_LABELS, "editor.change_labels"),
+        ("spook/xray/impact", "spook/xray/reach", "xray.browse"),
+    ):
+        if first in commands and second in commands:
+            capabilities.append(capability)
     if "spook/editor/inspect" in commands and "spook/editor/point" in commands:
         capabilities.extend(("editor.inspect", "editor.reveal"))
         if OPEN_SCRIPT in commands:

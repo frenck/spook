@@ -64,7 +64,7 @@ actions:
 
 function document(path: string, text = automation) {
   const doc = {
-    uri: { path, toString: () => "file://" + path },
+    uri: { scheme: "file", path, toString: () => "file://" + path },
     version: 1,
     isClosed: false,
     yaml: true,
@@ -87,7 +87,10 @@ function entity(id: string, state: string, name?: string): Entity {
   return { id, state, name };
 }
 
-function host(t: TestContext) {
+function host(
+  t: TestContext,
+  documents?: Parameters<typeof registerOutline>[3],
+) {
   t.mock.timers.enable({ apis: ["setTimeout"] });
   const listeners = new Map<string, (event: never) => void>();
   const registered = new Map<string, (...args: unknown[]) => unknown>();
@@ -143,7 +146,10 @@ function host(t: TestContext) {
     onDidChangeTextDocument: listen("edit"),
     onDidCloseTextDocument: listen("close"),
   });
+  const diagnostics = new Map<string, unknown[]>();
   Object.assign(languages, {
+    getDiagnostics: (uri: Doc["uri"]) => diagnostics.get(uri.toString()) ?? [],
+    onDidChangeDiagnostics: listen("diagnostics"),
     match: (_: unknown, doc: Doc) => (doc.yaml ? 1 : 0),
   });
   Object.assign(commands, {
@@ -160,7 +166,10 @@ function host(t: TestContext) {
   let reads = 0;
   const requested: Doc[] = [];
   const gates = new Map<Doc, { open: () => void; closed: Promise<void> }>();
-  const sources = new Map<Doc, (doc: Doc) => CompletionSource | undefined>();
+  const sources = new Map<
+    Doc,
+    (doc: Doc, offset: number) => CompletionSource | undefined
+  >();
   const remote = { home: "https://home.test/" } as Remote;
   let connected: Remote | undefined = remote;
   const subscriptions: unknown[] = [];
@@ -186,11 +195,11 @@ function host(t: TestContext) {
     async (doc, offset) => {
       const known = doc as unknown as Doc;
       requested.push(known);
-      void offset;
       await gates.get(known)?.closed;
-      return sources.get(known)?.(known);
+      return sources.get(known)?.(known, offset);
     },
     () => connected,
+    documents,
   );
 
   function activate(doc: Doc, offset = 0) {
@@ -217,6 +226,18 @@ function host(t: TestContext) {
     sources,
     managed,
     activate,
+    move(offset: number) {
+      const textEditor = window.activeTextEditor;
+      textEditor.selection = { active: { offset } };
+      listeners.get("selection")!({
+        textEditor,
+        selections: [textEditor.selection],
+      } as never);
+    },
+    diagnose(doc: Doc, issues: unknown[]) {
+      diagnostics.set(doc.uri.toString(), issues);
+      listeners.get("diagnostics")!({ uris: [doc.uri] } as never);
+    },
     refresh,
     visibility,
     registered,
@@ -788,8 +809,7 @@ test("a dashboard shows views and cards", async (t) => {
   );
 });
 
-test("a linked file reads again only when the cursor leaves its section", async (t) => {
-  const h = host(t);
+function linkedFile(h: ReturnType<typeof host>) {
   const file = "- alias: One\n  triggers: []\n- alias: Two\n  triggers: []\n";
   const doc = document("/config/automations.yaml", file);
   const second = file.indexOf("- alias: Two");
@@ -797,41 +817,119 @@ test("a linked file reads again only when the cursor leaves its section", async 
     { start: 0, text: file.slice(0, second).replace("- ", "  ") },
     { start: second, text: file.slice(second).replace("- ", "  ") },
   ];
-  h.sources.set(doc, () => {
+  h.sources.set(doc, (_, offset) => {
     const version = doc.version;
     return {
-      ...sections[0],
+      ...sections[offset < second ? 0 : 1],
       kind: "automation",
       documentEntities: () => [],
       current: () => doc.version === version,
-    } as CompletionSource;
+    };
   });
+  return { doc, second };
+}
+
+test("a linked file reads again only when the cursor leaves its section", async (t) => {
+  const h = host(t);
+  const { doc, second } = linkedFile(h);
   h.activate(doc, 3);
   await h.ready();
   assert.equal(h.tree.description, "One · automations.yaml");
   const before = h.requested.length;
 
-  const selection = (offset: number) => ({
-    textEditor: (window as { activeTextEditor: unknown }).activeTextEditor,
-    selections: [{ active: { offset } }],
-  });
-  h.emit("selection", selection(10));
+  h.move(10);
   await h.settle();
   assert.equal(h.requested.length, before);
 
-  h.sources.set(doc, () => {
-    const version = doc.version;
-    return {
-      ...sections[1],
-      kind: "automation",
-      documentEntities: () => [],
-      current: () => doc.version === version,
-    } as CompletionSource;
-  });
-  h.emit("selection", selection(second + 5));
+  h.move(second + 5);
   await h.settle();
   assert.equal(h.requested.length, before + 1);
   assert.equal(h.tree.description, "Two · automations.yaml");
+});
+
+test("returning to the displayed section discards a late answer for another section", async (t) => {
+  const h = host(t);
+  const { doc, second } = linkedFile(h);
+  h.activate(doc, 3);
+  await h.ready();
+  assert.equal(h.tree.description, "One · automations.yaml");
+
+  h.hold(doc);
+  h.move(second + 5);
+  await h.settle();
+  assert.equal(h.requested.length, 2);
+  h.move(10);
+  h.release(doc);
+  await h.ready();
+  assert.equal(h.tree.description, "One · automations.yaml");
+  await h.settle();
+  assert.equal(h.tree.description, "One · automations.yaml");
+});
+
+test("pinning the visible outline discards a pending answer for another editor", async (t) => {
+  const h = host(t);
+  const first = document("/config/first.yaml");
+  const second = document("/config/second.yaml", "actions: []\n");
+  h.managed(first);
+  h.managed(second);
+  h.activate(first);
+  await h.ready();
+
+  h.hold(second);
+  h.activate(second);
+  await h.ready();
+  assert.equal(h.requested.at(-1), second);
+  h.registered.get("spook.pinOutline")!();
+  h.release(second);
+  await h.ready();
+  assert.equal(h.tree.description, "first.yaml · Pinned");
+  await h.click(h.find("light.hall")!);
+  assert.equal(h.shown[0].doc, first);
+});
+
+test("diagnostics refresh clickable problems in the current linked section without an edit", async (t) => {
+  const h = host(t);
+  const { doc, second } = linkedFile(h);
+  h.activate(doc, second + 3);
+  await h.ready();
+  assert.equal(h.find("Problems"), undefined);
+
+  function issue(name: string) {
+    const start = doc.text.indexOf(name);
+    return {
+      source: "Spook",
+      severity: 1,
+      message: "Check " + name,
+      range: {
+        start: doc.positionAt(start),
+        end: doc.positionAt(start + name.length),
+      },
+    };
+  }
+  h.diagnose(doc, [issue("One"), issue("Two")]);
+  await h.settle();
+  const problems = h.find("Problems");
+  assert.ok(problems);
+  assert.deepEqual(
+    h.children(problems).map((node) => node.label),
+    ["Check Two"],
+  );
+  const [row] = h.children(problems);
+  await h.click(row);
+  assert.equal(h.shown[0].doc, doc);
+  const { start, end } = h.shown[0].options.selection as {
+    start: { offset: number };
+    end: { offset: number };
+  };
+  assert.equal(start.offset, doc.text.indexOf("Two"));
+  assert.equal(doc.text.slice(start.offset, end.offset), "Two");
+
+  h.diagnose(doc, [issue("One")]);
+  await h.settle();
+  assert.equal(h.find("Problems"), undefined);
+  h.move(3);
+  await h.settle();
+  assert.ok(h.find("Check One"));
 });
 
 function live(h: ReturnType<typeof host>) {
@@ -1007,4 +1105,71 @@ test("a rejected filtered subscription falls back to cached reads only while vis
   h.visibility[0]({ visible: false });
   await h.settle(10_000);
   assert.equal(h.reads(), 2);
+});
+
+test("open the exact recent run, follow a resolved target and discard stale rows on disconnect", async (t) => {
+  const opened: string[] = [];
+  const draft = {
+    home: "https://home.test/",
+    ref: { id: "automation.hall", kind: "automation" },
+    kind: "automation",
+    key: "77",
+    isNew: false,
+  } as import("../../../src/editor/drafts/draft.ts").Draft;
+  const h = host(t, {
+    lookup: () => draft,
+    async open(_, match) {
+      opened.push(match.run.id);
+    },
+  });
+  let stopped = 0;
+  Object.assign(h.remote, {
+    client: {
+      async request(type: string) {
+        if (type === "trace/list")
+          return [
+            {
+              domain: "automation",
+              item_id: "77",
+              run_id: "123",
+              timestamp: { start: "2026-01-02T03:00:00Z" },
+              script_execution: "finished",
+            },
+          ];
+        if (type === "explain_target")
+          return {
+            includes: [{ type: "area", id: "hall", entities: ["light.desk"] }],
+            excludes: [],
+          };
+        throw Error("Unexpected request");
+      },
+      async subscribe() {
+        return () => {
+          stopped++;
+        };
+      },
+    },
+  });
+  const doc = document(
+    "/config/arrival.yaml",
+    "actions:\n  - action: light.turn_on\n    target: {area_id: hall}",
+  );
+  h.managed(doc);
+  h.activate(doc);
+  await h.ready();
+  const run = h.find("Finished")!;
+  assert.ok(run);
+  assert.equal(h.item(h.find("Recent runs")!).collapsibleState, 1);
+  await h.click(run);
+  assert.deepEqual(opened, ["123"]);
+  await h.click(h.find("light.desk")!);
+  assert.equal(h.shown[0].doc, doc);
+  const old = h.item(run).command!;
+  h.disconnect();
+  h.refresh();
+  await h.ready();
+  assert.ok(stopped > 0);
+  assert.equal(h.find("Recent runs"), undefined);
+  await h.registered.get(old.command)!(...old.arguments!);
+  assert.deepEqual(opened, ["123"]);
 });

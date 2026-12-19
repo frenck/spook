@@ -53,7 +53,10 @@ export function createOutlineView() {
   let states: States;
 
   function getTreeItem(node: Node) {
-    const open = shown?.nodes.includes(node);
+    const open =
+      node.id !== "runs" &&
+      node.id !== "resolved-targets" &&
+      shown?.nodes.includes(node);
     const item = new TreeItem(
       node.label,
       !node.children.length
@@ -66,10 +69,10 @@ export function createOutlineView() {
     item.description = node.description;
     item.iconPath = new ThemeIcon(node.icon);
     if (node.entity) entityRow(item, node.entity.id, node.entity.uses, states);
-    if (node.target && shown)
+    if ((node.target || node.match) && shown)
       item.command = {
         command: revealCommand,
-        title: "Show in Document",
+        title: node.match ? "Open Recorded Run" : "Show in Document",
         arguments: [shown.generation, node.id],
       };
     return item;

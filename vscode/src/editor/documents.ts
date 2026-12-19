@@ -1,3 +1,4 @@
+import { registerIconChange } from "./workspace/icons/change-icon.ts";
 import { registerLabelChange } from "./workspace/labels/change-labels.ts";
 import { registerReplacement } from "./targets/refactor/command.ts";
 import { registerCategoryChange } from "./workspace/change-category.ts";
@@ -175,7 +176,11 @@ export function registerDocuments(
     resolveSource,
     linked.resolve,
   );
-  const refreshOutline = registerOutline(context, resolveSource, current);
+  const recordings = registerHistory(context, current, reopenDraft, sourceUri);
+  const refreshOutline = registerOutline(context, resolveSource, current, {
+    lookup,
+    open: recordings.open,
+  });
   registerConfiguration(context, projects, {
     onChange: refreshConfiguration,
     onRefresh: linked.refreshStatus,
@@ -300,7 +305,6 @@ export function registerDocuments(
     search.show,
   );
   const duplicate = registerCreation(context, current, select, files.openNew);
-  const recordings = registerHistory(context, current, reopenDraft, sourceUri);
   const updateRuns = registerAutomationRuns(
     context,
     current,
@@ -322,6 +326,7 @@ export function registerDocuments(
   registerOperations(context, current);
   registerDashboardNavigation(context, lookup);
   registerLabelChange(context, current, lookup);
+  registerIconChange(context, current, lookup, () => data, refreshExplorer);
   const investigate = registerEntityInvestigation(
     context,
     current,

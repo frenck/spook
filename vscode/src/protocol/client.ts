@@ -90,6 +90,7 @@ const optionalReads = new Set([
   "spook/editor/redeem",
   "blueprint/list",
   "spook/editor/category_options",
+  "spook/editor/icon_options",
   "spook/editor/label_options",
   "config/category_registry/list",
   "spook/editor/document_categories",
@@ -321,6 +322,7 @@ export async function connectEditor(
     if (
       type !== "call_service" &&
       type !== "spook/editor/change_category" &&
+      type !== "spook/editor/change_icon" &&
       type !== "spook/editor/change_labels" &&
       type !== "config/category_registry/create" &&
       !optionalReads.has(type) &&

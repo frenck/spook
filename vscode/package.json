@@ -557,6 +557,12 @@
         "icon": "$(edit)"
       },
       {
+        "command": "spook.refreshOutline",
+        "title": "Refresh Document Outline",
+        "category": "Spook",
+        "icon": "$(refresh)"
+      },
+      {
         "command": "spook.pinOutline",
         "title": "Pin Document",
         "category": "Spook",
@@ -719,6 +725,12 @@
         "command": "spook.changeLabels",
         "title": "Change Labels…",
         "icon": "$(tag)",
+        "category": "Spook"
+      },
+      {
+        "command": "spook.changeIcon",
+        "title": "Change Icon…",
+        "icon": "$(symbol-color)",
         "category": "Spook"
       },
       {
@@ -1100,6 +1112,10 @@
           "when": "false"
         },
         {
+          "command": "spook.refreshOutline",
+          "when": "false"
+        },
+        {
           "command": "spook.pinOutline",
           "when": "false"
         },
@@ -1210,6 +1226,10 @@
         {
           "command": "spook.changeLabels",
           "when": "!spook.newDraft && (spook.canLabel && resourceScheme == spook && !(resourcePath =~ /\\/dashboards\\/[^\\/]+[.]yaml$/))"
+        },
+        {
+          "command": "spook.changeIcon",
+          "when": "!spook.newDraft && (spook.canChangeIcon && resourceScheme == spook && !(resourcePath =~ /\\/dashboards\\/[^\\/]+[.]yaml$/))"
         },
         {
           "command": "spook.decodeTemplate",
@@ -1508,6 +1528,11 @@
           "group": "2_spook"
         },
         {
+          "command": "spook.changeIcon",
+          "when": "!spook.newDraft && (spook.canChangeIcon && resourceScheme == spook && !(resourcePath =~ /\\/dashboards\\/[^\\/]+[.]yaml$/))",
+          "group": "2_spook"
+        },
+        {
           "command": "spook.decodeTemplate",
           "when": "(resourceScheme == spook || spook.linkedEditor) && editorHasSelection",
           "group": "spook_templates"
@@ -1637,6 +1662,11 @@
         {
           "command": "spook.refreshDiagnostics",
           "when": "view == spook.diagnostics && spook.connected",
+          "group": "navigation"
+        },
+        {
+          "command": "spook.refreshOutline",
+          "when": "view == spook.documentOutline && spook.connected",
           "group": "navigation"
         },
         {
@@ -1860,6 +1890,11 @@
           "command": "spook.changeLabels",
           "when": "view == spook.home && viewItem == spook.document && spook.canLabel",
           "group": "2_spook@2"
+        },
+        {
+          "command": "spook.changeIcon",
+          "when": "view == spook.home && viewItem == spook.document && spook.canChangeIcon",
+          "group": "2_spook@3"
         },
         {
           "command": "spook.removeWatch",
