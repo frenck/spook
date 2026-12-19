@@ -65,6 +65,25 @@ paths, symbolic links reported by the provider and paths outside the
 configuration folder. Large projects have scan limits. Use Home Assistant for full
 configuration validation.
 
+### Use suggestions from your home
+
+Open `configuration.yaml` or an included file and run **Spook: Link
+Configuration to Home Assistant…**. Confirm the folder and the home.
+Each workspace folder remembers its own link in VS Code. Switching to
+another home pauses these features until you reconnect to the linked home.
+
+- In an automation or script, use **Ctrl+Space** for actions, triggers,
+  conditions, fields and targets. Hover over an entity for its latest state.
+- Complete Home Assistant template functions and see parameter hints.
+  Use **Spook: Pick Icon…** in an icon field to browse the home's icon sets.
+- Check **Problems** for broken targets in visible automations and scripts.
+  Turn off `spook.targets.checkOnEdit` to disable these warnings.
+
+Spook downloads catalogs and requests details for known actions, platforms
+and icons. Your YAML, templates and secret values stay in the workspace.
+Saving still writes to the file. **Spook: Unlink Configuration from Home
+Assistant…** removes the folder link even when disconnected.
+
 ### Use secret keys
 
 Type `!secret ` in a configuration file or an included fragment, then use

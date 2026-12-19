@@ -1,6 +1,8 @@
 import { isMap, isScalar, isSeq, parseDocument, type YAMLMap } from "yaml";
 import { actionName, rows } from "../completion/action-position.ts";
 import { automationSlots } from "../automations/automation-rows.ts";
+import type { Section } from "../configuration/sections.ts";
+import { referenceTags } from "../configuration/tags.ts";
 import type { DocumentKind } from "../drafts/draft.ts";
 import type { TargetKind } from "./target-registry.ts";
 
@@ -128,12 +130,33 @@ export function targetReferences(
   return scanTargets(text, kind) ?? [];
 }
 
+// Tagged scalars are references even if the input name resembles an ID.
+const placeholders = referenceTags.map(({ tag }) => ({
+  tag,
+  resolve: () => null,
+}));
+
+export function configurationTargets(sections: Section[]): TargetReference[] {
+  return sections.flatMap(({ kind, text, start }) =>
+    (scanTargets(text, kind, true) ?? []).map((ref) => ({
+      ...ref,
+      start: start + ref.start,
+      end: start + ref.end,
+    })),
+  );
+}
+
 // An invalid draft must not be reported as a successful check with no findings.
 export function scanTargets(
   text: string,
   kind: DocumentKind,
+  configuration = false,
 ): TargetReference[] | undefined {
-  const doc = parseDocument(text, { stringKeys: true, logLevel: "error" });
+  const doc = parseDocument(text, {
+    stringKeys: true,
+    logLevel: "error",
+    customTags: configuration ? placeholders : undefined,
+  });
   const root = doc.contents;
   if (doc.errors.length || doc.warnings.length || !isMap(root)) return;
   const result: TargetReference[] = [];

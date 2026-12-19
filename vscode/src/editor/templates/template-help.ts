@@ -8,9 +8,8 @@ import {
   SignatureHelp,
   SignatureInformation,
   SnippetString,
-  type TextDocument,
 } from "vscode";
-import type { DocumentKind } from "../drafts/draft.ts";
+import { yamlSelector, type ResolveSource } from "../completion/source.ts";
 import { variablesAt } from "../variables/variable-scope.ts";
 import type { HomeData } from "../home/home-data.ts";
 import { jinjaPosition } from "./template-position.ts";
@@ -95,31 +94,29 @@ async function completions(data: HomeData, cursor: Cursor, text: string) {
   return items;
 }
 
-export function registerTemplateHelp(
-  dataFor: (doc: TextDocument) => HomeData | undefined,
-  kindFor: (doc: TextDocument) => DocumentKind | undefined,
-) {
-  const selector = { scheme: "spook" };
+export function registerTemplateHelp(resolve: ResolveSource) {
   const completion = languages.registerCompletionItemProvider(
-    selector,
+    yamlSelector,
     {
       async provideCompletionItems(doc, position, token) {
-        const data = dataFor(doc);
-        const kind = kindFor(doc);
-        if (!kind) return;
-        const text = doc.getText();
+        const at = doc.offsetAt(position);
+        const source = await resolve(doc, at);
+        if (!source || token.isCancellationRequested || !source.current())
+          return;
+        const { data, kind, text, start } = source;
         if (!text.includes("{{") && !text.includes("{%")) return;
-        const cursor = jinjaPosition(text, doc.offsetAt(position));
+        const cursor = jinjaPosition(text, at - start);
         if (
           !cursor ||
-          doc.positionAt(cursor.start).line !== doc.positionAt(cursor.end).line
+          doc.positionAt(start + cursor.start).line !==
+            doc.positionAt(start + cursor.end).line
         )
           return;
-        const version = doc.version;
         const items = data
           ? await completions(data, cursor, text).catch(() => [])
           : [];
         if (
+          kind &&
           cursor.kind === "function" &&
           !cursor.quote &&
           !/^\s*\(/.test(text.slice(cursor.end, cursor.end + 50))
@@ -134,15 +131,10 @@ export function registerTemplateHelp(
             items.push(item);
           }
         }
-        if (
-          token.isCancellationRequested ||
-          dataFor(doc) !== data ||
-          doc.version !== version
-        )
-          return;
+        if (token.isCancellationRequested || !source.current()) return;
         const range = new Range(
-          doc.positionAt(cursor.start),
-          doc.positionAt(cursor.end),
+          doc.positionAt(start + cursor.start),
+          doc.positionAt(start + cursor.end),
         );
         for (const item of items) item.range = range;
         return items;
@@ -157,20 +149,21 @@ export function registerTemplateHelp(
     ",",
   );
   const help = languages.registerSignatureHelpProvider(
-    selector,
+    yamlSelector,
     {
       async provideSignatureHelp(doc, position, token) {
-        const data = dataFor(doc);
-        if (!data) return;
-        const call = jinjaPosition(doc.getText(), doc.offsetAt(position))?.call;
+        const at = doc.offsetAt(position);
+        const source = await resolve(doc, at);
+        if (!source?.data || token.isCancellationRequested || !source.current())
+          return;
+        const { data, text, start } = source;
+        const call = jinjaPosition(text, at - start)?.call;
         if (!call) return;
-        const version = doc.version;
         const fn = findCall(await data.functions().catch(() => []), call);
         if (
           !fn?.parameters ||
           token.isCancellationRequested ||
-          dataFor(doc) !== data ||
-          doc.version !== version
+          !source.current()
         )
           return;
         const info = new SignatureInformation(signature(fn), fn.description);

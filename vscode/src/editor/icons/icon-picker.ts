@@ -4,32 +4,39 @@ import {
   Uri,
   window,
   type QuickPickItem,
-  type TextDocument,
   type TextEditor,
 } from "vscode";
+import type { ResolveSource } from "../completion/source.ts";
 import type { HomeData } from "../home/home-data.ts";
 import { iconChoices } from "./icon-catalog.ts";
 import { iconImage } from "./icon-drawings.ts";
 import { iconPosition } from "./icon-position.ts";
 
-type Connection = (doc: TextDocument) => HomeData | undefined;
-
-export function registerIconPicker(dataFor: Connection) {
-  return commands.registerCommand("spook.pickIcon", () => {
+export function registerIconPicker(resolve: ResolveSource) {
+  return commands.registerCommand("spook.pickIcon", async () => {
     const editor = window.activeTextEditor;
-    if (!editor || editor.document.uri.scheme !== "spook") return;
-    const data = dataFor(editor.document);
-    if (!data?.iconCatalog) {
+    if (!editor) return;
+    const source = await resolve(
+      editor.document,
+      editor.document.offsetAt(editor.selection.active),
+    );
+    if (editor !== window.activeTextEditor) return;
+    const data = source?.data;
+    if (!source || !data?.iconCatalog || !source.current()) {
       void window.showInformationMessage(
-        "Connect to a home with icon search support.",
+        "Connect to a home with icon search support and link the configuration folder for local files.",
       );
       return;
     }
-    pickIcon(editor, data, dataFor);
+    pickIcon(editor, data, source.current);
   });
 }
 
-function pickIcon(editor: TextEditor, data: HomeData, dataFor: Connection) {
+function pickIcon(
+  editor: TextEditor,
+  data: HomeData,
+  currentSource: () => boolean,
+) {
   const { document: doc } = editor;
   const version = doc.version;
   const span = iconPosition(
@@ -49,7 +56,7 @@ function pickIcon(editor: TextEditor, data: HomeData, dataFor: Connection) {
   let timer: ReturnType<typeof setTimeout> | undefined;
   let generation = 0;
   const stale = () =>
-    doc.isClosed || doc.version !== version || dataFor(doc) !== data;
+    doc.isClosed || doc.version !== version || !currentSource();
 
   async function search(query: string, current: number) {
     const icons = await data.iconCatalog?.().catch(() => undefined);
@@ -66,6 +73,7 @@ function pickIcon(editor: TextEditor, data: HomeData, dataFor: Connection) {
       .icons?.(choices.map(({ id }) => id))
       .catch(() => undefined);
     if (generation !== current) return;
+    if (stale()) return picker.hide();
     picker.items = choices.map(({ id, keywords }) => {
       const drawing = drawings?.get(id);
       const light = iconImage(drawing, false);

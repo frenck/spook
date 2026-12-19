@@ -12,15 +12,17 @@ import { structureSuggestions } from "./structure.ts";
 
 export async function structureItems(
   doc: TextDocument,
+  text: string,
+  start: number,
   offset: number,
   kind: DocumentKind,
   data: HomeData,
 ) {
-  const position = structurePosition(doc.getText(), offset, kind);
+  const position = structurePosition(text, offset, kind);
   if (!position) return;
   const range = new Range(
-    doc.positionAt(position.start),
-    doc.positionAt(position.end),
+    doc.positionAt(start + position.start),
+    doc.positionAt(start + position.end),
   );
   const catalog = await data.structure().catch(() => undefined);
   return structureSuggestions(catalog, kind, position).map(

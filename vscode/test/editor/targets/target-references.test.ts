@@ -1,7 +1,12 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { sections } from "../../../src/editor/configuration/sections.ts";
 import type { DocumentKind } from "../../../src/editor/drafts/draft.ts";
-import { targetReferences } from "../../../src/editor/targets/target-references.ts";
+import {
+  configurationTargets,
+  scanTargets,
+  targetReferences,
+} from "../../../src/editor/targets/target-references.ts";
 
 function targets(text: string, kind: DocumentKind = "automation") {
   return targetReferences(text, kind).map(({ kind, id, start, end }) => {
@@ -150,5 +155,36 @@ test("quoted registry IDs and device actions keep their own target kinds", () =>
       "script",
     ),
     ["device:abc", "area:123", "label:true"],
+  );
+});
+
+test("linked files check literal targets beside Home Assistant references", () => {
+  const script = `    sequence:
+      - action: light.turn_on
+        target:
+          entity_id: [light.hall, !secret light.key, !input light.input]
+          area_id: !input kitchen
+          label_id: !env_var EXAMPLE
+          device_id: !include devices.yaml
+`;
+  const automation = `    triggers:
+      - trigger: state
+        entity_id: binary_sensor.motion
+    actions: !include actions.yaml
+`;
+  const text =
+    "script:\n  lamp:\n" + script + "automation:\n  -\n" + automation;
+  const refs = configurationTargets(sections(text, undefined));
+  assert.deepEqual(
+    refs.map(({ id }) => id),
+    ["light.hall", "binary_sensor.motion"],
+  );
+  for (const ref of refs) assert.equal(text.slice(ref.start, ref.end), ref.id);
+  assert.equal(scanTargets(script, "script"), undefined);
+  assert.deepEqual(
+    configurationTargets(
+      sections(script.replace("!input", "!unexpected"), "script"),
+    ),
+    [],
   );
 });

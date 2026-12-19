@@ -1,0 +1,92 @@
+import { window, workspace, type ExtensionContext } from "vscode";
+import type { Remote } from "../../connection/session.ts";
+import { openCommand } from "../workspace/document-commands.ts";
+import type {
+  configurationProjects,
+  ConfigurationSource,
+} from "./workspace.ts";
+
+function bindingKey({ folder }: ConfigurationSource) {
+  return `spook.configurationHome:${folder.uri.toString()}`;
+}
+
+export function registerBindings(
+  context: ExtensionContext,
+  projects: ReturnType<typeof configurationProjects>,
+  current: () => Remote | undefined,
+  select: () => Promise<Remote | undefined>,
+  changed: () => void,
+) {
+  // Keep the choice outside versioned workspace settings. A checkout must
+  // never decide which home's data is available in its editors.
+  const state = context.workspaceState;
+
+  async function configure(link: boolean) {
+    const doc = window.activeTextEditor?.document;
+    const source = doc && (await projects.get(doc));
+    if (!source || !workspace.isTrusted)
+      throw new Error(
+        "Open configuration.yaml or one of its included files in a trusted workspace folder.",
+      );
+
+    const key = bindingKey(source);
+    const previous = state.get<string>(key);
+    const remote = link ? (current() ?? (await select())) : undefined;
+    if (link && !remote) return;
+    const name = source.folder.name;
+    if (previous === remote?.home) {
+      void window.showInformationMessage(
+        remote
+          ? `${name} is already linked to ${remote.name} (${remote.home}).`
+          : `${name} is not linked to Home Assistant.`,
+      );
+      return;
+    }
+
+    const action = link ? "Link Folder" : "Unlink Folder";
+    const answer = await window.showInformationMessage(
+      remote
+        ? `Link ${name} to ${remote.name} (${remote.home})?`
+        : `Unlink ${name} from ${previous}?`,
+      {
+        modal: true,
+        detail: [
+          source.folder.uri.toString(true),
+          remote && previous ? `Replaces the link to ${previous}.` : "",
+          remote
+            ? "Use live suggestions and hovers while connected to this home. Saving still writes to your files."
+            : "Stop showing live suggestions and hovers in this folder. Your connection and files stay unchanged.",
+        ]
+          .filter(Boolean)
+          .join("\n\n"),
+      },
+      action,
+    );
+    if (answer !== action) return;
+    if (
+      !workspace.isTrusted ||
+      !source.current() ||
+      (remote && current() !== remote) ||
+      state.get(key) !== previous
+    )
+      throw new Error("The configuration or connection changed. Try again.");
+
+    await state.update(key, remote?.home);
+    changed();
+  }
+
+  context.subscriptions.push(
+    openCommand("linkConfiguration", () => configure(true)),
+    openCommand("unlinkConfiguration", () => configure(false)),
+  );
+
+  return (source: ConfigurationSource) => {
+    const remote = current();
+    return (
+      !!remote &&
+      workspace.isTrusted &&
+      source.current() &&
+      state.get(bindingKey(source)) === remote.home
+    );
+  };
+}

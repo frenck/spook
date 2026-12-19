@@ -18,7 +18,11 @@ import { automationPosition, platformPosition } from "./platform-position.ts";
 import { structureItems } from "./structure-completion.ts";
 import { registerTemplateHelp } from "../templates/template-help.ts";
 import { templatePosition } from "../templates/template-position.ts";
-import type { HomeData } from "../home/home-data.ts";
+import {
+  yamlSelector,
+  type ResolveSource,
+  type CompletionSource,
+} from "./source.ts";
 import { suggestions, describe } from "./suggestions.ts";
 
 const kinds = {
@@ -30,42 +34,52 @@ const kinds = {
 
 export function registerActionCompletion(
   lookup: (uri: Uri) => Draft | undefined,
-  dataFor: (doc: TextDocument) => HomeData | undefined,
+  resolve: ResolveSource,
 ) {
-  function positionFor(doc: TextDocument, offset: number, data: HomeData) {
-    const text = doc.getText();
-    const draft = lookup(doc.uri);
+  function positionFor(
+    doc: TextDocument,
+    source: CompletionSource,
+    offset: number,
+  ) {
+    const { text, kind, data } = source;
+    if (!data)
+      return kind === "automation" ? platformPosition(text, offset) : undefined;
     const span =
-      draft?.kind === "dashboard"
+      kind === "dashboard"
         ? dashboardCursor(text, offset)
-        : automationPosition(text, offset);
-    if (span?.kind === "navigation")
+        : kind
+          ? automationPosition(text, offset)
+          : undefined;
+    if (span?.kind === "navigation") {
+      const draft = lookup(doc.uri);
       return { ...span, routes: draft ? openRoutes(draft.home, lookup) : [] };
+    }
     return span ?? templatePosition(text, offset, data.functions);
   }
 
-  const selector = { scheme: "spook" };
   const completion = languages.registerCompletionItemProvider(
-    selector,
+    yamlSelector,
     {
       async provideCompletionItems(doc, position, token) {
-        const data = dataFor(doc);
-        if (!data && lookup(doc.uri)?.kind !== "automation") return;
-        const text = doc.getText();
-        const version = doc.version;
-        const stale = () =>
-          token.isCancellationRequested ||
-          version !== doc.version ||
-          dataFor(doc) !== data;
-        const offset = doc.offsetAt(position);
-        const span = data
-          ? await positionFor(doc, offset, data)
-          : platformPosition(text, offset);
+        const cursor = doc.offsetAt(position);
+        const source = await resolve(doc, cursor);
+        if (!source) return;
+        const { text, data, kind, start } = source;
+        const stale = () => token.isCancellationRequested || !source.current();
+        if (stale()) return;
+        const offset = cursor - start;
+        const span = await positionFor(doc, source, offset);
         if (stale()) return;
         if (!span) {
-          const draft = lookup(doc.uri);
-          if (!draft || !data) return;
-          const items = await structureItems(doc, offset, draft.kind, data);
+          if (!kind || !data) return;
+          const items = await structureItems(
+            doc,
+            text,
+            start,
+            offset,
+            kind,
+            data,
+          );
           return stale() ? undefined : items;
         }
         const quote = text[span.start - 1];
@@ -76,8 +90,8 @@ export function registerActionCompletion(
             : [];
         if (stale()) return;
         const range = new Range(
-          doc.positionAt(span.start),
-          doc.positionAt(span.end),
+          doc.positionAt(start + span.start),
+          doc.positionAt(start + span.end),
         );
         return items.map(
           ({
@@ -105,8 +119,8 @@ export function registerActionCompletion(
             item.insertText = insertText ?? label;
             item.range = replaceQuotes
               ? new Range(
-                  doc.positionAt(span.start - 1),
-                  doc.positionAt(span.end + 1),
+                  doc.positionAt(start + span.start - 1),
+                  doc.positionAt(start + span.end + 1),
                 )
               : range;
             if (required || ("exclude" in span && label === "entity_id"))
@@ -140,22 +154,22 @@ export function registerActionCompletion(
     "'",
   );
 
-  const hover = languages.registerHoverProvider(selector, {
+  const hover = languages.registerHoverProvider(yamlSelector, {
     async provideHover(doc, position, token) {
-      const data = dataFor(doc);
-      if (!data) return;
-      const version = doc.version;
-      const span = await positionFor(doc, doc.offsetAt(position), data);
-      if (
-        !span ||
-        token.isCancellationRequested ||
-        version !== doc.version ||
-        dataFor(doc) !== data
-      )
-        return;
+      const cursor = doc.offsetAt(position);
+      const source = await resolve(doc, cursor);
+      if (!source?.data) return;
+      const { data, start } = source;
+      const stale = () => token.isCancellationRequested || !source.current();
+      if (stale()) return;
+      const span = await positionFor(doc, source, cursor - start);
+      if (!span || stale()) return;
       const range =
         span.kind === "navigation" || span.kind === "theme"
-          ? new Range(doc.positionAt(span.start), doc.positionAt(span.end))
+          ? new Range(
+              doc.positionAt(start + span.start),
+              doc.positionAt(start + span.end),
+            )
           : doc.getWordRangeAtPosition(
               position,
               /[\p{L}\p{N}_-]+(?:\.[\p{L}\p{N}_-]+)?/u,
@@ -163,13 +177,7 @@ export function registerActionCompletion(
       if (!range) return;
       const id = doc.getText(range);
       const entry = await describe(data, span, id).catch(() => undefined);
-      if (
-        !entry ||
-        token.isCancellationRequested ||
-        dataFor(doc) !== data ||
-        doc.version !== version
-      )
-        return;
+      if (!entry || stale()) return;
       const card = referenceCard(
         span.kind === "platform"
           ? span.scope
@@ -180,18 +188,9 @@ export function registerActionCompletion(
         entry,
       );
       const image = await cardImage(data, card.icon);
-      if (
-        token.isCancellationRequested ||
-        dataFor(doc) !== data ||
-        doc.version !== version
-      )
-        return;
+      if (stale()) return;
       return new Hover(cardMarkdown(card, image), range);
     },
   });
-  return Disposable.from(
-    completion,
-    hover,
-    registerTemplateHelp(dataFor, (doc) => lookup(doc.uri)?.kind),
-  );
+  return Disposable.from(completion, hover, registerTemplateHelp(resolve));
 }

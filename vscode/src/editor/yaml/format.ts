@@ -1,18 +1,7 @@
 import { isAlias, isMap, isScalar, isSeq, parseDocument, visit } from "yaml";
+import { referenceTags } from "../configuration/tags.ts";
 
 type Mode = "draft" | "configuration";
-
-// These are references, never instructions to read a file or resolve a value.
-const referenceTags = [
-  "!include",
-  "!include_dir_list",
-  "!include_dir_named",
-  "!include_dir_merge_list",
-  "!include_dir_merge_named",
-  "!secret",
-  "!input",
-  "!env_var",
-].map((tag) => ({ tag, resolve: (value: string) => value }));
 
 type Block = {
   start: number;

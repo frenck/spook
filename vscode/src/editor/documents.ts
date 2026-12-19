@@ -6,6 +6,9 @@ import {
 } from "vscode";
 import type { Remote } from "../connection/session.ts";
 import { registerRecipes } from "./automations/recipe-editor.ts";
+import { configurationProjects } from "./configuration/workspace.ts";
+import { registerLinkedEditor } from "./configuration/linked-editor.ts";
+import type { ResolveSource } from "./completion/source.ts";
 import { registerConfiguration } from "./configuration/configuration-editor.ts";
 import { registerActionCompletion } from "./completion/action-completion.ts";
 import { showDashboard } from "./dashboards/dashboard-browser.ts";
@@ -62,7 +65,9 @@ export function registerDocuments(
     mounted,
     changed,
   } = files;
-  const projects = registerConfiguration(context);
+  const projects = configurationProjects();
+  const linked = registerLinkedEditor(context, projects, current, select);
+  registerConfiguration(context, projects, linked.refresh);
   registerRecipes(context, async (doc) => {
     const draft = lookup(doc.uri);
     const source = draft ? undefined : await projects.get(doc);
@@ -94,8 +99,31 @@ export function registerDocuments(
   function dataFor(doc: TextDocument) {
     if (connected && lookup(doc.uri)?.home === connected.home) return data;
   }
+  const resolveSource: ResolveSource = async (doc, offset) => {
+    if (doc.uri.scheme !== "spook") return linked.at(doc, offset);
+    const draft = lookup(doc.uri);
+    if (!draft) return;
+    const version = doc.version;
+    const home = dataFor(doc);
+    return {
+      data: home,
+      kind: draft.kind,
+      text: doc.getText(),
+      start: 0,
+      current: () =>
+        !doc.isClosed &&
+        version === doc.version &&
+        dataFor(doc) === home &&
+        lookup(doc.uri) === draft,
+    };
+  };
   const updateTargets = registerTargetProblems(context, lookup, dataFor);
-  const changeYamlHome = registerYamlEditor(context, lookup, dataFor);
+  const changeYamlHome = registerYamlEditor(
+    context,
+    lookup,
+    dataFor,
+    resolveSource,
+  );
 
   async function open(kind?: DocumentKind) {
     const selection = await api.choose(kind);
@@ -185,7 +213,7 @@ export function registerDocuments(
   context.subscriptions.push(
     registerDefinitions(context, api, files, current, dataFor),
     registerAudit(current, () => data, search),
-    registerActionCompletion(lookup, dataFor),
+    registerActionCompletion(lookup, resolveSource),
     {
       dispose: () => {
         stopWatching?.();
@@ -239,6 +267,7 @@ export function registerDocuments(
     connected = remote;
     refreshExplorer();
     data = remote && homeData(remote.client, remote.client.result.capabilities);
+    linked.changeHome(data);
     sync.changeHome(remote);
     validation.refresh();
     updateTargets();
@@ -247,6 +276,7 @@ export function registerDocuments(
       data &&
       watchHome(remote.client, data, (type, event) => {
         if (connected !== remote) return;
+        if (type.endsWith("_registry_updated")) linked.refresh();
         updateTargets(type, event);
         sync.refresh(type, event);
       });

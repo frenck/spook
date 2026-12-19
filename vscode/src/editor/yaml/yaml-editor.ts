@@ -1,3 +1,4 @@
+import type { ResolveSource } from "../completion/source.ts";
 import {
   ColorThemeKind,
   Diagnostic,
@@ -32,6 +33,7 @@ export function registerYamlEditor(
   context: ExtensionContext,
   lookup: (uri: Uri) => Draft | undefined,
   dataFor: (doc: TextDocument) => HomeData | undefined,
+  resolve: ResolveSource,
 ) {
   const problems = languages.createDiagnosticCollection("spook");
   const icons = window.createTextEditorDecorationType({});
@@ -145,7 +147,7 @@ export function registerYamlEditor(
     problems,
     icons,
     registerColors(),
-    registerIconCompletion(dataFor),
+    registerIconCompletion(resolve),
     registerOutline(lookup),
     registerSelection(),
     registerPathCommands(),

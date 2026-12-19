@@ -7,9 +7,12 @@ import {
   languages,
   MarkdownString,
   Range,
-  type TextDocument,
 } from "vscode";
-import type { HomeData } from "../home/home-data.ts";
+import {
+  yamlSelector,
+  type ResolveSource,
+  type CompletionSource,
+} from "../completion/source.ts";
 import { cardImage } from "../completion/hover-markdown.ts";
 import { iconChoices, iconId } from "./icon-catalog.ts";
 import { registerIconPicker } from "./icon-picker.ts";
@@ -27,30 +30,27 @@ function preview(
   return content;
 }
 
-export function registerIconCompletion(
-  dataFor: (doc: TextDocument) => HomeData | undefined,
-) {
-  const selector = { scheme: "spook" };
+export function registerIconCompletion(resolve: ResolveSource) {
   const details = new WeakMap<
     CompletionItem,
-    { doc: TextDocument; data: HomeData; id: string; keywords: string[] }
+    { source: CompletionSource; id: string; keywords: string[] }
   >();
   const completion = languages.registerCompletionItemProvider(
-    selector,
+    yamlSelector,
     {
       async provideCompletionItems(doc, position, token) {
-        const data = dataFor(doc);
-        if (!data?.iconCatalog) return;
-        const version = doc.version;
         const span = iconPosition(doc.getText(), doc.offsetAt(position));
         if (!span) return;
-        const catalog = await data.iconCatalog().catch(() => []);
+        const source = await resolve(doc, span.start);
         if (
-          token.isCancellationRequested ||
-          version !== doc.version ||
-          dataFor(doc) !== data
+          !source?.data?.iconCatalog ||
+          !source.current() ||
+          token.isCancellationRequested
         )
           return;
+
+        const catalog = await source.data.iconCatalog().catch(() => []);
+        if (token.isCancellationRequested || !source.current()) return;
         const range = new Range(
           doc.positionAt(span.start),
           doc.positionAt(span.end),
@@ -78,17 +78,17 @@ export function registerIconCompletion(
           item.range = range;
           item.sortText = String(items.length).padStart(5, "0");
           item.filterText = [id, ...keywords].join(" ");
-          details.set(item, { doc, data, id, keywords });
+          details.set(item, { source, id, keywords });
           items.push(item);
         }
         return new CompletionList(items, true);
       },
       async resolveCompletionItem(item, token) {
         const detail = details.get(item);
-        if (!detail || dataFor(detail.doc) !== detail.data) return item;
-        const { id, data, keywords, doc } = detail;
-        const image = await cardImage(data, id, 36);
-        if (!token.isCancellationRequested && dataFor(doc) === data)
+        if (!detail?.source.data || !detail.source.current()) return item;
+        const { id, keywords, source } = detail;
+        const image = await cardImage(detail.source.data, id, 36);
+        if (!token.isCancellationRequested && source.current())
           item.documentation = preview(id, image, keywords);
         return item;
       },
@@ -99,26 +99,24 @@ export function registerIconCompletion(
     '"',
     "-",
   );
-  const hover = languages.registerHoverProvider(selector, {
+  const hover = languages.registerHoverProvider(yamlSelector, {
     async provideHover(doc, position, token) {
-      const data = dataFor(doc);
-      if (!data?.icons) return;
-      const version = doc.version;
       const span = iconPosition(doc.getText(), doc.offsetAt(position));
       if (!span || !iconId(span.value)) return;
-      const image = await cardImage(data, span.value, 36);
+      const source = await resolve(doc, span.start);
       if (
-        !image ||
-        token.isCancellationRequested ||
-        doc.version !== version ||
-        dataFor(doc) !== data
+        !source?.data?.icons ||
+        !source.current() ||
+        token.isCancellationRequested
       )
         return;
+      const image = await cardImage(source.data, span.value, 36);
+      if (!image || token.isCancellationRequested || !source.current()) return;
       return new Hover(
         preview(span.value, image),
         new Range(doc.positionAt(span.start), doc.positionAt(span.end)),
       );
     },
   });
-  return Disposable.from(completion, hover, registerIconPicker(dataFor));
+  return Disposable.from(completion, hover, registerIconPicker(resolve));
 }

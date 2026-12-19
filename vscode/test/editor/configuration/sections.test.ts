@@ -1,0 +1,95 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import { parse } from "yaml";
+import { sections } from "../../../src/editor/configuration/sections.ts";
+
+test("automation list sections preserve columns and UTF-16 offsets across CRLF", () => {
+  const text = [
+    "# 👻",
+    "- alias: Upstairs",
+    "  actions:",
+    "    - action: light.turn_on",
+    "      data:",
+    "        ",
+    "- alias: Downstairs",
+    "  actions: []",
+  ].join("\r\n");
+  const [first, second] = sections(text, "automation");
+  assert.equal(first.start, text.indexOf("- alias"));
+  assert.equal(first.end, text.indexOf("\r\n- alias: Downstairs"));
+  assert.equal(
+    first.text.indexOf("light.") + first.start,
+    text.indexOf("light."),
+  );
+  assert.equal(first.text.length, first.end - first.start);
+  assert.equal(parse(first.text).actions[0].action, "light.turn_on");
+  assert.equal(parse(second.text).alias, "Downstairs");
+  assert.equal(second.end, text.length);
+});
+
+test("labeled domains and nested packages isolate script dictionaries and automations", () => {
+  const text = `automation lights:
+  - alias: Lights
+    actions: []
+script:
+  first:
+    sequence: []
+  second:
+    sequence:
+      - action: script.first
+homeassistant:
+  packages:
+    climate:
+      automation:
+        alias: Climate
+        actions: []
+other:
+  script:
+    ignored:
+      sequence: []
+`;
+  const found = sections(text, undefined);
+  assert.deepEqual(
+    found.map((s) => s.kind),
+    ["automation", "script", "script", "automation"],
+  );
+  assert.deepEqual(
+    found.map((s) => parse(s.text)),
+    [
+      { alias: "Lights", actions: [] },
+      { sequence: [] },
+      { sequence: [{ action: "script.first" }] },
+      { alias: "Climate", actions: [] },
+    ],
+  );
+});
+
+test("single includes, blueprint definitions and incomplete field names retain their scope", () => {
+  for (const [kind, text] of [
+    [
+      "automation",
+      "actions:\n  - action: notify.send_message\n    data:\n      mes",
+    ],
+    [
+      "script",
+      "blueprint:\n  domain: script\nsequence:\n  - action: !input name\n",
+    ],
+    ["script", "sequence:\n  - action: script.test\n    data:\n      "],
+    ["script", "use_blueprint:\n  path: local/script.yaml\n"],
+  ])
+    assert.deepEqual(sections(text, kind), [
+      { kind, text, start: 0, end: text.length },
+    ]);
+});
+
+test("skip ambiguous or unrelated mappings and references", () => {
+  for (const [kind, text] of [
+    ["automation", "- alias: foo\n  alias: bar"],
+    ["automation", "- alias: 'unclosed\n- alias: next"],
+    ["automation", "- !include another.yaml"],
+    ["script", "!include other.yaml"],
+    ["template", "sequence: []"],
+  ])
+    assert.deepEqual(sections(text, kind), []);
+  assert.deepEqual(sections("alias: Test\nactions: []", undefined), []);
+});

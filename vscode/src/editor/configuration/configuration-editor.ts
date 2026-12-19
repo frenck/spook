@@ -66,8 +66,11 @@ function card(link: Link, limited: boolean) {
   return body;
 }
 
-export function registerConfiguration(context: ExtensionContext) {
-  const projects = configurationProjects();
+export function registerConfiguration(
+  context: ExtensionContext,
+  projects = configurationProjects(),
+  onChange?: () => void,
+) {
   const formatting = configurationFormatting(projects);
   const problems = languages.createDiagnosticCollection("spook.includes");
   const selector = { pattern: "**/*.{yaml,yml}" };
@@ -108,6 +111,7 @@ export function registerConfiguration(context: ExtensionContext) {
   }
 
   function refresh() {
+    onChange?.();
     clearTimeout(timer);
     timer = setTimeout(() => {
       for (const doc of workspace.textDocuments)

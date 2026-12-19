@@ -22,6 +22,12 @@ const tags = new Set([
   "!include_dir_merge_named",
 ]);
 
+// These are references, never instructions to read a file or resolve a value.
+export const referenceTags = [...tags, "!input", "!env_var"].map((tag) => ({
+  tag,
+  resolve: (value: string) => value,
+}));
+
 export function readTags(text: string, cursor?: number) {
   const doc = parseDocument(text, {
     schema: "failsafe",

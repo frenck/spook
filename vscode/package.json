@@ -21,6 +21,16 @@
   "contributes": {
     "commands": [
       {
+        "command": "spook.unlinkConfiguration",
+        "title": "Unlink Configuration from Home Assistant…",
+        "category": "Spook"
+      },
+      {
+        "command": "spook.linkConfiguration",
+        "title": "Link Configuration to Home Assistant…",
+        "category": "Spook"
+      },
+      {
         "command": "spook.checkCompatibility",
         "title": "Check Compatibility",
         "category": "Spook"
@@ -350,6 +360,14 @@
     "menus": {
       "commandPalette": [
         {
+          "command": "spook.unlinkConfiguration",
+          "when": "isWorkspaceTrusted && resourceScheme != spook && (resourceExtname == .yaml || resourceExtname == .yml)"
+        },
+        {
+          "command": "spook.linkConfiguration",
+          "when": "isWorkspaceTrusted && resourceScheme != spook && (resourceExtname == .yaml || resourceExtname == .yml)"
+        },
+        {
           "command": "spook.disconnect",
           "when": "spook.connected || spook.reconnecting"
         },
@@ -395,7 +413,7 @@
         },
         {
           "command": "spook.pickIcon",
-          "when": "resourceScheme == spook"
+          "when": "resourceScheme == spook || (isWorkspaceTrusted && resourceScheme != spook && (resourceExtname == .yaml || resourceExtname == .yml))"
         },
         {
           "command": "spook.inspect",
