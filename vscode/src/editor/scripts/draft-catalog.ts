@@ -8,23 +8,30 @@ import { scriptDraftFields } from "./draft-fields.ts";
 type Fields = ReturnType<typeof scriptDraftFields>;
 const cache = new WeakMap<
   TextDocument,
-  { version: number; original?: string; fields: Fields }
+  { version: number; original?: string; fields: Fields; removed: string[] }
 >();
 
-export function changedFields(doc: TextDocument, original: string | undefined) {
+function fieldChange(doc: TextDocument, original: string | undefined) {
   const prior = cache.get(doc);
   if (prior && prior.version === doc.version && prior.original === original)
-    return prior.fields;
+    return prior;
   const text = doc.getText();
   let fields = text !== original ? scriptDraftFields(text) : undefined;
-  if (
-    fields &&
-    original !== undefined &&
-    JSON.stringify(fields) === JSON.stringify(scriptDraftFields(original))
-  )
-    fields = undefined;
-  cache.set(doc, { version: doc.version, original, fields });
-  return fields;
+  const removed: string[] = [];
+  if (fields && original !== undefined) {
+    const base = scriptDraftFields(original);
+    if (JSON.stringify(fields) === JSON.stringify(base)) fields = undefined;
+    else if (base)
+      for (const id of Object.keys(base))
+        if (!Object.hasOwn(fields, id)) removed.push(id);
+  }
+  const change = { version: doc.version, original, fields, removed };
+  cache.set(doc, change);
+  return change;
+}
+
+export function changedFields(doc: TextDocument, original: string | undefined) {
+  return fieldChange(doc, original).fields;
 }
 
 // Only managed editor providers see unpublished inputs. The action browser,
@@ -83,6 +90,7 @@ export function draftCatalog(
       }
 
       const draftScripts = new Set<string>();
+      const removedScriptFields = new Map<string, ReadonlySet<string>>();
       const changes: Record<string, unknown> = {};
       for (const [action, entry] of candidates) {
         if (!entry) continue;
@@ -91,8 +99,17 @@ export function draftCatalog(
           continue;
         const metadata = services.script[draft.key];
         if (!mapping(metadata)) continue;
-        const fields = changedFields(doc, draft.original);
+        const { fields, removed } = fieldChange(doc, draft.original);
         if (!fields) continue;
+        // A remote edit may have changed the script since this draft opened.
+        const savedFields = metadata.fields;
+        if (removed.length && mapping(savedFields)) {
+          const confirmed = removed.filter(
+            (id) => Object.hasOwn(savedFields, id) && mapping(savedFields[id]),
+          );
+          if (confirmed.length)
+            removedScriptFields.set(action, new Set(confirmed));
+        }
         changes[draft.key] = { ...metadata, fields };
         draftScripts.add(action);
       }
@@ -100,6 +117,7 @@ export function draftCatalog(
         ? {
             ...saved,
             draftScripts,
+            ...(removedScriptFields.size && { removedScriptFields }),
             services: {
               ...services,
               script: { ...services.script, ...changes },

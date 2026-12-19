@@ -8,7 +8,7 @@ type ScriptIssue = {
   start: number;
   end: number;
   message: string;
-  code: "script.missing_input" | "script.input_typo";
+  code: "script.missing_input" | "script.input_typo" | "script.removed_input";
   missing?: string[];
   replacement?: string;
 };
@@ -25,12 +25,13 @@ export async function scriptInputProblems(
     section.text.includes("script.") ? scriptCallSites(section) : [],
   );
   if (!calls.length) return [];
-  const [{ services, draftScripts }, scripts] = await Promise.all([
-    data.actions(),
-    calls.some((call) => call.entity)
-      ? data.scripts().catch(() => undefined)
-      : undefined,
-  ]);
+  const [{ services, draftScripts, removedScriptFields }, scripts] =
+    await Promise.all([
+      data.actions(),
+      calls.some((call) => call.entity)
+        ? data.scripts().catch(() => undefined)
+        : undefined,
+    ]);
   if (cancelled()) return [];
   const result: ScriptIssue[] = [];
   const catalog = new Map<string, ReturnType<typeof fieldsOf>>();
@@ -39,7 +40,9 @@ export async function scriptInputProblems(
     if (!action) continue;
     const fields = catalog.get(action) ?? fieldsOf(services, action);
     catalog.set(action, fields);
-    if (!fields.size) continue;
+    const unsaved = draftScripts?.has(action) === true;
+    const removed = unsaved ? removedScriptFields?.get(action) : undefined;
+    if (!fields.size && !removed?.size) continue;
     const supplied = new Set(call.fields.map((field) => field.id));
     const missing = [...fields].flatMap(([key, field]) =>
       field.required === true &&
@@ -48,15 +51,15 @@ export async function scriptInputProblems(
         ? [key]
         : [],
     );
-    if (!missing.length) continue;
+    if (!missing.length && !removed?.size) continue;
 
     // Home Assistant runs the saved script, so the warning must say the
     // unsaved fields are not what the call will get.
-    const unsaved = draftScripts?.has(action) === true;
     const prefix = unsaved ? "Unsaved script · " : "";
     const note = unsaved ? " Home Assistant still uses the saved script." : "";
     const corrected = new Set<string>();
-    if (call.fields.length <= 128 && missing.length <= 128)
+    const typos = new Set<string>();
+    if (missing.length && call.fields.length <= 128 && missing.length <= 128)
       for (const field of call.fields) {
         if (
           fields.has(field.id) ||
@@ -82,12 +85,29 @@ export async function scriptInputProblems(
         )
           continue;
         corrected.add(replacement);
+        typos.add(field.id);
         result.push({
           start: field.start,
           end: field.end,
           code: "script.input_typo",
           message: `${prefix}“${field.id}” is not declared by ${action}. Did you mean the required input “${replacement}”?${note}`,
           replacement,
+        });
+      }
+    if (removed?.size)
+      for (const field of call.fields) {
+        if (
+          !removed.has(field.id) ||
+          fields.has(field.id) ||
+          typos.has(field.id) ||
+          (!call.entity && reservedActionFields.has(field.id))
+        )
+          continue;
+        result.push({
+          start: field.start,
+          end: field.end,
+          code: "script.removed_input",
+          message: `${prefix}${action} no longer declares “${field.id}” as an input.${note}`,
         });
       }
     const remaining = missing.filter((id) => !corrected.has(id));

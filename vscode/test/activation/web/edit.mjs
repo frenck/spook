@@ -1,3 +1,4 @@
+import { checkMovieNight } from "../hallway/movie-night.mjs";
 import { browserDashboard, dashboard } from "./home/dashboard.mjs";
 import { checkComparedInputs } from "../hallway/compare-inputs.mjs";
 import { checkFindEntity } from "../hallway/find-entity.mjs";
@@ -163,6 +164,7 @@ await workbench(testHome, async ({ home, page, command, status, picker }) => {
   await command("View: Close Editor", "");
   console.log("Opened a script definition directly from Find Entity");
   await checkComparedInputs(page, home);
+  await checkMovieNight(page, home);
   await checkHallway(page, home);
   await command("View: Close Editor", "");
   await checkRepeatVisits(page, home);

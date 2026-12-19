@@ -1,3 +1,4 @@
+import { checkMovieNight } from "../hallway/movie-night.mjs";
 import { checkComparedInputs } from "../hallway/compare-inputs.mjs";
 import { checkFindEntity } from "../hallway/find-entity.mjs";
 import { checkPair } from "./pair.mjs";
@@ -200,6 +201,7 @@ async function managed(page, home, rollback = false) {
   await checkCompeting(page, home);
   await checkRuns(page, home);
   await checkComparedInputs(page, home);
+  await checkMovieNight(page, home);
   await checkHallway(page, home);
   await checkMixed(page, project);
   await checkDraftPair(page, home);

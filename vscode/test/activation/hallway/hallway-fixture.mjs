@@ -1,6 +1,32 @@
 import { appendFileSync } from "node:fs";
 import { join } from "node:path";
 
+function simulatedLight(id, name) {
+  return `      - name: ${name}
+        default_entity_id: light.${id}
+        unique_id: studio_${id}
+        state: "{{ states('input_number.${id}_output') | int(0) > 0 }}"
+        level: "{{ states('input_number.${id}_output') | int(0) }}"
+        turn_on:
+          - action: input_number.set_value
+            target:
+              entity_id: input_number.${id}_output
+            data:
+              value: 255
+        turn_off:
+          - action: input_number.set_value
+            target:
+              entity_id: input_number.${id}_output
+            data:
+              value: 0
+        set_level:
+          - action: input_number.set_value
+            target:
+              entity_id: input_number.${id}_output
+            data:
+              value: "{{ brightness }}"`;
+}
+
 // Read back the brightness Home Assistant actually sends to the light (0–255).
 export function installHallway(config) {
   appendFileSync(
@@ -25,31 +51,15 @@ input_number:
     min: 0
     max: 255
     initial: 0
+  movie_room_output:
+    name: Movie room output
+    min: 0
+    max: 255
+    initial: 0
 template:
   - light:
-      - name: Hallway
-        default_entity_id: light.hallway
-        unique_id: studio_hallway
-        state: "{{ states('input_number.hallway_output') | int(0) > 0 }}"
-        level: "{{ states('input_number.hallway_output') | int(0) }}"
-        turn_on:
-          - action: input_number.set_value
-            target:
-              entity_id: input_number.hallway_output
-            data:
-              value: 255
-        turn_off:
-          - action: input_number.set_value
-            target:
-              entity_id: input_number.hallway_output
-            data:
-              value: 0
-        set_level:
-          - action: input_number.set_value
-            target:
-              entity_id: input_number.hallway_output
-            data:
-              value: "{{ brightness }}"
+${simulatedLight("hallway", "Hallway")}
+${simulatedLight("movie_room", "Movie room")}
 `,
   );
   appendFileSync(
@@ -72,6 +82,19 @@ template:
       data:
         brightness_pct: "{{ 100 if is_state('input_boolean.sleep_mode', 'on') else 80 }}"
   mode: single
+`,
+  );
+  appendFileSync(
+    join(config, "scripts.yaml"),
+    `
+movie_night:
+  alias: Movie night
+  sequence:
+    - action: light.turn_on
+      target:
+        entity_id: light.hallway
+      data:
+        brightness_pct: 35
 `,
   );
 }

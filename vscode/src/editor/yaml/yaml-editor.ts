@@ -330,9 +330,11 @@ async function liveDiagnostics(
   ].map((issue) =>
     diagnostic(
       issue,
-      isFieldError(issue.code) || issue.code?.startsWith("template.call.")
-        ? DiagnosticSeverity.Error
-        : DiagnosticSeverity.Warning,
+      issue.code === "script.removed_input"
+        ? DiagnosticSeverity.Information
+        : isFieldError(issue.code) || issue.code?.startsWith("template.call.")
+          ? DiagnosticSeverity.Error
+          : DiagnosticSeverity.Warning,
     ),
   );
 }

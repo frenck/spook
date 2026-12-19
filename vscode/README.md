@@ -1458,7 +1458,10 @@ read its fields safely, it falls back to the connected home’s catalog.
 
 With action checks enabled, Spook checks literal calls against these fields. A missing required input is a warning because scripts
 can run without it. Use **Quick Fix** to insert blank inputs or correct a
-likely typo. Spook leaves other variables alone. Reload local script changes
+likely typo. When a managed script draft removes or renames an input,
+Spook marks callers that still supply the old key, even for optional
+inputs. The notice is informational because scripts can accept additional
+variables. Spook leaves unrelated variables alone. Reload local script changes
 in Home Assistant to update the registered fields.
 
 Place the cursor on the action line and choose **Refactor…** to switch

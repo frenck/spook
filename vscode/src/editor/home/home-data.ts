@@ -89,6 +89,7 @@ export function homeData(
   async function actions(): Promise<
     Awaited<ReturnType<typeof actionCache>> & {
       draftScripts?: ReadonlySet<string>;
+      removedScriptFields?: ReadonlyMap<string, ReadonlySet<string>>;
     }
   > {
     // A service can disappear during get_services. Join the new catalog

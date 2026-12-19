@@ -71,6 +71,9 @@ test("current buffer fields override only the direct action of the renamed scrip
     script: { greet: { name: "Greet", fields: { guest: { required: true } } } },
   });
   assert.deepEqual(result.draftScripts, new Set(["script.greet"]));
+  const missing = new Map([["script.greet", new Set(["person"])]]);
+  assert.deepEqual(result.removedScriptFields, missing);
+  assert.equal((await data.actions()).removedScriptFields, undefined);
   assert.deepEqual((await data.actions()).services, {
     script: { greet: stored },
   });
@@ -81,6 +84,7 @@ test("current buffer fields override only the direct action of the renamed scrip
     script: { greet: { name: "Greet", fields: {} } },
   });
   assert.ok(removed.draftScripts?.has("script.greet"));
+  assert.deepEqual(removed.removedScriptFields, missing);
   doc.isClosed = true;
   assert.equal(await local.actions(), saved);
 });
@@ -93,12 +97,34 @@ test("unchanged declarations and unsafe edits preserve the server metadata", asy
     draft.original!,
     "sequence: [{delay: 1}]\nfields: {person: {}}",
     "sequence: [",
+    "sequence: []\nfields:",
+    "sequence: []\nfields: {guest: {}, guest: {}}",
+    "sequence: []\nfield: {guest: {}}",
     "sequence: []\nfields: {guest: {name: !secret name}}",
   ]) {
     doc.version++;
     doc.text = text;
     assert.equal(await local.actions(), saved);
   }
+});
+
+test("only report removals confirmed by both the draft baseline and current service fields", async () => {
+  const { local, open } = setup();
+  const { doc, draft } = open();
+  assert.ok((await local.actions()).removedScriptFields?.has("script.greet"));
+  // The text and version are unchanged, but the original has moved on.
+  draft.reset({
+    key: identity.script_key,
+    config: { fields: { former: {} }, sequence: [] },
+    ownership: "managed",
+    revision: "B",
+  });
+  const result = await local.actions();
+  assert.ok(result.draftScripts?.has("script.greet"));
+  assert.equal(result.removedScriptFields, undefined);
+  doc.text = "sequence: []\nfields: {former: {required: true}}";
+  doc.version++;
+  assert.equal((await local.actions()).removedScriptFields, undefined);
 });
 
 test("duplicate buffers, inaccessible scripts and ambiguous or mismatched identities fall back", async () => {

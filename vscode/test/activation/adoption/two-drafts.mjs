@@ -14,6 +14,11 @@ porch_receiver:
       required: true
       selector:
         text: {}
+    porch_color:
+      name: Color
+      required: false
+      selector:
+        text: {}
   sequence:
     - stop: Done
 porch_caller:
@@ -22,6 +27,7 @@ porch_caller:
     - action: script.porch_receiver
       data:
         old_room: kitchen
+        porch_color: amber
 `,
   );
 }
@@ -75,6 +81,12 @@ export async function checkDraftPair(page, home) {
 
   await edit("receiver", "new_room:");
   await line("new_room:").waitFor();
+  await line("porch_color:").click();
+  await page.keyboard.press("End");
+  await page.keyboard.press("Home");
+  await page.keyboard.press("Shift+End");
+  await page.keyboard.insertText("light_color:");
+  await line("light_color:").waitFor();
   await page.keyboard.press("ControlOrMeta+Home");
   await edit("caller", "new_");
   await page.keyboard.press("Control+Space");
@@ -119,6 +131,20 @@ export async function checkDraftPair(page, home) {
     .filter({
       hasText: "Home Assistant uses the saved version of script.porch_receiver",
     })
+    .first()
+    .waitFor();
+  await page.keyboard.press("Escape");
+  // Optional fields produce an informational diagnostic, even when every
+  // required input is supplied. Show Hover also exposes markers without squiggles.
+  await line("porch_color: amber").click();
+  await page.keyboard.press("Home");
+  await page.keyboard.press("ArrowRight");
+  await page.keyboard.press("ControlOrMeta+k");
+  await page.keyboard.press("ControlOrMeta+i");
+  await page
+    .locator(".monaco-hover:visible")
+    .filter({ hasText: "no longer declares" })
+    .filter({ hasText: "porch_color" })
     .first()
     .waitFor();
   await page.keyboard.press("Escape");

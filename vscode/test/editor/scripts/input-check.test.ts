@@ -142,3 +142,96 @@ test("unsaved script fields are marked for direct and renamed calls, and only fo
     ["script.welcome marks “room” as required. This call leaves it out."],
   );
 });
+
+function removedInputs(
+  fields: Record<string, unknown>,
+  ...removed: string[]
+): HomeData {
+  const { data } = home();
+  return {
+    ...data,
+    async actions() {
+      return {
+        ...(await data.actions()),
+        services: { script: { welcome: { fields } } },
+        removedScriptFields: new Map([["script.welcome", new Set(removed)]]),
+      };
+    },
+  };
+}
+
+test("removing all declared fields marks only previously declared call keys in both styles", async () => {
+  const data = drafted(removedInputs({}, "room", "time"), "script.welcome");
+  const a = direct + "\n    data: {room: kitchen, extra: 1}";
+  const b = launch + "\n    data: {variables: {'time': evening, user: me}}";
+  const issues = await scriptInputProblems(
+    [section(a), section(b, 200)],
+    data,
+    () => false,
+  );
+  assert.deepEqual(
+    issues.map(({ code, start, end, replacement }) => [
+      code,
+      start,
+      end,
+      replacement,
+    ]),
+    [
+      [
+        "script.removed_input",
+        a.indexOf("room"),
+        a.indexOf("room") + 4,
+        undefined,
+      ],
+      [
+        "script.removed_input",
+        200 + b.indexOf("time"),
+        200 + b.indexOf("time") + 4,
+        undefined,
+      ],
+    ],
+  );
+  assert.match(issues[0].message, /script.welcome no longer declares “room”/);
+  assert.match(issues[1].message, /Home Assistant still uses the saved script/);
+});
+
+test("only unsaved removals are reported and existing declarations take precedence", async () => {
+  const data = removedInputs({ room: {} }, "time", "room");
+  const calls = [
+    section(direct + "\n    data: {room: kitchen, time: evening}"),
+  ];
+  assert.deepEqual(
+    await scriptInputProblems(
+      calls,
+      drafted(data, "script.other"),
+      () => false,
+    ),
+    [],
+  );
+  const issues = await scriptInputProblems(
+    calls,
+    drafted(data, "script.welcome"),
+    () => false,
+  );
+  assert.deepEqual(
+    issues.map((issue) => issue.code),
+    ["script.removed_input"],
+  );
+  assert.match(issues[0].message, /“time”/);
+});
+
+test("a required-input correction suppresses a duplicate removal note", async () => {
+  const data = drafted(
+    removedInputs({ room: { required: true } }, "rom", "time"),
+    "script.welcome",
+  );
+  const text = direct + "\n    data: {rom: kitchen, time: evening}";
+  const issues = await scriptInputProblems([section(text)], data, () => false);
+  assert.deepEqual(
+    issues.map((issue) => [issue.code, issue.replacement]),
+    [
+      ["script.input_typo", "room"],
+      ["script.removed_input", undefined],
+    ],
+  );
+});
