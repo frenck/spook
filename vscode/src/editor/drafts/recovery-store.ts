@@ -17,55 +17,137 @@ type Storage = {
 
 const tabPrefix = "spook.tab.";
 const recoveryPrefix = "spook.recovery.";
-const secretKey = (id: string) => "spook.draft." + id;
+const namespaceKey = "spook.draftNamespace";
+type Locator = TabAddress & { scoped?: true };
 
 export function recoveryStore({ workspaceState: state, secrets }: Storage) {
+  // SecretStorage is shared by workspaces. Only pre-upgrade locators in
+  // this workspace can authorize a read of an old, unscoped secret.
+  let namespace = state.get<string>(namespaceKey);
+  const secretKey = (id: string) => `spook.draft.${namespace}.${id}`;
+  function tab(key: string) {
+    return state.get<Locator>(tabPrefix + key);
+  }
+  // Legacy tab keys can be mounted filenames. Index their identities at
+  // most once per home, sharing the work between concurrent recovery reads.
+  const oldTabs = new Map<string, string[]>();
+  const indexed = new Map<string, Promise<void>>();
+  const byId = new Map<string, string[]>();
+  for (const key of state.keys()) {
+    if (!key.startsWith(tabPrefix)) continue;
+    const name = key.slice(tabPrefix.length);
+    const entry = tab(name);
+    if (!entry?.ref || entry.scoped) continue;
+    const keys = oldTabs.get(entry.home) ?? [];
+    keys.push(name);
+    oldTabs.set(entry.home, keys);
+  }
+
+  async function index(keys: string[]) {
+    for (const key of keys) {
+      const entry = tab(key);
+      if (!entry || entry.scoped) continue;
+      const id = await identity(entry.home, entry.ref.kind, entry.key);
+      const matches = byId.get(id) ?? [];
+      matches.push(key);
+      byId.set(id, matches);
+    }
+  }
+
+  async function legacyTabs(id: string, home?: string) {
+    for (const url of home ? [home] : oldTabs.keys()) {
+      const keys = oldTabs.get(url);
+      if (!keys) continue;
+      if (!indexed.has(url)) indexed.set(url, index(keys));
+      await indexed.get(url);
+    }
+    return (byId.get(id) ?? []).filter((key) => {
+      const entry = tab(key);
+      return entry && !entry.scoped;
+    });
+  }
+
+  async function raw(id: string, home?: string) {
+    const locator = state.get<Locator>(recoveryPrefix + id);
+    if (locator?.scoped)
+      return namespace ? secrets.get(secretKey(id)) : undefined;
+    if (
+      locator?.ref
+        ? (await identity(locator.home, locator.ref.kind, locator.key)) === id
+        : (await legacyTabs(id, home)).length
+    )
+      return secrets.get("spook.draft." + id);
+    return namespace ? secrets.get(secretKey(id)) : undefined;
+  }
+
+  // Another workspace may still rely on a legacy copy. Retire only our
+  // locators, including tab-only records that could resurrect it on reload.
+  async function clear(id: string, home?: string) {
+    for (const key of await legacyTabs(id, home)) {
+      const entry = tab(key);
+      if (entry)
+        await state.update(tabPrefix + key, { ...entry, scoped: true });
+    }
+    if (namespace) await secrets.delete(secretKey(id));
+    await state.update(recoveryPrefix + id, undefined);
+  }
+
   // Serialize writes so slow storage cannot restore an older draft after a save.
   let pending = Promise.resolve();
-  function persist(address: TabAddress, draft: Draft) {
-    const snapshot = draft.recovery;
-    const write = pending.then(async () => {
-      const id = await identity(address.home, address.ref.kind, address.key);
-      if (snapshot) {
-        await secrets.store(secretKey(id), JSON.stringify(snapshot));
-        // Mounted names can be deleted or reused. Keep a separate locator
-        // for the original document until its local changes are resolved.
-        await state.update(recoveryPrefix + id, address);
-      } else {
-        await secrets.delete(secretKey(id));
-        await state.update(recoveryPrefix + id, undefined);
-      }
-    });
+  function enqueue(operation: () => Promise<void>) {
+    const write = pending.then(operation);
     pending = write.catch(() => {});
     return write;
   }
 
-  async function read(id: string) {
-    await pending;
-    return readSnapshot(await secrets.get(secretKey(id)));
+  function persist(address: TabAddress, draft: Draft) {
+    const snapshot = draft.recovery;
+    return enqueue(async () => {
+      const id = await identity(address.home, address.ref.kind, address.key);
+      if (!snapshot) return clear(id, address.home);
+      if (!namespace) {
+        const value = crypto.randomUUID();
+        await state.update(namespaceKey, value);
+        namespace = value;
+      }
+      await secrets.store(secretKey(id), JSON.stringify(snapshot));
+      await state.update(recoveryPrefix + id, { ...address, scoped: true });
+    });
   }
 
-  function tab(key: string) {
-    return state.get<TabAddress>(tabPrefix + key);
+  async function read(id: string) {
+    await pending;
+    return readSnapshot(await raw(id));
   }
 
   function remember(key: string, address: TabAddress) {
-    return state.update(tabPrefix + key, address);
+    const prior = tab(key);
+    const legacy =
+      prior &&
+      !prior.scoped &&
+      prior.home === address.home &&
+      prior.ref.kind === address.ref.kind &&
+      prior.key === address.key;
+    return state.update(
+      tabPrefix + key,
+      legacy ? address : { ...address, scoped: true },
+    );
   }
 
-  async function forget(key: string) {
-    await pending;
-    const address = tab(key);
-    if (!address) return;
-    const id = await identity(address.home, address.ref.kind, address.key);
-    // Older versions only recorded a tab address.
-    if (
-      !state.get(recoveryPrefix + id) &&
-      (await secrets.get(secretKey(id))) !== undefined
-    )
-      await state.update(recoveryPrefix + id, address);
-    if (tab(key)?.key === address.key)
-      await state.update(tabPrefix + key, undefined);
+  function forget(key: string) {
+    return enqueue(async () => {
+      const address = tab(key);
+      if (!address) return;
+      const id = await identity(address.home, address.ref.kind, address.key);
+      if (
+        !address.scoped &&
+        !state.get(recoveryPrefix + id) &&
+        (await secrets.get("spook.draft." + id)) !== undefined
+      )
+        await state.update(recoveryPrefix + id, address);
+      if (tab(key)?.key === address.key)
+        await state.update(tabPrefix + key, undefined);
+    });
   }
 
   function activeAddresses(home?: string) {
@@ -112,7 +194,8 @@ export function recoveryStore({ workspaceState: state, secrets }: Storage) {
       seen.add(id);
       const local = { home, ref, key, id, dirty: false };
       try {
-        const snapshot = await read(id);
+        await pending;
+        const snapshot = readSnapshot(await raw(id, home));
         if (snapshot && snapshot.text !== snapshot.base)
           results.push({ local, text: snapshot.text });
       } catch {
@@ -152,14 +235,12 @@ export function recoveryStore({ workspaceState: state, secrets }: Storage) {
       home === undefined
         ? open
         : open.filter(({ draft }) => draft.home === home),
-      async (id) => secrets.get(secretKey(id)),
+      (id) => raw(id, home),
       cache,
     );
   }
-  async function remove(id: string) {
-    await pending;
-    await secrets.delete(secretKey(id));
-    await state.update(recoveryPrefix + id, undefined);
+  function remove(id: string) {
+    return enqueue(() => clear(id));
   }
 
   return {

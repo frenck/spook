@@ -176,7 +176,7 @@ test("recover a pending draft offline and adopt the created document in the orig
 });
 
 test("a local save during creation moves recovery to the assigned identity", async () => {
-  const { files, reload, calls, secrets } = fixture();
+  const { files, reload, calls, secrets, state } = fixture();
   const doc = await files.openNew(home, "automation", submitted);
   const pending = files.lookup(doc.uri)!;
   await write(doc.uri, edited);
@@ -184,7 +184,10 @@ test("a local save during creation moves recovery to the assigned identity", asy
   workspace.close(doc);
   const restored = reload();
   const id = await identity(home, ref.kind, item.key);
-  assert.deepEqual([...secrets.keys()], ["spook.draft." + id]);
+  assert.deepEqual(
+    [...secrets.keys()],
+    ["spook.draft." + state.get("spook.draftNamespace") + "." + id],
+  );
   assert.deepEqual((await restored.localChanges()).found, [
     { id, home, ref, key: item.key, dirty: false },
   ]);
@@ -221,7 +224,8 @@ test("closing the created tab frees its filename and stale recovery cannot repla
   const draft = files.lookup(doc.uri)!;
   const local = (await files.localChanges()).found[0];
   const stale = "spook.recovery." + local.id;
-  const secret = "spook.draft." + local.id;
+  const secret =
+    "spook.draft." + state.get("spook.draftNamespace") + "." + local.id;
   const address = state.get(stale);
   const snapshot = secrets.get(secret)!;
   await files.adopt(doc.uri, draft, submitted, ref, item);

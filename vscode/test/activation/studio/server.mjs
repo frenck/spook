@@ -20,10 +20,11 @@ export async function server({
   installed,
   journal,
   traffic,
+  port,
 }) {
   const pairLog = join(root, "negotiated.jsonl");
   rmSync(pairLog, { force: true });
-  const origin = "http://127.0.0.1:" + (await availablePort());
+  const origin = "http://127.0.0.1:" + (port ?? (await availablePort()));
   const password = randomBytes(32).toString("hex");
   const child = spawn(
     join(directory, "lib/node"),

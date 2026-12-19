@@ -103,3 +103,37 @@ test("an unconfirmed save offers comparison of the original tab without retrying
     );
   }
 });
+
+test("denied saves explain that the draft remains open without retrying", async () => {
+  let run!: () => Promise<void>;
+  commands.registerCommand = (_name: string, handler: typeof run) => {
+    run = handler;
+  };
+  window.activeTextEditor = {
+    document: { uri: { scheme: "spook" }, isClosed: false },
+  };
+  const events: string[] = [];
+  window.showErrorMessage = (message: string) => events.push(message);
+  const register = documentCommands(
+    { file: () => ({ draft: { busy: false } }) } as unknown as Parameters<
+      typeof documentCommands
+    >[0],
+    () => undefined,
+    async () => undefined,
+    () => {},
+  );
+  register("saveDocument", async () => {
+    events.push("save");
+    throw Object.assign(new Error("private response"), {
+      code: "unauthorized",
+    });
+  });
+  await run();
+  assert.equal(events.length, 2);
+  assert.equal(events[0], "save");
+  assert.match(
+    events[1],
+    /denied access.*draft is still open.*administrator account/,
+  );
+  assert.doesNotMatch(events[1], /private response/);
+});

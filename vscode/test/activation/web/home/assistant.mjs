@@ -181,58 +181,93 @@ export async function assistant(
   const url = "http://127.0.0.1:" + port;
   const config = configure(root, port, integration);
   customize?.(config);
-  // Check that our instance owns the port before creating its owner.
-  const marker = randomBytes(16).toString("hex");
   mkdirSync(join(config, "www"));
-  writeFileSync(join(config, "www/test.txt"), marker);
-  const child = spawn(
-    "python",
-    [
-      "-m",
-      "homeassistant",
-      "-c",
-      config,
-      "--ignore-os-check",
-      "--skip-pip",
-      "--log-no-color",
-    ],
-    { stdio: "ignore" },
-  );
-  const exited = once(child, "close").catch(() => undefined);
+  let child;
+  let exited;
   async function close() {
-    if (child.exitCode === null && !child.signalCode && child.pid) {
-      child.kill();
-      const timer = setTimeout(() => child.kill("SIGKILL"), 10000);
+    const running = child;
+    if (running?.pid && running.exitCode === null && !running.signalCode) {
+      running.kill();
+      const timer = setTimeout(() => running.kill("SIGKILL"), 10000);
       await exited;
       clearTimeout(timer);
     }
   }
-  try {
-    for (let i = 0; i < 180; i++) {
+
+  async function start(ready) {
+    // Check that this process owns the port before sending credentials.
+    const marker = randomBytes(16).toString("hex");
+    writeFileSync(join(config, "www/test.txt"), marker);
+    child = spawn(
+      "python",
+      [
+        "-m",
+        "homeassistant",
+        "-c",
+        config,
+        "--ignore-os-check",
+        "--skip-pip",
+        "--log-no-color",
+      ],
+      { stdio: "ignore" },
+    );
+    exited = once(child, "close").catch(() => undefined);
+    const deadline = Date.now() + 45000;
+    while (Date.now() < deadline) {
       if (!child.pid || child.exitCode !== null || child.signalCode) break;
       const response = await fetch(url + "/local/test.txt", {
         redirect: "error",
         signal: AbortSignal.timeout(2000),
       }).catch(() => undefined);
-      if (response?.ok && (await response.text()) === marker) {
-        const username = "editor";
-        const password = randomBytes(24).toString("hex");
-        const token = await onboard(url, username, password);
-        await dashboard(url, token, true);
-        return {
-          url,
-          close,
-          username,
-          token,
-          password,
-          ...documents(url, token),
-        };
-      }
+      if (
+        response?.ok &&
+        (await response.text()) === marker &&
+        (!ready || (await ready().catch(() => false)))
+      )
+        return;
       await delay(250);
     }
     throw new Error(
       "Home Assistant did not start. Check the Python environment and frontend dependencies.",
     );
+  }
+
+  try {
+    await start();
+    const username = "editor";
+    const password = randomBytes(24).toString("hex");
+    const token = await onboard(url, username, password);
+    await dashboard(url, token, true);
+    const docs = documents(url, token);
+
+    async function restart() {
+      await close();
+      if (child.exitCode !== 0)
+        throw new Error("Test home did not shut down cleanly");
+      try {
+        await start(async () => {
+          const response = await fetch(
+            url + "/api/config/config_entries/entry?domain=spook",
+            {
+              redirect: "error",
+              signal: AbortSignal.timeout(2000),
+              headers: { Authorization: "Bearer " + token },
+            },
+          );
+          if (!response.ok) return false;
+          const [spook] = await response.json();
+          if (spook?.domain !== "spook" || spook.state !== "loaded")
+            return false;
+          await docs.read("Automation");
+          return true;
+        });
+      } catch (error) {
+        await close();
+        throw error;
+      }
+    }
+
+    return { url, close, restart, username, token, password, ...docs };
   } catch (error) {
     await close();
     throw error;

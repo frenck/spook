@@ -1,9 +1,16 @@
 // Loaded only in the Studio Code Server test process and its extension host.
 // The disposable home accepts the same authentication frame as Supervisor.
-const { appendFileSync, existsSync } = require("node:fs");
+const { appendFileSync, existsSync, readFileSync } = require("node:fs");
 const traffic = process.env.SPOOK_TEST_TRAFFIC;
 const journal = process.env.SPOOK_TEST_SAVE_JOURNAL;
 const pairLog = process.env.SPOOK_TEST_PAIR_LOG;
+function denying() {
+  return (
+    journal &&
+    existsSync(journal) &&
+    readFileSync(journal, "utf8").startsWith("deny\n")
+  );
+}
 const validVersion = (value) =>
   typeof value === "string" && /^\d+\.\d+\.\d+$/.test(value);
 function frame(data) {
@@ -19,6 +26,7 @@ if (home.protocol !== "http:" || home.hostname !== "127.0.0.1")
 
 globalThis.WebSocket = class extends WebSocket {
   #drop;
+  #denied = false;
   #pair;
   #observe = false;
   constructor(url, ...options) {
@@ -46,10 +54,12 @@ globalThis.WebSocket = class extends WebSocket {
           Number.isSafeInteger(protocol) &&
           protocol > 0
         ) {
-          appendFileSync(
-            pairLog,
-            JSON.stringify({ extension, integration, protocol }) + "\n",
-          );
+          if (denying()) appendFileSync(journal, "negotiated\n");
+          if (pairLog)
+            appendFileSync(
+              pairLog,
+              JSON.stringify({ extension, integration, protocol }) + "\n",
+            );
         }
         return;
       }
@@ -71,7 +81,6 @@ globalThis.WebSocket = class extends WebSocket {
     if (recording || (this.#observe && pairLog)) {
       const request = frame(data);
       if (
-        pairLog &&
         request?.type === "spook/editor/compatibility" &&
         Number.isSafeInteger(request.id) &&
         request.id > 0 &&
@@ -82,11 +91,35 @@ globalThis.WebSocket = class extends WebSocket {
         recording &&
         request?.type === "spook/editor/save_automation"
       ) {
+        if (denying()) {
+          appendFileSync(journal, "denied\n");
+          if (!this.#denied) {
+            this.#denied = true;
+            this.addEventListener(
+              "close",
+              () => {
+                if (denying()) appendFileSync(journal, "closed\n");
+              },
+              { once: true },
+            );
+          }
+          const reply = JSON.stringify({
+            id: request.id,
+            type: "result",
+            success: false,
+            error: { code: "unauthorized", message: "Unauthorized" },
+          });
+          queueMicrotask(() =>
+            this.dispatchEvent(new MessageEvent("message", { data: reply })),
+          );
+          return;
+        }
         appendFileSync(journal, "save\n");
         this.#drop = request.id;
       } else if (
         request?.type === "spook/editor/open_automation" &&
         recording &&
+        !denying() &&
         request.entity_id === "automation.browser_smoke"
       ) {
         appendFileSync(journal, "read\n");

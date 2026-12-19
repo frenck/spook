@@ -1,3 +1,4 @@
+import { checkRestart } from "./recovery.mjs";
 import { server } from "./server.mjs";
 import { installBlueprint } from "../hallway/blueprint-home.mjs";
 import { checkBlueprint } from "../hallway/blueprint.mjs";
@@ -61,9 +62,10 @@ const preferences = {
 };
 
 let installed;
-function run(browser, check, home, folder = project, integration) {
+function run(browser, check, home, folder = project, integration, port) {
   return server({
     directory,
+    port,
     root,
     profile,
     extensions,
@@ -252,6 +254,13 @@ lovelace:
       await checkLostReply(page, home, journal);
     },
     home,
+  );
+  await checkRestart(
+    (context, check, folder, port) =>
+      run(context, check, home, folder, undefined, port),
+    browser,
+    home,
+    journal,
   );
   writeFileSync(settings, JSON.stringify(preferences));
   if (previousZip) {

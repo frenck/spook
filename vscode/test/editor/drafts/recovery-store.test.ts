@@ -4,9 +4,11 @@ import { Draft, identity } from "../../../src/editor/drafts/draft.ts";
 import { recoveryStore } from "../../../src/editor/drafts/recovery-store.ts";
 import type { TabAddress } from "../../../src/editor/drafts/restore.ts";
 
-function storage(read?: (key: string) => void) {
-  const state = new Map<string, unknown>();
-  const secrets = new Map<string, string>();
+function storage(
+  read?: (key: string) => void,
+  secrets = new Map<string, string>(),
+  state = new Map<string, unknown>(),
+) {
   const store = recoveryStore({
     workspaceState: {
       keys: () => [...state.keys()],
@@ -68,7 +70,10 @@ test("a closed draft survives forgetting and reusing a mounted filename", async 
 });
 
 test("migrate an older tab-only recovery address before removing the tab", async () => {
-  const { store, secrets } = storage();
+  const state = new Map<string, unknown>([
+    ["spook.tab." + address.uri, address],
+  ]);
+  const { store, secrets } = storage(undefined, undefined, state);
   await store.remember(address.uri, address);
   secrets.set(
     "spook.draft." + id,
@@ -124,8 +129,8 @@ test("a pending save cannot resurrect reverted changes", async () => {
 });
 
 test("one damaged record never exposes its YAML or hides the other drafts", async () => {
-  const { store, secrets } = storage();
-  await store.remember(address.uri, address);
+  const { store, secrets, state } = storage();
+  state.set("spook.recovery." + id, address);
   const other = { ...address, key: "other" };
   await store.persist(other, edited(other));
   for (const raw of [
@@ -149,12 +154,12 @@ test("one damaged record never exposes its YAML or hides the other drafts", asyn
 
 test("departure reads only the selected home's recovery copies and legacy addresses", async () => {
   const reads: string[] = [];
-  const { store, secrets } = storage((key) => reads.push(key));
+  const { store, secrets, state } = storage((key) => reads.push(key));
   const second = { ...address, home: "https://other.example/" };
   await store.persist(second, edited(second));
   const legacy = { ...address, key: "older" };
   const oldId = await identity(legacy.home, legacy.ref.kind, legacy.key);
-  await store.remember("legacy", legacy);
+  state.set("spook.recovery." + oldId, legacy);
   secrets.set("spook.draft." + oldId, "broken");
   const pending = store.persist(address, edited());
   const { found, unreadable } = await store.list(
@@ -170,7 +175,10 @@ test("departure reads only the selected home's recovery copies and legacy addres
   );
   assert.deepEqual(
     reads.sort(),
-    ["spook.draft." + id, "spook.draft." + oldId].sort(),
+    [
+      "spook.draft." + state.get("spook.draftNamespace") + "." + id,
+      "spook.draft." + oldId,
+    ].sort(),
   );
 });
 
@@ -180,7 +188,7 @@ function dashboard(key: string): TabAddress {
 
 test("closed dashboard copies await writes and only read matching unopened identities once", async () => {
   const reads: string[] = [];
-  const { store, secrets } = storage((key) => reads.push(key));
+  const { store, secrets, state } = storage((key) => reads.push(key));
   const home = address.home;
   const panel = dashboard("wall-panel");
   for (const tab of [
@@ -195,7 +203,7 @@ test("closed dashboard copies await writes and only read matching unopened ident
     await store.persist(tab, edited(tab));
   const old = dashboard("legacy");
   const oldId = await identity(home, "dashboard", old.key);
-  await store.remember("legacy", old);
+  state.set("spook.recovery." + oldId, old);
   secrets.set(
     "spook.draft." + oldId,
     JSON.stringify({ text: "views: []", revision: "old" }),
@@ -219,13 +227,16 @@ test("closed dashboard copies await writes and only read matching unopened ident
     reads.sort(),
     [
       "spook.draft." + oldId,
-      "spook.draft." + (await identity(home, "dashboard", panel.key)),
+      "spook.draft." +
+        state.get("spook.draftNamespace") +
+        "." +
+        (await identity(home, "dashboard", panel.key)),
     ].sort(),
   );
 });
 
 test("previous-only and missing snapshots do not mask saved dashboards, unreadable copies do", async () => {
-  const { store, secrets } = storage();
+  const { store, secrets, state } = storage();
   const home = address.home;
   for (const [key, raw] of [
     ["missing", undefined],
@@ -241,7 +252,10 @@ test("previous-only and missing snapshots do not mask saved dashboards, unreadab
     ["broken", "private YAML"],
     ["empty", JSON.stringify({ ...snapshot, text: "" })],
   ] as const) {
-    await store.remember(key, dashboard(key));
+    state.set(
+      "spook.recovery." + (await identity(home, "dashboard", key)),
+      dashboard(key),
+    );
     if (raw)
       secrets.set(
         "spook.draft." + (await identity(home, "dashboard", key)),
@@ -274,4 +288,72 @@ test("a stale search stops reading secrets and drops previously read copies", as
     new Map(),
   );
   assert.equal(reads, 1);
+});
+
+test("two workspaces sharing secrets can edit and discard the same document independently", async () => {
+  const a = storage();
+  const reads: string[] = [];
+  const b = storage((key) => reads.push(key), a.secrets);
+  await a.store.persist(address, edited());
+  await b.store.remember(address.uri, address);
+  assert.equal(await b.store.read(id), undefined);
+  assert.deepEqual(await b.store.list([]), { found: [], unreadable: 0 });
+  assert.deepEqual(reads, []);
+  const draft = edited();
+  draft.text = "alias: Second";
+  await b.store.persist(address, draft);
+  assert.equal(a.secrets.size, 2);
+  assert.deepEqual(await a.store.read(id), snapshot);
+  const reopened = storage(undefined, a.secrets, b.state);
+  assert.equal((await reopened.store.read(id))?.text, draft.text);
+  await reopened.store.remove(id);
+  assert.equal(await reopened.store.read(id), undefined);
+  assert.deepEqual(await a.store.read(id), snapshot);
+  assert.equal(a.secrets.size, 1);
+});
+
+test("only matching legacy locators authorize profile reads, never a freshly opened tab", async () => {
+  const raw = JSON.stringify(snapshot);
+  const secrets = new Map([["spook.draft." + id, raw]]);
+  const reads: string[] = [];
+  const fresh = storage((key) => reads.push(key), secrets);
+  await fresh.store.remember(address.uri, address);
+  assert.equal(await fresh.store.read(id), undefined);
+  const next = storage((key) => reads.push(key), secrets, fresh.state);
+  assert.equal(await next.store.read(id), undefined);
+  await next.store.forget(address.uri);
+  await next.store.remove(id);
+  assert.deepEqual(reads, []);
+  assert.equal(secrets.get("spook.draft." + id), raw);
+});
+
+test("discarded legacy snapshots cannot return through old tabs or affect another workspace", async () => {
+  const key = "spook.draft." + id;
+  const secrets = new Map([[key, JSON.stringify(snapshot)]]);
+  const legacy = () =>
+    storage(
+      undefined,
+      secrets,
+      new Map([
+        ["spook.tab." + address.uri, address],
+        ["spook.recovery." + id, address],
+      ]),
+    );
+  const other = legacy();
+  for (const overwrite of [true, false]) {
+    const { store, state } = legacy();
+    assert.deepEqual(await store.read(id), snapshot);
+    if (overwrite) {
+      const draft = edited();
+      draft.text = "alias: Local";
+      await store.persist(address, draft);
+      assert.equal((await store.read(id))?.text, draft.text);
+      draft.text = snapshot.base;
+      await store.persist(address, draft);
+    } else await store.remove(id);
+    const reopened = storage(undefined, secrets, state);
+    assert.equal(await reopened.store.read(id), undefined);
+    assert.deepEqual((await reopened.store.list([])).found, []);
+    assert.deepEqual(await other.store.read(id), snapshot);
+  }
 });

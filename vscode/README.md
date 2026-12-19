@@ -755,6 +755,13 @@ the current version from that home. Staged local drafts can reopen offline
 and retain the original revision for conflict checks. Reconnecting never
 replays an interrupted write.
 
+Recovery copies belong to the VS Code workspace in which you edited them.
+Open the same folder or saved workspace to recover your changes. Opening
+the same automation from a different workspace starts from Home Assistant’s
+saved version. Older copies can still be recovered in workspaces that
+already tracked the document. Signing out leaves drafts available locally.
+Use separate operating system accounts on shared computers.
+
 Run **Spook: Show Local Drafts** to see unpublished work in the sidebar.
 Expand a home and select a draft to reopen it. **Unsaved changes** means
 the latest edit is in the editor buffer. **Saved locally** means VS Code
@@ -1783,6 +1790,13 @@ own editor and checks that a stale save preserves both versions until the
 user chooses to reload. The test also drops one successful save reply and
 checks that the editor reads the stored automation before a retry, with no
 duplicate write.
+
+The recovery test simulates a permission denial on a protected save,
+reconnects and restarts the disposable Home Assistant process. It changes
+the saved automation externally and verifies that the editor keeps the
+conflicting draft. It restarts code-server with the same browser and
+profile, checks a second workspace sees only the saved automation and
+compares both versions in the original workspace.
 
 A temporary custom integration supplies an action the extension has never
 seen. The test checks its translated name, required field and choices, then

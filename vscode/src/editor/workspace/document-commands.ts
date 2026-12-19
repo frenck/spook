@@ -13,6 +13,19 @@ async function reportError(
   command?: string,
 ) {
   if (
+    command === "saveDocument" &&
+    doc &&
+    !doc.isClosed &&
+    error instanceof Error &&
+    "code" in error &&
+    error.code === "unauthorized"
+  ) {
+    void window.showErrorMessage(
+      "Home Assistant denied access. Your draft is still open. Reconnect with an administrator account and review it before saving again.",
+    );
+    return;
+  }
+  if (
     error instanceof Error &&
     "code" in error &&
     error.code === "linked_file_dirty" &&
