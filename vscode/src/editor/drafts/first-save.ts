@@ -51,6 +51,7 @@ export async function firstSave(
   current: () => boolean,
   persist: () => Promise<void>,
   details?: () => Promise<DashboardDetails | undefined>,
+  beforeWrite?: (draft: Draft) => void,
 ) {
   if (!draft.isNew || remote.home !== draft.home)
     throw new Error("Connect to the home that owns this new draft.");
@@ -74,6 +75,7 @@ export async function firstSave(
       throw new Error(
         "The draft or connection changed. Save again to create it.",
       );
+    beforeWrite?.(draft);
   } catch (error) {
     draft.revision = "";
     await persist();

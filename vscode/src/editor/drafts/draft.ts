@@ -247,7 +247,11 @@ export class Draft {
     return { previous, saved };
   }
 
-  async publish(api: EditorAPI, submitted: string) {
+  async publish(
+    api: EditorAPI,
+    submitted: string,
+    beforeWrite?: (draft: Draft) => void,
+  ) {
     const config = parseDraft(submitted, this.kind);
     // Also covers a lost reply. Never resend a write whose effect is unknown.
     const current = await this.remote(api);
@@ -263,6 +267,7 @@ export class Draft {
       revision: current.revision,
       text: render(current.config),
     };
+    beforeWrite?.(this);
     const result = await api.save(
       this.home,
       this.kind,

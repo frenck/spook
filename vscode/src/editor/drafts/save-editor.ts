@@ -31,6 +31,7 @@ type Options = {
   refreshExplorer: () => void;
   adopted: () => void;
   paint: (doc: TextDocument) => void;
+  beforeWrite?: (draft: Draft) => void;
   rejected: (doc: TextDocument, draft: Draft) => Promise<unknown>;
 };
 
@@ -45,6 +46,7 @@ export function draftEdits({
   adopted,
   paint,
   rejected,
+  beforeWrite,
 }: Options) {
   const { persist, comparison, lookup } = files;
   const roundTrip = roundTripGuard({
@@ -299,6 +301,7 @@ export function draftEdits({
         valid,
         () => persist(doc.uri, draft),
         () => dashboardDetails(remote, draft.ref.id, valid),
+        beforeWrite,
       );
       if (!created) return;
       await files.adopt(doc.uri, draft, submitted, created.ref, created.item);
@@ -333,7 +336,10 @@ export function draftEdits({
     }
     let result;
     try {
-      result = await draft.publish(api, submitted);
+      result = await draft.publish(api, submitted, () => {
+        check();
+        beforeWrite?.(draft);
+      });
     } catch (error) {
       // Only a definitive rejection warrants a read-only follow-up. Never retry
       // the write or diagnose a newer buffer as the rejected draft.

@@ -33,6 +33,7 @@ function fixture(
   kind: "script" | "automation" | "dashboard" = "script",
   fresh = false,
   source?: string,
+  beforeWrite?: (draft: Draft) => void,
 ) {
   const home = "https://one.example/";
   const ref = { kind, id: kind + ".hall" };
@@ -115,6 +116,7 @@ function fixture(
   };
   const options = {
     dataFor: () => data,
+    beforeWrite,
     current: () => remote,
     files: {
       lookup: () => attached,
@@ -516,3 +518,47 @@ for (const confirmed of [true, false]) {
     ]);
   });
 }
+
+test("an edit to linked YAML during the revision read blocks publication and permits retry", async () => {
+  let dirty = false;
+  const { save, draft, api, calls, text } = fixture(
+    "script",
+    false,
+    "alias: Hall\nsequence: []\n",
+    (candidate) => {
+      assert.equal(candidate, draft);
+      if (dirty) throw new Error("Save scripts.yaml first");
+    },
+  );
+  const open = api.open;
+  api.open = async () => {
+    const item = await open();
+    dirty = true;
+    return item;
+  };
+  await assert.rejects(save(), /Save scripts.yaml first/);
+  assert.deepEqual(calls, ["stage"]);
+  assert.deepEqual(draft.snapshot, { text, revision: "old" });
+  api.open = open;
+  dirty = false;
+  await save();
+  assert.deepEqual(calls, ["stage", "publish", "persist"]);
+  assert.equal(draft.snapshot, undefined);
+});
+
+test("a reconnect during the final revision read cannot send a write on the next session", async () => {
+  const { save, draft, api, calls, text, reconnect } = fixture(
+    "script",
+    false,
+    "alias: Hall\nsequence: []\n",
+  );
+  const open = api.open;
+  api.open = async () => {
+    const item = await open();
+    reconnect();
+    return item;
+  };
+  await assert.rejects(save(), /changed during review/);
+  assert.deepEqual(calls, ["stage"]);
+  assert.deepEqual(draft.snapshot, { text, revision: "old" });
+});

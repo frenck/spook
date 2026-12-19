@@ -718,6 +718,20 @@ set to `auto`, Spook leaves inline messages to Error Lens when installed.
 Choose `off` to hide Spook’s inline messages or `always` to show them even
 alongside Error Lens. Squiggles and quick fixes remain available.
 
+## Editing a linked file and a managed draft
+
+Home Assistant rewrites the whole of `automations.yaml` or `scripts.yaml`
+when it saves a managed item. If the matching root file has unsaved edits
+in a folder linked to this home, Spook pauses creation, saving, renaming
+and deletion. Choose **Review File**, save or revert your file edits,
+then retry the original action. Your managed draft stays local.
+
+Spook checks every linked folder in this window, including separate
+checkouts. It cannot tell which one is mounted on the server. In the file
+editor, a status bar warning takes you to local drafts when you have
+unpublished changes in another open managed editor. Ordinary file saves
+still use VS Code’s normal behavior.
+
 ## Changes from Home Assistant
 
 When you edit a managed document elsewhere, Spook checks visible tabs

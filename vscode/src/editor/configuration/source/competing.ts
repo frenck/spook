@@ -1,0 +1,145 @@
+import {
+  commands,
+  StatusBarAlignment,
+  window,
+  workspace,
+  type ExtensionContext,
+  type TextDocument,
+  type WorkspaceFolder,
+} from "vscode";
+import type { Remote } from "../../../connection/session.ts";
+import type { Draft } from "../../drafts/draft.ts";
+import type { DraftFiles } from "../../workspace/draft-files.ts";
+import { managedEdits, managedFile } from "./managed-edits.ts";
+
+export function registerCompetingEdits(
+  context: ExtensionContext,
+  current: () => Remote | undefined,
+  linked: (folder: WorkspaceFolder) => boolean,
+  files: Pick<DraftFiles, "lookup" | "onDraftChange">,
+) {
+  const status = window.createStatusBarItem(
+    "spook.competingEdits",
+    StatusBarAlignment.Left,
+    90,
+  );
+  status.name = "Spook linked file changes";
+
+  function source(doc: TextDocument) {
+    const { uri } = doc;
+    if (
+      doc.isClosed ||
+      !workspace.isTrusted ||
+      uri.scheme === "spook" ||
+      uri.query ||
+      uri.fragment
+    )
+      return;
+    const kind = uri.path.endsWith("/automations.yaml")
+      ? "automation"
+      : uri.path.endsWith("/scripts.yaml")
+        ? "script"
+        : undefined;
+    if (!kind) return;
+    const folder = workspace.getWorkspaceFolder(uri);
+    if (
+      folder &&
+      folder.uri.scheme === uri.scheme &&
+      folder.uri.authority === uri.authority &&
+      folder.uri.path.replace(/\/$/, "") + "/" + managedFile(kind) ===
+        uri.path &&
+      linked(folder)
+    )
+      return kind;
+    return;
+  }
+
+  // Home Assistant rewrites the whole file even for an unrelated item.
+  function competing(draft: Draft) {
+    if (draft.kind === "dashboard" || draft.home !== current()?.home) return;
+    return workspace.textDocuments.find(
+      (doc) => doc.isDirty && source(doc) === draft.kind,
+    );
+  }
+
+  function beforeWrite(draft: Draft) {
+    const file = competing(draft);
+    if (!file) return;
+    const remote = current();
+    throw Object.assign(
+      new Error(
+        `Home Assistant rewrites all of ${managedFile(draft.kind)}, which has unsaved edits in a linked folder. Save or revert those edits first, then try again. Home Assistant has not written this change.`,
+      ),
+      {
+        code: "linked_file_dirty",
+        async review() {
+          if (
+            remote === current() &&
+            file.isDirty &&
+            source(file) === draft.kind
+          )
+            await window.showTextDocument(file, { preview: false });
+        },
+      },
+    );
+  }
+
+  function refresh() {
+    const doc = window.activeTextEditor?.document;
+    const remote = current();
+    if (!doc || !remote) return status.hide();
+    const draft = files.lookup(doc.uri);
+    if (draft && competing(draft)) {
+      status.text = "$(warning) Unsaved " + managedFile(draft.kind);
+      status.tooltip =
+        "Review the linked file before saving this draft to Home Assistant.";
+      status.command = "spook.reviewLinkedFile";
+      return status.show();
+    }
+    const kind = source(doc);
+    if (!kind) return status.hide();
+    const edits = managedEdits(
+      remote.home,
+      kind,
+      workspace.textDocuments.flatMap((open) => {
+        const draft =
+          !open.isClosed &&
+          open.uri.scheme === "spook" &&
+          files.lookup(open.uri);
+        return draft ? [{ draft, dirty: open.isDirty }] : [];
+      }),
+    );
+    if (!edits.length) return status.hide();
+    status.text =
+      "$(warning) " +
+      (edits.length === 1
+        ? "Pending " + kind + " edit"
+        : edits.length + " pending " + kind + " edits");
+    status.tooltip = [
+      "Home Assistant rewrites this file when you publish a managed draft. Review local drafts before editing here.",
+      ...edits.slice(0, 5),
+    ].join("\n");
+    status.command = "spook.localDrafts";
+    status.show();
+  }
+
+  context.subscriptions.push(
+    status,
+    commands.registerCommand("spook.reviewLinkedFile", async () => {
+      const doc = window.activeTextEditor?.document;
+      const draft = doc && files.lookup(doc.uri);
+      const file = draft && competing(draft);
+      if (file) await window.showTextDocument(file, { preview: false });
+    }),
+    window.onDidChangeActiveTextEditor(refresh),
+    workspace.onDidChangeWorkspaceFolders(refresh),
+    workspace.onDidOpenTextDocument(refresh),
+    workspace.onDidCloseTextDocument(refresh),
+    workspace.onDidSaveTextDocument(refresh),
+    workspace.onDidChangeTextDocument(({ document }) => {
+      if (document.uri.scheme === "spook" || source(document)) refresh();
+    }),
+    files.onDraftChange(refresh),
+  );
+  return { beforeWrite, refresh };
+}

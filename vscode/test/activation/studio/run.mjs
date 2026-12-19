@@ -1,3 +1,4 @@
+import { checkCompeting } from "./competing.mjs";
 import { checkDiagnostics } from "./diagnostics.mjs";
 import { checkLive } from "./live.mjs";
 import assert from "node:assert/strict";
@@ -151,6 +152,7 @@ async function managed(page, home, rollback = false) {
   )
     await delay(200);
   assert.equal(await home.read("Automation"), "Studio update");
+  await checkCompeting(page, home);
 }
 
 let browser, home;

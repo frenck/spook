@@ -38,6 +38,7 @@ import type { Remote } from "../connection/session.ts";
 import { registerRecipes } from "./automations/recipe-editor.ts";
 import { configurationProjects } from "./configuration/workspace.ts";
 import { registerBlueprintLinks } from "./navigation/blueprint/links.ts";
+import { registerCompetingEdits } from "./configuration/source/competing.ts";
 import { registerLinkedEditor } from "./configuration/linked-editor.ts";
 import type { ResolveSource } from "./completion/source.ts";
 import { registerConfiguration } from "./configuration/configuration-editor.ts";
@@ -117,9 +118,16 @@ export function registerDocuments(
     select,
     () => {
       live.stopFiles();
+      competing.refresh();
       refreshConfiguration();
     },
     connectLinked,
+  );
+  const competing = registerCompetingEdits(
+    context,
+    current,
+    linked.linked,
+    files,
   );
   registerBlueprintLinks(context, projects, linked.linked, lookup, current);
   const targets = registerTargetProblems(
@@ -313,6 +321,7 @@ export function registerDocuments(
     stopInspection: inspection.changed,
     paint: live.paint,
     rejected: validation.rejected,
+    beforeWrite: competing.beforeWrite,
   });
   const search = registerSearch(
     context,
@@ -335,6 +344,7 @@ export function registerDocuments(
     save,
     search.show,
     (home, ref) => recent.setPinned(home, ref, false),
+    competing.beforeWrite,
   );
   const duplicate = registerCreation(context, current, select, files.openNew);
   const updateRuns = registerAutomationRuns(
@@ -509,6 +519,7 @@ export function registerDocuments(
     diagnostics.update(remote);
     entities.connect(remote, data);
     linked.changeHome(data);
+    competing.refresh();
     refreshOutline();
     sync.changeHome(remote);
     validation.refresh();

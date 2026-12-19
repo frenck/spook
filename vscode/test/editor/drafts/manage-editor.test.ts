@@ -28,7 +28,12 @@ hooks.deregister();
 const home = "https://one.example/";
 const ref = { kind: "script", id: "script.hall" } as const;
 
-function fixture(reply: unknown, confirm = true, failUnpin = false) {
+function fixture(
+  reply: unknown,
+  confirm = true,
+  failUnpin = false,
+  beforeWrite?: (draft: Draft) => void,
+) {
   const item = {
     key: "hall",
     revision: "one",
@@ -68,8 +73,9 @@ function fixture(reply: unknown, confirm = true, failUnpin = false) {
       calls.push([address, target]);
       if (failUnpin) throw Error("Storage unavailable");
     },
+    beforeWrite,
   );
-  return { run: () => remove(doc, draft), calls, warnings };
+  return { run: () => remove(doc, draft), calls, warnings, draft };
 }
 
 test("confirmed deletion clears only the deleted document pin even if reloading failed", async () => {
@@ -105,4 +111,24 @@ test("a local pin storage failure does not turn a successful deletion into an er
   await run();
   assert.deepEqual(calls, ["spook/editor/delete_script", [home, ref]]);
   assert.match(warnings[0], /local pin/);
+});
+
+test("a write guard can veto a confirmed deletion without changing the draft or its pin", async () => {
+  const veto = (target: Draft) => {
+    assert.equal(target, draft);
+    throw new Error("Write blocked");
+  };
+  const { run, draft, calls, warnings } = fixture(
+    { deleted: true },
+    true,
+    false,
+    veto,
+  );
+  const original = draft.text;
+  await assert.rejects(run(), /Write blocked/);
+  assert.equal(draft.text, original);
+  assert.equal(draft.snapshot, undefined);
+  assert.deepEqual(calls, []);
+  assert.deepEqual(warnings, []);
+  await fixture({ deleted: true }, false, false, veto).run();
 });

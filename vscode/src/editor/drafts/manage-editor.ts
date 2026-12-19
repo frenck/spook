@@ -28,6 +28,7 @@ export function documentManagement(
     result: SearchResults,
   ) => Promise<void>,
   unpin: (home: string, ref: DocumentRef) => Promise<void>,
+  beforeWrite?: (draft: Draft) => void,
 ) {
   async function prepare(
     doc: TextDocument,
@@ -119,6 +120,7 @@ export function documentManagement(
     if (confirmed !== "Delete") return;
     check();
     const ref = { ...draft.ref };
+    beforeWrite?.(draft);
     const result = await deleteDocument(remote, draft);
     if (result?.deleted !== true)
       throw new Error(

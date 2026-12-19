@@ -1,0 +1,60 @@
+import assert from "node:assert/strict";
+import { registerHooks } from "node:module";
+import test from "node:test";
+
+const stub =
+  "data:text/javascript," +
+  encodeURIComponent(`
+  export const commands = {}, window = {};
+  export class Uri {}
+`);
+const { commands, window } = await import(stub);
+const hooks = registerHooks({
+  resolve(name, context, next) {
+    return name === "vscode"
+      ? { url: stub, shortCircuit: true }
+      : next(name, context);
+  },
+});
+const { openCommand } =
+  await import("../../../src/editor/workspace/document-commands.ts");
+hooks.deregister();
+
+test("a dirty linked file offers review without retrying the original command", async () => {
+  for (const mode of ["dismiss", "review", "failed", "missing"]) {
+    const events: string[] = [];
+    let run!: () => Promise<void>;
+    commands.registerCommand = (_name: string, handler: typeof run) => {
+      run = handler;
+    };
+    window.showWarningMessage = (message: string, ...choices: string[]) => {
+      assert.equal(message, "Unsaved linked file");
+      assert.deepEqual(choices, ["Review File"]);
+      events.push("warning");
+      if (mode !== "dismiss") return choices[0];
+    };
+    window.showInformationMessage = (message: string) => events.push(message);
+    window.showErrorMessage = (message: string) =>
+      events.push("error: " + message);
+    async function review() {
+      events.push("review");
+      if (mode === "failed") throw new Error("private file path");
+    }
+    openCommand("test", async () => {
+      events.push("command");
+      throw Object.assign(new Error("Unsaved linked file"), {
+        code: "linked_file_dirty",
+        review: mode === "missing" ? null : review,
+      });
+    });
+    await run();
+    const expected = [
+      "command",
+      mode === "missing" ? "error: Unsaved linked file" : "warning",
+    ];
+    if (mode === "review" || mode === "failed") expected.push("review");
+    if (mode === "failed")
+      expected.push("Could not open the linked file for review.");
+    assert.deepEqual(events, expected);
+  }
+});

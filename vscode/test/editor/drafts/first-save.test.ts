@@ -200,3 +200,37 @@ test("cancelled dashboard details and stale inputs leave no creation attempt", a
   };
   assert.equal((await save(() => true, choice))?.ref.id, "dashboard-hall");
 });
+
+test("linked YAML changes during recovery storage clear the creation marker before retry", async () => {
+  const { draft, remote, events } = setup();
+  let dirty = false;
+  let editDuringPersist = true;
+  const save = () =>
+    firstSave(
+      draft,
+      remote,
+      text,
+      () => true,
+      async () => {
+        events.push("persist " + draft.revision);
+        await Promise.resolve();
+        if (editDuringPersist) dirty = true;
+      },
+      undefined,
+      (candidate) => {
+        assert.equal(candidate, draft);
+        if (dirty) throw new Error("Save automations.yaml first");
+      },
+    );
+  await assert.rejects(save(), /Save automations.yaml first/);
+  assert.deepEqual(draft.snapshot, { text, revision: "" });
+  assert.deepEqual(events, ["blueprint/list", "persist creating", "persist "]);
+  editDuringPersist = dirty = false;
+  assert.equal((await save())?.ref.id, "automation.test");
+  assert.deepEqual(events.slice(3), [
+    "blueprint/list",
+    "persist creating",
+    "spook/editor/create_automation",
+    "spook/editor/open_automation",
+  ]);
+});

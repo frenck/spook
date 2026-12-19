@@ -8,6 +8,27 @@ type Action = (doc: TextDocument, draft: Draft) => Promise<void>;
 type Target = Uri | ExplorerFile | undefined;
 
 async function reportError(error: unknown, doc?: TextDocument) {
+  if (
+    error instanceof Error &&
+    "code" in error &&
+    error.code === "linked_file_dirty" &&
+    "review" in error &&
+    typeof error.review === "function"
+  ) {
+    const choice = await window.showWarningMessage(
+      error.message,
+      "Review File",
+    );
+    if (choice !== "Review File") return;
+    try {
+      await error.review();
+    } catch {
+      void window.showInformationMessage(
+        "Could not open the linked file for review.",
+      );
+    }
+    return;
+  }
   if (error instanceof Error && "code" in error && error.code === "conflict") {
     if (doc?.uri.scheme !== "spook" || doc.isClosed) return;
     const choice = await window.showWarningMessage(
