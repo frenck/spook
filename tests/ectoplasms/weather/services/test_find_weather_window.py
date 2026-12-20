@@ -216,6 +216,25 @@ async def test_only_who_may_read_it(
 
 
 @pytest.mark.usefixtures("weather")
+async def test_a_threshold_entity_only_who_may_read_it(
+    hass: HomeAssistant, hass_read_only_user: MockUser
+) -> None:
+    """Test a threshold entity the caller may not read refuses the call."""
+    hass.states.async_set("sensor.coldest_allowed", "10", {"unit_of_measurement": "°C"})
+    hass_read_only_user.mock_policy({"entities": {"entity_ids": {HOME: True}}})
+    context = Context(user_id=hass_read_only_user.id)
+    temperature = {"type": "above", "value": {"entity": "sensor.coldest_allowed"}}
+
+    with pytest.raises(Unauthorized):
+        await _find(hass, context, temperature=temperature)
+
+    hass_read_only_user.mock_policy(
+        {"entities": {"entity_ids": {HOME: True, "sensor.coldest_allowed": True}}}
+    )
+    assert (await _find(hass, context, temperature=temperature))["entities"][HOME]
+
+
+@pytest.mark.usefixtures("weather")
 async def test_an_area_leaves_out_what_may_not_be_read(
     hass: HomeAssistant, hass_read_only_user: MockUser
 ) -> None:

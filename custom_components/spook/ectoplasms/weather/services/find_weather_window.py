@@ -6,12 +6,14 @@ from typing import TYPE_CHECKING, Any
 
 import voluptuous as vol
 
+from homeassistant.auth.permissions.const import POLICY_READ
 from homeassistant.core import SupportsResponse
-from homeassistant.exceptions import HomeAssistantError
+from homeassistant.exceptions import HomeAssistantError, Unauthorized
 from homeassistant.helpers import config_validation as cv
 from homeassistant.util import dt as dt_util
 
 from ....const import DOMAIN, LOGGER
+from ....controls.targets import async_permission_check
 from ....services import AbstractSpookService
 from ..forecast import (
     Forecast,
@@ -45,12 +47,45 @@ if TYPE_CHECKING:
     from collections.abc import Mapping
     from datetime import datetime
 
-    from homeassistant.core import ServiceCall, ServiceResponse
+    from homeassistant.core import HomeAssistant, ServiceCall, ServiceResponse
 
 
 def _is_filled_in(bound: Any) -> bool:
     """Return whether a bound of a threshold has a number or an entity."""
     return isinstance(bound, dict) and ("number" in bound or "entity" in bound)
+
+
+def _threshold_entities(data: Mapping[str, Any]) -> set[str]:
+    """Return the entities the temperature and wind thresholds read."""
+    return {
+        bound["entity"]
+        for key in (CONF_TEMPERATURE, CONF_WIND)
+        if isinstance(threshold_config := data.get(key), dict)
+        for bound in (
+            threshold_config.get(name) for name in ("value", "value_min", "value_max")
+        )
+        if isinstance(bound, dict) and "entity" in bound
+    }
+
+
+async def _async_refuse_unreadable_thresholds(
+    hass: HomeAssistant, call: ServiceCall
+) -> None:
+    """Refuse a threshold entity the caller may not read.
+
+    The response says where the stretch starts, so asking it again and again
+    with other numbers next to the entity tells what the entity holds.
+    """
+    if (may_read := await async_permission_check(hass, call)) is None:
+        return
+
+    for entity_id in sorted(_threshold_entities(call.data)):
+        if not may_read(entity_id, POLICY_READ):
+            raise Unauthorized(
+                context=call.context,
+                entity_id=entity_id,
+                permission=POLICY_READ,
+            )
 
 
 def _without_unfilled_thresholds(data: Any) -> Any:
@@ -105,6 +140,7 @@ class SpookService(AbstractSpookService):
     async def async_handle_service(self, call: ServiceCall) -> ServiceResponse:
         """Find the weather window, for each weather entity."""
         entity_ids = await async_readable_weather_targets(self.hass, call)
+        await _async_refuse_unreadable_thresholds(self.hass, call)
         question = weather_window_question(self.hass, call.data)
 
         now = dt_util.utcnow()
