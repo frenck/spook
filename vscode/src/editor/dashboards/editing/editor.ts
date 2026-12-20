@@ -8,6 +8,7 @@ import {
   Range,
   Selection,
   window,
+  workspace,
   type TextDocument,
 } from "vscode";
 import { cardTransfer } from "./transfer.ts";
@@ -62,8 +63,14 @@ export function registerDashboardEditing(
     )
       return;
     const offset = target?.offset ?? doc.offsetAt(editor.selection.active);
+    const version = doc.version;
     const found = await locate(doc, offset);
-    if (editor !== window.activeTextEditor) return;
+    if (
+      editor !== window.activeTextEditor ||
+      doc.isClosed ||
+      doc.version !== version
+    )
+      return;
     if (!found || !found.available.includes(operation)) {
       void window.showInformationMessage(
         found && (operation === "moveTo" || operation === "copyTo")
@@ -73,7 +80,16 @@ export function registerDashboardEditing(
       return;
     }
     const { source, card } = found;
-    if (!source.current()) return;
+    const valid = () =>
+      !doc.isClosed && version === doc.version && source.current();
+    if (!valid()) return;
+    if (operation === "copy") {
+      const yaml = card.copy();
+      if (yaml) return env.clipboard.writeText(yaml);
+    }
+    let change:
+      { start: number; end: number; text: string; cursor: number } | undefined;
+    let title: string | undefined;
     if (operation === "moveTo" || operation === "copyTo") {
       const { transfer } = found;
       if (!transfer) return;
@@ -90,48 +106,50 @@ export function registerDashboardEditing(
           matchOnDetail: true,
         },
       );
-      if (!choice || !source.current() || window.activeTextEditor !== editor)
-        return;
-      const change = transfer.change(choice.index, copy);
-      if (change) {
-        const title = copy ? "Copy Dashboard Card" : "Move Dashboard Card";
-        if (!(await review(editor, title, change.text, source.current))) return;
-        const active = window.activeTextEditor;
+      if (!choice || !valid() || window.activeTextEditor !== editor) return;
+      const result = transfer.change(choice.index, copy);
+      if (result) {
+        title = copy ? "Copy Dashboard Card" : "Move Dashboard Card";
+        change = { start: 0, end: source.text.length, ...result };
+      }
+    } else if (operation !== "copy") {
+      change = card.edit(operation);
+      if (
+        workspace
+          .getConfiguration("spook.dashboards")
+          .get("reviewCardEdits", false)
+      )
+        title = actions[operation][1];
+    }
+    if (change) {
+      const { start, end, text, cursor } = change;
+      const position = (index: number) => doc.positionAt(source.start + index);
+      if (title) {
+        const before = doc.getText();
         if (
-          !source.current() ||
-          active?.document !== doc ||
-          doc.getText() !== source.text
+          before.slice(source.start, source.start + source.text.length) !==
+          source.text
         )
           return;
-        const range = new Range(
-          doc.positionAt(0),
-          doc.positionAt(source.text.length),
-        );
+        const next =
+          before.slice(0, source.start + start) +
+          text +
+          before.slice(source.start + end);
         if (
-          await active.edit((builder) => builder.replace(range, change.text))
-        ) {
-          const cursor = doc.positionAt(change.cursor);
-          active.selection = new Selection(cursor, cursor);
-          active.revealRange(active.selection);
+          !(await review(editor, title, next, valid)) ||
+          !valid() ||
+          doc.getText() !== before
+        )
           return;
-        }
       }
-    } else if (operation === "copy") {
-      const yaml = card.copy();
-      if (yaml) return env.clipboard.writeText(yaml);
-    } else {
-      const change = card.edit(operation);
-      if (change) {
-        const position = (index: number) =>
-          doc.positionAt(source.start + index);
-        const range = new Range(position(change.start), position(change.end));
-        if (
-          await editor.edit((builder) => builder.replace(range, change.text))
-        ) {
-          const cursor = position(change.cursor);
-          editor.selection = new Selection(cursor, cursor);
-          return;
-        }
+      const active = window.activeTextEditor;
+      if (active?.document !== doc || !valid()) return;
+      const range = new Range(position(start), position(end));
+      if (await active.edit((builder) => builder.replace(range, text))) {
+        const at = position(cursor);
+        active.selection = new Selection(at, at);
+        if (title) active.revealRange(active.selection);
+        return;
       }
     }
     void window.showWarningMessage(

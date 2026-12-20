@@ -1236,7 +1236,10 @@ whether they have a saved configuration. Spook checks when you open one.
 Place the cursor on a card in a managed dashboard or a YAML dashboard
 declared in your configuration and use **Refactor…** to move it within
 the list, duplicate it or copy its YAML. This also works offline for
-declared files in a trusted workspace.
+declared files in a trusted workspace. Enable `spook.dashboards.reviewCardEdits`
+to see the whole dashboard diff before duplicating or reordering a card.
+A panel view can hold only one top-level card, so you can copy that card
+elsewhere but cannot duplicate it in place.
 
 Choose **Move Card To…** or **Copy Card To…** to pick another view or
 grid section, including a sidebar. Review the entire dashboard diff and

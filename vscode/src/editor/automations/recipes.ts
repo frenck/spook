@@ -1,4 +1,5 @@
 import { isMap, isScalar, parseDocument, type YAMLMap } from "yaml";
+import { integrationMaps } from "../configuration/package-scope.ts";
 import { rows } from "../completion/action-position.ts";
 import { automationSlots } from "./automation-rows.ts";
 
@@ -171,13 +172,14 @@ function slot(
   const doc = parseDocument(text, { stringKeys: true, logLevel: "error" });
   if (doc.errors.length) return;
   if (kind !== "package") return find(doc.contents, kind);
-  if (!isMap(doc.contents)) return;
-  for (const pair of doc.contents.items) {
-    if (!isScalar(pair.key)) continue;
-    const domain = String(pair.key.value).split(" ")[0];
-    if (domain !== "automation" && domain !== "script") continue;
-    const found = find(pair.value, domain);
-    if (found) return found;
+  for (const map of integrationMaps(doc.contents)) {
+    for (const pair of map.items) {
+      if (!isScalar(pair.key) || pair.key.tag) continue;
+      const domain = String(pair.key.value).split(" ")[0];
+      if (domain !== "automation" && domain !== "script") continue;
+      const found = find(pair.value, domain);
+      if (found) return found;
+    }
   }
 
   function find(value: unknown, domain: Kind) {
@@ -225,8 +227,15 @@ export function recipePosition(
   if (
     mapping &&
     kind !== "package" &&
-    !text.slice(0, from).trim() &&
-    !text.slice(offset).trim()
+    // A heading or commented example should survive inserting the first row.
+    !text
+      .slice(0, from)
+      .replace(/^ *#.*$/gm, "")
+      .trim() &&
+    !text
+      .slice(offset)
+      .replace(/^ *#.*$/gm, "")
+      .trim()
   ) {
     if (kind === "script") return at(single ? [script] : [keyedScript]);
     if (single) return at([automation]);

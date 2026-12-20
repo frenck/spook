@@ -100,6 +100,17 @@ export function matchesDashboardYaml(text: string, expected: unknown) {
   }
 }
 
+export function viewLayout(view: YAMLMap) {
+  return (
+    view.get("type") ??
+    (view.get("panel") === true
+      ? "panel"
+      : view.has("sections") || !view.has("cards")
+        ? "sections"
+        : "masonry")
+  );
+}
+
 export function cardAt(text: string, offset: number) {
   const doc = parseDocument(text, {
     stringKeys: true,
@@ -139,7 +150,16 @@ export function cardAt(text: string, offset: number) {
   const previous = span(text, list, index - 1);
   const next = span(text, list, index + 1);
   const separator = list.flow ? /^\s*,\s*$/ : /^\s+$/;
-  const operations: Operation[] = ["duplicate"];
+  const views = doc.contents.get("views", true);
+  const panel =
+    isSeq(views) &&
+    views.items.some(
+      (view) =>
+        isMap(view) &&
+        view.get("cards") === list &&
+        viewLayout(view) === "panel",
+    );
+  const operations: Operation[] = panel ? [] : ["duplicate"];
   if (previous && separator.test(text.slice(previous.end, block.start)))
     operations.push("up");
   if (next && separator.test(text.slice(block.end, next.start)))

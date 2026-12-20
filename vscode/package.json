@@ -2774,6 +2774,12 @@
           "scope": "application",
           "description": "Open documentation links from hover cards beside the editor or in your external browser. Falls back to the external browser when the integrated browser is unavailable."
         },
+        "spook.dashboards.reviewCardEdits": {
+          "type": "boolean",
+          "default": false,
+          "scope": "application",
+          "description": "Review a full dashboard diff before duplicating a card or moving it up or down. Moving or copying a card to another view or section always opens a review."
+        },
         "spook.templates.checkOnEdit": {
           "type": "boolean",
           "default": false,

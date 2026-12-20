@@ -1,7 +1,11 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import type { Remote } from "../../../../src/connection/session.ts";
-import type { Leaf } from "../../../../src/editor/explore/tree/inventory.ts";
+import { targetRegistry } from "../../../../src/editor/targets/target-registry.ts";
+import {
+  inventory,
+  type Leaf,
+} from "../../../../src/editor/explore/tree/inventory.ts";
 import { env, window, inspectEntity } from "../quick-pick-host.ts";
 
 const id = "sensor.hall";
@@ -152,4 +156,37 @@ test("show the owning integration alongside location even without a current stat
   );
   assert.match(details[1], /Integration · Custom weather \(custom_weather\)/);
   assert.doesNotMatch(details[2], /Integration/);
+});
+
+test("distinguish a same-name device from the entity and its assigned area", async () => {
+  const { remote } = host();
+  const device = "a".repeat(32);
+  const registry = targetRegistry({
+    floors: [{ id: "upper", name: "Upstairs" }],
+    areas: [
+      { id: "old", name: "Office" },
+      { id: "new", name: "Hall", floor_id: "upper" },
+    ],
+    devices: [{ id: device, name: "Hall · Sensor", area_id: "old" }],
+    entities: [
+      { id, name: "Hall · Sensor", device_id: device, area_id: "new" },
+    ],
+  });
+  const selected = inventory(registry, []).entities.get(id)!;
+  window.showQuickPick = (
+    items: { action: string; detail?: string; description?: string }[],
+  ) => {
+    const details = items.find((row) => row.action === "copy")?.detail;
+    assert.equal(
+      details,
+      "Device · Hall · Sensor · Area · Hall · Floor · Upstairs",
+    );
+    const open = items.find((row) => row.action === "openDevice");
+    assert.equal(open?.description, "Hall · Sensor");
+    return open;
+  };
+  assert.equal(
+    await inspectEntity(remote, selected, () => true, false),
+    "openDevice",
+  );
 });

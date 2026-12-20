@@ -217,3 +217,44 @@ test("offer common patterns in their own sections", () => {
     for (const label of labels) assert.ok(options.includes(label), label);
   }
 });
+
+test("single-document recipes preserve headings and commented examples", () => {
+  const header = "# Hallway 🌙\r\n  # example: {}\r\n";
+  const footer = "\r\n# More notes";
+  const text = header + "ne" + footer;
+  for (const kind of ["automation", "script"] as const) {
+    const target = recipePosition(text, header.length + 2, kind, true)!;
+    assert.equal(target.recipes[0].label, "New " + kind);
+    assert.equal(text.slice(0, target.start), header);
+    assert.equal(text.slice(target.end), footer);
+    const existing = "alias: Existing # keep\n";
+    assert.equal(
+      recipePosition(existing, existing.length, kind, true),
+      undefined,
+    );
+  }
+});
+
+test("offer recipes in inline Home Assistant packages without reading arbitrary nested data", () => {
+  const base = "homeassistant:\n  packages:\n    hall:\n      ";
+  for (const [section, label] of [
+    ["automation entry:\n        - triggers:\n            - ", "State trigger"],
+    ["automation:\n        - ", "New automation"],
+    ["script:\n        ", "New script with ID"],
+    [
+      "script:\n        lights:\n          sequence:\n            - ",
+      "Perform action",
+    ],
+  ]) {
+    const text = base + section;
+    assert.equal(
+      recipePosition(text, text.length, "package")?.recipes[0].label,
+      label,
+    );
+    const unrelated = text.replace("homeassistant:", "custom:");
+    assert.equal(
+      recipePosition(unrelated, unrelated.length, "package"),
+      undefined,
+    );
+  }
+});

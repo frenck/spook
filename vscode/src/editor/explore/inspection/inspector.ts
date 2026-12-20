@@ -34,11 +34,18 @@ function choices(
   const integrations = leaf.integrations?.map(
     (id) => `${domainName(id, leaf.domainTitles)} (${id})`,
   );
+  const location = [
+    leaf.deviceName && "Device · " + leaf.deviceName,
+    leaf.areaName && "Area · " + leaf.areaName,
+    leaf.floorName && "Floor · " + leaf.floorName,
+  ]
+    .filter(Boolean)
+    .join("   ·   ");
   const details = [
     integrations?.length &&
       (integrations.length === 1 ? "Integration · " : "Integrations · ") +
         integrations.join(", "),
-    card.location,
+    location || card.location,
     card.limits,
     ...(card.facts ?? []).map(({ label, value }) => label + " · " + value),
   ];
@@ -90,6 +97,7 @@ function choices(
     items.push({
       action: "openDevice",
       label: "$(link-external) Open device in Home Assistant",
+      description: leaf.deviceName && display(leaf.deviceName),
     });
   if (local)
     items.push({

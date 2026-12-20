@@ -1,5 +1,5 @@
 import { isMap, isScalar, isSeq, Pair, type YAMLMap } from "yaml";
-import { cardAt, matchesDashboardYaml, span } from "./cards.ts";
+import { cardAt, matchesDashboardYaml, span, viewLayout } from "./cards.ts";
 
 type Source = NonNullable<ReturnType<typeof cardAt>>;
 type Patch = { start: number; end: number; value: string };
@@ -194,13 +194,7 @@ export function cardTransfer(
     if (!isMap(view) || view.has("strategy")) return;
     const detail = "View " + (i + 1);
     const name = title(view, detail);
-    const layout =
-      view.get("type") ??
-      (view.get("panel") === true
-        ? "panel"
-        : view.has("sections") || !view.has("cards")
-          ? "sections"
-          : "masonry");
+    const layout = viewLayout(view);
     if (layout === "masonry" || layout === "panel" || layout === "sidebar") {
       offer(view, name, detail, layout === "panel");
       return;

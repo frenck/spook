@@ -25,8 +25,11 @@ export type Leaf = {
   entity?: Entity;
   source?: "template" | "helper" | "scene" | "managed";
   device?: string;
+  deviceName?: string;
   area?: string;
+  areaName?: string;
   floor?: string;
+  floorName?: string;
   labels: string[];
   integrations?: string[];
   domainTitles?: DomainTitles;
@@ -125,6 +128,11 @@ export function inventory(
     };
     entities.set(id, leaf);
     const device = leaf.device && registry?.lookup("device", leaf.device);
+    // Keep names distinct even when an entity shares its device's name
+    // or a name contains the separator used in the compact tree path.
+    if (device) leaf.deviceName = device.name ?? device.id;
+    if (leaf.area) leaf.areaName = areas.get(leaf.area)?.name;
+    if (leaf.floor) leaf.floorName = floors.get(leaf.floor)?.name;
     const parent = device
       ? deviceIn(device, leaf.area)
       : leaf.area

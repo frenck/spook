@@ -1,3 +1,4 @@
+import { checkCardReview } from "./card-review.mjs";
 import { installBlueprint } from "../hallway/blueprint-home.mjs";
 import { checkBlueprint } from "../hallway/blueprint.mjs";
 import { checkMovieNight } from "../hallway/movie-night.mjs";
@@ -378,6 +379,7 @@ await workbench(testHome, async ({ home, page, command, status, picker }) => {
     await replaceEnd("Original", "Updated");
     if (kind === "Dashboard") {
       await replaceEnd("Kitchen", "Open kitchen");
+      await checkCardReview(page, command, picker, home);
       await line
         .filter({ hasText: "mdi:door" })
         .first()

@@ -117,3 +117,31 @@ test("move and copy sidebar grid cards without crossing into the main grid", () 
   assert.equal(card?.copy(), "type: tile\nentity: light.hall\n");
   assert.equal(edited(source, "tile", "down"), prefix + other + tile);
 });
+
+test("panel views allow copying their card and duplicating nested cards only", () => {
+  for (const layout of ["type: panel", "panel: true"]) {
+    const source = `views:
+  - ${layout}
+    cards:
+      - type: vertical-stack
+        cards:
+          - type: tile
+`;
+    const stack = cardAt(source, source.indexOf("vertical-stack"))!;
+    assert.deepEqual(stack.operations, ["copy"]);
+    assert.equal(stack.edit("duplicate"), undefined);
+    assert.equal(
+      stack.copy(),
+      "type: vertical-stack\ncards:\n  - type: tile\n",
+    );
+    assert.equal(
+      edited(source, "tile", "duplicate"),
+      source + "          - type: tile\n",
+    );
+  }
+});
+
+test("explicit view type takes precedence over legacy panel", () => {
+  const source = "views: [{type: masonry, panel: true, cards: [{type: tile}]}]";
+  assert.ok(cardAt(source, source.indexOf("tile"))?.edit("duplicate"));
+});
