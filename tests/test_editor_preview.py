@@ -14,8 +14,9 @@ if TYPE_CHECKING:
     from pathlib import Path
 
 
-def test_defaults(tmp_path: Path) -> None:
-    """Keep the original Studio app and general YAML editing independent."""
+@pytest.fixture(name="app")
+def fixture_app(tmp_path: Path) -> Path:
+    """Represent the files changed in the pinned app."""
     config = tmp_path / "config.yaml"
     config.write_text(
         "name: Studio Code Server\nversion: dev\nslug: vscode\ningress: true\n"
@@ -39,7 +40,16 @@ def test_defaults(tmp_path: Path) -> None:
             }
         )
     )
-    editor_preview.configure(tmp_path, "6.1.1")
+    return tmp_path
+
+
+def test_defaults(app: Path) -> None:
+    """Keep the original Studio app and general YAML editing independent."""
+    config = app / "config.yaml"
+    extensions = app / "vscode.extensions"
+    settings = app / editor_preview.SETTINGS
+    editor_preview.configure(app, "6.1.1")
+    assert "name: Studio Code Server (Spook preview)\n" in config.read_text()
     assert "slug: spook_studio_preview\nboot: manual" in config.read_text()
     assert "version: 6.1.1" in config.read_text()
     assert "ingress: true" in config.read_text()
@@ -55,6 +65,43 @@ def test_defaults(tmp_path: Path) -> None:
     assert data["files.associations"]["configuration.yaml"] == "spook-yaml"
     assert "*.yaml" not in data["files.associations"]
     assert data["yaml.customTags"] == ["!secret scalar", "!input scalar"]
+
+
+@pytest.mark.parametrize(
+    ("file", "before", "after"),
+    [
+        ("config.yaml", "name: Studio Code Server", "name: Studio Code Server Pro"),
+        ("config.yaml", "slug: vscode", "slug: vscode_new"),
+        ("config.yaml", "version: dev", "version: development"),
+        ("config.yaml", "slug: vscode", "slug: vscode\nslug: vscode"),
+        ("config.yaml", "ingress: true", "boot: auto"),
+        ("config.yaml", "ingress: true", '"slug": vscode'),
+        ("vscode.extensions", "#2.2.0", "#2.3.0"),
+        ("vscode.extensions", "keesschollaart.vscode-home-assistant#2.2.0\n", ""),
+        ("vscode.extensions", "#2.2.0", "#2.2.0\nfrenck.spook#5.0.0"),
+        (
+            "vscode.extensions",
+            "#2.2.0",
+            "#2.2.0\nkeesschollaart.vscode-home-assistant#2.2.0",
+        ),
+        (editor_preview.SETTINGS, '"home-assistant"', '"yaml"'),
+        (editor_preview.SETTINGS, '"*.yaml"', '"configuration.yaml": "yaml", "*.yaml"'),
+        (editor_preview.SETTINGS, '"[home-assistant]"', '"[spook-yaml]"'),
+        (editor_preview.SETTINGS, "!secret scalar", "!input scalar"),
+    ],
+)
+def test_pin_drift(app: Path, file: str, before: str, after: str) -> None:
+    """Reject changed upstream assumptions before modifying the preview."""
+    changed = app / file
+    changed.write_text(changed.read_text().replace(before, after))
+    paths = [
+        app / name
+        for name in ("config.yaml", "vscode.extensions", editor_preview.SETTINGS)
+    ]
+    original = [path.read_bytes() for path in paths]
+    with pytest.raises(ValueError, match="Unexpected Studio"):
+        editor_preview.configure(app, "6.1.1")
+    assert [path.read_bytes() for path in paths] == original
 
 
 def test_bundle(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:

@@ -14,6 +14,7 @@ type Link = Awaited<ReturnType<typeof attach>>;
 type Hit = { runId: string; path: string };
 type Pause = Hit & {
   id: number;
+  label: string;
   line: number;
   variables: NonNullable<Awaited<ReturnType<Source["inspect"]>>>;
 };
@@ -49,6 +50,10 @@ export function debugAdapter(
 } {
   const output = new EventEmitter<DebugProtocolMessage>();
   const paused = new Map<number, Pause>();
+  // Core doesn't report when a resumed run finishes. Keep only recent labels
+  // between pauses, without retaining its variables or reusing its handles.
+  const resumed = new Map<string, string>();
+  let nextRun = 0;
   const lines = new Map([...source.paths].map(([path, line]) => [line, path]));
   const file = { path: uri.toString(), name: uri.path.split("/").at(-1) };
   let seq = 0,
@@ -62,6 +67,7 @@ export function debugAdapter(
     if (ended) return;
     ended = true;
     paused.clear();
+    resumed.clear();
     event("terminated");
     end();
   }
@@ -92,7 +98,9 @@ export function debugAdapter(
     // A repeat may revisit the same action. Fresh handles keep an old
     // Variables request or picker from operating on the next pause.
     const id = ++next;
-    paused.set(id, { runId, path, id, line, variables });
+    const label = resumed.get(runId) ?? "Run " + ++nextRun;
+    resumed.delete(runId);
+    paused.set(id, { runId, path, id, label, line, variables });
     event("thread", { reason: "started", threadId: id });
     event("stopped", {
       reason: "breakpoint",
@@ -103,6 +111,11 @@ export function debugAdapter(
 
   async function resume(pause: Pause, mode: "stop" | "continue" | "step") {
     paused.delete(pause.id);
+    // A repeat may hit its next breakpoint before resume returns.
+    if (mode !== "stop") {
+      resumed.set(pause.runId, pause.label);
+      if (resumed.size > 128) resumed.delete(resumed.keys().next().value!);
+    }
     await link.resume(pause.runId, mode);
     if (!live()) return;
     event("continued", { threadId: pause.id, allThreadsContinued: false });
@@ -112,7 +125,7 @@ export function debugAdapter(
   async function stop() {
     if (!live()) return;
     const choices = [...paused.values()].map((pause) => ({
-      label: "Run " + pause.id,
+      label: pause.label,
       description: "Line " + pause.line,
       pause,
     }));
@@ -224,9 +237,9 @@ export function debugAdapter(
         }
         case "threads":
           return reply({
-            threads: [...paused.keys()].map((id) => ({
+            threads: [...paused.values()].map(({ id, label }) => ({
               id,
-              name: "Run " + id,
+              name: label,
             })),
           });
         case "stackTrace":

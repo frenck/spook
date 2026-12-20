@@ -20,37 +20,94 @@ BUILTINS = "rootfs/usr/local/lib/code-server/lib/vscode/extensions"
 SETTINGS = "rootfs/root/.code-server/settings.json"
 
 
+def _preview_config(text: str, version: str) -> str:
+    """Require each top-level identity line exactly once before changing it."""
+    replacements = {
+        "name: Studio Code Server": "name: Studio Code Server (Spook preview)",
+        "slug: vscode": "slug: spook_studio_preview\nboot: manual",
+        "version: dev": f"version: {version}",
+    }
+    lines = text.splitlines()
+    identity = [
+        line
+        for line in lines
+        if line.partition(":")[0].rstrip().strip("'\"")
+        in {"name", "slug", "version", "boot"}
+    ]
+    if (
+        sorted(identity) != sorted(replacements)
+        or release.stable_version(version) != version
+    ):
+        msg = "Unexpected Studio app identity, boot setting or version"
+        raise ValueError(msg)
+    return "\n".join(replacements.get(line, line) for line in lines) + "\n"
+
+
+def _preview_extensions(text: str) -> str:
+    """Remove only the pinned extension that owns Home Assistant YAML."""
+    old = "keesschollaart.vscode-home-assistant#2.2.0"
+    lines = text.splitlines()
+    conflicts = [
+        line
+        for line in lines
+        if line.partition("#")[0].strip().lower()
+        in {"keesschollaart.vscode-home-assistant", "frenck.spook"}
+    ]
+    if conflicts != [old]:
+        msg = "Unexpected Studio extension list"
+        raise ValueError(msg)
+    lines.remove(old)
+    return "\n".join(lines) + "\n"
+
+
 def configure(app: Path, version: str) -> None:
     """Give the preview its own app storage and fresh-profile defaults."""
     config = app / "config.yaml"
-    config.write_text(
-        config.read_text()
-        .replace("name: Studio Code Server", "name: Studio Code Server (Spook preview)")
-        .replace("slug: vscode", "slug: spook_studio_preview\nboot: manual")
-        .replace("version: dev", f"version: {version}")
-    )
     extensions = app / "vscode.extensions"
-    extensions.write_text(
-        extensions.read_text().replace(
-            "keesschollaart.vscode-home-assistant#2.2.0\n", ""
-        )
-    )
     settings = app / SETTINGS
+    # A new upstream pin must still match all three files before writing any.
+    preview = _preview_config(config.read_text(), version)
+    remaining = _preview_extensions(extensions.read_text())
     data = json.loads(settings.read_text())
-    del data["[home-assistant]"]
-    associations = data["files.associations"]
-    del associations["*.yaml"]
-    for pattern in (
+    patterns = (
         "configuration.yaml",
         "automations.yaml",
         "scripts.yaml",
         "scenes.yaml",
         "**/packages/**/*.yaml",
         "**/blueprints/**/*.yaml",
+    )
+    if not isinstance(data, dict):
+        msg = "Unexpected Studio settings document"
+        raise TypeError(msg)
+    associations = data.get("files.associations")
+    tags = data.get("yaml.customTags")
+    if (
+        not isinstance(associations, dict)
+        or associations.get("*.yaml") != "home-assistant"
+        or any(pattern in associations for pattern in patterns)
     ):
+        msg = "Unexpected Studio YAML settings for file associations"
+        raise ValueError(msg)
+    if (
+        not isinstance(data.get("[home-assistant]"), dict)
+        or not isinstance(data.get("[yaml]"), dict)
+        or "[spook-yaml]" in data
+        or not isinstance(tags, list)
+        or any(
+            not isinstance(tag, str) or tag.split()[:1] == ["!input"] for tag in tags
+        )
+    ):
+        msg = "Unexpected Studio YAML settings"
+        raise ValueError(msg)
+    del data["[home-assistant]"]
+    del associations["*.yaml"]
+    for pattern in patterns:
         associations[pattern] = "spook-yaml"
     data["[spook-yaml]"] = {**data["[yaml]"], "editor.defaultFormatter": "frenck.spook"}
-    data["yaml.customTags"].append("!input scalar")
+    tags.append("!input scalar")
+    config.write_text(preview)
+    extensions.write_text(remaining)
     settings.write_text(json.dumps(data, indent=2) + "\n")
 
 

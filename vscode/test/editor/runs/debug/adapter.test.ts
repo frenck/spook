@@ -181,7 +181,7 @@ test("threads expose only the paused action and recorded deltas with fresh handl
   );
   assert.equal((await send("continue", { threadId: 1 })).success, false);
   assert.deepEqual((await send("threads")).body, {
-    threads: [{ id: 2, name: "Run 2" }],
+    threads: [{ id: 2, name: "Run 1" }],
   });
   await send("continue", { threadId: 2 });
   assert.deepEqual(calls, [
@@ -210,8 +210,19 @@ test("stop targets the selected pause only and ignores canceled or stale picks",
   };
   await adapter.stop();
   assert.deepEqual(calls, [[visit.runId, "continue"]]);
-  window.showQuickPick = async (rows: unknown[]) => rows[0];
+  assert.deepEqual((await send("threads")).body, {
+    threads: [
+      { id: 2, name: "Run 2" },
+      { id: 3, name: "Run 1" },
+    ],
+  });
+  const labels: string[] = [];
+  window.showQuickPick = async (rows: { label: string }[]) => {
+    labels.push(...rows.map((row) => row.label));
+    return rows[0];
+  };
   await adapter.stop();
+  assert.deepEqual(labels, ["Run 2", "Run 1"]);
   await adapter.stop();
   assert.deepEqual(calls, [
     [visit.runId, "continue"],
@@ -236,4 +247,24 @@ test("stale or unverifiable inspections detach without publishing variables or r
     assert.equal(warnings.length, issue === "stale" ? 0 : 1);
     assert.ok(!JSON.stringify({ messages, warnings }).includes("private"));
   }
+});
+
+test("resumed label history is bounded without evicting paused runs", async () => {
+  const { adapter, send } = await setup();
+  await adapter.hit(visit);
+  for (let i = 0; i < 129; i++) {
+    await adapter.hit({ ...visit, runId: "other-" + i });
+    await send("continue", { threadId: i + 2 });
+  }
+  await send("stepIn", { threadId: 1 });
+  await adapter.hit({ ...visit, path: "sequence/1" });
+  await adapter.hit({ ...visit, runId: "other-128" });
+  await adapter.hit({ ...visit, runId: "other-0" });
+  assert.deepEqual((await send("threads")).body, {
+    threads: [
+      { id: 131, name: "Run 1" },
+      { id: 132, name: "Run 130" },
+      { id: 133, name: "Run 131" },
+    ],
+  });
 });

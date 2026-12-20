@@ -91,6 +91,39 @@ function watchRelease(page, url) {
   };
 }
 
+async function checkSidebarKeyboard(page, command, picker) {
+  async function invoke(name) {
+    await command(name);
+    await picker.waitFor({ state: "hidden" });
+  }
+  await invoke("Focus on Local Drafts View");
+  await page
+    .locator(".sidebar .pane-header:visible")
+    .filter({ hasText: /^Local Drafts/ })
+    .waitFor();
+  await invoke("Refresh Local Drafts");
+
+  await invoke("Focus on Home View");
+  const home = page.getByRole("tree", { name: "Home", exact: true });
+  await home.and(page.locator(":focus")).waitFor();
+  await home.getByRole("treeitem", { name: /^Unassigned,/ }).waitFor();
+  await page.keyboard.press("Home");
+  const focused = home.locator('[role="treeitem"].focused');
+  await focused.waitFor();
+  const id = await focused.getAttribute("id");
+  assert.ok(id);
+  assert.equal(await home.getAttribute("aria-activedescendant"), id);
+  await page.keyboard.press("ArrowDown");
+  const next = await focused.getAttribute("id");
+  assert.ok(next);
+  assert.notEqual(next, id);
+  assert.equal(await home.getAttribute("aria-activedescendant"), next);
+  await invoke("Refresh Entities");
+  console.log(
+    "Focused Home, navigated its accessible tree and refreshed both sidebar views by keyboard",
+  );
+}
+
 async function hallwayConfig({ url, token }) {
   const response = await fetch(
     url + "/api/config/automation/config/1234567890124",
@@ -864,6 +897,8 @@ await workbench(testHome, async ({ home, page, command, status, picker }) => {
   console.log(
     "Review kept the script pin and signing out cleared it on the next login",
   );
+  // Keep the sidebar check outside editor and subscription assertions.
+  await checkSidebarKeyboard(page, command, picker);
   await command("Sign Out");
   await picker
     .locator(".monaco-list-row")
