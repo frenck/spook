@@ -261,6 +261,8 @@ class ModelDevice:  # pylint: disable=too-many-instance-attributes
     #: In the area of a device that is the same thing, while Home Assistant
     #: has it in no area.
     area_inherited: bool = False
+    #: Its area is that of the device it is a part of, which has one.
+    area_from_whole: bool = False
     #: The other devices that are the same physical thing.
     same_as: tuple[str, ...] = ()
     #: The device that stands for the physical thing, when it is not this
@@ -371,7 +373,7 @@ def _areas_of(
     same_things: Mapping[str, tuple[str, ...]],
     areas: Mapping[str, ModelArea],
     part_of: Mapping[str, str],
-) -> dict[str, str | None]:
+) -> tuple[dict[str, str | None], set[str]]:
     """Return the area of each device: its own, its twins', or its whole's.
 
     The router's client of a plug in the kitchen is in the kitchen: it is
@@ -399,6 +401,7 @@ def _areas_of(
         }
         area_of[device.id] = twin_areas.pop() if len(twin_areas) == 1 else None
 
+    from_whole: set[str] = set()
     for device_id, area in area_of.items():
         if area is not None:
             continue
@@ -409,10 +412,11 @@ def _areas_of(
             seen.add(whole)
             if (found := area_of.get(whole)) is not None:
                 area_of[device_id] = found
+                from_whole.add(device_id)
                 break
             whole = part_of.get(whole)
 
-    return area_of
+    return area_of, from_whole
 
 
 def _main_domain(domains: Iterable[str]) -> str | None:
@@ -474,7 +478,11 @@ def _twin_leaders(
 
     def rank(device_id: str) -> tuple[bool, int, str, str]:
         device = devices[device_id]
-        has_own_area = device.area_id is not None and not device.area_inherited
+        has_own_area = (
+            device.area_id is not None
+            and not device.area_inherited
+            and not device.area_from_whole
+        )
         return (
             not has_own_area,
             -main_entities.get(device_id, 0),
@@ -527,7 +535,7 @@ def _async_read_devices(  # pylint: disable=too-many-locals
     integrations = {
         entry.entry_id: entry.domain for entry in hass.config_entries.async_entries()
     }
-    area_of_main = _areas_of(main_devices, same_things, areas, part_of)
+    area_of_main, area_from_whole = _areas_of(main_devices, same_things, areas, part_of)
 
     devices: dict[str, ModelDevice] = {}
     for device in main_devices:
@@ -550,7 +558,12 @@ def _async_read_devices(  # pylint: disable=too-many-locals
             part_of=part_of.get(device.id),
             service=device.entry_type is dr.DeviceEntryType.SERVICE,
             disabled=device.disabled_by is not None,
-            area_inherited=area_id is not None and device.area_id not in areas,
+            area_inherited=(
+                area_id is not None
+                and device.area_id not in areas
+                and device.id not in area_from_whole
+            ),
+            area_from_whole=device.id in area_from_whole,
             same_as=same_things.get(device.id, ()),
             behind=tuple(behind.get(device.id, ())),
             parts=tuple(parts.get(device.id, ())),
@@ -1579,10 +1592,16 @@ def _async_device_areas(
 
     # A part is drawn in the room of the device it is in, so taking a room of
     # its own, or losing it, moves the part into or out of that device's room.
-    if (whole_id := async_whole_of(hass, device_id)) is not None and (
-        whole := registry.async_get(whole_id)
-    ) is not None:
-        areas.add(dr.async_get_effective_area_id(hass, whole))
+    # That device may have no room of its own either, and inherit one from its
+    # own whole or from a twin, so the chain is walked and the twins are read.
+    whole_id = async_whole_of(hass, device_id)
+    walked = {device_id}
+    while whole_id is not None and whole_id not in walked:
+        walked.add(whole_id)
+        if (whole := registry.async_get(whole_id)) is not None:
+            areas.add(dr.async_get_effective_area_id(hass, whole))
+            areas.update(twin.area_id for twin in async_twins(hass, whole))
+        whole_id = async_whole_of(hass, whole_id)
 
     # A device that came, went, or got another connection may have joined
     # a twin it was not one with yet.
