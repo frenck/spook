@@ -179,6 +179,7 @@ export function register(context: ExtensionContext, host: ConnectionHost) {
       home: remote.home,
       ref: { kind: documentKind, id },
       file: selected.file,
+      generated: selected.generated,
     };
   }
 

@@ -20,10 +20,14 @@ export type ManagedDocument = {
   ownership: "managed";
 };
 export interface EditorAPI {
-  choose(
-    kind?: DocumentKind,
-  ): Promise<
-    { home: string; ref: DocumentRef; file?: { key?: string } } | undefined
+  choose(kind?: DocumentKind): Promise<
+    | {
+        home: string;
+        ref: DocumentRef;
+        generated?: true;
+        file?: { key?: string };
+      }
+    | undefined
   >;
   open(home: string, ref: DocumentRef): Promise<ManagedDocument>;
   save(

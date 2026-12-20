@@ -33,17 +33,18 @@ const gestures = [
 
 // Only follow layout slots. A custom card's other settings and action
 // payloads can contain arbitrary mappings with the same keys.
-function opaque(node: YAMLMap) {
+// Strategy payloads never describe a static layout, even for simple values.
+function opaque(node: YAMLMap, builtIn = true) {
   const type = node.get("type");
   return (
     node.has("strategy") ||
-    (typeof type === "string" && type.startsWith("custom:"))
+    (builtIn && typeof type === "string" && type.startsWith("custom:"))
   );
 }
 
 function* cards(node: unknown, builtIn: boolean): Generator<YAMLMap> {
   for (const card of rows(node)) {
-    if (builtIn && opaque(card)) continue;
+    if (opaque(card, builtIn)) continue;
     yield card;
     for (const key of ["cards", "card", "entities", "badges", "elements"])
       yield* cards(card.get(key, true), builtIn);
@@ -51,18 +52,18 @@ function* cards(node: unknown, builtIn: boolean): Generator<YAMLMap> {
 }
 
 export function* dashboardCards(root: YAMLMap, builtIn = false) {
-  if (builtIn && root.has("strategy")) return;
+  if (root.has("strategy")) return;
   for (const view of rows(root.get("views", true))) {
-    if (builtIn && opaque(view)) continue;
+    if (opaque(view, builtIn)) continue;
     const header = view.get("header", true);
-    if (isMap(header) && !(builtIn && opaque(header)))
+    if (isMap(header) && !opaque(header, builtIn))
       yield* cards(header.get("card", true), builtIn);
     yield* cards(view.get("badges", true), builtIn);
     yield* cards(view.get("cards", true), builtIn);
     for (const container of [view, view.get("sidebar", true)]) {
-      if (!isMap(container) || (builtIn && opaque(container))) continue;
+      if (!isMap(container) || opaque(container, builtIn)) continue;
       for (const section of rows(container.get("sections", true))) {
-        if (builtIn && opaque(section)) continue;
+        if (opaque(section, builtIn)) continue;
         yield* cards(section.get("cards", true), builtIn);
       }
     }
@@ -73,7 +74,7 @@ export function* dashboardActions(root: YAMLMap, builtIn = false) {
   for (const card of dashboardCards(root, builtIn)) {
     for (const key of gestures) {
       const action = card.get(key, true);
-      if (isMap(action) && !(builtIn && opaque(action))) yield action;
+      if (isMap(action) && !opaque(action, builtIn)) yield action;
     }
   }
 }
@@ -128,9 +129,9 @@ function dashboardContext(
   offset: number,
   builtIn = false,
 ): DashboardContext | undefined {
-  if (builtIn && root.has("strategy")) return;
+  if (root.has("strategy")) return;
   for (const view of rows(root.get("views", true))) {
-    if (builtIn && opaque(view)) continue;
+    if (opaque(view, builtIn)) continue;
     if (at(view.get("theme", true), offset)) return { kind: "theme" };
     if (view.get("subview") === true && at(view.get("back_path", true), offset))
       return { kind: "navigation" };

@@ -51,6 +51,7 @@ SAVE_SCRIPT: Final = "spook/editor/save_script"
 DELETE_SCRIPT: Final = "spook/editor/delete_script"
 OPEN_DASHBOARD: Final = "spook/editor/open_dashboard"
 DASHBOARD_ROUTES: Final = "spook/editor/dashboard_routes"
+DASHBOARD_SOURCES: Final = "spook/editor/dashboard_sources"
 CREATE_DASHBOARD: Final = "spook/editor/create_dashboard"
 SAVE_DASHBOARD: Final = "spook/editor/save_dashboard"
 DASHBOARD_ICON: Final = "spook/editor/dashboard_icon"
@@ -110,6 +111,7 @@ def negotiate(
             (DELETE_SCRIPT, "script.delete"),
             (OPEN_DASHBOARD, "dashboard.open"),
             (DASHBOARD_ROUTES, "dashboard.routes"),
+            (DASHBOARD_SOURCES, "dashboard.sources"),
             (CREATE_DASHBOARD, "dashboard.create"),
             (SAVE_DASHBOARD, "dashboard.save"),
             (RENAME_DASHBOARD, "dashboard.rename"),

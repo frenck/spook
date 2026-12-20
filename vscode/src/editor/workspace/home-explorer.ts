@@ -105,14 +105,19 @@ async function treeItem(
       ? "spook.dashboardDocument"
       : "spook.document";
   if (pinned) item.contextValue += ".pinned";
-  item.description = node.filename;
+  if (node.generated) item.contextValue = "spook.generatedDashboard";
+  item.description = node.generated
+    ? "Generated ↗"
+    : node.ref.kind === "dashboard" && node.status
+      ? node.status
+      : node.filename;
   item.accessibilityInformation = {
     label: [
       node.label,
       node.ref.kind,
       node.status,
       shortcut ? "Pinned shortcut" : pinned && "Pinned",
-      node.filename,
+      !node.generated && node.filename,
       node.labels?.length && "Labels · " + node.labels.join(", "),
     ]
       .filter(Boolean)
@@ -137,6 +142,7 @@ export function registerExplorer(
   store: FilePins,
   move?: Parameters<typeof categoryDrag>[1],
   watchDocument?: (remote: Remote, id: string) => Promise<void>,
+  showGenerated?: (remote: Remote, id: string) => Promise<void>,
 ) {
   const change = new EventEmitter<void>();
   let current: Remote | undefined;
@@ -293,6 +299,8 @@ export function registerExplorer(
 
   function watch(remote: Remote) {
     const events = ["state_changed", "lovelace_updated"];
+    if (remote.client.result.capabilities.includes("dashboard.sources"))
+      events.push("panels_updated");
     const labels = remote.client.result.capabilities.includes(
       "editor.change_labels",
     );
@@ -308,7 +316,12 @@ export function registerExplorer(
             if (!affectsExplorer(event)) return;
           } else if (event_type === "label_registry_updated") {
             revision++;
-          } else if (event_type !== "lovelace_updated") {
+          } else if (
+            event_type === "lovelace_updated" ||
+            event_type === "panels_updated"
+          ) {
+            revision++;
+          } else {
             if (!affectsCategories(event_type, event)) return;
             categories = undefined;
             revision++;
@@ -380,6 +393,15 @@ export function registerExplorer(
       async (expected: number, ref: DocumentRef) => {
         if (expected !== generation || !current) return;
         try {
+          if (
+            ref.kind === "dashboard" &&
+            roots.some((root) =>
+              root.children.some((file) => file.ref === ref && file.generated),
+            )
+          ) {
+            await showGenerated?.(current, ref.id);
+            return;
+          }
           await open(current, ref);
         } catch (error) {
           void window.showErrorMessage(

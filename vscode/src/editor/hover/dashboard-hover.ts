@@ -16,6 +16,11 @@ const gestureKey = /^(icon_)?(tap|hold|double_tap)_action$/;
 
 const layout: Record<Slot, Record<string, Help>> = {
   dashboard: {
+    strategy: [
+      "Dashboard strategy",
+      "This YAML stores the strategy settings. Open the dashboard in Home Assistant to see the views and cards generated from these settings.",
+      "/dashboards/dashboards/",
+    ],
     views: [
       "Dashboard views",
       "Organize the dashboard into tabs. Each view has its own layout and URL.",
@@ -28,6 +33,11 @@ const layout: Record<Slot, Record<string, Help>> = {
     ],
   },
   view: {
+    strategy: [
+      "View strategy",
+      "This YAML stores the strategy settings for this view. Open the view in Home Assistant to see the generated layout and cards.",
+      views,
+    ],
     title: ["View title", "Name this view in the dashboard tab bar.", views],
     type: [
       "View layout",
@@ -271,7 +281,6 @@ export function dashboardHover(text: string, offset: number) {
       !row.range ||
       offset < row.range[0] ||
       offset >= row.range[1] ||
-      row.has("strategy") ||
       row.anchor ||
       row.tag
     )
@@ -284,12 +293,14 @@ export function dashboardHover(text: string, offset: number) {
       )
         return;
     }
+    const generated = row.has("strategy");
     for (const { key, value } of row.items) {
       if (
         !isScalar(key) ||
         !key.range ||
         key.tag ||
-        typeof key.value !== "string"
+        typeof key.value !== "string" ||
+        (generated && key.value !== "strategy")
       )
         continue;
       const [start, end] = key.range;

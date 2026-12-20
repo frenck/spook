@@ -218,3 +218,28 @@ test("ignore non-entity conditions, action data and opaque visibility settings",
   ])
     assert.equal(inspect(draft), undefined, draft);
 });
+
+test("strategy dashboards and views never provide static field contexts", () => {
+  for (const draft of [
+    view + "theme: Dark|",
+    view + "badges: [light.h|all]",
+    card + "entity: light.h|all",
+    card + "area_id: |",
+    card + "theme: 'Dark |Theme'",
+    tap + "perform_action: light.|",
+    tap +
+      "perform_action: light.turn_on\n          target:\n            entity_id: |",
+  ]) {
+    assert.ok(inspect(draft), draft);
+    assert.equal(inspect("strategy: {type: demo}\n" + draft), undefined, draft);
+    assert.equal(
+      inspect(draft.replace("title: Kitchen", "strategy: {type: demo}")),
+      undefined,
+      draft,
+    );
+  }
+  const adjacent =
+    card.replace("title: Kitchen", "strategy: {type: demo}") +
+    "entity: light.generated\n  - title: Hall\n    theme: Dark|";
+  assert.deepEqual(inspect(adjacent), { kind: "theme", replaced: "Dark" });
+});

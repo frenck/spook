@@ -51,6 +51,7 @@ function explorer(
   } as unknown as ExtensionContext;
   const recent = recentDocuments(extension);
   const watched: { remote: Remote; id: string }[] = [];
+  const generated: string[] = [];
   const update = registerExplorer(
     extension,
     lookup,
@@ -60,8 +61,17 @@ function explorer(
     async (remote, id) => {
       watched.push({ remote, id });
     },
+    async (_, id) => {
+      generated.push(id);
+    },
   );
-  return { update, recent, watched, tree: window.view.treeDataProvider };
+  return {
+    update,
+    recent,
+    watched,
+    generated,
+    tree: window.view.treeDataProvider,
+  };
 }
 
 test("filter cached roots, refresh labels, and discard late input from another home", async (t) => {
@@ -577,4 +587,44 @@ test("watch from the active editor only for an existing draft on the connected h
   window.activeTextEditor = undefined;
   await watch();
   assert.deepEqual(watched, [{ remote, id: "script.hall" }]);
+});
+
+test("generated dashboards open in Home Assistant without managed file actions", async () => {
+  const { update, tree, generated } = explorer();
+  const remote = {
+    home: "https://house.example/",
+    name: "House",
+    client: {
+      result: { capabilities: ["dashboard.open", "dashboard.sources"] },
+      async subscribe() {
+        return () => {};
+      },
+      async request(type: string) {
+        if (type === "spook/editor/dashboard_sources")
+          return { hall: "generated", kitchen: "strategy" };
+        return ["hall", "kitchen"].map((url_path) => ({
+          mode: "storage",
+          url_path,
+          title: url_path,
+        }));
+      },
+    },
+  } as unknown as Remote;
+  update(remote);
+  await setImmediate();
+  const [folder] = tree.getChildren();
+  const [hall, kitchen] = tree.getChildren(folder);
+  const item = await tree.getTreeItem(hall);
+  assert.equal(item.contextValue, "spook.generatedDashboard");
+  assert.match(item.accessibilityInformation.label, /Generated/);
+  assert.doesNotMatch(item.accessibilityInformation.label, /yaml/);
+  assert.match(
+    (await tree.getTreeItem(kitchen)).description,
+    /Stored strategy/,
+  );
+  await handlers.get(item.command.command)(...item.command.arguments);
+  assert.deepEqual(generated, ["hall"]);
+  update(undefined);
+  await handlers.get(item.command.command)(...item.command.arguments);
+  assert.deepEqual(generated, ["hall"]);
 });

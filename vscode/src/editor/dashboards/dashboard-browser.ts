@@ -1,3 +1,4 @@
+import type { Remote } from "../../connection/session.ts";
 import { browserHome } from "../../connection/browser.ts";
 import { commands, env, Uri, window, type TextDocument } from "vscode";
 import { dashboardLink } from "./dashboard-link.ts";
@@ -57,4 +58,22 @@ export async function showDashboard(
   }
   if (!(await env.openExternal(Uri.parse(url))))
     throw new Error("Could not open the saved dashboard.");
+}
+
+export async function showGeneratedDashboard(
+  remote: Remote,
+  id: string,
+  current: () => Remote | undefined,
+) {
+  if (current() !== remote || !/^[a-z0-9_-]+$/.test(id)) return;
+  const open = "View in Home Assistant";
+  const answer = await window.showInformationMessage(
+    `Home Assistant generates “${id}”. There is no saved dashboard configuration to edit.`,
+    open,
+  );
+  if (answer !== open || current() !== remote) return;
+  const base = await browserHome(remote.home);
+  if (!base || current() !== remote) return;
+  if (!(await env.openExternal(Uri.parse(new URL(id, base).href))))
+    throw new Error("Could not open the dashboard in Home Assistant.");
 }

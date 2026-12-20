@@ -18,6 +18,7 @@ export type ExplorerFile = {
   fallback: string;
   traceKey?: string;
   status?: string;
+  generated?: boolean;
   labels?: string[];
   labelGroup?: string;
 };
@@ -30,7 +31,16 @@ export function documentFilename({ kind, id }: DocumentRef) {
 
 function file(
   remote: Remote,
-  { kind, id, label, state, icon, traceKey, ownership }: CatalogDocument,
+  {
+    kind,
+    id,
+    label,
+    state,
+    icon,
+    traceKey,
+    ownership,
+    dashboardSource,
+  }: CatalogDocument,
 ): ExplorerFile {
   const fallback =
     state === "Unavailable"
@@ -52,7 +62,15 @@ function file(
     icon,
     fallback,
     traceKey,
-    status: state,
+    ...(dashboardSource === "generated" && { generated: true }),
+    status:
+      dashboardSource === "generated"
+        ? "Generated · View in Home Assistant"
+        : dashboardSource === "strategy"
+          ? "Stored strategy · Generated views"
+          : dashboardSource === "unverified"
+            ? "Dashboard source unverified"
+            : state,
     labels: ownership?.labels,
   };
 }
@@ -158,7 +176,8 @@ export function pinnedFiles(
   const key = ({ kind, id }: DocumentRef) => kind + ":" + id;
   const available = new Map<string, ExplorerFile>();
   function index(files: ExplorerFile[]) {
-    for (const file of files) available.set(key(file.ref), file);
+    for (const file of files)
+      if (!file.generated) available.set(key(file.ref), file);
   }
   for (const root of roots) {
     if (root.unavailable) continue;

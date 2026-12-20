@@ -48,3 +48,17 @@ export function ownershipRows(rows: unknown) {
   }
   return result;
 }
+
+export type DashboardSource =
+  "generated" | "strategy" | "stored" | "unverified";
+
+export async function dashboardSources(remote: Remote) {
+  const sources = new Map<string, DashboardSource>();
+  const raw = await remote.client.request("spook/editor/dashboard_sources", {});
+  if (mapping(raw))
+    for (const [path, kind] of Object.entries(raw)) {
+      if (kind === "generated" || kind === "strategy" || kind === "stored")
+        sources.set(path, kind);
+    }
+  return sources;
+}

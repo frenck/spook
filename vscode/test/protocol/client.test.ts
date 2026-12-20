@@ -442,6 +442,7 @@ test("slow lookups, searches and traces cannot interrupt a save", async (t) => {
     "manifest/get",
     "spook/editor/search",
     "spook/editor/dashboard_routes",
+    "spook/editor/dashboard_sources",
     "trace/get",
     "spook/xray/impact",
     "spook/xray/reach",

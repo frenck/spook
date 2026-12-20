@@ -1,4 +1,9 @@
-import { documentOwnership, type Ownership } from "./ownership.ts";
+import {
+  dashboardSources,
+  type DashboardSource,
+  documentOwnership,
+  type Ownership,
+} from "./ownership.ts";
 import { documentIcon } from "./icons/document-icon.ts";
 import { documentCategories } from "./document-categories.ts";
 import type { Remote } from "../../connection/session.ts";
@@ -30,6 +35,7 @@ export type DocumentChoice = {
   documentKind: DocumentKind;
   id?: string;
   detail?: string;
+  generated?: true;
   file?: { key?: string };
 };
 
@@ -40,8 +46,37 @@ export type CatalogDocument = {
   state: ReturnType<typeof status>;
   icon: string;
   ownership?: Ownership;
+  dashboardSource?: DashboardSource;
   traceKey?: string;
 };
+
+function sourceDetail(
+  remote: Remote,
+  { kind, ownership, dashboardSource }: CatalogDocument,
+) {
+  if (dashboardSource === "generated")
+    return "Generated · No saved YAML · View in Home Assistant";
+  if (dashboardSource === "unverified")
+    return "Dashboard source unverified · Check on open";
+  const editable = remote.client.result.capabilities.includes(kind + ".save");
+  if (dashboardSource === "strategy")
+    return (
+      "Stored strategy · Generated views · " +
+      (editable ? "Edit settings" : "Read only")
+    );
+  if (!ownership) return;
+  return [
+    ownership.source === "file"
+      ? "YAML file · Open in linked configuration"
+      : editable
+        ? "Managed · Editable"
+        : "Managed · Read only",
+    ownership.labels?.length && "Labels · " + ownership.labels.join(", "),
+    ownership.blueprint && "Blueprint · " + ownership.blueprint,
+  ]
+    .filter(Boolean)
+    .join(" · ");
+}
 
 export async function documentCatalog(remote: Remote, only?: DocumentKind) {
   const { client } = remote;
@@ -56,10 +91,13 @@ export async function documentCatalog(remote: Remote, only?: DocumentKind) {
     );
   const wantEntities = kinds.some((kind) => kind !== "dashboard");
   const wantDashboards = kinds.includes("dashboard");
-  const [states, dashboards, owners] = await Promise.allSettled([
+  const verify =
+    wantDashboards && client.result.capabilities.includes("dashboard.sources");
+  const [states, dashboards, owners, sources] = await Promise.allSettled([
     wantEntities ? client.request("get_states") : [],
     wantDashboards ? client.request("lovelace/dashboards/list") : [],
     wantEntities ? documentOwnership(remote) : new Map<string, Ownership>(),
+    verify ? dashboardSources(remote) : undefined,
   ]);
   const documents: CatalogDocument[] = [];
   const missing: string[] = [];
@@ -119,13 +157,22 @@ export async function documentCatalog(remote: Remote, only?: DocumentKind) {
           ? { icon: dashboardIcons.get(id) }
           : values.get(id);
       const key = entry?.traceKey;
+      const dashboardSource =
+        kind === "dashboard" && verify
+          ? (sources.status === "fulfilled" && sources.value?.get(id)) ||
+            "unverified"
+          : undefined;
       documents.push({
         kind,
         id,
         label,
+        dashboardSource,
         ownership:
           kind === "dashboard"
-            ? { source: "managed" }
+            ? dashboardSource === "generated" ||
+              dashboardSource === "unverified"
+              ? undefined
+              : { source: "managed" }
             : owners.status === "fulfilled"
               ? owners.value.get(id)
               : undefined,
@@ -163,29 +210,16 @@ export async function documentChoices(
     documents.map((doc) => [doc.kind + ":" + doc.id, doc]),
   );
   const items: DocumentChoice[] = [];
-  function add(
-    { kind, id, label, state, ownership, traceKey }: CatalogDocument,
-    badge?: string,
-  ) {
+  function add(doc: CatalogDocument, badge?: string) {
+    const { kind, id, label, state, ownership, traceKey, dashboardSource } =
+      doc;
     items.push({
       label: `$(${icons[kind]}) ${label}`,
       description: [names[kind], categories.get(id)?.name, id, state, badge]
         .filter(Boolean)
         .join(" · "),
-      detail: ownership
-        ? [
-            ownership.source === "file"
-              ? "YAML file · Open in linked configuration"
-              : remote.client.result.capabilities.includes(kind + ".save")
-                ? "Managed · Editable"
-                : "Managed · Read only",
-            ownership.labels?.length &&
-              "Labels · " + ownership.labels.join(", "),
-            ownership.blueprint && "Blueprint · " + ownership.blueprint,
-          ]
-            .filter(Boolean)
-            .join(" · ")
-        : undefined,
+      ...(dashboardSource === "generated" && { generated: true as const }),
+      detail: sourceDetail(remote, doc),
       file:
         ownership?.source === "file"
           ? { key: kind === "script" ? ownership.scriptKey : traceKey }
@@ -198,7 +232,13 @@ export async function documentChoices(
     for (const ref of refs) {
       const key = ref.kind + ":" + ref.id;
       const doc = remaining.get(key);
-      if (!doc || (pinned && doc.ownership?.source === "file")) continue;
+      if (
+        !doc ||
+        (pinned &&
+          (doc.ownership?.source === "file" ||
+            doc.dashboardSource === "generated"))
+      )
+        continue;
       add(doc, pinned ? "$(pinned) Pinned" : "$(history) Recent");
       remaining.delete(key);
     }

@@ -89,6 +89,63 @@ test("single kind skips other sources and partial outages keep available results
   );
 });
 
+function dashboardFixture(sources: unknown) {
+  const { remote } = fixture([...all, "dashboard.sources", "dashboard.save"]);
+  const request = remote.client.request;
+  const lookups: unknown[] = [];
+  remote.client.request = async <T>(type: string, data = {}) => {
+    if (type !== "spook/editor/dashboard_sources") return request<T>(type);
+    lookups.push(data);
+    if (sources instanceof Error) throw sources;
+    return sources as T;
+  };
+  return { remote, lookups };
+}
+
+test("dashboard sources distinguish generated content, stored strategies and editable views while YAML stays file-backed", async () => {
+  for (const source of ["generated", "strategy", "stored"]) {
+    const { remote, lookups } = dashboardFixture({
+      "alpha-view": source,
+      "yaml-view": "generated",
+    });
+    const { items } = await documentChoices(remote, "dashboard");
+    assert.deepEqual(lookups, [{}]);
+    const alpha = items.find((item) => item.id === "alpha-view")!;
+    assert.equal(alpha.generated, source === "generated" ? true : undefined);
+    assert.equal(alpha.file, undefined);
+    if (source === "generated") assert.match(alpha.detail!, /Generated/);
+    if (source === "strategy") assert.match(alpha.detail!, /Stored strategy/);
+    if (source === "stored") assert.equal(alpha.detail, "Managed · Editable");
+    const yaml = items.find((item) => item.id === "yaml-view")!;
+    assert.ok(yaml.file);
+    assert.match(yaml.detail!, /YAML file/);
+    assert.equal(yaml.generated, undefined);
+  }
+});
+
+test("unknown and unavailable dashboard sources keep unverified choices in unified search", async () => {
+  for (const sources of [
+    {},
+    { "alpha-view": "future" },
+    new Error("offline"),
+  ]) {
+    const { remote, lookups } = dashboardFixture(sources);
+    const { items } = await documentChoices(remote);
+    assert.deepEqual(lookups, [{}]);
+    const alpha = items.find((item) => item.id === "alpha-view")!;
+    assert.match(alpha.detail!, /unverified/i);
+    assert.equal(alpha.generated, undefined);
+    assert.ok(items.find((item) => item.id === "yaml-view")?.file);
+  }
+});
+
+test("targeted script and automation pickers skip dashboard source lookups", async () => {
+  const { remote, lookups } = dashboardFixture({});
+  await documentChoices(remote, "script");
+  await documentChoices(remote, "automation");
+  assert.deepEqual(lookups, []);
+});
+
 test("category names are searchable without changing IDs or loading metadata for scripts", async () => {
   const { remote } = fixture([...all, "automation.categories"]);
   const request = remote.client.request;

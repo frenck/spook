@@ -1,7 +1,11 @@
 import { installBlueprint } from "../hallway/blueprint-home.mjs";
 import { checkBlueprint } from "../hallway/blueprint.mjs";
 import { checkMovieNight } from "../hallway/movie-night.mjs";
-import { browserDashboard, dashboard } from "./home/dashboard.mjs";
+import {
+  browserDashboard,
+  dashboard,
+  withDashboardTypes,
+} from "./home/dashboard.mjs";
 import { checkComparedInputs } from "../hallway/compare-inputs.mjs";
 import { checkFindEntity } from "../hallway/find-entity.mjs";
 import { checkHallway } from "../hallway/hallway.mjs";
@@ -148,6 +152,36 @@ await workbench(testHome, async ({ home, page, command, status, picker }) => {
     .waitFor();
   await command("View: Close Editor", "");
   console.log("Opened a managed automation directly after first sign-in");
+  await withDashboardTypes(home, async () => {
+    await command("Open Dashboard");
+    const rows = picker.locator(".monaco-list-row:visible");
+    await rows
+      .filter({ hasText: "Picker empty" })
+      .filter({ hasText: "Generated" })
+      .click();
+    await page
+      .getByText(/There is no saved dashboard configuration to edit/)
+      .first()
+      .waitFor();
+    await page
+      .getByRole("button", { name: "View in Home Assistant", exact: true })
+      .first()
+      .waitFor();
+    await command("Notifications: Clear All Notifications", "");
+    await command("Open Dashboard");
+    await rows
+      .filter({ hasText: "Picker strategy" })
+      .filter({ hasText: "Stored strategy" })
+      .click();
+    const lines = page.locator(".monaco-editor .view-line:visible");
+    await lines
+      .filter({ hasText: /^strategy:/ })
+      .first()
+      .waitFor();
+    await lines.filter({ hasText: "type: original-states" }).first().waitFor();
+    await command("View: Close Editor", "");
+  });
+  console.log("Distinguished a stored strategy from a generated dashboard");
   function responseFor(path) {
     return page.context().waitForEvent("response", {
       timeout: 30000,

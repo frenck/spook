@@ -74,3 +74,32 @@ test("dashboard gestures use the selected action and stay out of custom options"
       yaml,
     );
 });
+
+test("explain saved dashboard and view strategy settings only at the strategy key", () => {
+  for (const [prefix, key, title] of [
+    ["", "strategy", "Dashboard strategy"],
+    ["views:\r\n  - title: 👻\r\n    ", "'strategy'", "View strategy"],
+  ]) {
+    const text =
+      prefix + key + ": {type: custom:demo, cards: [{entity: light.test}]}";
+    const start = text.indexOf(key);
+    const hover = dashboardHover(text, start + 2);
+    assert.ok(hover);
+    assert.deepEqual([hover.start, hover.end], [start, start + key.length]);
+    assert.equal(hover.card.title, title);
+    assert.match(hover.card.description!, /stores the strategy settings/);
+    assert.match(
+      hover.card.description!,
+      /Open .* in Home Assistant .*generated/,
+    );
+    for (const nested of ["type", "cards", "entity"])
+      assert.equal(dashboardHover(text, text.indexOf(nested)), undefined);
+  }
+  for (const text of [
+    "views: [{cards: [{type: custom:demo, strategy: {}}]}]",
+    "views: [{cards: [{type: button, tap_action: {data: {strategy: {}}}}]}]",
+    "strategy: {}\nviews: [{strategy: {}}]",
+    "strategy: {}\nstrategy: {}",
+  ])
+    assert.equal(dashboardHover(text, text.lastIndexOf("strategy")), undefined);
+});

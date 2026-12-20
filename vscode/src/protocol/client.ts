@@ -108,6 +108,7 @@ const optionalReads = new Set([
   "spook/editor/platform_schema",
   "spook/editor/search",
   "spook/editor/dashboard_routes",
+  "spook/editor/dashboard_sources",
   "spook/editor/structure",
   "spook/editor/target_registry",
   "spook/editor/template_functions",

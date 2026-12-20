@@ -54,7 +54,10 @@ import { sharedBlueprint } from "./blueprints/preview/source.ts";
 import { registerBlueprintEditing } from "./blueprints/edit.ts";
 import { registerBlueprintAuthoring } from "./blueprints/authoring.ts";
 import { registerActionCompletion } from "./completion/action-completion.ts";
-import { showDashboard } from "./dashboards/dashboard-browser.ts";
+import {
+  showDashboard,
+  showGeneratedDashboard,
+} from "./dashboards/dashboard-browser.ts";
 import { registerCreation } from "./drafts/create-editor.ts";
 import { documentSync } from "./drafts/document-sync.ts";
 import {
@@ -167,6 +170,7 @@ export function registerDocuments(
     recent,
     moveFile,
     (remote, id) => entities.addWatch(remote, id),
+    (remote, id) => showGeneratedDashboard(remote, id, current),
   );
 
   function refreshExplorer() {
@@ -264,6 +268,8 @@ export function registerDocuments(
     const { home, ref } = selection;
     const remote = connected;
     if (remote?.home !== home) return;
+    if (selection.generated && ref.kind === "dashboard")
+      return showGeneratedDashboard(remote, ref.id, current);
     if (!selection.file) {
       await openReference(remote, ref);
       return;

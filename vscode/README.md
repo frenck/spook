@@ -1222,6 +1222,16 @@ reconnecting. Only one draft is paired per VS Code window.
 
 ## Dashboards
 
+**Spook: Open Dashboard** shows where each dashboard comes from. A managed
+dashboard opens its saved configuration. A **Stored strategy** opens the
+settings that Home Assistant uses to generate views. Hover over `strategy:`
+to see what you can edit. A **Generated** dashboard has no saved configuration.
+Select it to open it in Home Assistant. Spook never creates a copy for you.
+For a **YAML file**, link the folder that declares it in `configuration.yaml`.
+
+Older Spook integrations can list storage dashboards without reporting
+whether they have a saved configuration. Spook checks when you open one.
+
 Place the cursor on a card in a managed dashboard or a YAML dashboard
 declared in your configuration and use **Refactor…** to move it within
 the list, duplicate it or copy its YAML. This also works offline for
