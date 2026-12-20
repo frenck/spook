@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import {
   cpSync,
+  existsSync,
   mkdirSync,
   mkdtempSync,
   readFileSync,
@@ -32,6 +33,22 @@ const root = mkdtempSync(join(tmpdir(), "spook-coexist-"));
 const profile = join(root, "profile"),
   folder = join(root, "project"),
   extensions = join(root, "extensions");
+const settings = join(profile, "User/settings.json");
+let initialSettings;
+function checkIsolation() {
+  const saved = (path) => readFileSync(join(folder, path), "utf8");
+  assert.equal(
+    saved("compose.yaml"),
+    "services: { demo: { image: alpine } }\n",
+  );
+  assert.equal(saved("automations.yaml"), "[]\n");
+  assert.equal(saved("duplicate.yaml"), "key: first\nkey: second\n");
+  assert.equal(
+    saved("esphome/porch-node.yaml"),
+    "esphome:\n  name: porch-node\n",
+  );
+  assert.equal(existsSync(join(folder, ".vscode/settings.json")), false);
+}
 async function check(page) {
   await page.getByRole("button", { name: "Keep Offline", exact: true }).click();
   await checkFormatters(page);
@@ -117,6 +134,8 @@ async function check(page) {
     );
   }
   await expectMessage("Include target", /Lens Spook/);
+  checkIsolation();
+  assert.equal(readFileSync(settings, "utf8"), initialSettings);
   await choose("Error Lens: Toggle Inline Message", true);
   await expectMessage("Include target", /(Warning|Error) · Include target/);
   await choose("Error Lens: Toggle Inline Message", true);
@@ -154,12 +173,12 @@ try {
     "Missing extensions: " + [...required].join(", "),
   );
   writeFileSync(
-    join(profile, "User/settings.json"),
+    settings,
     JSON.stringify({
       "workbench.startupEditor": "none",
       "editor.renderWhitespace": "none",
       "files.autoSave": "off",
-      "extensions.autoUpdate": false,
+      "extensions.autoUpdate": "off",
       "files.associations": {
         "*.yaml": "yaml",
         "**/esphome/*.yaml": "esphome",
@@ -176,6 +195,7 @@ try {
       "errorLens.messageTemplate": "Lens $source $message",
     }),
   );
+  initialSettings = readFileSync(settings, "utf8");
   writeFileSync(
     join(folder, "configuration.yaml"),
     "automation:   !include automations.yaml\nhomeassistant:\n  packages: !include_dir_named esphome\n",
@@ -206,6 +226,20 @@ try {
     browser,
     check,
   });
+  checkIsolation();
+  // Error Lens writes this global preference when explicitly toggled. It
+  // may leave the default enabled value in the file after the second toggle.
+  const preferences = (text) => ({
+    "errorLens.messageEnabled": true,
+    ...JSON.parse(text),
+  });
+  assert.deepEqual(
+    preferences(readFileSync(settings, "utf8")),
+    preferences(initialSettings),
+  );
+  console.log(
+    "Formatter settings, unrelated YAML and companion files stayed isolated",
+  );
   if (managed)
     await managedCoexistence({
       directory,

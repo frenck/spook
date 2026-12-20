@@ -32,6 +32,15 @@ function refusal(scenario, id, result) {
       success: true,
       result: { ...result, protocol: "1" },
     };
+  // The chosen protocol looks familiar, but the server's advertised range
+  // excludes it. A success flag alone must not enable editor operations.
+  if (scenario === "no_overlap")
+    return {
+      type: "result",
+      id,
+      success: true,
+      result: { ...result, protocol_min: 2, protocol_max: 2 },
+    };
   // home_assistant_too_old is denied by the auth_ok version, not by the reply.
   if (scenario === "home_assistant_too_old")
     return { type: "result", id, success: true, result };

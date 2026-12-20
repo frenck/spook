@@ -10,6 +10,7 @@ const refusals = [
   ["home_assistant_too_old", "Home Assistant 2025.1.1 is installed"],
   ["unauthorized", "administrator"],
   ["malformed_protocol", "Unexpected Home Assistant response"],
+  ["no_overlap", "Unexpected Home Assistant response"],
 ];
 
 await workbench(testHome, async ({ home, page, command, status, picker }) => {

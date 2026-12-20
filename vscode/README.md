@@ -1876,18 +1876,25 @@ a duplicate key in an automation, checks for one entry in Problems and undoes
 the edit. It runs with and without Red Hat YAML and verifies the automation
 stayed unchanged in Home Assistant.
 
+To reproduce the pull request checks from `vscode/`, set up Studio Code
+Server as described below and run `bash test/activation/adoption/pinned.sh`.
+It downloads five pinned extensions from Open VSX and verifies each SHA-256
+before extraction. It runs VS Code Web with Red Hat YAML and the managed
+Studio checks in temporary profiles.
+
 ### Measure editor responsiveness
 
 With the Studio Code Server prerequisites below, run `npm run test:performance`
 from `vscode/`. Each run installs the packaged extension in a fresh profile
-and starts a disposable Home Assistant on loopback. The test times opening
-Movie night from the picker, five warm entity completions, the error underline
+and starts a disposable Home Assistant on loopback with 512 extra simulated
+lights. The test times opening Movie night from the picker, the first entity
+completion, five warm completions, the error underline
 on an unknown light action field and reconnecting through protocol negotiation.
 The reconnect timer ends before subscriptions finish loading.
 
 Compare the medians of three runs on the same idle machine. Investigate first
 open or reconnect over one second, warm suggestions over 100 ms or validation
-over 500 ms. These are local review thresholds, not CI timeouts. The fixture
+over 500 ms. CI reports timings without enforcing these thresholds. The fixture
 also checks for zero outgoing Home Assistant WebSocket messages during five
 idle seconds. The traffic counter records one byte per message without content.
 

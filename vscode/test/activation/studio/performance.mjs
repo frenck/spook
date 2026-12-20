@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import {
+  appendFileSync,
   mkdirSync,
   mkdtempSync,
   readFileSync,
@@ -16,9 +17,52 @@ import { assistant } from "../web/home/assistant.mjs";
 import { install } from "./install.mjs";
 import { server } from "./server.mjs";
 
-async function measure(page, root, traffic) {
+// Exercise the actual target domain rather than padding unrelated registry
+// entries. The extra template lights neither poll nor control any devices.
+const extraLights = 512;
+function installWorkload(config) {
+  installHallway(config);
+  const lights = Array.from(
+    { length: extraLights },
+    (_, i) =>
+      `      - name: Studio fixture ${i}
+        default_entity_id: light.studio_fixture_${i}
+        unique_id: studio_fixture_${i}
+        turn_on: [{stop: Done}]
+        turn_off: [{stop: Done}]`,
+  );
+  appendFileSync(
+    join(config, "configuration.yaml"),
+    "\ntemplate performance:\n  - light:\n" + lights.join("\n") + "\n",
+  );
+}
+
+async function verifyWorkload(home) {
+  assert.match(home.url, /^http:\/\/127\.0\.0\.1:\d+$/);
+  const response = await fetch(home.url + "/api/states", {
+    headers: { Authorization: "Bearer " + home.token },
+    redirect: "error",
+    signal: AbortSignal.timeout(10000),
+  });
+  assert.equal(response.status, 200);
+  const states = await response.json();
+  const lights = new Set(
+    states
+      .map(({ entity_id }) => entity_id)
+      .filter((id) => id.startsWith("light.")),
+  );
+  assert.ok(lights.has("light.hallway") && lights.has("light.movie_room"));
+  for (let i = 0; i < extraLights; i++)
+    assert.ok(
+      lights.has("light.studio_fixture_" + i),
+      "Missing performance fixture light " + i,
+    );
+  return lights.size;
+}
+
+async function measure(page, root, traffic, lightCount) {
   const count = () => statSync(traffic).size;
-  const results = {};
+  const results = { lightCount };
   const picker = page.locator(".quick-input-widget");
   const rows = picker.locator(".monaco-list-row:visible");
   const line = (text) =>
@@ -67,7 +111,9 @@ async function measure(page, root, traffic) {
     .filter({ hasText: /light\.movie_room(?![a-z0-9_])/ })
     .first();
   const samples = [];
+  let warmStart;
   for (let i = 0; i < 6; i++) {
+    if (i === 1) warmStart = count();
     const start = performance.now();
     await keyboard.press("Control+Space");
     await page.waitForFunction(() =>
@@ -79,11 +125,16 @@ async function measure(page, root, traffic) {
           /light\.movie_room(?![a-z0-9_])/.test(row.textContent),
       ),
     );
-    if (i > 0) samples.push(Math.round(performance.now() - start));
+    const elapsed = Math.round(performance.now() - start);
+    if (i === 0) results.firstCompletionMs = elapsed;
+    else samples.push(elapsed);
     await keyboard.press("Escape");
     await option.waitFor({ state: "hidden" });
   }
+  assert.equal(samples.length, 5);
   results.completionMs = samples;
+  results.medianCompletionMs = [...samples].sort((a, b) => a - b)[2];
+  results.warmFrames = count() - warmStart;
   console.log("Warm completion", samples);
   await keyboard.press("ControlOrMeta+z");
   await target.waitFor();
@@ -119,16 +170,23 @@ async function measure(page, root, traffic) {
     initial > 0,
     "Expected outbound WebSocket traffic while opening the script",
   );
+  const idle = performance.now();
   await delay(5000);
+  results.idleMs = Math.round(performance.now() - idle);
   results.idleFrames = count() - initial;
   const pairs = () =>
-    readFileSync(join(root, "negotiated.jsonl"), "utf8").trim().split("\n")
-      .length;
+    readFileSync(join(root, "negotiated.jsonl"), "utf8")
+      .split("\n")
+      .filter(Boolean).length;
   assert.equal(pairs(), 1);
   const start = await command("Reconnect to Home Assistant");
   for (let i = 0; i < 300 && pairs() === 1; i++) await delay(20);
   assert.equal(pairs(), 2);
   results.reconnectMs = Math.round(performance.now() - start);
+  // Enforce measurement integrity, not machine-dependent latency budgets.
+  for (const [name, metric] of Object.entries(results))
+    for (const value of [metric].flat())
+      assert.ok(Number.isSafeInteger(value) && value >= 0, "Invalid " + name);
   console.log("Studio measurements", JSON.stringify(results));
   assert.equal(
     results.idleFrames,
@@ -172,7 +230,8 @@ try {
     extensions,
     "dist/spook.vsix",
   );
-  home = await assistant(root, installHallway);
+  home = await assistant(root, installWorkload);
+  const lightCount = await verifyWorkload(home);
   browser = await chromium.launch();
   await server({
     directory,
@@ -184,7 +243,7 @@ try {
     installed,
     browser,
     traffic,
-    check: (page) => measure(page, root, traffic),
+    check: (page) => measure(page, root, traffic, lightCount),
   });
 } finally {
   await browser?.close();

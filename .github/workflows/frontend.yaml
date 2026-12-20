@@ -138,6 +138,12 @@ jobs:
       - name: Test the packaged editor and integration together
         run: bash vscode/test/activation/ci.sh
 
+      - name: Measure Studio responsiveness and idle traffic
+        run: SPOOK_CODE_SERVER_ROOT="$RUNNER_TEMP/code-server" npm run test:performance --prefix vscode
+
+      - name: Test coexistence with pinned companion extensions
+        run: SPOOK_CODE_SERVER_ROOT="$RUNNER_TEMP/code-server" bash vscode/test/activation/adoption/pinned.sh
+
       # What the release job does with the packages it is handed: they are
       # the ones that were built, from this commit.
       - name: 🔍 Check the packages are the ones that were built
