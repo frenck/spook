@@ -143,3 +143,80 @@ test("a nested response shows only its shape and private numeric fields remain h
     ],
   );
 });
+
+test("collection inspection hides sensitive branches, arbitrary keys and trigger payloads", () => {
+  const path = "action/0";
+  const value = run({
+    [path]: [
+      visit(path, first, {
+        trigger: { event: { level: 731 } },
+        response: {
+          privatePerson: {
+            level: 23,
+            secret_code: { level: 732 },
+            note: "private text",
+            balance: 733,
+          },
+          context: { count: 734 },
+          payload: { count: 735 },
+        },
+        samples: [736, "private text", true],
+      }),
+    ],
+  });
+  const step = { path, time: Date.parse(first) };
+  const flat = stepChanges(value, source, step);
+  assert.ok(flat?.every((row) => !row.children));
+  const rows = stepChanges(value, source, step, { remaining: 500 });
+  assert.ok(rows);
+  assert.equal(rows[0].children, undefined);
+  assert.deepEqual(rows[1].children, [
+    {
+      label: "Field 1",
+      description: "4 fields",
+      children: [
+        { label: "level", description: "23" },
+        { label: "note", description: "Text hidden" },
+        { label: "Field 4", description: "Number hidden" },
+      ],
+    },
+  ]);
+  assert.deepEqual(rows[2].children, [
+    { label: "[0]", description: "Number hidden" },
+    { label: "[1]", description: "Text hidden" },
+    { label: "[2]", description: "true" },
+  ]);
+  assert.doesNotMatch(
+    JSON.stringify(rows),
+    /private|secret_code|73[1-6]|balance/,
+  );
+});
+
+test("collection limits apply to depth, width and the shared pause budget", () => {
+  const path = "action/0";
+  const value = run({
+    [path]: [
+      visit(path, first, {
+        deep: [[[[{ count: 1234 }]]]],
+        wide: Array(80).fill(true),
+        next: [false, true],
+      }),
+    ],
+  });
+  const budget = { remaining: 55 };
+  const rows = stepChanges(
+    value,
+    source,
+    { path, time: Date.parse(first) },
+    budget,
+  );
+  assert.ok(rows);
+  assert.doesNotMatch(JSON.stringify(rows), /1234/);
+  assert.equal(
+    rows[0].children?.[0].children?.[0].children?.[0].children?.[0].description,
+    "1 field",
+  );
+  assert.equal(rows[1].children?.length, 50);
+  assert.equal(rows[2].children?.length, 1);
+  assert.equal(budget.remaining, 0);
+});

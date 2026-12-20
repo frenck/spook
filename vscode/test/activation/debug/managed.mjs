@@ -77,13 +77,33 @@ export async function managed(home, observer) {
         service: "turn_on",
         target: { entity_id: ref.id },
         service_data: {
-          variables: { count: 17, note: "private text", secret_code: 734821 },
+          variables: {
+            samples: [
+              {
+                level: 42,
+                note: "private text",
+                secret_code: { level: 734821 },
+              },
+            ],
+            count: 17,
+            note: "private text",
+            secret_code: 734821,
+          },
         },
       });
     await launch();
     const runId = await waitForPause(first);
     const values = await source.inspect(runId, first);
     assert.ok(values, "Verify the paused trace against the stored script");
+    function sample(rows) {
+      const first = rows.find((row) => row.name === "samples")?.children?.[0];
+      assert.equal(first?.name, "[0]");
+      assert.deepEqual(first.children, [
+        { name: "level", value: "42" },
+        { name: "note", value: "Text hidden" },
+      ]);
+    }
+    sample(values.current);
     assert.deepEqual(values.earlier, []);
     assert.ok(
       values.current.some((row) => row.name === "count" && row.value === "17"),
@@ -99,6 +119,7 @@ export async function managed(home, observer) {
     assert.deepEqual(stepped.current, []);
     assert.equal(stepped.earlier.length, 1);
     const [previous] = stepped.earlier;
+    sample(previous.variables);
     assert.equal(previous.path, first);
     assert.equal(previous.line, source.paths.get(first));
     for (const [name, value] of [
@@ -123,6 +144,11 @@ export async function managed(home, observer) {
     assert.equal(await waitForPause(nested), runId);
     const inside = await source.inspect(runId, nested);
     assert.ok(inside);
+    const iteration = (rows) =>
+      rows
+        .find((row) => row.name === "repeat")
+        ?.children?.find((row) => row.name === "index")?.value;
+    assert.equal(iteration(inside.current), "1");
     assert.ok(
       inside.earlier.some(
         (visit) =>
@@ -136,6 +162,13 @@ export async function managed(home, observer) {
     assert.equal(await waitForPause(nested), runId);
     const repeated = await source.inspect(runId, nested);
     assert.ok(repeated);
+    assert.equal(iteration(repeated.current), "2");
+    assert.equal(
+      iteration(
+        repeated.earlier.find((visit) => visit.path === nested).variables,
+      ),
+      "1",
+    );
     assert.ok(
       repeated.earlier.some(
         (visit) =>

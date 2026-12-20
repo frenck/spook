@@ -2,12 +2,20 @@ import type { Remote } from "../../../connection/session.ts";
 import { mapping } from "../../../protocol/values.ts";
 import { editorAPI } from "../../drafts/api.ts";
 import { parseDraft, type Draft } from "../../drafts/draft.ts";
-import { stepChanges } from "../step-changes.ts";
+import { stepChanges, type ChangeRow } from "../step-changes.ts";
 import { recordedRun, timestamp, type RecordedVisit } from "../trace-data.ts";
 import { traceRanges } from "../trace-paths.ts";
 
 type Domain = "automation" | "script";
-type Variable = { name: string; value: string };
+type Variable = { name: string; value: string; children?: Variable[] };
+
+function variable({ label, description, children }: ChangeRow): Variable {
+  return {
+    name: label,
+    value: description,
+    ...(children ? { children: children.map(variable) } : {}),
+  };
+}
 type Inspection = {
   current: Variable[];
   earlier: { path: string; line: number; variables: Variable[] }[];
@@ -148,11 +156,9 @@ export async function debugSource(remote: Remote, draft: Draft, text: string) {
       )
         return;
       const source = { domain, key, run: { id: runId } };
+      const budget = { remaining: 500 };
       const changes = (step: RecordedVisit) =>
-        stepChanges(value, source, step)?.map(({ label, description }) => ({
-          name: label,
-          value: description,
-        }));
+        stepChanges(value, source, step, budget)?.map(variable);
       const current = changes(last);
       if (!current) return;
 

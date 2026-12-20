@@ -13,6 +13,11 @@ type Source = NonNullable<Awaited<ReturnType<typeof debugSource>>>;
 type Link = Awaited<ReturnType<typeof attach>>;
 type Hit = { runId: string; path: string };
 type Inspection = NonNullable<Awaited<ReturnType<Source["inspect"]>>>;
+type DisplayVariable = {
+  name: string;
+  value: string;
+  variablesReference: number;
+};
 type Frame = {
   id: number;
   name: string;
@@ -27,7 +32,7 @@ type Pause = Hit & {
   line: number;
   frames: Frame[];
   scopes: Map<number, Scope[]>;
-  values: Map<number, Inspection["current"]>;
+  values: Map<number, DisplayVariable[]>;
 };
 
 // VS Code may encode the port in the virtual path and normalize the
@@ -116,10 +121,21 @@ export function debugAdapter(
     // Earlier siblings and repeat iterations belong in history instead.
     const frames: Frame[] = [];
     const scopes = new Map<number, Scope[]>();
-    const values = new Map<number, Inspection["current"]>();
+    const values = new Map<number, DisplayVariable[]>();
+    function register(reference: number, entries: Inspection["current"]) {
+      values.set(
+        reference,
+        entries.map(({ name, value, children }) => {
+          const variablesReference = children?.length ? ++handle : 0;
+          if (children && variablesReference)
+            register(variablesReference, children);
+          return { name, value, variablesReference };
+        }),
+      );
+    }
     const earlier = variables.earlier.map((visit, index) => {
       const variablesReference = ++handle;
-      values.set(variablesReference, visit.variables);
+      register(variablesReference, visit.variables);
       return {
         path: visit.path,
         scope: {
@@ -155,7 +171,7 @@ export function debugAdapter(
         .filter((visit) => currentAction || visit.path === action)
         .map((visit) => visit.scope);
       if (currentAction) {
-        values.set(frameId, variables.current);
+        register(frameId, variables.current);
         rows.unshift({
           name: "Recorded variable changes",
           variablesReference: frameId,
@@ -318,14 +334,7 @@ export function debugAdapter(
               typeof args.variablesReference === "number"
             ) {
               const values = pause.values.get(args.variablesReference);
-              if (values)
-                return reply({
-                  variables: values.map(({ name, value }) => ({
-                    name,
-                    value,
-                    variablesReference: 0,
-                  })),
-                });
+              if (values) return reply({ variables: values });
             }
           }
           return reply(undefined, "This run is no longer paused.");

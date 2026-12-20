@@ -55,7 +55,11 @@ export async function checkDebugger(page, home) {
       service: "turn_on",
       service_data: {
         entity_id: "script.relocated",
-        variables: { count: 17, note: "private text" },
+        variables: {
+          samples: [{ level: 42, note: "private text" }],
+          count: 17,
+          note: "private text",
+        },
       },
     });
     const hit = await observer.hit();
@@ -74,6 +78,19 @@ export async function checkDebugger(page, home) {
     }
     await page
       .getByRole("treeitem", { name: /count.*17/ })
+      .first()
+      .waitFor();
+    for (const name of [/samples.*1 item/, /\[0\].*2 fields/]) {
+      const row = page.getByRole("treeitem", { name }).first();
+      await row.waitFor();
+      await row.locator(".monaco-tl-twistie").click();
+    }
+    await page
+      .getByRole("treeitem", { name: /level.*42/ })
+      .first()
+      .waitFor();
+    await page
+      .getByRole("treeitem", { name: /note.*Text hidden/ })
       .first()
       .waitFor();
     await command("Spook: Stop Paused Home Assistant Run");

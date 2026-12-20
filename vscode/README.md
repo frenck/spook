@@ -1549,9 +1549,14 @@ changes, newest first. Each visit to a loop stays separate. Enclosing
 frames show only entries for their own action from that history.
 
 These are recorded changes. A value from an earlier visit can be out of
-scope or have changed since then. Spook hides sensitive names and text
-values, summarizes collections and shows only selected numbers. A pause
-can have no recorded changes yet.
+scope or have changed since then. A pause can have no recorded changes yet.
+
+Expand a recorded list or dictionary to inspect its entries, including
+the loop index under `repeat`. Spook hides sensitive names and text values,
+numbers unfamiliar dictionary keys and shows only selected numbers.
+Trigger payloads stay hidden. Collection summaries count all entries.
+Expansion checks up to four levels, 50 entries per collection and 500
+entries across the pause, starting with the current action.
 
 Use **Spook: Stop Paused Home Assistant Run** to
 cancel a run. Disconnecting or editing the document ends the session

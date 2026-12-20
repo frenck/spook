@@ -4,7 +4,12 @@ import { timestamp, type RecordedVisit } from "./trace-data.ts";
 import { stepResponse } from "./step-labels.ts";
 
 type Source = { domain: string; key: string; run: { id: string } };
-type Row = { label: string; description: string };
+export type ChangeRow = {
+  label: string;
+  description: string;
+  children?: ChangeRow[];
+};
+type Budget = { remaining: number };
 const privateName =
   /pass|secret|token|key|auth|pin|code|credential|cookie|signature|webhook|session|latitude|longitude|phone|otp|pwd|account|salary|address|postal|card_number|(?:^|_)(?:lat|lon|lng|gps|ssn|iban)(?:_|$)/i;
 
@@ -17,13 +22,11 @@ export function isSafeVariableName(name: string) {
 }
 
 // An unfamiliar numeric field could hold a coordinate, identifier or credential.
+const numericField =
+  /^(?:brightness|brightness_pct|count|current_position|delay|dim_level|duration|hours|level|milliseconds|minutes|percentage|position|seconds|speed|transition|volume_level)$/;
+
 export function visibleNumber(name: string, value: unknown) {
-  return (
-    Number.isFinite(value) &&
-    /^(?:brightness|brightness_pct|count|current_position|delay|dim_level|duration|hours|level|milliseconds|minutes|percentage|position|seconds|speed|transition|volume_level)$/.test(
-      name,
-    )
-  );
+  return Number.isFinite(value) && numericField.test(name);
 }
 
 function summary(name: string, value: unknown): string {
@@ -40,6 +43,60 @@ function summary(name: string, value: unknown): string {
   return "Text hidden";
 }
 
+// A response can use personal data as a dictionary key. Only show known
+// field names, and never descend through a sensitive key or trigger payload.
+function collection(
+  data: unknown,
+  budget: Budget,
+  depth: number,
+  repeat = false,
+): ChangeRow[] | undefined {
+  if (
+    depth >= 4 ||
+    !budget.remaining ||
+    (!mapping(data) && !Array.isArray(data))
+  )
+    return;
+  const rows: ChangeRow[] = [];
+  let scanned = 0;
+  for (const key in data) {
+    if (!Object.hasOwn(data, key)) continue;
+    if (!budget.remaining || ++scanned > 50) break;
+    budget.remaining--;
+    const list = Array.isArray(data);
+    if (
+      !list &&
+      (!isSafeVariableName(key) ||
+        /^(?:this|context|trigger|payload|event)$/i.test(key))
+    )
+      continue;
+    const item = list ? data[Number(key)] : data[key];
+    const index =
+      repeat &&
+      key === "index" &&
+      typeof item === "number" &&
+      Number.isSafeInteger(item) &&
+      item > 0;
+    const known =
+      numericField.test(key) ||
+      /^(?:items|first|last|item|result|results|data|state|attributes|value|enabled|ready|done|note|success)$/.test(
+        key,
+      );
+    const label = list
+      ? "[" + key + "]"
+      : known || index
+        ? key
+        : "Field " + scanned;
+    const children = collection(item, budget, depth + 1);
+    rows.push({
+      label,
+      description: index ? String(item) : summary(key, item),
+      ...(children ? { children } : {}),
+    });
+  }
+  return rows.length ? rows : undefined;
+}
+
 // Never carry the full trace into a picker, a URI or a stored recording.
 // A trace only reports deltas. Replaying all prior changes would mix scopes
 // between parallel branches and iterations.
@@ -47,7 +104,8 @@ export function stepChanges(
   value: unknown,
   source: Source,
   step: RecordedVisit,
-): Row[] | undefined {
+  budget?: Budget,
+): ChangeRow[] | undefined {
   if (
     !mapping(value) ||
     value.domain !== source.domain ||
@@ -70,7 +128,7 @@ export function stepChanges(
   const response = mapping(value.config)
     ? stepResponse(value.config, step.path)
     : undefined;
-  const rows: Row[] = [];
+  const rows: ChangeRow[] = [];
   let hidden = 0;
   for (const [name, data] of Object.entries(variables)) {
     if (name === "this" || name === "context") continue;
@@ -104,8 +162,13 @@ export function stepChanges(
       });
       continue;
     }
+    const children =
+      budget && !/^(?:trigger|this|context|payload|event)$/i.test(name)
+        ? collection(data, budget, 0, name === "repeat")
+        : undefined;
     rows.push({
       label: name,
+      ...(children ? { children } : {}),
       description:
         (name === response ? "Action response · " : "") + summary(name, data),
     });

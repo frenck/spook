@@ -324,3 +324,75 @@ test("nested pauses expose enclosing YAML actions and isolate history by visit a
   );
   assert.equal((await send("stackTrace", { threadId: 2 })).success, true);
 });
+
+test("current and earlier visits keep distinct nested variable handles until continue", async () => {
+  const { adapter, source, send } = await setup();
+  const recorded = (value: string) => [
+    {
+      name: "lights",
+      value: "[…]",
+      children: [
+        { name: "0", value: "{…}", children: [{ name: "level", value }] },
+      ],
+    },
+  ];
+  source.inspect = async () => ({
+    current: recorded("57"),
+    earlier: [{ path: visit.path, line: 4, variables: recorded("23") }],
+  });
+  await adapter.hit(visit);
+  const stack = (await send("stackTrace", { threadId: 1 })).body as {
+    stackFrames: { id: number }[];
+  };
+  const frameId = stack.stackFrames[0].id;
+  const { scopes } = (await send("scopes", { frameId })).body as {
+    scopes: { variablesReference: number }[];
+  };
+  assert.equal(scopes.length, 2);
+  const handles = new Set<number>();
+  async function expand(
+    variablesReference: number,
+    name: string,
+    value: string,
+  ) {
+    const reply = await send("variables", { variablesReference });
+    assert.equal(reply.success, true);
+    const { variables } = reply.body as {
+      variables: { variablesReference: number }[];
+    };
+    const child = variables[0].variablesReference;
+    assert.ok(Number.isInteger(child) && child > 0);
+    assert.deepEqual(variables, [{ name, value, variablesReference: child }]);
+    return child;
+  }
+  for (const [index, scope] of scopes.entries()) {
+    const root = scope.variablesReference;
+    const list = await expand(root, "lights", "[…]");
+    const item = await expand(list, "0", "{…}");
+    assert.deepEqual(
+      (await send("variables", { variablesReference: item })).body,
+      {
+        variables: [
+          {
+            name: "level",
+            value: index === 0 ? "57" : "23",
+            variablesReference: 0,
+          },
+        ],
+      },
+    );
+    assert.equal(await expand(root, "lights", "[…]"), list);
+    assert.equal(await expand(list, "0", "{…}"), item);
+    for (const handle of [root, list, item]) {
+      assert.ok(!handles.has(handle));
+      handles.add(handle);
+    }
+  }
+  assert.equal((await send("continue", { threadId: 1 })).success, true);
+  for (const variablesReference of handles) {
+    assert.equal(
+      (await send("variables", { variablesReference })).success,
+      false,
+    );
+  }
+});
