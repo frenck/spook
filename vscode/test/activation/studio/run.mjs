@@ -39,6 +39,7 @@ import { checkAutoSave } from "./auto-save.mjs";
 import { checkHallway } from "../hallway/hallway.mjs";
 import { installHallway } from "../hallway/hallway-fixture.mjs";
 import { checkCompeting } from "./competing.mjs";
+import { checkPaste } from "./paste.mjs";
 import { checkManagedEditor } from "./managed-editor.mjs";
 import { checkDiagnostics } from "./diagnostics.mjs";
 import { checkDebugger } from "../debug/studio.mjs";
@@ -146,6 +147,7 @@ async function managed(page, home, rollback = false) {
   await checkOptionalObserver(page, home, journal, open);
   await checkCompeting(page, home);
   await checkManagedEditor(page, home);
+  await checkPaste(page);
   await checkCleanup(page, home);
   await checkRuns(page, home);
   await checkComparedInputs(page, home);
@@ -254,7 +256,7 @@ lovelace:
   mkdirSync(empty);
   await run(browser, (page) => checkListing(page, installed), undefined, empty);
   console.log(
-    "Verified the installed Spook listing, version, icon and getting started guide",
+    "Verified the installed Spook listing, version, icon and three walkthrough steps",
   );
   const repository = join(root, "repository");
   installNested(repository);

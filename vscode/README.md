@@ -6,6 +6,9 @@ or follow a recorded run to the line where it stopped.
 
 ## Get started
 
+Run **Welcome: Open Walkthrough…** and choose **Get started with Spook**
+for a guided introduction. You can also start with either workflow below.
+
 A **managed document** is an item you edit through Home Assistant. Its
 **draft** is your local working copy. A **linked folder** contains your
 own configuration files and uses the selected home for editor suggestions.
@@ -863,6 +866,12 @@ query. Spook shows up to 500 managed matches, 1,000 linked locations and
 
 ## Check and repair targets
 
+To paste several entities, copy a comma-separated list, one ID per line
+or a simple YAML list. Put the cursor after an empty `entity_id:` in a
+target, run **Paste As…** and choose **Spook: Paste Entity IDs**. Spook
+removes duplicates and preserves YAML indentation. A single ID works too.
+Use ordinary paste to keep the original text.
+
 Run **Spook: Check Home Targets** from the Command Palette or the
 Home Assistant view menu. Spook checks managed automations, scripts and
 dashboards, including unopened documents. Open drafts take precedence
@@ -1324,6 +1333,11 @@ The local YAML pass still works offline or in Restricted Mode.
 | `spook.templates.preview`     | On      | Subscribe to supported action template results for hover previews.                                      |
 
 ## Recorded runs
+
+On VS Code 1.145 or newer, open a saved Home Assistant automation or
+script and expand **Timeline** in Explorer. **Home Assistant Runs** lists
+recorded outcomes. Select one to inspect that run. Refresh Timeline to
+check for new runs. **Spook: Show Recorded Runs** works on older editors too.
 
 A failed run opens on the first failed step. Select **Failed here** to
 locate it in the draft or compare changed YAML. On a step that called a

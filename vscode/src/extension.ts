@@ -164,8 +164,12 @@ export function register(context: ExtensionContext, host: ConnectionHost) {
       return;
     }
     const title = kind ? kind[0].toUpperCase() + kind.slice(1) : "Document";
-    const selected = await window.showQuickPick(items, {
+    // Newer hosts keep the prompt visible while filtering. Older hosts
+    // ignore it, so keep the title and search placeholder self-contained.
+    const options = {
       title: `Open ${title} · ${remote.name} (${homeHost(remote.home)})`,
+      prompt:
+        "Managed drafts stay local until you choose Save to Home Assistant (Ctrl+S or ⌘S). Linked YAML saves to the workspace.",
       placeHolder: !kind
         ? "Search by name, label, category, type, entity ID or dashboard path"
         : kind === "dashboard"
@@ -173,7 +177,8 @@ export function register(context: ExtensionContext, host: ConnectionHost) {
           : "Search by name, label, category or entity ID",
       matchOnDescription: true,
       matchOnDetail: true,
-    });
+    };
+    const selected = await window.showQuickPick(items, options);
     if (!selected || session.current !== remote) return;
     const { documentKind, id } = selected;
     if (!id) {

@@ -39,7 +39,7 @@ export function entityDrag(
   };
 }
 
-function multipleIds(text: string, offset: number, ids: string[]) {
+export function multipleIds(text: string, offset: number, ids: string[]) {
   const start = text.lastIndexOf("\n", offset - 1) + 1;
   const before = text.slice(start, offset);
   if (!/^[ \t]*(?:\r?\n|$)/.test(text.slice(offset))) return;

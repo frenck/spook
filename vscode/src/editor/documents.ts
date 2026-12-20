@@ -88,6 +88,7 @@ import { registerInspection } from "./inspection/inspect-editor.ts";
 import { registerLiveEditor } from "./live/live-editor.ts";
 import { registerDefinitions } from "./navigation/definitions.ts";
 import { registerEntityInvestigation } from "./runs/entity-investigation.ts";
+import { registerRunTimeline } from "./runs/timeline.ts";
 import { registerHistory } from "./runs/run-history.ts";
 import type { RunSource } from "./runs/trace-viewer.ts";
 import { impactLocations } from "./search/impact-locations.ts";
@@ -302,6 +303,12 @@ export function registerDocuments(
       );
     },
   );
+  const refreshTimeline = registerRunTimeline(
+    context,
+    current,
+    lookup,
+    recordings.open,
+  );
   const refreshOutline = registerOutline(context, resolveSource, current, {
     lookup,
     open: recordings.open,
@@ -423,6 +430,7 @@ export function registerDocuments(
     files,
     current,
     refreshExplorer(scriptChanged) {
+      refreshTimeline();
       if (scriptChanged) {
         data?.invalidateActions();
         validation.refreshScriptNotes();
@@ -706,6 +714,7 @@ export function registerDocuments(
     inspection.stop();
     connected = remote;
     refreshDebugger();
+    refreshTimeline();
     drafts.refresh();
     data =
       remote &&

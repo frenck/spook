@@ -41,6 +41,39 @@
     }
   },
   "contributes": {
+    "walkthroughs": [
+      {
+        "id": "gettingStarted",
+        "title": "Get started with Spook",
+        "description": "Edit Home Assistant YAML, explore your home and review changes before saving.",
+        "steps": [
+          {
+            "id": "open",
+            "title": "Choose a home or a folder",
+            "description": "Open an item from Home Assistant, or work on your own configuration files offline.\n[Open…](command:spook.openDocument)",
+            "media": {
+              "markdown": "media/walkthrough/open.md"
+            }
+          },
+          {
+            "id": "edit",
+            "title": "Explore your YAML",
+            "description": "Try suggestions, hover over a field and follow an include. Use the sidebar to explore a connected home.\n[Show Spook Sidebar](command:spook.showPanel)",
+            "media": {
+              "markdown": "media/walkthrough/edit.md"
+            }
+          },
+          {
+            "id": "save",
+            "title": "Know where Save writes",
+            "description": "Check the destination before saving. Find your unpublished edits in Local Drafts.\n[Show Local Drafts](command:spook.showLocalChanges)",
+            "media": {
+              "markdown": "media/walkthrough/save.md"
+            }
+          }
+        ]
+      }
+    ],
     "themes": [
       {
         "label": "Spook Light",
@@ -3187,6 +3220,7 @@
   "license": "SEE LICENSE IN dist/LICENSE.md",
   "files": [
     "media/*.svg",
+    "media/walkthrough/*.md",
     "dist/extension.cjs",
     "dist/contract.json",
     "dist/spook.png",

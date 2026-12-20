@@ -349,6 +349,11 @@ def verify_extension(extension: ZipFile, version: str) -> None:
             raise ValueError(msg)
 
     media = {"media/pass.svg", "media/fail.svg", "media/icons.css", "media/icons.js"}
+    media.update(
+        step["media"]["markdown"]
+        for walkthrough in contributes["walkthroughs"]
+        for step in walkthrough["steps"]
+    )
     media.update(grammar["path"] for grammar in contributes["grammars"])
     media.update(language["configuration"] for language in contributes["languages"])
     for views in contributes["viewsContainers"].values():

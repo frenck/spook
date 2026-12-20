@@ -120,6 +120,9 @@ module.exports = {
         return disposable;
       }
     },
+    DocumentDropOrPasteEditKind: {
+      Empty: { append: (...parts) => ({ value: parts.join(".") }) },
+    },
     CodeActionKind: idle({
       QuickFix: {
         append() {

@@ -33,6 +33,7 @@ export async function checkRuns(page, home) {
     .filter({ hasText: "Trace example" })
     .first()
     .waitFor();
+  await checkTimeline(page);
   await command("Show Recorded Runs");
   await rows.filter({ hasText: "Finished" }).first().click();
   const status = page
@@ -82,4 +83,26 @@ export async function checkRuns(page, home) {
   console.log(
     "Inspected a recorded variable and followed the second unmet condition to its draft line",
   );
+}
+
+async function checkTimeline(page) {
+  const picker = page.locator(".quick-input-widget");
+  await page.keyboard.press("F1");
+  await picker.locator("input").first().fill(">Focus on Timeline View");
+  await picker
+    .locator(".monaco-list-row:visible")
+    .filter({ hasText: "Focus on Timeline View" })
+    .first()
+    .click();
+  await page
+    .locator(".sidebar .monaco-list-row:visible")
+    .filter({ hasText: "Finished" })
+    .first()
+    .click();
+  await page
+    .locator(".statusbar-item:visible")
+    .filter({ hasText: /Finished.*\d+\/\d+/ })
+    .first()
+    .waitFor();
+  console.log("Opened a saved script run from Explorer Timeline");
 }

@@ -3,6 +3,7 @@ import { registerHooks } from "node:module";
 import test from "node:test";
 import type { ExtensionContext, QuickPickItem } from "vscode";
 import { studioHome } from "../../src/connection/home.ts";
+import type { DocumentChoice } from "../../src/editor/workspace/document-picker.ts";
 import type { Remote } from "../../src/connection/session.ts";
 
 // Exercise the real status command, connection menu, details and report.
@@ -16,11 +17,15 @@ const stub =
     return { session, start:()=>display(session.current) };
   }
   export function registerMcp(){return {update:noop}}
-  export function registerDocuments(){return {updateLiveHome:noop}}
+  export function registerDocuments(context,api){session.choose=api.choose;return {updateLiveHome:noop}}
+  export function recentDocuments(){return {list:()=>[],pins:()=>[]}}
+  export function documentChoices(remote,kind){
+    return {items:session.items.filter(item=>!kind||item.documentKind===kind),missing:[]};
+  }
   export const accountGuard=noop, registerWebHandoff=noop, registerWebSignIn=noop,
-    recentDocuments=noop, showMcpStatus=noop, openHome=noop, pickWebHome=noop,
-    registerWebSignOut=noop, documentChoices=noop,newCommand=noop,workspaceHome=noop,
-    chooseHomeWorkspace=noop,editorAPI=noop;
+    showMcpStatus=noop, openHome=noop, pickWebHome=noop,
+    registerWebSignOut=noop, newCommand=noop,workspaceHome=noop,
+    chooseHomeWorkspace=noop;
 `);
 const { window, commands, session } = await import(stub);
 const hooks = registerHooks({
@@ -32,6 +37,7 @@ const hooks = registerHooks({
           "./connection/menu.ts",
           "./connection/details/commands.ts",
           "./connection/home.ts",
+          "./editor/drafts/api.ts",
         ].includes(name))
     )
       return { url: stub, shortCircuit: true };
@@ -159,4 +165,90 @@ test("Studio hides sign-out and its internal address, while web discards stale s
   };
   await web.click();
   assert.deepEqual(web.executed, []);
+});
+
+test("Open and direct pickers keep save guidance separate from the disappearing placeholder", async () => {
+  start();
+  const items: DocumentChoice[] = [
+    {
+      label: "Hall",
+      description: "Automation",
+      documentKind: "automation",
+      id: "automation.hall",
+    },
+    {
+      label: "Hall",
+      description: "Script",
+      documentKind: "script",
+      id: "script.hall",
+      file: { key: "original" },
+    },
+    {
+      label: "Hall",
+      description: "Dashboard",
+      documentKind: "dashboard",
+      id: "hall-board",
+      generated: true,
+    },
+  ];
+  session.items = items;
+  for (const kind of [
+    undefined,
+    "automation",
+    "script",
+    "dashboard",
+  ] as const) {
+    const choices = items.filter((item) => !kind || item.documentKind === kind);
+    const selected = choices.at(-1)!;
+    window.showQuickPick = (
+      rows: DocumentChoice[],
+      options: {
+        title: string;
+        matchOnDescription: boolean;
+        matchOnDetail: boolean;
+        placeHolder: string;
+        prompt: string;
+      },
+    ) => {
+      assert.deepEqual(rows, choices);
+      const label = kind ? kind[0].toUpperCase() + kind.slice(1) : "Document";
+      assert.equal(
+        options.title,
+        "Open " + label + " · Lake house (home.example)",
+      );
+      assert.equal(options.matchOnDescription, true);
+      assert.equal(options.matchOnDetail, true);
+      assert.match(
+        options.placeHolder,
+        kind === "dashboard" ? /URL path/ : /entity ID/,
+      );
+      assert.match(
+        options.prompt,
+        /Managed drafts stay local.*Save to Home Assistant/,
+      );
+      assert.match(options.prompt, /Linked YAML saves to the workspace/);
+      return selected;
+    };
+    assert.deepEqual(await session.choose(kind), {
+      home: "https://home.example/",
+      ref: { kind: selected.documentKind, id: selected.id },
+      file: selected.file,
+      generated: selected.generated,
+    });
+  }
+});
+
+test("hosts ignoring the prompt still support cancellation and discard stale creation choices", async () => {
+  const { executed } = start();
+  session.items = [
+    { label: "New Script", description: "", documentKind: "script" },
+  ];
+  window.showQuickPick = () => undefined;
+  assert.equal(await session.choose(), undefined);
+  window.showQuickPick = (rows: DocumentChoice[]) => {
+    session.current = { ...session.current };
+    return rows[0];
+  };
+  assert.equal(await session.choose("script"), undefined);
+  assert.deepEqual(executed, []);
 });

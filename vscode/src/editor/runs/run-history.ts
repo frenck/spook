@@ -185,20 +185,30 @@ export function registerHistory(
     if (recording) await show(recording);
   }
 
-  async function loadMatch(remote: Remote, { id, domain, key, run }: RunMatch) {
+  async function loadMatch(
+    remote: Remote,
+    { id, domain, key, run }: RunMatch,
+    valid = () => true,
+  ) {
     const source = await sourceUri(remote.home, { kind: domain, id }, key);
-    if (remote !== current()) return;
+    if (remote !== current() || !valid()) return;
     return load(
       remote,
       { source, domain, key, id, home: remote.home },
       run,
-      () => current() !== remote,
+      () => current() !== remote || !valid(),
     );
   }
 
-  async function open(remote: Remote, match: RunMatch, visit?: RecordedVisit) {
-    const recording = await loadMatch(remote, match);
-    if (recording) await show(recording, visit);
+  async function open(
+    remote: Remote,
+    match: RunMatch,
+    visit?: RecordedVisit,
+    valid = () => true,
+  ) {
+    const recording = await loadMatch(remote, match, valid);
+    if (recording && remote === current() && valid())
+      await show(recording, visit);
   }
   return { history, open };
 }
