@@ -76,9 +76,9 @@ export async function checkMixed(page, project) {
   const picker = page.locator(".quick-input-widget");
   const lines = page.locator(".monaco-editor .view-line:visible");
 
-  async function open(name) {
+  async function open(name, path = name) {
     await page.keyboard.press("ControlOrMeta+p");
-    await picker.locator("input").first().fill(name);
+    await picker.locator("input").first().fill(path);
     await picker
       .locator(".monaco-list-row:visible")
       .filter({ hasText: name })
@@ -89,7 +89,7 @@ export async function checkMixed(page, project) {
   const toolbar = page.locator(
     ".editor-actions:visible [aria-label^='Start Live Checks in File']:visible",
   );
-  await open("porch.yaml");
+  await open("porch.yaml", "packages/porch.yaml:1");
   await toolbar.first().waitFor();
   await lines.filter({ hasText: "input_boolean:" }).first().click();
   await page.keyboard.press("End");
