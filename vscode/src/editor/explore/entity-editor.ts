@@ -1,3 +1,4 @@
+import { registeredScripts } from "../scripts/identities.ts";
 import { documentOwnership } from "../workspace/ownership.ts";
 import { firmwareNavigation } from "../esphome/navigation.ts";
 import { devices } from "../esphome/devices.ts";
@@ -44,7 +45,11 @@ type Actions = {
   data: () => HomeData | undefined;
   hasFolders: () => boolean;
   linked: (folder: WorkspaceFolder) => boolean;
-  openDefinition: (remote: Remote, id: string) => Promise<void>;
+  openDefinition: (
+    remote: Remote,
+    id: string,
+    action?: string,
+  ) => Promise<void>;
   localReferences: (remote: Remote, id: string) => Promise<void>;
   runs: (remote: Remote, id: string) => Promise<void>;
   references: (remote: Remote, id: string) => Promise<void>;
@@ -152,19 +157,25 @@ export function registerEntities(
     const source = tree.leaf(id)?.source;
     if (!source || current() !== remote) return;
     if (source === "managed") {
-      if (
-        id.startsWith("automation.") &&
-        actions.hasFolders() &&
-        workspace.isTrusted
-      ) {
-        const owner = (await documentOwnership(remote)).get(id);
+      if (actions.hasFolders() && workspace.isTrusted) {
+        const owners = await documentOwnership(remote);
+        const owner = owners.get(id);
         if (
           current() !== remote ||
           !workspace.isTrusted ||
           !actions.hasFolders()
         )
           return;
-        if (owner?.source === "file") return actions.openDefinition(remote, id);
+        if (owner?.source === "file") {
+          if (id.startsWith("automation."))
+            return actions.openDefinition(remote, id);
+          const action = registeredScripts(owners).action(id);
+          if (!action)
+            throw new Error(
+              "Could not identify a unique script key for " + id + ".",
+            );
+          return actions.openDefinition(remote, id, action);
+        }
       }
       return actions.open(remote, entityReference(id));
     }

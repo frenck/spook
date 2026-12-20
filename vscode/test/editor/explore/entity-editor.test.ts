@@ -36,6 +36,7 @@ const hooks = registerHooks({
       (context.parentURL?.endsWith("/explore/entity-editor.ts") &&
         !name.startsWith("../../connection/") &&
         name !== "./targets/explain.ts" &&
+        name !== "../scripts/identities.ts" &&
         name !== "../workspace/ownership.ts" &&
         name !== "../drafts/draft.ts")
       ? { shortCircuit: true, url: api }
@@ -271,12 +272,12 @@ test("Search Home Assistant opens the clicked device only on the originating hom
   assert.deepEqual(links, [home + "config/devices/device/" + device]);
 });
 
-test("Open Definition respects automation ownership and changes of home", async () => {
+test("Open Definition respects ownership, renamed scripts and changes of home", async () => {
   const calls = new Map<string, () => Promise<void>>();
   commands.registerCommand = (id: string, run: () => Promise<void>) =>
     calls.set(id, run);
   workspace.isTrusted = true;
-  const id = "automation.renamed";
+  let id = "automation.renamed";
   let owner = "file";
   let change = false;
   let linked = true;
@@ -289,7 +290,13 @@ test("Open Definition respects automation ownership and changes of home", async 
         reads++;
         assert.equal(type, "spook/editor/ownership");
         if (change) current = undefined;
-        return [{ entity_id: id, ownership: owner }];
+        return [
+          {
+            entity_id: id,
+            ownership: owner,
+            ...(id.startsWith("script.") && { script_key: "key" }),
+          },
+        ];
       },
     },
   } as unknown as Remote;
@@ -302,10 +309,12 @@ test("Open Definition respects automation ownership and changes of home", async 
     async () => undefined,
     {
       hasFolders: () => linked,
-      async openDefinition(_home: Remote, entity: string) {
-        opened.push("local " + entity);
+      async openDefinition(home: Remote, entity: string, action?: string) {
+        assert.equal(home, remote);
+        opened.push(["local", entity, action].filter(Boolean).join(" "));
       },
-      async open(_home: Remote, ref: { id: string }) {
+      async open(home: Remote, ref: { id: string }) {
+        assert.equal(home, remote);
         opened.push("managed " + ref.id);
       },
     } as unknown as Parameters<typeof registerEntities>[3],
@@ -323,4 +332,19 @@ test("Open Definition respects automation ownership and changes of home", async 
   await open();
   assert.equal(reads, 3);
   assert.deepEqual(opened, ["local " + id, "managed " + id, "managed " + id]);
+
+  current = remote;
+  change = false;
+  id = "script.new_title";
+  opened.length = 0;
+  await open();
+  owner = "managed";
+  await open();
+  owner = "file";
+  change = true;
+  await open();
+  assert.deepEqual(opened, [
+    "local script.new_title script.key",
+    "managed script.new_title",
+  ]);
 });

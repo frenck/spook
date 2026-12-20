@@ -1,3 +1,4 @@
+import { directScript } from "../../scripts/identities.ts";
 import type { Entity } from "../../home/entities.ts";
 import {
   languages,
@@ -83,6 +84,53 @@ export function entityNavigation(
       if (entity && valid()) return summary(remote, entity);
     },
   });
+  async function snapshot(valid: () => boolean) {
+    const roots = folders();
+    const loaded = await Promise.all(
+      roots.map((folder) => projects.forFolder(folder).catch(() => undefined)),
+    );
+    function fresh() {
+      const active = folders();
+      return (
+        valid() &&
+        active.length === roots.length &&
+        roots.every(
+          (root, i) =>
+            active[i].uri.toString() === root.uri.toString() &&
+            loaded[i]?.current() &&
+            !loaded[i]?.data.limited,
+        )
+      );
+    }
+    return { roots, loaded, fresh };
+  }
+
+  async function findScript(
+    remote: Remote,
+    action: string,
+    stillCurrent: () => boolean = () => true,
+  ) {
+    const valid = () =>
+      workspace.isTrusted && current() === remote && stillCurrent();
+    if (!directScript(action) || !valid()) return;
+    const { roots, loaded, fresh } = await snapshot(valid);
+    if (!fresh()) return;
+    let location: Location | undefined;
+    for (const [i, project] of loaded.entries()) {
+      if (!project) return;
+      for (const { path, start, end } of project.data.scriptDefinitions(
+        action,
+      )) {
+        if (location || project.data.parents(path).length > 1) return;
+        location = new Location(
+          projectUri(roots[i], path),
+          new Range(start.line - 1, start.col - 1, end.line - 1, end.col - 1),
+        );
+      }
+    }
+    return location && { location, current: fresh };
+  }
+
   async function find(
     remote: Remote,
     data: HomeData,
@@ -114,23 +162,7 @@ export function entityNavigation(
         const entity = (await data.entities()).find((entry) => entry.id === id);
         if (entity?.editable !== false || !valid()) return;
       }
-      const roots = folders();
-      const loaded = await Promise.all(
-        roots.map((folder) => projects.forFolder(folder)),
-      );
-      function fresh() {
-        const active = folders();
-        return (
-          valid() &&
-          active.length === roots.length &&
-          roots.every(
-            (root, i) =>
-              active[i].uri.toString() === root.uri.toString() &&
-              loaded[i]?.current() &&
-              !loaded[i]?.data.limited,
-          )
-        );
-      }
+      const { roots, loaded, fresh } = await snapshot(valid);
       if (
         !fresh() ||
         !loaded.some((project) =>
@@ -172,5 +204,5 @@ export function entityNavigation(
       return;
     }
   }
-  return { provider, find };
+  return { provider, find, findScript };
 }

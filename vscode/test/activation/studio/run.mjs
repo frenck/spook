@@ -1,3 +1,4 @@
+import { checkFileScript, installFileScript } from "./script-definition.mjs";
 import {
   checkAutomationDefinition,
   installAutomationDefinition,
@@ -115,6 +116,7 @@ async function managed(page, home, rollback = false) {
     await checkScriptDefault(page);
     await checkScriptLaunch(page);
     await checkAutomationDefinition(page);
+    await checkFileScript(page);
     await checkLinkedDashboard(page, home);
     await checkIntegration(page, home);
     console.log("Linked file checks followed the cursor and stopped");
@@ -310,6 +312,7 @@ lovelace:
     installBlueprint(config);
     installIntegration(config);
     installDraftPair(config);
+    installFileScript(config);
   });
   writeFileSync(
     join(project, "packages", "customizations.yaml"),

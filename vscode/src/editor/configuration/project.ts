@@ -627,6 +627,8 @@ export function project(
       },
       entityReferences,
       entityLocations,
+      scriptDefinitions: (action: string) =>
+        scripts.references(action, "definition"),
       scriptLinkAt: scripts.at,
       scriptLocations: scripts.locations,
       hasScriptLaunches() {

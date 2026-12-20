@@ -471,8 +471,10 @@ to explore it. The snapshot clears on disconnect. In managed drafts, automations
 still use their own document navigation.
 
 You can also right-click an entity in the Spook sidebar and choose
-**Open Definition**, or select it in the entity inspector. Automations and
-scripts open in the home editor. For scenes, add an explicit `id` in YAML.
+**Open Definition**, or select it in the entity inspector. UI-managed automations
+and scripts open in the home editor. For file-owned ones, Spook checks the
+linked folders for a single matching automation ID or script key.
+For scenes, add an explicit `id` in YAML.
 For helpers, the linked folder must contain the same YAML key and Home
 Assistant must confirm that the helper is YAML-managed.
 

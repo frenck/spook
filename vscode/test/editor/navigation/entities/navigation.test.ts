@@ -368,3 +368,113 @@ test("cancelled or stale input lookups cannot read the registry or create a summ
     assert.deepEqual(h.summaries, []);
   }
 });
+
+async function scriptHost() {
+  const files: Record<string, string> = {
+    "configuration.yaml": `script indoor:
+  welcome:
+    alias: Evening
+    sequence: []
+  repeated:
+    sequence: []
+script outdoor: !include_dir_named scripts`,
+    "scripts/goodbye.yaml": "alias: Welcome\nsequence: []",
+    "scripts/repeated.yaml": "sequence: []",
+  };
+  const data = await project({
+    async read(path) {
+      return files[path];
+    },
+    async list(path) {
+      return path === "scripts"
+        ? [
+            { name: "goodbye.yaml", directory: false },
+            { name: "repeated.yaml", directory: false },
+          ]
+        : [
+            { name: "configuration.yaml", directory: false },
+            { name: "scripts", directory: true },
+          ];
+    },
+  });
+  const state = { fresh: true, after: () => {}, remote: {} as Remote };
+  const remote = state.remote;
+  workspace.isTrusted = true;
+  workspace.workspaceFolders = [folder("home")];
+  const navigation = entityNavigation(
+    {
+      async forFolder() {
+        state.after();
+        return { data, current: () => state.fresh, secrets: undefined! };
+      },
+    },
+    () => true,
+    () => state.remote,
+    async () => undefined,
+  );
+  return {
+    data,
+    state,
+    find: (action: string, current?: () => boolean) =>
+      navigation.findScript(remote, action, current),
+  };
+}
+
+test("explicit script navigation uses the full action key for dictionary and named directory definitions", async () => {
+  const { find } = await scriptHost();
+  const dictionary = await find("script.welcome");
+  assert.ok(dictionary && dictionary.current());
+  assert.equal(dictionary.location.uri, "/home/configuration.yaml");
+  assert.deepEqual(
+    { ...dictionary.location.range },
+    { line: 1, column: 2, endLine: 1, endColumn: 9 },
+  );
+  const named = await find("script.goodbye");
+  assert.ok(named && named.current());
+  assert.equal(named.location.uri, "/home/scripts/goodbye.yaml");
+  assert.deepEqual(
+    { ...named.location.range },
+    { line: 0, column: 0, endLine: 0, endColumn: 0 },
+  );
+  workspace.workspaceFolders = [];
+  assert.equal(named.current(), false);
+  assert.equal(dictionary.current(), false);
+});
+
+test("explicit script navigation rejects guessed, missing and duplicate action keys", async () => {
+  const { find } = await scriptHost();
+  for (const key of [
+    "welcome",
+    "automation.welcome",
+    "script.evening",
+    "script.missing",
+    "script.repeated",
+  ])
+    assert.equal(await find(key), undefined, key);
+  workspace.workspaceFolders.push(folder("other"));
+  assert.equal(await find("script.welcome"), undefined);
+});
+
+test("stale folders, incomplete projects and cancelled script lookups cannot select a definition", async () => {
+  for (const change of [
+    "replace",
+    "stale",
+    "limited",
+    "switch",
+    "cancel",
+    "trust",
+  ]) {
+    const { state, data, find } = await scriptHost();
+    let active = true;
+    state.after = () => {
+      if (change === "replace")
+        workspace.workspaceFolders = [folder("replacement")];
+      if (change === "stale") state.fresh = false;
+      if (change === "limited") data.limited = true;
+      if (change === "switch") state.remote = {} as Remote;
+      if (change === "cancel") active = false;
+      if (change === "trust") workspace.isTrusted = false;
+    };
+    assert.equal(await find("script.welcome", () => active), undefined, change);
+  }
+});

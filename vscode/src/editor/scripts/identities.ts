@@ -1,4 +1,4 @@
-import { ownershipRows } from "../workspace/ownership.ts";
+import { ownershipRows, type Ownership } from "../workspace/ownership.ts";
 
 const controls = new Set([
   "script.turn_on",
@@ -13,10 +13,14 @@ export function directScript(action: string) {
 
 // A registry rename changes the entity ID, but the action keeps the script key.
 export function scriptIdentities(rows: unknown) {
+  return registeredScripts(ownershipRows(rows));
+}
+
+export function registeredScripts(owners: ReadonlyMap<string, Ownership>) {
   const entities = new Map<string, string>();
   const actions = new Map<string, string>();
   const ambiguous = new Set<string>();
-  for (const [entity, { scriptKey }] of ownershipRows(rows)) {
+  for (const [entity, { scriptKey }] of owners) {
     if (!entity.startsWith("script.") || !scriptKey) continue;
     const action = "script." + scriptKey;
     if (!directScript(action)) continue;

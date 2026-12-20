@@ -529,9 +529,11 @@ export function registerDocuments(
     linked: linked.linked,
     data: () => data,
     localReferences: linked.references,
-    async openDefinition(remote, id) {
+    async openDefinition(remote, id, action) {
       if (!data || current() !== remote) return;
-      const found = await definitions.find(remote, data, id);
+      const found = action
+        ? await definitions.findScript(remote, action)
+        : await definitions.find(remote, data, id);
       if (current() !== remote) return;
       if (!found) {
         void window.showInformationMessage(
