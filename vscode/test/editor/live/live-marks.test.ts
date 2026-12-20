@@ -10,7 +10,7 @@ import {
 const options: LiveMarkOptions = {
   feedback: "all",
   local: false,
-  reduceMotion: false,
+  reduceMotion: "off",
   highContrast: false,
 };
 
@@ -76,9 +76,11 @@ test("high contrast spells out pass and fail next to the icon", () => {
 test("reduced motion keeps the trigger reading but drops the flash", () => {
   const [moving] = liveMarks([fired], options).lines;
   assert.equal(moving.highlight, true);
-  const [still] = liveMarks([fired], { ...options, reduceMotion: true }).lines;
-  assert.equal(still.highlight, false);
-  assert.equal(still.label, "Triggered at 10:00");
+  for (const reduceMotion of ["auto", "on", undefined] as const) {
+    const [still] = liveMarks([fired], { ...options, reduceMotion }).lines;
+    assert.equal(still.highlight, false);
+    assert.equal(still.label, "Triggered at 10:00");
+  }
 });
 
 test("results hide pending marks and off hides everything", () => {

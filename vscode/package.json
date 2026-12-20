@@ -3034,6 +3034,7 @@
     "@vscode/test-web": "0.0.81",
     "@vscode/vsce": "^4.1.1",
     "esbuild": "^0.28.2",
+    "ovsx": "1.5.0",
     "playwright": "1.66.1",
     "typescript": "^7.1.2",
     "ws": "8.23.4"

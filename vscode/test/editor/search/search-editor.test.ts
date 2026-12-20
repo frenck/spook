@@ -32,6 +32,8 @@ const location = {
   range: { start: { line: 6, character: 10 }, end: { line: 6, character: 20 } },
 };
 function host() {
+  workspace.isTrusted = true;
+  window.activeTextEditor = undefined;
   const state = {
     linked: true,
     text: id,
@@ -40,7 +42,12 @@ function host() {
     afterRead: () => {},
     afterPick: () => {},
     afterOpen: () => {},
+    afterCatalog: () => {},
+    catalog: [id],
+    catalogFailure: false,
   };
+  const local: unknown[] = [];
+  const requests: string[] = [];
   const inspected: unknown[] = [];
   const shown: unknown[] = [];
   const opened: unknown[] = [];
@@ -53,6 +60,7 @@ function host() {
     client: {
       result: { capabilities: ["editor.search", "xray.browse"] },
       async request(type: string) {
+        requests.push(type);
         if (type === "spook/xray/impact")
           return {
             thing: { entity_id: id },
@@ -120,6 +128,17 @@ function host() {
   const sources = {
     files: { copies: async () => [] },
     linked: {
+      async at() {
+        return {
+          data: {},
+          start: 10,
+          documentEntities: () => [{ id, start: 14 }],
+          current: () => state.linked,
+        };
+      },
+      async references(home: unknown, candidate: string) {
+        local.push([home, candidate]);
+      },
       async collectReferences() {
         state.afterRead();
         return {
@@ -140,7 +159,11 @@ function host() {
     { subscriptions: [] },
     () => current,
     () => undefined,
-    () => undefined,
+    async () => {
+      state.afterCatalog();
+      if (state.catalogFailure) throw new Error("Offline");
+      return state.catalog.map((id) => ({ id, state: "on" }));
+    },
     () => assert.fail("Unexpected managed selection"),
     sources,
   ] as unknown as Parameters<typeof registerSearch>;
@@ -156,6 +179,15 @@ function host() {
     titles,
     labels,
     doc,
+    local,
+    requests,
+    runFromEditor: () => {
+      window.activeTextEditor = {
+        document: { uri: location.uri, offsetAt: (offset: number) => offset },
+        selection: { active: 16 },
+      };
+      return commands["spook.entityReferences"]();
+    },
     run: () => commands["spook.entityReferences"](node),
   };
 }
@@ -212,5 +244,45 @@ test("a home switch discards late results, picker choices and linked document op
     assert.deepEqual(h.inspected, []);
     assert.deepEqual(h.shown, []);
     assert.deepEqual(h.messages, []);
+  }
+});
+
+test("linked IDs missing from the current catalog stay in the local reference picker", async () => {
+  for (const failed of [false, true]) {
+    const h = host();
+    h.state.catalog = ["light.other"];
+    h.state.catalogFailure = failed;
+    await h.runFromEditor();
+    assert.deepEqual(h.local, [[h.remote, id]]);
+    assert.deepEqual(h.requests, []);
+    assert.deepEqual(h.titles, []);
+    assert.deepEqual(h.inspected, []);
+  }
+});
+
+test("a known linked ID keeps the combined managed, linked and X-ray results", async () => {
+  const h = host();
+  await h.runFromEditor();
+  assert.deepEqual(h.local, []);
+  assert.ok(h.labels.includes("Linked YAML"));
+  assert.ok(h.labels.includes("Managed YAML"));
+  assert.ok(h.labels.includes("X-ray"));
+});
+
+test("a late catalog cannot search from an obsolete linked selection", async () => {
+  for (const change of ["home", "source", "trust", "editor", "cursor"]) {
+    const h = host();
+    h.state.catalog = [];
+    h.state.afterCatalog = () => {
+      if (change === "home") h.switchHome();
+      if (change === "source") h.state.linked = false;
+      if (change === "trust") workspace.isTrusted = false;
+      if (change === "editor") window.activeTextEditor = undefined;
+      if (change === "cursor") window.activeTextEditor.selection.active = 0;
+    };
+    await h.runFromEditor();
+    assert.deepEqual(h.local, [], change);
+    assert.deepEqual(h.requests, [], change);
+    assert.deepEqual(h.titles, [], change);
   }
 });

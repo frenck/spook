@@ -547,7 +547,9 @@ before running the command.
 Spook offers to link a trusted folder when it recognizes Home Assistant
 in the root `configuration.yaml` or finds a regular `.HA_VERSION` file
 beside it. Common signals include `homeassistant:`, `default_config:`,
-automation and script definitions, and their include tags. Choose **Link Folder…**
+automation and script definitions, and their include tags. Zigbee2MQTT’s
+Home Assistant discovery settings alone do not trigger a connection or
+a link prompt. Choose **Link Folder…**
 to select a home and confirm the link. **Keep Offline** remembers your
 choice for that folder. Closing the notification dismisses it for this
 session. The prompt itself never connects to a home.
@@ -744,7 +746,9 @@ if the cursor is elsewhere. The picker groups results by source.
 
 - **Linked YAML** shows matching files in trusted folders linked to this
   home. From a linked editor, Spook checks the ID against the connected
-  home’s entities before searching. The search sends the ID, never the file.
+  home’s entities before searching. If the ID is missing or the catalog is
+  unavailable, Spook searches linked files locally. Otherwise the combined
+  search sends the ID to Home Assistant. The file stays local.
 - **Managed YAML** shows matching lines in automations, scripts and dashboards.
   Open edits take precedence over closed local drafts and saved configurations.
   **Mention** means Spook found the exact ID but could not establish its role.
@@ -1682,12 +1686,13 @@ Only one linked file at a time can have live checks in this window.
 Set `spook.live.feedback` to `results` to hide waiting indicators or
 `off` to stop observing drafts. The default is `all`. Use **Show or
 Focus Hover** for a text description of a mark. High contrast themes
-also show pass and fail labels. Set `workbench.reduceMotion` to `on`
-to skip the trigger flash.
+also show pass and fail labels. A trigger shows its last firing time.
+Set `workbench.reduceMotion` to `off` to also flash the trigger block.
+Spook skips the flash with `auto` because it cannot read the system preference.
 
 Visible automations listen for state, numeric state, time, time pattern and
-sun triggers, including triggers in a single `triggers:` sublist. The whole
-matching trigger flashes when it fires. This does not confirm that the
+sun triggers, including triggers in a single `triggers:` sublist. A
+trigger timestamp does not confirm that the
 automation ran. Hover anywhere on a supported schedule to see when it fires.
 
 Time triggers support clock times, weekdays and references to timestamp
@@ -1842,6 +1847,23 @@ publication job checks the release ID and tag, compares existing assets
 byte for byte, uploads missing files and reads them back. A conflicting
 or unfinished upload stops publication for manual inspection. Rebuilding
 or signing again can produce different bytes.
+
+#### Publish the extension to both registries
+
+The release workflow can publish the signed VSIX to the VS Code Marketplace
+and Open VSX after GitHub has verified the complete stable release. To enable
+this for future stable releases, configure the publisher accounts for
+`frenck.spook`, add the `VSCE_PAT` and `OVSX_PAT` GitHub Actions secrets,
+and set the repository variable `SPOOK_PUBLISH_EDITORS` to `true`.
+Leave the variable unset to keep distribution on GitHub alone.
+
+Each registry job checks the signed files again and passes the existing
+`spook.vsix` to its client. If one upload fails, retry only the failed job.
+If a registry already lists that version, inspect the publication before
+retrying. The workflow never treats an existing version as proof that the
+correct package reached the registry.
+
+#### Check the packaged extension
 
 After packaging, run `npx playwright install chromium --only-shell` and
 `npm run test:web` from `vscode/`. The test starts stable VS Code Web in

@@ -271,7 +271,15 @@ lovelace:
   });
   const unrelated = join(root, "unrelated");
   mkdirSync(unrelated);
-  writeFileSync(join(unrelated, "configuration.yaml"), "services: {}\n");
+  // Zigbee2MQTT also has a configuration.yaml and Home Assistant discovery.
+  writeFileSync(
+    join(unrelated, "configuration.yaml"),
+    `services: {}
+homeassistant: {enabled: true}
+mqtt:
+  server: mqtt://127.0.0.1
+`,
+  );
   await server({
     directory,
     root,

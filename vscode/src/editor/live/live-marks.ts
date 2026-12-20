@@ -9,8 +9,9 @@ export type LiveMarkOptions = {
   // The buffer holds unsaved or local changes, not what the home runs.
   local: boolean;
   file?: boolean;
-  // Skip the short whole-line flash when a trigger fires.
-  reduceMotion: boolean;
+  // Auto leaves the OS preference to the workbench, which does not
+  // expose the resolved value to extension hosts.
+  reduceMotion: "on" | "off" | "auto" | undefined;
   // High contrast themes: spell out what the pass and fail icons mean.
   highContrast: boolean;
 };
@@ -84,7 +85,7 @@ export function liveMarks(
       label: text ? draft + text : undefined,
       rule: indicator.rule,
       color: tone,
-      highlight: tone === "flash" && !options.reduceMotion,
+      highlight: tone === "flash" && options.reduceMotion === "off",
       description,
     });
   }

@@ -150,9 +150,9 @@ export function registerLiveEditor(
           feedback: feedback(),
           local,
           file: doc.uri.scheme !== "spook",
-          reduceMotion:
-            workspace.getConfiguration("workbench").get("reduceMotion") ===
-            "on",
+          reduceMotion: workspace
+            .getConfiguration("workbench")
+            .get("reduceMotion"),
           highContrast: highContrast(),
         })
       : { lines: [], templates: [] };

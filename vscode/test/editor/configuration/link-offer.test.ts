@@ -257,15 +257,24 @@ test("a late file check cannot mark a re-added root as scanned", async () => {
   h.choose();
 });
 
-test("an unrelated configuration.yaml never prompts for a home", async () => {
-  const h = host(folder("service"));
-  workspace.fs.readFile = async () => new TextEncoder().encode("services: {}");
-  workspace.fs.stat = async (path: string) => ({
-    size: 12,
-    type: path.endsWith(".HA_VERSION") ? 0 : 1,
-  });
-  const offer = h.start();
-  await tick();
-  assert.deepEqual(h.prompts, []);
-  offer.dispose();
-});
+for (const text of [
+  "services: {}",
+  "homeassistant: true",
+  "homeassistant:\n  enabled: true\nmqtt:\n  server: mqtt://localhost",
+  "homeassistant: {discovery_topic: ha, status_topic: ha/status}",
+])
+  test(
+    "skip linking unrelated configuration.yaml with " + text.split("\n")[0],
+    async () => {
+      const h = host(folder("service"));
+      workspace.fs.readFile = async () => new TextEncoder().encode(text);
+      workspace.fs.stat = async (path: string) => ({
+        size: text.length,
+        type: path.endsWith(".HA_VERSION") ? 0 : 1,
+      });
+      const offer = h.start();
+      await tick();
+      assert.deepEqual(h.prompts, []);
+      offer.dispose();
+    },
+  );

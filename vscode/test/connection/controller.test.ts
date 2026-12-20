@@ -285,6 +285,11 @@ test("Studio startup offers setup once and waits for explicit setup and retry", 
 test("an unrelated configuration.yaml cannot start a Studio session", async () => {
   for (const text of [
     "services: {}",
+    "mqtt: {server: mqtt://localhost}",
+    "homeassistant: true",
+    "homeassistant: false",
+    "homeassistant: {enabled: true}\nmqtt: {server: mqtt://localhost}",
+    "homeassistant: {enabled: false, discovery_topic: ha}",
     "config:\n  homeassistant: {}",
     "# homeassistant:",
     "script: build",
@@ -304,6 +309,11 @@ test("an unrelated configuration.yaml cannot start a Studio session", async () =
 test("recognized configuration roots at custom locations allow Studio discovery", async () => {
   for (const text of [
     "homeassistant: {}",
+    "homeassistant:",
+    "homeassistant: !include core.yaml",
+    "homeassistant: {packages: !include_dir_named packages}",
+    "homeassistant: {enabled: true}\ndefault_config:",
+    "mqtt: {}\ninput_boolean: {}",
     "default_config:",
     "automation hall: !include routines.yaml",
     "script: !include_dir_named scripts",

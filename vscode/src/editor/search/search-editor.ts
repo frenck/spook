@@ -68,7 +68,7 @@ export function registerSearch(
     files: DraftFiles;
     linked: Pick<
       ReturnType<typeof registerLinkedEditor>,
-      "at" | "collectReferences"
+      "at" | "collectReferences" | "references"
     >;
     selected: (node: unknown) => string | undefined;
     inspect: (
@@ -194,13 +194,23 @@ export function registerSearch(
         : undefined;
     if (!draft && editor && workspace.isTrusted) {
       const offset = editor.document.offsetAt(editor.selection.active);
+      const active = () =>
+        workspace.isTrusted &&
+        current() === remote &&
+        window.activeTextEditor === editor &&
+        editor.document.offsetAt(editor.selection.active) === offset;
       const source = await sources.linked.at(editor.document, offset);
-      if (source?.data && source.current()) {
+      if (!active() || (source && !source.current())) return;
+      if (source?.data) {
         const candidate = sourceEntity(source, offset - source.start);
         if (candidate) {
-          const catalog = await entities();
-          if (!source.current() || current() !== remote) return;
-          if (catalog?.some((entry) => entry.id === candidate)) id = candidate;
+          const catalog = await entities()?.catch(() => undefined);
+          if (!active() || !source.current()) return;
+          // A removed entity can still have local uses. Keep identifiers
+          // from linked files local unless this home recognizes them.
+          if (!catalog?.some((entry) => entry.id === candidate))
+            return sources.linked.references(remote, candidate);
+          id = candidate;
         }
       }
     }

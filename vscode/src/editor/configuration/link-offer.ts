@@ -43,7 +43,6 @@ export async function isConfigurationFolder(folder: WorkspaceFolder) {
 // configuration.yaml too. Require Home Assistant evidence before prompting
 // or starting a Studio session. Never follow includes during discovery.
 const markers = new Set([
-  "homeassistant",
   "default_config",
   "lovelace",
   "input_boolean",
@@ -53,7 +52,13 @@ const markers = new Set([
   "input_datetime",
   "input_button",
 ]);
-const includes = new Set(["automation", "script", "scene", "template"]);
+const includes = new Set([
+  "homeassistant",
+  "automation",
+  "script",
+  "scene",
+  "template",
+]);
 function hasHomeAssistantKeys(bytes: Uint8Array) {
   const { contents, errors } = parseDocument(
     new TextDecoder("utf-8", { fatal: true }).decode(bytes),
@@ -73,6 +78,20 @@ function hasHomeAssistantKeys(bytes: Uint8Array) {
       const domain = key.value.split(" ")[0];
       if (markers.has(domain)) return true;
       if (!includes.has(domain)) return false;
+      // Zigbee2MQTT uses the same filename and a homeassistant switch or
+      // discovery settings. Other root keys may still identify a real home.
+      if (domain === "homeassistant") {
+        if (isMap(value))
+          return (
+            !value.has("enabled") &&
+            !value.has("discovery_topic") &&
+            !value.has("status_topic")
+          );
+        if (isScalar(value) && !value.tag)
+          return (
+            value.type === "PLAIN" && /^(?:null|~)?$/i.test(value.source ?? "")
+          );
+      }
       if (domain === "automation") {
         const rows = isSeq(value) ? value.items : [value];
         if (
