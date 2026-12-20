@@ -107,3 +107,104 @@ test("bound the number of unique requests", async () => {
   });
   assert.equal(calls, 12);
 });
+
+test("script launches format whole input expressions in nested automation and script actions", async () => {
+  for (const [section, key] of [
+    ["actions", "action"],
+    ["sequence", "service"],
+  ]) {
+    const yaml = `# 🌙
+${section}:
+  - choose:
+      - conditions: []
+        sequence:
+          - ${key}: script.turn_on
+            target: {entity_id: script.welcome}
+            data:
+              variables:
+                message: '{{x}}' # keep
+                extra: >-
+                  {{x}}
+                nested: {message: '{{other}}'}
+                prose: 'Example: {{x}}'
+                mixed: '{{x}} sent {{y}}'
+`.replaceAll("\n", "\r\n");
+    const calls: string[] = [];
+    const result = await formatTemplates(yaml, async (value) => {
+      calls.push(value);
+      return tidy(value);
+    });
+    assert.deepEqual(calls, ["{{x}}"]);
+    assert.equal(
+      result,
+      yaml
+        .replace("message: '{{x}}'", "message: '{{ x }}'")
+        .replace("  {{x}}\r\n", "  {{ x }}\r\n"),
+    );
+    assert.equal(await formatTemplates(result, tidy), result);
+  }
+});
+
+test("launch inputs require a literal action and complete selected scalar", async () => {
+  const yaml = `actions:
+  - action: script.turn_on
+    data: {variables: {message: "{{x}}", answer: "{{x}}"}}`;
+  const start = yaml.indexOf('"');
+  const end = start + 7;
+  assert.equal(
+    await formatTemplates(yaml, tidy, { start, end }),
+    yaml.replace("{{x}}", "{{ x }}"),
+  );
+  const sent: string[] = [];
+  const format = async (value: string) => {
+    sent.push(value);
+    return tidy(value);
+  };
+  assert.equal(
+    await formatTemplates(yaml, format, { start: start + 1, end }),
+    yaml,
+  );
+  for (const sample of [
+    yaml.replace("script.turn_on", "notify.send_message"),
+    yaml.replace("script.turn_on", "script.welcome"),
+    yaml.replace("script.turn_on", "'{{ action_name }}'"),
+    yaml.replace(
+      "script.turn_on",
+      "script.turn_on\n    service: script.turn_on",
+    ),
+    yaml.replace("script.turn_on", "script.turn_on\n    data_template: {}"),
+    yaml.replace("variables:", "variables: &inputs"),
+    yaml.replace("actions:", "triggers:"),
+    "actions:\n  - action: demo.test\n    data:\n      payload:\n        " +
+      yaml.replaceAll("\n", "\n        "),
+  ])
+    assert.equal(await formatTemplates(sample, format), sample);
+  assert.deepEqual(sent, []);
+});
+
+test("managed dashboards send only complete Markdown expressions", async () => {
+  const yaml = `views:
+  - cards:
+      - type: markdown
+        content: '{{x}}'
+      - type: markdown
+        content: '{{x}} is the value'
+      - type: markdown
+        content: '{{price} private note {{unit}}'
+      - type: custom:example
+        content: '{{secret}}'
+variables:
+  ignored: '{{secret}}'
+`;
+  const sent: string[] = [];
+  const format = async (value: string) => {
+    sent.push(value);
+    return tidy(value);
+  };
+  assert.equal(await formatTemplates(yaml, format), yaml);
+  assert.equal(
+    await formatTemplates(yaml, format, undefined, true),
+    yaml.replace("{{x}}", "{{ x }}"),
+  );
+  assert.deepEqual(sent, ["{{x}}"]);
+});

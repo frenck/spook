@@ -1241,9 +1241,11 @@ Assistant instance for analysis. Results appear in Problems and clear when
 you edit or disconnect. This check does not publish or run the draft.
 
 In trusted workspaces **Format Document** and **Format Selection** ask
-Spook to format recognized Jinja values in automations and scripts. Only
-the decoded template values are sent for formatting. Partial values,
-ambiguous multiline blocks and dashboard card code are left alone.
+Spook to format recognized Jinja values in managed automations and scripts.
+For `script.turn_on` inputs and built-in Markdown card content in managed
+dashboards, the whole value must be a single Jinja expression. Only decoded
+template values are sent. Partial selections within a value, ambiguous
+multiline blocks and custom card settings are left alone.
 The local YAML pass still works offline or in Restricted Mode.
 
 | Setting                       | Default | Effect                                                                                                  |
@@ -2101,12 +2103,20 @@ before authentication and times local include-tag completion in
 unavailable home and are reported separately from the healthy connection.
 
 Run `SPOOK_PROFILE_MEMORY=1 npm run test:performance` to replace the slow
-and offline checks with 30 reconnects. Every five reconnects the test
+and offline checks with 30 automation open/close cycles and 30 reconnects.
+Each cycle checks that Studio unsubscribes from the trigger and condition
+when the tab closes. Every five reconnects the test
 requests garbage collection in the Studio extension host and reports heap,
 resident and external memory, timers and reachable Home Assistant sockets.
 After settling, only the current socket should remain reachable. These
 numbers include other code in the host. A stable heap during reconnects
-doesn't rule out leaks in other workflows or in VS Code Web.
+doesn't rule out leaks in other workflows.
+
+For VS Code Web, run `node test/activation/web/memory.mjs` from `vscode/`
+with the packaged VSIX and Playwright Chromium installed. It reconnects
+to a simulated home 30 times and samples the extension worker after garbage
+collection. Compare heap size and reachable socket counts after warmup and
+after settling. The worker should have one open connection throughout sampling.
 
 Compare the medians of three runs on the same idle machine. Investigate first
 open or reconnect over one second, warm suggestions over 100 ms or validation

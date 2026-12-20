@@ -5,20 +5,20 @@ const traffic = process.env.SPOOK_TEST_TRAFFIC;
 const journal = process.env.SPOOK_TEST_SAVE_JOURNAL;
 const observer = journal && journal + ".observer";
 const pairLog = process.env.SPOOK_TEST_PAIR_LOG;
-function lateJournal() {
+function journalText() {
+  if (!journal) return;
   try {
-    const text = readFileSync(journal, "utf8");
-    if (text.startsWith("late\n")) return text;
+    return readFileSync(journal, "utf8");
   } catch (error) {
     if (error.code !== "ENOENT") throw error;
   }
 }
+function lateJournal() {
+  const text = journalText();
+  if (text?.startsWith("late\n")) return text;
+}
 function denying() {
-  return (
-    journal &&
-    existsSync(journal) &&
-    readFileSync(journal, "utf8").startsWith("deny\n")
-  );
+  return journalText()?.startsWith("deny\n");
 }
 const validVersion = (value) =>
   typeof value === "string" && /^\d+\.\d+\.\d+$/.test(value);
@@ -40,6 +40,7 @@ globalThis.WebSocket = class extends WebSocket {
   #pair;
   #observe = false;
   #network;
+  #live;
   constructor(url, ...options) {
     super(
       url === "ws://supervisor/core/websocket"
@@ -50,8 +51,10 @@ globalThis.WebSocket = class extends WebSocket {
     if ((!journal && !pairLog) || url !== "ws://supervisor/core/websocket")
       return;
     this.#observe = true;
-    if (traffic && existsSync(traffic + ".memory"))
+    if (traffic && existsSync(traffic + ".memory")) {
       require("./memory.cjs")(this, traffic);
+      this.#live = new Set();
+    }
     if (traffic && existsSync(traffic + ".network")) {
       this.#network = readFileSync(traffic + ".network", "utf8");
       this.addEventListener("close", () =>
@@ -145,10 +148,29 @@ globalThis.WebSocket = class extends WebSocket {
 
   send(data) {
     // Keep only the negotiated versions and the journal's operation names.
-    const recording = this.#observe && journal && existsSync(journal);
+    const log = this.#observe ? journalText() : undefined;
+    const recording = log !== undefined;
     const testing = this.#observe && observer && existsSync(observer);
     if (testing || recording || (this.#observe && pairLog)) {
       const request = frame(data);
+      const kind =
+        (recording && /^(script|dashboard)\n/.exec(log)?.[1]) || "automation";
+      if (this.#live && request) {
+        if (
+          ["subscribe_trigger", "subscribe_condition"].includes(request.type)
+        ) {
+          this.#live.add(request.id);
+          appendFileSync(
+            traffic + ".live",
+            request.type === "subscribe_trigger" ? "T" : "C",
+          );
+        } else if (
+          request.type === "unsubscribe_events" &&
+          this.#live.delete(request.subscription)
+        ) {
+          appendFileSync(traffic + ".live", "-");
+        }
+      }
       if (testing) {
         if (
           request?.type === "subscribe_condition" &&
@@ -168,7 +190,7 @@ globalThis.WebSocket = class extends WebSocket {
           return this.#reject(request.id);
         }
         if (
-          request?.type === "spook/editor/save_automation" &&
+          request?.type === "spook/editor/save_" + kind &&
           request.key === "1234567890123"
         )
           appendFileSync(observer, "save\n");
@@ -180,10 +202,7 @@ globalThis.WebSocket = class extends WebSocket {
         validVersion(request.version)
       ) {
         this.#pair = { id: request.id, extension: request.version };
-      } else if (
-        recording &&
-        request?.type === "spook/editor/save_automation"
-      ) {
+      } else if (recording && request?.type === "spook/editor/save_" + kind) {
         const late = lateJournal();
         if (late) {
           if (request.key === "1234567890123" && !late.includes("save\n"))
@@ -207,10 +226,12 @@ globalThis.WebSocket = class extends WebSocket {
           this.#drop = request.id;
         }
       } else if (
-        request?.type === "spook/editor/open_automation" &&
+        request?.type === "spook/editor/open_" + kind &&
         recording &&
         !denying() &&
-        request.entity_id === "automation.browser_smoke"
+        (kind === "dashboard"
+          ? request.url_path === "browser-test"
+          : request.entity_id === kind + ".browser_smoke")
       ) {
         appendFileSync(journal, "read\n");
       }

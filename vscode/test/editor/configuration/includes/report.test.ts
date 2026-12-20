@@ -169,7 +169,12 @@ async function picker(
   const shown: [string, Range][] = [];
   window.showInformationMessage = () => {};
   window.showWarningMessage = () => {};
-  window.showQuickPick = (items: QuickPickItem[]) => {
+  let title = "";
+  window.showQuickPick = (
+    items: QuickPickItem[],
+    options: { title: string },
+  ) => {
+    title = options.title;
     picks.push(...items);
     if (stale === "pick") invalidate();
     return items.find((item) => item.description?.includes(chosen));
@@ -199,7 +204,7 @@ async function picker(
     },
   } as Parameters<typeof registerIncludeCheck>[0]);
   await run();
-  return { picks, opened, shown };
+  return { picks, opened, shown, title };
 }
 
 test("Check Includes opens the chosen definition in another file with its own offsets", async () => {
@@ -295,4 +300,56 @@ test("parent errors link to each shared fragment once through both include chain
   );
   assert.doesNotMatch(JSON.stringify(issues), /private_value/);
   assert.deepEqual(diagnostics("broken.yaml"), []);
+});
+
+test("Check Includes names all affected roots and intermediate files once across cycles", async () => {
+  const content = {
+    [configuration]: `other: !include branch.yaml
+lovelace:
+  dashboards:
+    first-panel: {mode: yaml, filename: one.yaml}
+    second-panel: {mode: yaml, filename: two.yaml}
+    other-panel: {mode: yaml, filename: unrelated.yaml}
+`,
+    "one.yaml": "views: !include branch.yaml",
+    "two.yaml": "views: !include branch.yaml",
+    "unrelated.yaml": "views: []",
+    "branch.yaml": "a: !include shared.yaml\nb: !include shared.yaml",
+    "shared.yaml":
+      "again: !include branch.yaml\nbroken: !include\nmissing: !include absent.yaml",
+  };
+  const { picks, title } = await picker(undefined, content, "shared.yaml");
+  assert.doesNotMatch(title, /Partial/);
+  const items = picks.filter((item) =>
+    item.description?.includes("shared.yaml"),
+  );
+  assert.ok(items.some((item) => item.label.includes("Missing include path")));
+  assert.ok(items.some((item) => item.description?.includes("Line 3")));
+  for (const item of items) {
+    const context = item.detail!.split(" Included by ")[1];
+    assert.deepEqual(context.slice(0, -1).split(", ").sort(), [
+      "branch.yaml",
+      configuration,
+      "one.yaml",
+      "two.yaml",
+    ]);
+  }
+});
+
+test("Check Includes keeps the root when a shared error has many parents", async () => {
+  const content: Record<string, string> = {
+    "broken.yaml": "bad: !include",
+    [configuration]: "",
+  };
+  for (let i = 0; i < 26; i++) {
+    content[configuration] += `key${i}: !include file${i}.yaml\n`;
+    content[`file${i}.yaml`] = "nested: !include broken.yaml";
+  }
+  const { picks, title } = await picker(undefined, content, "broken.yaml");
+  assert.match(title, /Partial results/);
+  assert.equal(picks.length, 1);
+  assert.match(
+    picks[0].detail!,
+    /Included by configuration\.yaml, .* and 3 more\./,
+  );
 });

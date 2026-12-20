@@ -383,7 +383,8 @@ mqtt:
       await checkAutoSave(page, home);
       await checkEditors(page, home);
       await checkLateReply(page, home, journal);
-      await checkLostReply(page, home, journal);
+      for (const kind of ["Automation", "Script", "Dashboard"])
+        await checkLostReply(page, home, journal, kind);
     },
     home,
   );

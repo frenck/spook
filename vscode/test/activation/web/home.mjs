@@ -267,6 +267,7 @@ export async function testHome() {
   return {
     url: "http://127.0.0.1:" + server.address().port,
     counts,
+    connections: () => sockets.clients.size,
     expire() {
       access = refresh = undefined;
       for (const socket of sockets.clients) socket.close();

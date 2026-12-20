@@ -6,7 +6,10 @@ import {
   parseDocument,
   visit,
   type Scalar,
+  type YAMLMap,
 } from "yaml";
+import { actionName, actionSteps } from "../completion/action-position.ts";
+import { markdownTemplates } from "../dashboards/markdown-templates.ts";
 
 type Span = { start: number; end: number };
 type Template = Span & { node: Scalar<string> };
@@ -56,6 +59,38 @@ function templateField(path: string[]) {
   return fields.every((key) => containers.has(key));
 }
 
+// Only a real script launch owns this extra layer of input names. Do not
+// interpret arbitrary service payloads or prose as script expressions.
+function launchExpressions(root: YAMLMap) {
+  const values = new Set<unknown>();
+  for (const step of actionSteps(root)) {
+    if (
+      actionName(step) !== "script.turn_on" ||
+      step.has("action") === step.has("service") ||
+      step.has("service_template") ||
+      step.has("data_template") ||
+      step.has("<<")
+    )
+      continue;
+    const data = step.get("data", true);
+    if (!isMap(data) || data.has("<<")) continue;
+    const inputs = data.get("variables", true);
+    if (!isMap(inputs) || inputs.has("<<")) continue;
+    for (const { key, value } of inputs.items) {
+      if (
+        !isScalar(key) ||
+        typeof key.value !== "string" ||
+        !/^[a-zA-Z_][a-zA-Z0-9_]*$/.test(key.value) ||
+        !isScalar(value) ||
+        typeof value.value !== "string"
+      )
+        continue;
+      if (wholeExpression(value.value)) values.add(value);
+    }
+  }
+  return values;
+}
+
 // Only replace a block's one content line. Keep its header, indentation,
 // chomping and final newline, leaving ambiguous multiline folds alone.
 function encode(raw: string, value: string) {
@@ -68,18 +103,32 @@ function encode(raw: string, value: string) {
   return;
 }
 
-function read(text: string, selection?: Span) {
+function wholeExpression(value: string) {
+  const expression = value.trim();
+  return (
+    expression.startsWith("{{") &&
+    !/\{[{%#]/.test(expression.slice(2)) &&
+    expression.indexOf("}}") === expression.length - 2
+  );
+}
+
+function read(text: string, selection?: Span, dashboard = false) {
   const doc = parseDocument(text, { stringKeys: true });
   if (
     doc.errors.length ||
     doc.warnings.length ||
     !isMap(doc.contents) ||
-    doc.contents.has("views") ||
+    doc.contents.has("views") !== dashboard ||
     doc.contents.has("strategy") ||
     doc.contents.has("use_blueprint")
   )
     return;
   const templates: Template[] = [];
+  const markdown = dashboard && markdownTemplates(doc.contents);
+  const launches =
+    !dashboard &&
+    text.includes("script.turn_on") &&
+    launchExpressions(doc.contents);
   let safe = true;
   visit(doc, {
     Node(key, node, parents) {
@@ -101,7 +150,9 @@ function read(text: string, selection?: Span) {
         .filter(isPair)
         .map((pair) => (isScalar(pair.key) ? String(pair.key.value) : ""));
       if (
-        templateField(path) &&
+        (markdown
+          ? markdown.has(node) && wholeExpression(node.value)
+          : templateField(path) || (launches && launches.has(node))) &&
         encode(text.slice(start, end), node.value) !== undefined
       )
         templates.push({ start, end, node: node as Scalar<string> });
@@ -114,9 +165,10 @@ export async function formatTemplates(
   text: string,
   format: (value: string) => Promise<string | undefined>,
   selection?: Span,
+  dashboard = false,
 ): Promise<string> {
   if (!/\{[{%]/.test(text)) return text;
-  const source = read(text, selection);
+  const source = read(text, selection, dashboard);
   if (!source?.templates.length) return text;
 
   const values = new Map<string, Promise<string | undefined>>();
@@ -143,7 +195,7 @@ export async function formatTemplates(
   output += text.slice(offset);
   // Only scalar spans changed. Verify the resulting YAML against the exact
   // decoded values approved by the connected formatter.
-  const result = read(output);
+  const result = read(output, undefined, dashboard);
   return result &&
     JSON.stringify(result.doc.toJS()) === JSON.stringify(source.doc.toJS())
     ? output

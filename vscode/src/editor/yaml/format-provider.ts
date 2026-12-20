@@ -101,7 +101,6 @@ export function registerFormatting(
     if (
       remote &&
       remote.home === draft.home &&
-      draft.kind !== "dashboard" &&
       remote.client.result.capabilities.includes("template.format") &&
       workspace.isTrusted &&
       workspace.getConfiguration("spook.templates").get("format", true)
@@ -114,6 +113,7 @@ export function registerFormatting(
             text,
             (value) => formattedTemplate(remote, value),
             selection,
+            draft.kind === "dashboard",
           ),
           new Promise<string>((resolve) => {
             timer = setTimeout(() => resolve(text), 1500);

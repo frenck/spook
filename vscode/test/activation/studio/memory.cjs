@@ -19,7 +19,7 @@ module.exports = (socket, traffic) => {
   setInterval(() => {
     if (!existsSync(file)) return;
     const label = readFileSync(file, "utf8");
-    if (!/^([0-9]+|settled)$/.test(label) || label === last) return;
+    if (!/^((?:tabs-)?[0-9]+|settled)$/.test(label) || label === last) return;
     last = label;
     session.post("HeapProfiler.collectGarbage", {}, (error) => {
       if (error) throw error;

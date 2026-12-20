@@ -197,6 +197,31 @@ async function measure(page, root, traffic, lightCount) {
       console.log("Studio extension host memory", result);
       return result;
     };
+    // Keep the script open as a baseline while a second tab creates
+    // and releases the hallway automation's live checks.
+    const live = traffic + ".live";
+    writeFileSync(live, "");
+    const automation = line("below: 20");
+    const waitForObservers = async (count) => {
+      for (let i = 0; i < 200 && statSync(live).size < count; i++)
+        await delay(50);
+      assert.equal(statSync(live).size, count);
+    };
+    await sample("tabs-0");
+    for (let i = 0; i < 30; i++) {
+      await command("Open Automation");
+      await rows.filter({ hasText: "Hallway lighting" }).first().click();
+      await automation.waitFor();
+      await waitForObservers(4 * i + 2);
+      assert.match(readFileSync(live, "utf8").slice(-2), /^(TC|CT)$/);
+      await keyboard.press("ControlOrMeta+w");
+      await automation.waitFor({ state: "hidden" });
+      await target.waitFor();
+      await waitForObservers(4 * i + 4);
+      assert.ok(readFileSync(live, "utf8").endsWith("--"));
+      if ((i + 1) % 10 === 0) await sample("tabs-" + (i + 1));
+    }
+    console.log("Released 30 pairs of trigger and condition subscriptions");
     await sample(0);
     for (let n = 1; n <= 30; n++) {
       await command("Reconnect to Home Assistant");

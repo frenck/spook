@@ -1,8 +1,9 @@
 import assert from "node:assert/strict";
 import { readFileSync, rmSync, writeFileSync } from "node:fs";
 
-export async function checkLostReply(page, home, journal) {
-  const events = () => readFileSync(journal, "utf8").trim().split("\n");
+export async function checkLostReply(page, home, journal, kind) {
+  const events = () =>
+    readFileSync(journal, "utf8").trim().split("\n").slice(1);
   const status = (hasText) =>
     page.locator(".statusbar-item:visible").filter({ hasText }).first();
   const line = (hasText) =>
@@ -28,14 +29,22 @@ export async function checkLostReply(page, home, journal) {
     .getByRole("button", { name: "Resolve Changes…", exact: true })
     .first()
     .waitFor({ state: "hidden" });
-  const original = await home.read("Automation");
+  if (kind !== "Automation") {
+    await command("Spook: Open " + kind);
+    await picker
+      .locator(".monaco-list-row:visible")
+      .filter({ hasText: "Browser smoke" })
+      .first()
+      .click();
+  }
+  const original = await home.read(kind);
   const submitted = original + " after reconnect";
   await line(original).click();
   await page.keyboard.press("End");
   await page.keyboard.insertText(" after reconnect");
   await line(submitted).waitFor();
   await status("Local draft").waitFor();
-  writeFileSync(journal, "", { flag: "wx" });
+  writeFileSync(journal, kind.toLowerCase() + "\n", { flag: "wx" });
   try {
     await page.keyboard.press("ControlOrMeta+s");
     await page
@@ -44,7 +53,7 @@ export async function checkLostReply(page, home, journal) {
       .waitFor();
     await status("Test Home").waitFor();
     await status("Changed in Home Assistant").waitFor();
-    assert.equal(await home.read("Automation"), submitted);
+    assert.equal(await home.read(kind), submitted);
     assert.match(
       events().join(" "),
       /^read( read)* save dropped read( read)*$/,
@@ -74,13 +83,14 @@ export async function checkLostReply(page, home, journal) {
       .waitFor();
     assert.deepEqual([...new Set(events().slice(before))], ["read"]);
     await newer.waitFor();
-    assert.equal(await home.read("Automation"), submitted);
+    assert.equal(await home.read(kind), submitted);
     await command("Spook: Reload from Home Assistant");
     await page.getByRole("button", { name: "Reload", exact: true }).click();
     await newer.waitFor({ state: "hidden" });
     await line(submitted).waitFor();
     console.log(
-      "Reconnected after a lost save reply and read back before retry without a duplicate write",
+      kind +
+        " reconnected after a lost save reply and read back before retry without a duplicate write",
     );
   } finally {
     rmSync(journal, { force: true });

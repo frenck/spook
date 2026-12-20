@@ -15,6 +15,7 @@ import {
   type ConfigurationSource,
   type configurationProjects,
 } from "../workspace.ts";
+import { affectedFiles } from "./affected.ts";
 import type { Finding } from "./audit.ts";
 
 type Site = Finding["locations"][number];
@@ -105,27 +106,23 @@ export function includeSummary(link: Link, findings: Finding[]) {
 type Choice = QuickPickItem & { site: Site };
 function choices(data: Project) {
   const items: Choice[] = [];
-  function add(site: Site, message: string, label: string) {
+  const affected = affectedFiles(data);
+  let partial = false;
+  function add(site: Site, message: string, label: string, owner?: string) {
     if (items.length >= 1000) return;
+    const context = affected(owner ?? site.path, owner !== undefined);
+    partial ||= context.partial;
     const line = data.linePos(site.path, site.start)?.line;
     items.push({
       label,
       description: site.path + (line ? " · Line " + line : ""),
-      detail: message,
+      detail: message + context.detail,
       site,
     });
   }
   for (const issue of data.includeProblems.local) {
     if (items.length >= 1000) break;
-    const owners = [
-      ...new Set(data.parents(issue.path).map(({ path }) => path)),
-    ];
-    const context = owners.length
-      ? " Included by " +
-        owners.slice(0, 3).join(", ") +
-        (owners.length > 3 ? " and " + (owners.length - 3) + " more." : ".")
-      : "";
-    add(issue, issue.message + context, "$(error) " + issue.label);
+    add(issue, issue.message, "$(error) " + issue.label);
   }
   for (const [path, links] of data.links) {
     for (const link of links)
@@ -142,13 +139,9 @@ function choices(data: Project) {
         ? "Ignored file"
         : "Overlapping definitions";
     for (const site of issue.locations)
-      add(
-        site,
-        issue.message + " Included by " + issue.source,
-        "$(warning) " + label,
-      );
+      add(site, issue.message, "$(warning) " + label, issue.source);
   }
-  return items;
+  return { items, partial };
 }
 
 export function registerIncludeCheck(
@@ -165,7 +158,7 @@ export function registerIncludeCheck(
     }
     if (!source.current() || editor !== window.activeTextEditor) return;
     const { data, folder } = source;
-    const items = choices(data);
+    const { items, partial } = choices(data);
     if (!items.length) {
       if (data.limited)
         void window.showWarningMessage(
@@ -178,7 +171,7 @@ export function registerIncludeCheck(
       return;
     }
     const choice = await window.showQuickPick(items, {
-      title: `Configuration includes · ${folder.name}${data.limited || data.includeProblems.partial || items.length === 1000 ? " · Partial results" : ""}`,
+      title: `Configuration includes · ${folder.name}${data.limited || data.includeProblems.partial || partial || items.length === 1000 ? " · Partial results" : ""}`,
       placeHolder: "Choose a problem to open its source",
       matchOnDescription: true,
       matchOnDetail: true,
