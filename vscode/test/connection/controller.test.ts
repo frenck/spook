@@ -298,7 +298,11 @@ for (const outcome of ["re-enable", "restart", "cancel"] as const) {
       _message: string,
       action: string,
     ) => {
-      if (action === "Check Integration") return action;
+      if (action === "Check Integration") {
+        if (outcome === "re-enable")
+          assert.match(_message, /Spook is disabled/);
+        return action;
+      }
       assert.equal(action, "Retry Connection");
       return new Promise<string | undefined>((resolve) => {
         answer = resolve;
@@ -309,7 +313,10 @@ for (const outcome of ["re-enable", "restart", "cancel"] as const) {
       saved: "",
       async studio() {
         if (controller.calls.length === 1)
-          throw new SetupRequired("inactive", outcome === "restart");
+          throw new SetupRequired(
+            outcome === "re-enable" ? "disabled" : "inactive",
+            outcome === "restart",
+          );
         return {
           home: studioHome,
           client: {

@@ -16,6 +16,12 @@ const steps = {
     action: "Set Up Spook",
     path: "config/integrations/dashboard/add?domain=spook",
   },
+  disabled: {
+    message:
+      "Spook is disabled. Enable it in Home Assistant, then retry the connection.",
+    action: "Check Integration",
+    path: integration,
+  },
   inactive: {
     message:
       "Spook isn’t running. Check its status in Home Assistant and enable it or resolve the setup error.",

@@ -121,7 +121,10 @@ async function offer(text = literal, uri = managed) {
   if (text === template)
     assert.deepEqual(
       actions.map((action) => action.title),
-      ["Use light.new instead of light.old"],
+      [
+        "Use light.new instead of light.old",
+        "Review replacing light.old with light.new…",
+      ],
     );
   const fix = actions.find(
     (action) => action.title === "Use light.new instead of light.old",
@@ -134,11 +137,17 @@ async function offer(text = literal, uri = managed) {
     "a native edit would bypass registry verification",
   );
   assert.deepEqual(applied, []);
-  const command = fix.command;
-  assert.ok(command?.arguments);
+  const preview = actions.find(
+    (action) => action.title === "Review replacing light.old with light.new…",
+  );
+  assert.ok(preview);
+  assert.ok(!preview.isPreferred);
+  assert.deepEqual(preview.diagnostics, [diagnostic]);
+  assert.equal(preview.edit, undefined);
   assert.equal(reads, 1);
   return {
     registry,
+    preview,
     actions,
     applied,
     renames,
@@ -150,8 +159,10 @@ async function offer(text = literal, uri = managed) {
     ) {
       onRefresh = () => callback(doc, source);
     },
-    async execute() {
-      await commands[command.command](...(command.arguments ?? []));
+    async execute(action = fix) {
+      const command = action?.command;
+      assert.ok(command?.arguments);
+      await commands[command.command](...command.arguments);
       assert.equal(
         reads,
         2,
@@ -256,4 +267,28 @@ test("bulk replacement previews both IDs and requests review of each literal", a
       }),
     ),
   );
+});
+
+for (const text of [literal, template]) {
+  test(`review only the selected ${text === literal ? "YAML" : "Jinja"} literal after registry verification`, async () => {
+    const host = await offer(text, linked);
+    await host.execute(host.preview);
+    const start = text.indexOf("light.old");
+    assert.deepEqual(host.applied, [
+      {
+        uri: linked,
+        start,
+        end: start + "light.old".length,
+        text: "light.new",
+        metadata: { label: "light.old → light.new", needsConfirmation: true },
+      },
+    ]);
+  });
+}
+
+test("a stale rename cannot open a preview", async () => {
+  const host = await offer();
+  host.registry.entity_renames["light.old"] = "light.other";
+  await host.execute(host.preview);
+  assert.deepEqual(host.applied, []);
 });

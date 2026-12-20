@@ -92,6 +92,7 @@ test("cancel, manual handoff and a superseded connection never install", async (
 test("untrusted workspaces and inactive entries cannot initiate setup", async () => {
   const { run, calls } = session();
   assert.equal(await run("inactive"), "manual");
+  assert.equal(await run("disabled"), "manual");
   workspace.isTrusted = false;
   assert.equal(await run(), "cancel");
   assert.deepEqual(calls, []);

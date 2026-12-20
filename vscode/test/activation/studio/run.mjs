@@ -24,6 +24,7 @@ import { installSentences, checkSentences } from "./sentences.mjs";
 import { checkScriptSelector } from "./script-selector.mjs";
 import { checkUpgrade } from "../adoption/upgrade.mjs";
 import { checkUnrelated } from "./unrelated.mjs";
+import { checkMount } from "./mount.mjs";
 import { checkGit } from "./git.mjs";
 import { checkBrowse } from "./browse.mjs";
 import { checkLayout } from "./layout.mjs";
@@ -277,6 +278,7 @@ lovelace:
   installNested(repository);
   await run(browser, checkNested, undefined, repository);
   await checkGit(root, browser, run);
+  await checkMount(root, browser, run);
   installMixed(project);
   installCatalog(project);
   installScriptBack(project);

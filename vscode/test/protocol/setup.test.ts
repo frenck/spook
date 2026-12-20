@@ -16,10 +16,21 @@ function diagnose(entry: object) {
 test("disabling a still-loaded entry does not suggest updating Spook", async () => {
   for (const state of ["loaded", "unload_in_progress", "not_loaded"]) {
     await assert.rejects(diagnose({ state, disabled_by: "user" }), {
-      issue: "inactive",
+      issue: "disabled",
       starting: false,
     });
   }
+});
+
+test("ignored or failed entries do not give instructions to enable Spook", async () => {
+  for (const entry of [
+    { state: "not_loaded", source: "ignore", disabled_by: "user" },
+    { state: "setup_error" },
+  ])
+    await assert.rejects(diagnose(entry), {
+      issue: "inactive",
+      starting: false,
+    });
 });
 
 test("only retry a real reload, not an ignored entry", async () => {

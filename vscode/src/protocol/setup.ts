@@ -1,6 +1,7 @@
 import type { EditorClient } from "./client.ts";
 
-export type SetupIssue = "missing" | "unconfigured" | "inactive" | "outdated";
+export type SetupIssue =
+  "missing" | "unconfigured" | "inactive" | "disabled" | "outdated";
 
 export class SetupRequired extends Error {
   readonly issue: SetupIssue;
@@ -44,6 +45,12 @@ export async function diagnoseSetup(request: EditorClient["request"]) {
   if (!entries.length) throw new SetupRequired("unconfigured");
   // Home Assistant sets disabled_by before unloading a running entry and
   // skips both disabled and ignored entries during setup.
+  if (
+    entries.every(
+      (entry) => entry.disabled_by === "user" && entry.source !== "ignore",
+    )
+  )
+    throw new SetupRequired("disabled");
   const enabled = entries.filter(
     (entry) => !entry.disabled_by && entry.source !== "ignore",
   );

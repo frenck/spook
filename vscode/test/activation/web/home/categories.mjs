@@ -79,3 +79,32 @@ export async function renameEntity(home, entityId, newEntityId) {
     assert.equal(entity_entry.entity_id, newEntityId);
   });
 }
+
+// Act as the user in the disposable home, independently of the extension.
+export async function setSpookEnabled(home, enabled) {
+  await registry(home, async (request) => {
+    const entries = () => request("config_entries/get", { domain: "spook" });
+    const before = await entries();
+    assert.equal(before.length, 1);
+    const entry = before[0];
+    assert.equal(entry.domain, "spook");
+    assert.equal(entry.disabled_by, enabled ? "user" : null);
+    const disabled_by = enabled ? null : "user";
+    await request("config_entries/disable", {
+      entry_id: entry.entry_id,
+      disabled_by,
+    });
+    const deadline = Date.now() + 10000;
+    do {
+      const [current] = await entries();
+      assert.equal(current.entry_id, entry.entry_id);
+      if (
+        current.disabled_by === disabled_by &&
+        current.state === (enabled ? "loaded" : "not_loaded")
+      )
+        return;
+      await delay(100);
+    } while (Date.now() < deadline);
+    assert.fail("Spook did not reach the requested setup state");
+  });
+}

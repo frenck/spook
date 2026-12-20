@@ -16,6 +16,7 @@ import { installHallway } from "../hallway/hallway-fixture.mjs";
 import { openHomeEditor } from "../home-editor.mjs";
 import { renameView } from "../rename-view.mjs";
 import {
+  setSpookEnabled,
   createCategory,
   labelAutomation,
   verifyCategory,
@@ -138,7 +139,7 @@ await workbench(testHome, async ({ home, page, command, status, picker }) => {
     });
   }
   const verifyRelease = watchRelease(page, home.url);
-  async function signIn() {
+  async function signIn(disabled = false) {
     await command("Open…");
     await page.getByPlaceholder("https://home.example.com").fill(home.url);
     const [login] = await Promise.all([
@@ -150,15 +151,26 @@ await workbench(testHome, async ({ home, page, command, status, picker }) => {
     await login.locator("input[type=password]").fill(home.password);
     await login.locator("input[type=text]").first().fill(home.username);
     await login.locator("input[type=password]").press("Enter");
+    if (disabled) {
+      const retry = page
+        .locator(".notification-toast")
+        .filter({ hasText: "Spook is disabled" })
+        .getByRole("button", { name: "Retry Connection", exact: true });
+      await retry.waitFor();
+      await setSpookEnabled(home, true);
+      await retry.click();
+    }
     await status("Test Home");
   }
-  await signIn();
+  await setSpookEnabled(home, false);
+  await signIn(true);
   const firstConnection = verifyRelease();
   // The first command must resume after browser sign-in, even in an empty window.
   await picker
     .getByText(/Open Document · Test Home/)
     .first()
     .waitFor();
+  console.log("Resumed Open after re-enabling Spook in the disposable home");
   await picker.locator("input").first().fill("automation.browser_smoke");
   await picker
     .locator(".monaco-list-row:visible")

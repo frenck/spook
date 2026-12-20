@@ -39,7 +39,12 @@ export function registerTargetFixes(
 ) {
   const sessions = new WeakMap<HomeData, number>();
   let nextSession = 0;
-  type Rename = { id: string; session: number; history: boolean };
+  type Rename = {
+    id: string;
+    session: number;
+    history: boolean;
+    review?: boolean;
+  };
 
   async function replace(
     uri: Uri,
@@ -134,9 +139,11 @@ export function registerTargetFixes(
       : repairEdits(text, kind, refs, picked.id);
     const edit = new WorkspaceEdit();
     const review =
-      edits.length > 1
+      edits.length > 1 || rename?.review
         ? {
-            label: `${ref.id} → ${picked.id} · ${edits.length} occurrences`,
+            label:
+              `${ref.id} → ${picked.id}` +
+              (edits.length > 1 ? ` · ${edits.length} occurrences` : ""),
             needsConfirmation: true,
           }
         : undefined;
@@ -147,7 +154,7 @@ export function registerTargetFixes(
         change.text,
         review,
       );
-    // Dismissing the native bulk preview also returns false.
+    // Dismissing the native preview also returns false.
     if (!(await workspace.applyEdit(edit)) && !review)
       throw new Error("Could not replace the target.");
   }
@@ -241,14 +248,20 @@ export function registerTargetFixes(
             sessions.set(data, session);
             // Show both IDs and highlight the literal. An eager CodeAction.edit
             // would run before the command can recheck the rename.
+            const rename = {
+              id: issue.renamedTo,
+              session,
+              history: !!inventory.registry.renamedEntity?.(ref.id),
+            };
             const direct = fix(
               `Use ${issue.renamedTo} instead of ${ref.id}`,
               false,
-              {
-                id: issue.renamedTo,
-                session,
-                history: !!inventory.registry.renamedEntity?.(ref.id),
-              },
+              rename,
+            );
+            const preview = fix(
+              `Review replacing ${ref.id} with ${issue.renamedTo}…`,
+              false,
+              { ...rename, review: true },
             );
             direct.diagnostics = context.diagnostics.filter(
               (item) =>
@@ -260,7 +273,8 @@ export function registerTargetFixes(
                 doc.offsetAt(item.range.end) === ref.end,
             );
             direct.isPreferred = true;
-            actions.unshift(direct);
+            preview.diagnostics = direct.diagnostics;
+            actions.unshift(direct, preview);
           }
           if (template) return actions;
           if (count > 1)

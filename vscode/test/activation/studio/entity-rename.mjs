@@ -67,11 +67,28 @@ export async function checkRename(page) {
       .first()
       .waitFor();
     await keyboard.press("ControlOrMeta+.");
-    await page
-      .locator(".action-widget .monaco-list-row:visible")
-      .filter({ hasText: "Use " + replacement })
-      .first()
-      .click();
+    const actions = page.locator(".action-widget .monaco-list-row:visible");
+    if (format === template) {
+      await actions
+        .filter({
+          hasText: "Review replacing " + original + " with " + replacement,
+        })
+        .click();
+      const preview = page.locator(".panel:visible");
+      const accept = preview
+        .locator('[role="checkbox"][aria-checked=false]:visible')
+        .first();
+      await accept.waitFor();
+      await clean.waitFor();
+      await line(format(original)).waitFor();
+      await accept.click();
+      await preview.getByText("Apply", { exact: true }).first().click();
+    } else {
+      await actions
+        .filter({ hasText: "Use " + replacement })
+        .first()
+        .click();
+    }
     await line(format(replacement)).waitFor();
     await line(other(original)).waitFor();
     await keyboard.press("ControlOrMeta+z");

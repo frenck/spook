@@ -42,6 +42,7 @@ function host({
   servers = undefined as unknown,
 } = {}) {
   const contexts: boolean[] = [];
+  const reads: string[] = [];
   const registered: string[] = [];
   const configuration = new Set<() => void>();
   const trust = new Set<() => void>();
@@ -90,6 +91,7 @@ function host({
   };
   workspace.fs = {
     async readFile(uri: { path: string }) {
+      reads.push(uri.path);
       const text = files[uri.path];
       if (text === undefined) throw new Error("missing");
       return new TextEncoder().encode(text);
@@ -105,6 +107,7 @@ function host({
   return {
     status,
     contexts,
+    reads,
     registered,
     changes,
     settings,
@@ -223,6 +226,36 @@ test("follow the setting while connected", async () => {
   assert.deepEqual(await mcp.definitions(), []);
   await tick();
   assert.equal(mcp.context(), false);
+});
+
+test("MCP discovery and startup leave workspace secrets out of the agent definition", async () => {
+  const sentinel = "PRIVATE_WORKSPACE_SENTINEL";
+  const config = "/project/.vscode/mcp.json";
+  const mcp = host({
+    files: {
+      "/project/secrets.yaml": `alarm_code: ${sentinel}\n`,
+      [config]: JSON.stringify({
+        servers: {
+          other: {
+            type: "http",
+            url: "https://other.example.org/mcp",
+            headers: { Authorization: `Bearer ${sentinel}` },
+          },
+        },
+      }),
+    },
+  });
+  mcp.connect(remote("https://home.example.org"));
+  const offered = await mcp.definitions();
+  assert.equal(offered.length, 1);
+  assert.ok(!JSON.stringify(offered).includes(sentinel));
+  const resolved = await mcp.provider().resolveMcpServerDefinition(offered[0]);
+  assert.ok(resolved);
+  assert.equal(resolved.uri.toString(), "https://home.example.org/api/mcp");
+  assert.equal(resolved.headers, undefined);
+  assert.deepEqual(new Set(mcp.reads), new Set([config]));
+  assert.ok(!JSON.stringify([resolved, mcp.contexts]).includes(sentinel));
+  mcp.dispose();
 });
 
 test("leave a server that is already configured by hand", async () => {

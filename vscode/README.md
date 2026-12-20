@@ -31,7 +31,9 @@ can guide you through installation from the **Home Assistant Marketplace**
 in a trusted workspace. Read and accept the Marketplace warning in Home
 Assistant first. Installation and setup each ask for confirmation. If you
 finish setup in Home Assistant, choose **Retry Connection** in VS Code.
-Spook never restarts your home automatically.
+If Spook is disabled, **Check Integration** opens its settings. Enable it
+there, then retry to continue what you were doing. Spook never enables
+itself or restarts your home automatically.
 
 **Work on local YAML files**
 
@@ -927,8 +929,9 @@ with no current state. These notes stay out of Problems.
 In an open draft, use **Quick Fix** (⌘. or Ctrl+.) on a missing or disabled
 target. Choose one occurrence or all matching targets in this draft.
 When Spook knows an entity was renamed, the warning shows both IDs.
-Choose **Use …** to update just that reference, or open the replacement
-picker to review alternatives. Spook checks the rename again before
+Choose **Use …** to update just that reference or **Review replacing …**
+to see the edit in VS Code’s preview before applying it. The replacement
+picker also lets you choose another target. Spook checks the rename again before
 editing and skips disabled replacements. This also works in linked YAML.
 The home includes confirmed replacements from its 256 most recent rename
 records (up to 180 days old) with the registry. No local YAML or missing
