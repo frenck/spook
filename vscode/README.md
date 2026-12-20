@@ -1429,8 +1429,11 @@ unavailable.
 
 Entity cards show selected attributes such as brightness and color
 temperature, climate readings or the last time an automation triggered.
-Spook leaves the full attribute list out of the preview. Key explanations
-for automations, scripts and dashboards also work offline.
+Lights show their supported modes even while off. When a hover offers
+**Inspect attributes…**, select it to search current attributes for the
+hovered entity and copy a name or a template. The cursor can stay on a
+different line. Key explanations for automations, scripts and dashboards
+also work offline.
 
 Documentation links open beside the editor by default. Set
 `spook.documentation.openIn` to `external` to use your usual browser.
@@ -1923,10 +1926,12 @@ removes the action while the editor is open and checks the suggestions
 again. These checks do not exercise ingress or an app image.
 
 To rehearse an upgrade, set `SPOOK_PREVIOUS_VSIX` to an absolute path
-to a trusted, compatible earlier Spook VSIX. The test installs that package
-first, upgrades it, rolls back in the same profile and reopens the saved
-automation. Each install checks the reported version, desktop bundle
-and profile settings.
+to a trusted, compatible earlier Spook VSIX. In a separate profile the test
+links a folder with the earlier build, upgrades it, and checks that the
+workspace link and settings survive. The fresh and upgraded profiles both
+exercise action removal, two unsaved scripts and a mixed YAML workspace.
+The test also rolls back the fresh profile and reopens the saved automation.
+Each install checks the reported version and desktop bundle.
 
 Set `SPOOK_PREVIOUS_ZIP` as well to point to a trusted earlier
 `spook.zip` by absolute path. The test saves an automation with the new

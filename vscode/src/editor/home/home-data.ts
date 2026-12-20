@@ -104,6 +104,8 @@ export function homeData(
 
   const supportsSchemas = capabilities.includes("action.schema");
   return {
+    // Shared by linked and managed document views of this session.
+    attributeLinks: new Map<string, string>(),
     blueprints: (kind: BlueprintKind) => installed[kind](),
     domainTitles: translations(client, language ?? "en", "title"),
     dashboard: dashboardData(client, capabilities),

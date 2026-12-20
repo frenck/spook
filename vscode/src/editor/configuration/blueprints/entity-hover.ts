@@ -65,5 +65,5 @@ export async function entityHover(
   const card = targetCard("entity", entry ?? { id }, state);
   const image = await hoverImage(data, card, id);
   if (home.current() && current())
-    return new Hover(hoverContents(card, image), range);
+    return new Hover(hoverContents(card, image, data), range);
 }

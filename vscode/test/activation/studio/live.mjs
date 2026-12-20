@@ -1,4 +1,4 @@
-export async function checkLive(page) {
+function palette(page) {
   const picker = page.locator(".quick-input-widget");
   const input = picker.locator("input").first();
   const rows = picker.locator(".monaco-list-row:visible");
@@ -24,6 +24,11 @@ export async function checkLive(page) {
     }
   }
 
+  return { picker, input, rows, command };
+}
+
+export async function linkFolder(page) {
+  const { command } = palette(page);
   const offline = page.getByRole("button", {
     name: "Keep Offline",
     exact: true,
@@ -31,6 +36,11 @@ export async function checkLive(page) {
   if (await offline.isVisible()) await offline.click();
   await command("Link Configuration to Home Assistant");
   await page.getByRole("button", { name: "Link Folder", exact: true }).click();
+}
+
+export async function checkLive(page) {
+  await linkFolder(page);
+  const { picker, input, rows, command } = palette(page);
   await page.keyboard.press("ControlOrMeta+p");
   await input.fill("arrival.yaml");
   await rows.filter({ hasText: "arrival.yaml" }).first().click();
@@ -154,6 +164,25 @@ export async function checkLive(page) {
   await listening(null);
 
   await page.keyboard.press("ControlOrMeta+End");
+  // Keep the cursor outside the entity so the hover must use its own ID.
+  await lines
+    .filter({ hasText: "extra_light" })
+    .locator("span")
+    .filter({ hasText: "light.hallway" })
+    .last()
+    .hover();
+  const hover = page
+    .locator(".monaco-hover:visible")
+    .filter({ hasText: "Inspect attributes" })
+    .first();
+  await hover.getByText("Inspect attributes…", { exact: true }).click();
+  await picker
+    .getByText("Attributes · light.hallway", { exact: true })
+    .first()
+    .waitFor();
+  await rows.filter({ hasText: "supported_color_modes" }).first().waitFor();
+  await page.keyboard.press("Escape");
+  console.log("Inspected the hovered light while the cursor was elsewhere");
   await lines.filter({ hasText: "extra_light" }).first().click();
   await page.keyboard.press("End");
   await page.keyboard.press("ArrowLeft");

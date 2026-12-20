@@ -235,7 +235,7 @@ export function registerActionCompletion(
               : undefined;
           if (stale()) return;
           return new Hover(
-            hoverContents(card, image),
+            hoverContents(card, image, data),
             new Range(
               doc.positionAt(start + from),
               doc.positionAt(start + end),
@@ -366,7 +366,7 @@ export function registerActionCompletion(
           ? fieldOwner(card, span)
           : card;
       return new Hover(
-        hoverContents(docs ? { ...detail, docs } : detail, image),
+        hoverContents(docs ? { ...detail, docs } : detail, image, data),
         range,
       );
     },

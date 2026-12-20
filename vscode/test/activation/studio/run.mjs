@@ -1,3 +1,4 @@
+import { checkUpgrade } from "../adoption/upgrade.mjs";
 import { checkUnrelated } from "./unrelated.mjs";
 import { checkNested, installNested } from "./nested.mjs";
 import { checkRestart } from "./recovery.mjs";
@@ -206,7 +207,6 @@ lovelace:
     console.log("Installed Spook", installed);
     assert.deepEqual(JSON.parse(readFileSync(settings, "utf8")), preferences);
   }
-  if (previous) use(previous);
   use("dist/spook.vsix");
   browser = await chromium.launch();
   const empty = join(root, "empty");
@@ -338,6 +338,13 @@ lovelace:
     }
   }
   if (previous) {
+    await checkUpgrade({
+      browser,
+      directory,
+      root: join(root, "upgrade"),
+      previous,
+      preferences,
+    });
     use(previous);
     await run(
       browser,

@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { expect } from "playwright/test";
 
-export async function checkIntegration(page, home) {
+export async function checkIntegration(page, home, { remove = true } = {}) {
   const picker = page.locator(".quick-input-widget");
   await page.keyboard.press("ControlOrMeta+p");
   await picker.locator("input").first().fill("prism.yaml");
@@ -49,6 +49,7 @@ export async function checkIntegration(page, home) {
   for (const hasText of ["ripples", "waves"])
     await rows.filter({ hasText }).first().waitFor();
   await page.keyboard.press("Escape");
+  if (!remove) return;
   assert.match(home.url, /^http:\/\/127\.0\.0\.1:\d+$/);
   const response = await fetch(home.url + "/api/services/prism/remove", {
     method: "POST",

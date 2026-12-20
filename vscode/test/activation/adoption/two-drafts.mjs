@@ -38,15 +38,19 @@ porch_caller:
   );
 }
 
-async function stored(home, id) {
+async function readHome(home, path) {
   assert.match(home.url, /^http:\/\/127\.0\.0\.1:\d+$/);
-  const response = await fetch(home.url + "/api/config/script/config/" + id, {
+  const response = await fetch(home.url + "/api/" + path, {
     headers: { Authorization: "Bearer " + home.token },
     redirect: "error",
     signal: AbortSignal.timeout(10000),
   });
   assert.equal(response.status, 200);
   return response.json();
+}
+
+function stored(home, id) {
+  return readHome(home, "config/script/config/" + id);
 }
 
 export async function checkDraftPair(page, home) {
@@ -143,6 +147,15 @@ export async function checkDraftPair(page, home) {
   await page.keyboard.insertText("patio");
   await line("roomName: patio").waitFor();
   await followInput();
+  // Both callers see the new field, while the registered action still
+  // advertises the original inputs to Home Assistant's remote checker.
+  const services = await readHome(home, "services");
+  const { fields } = services.find((entry) => entry.domain === "script")
+    .services.porch_receiver;
+  assert.equal(fields.old_room.required, true);
+  assert.ok(Object.hasOwn(fields, "porch_color"));
+  assert.ok(!Object.hasOwn(fields, "roomName"));
+  assert.ok(!Object.hasOwn(fields, "light_color"));
   assert.deepEqual(await stored(home, "porch_receiver"), receiver);
   assert.deepEqual(await stored(home, "porch_caller"), caller);
 

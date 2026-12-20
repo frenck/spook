@@ -157,3 +157,34 @@ test("cards display domain-specific measurements and trigger times", () => {
     "power",
   );
 });
+
+test("lights show supported modes separately from current measurements, including while off", () => {
+  const attributes = {
+    brightness: 255,
+    color_temp_kelvin: 2700,
+    supported_color_modes: ["color_temp", "xy", "xy"],
+  };
+  const supported = {
+    label: "Supported modes",
+    value: "Color temperature, XY",
+  };
+  assert.deepEqual(liveCard("light.hall", "off", attributes).facts, [
+    supported,
+  ]);
+  assert.deepEqual(liveCard("light.hall", "on", attributes).facts, [
+    { label: "Brightness", value: "100%" },
+    { label: "Color temperature", value: "2700 K" },
+    supported,
+  ]);
+  assert.equal(
+    liveCard("light.hall", "unavailable", attributes).facts,
+    undefined,
+  );
+  for (const mode of ["unknown", "private", null]) {
+    const card = liveCard("light.hall", "off", {
+      supported_color_modes: ["rgb", mode],
+    });
+    assert.equal(card.facts, undefined);
+    assert.doesNotMatch(JSON.stringify(card), /private/);
+  }
+});

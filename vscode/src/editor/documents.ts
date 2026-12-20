@@ -32,6 +32,8 @@ import { registerDiagnostics } from "./diagnostics/diagnostics.ts";
 import { registerOutline } from "./outline/outline.ts";
 import { revealEvidence } from "./explore/xray/reveal.ts";
 import { registerEntities } from "./explore/entity-editor.ts";
+import { inspectAttributes } from "./explore/inspection/inspector.ts";
+import { attributeTarget } from "./hover/attribute-link.ts";
 import { registerDocumentation } from "./hover/hover-markdown.ts";
 import {
   commands,
@@ -552,6 +554,23 @@ export function registerDocuments(
     navigation,
     registerActionCompletion(lookup, resolveSource, navigation),
     registerDocumentation(),
+    commands.registerCommand(
+      "spook.inspectHoverAttributes",
+      async (handle: unknown) => {
+        const remote = current();
+        const id = attributeTarget(handle, data);
+        if (!remote || !id) return;
+        const active = () => current() === remote;
+        try {
+          await inspectAttributes(remote, id, active);
+        } catch {
+          if (active())
+            void window.showWarningMessage(
+              "Could not inspect attributes for " + id + ".",
+            );
+        }
+      },
+    ),
     {
       dispose: () => {
         stopWatching?.();

@@ -132,7 +132,7 @@ function choices(
   return items;
 }
 
-async function inspectAttributes(
+export async function inspectAttributes(
   remote: Remote,
   id: string,
   current: () => boolean,

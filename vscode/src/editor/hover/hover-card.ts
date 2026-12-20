@@ -33,6 +33,7 @@ export type HoverCard = {
   changed?: string;
   updated?: string;
   facts?: { label: string; value: string }[];
+  inspectAttributes?: boolean;
   docs?: string;
   description?: string;
 };
@@ -66,22 +67,46 @@ export function referenceCard(
   };
 }
 
+const lightModes = new Map([
+  ["onoff", "On/off"],
+  ["brightness", "Brightness"],
+  ["color_temp", "Color temperature"],
+  ["hs", "HS"],
+  ["xy", "XY"],
+  ["rgb", "RGB"],
+  ["rgbw", "RGBW"],
+  ["rgbww", "RGBWW"],
+  ["white", "White"],
+]);
+
 function entityFacts(entity: Entity) {
   const facts: NonNullable<HoverCard["facts"]> = [];
   const sample = entity.reading;
   if (entity.deviceClass)
     facts.push({ label: "Device class", value: entity.deviceClass });
   switch (sample?.domain) {
-    case "light":
-      if (entity.state !== "on") break;
-      if (sample.brightness !== undefined)
+    case "light": {
+      if (entity.state === "on" && sample.brightness !== undefined)
         facts.push({
           label: "Brightness",
           value: Math.round((sample.brightness * 100) / 255) + "%",
         });
-      if (sample.kelvin !== undefined)
+      if (entity.state === "on" && sample.kelvin !== undefined)
         facts.push({ label: "Color temperature", value: sample.kelvin + " K" });
+      // Supported modes remain useful before a light is turned on. Never
+      // present arbitrary attribute text or a partial list as its capabilities.
+      const modes = entity.colorModes;
+      if (
+        modes?.length &&
+        !entity.incompleteOptions?.includes("supported_color_modes") &&
+        modes.every((mode) => lightModes.has(mode))
+      )
+        facts.push({
+          label: "Supported modes",
+          value: modes.map((mode) => lightModes.get(mode)).join(", "),
+        });
       break;
+    }
     case "climate": {
       // The state is the HVAC mode. The installation's temperature unit
       // is not always included in the state attributes.
@@ -116,6 +141,14 @@ function entityFacts(entity: Entity) {
   }
   return facts.length ? facts.slice(0, 3) : undefined;
 }
+
+const metadata = new Set([
+  "friendly_name",
+  "supported_features",
+  "unit_of_measurement",
+  "icon",
+  "device_class",
+]);
 
 export function targetCard(
   kind: TargetKind,
@@ -160,6 +193,10 @@ export function targetCard(
     changed: entity?.changed,
     updated: entity?.updated,
     facts: entity && !target.disabled ? entityFacts(entity) : undefined,
+    inspectAttributes:
+      kind === "entity" &&
+      !target.disabled &&
+      entity?.attributeNames?.some((key) => !metadata.has(key)),
     icon: entity?.icon ?? (bounds ? "mdi:tune-variant" : undefined),
   };
 }

@@ -1,3 +1,4 @@
+import { attributeHandle } from "./attribute-link.ts";
 import { documentationUrl } from "../home/documentation.ts";
 import {
   ColorThemeKind,
@@ -121,10 +122,28 @@ export function registerDocumentation() {
 }
 
 // Keep home-provided text separate from the only trusted part of the hover.
-export function hoverContents(card: HoverCard, image?: string) {
+export function hoverContents(
+  card: HoverCard,
+  image?: string,
+  home?: HomeData,
+) {
   const body = cardMarkdown(card, image);
+  const links: MarkdownString[] = [];
+  if (home && card.kind === "entity" && card.inspectAttributes) {
+    const handle = attributeHandle(home, card.id ?? card.title);
+    if (handle) {
+      const args = encodeURIComponent(JSON.stringify([handle]));
+      const link = new MarkdownString(
+        `$(list-tree) [Inspect attributes…](command:spook.inspectHoverAttributes?${args})`,
+        true,
+      );
+      link.isTrusted = { enabledCommands: ["spook.inspectHoverAttributes"] };
+      links.push(link);
+    }
+  }
   const path = card.docs;
-  if (!path || !documentationUrl(path)) return body;
+  if (!path || !documentationUrl(path))
+    return links.length ? [body, ...links] : body;
   const args = encodeURIComponent(JSON.stringify([path]));
   const label =
     path === "spook"
@@ -139,5 +158,5 @@ export function hoverContents(card: HoverCard, image?: string) {
     true,
   );
   link.isTrusted = { enabledCommands: [openDocs] };
-  return [body, link];
+  return [body, ...links, link];
 }

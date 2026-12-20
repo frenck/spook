@@ -5,6 +5,8 @@ import { join } from "node:path";
 // Only the package file belongs to Home Assistant. The others use the same
 // YAML language, so Spook must leave them alone in the editor menu.
 const value = "example-only-value-472641";
+// A linked package needs an automation or script for the live checks toolbar.
+const script = "script:\n  porch_wait:\n    sequence:\n      - delay: 1\n";
 export function installMixed(project) {
   writeFileSync(join(project, "secrets.yaml"), "porch_name: " + value + "\n");
   const configuration = join(project, "configuration.yaml");
@@ -25,7 +27,8 @@ export function installMixed(project) {
   mkdirSync(join(project, "packages"), { recursive: true });
   writeFileSync(
     join(project, "packages", "porch.yaml"),
-    "input_boolean:\n  porch_light_away:\n    name:   !secret porch_\n",
+    "input_boolean:\n  porch_light_away:\n    name:   !secret porch_\n" +
+      script,
   );
   writeFileSync(
     join(project, "compose.yaml"),
@@ -56,7 +59,11 @@ export async function checkMixed(page, project) {
       .click();
   }
 
+  const toolbar = page.locator(
+    ".editor-actions:visible [aria-label^='Start Live Checks in File']:visible",
+  );
   await open("porch.yaml");
+  await toolbar.first().waitFor();
   await lines.filter({ hasText: "input_boolean:" }).first().click();
   await page.keyboard.press("End");
   await page.keyboard.press("ArrowLeft");
@@ -114,7 +121,8 @@ export async function checkMixed(page, project) {
     .waitFor();
   assert.equal(
     readFileSync(join(project, "packages/porch.yaml"), "utf8"),
-    "input_boolean:\n  porch_light_away:\n    name: !secret porch_name\n",
+    "input_boolean:\n  porch_light_away:\n    name: !secret porch_name\n" +
+      script,
   );
 
   for (const name of [
@@ -152,9 +160,46 @@ export async function checkMixed(page, project) {
       `Unexpected Copy YAML Path state for ${name}`,
     );
     await page.keyboard.press("Escape");
+    if (name === "porch.yaml") continue;
+    await toolbar.first().waitFor({ state: "hidden" });
+
+    // Repeat the package's secret completion in an unsaved line. A word
+    // suggestion or the final empty message confirms the widget settled.
+    await lines.first().click();
+    await page.keyboard.press("ControlOrMeta+End");
+    await page.keyboard.insertText(
+      "# porch_example\nx-example: !secret porch_",
+    );
+    await page.keyboard.press("Control+Space");
+    await rows
+      .or(
+        page
+          .locator(".suggest-widget:visible .message:visible")
+          .filter({ hasText: /^No suggestions\.?$/i }),
+      )
+      .first()
+      .waitFor();
+    assert.equal(
+      await key.count(),
+      0,
+      "Home Assistant secret suggested in " + name,
+    );
+    await page.keyboard.press("Escape");
+    await page.keyboard.press("F1");
+    await picker.locator("input").first().fill(">File: Revert File");
+    await picker
+      .locator(".monaco-list-row:visible")
+      .filter({ hasText: "Revert File" })
+      .first()
+      .click();
+    await page
+      .locator(".tab.active:not(.dirty)")
+      .filter({ hasText: name })
+      .first()
+      .waitFor();
   }
 
   console.log(
-    "Formatted and saved a package with a secret key and checked unrelated YAML menus",
+    "Verified package formatting, secret completion, toolbar and menu isolation across mixed YAML",
   );
 }
