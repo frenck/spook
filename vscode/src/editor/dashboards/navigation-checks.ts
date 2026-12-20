@@ -1,3 +1,4 @@
+import { energyKeyProblems } from "./energy-keys.ts";
 import { cardProblems } from "./card-problems.ts";
 import { referenceSource } from "./reference-source.ts";
 import { visibilityProblems } from "./visibility/problems.ts";
@@ -54,6 +55,7 @@ export function registerNavigationChecks(
     const layout = referenceSource(text);
     const found = [
       ...gestureProblems(text),
+      ...(layout ? energyKeyProblems(text, layout) : []),
       ...(layout ? cardProblems(text, layout) : []),
       ...(layout ? visibilityProblems(text, layout) : []),
       ...(!draft?.isNew && id

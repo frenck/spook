@@ -3,6 +3,8 @@ import { actionName, rows } from "../completion/action-position.ts";
 import { automationSlots } from "../automations/automation-rows.ts";
 import type { Section } from "../configuration/sections.ts";
 import { placeholders } from "../configuration/tags.ts";
+import { cardTargets } from "../dashboards/card-targets.ts";
+import { safeMaps } from "../dashboards/reference-source.ts";
 import type { DocumentKind } from "../drafts/draft.ts";
 import type { TargetKind } from "./target-registry.ts";
 
@@ -110,6 +112,7 @@ function cards(value: unknown, read: ReadTarget) {
 }
 
 function dashboard(root: YAMLMap, read: ReadTarget) {
+  cardTargets(root, safeMaps(root), read);
   for (const view of rows(root.get("views", true))) {
     read("entity", view.get("badges", true));
     cards(view.get("badges", true), read);

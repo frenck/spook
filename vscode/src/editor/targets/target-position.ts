@@ -15,7 +15,10 @@ export const targetFields = [
   "label_id",
 ] as const;
 
-type Owner = { scope: "action" | "trigger" | "condition"; name: string };
+type Owner = {
+  scope: "action" | "trigger" | "condition" | "dashboard";
+  name: string;
+};
 export type TargetContext = Owner & {
   existing: string[];
   exclude: boolean;

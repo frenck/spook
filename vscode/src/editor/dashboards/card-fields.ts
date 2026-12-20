@@ -1,3 +1,6 @@
+import { energyFields } from "./energy-fields.ts";
+import { displayFields } from "./display-fields.ts";
+import { utilityFields } from "./utility-fields.ts";
 // Home Assistant dashboard card documentation and frontend 20261125.5.
 // Only card-level options belong here. Rows, badges and features have their own keys.
 const title = "Show a title above the card.";
@@ -38,6 +41,9 @@ const hours_to_show = "Choose how many hours of history to display.";
 const named = { name: entity.name, theme };
 
 const fields: Record<string, Record<string, string>> = {
+  ...energyFields,
+  ...displayFields,
+  ...utilityFields,
   gauge: {
     entity: "Choose an entity with a numeric state or attribute.",
     ...named,

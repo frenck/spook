@@ -120,6 +120,17 @@ variables:
       - type: tile
         entity: light.porch
         hide_state: true
+      - type: energy-date-selection
+        collection_key: energy_house
+      - type: energy-usage-graph
+        collection_key: energy_h
+        show_legend: true
+      - type: calendar
+        entities: [calendar.family]
+        initial_view: dayGridMonth
+      - type: picture-glance
+        entities: [light.porch]
+        image_entity: image.porch
       - type: custom:solar-arc-card
         cards:
           - type: button

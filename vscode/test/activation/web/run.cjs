@@ -337,6 +337,34 @@ async function checkCardTypes(dashboard) {
     ),
     "Tile completion repeated the existing entity field",
   );
+  for (const [field, detail] of [
+    ["show_legend", "Energy usage graph card"],
+    ["initial_view", "Calendar card"],
+    ["image_entity", "Picture glance card"],
+  ]) {
+    await eventually(`Missing ${detail} completion for ${field}`, async () => {
+      const choices = await complete(text.indexOf(field + ":") + 3);
+      return choices?.items.some(
+        (item) =>
+          item.detail === detail &&
+          item.insertText === field &&
+          item.range &&
+          dashboard.getText(item.range.replacing ?? item.range) === field,
+      );
+    });
+  }
+  await eventually("Missing shared energy collection completion", async () => {
+    const choices = await complete(
+      text.indexOf("energy_h\n") + "energy_h".length,
+    );
+    return choices?.items.some(
+      (item) =>
+        item.detail === "Energy collection" &&
+        item.insertText === "energy_house" &&
+        item.range &&
+        dashboard.getText(item.range.replacing ?? item.range) === "energy_h",
+    );
+  });
   await eventually("Missing tile hide_state hover", async () => {
     const hovers = await vscode.commands.executeCommand(
       "vscode.executeHoverProvider",

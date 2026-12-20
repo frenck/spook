@@ -188,3 +188,62 @@ test("linked files check literal targets beside Home Assistant references", () =
     [],
   );
 });
+
+test("dashboard refactors include literal utility and picture fields in real card slots", () => {
+  assert.deepEqual(
+    targets(
+      `views:
+  - cards:
+      - type: conditional
+        card: {type: picture-glance, image_entity: 'image.porch', camera_image: camera.porch}
+      - type: area
+        exclude_entities: [light.lamp, "light.porch"]
+      - type: markdown
+        entity_id: light.lamp
+      - type: logbook
+        target:
+          area_id: hall
+          label_id: [first, second]
+          device_id: abc
+          entity_id: sensor.hall
+          floor_id: upper
+`,
+      "dashboard",
+    ),
+    [
+      "entity:image.porch",
+      "entity:camera.porch",
+      "entity:light.lamp",
+      "entity:light.porch",
+      "entity:light.lamp",
+      "area:hall",
+      "label:first",
+      "label:second",
+      "device:abc",
+      "entity:sensor.hall",
+      "floor:upper",
+    ],
+  );
+});
+
+test("dashboard refactors leave unsafe or unrelated card options alone", () => {
+  assert.deepEqual(
+    targets(
+      `views:
+  - cards:
+      - type: custom:stack
+        cards: [{type: markdown, entity_id: sensor.hidden}]
+      - {type: picture, camera_image: camera.wrong}
+      - {type: picture-elements, image_entity: [image.wrong]}
+      - {type: markdown, entity_id: &shared [light.hidden]}
+      - {type: area, exclude_entities: light.scalar}
+      - {type: logbook, target: {entity_id: !!str light.secret}}
+      - {type: logbook, target: &shared_target {area_id: hidden}}
+      - type: entities
+        entities: [{type: picture, image_entity: image.hidden}]
+`,
+      "dashboard",
+    ),
+    [],
+  );
+});

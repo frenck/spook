@@ -184,8 +184,27 @@ const layout: Record<Slot, Record<string, Help>> = {
 };
 
 function help(slot: Slot, row: YAMLMap, key: string): Help | undefined {
-  if (Object.hasOwn(layout[slot], key)) return layout[slot][key];
+  const common = Object.hasOwn(layout[slot], key)
+    ? layout[slot][key]
+    : undefined;
   if (slot === "card") {
+    const type = row.get("type");
+    const fields = typeof type === "string" ? cardFields(type) : {};
+    const description = Object.hasOwn(fields, key) ? fields[key] : undefined;
+    const docs =
+      typeof type === "string" && Object.hasOwn(cardTypes, type)
+        ? (cardTypes[type].docs ?? cards)
+        : cards;
+    if (common) {
+      // Keep general layout and naming guidance. The entity, icon and
+      // feature keys can mean different things on different cards.
+      if (
+        description &&
+        ["entity", "entities", "icon", "features"].includes(key)
+      )
+        return [common[0], description, common[2] === cards ? docs : common[2]];
+      return common;
+    }
     const gesture = gestureKey.exec(key);
     if (gesture) {
       const title =
@@ -196,13 +215,13 @@ function help(slot: Slot, row: YAMLMap, key: string): Help | undefined {
             : "Tap";
       return [
         title + (gesture[1] ? " on icon" : " action"),
-        "Choose what happens when you " +
-          title.toLowerCase() +
-          (gesture[1] ? " the icon." : " the card."),
+        description ??
+          "Choose what happens when you " +
+            title.toLowerCase() +
+            (gesture[1] ? " the icon." : " the card."),
         actions,
       ];
     }
-    const type = row.get("type");
     if (key === "cards" && stack(type))
       return [
         "Nested cards",
@@ -223,13 +242,9 @@ function help(slot: Slot, row: YAMLMap, key: string): Help | undefined {
           "/dashboards/conditional/",
         ];
     }
-    if (typeof type === "string") {
-      const fields = cardFields(type);
-      if (Object.hasOwn(fields, key))
-        return [key, fields[key], cardTypes[type].docs ?? cards];
-    }
+    if (description) return [key, description, docs];
   }
-  if (slot !== "gesture") return;
+  if (slot !== "gesture") return common;
   const action = row.get("action");
   const field = gestureFields(
     typeof action === "string" ? action : undefined,

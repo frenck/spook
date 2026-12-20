@@ -3,9 +3,14 @@ import type { HoverCard } from "../hover/hover-card.ts";
 type Owner =
   | { action: string; scriptEntity?: string }
   | { scope: "trigger" | "condition"; platform: string }
-  | { scope: "action" | "trigger" | "condition"; name: string };
+  | { scope: "action" | "trigger" | "condition" | "dashboard"; name: string };
 
-const labels = { action: "Action", trigger: "Trigger", condition: "Condition" };
+const labels = {
+  action: "Action",
+  trigger: "Trigger",
+  condition: "Condition",
+  dashboard: "Card",
+};
 
 // Use the subtitle so the input type, available choices and target support
 // still fit in the three fact rows. Entity values have their own cards.

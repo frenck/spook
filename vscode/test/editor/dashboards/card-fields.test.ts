@@ -1,3 +1,4 @@
+import { cardTypes } from "../../../src/editor/dashboards/card-types.ts";
 import assert from "node:assert/strict";
 import test from "node:test";
 import { cardFields } from "../../../src/editor/dashboards/card-fields.ts";
@@ -85,5 +86,12 @@ test("card options stay separate from row, badge and other card options", () => 
 test("unrecognized cards get no inferred keys", () => {
   for (const type of ["custom:tile", "unknown", "toString", "__proto__"]) {
     assert.deepEqual(cardFields(type), {});
+  }
+});
+
+test("every card offered by completion explains its type and visibility", () => {
+  for (const name of Object.keys(cardTypes)) {
+    const fields = cardFields(name);
+    assert.ok(fields.type && fields.visibility, name);
   }
 });

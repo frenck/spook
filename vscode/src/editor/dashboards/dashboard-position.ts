@@ -1,3 +1,4 @@
+import { pictureFields } from "./picture-fields.ts";
 import { cardSlots } from "./card-position.ts";
 import { dashboardCards, opaque } from "./layout.ts";
 export { dashboardCards } from "./layout.ts";
@@ -88,7 +89,11 @@ function entityPeers(ids: unknown, offset: number) {
 }
 
 const entityDomains = new Map<string, string | string[]>([
-  ["picture", ["image", "person"]],
+  ["alert", ["alarm_control_panel", "binary_sensor", "cover", "lock"]],
+  ["humidifier", "humidifier"],
+  ["plant-status", "plant"],
+  ["timer-list", "timer_list"],
+  ["todo-list", "todo"],
   ["thermostat", ["climate", "water_heater"]],
   ["sensor", ["counter", "input_number", "number", "sensor"]],
   ["light", "light"],
@@ -115,15 +120,48 @@ function dashboardContext(
       continue;
     const type = card.get("type");
     if (typeof type !== "string") continue;
+    if (type === "logbook") {
+      const target = card.get("target", true);
+      if (isMap(target) && safe.has(target)) {
+        const context = inTarget(
+          card,
+          { scope: "dashboard", name: type },
+          offset,
+        );
+        if (
+          context &&
+          !context.exclude &&
+          (context.kind === "field" ||
+            entityPeers(target.get(context.field, true), offset))
+        )
+          return context;
+      }
+    }
+    if (type === "calendar") {
+      const ids = card.get("entities", true);
+      const existing = isSeq(ids) && entityPeers(ids, offset);
+      if (existing)
+        return {
+          kind: "entity",
+          domain: "calendar",
+          ...(existing.length && { existing }),
+        };
+    }
     const domain = entityDomains.get(type);
     if (domain) {
-      const field = card.get(
-        type === "picture" ? "image_entity" : "entity",
-        true,
-      );
+      const field = card.get("entity", true);
       if (isScalar(field) && !field.tag && !field.anchor && at(field, offset))
         return { kind: "entity", domain };
-      continue;
+    }
+    if (type === "picture" || type.startsWith("picture-")) {
+      for (const key of pictureFields(type)) {
+        const field = card.get(key, true);
+        if (isScalar(field) && !field.tag && !field.anchor && at(field, offset))
+          return {
+            kind: "entity",
+            domain: key === "camera_image" ? "camera" : ["image", "person"],
+          };
+      }
     }
     if (type !== "markdown" && type !== "area") continue;
     const ids = card.get(

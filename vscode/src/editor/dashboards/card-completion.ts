@@ -1,3 +1,5 @@
+import { optionItem } from "../completion/completion-items.ts";
+import { energyKeyPosition } from "./energy-keys.ts";
 import {
   CompletionItem,
   CompletionItemKind,
@@ -6,7 +8,7 @@ import {
 } from "vscode";
 import { cardFields } from "./card-fields.ts";
 import { cardFieldPosition } from "./card-field-position.ts";
-import { requiredFields } from "./card-problems.ts";
+import { requiredFields } from "./card-requirements.ts";
 import { cardPosition } from "./card-position.ts";
 import { cardTypes } from "./card-types.ts";
 
@@ -16,6 +18,23 @@ export function cardItems(
   start: number,
   offset: number,
 ) {
+  const key =
+    text.includes("collection_key") && energyKeyPosition(text, offset);
+  if (key) {
+    if (!key.choices.length) return;
+    const range = new Range(
+      doc.positionAt(start + key.start),
+      doc.positionAt(start + key.end),
+    );
+    return key.choices.map((value) => {
+      const item = new CompletionItem(value, CompletionItemKind.Value);
+      item.detail = "Energy collection";
+      item.range = range;
+      item.insertText =
+        (key.prefix ?? "") + optionItem({ value }, key.quote).insertText;
+      return item;
+    });
+  }
   const slot = cardPosition(text, offset);
   if (!slot) return fieldItems(doc, text, start, offset);
   if (slot.word.startsWith("custom:")) return;
@@ -66,9 +85,16 @@ function fieldItems(
       if (required.includes(name)) item.sortText = "!" + name;
       if (
         !slot.colon &&
-        ["type", "entity", "area", "theme", "image_entity", "icon"].includes(
-          name,
-        )
+        [
+          "type",
+          "entity",
+          "area",
+          "theme",
+          "image_entity",
+          "camera_image",
+          "collection_key",
+          "icon",
+        ].includes(name)
       )
         item.command = {
           command: "editor.action.triggerSuggest",

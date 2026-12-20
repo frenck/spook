@@ -543,6 +543,9 @@ test("thermostat and picture cards offer only compatible entities", async () => 
         "water_heater.boiler",
         "person.guest",
         "image.entry",
+        "camera.front",
+        "calendar.home",
+        "calendar.work",
       ].map((id) => ({ id, state: "unknown" }));
     },
   } as unknown as CompletionSource["data"];
@@ -550,8 +553,14 @@ test("thermostat and picture cards offer only compatible entities", async () => 
     ["thermostat", "entity", ["climate.home", "water_heater.boiler"]],
     ["picture", "image_entity", ["person.guest", "image.entry"]],
     ["light", "entity", ["light.hall"]],
+    ["picture-glance", "camera_image", ["camera.front"]],
+    [
+      "calendar",
+      "entities:\n          - calendar.home\n          - ",
+      ["calendar.work"],
+    ],
   ] as const) {
-    const text = `views:\n  - cards:\n      - type: ${type}\n        ${field}: `;
+    const text = `views:\n  - cards:\n      - type: ${type}\n        ${field}${field.endsWith(" ") ? "" : ": "}`;
     const items = await completionProvider({
       text,
       start: 0,
@@ -563,4 +572,49 @@ test("thermostat and picture cards offer only compatible entities", async () => 
       expected,
     );
   }
+});
+
+test("energy cards reuse collection keys offline and quote names with spaces", async () => {
+  const text =
+    "views:\n  - cards:\n      - type: energy-date-selection\n        collection_key: 'energy_main house'\n      - type: energy-usage-graph\n        collection_key: energy_m";
+  const [item] = await completionProvider({
+    text,
+    start: 12,
+    kind: "dashboard",
+  })();
+  assert.equal(item.insertText, '"energy_main house"');
+  assert.deepEqual(
+    [item.range.start, item.range.end],
+    [12 + text.lastIndexOf("energy_m"), 12 + text.length],
+  );
+});
+
+test("activity cards offer registry target fields without looking up an action", async () => {
+  const text =
+    "views:\n  - cards:\n      - type: logbook\n        target:\n          area_id: hall\n          ";
+  const data = {
+    supportsTargets: true,
+    async targets() {
+      return undefined;
+    },
+    async entities() {
+      return [{ id: "light.hall", state: "off" }];
+    },
+  } as unknown as CompletionSource["data"];
+  const complete = (suffix: string) =>
+    completionProvider({
+      text: text + suffix,
+      start: 0,
+      kind: "dashboard",
+      data,
+    })();
+  const labels = (items: { label: string }[]) =>
+    items.map((item) => item.label);
+  assert.deepEqual(labels(await complete("")).sort(), [
+    "device_id",
+    "entity_id",
+    "floor_id",
+    "label_id",
+  ]);
+  assert.equal((await complete("entity_id: "))[0].insertText, "light.hall");
 });

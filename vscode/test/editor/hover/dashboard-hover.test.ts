@@ -1,5 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { cardFields } from "../../../src/editor/dashboards/card-fields.ts";
+import { cardTypes } from "../../../src/editor/dashboards/card-types.ts";
 import { dashboardHover } from "../../../src/editor/hover/dashboard-hover.ts";
 
 test("dashboard, view, section and nested card keys retain exact offsets", () => {
@@ -177,4 +179,55 @@ test("dashboard field hover uses the card's own help in sidebar sections", () =>
     ),
     undefined,
   );
+});
+
+test("shared card keys explain the selected card without losing their titles", () => {
+  for (const [type, field, title, phrase, page] of [
+    ["thermostat", "entity", "Card entity", "water heater", "thermostat"],
+    ["calendar", "entities", "Card entities", "calendar", "calendar"],
+    [
+      "picture-elements",
+      "entity",
+      "Card entity",
+      "state_image",
+      "picture-elements",
+    ],
+    ["shortcut", "icon", "Display icon", "shortcut", "shortcut"],
+    ["humidifier", "features", "Card features", "humidifier", "features"],
+    ["picture-glance", "tap_action", "Tap action", "picture", "actions"],
+    ["gas-sankey", "collection_key", "collection_key", "energy_", "energy"],
+  ]) {
+    const text = `views: [{cards: [{type: ${type}, '${field}': x}]}]`;
+    const start = text.indexOf("'" + field + "'");
+    const result = dashboardHover(text, start + 1);
+    assert.ok(result, type);
+    assert.equal(result.card.title, title);
+    assert.ok(result.card.description?.includes(phrase), type);
+    assert.equal(result.card.docs, "/dashboards/" + page + "/");
+    assert.equal(text.slice(result.start, result.end), "'" + field + "'");
+  }
+});
+
+test("every built-in card exposes its own field help in nested layouts", () => {
+  for (const type of Object.keys(cardTypes)) {
+    const fields = cardFields(type);
+    const field =
+      Object.keys(fields).find(
+        (key) =>
+          ![
+            "type",
+            "visibility",
+            "grid_options",
+            "view_layout",
+            "cards",
+            "conditions",
+            "card",
+            "name",
+          ].includes(key),
+      ) ?? "view_layout";
+    const text = `views: [{cards: [{type: grid, cards: [{type: ${type}, ${field}: x}]}]}]`;
+    const hover = dashboardHover(text, text.lastIndexOf(field));
+    assert.ok(hover, type);
+    assert.equal(hover.card.description, fields[field], type);
+  }
 });

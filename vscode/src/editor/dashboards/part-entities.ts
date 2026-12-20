@@ -1,3 +1,4 @@
+import { cardTargets } from "./card-targets.ts";
 import { visibilityRows } from "./visibility/rows.ts";
 import { isMap, isScalar, isSeq, type YAMLMap } from "yaml";
 import { referenceSource } from "./reference-source.ts";
@@ -74,11 +75,12 @@ export function partEntities(
   for (const view of rows(root.get("views", true))) {
     if (safe.has(view)) read("entity", view.get("badges", true));
   }
+  cardTargets(root, safe, read);
   for (const card of dashboardCards(root, true)) {
     if (!safe.has(card)) continue;
     for (const key of ["entity", "entities", "badges"])
       read("entity", card.get(key, true));
-    ids(card);
+    if (card.get("type") !== "markdown") ids(card);
     if (card.get("type") === "area") read("area", card.get("area", true));
   }
   for (const row of dashboardActions(root, true)) {

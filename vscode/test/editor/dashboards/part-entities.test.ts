@@ -119,3 +119,61 @@ test("grid visibility references follow logical lists and skip malformed or opaq
     ["light.ok"],
   );
 });
+
+test("card-only references include picture sources, area exclusions, markdown and activity targets once per occurrence", () => {
+  const text = `views:
+  - header:
+      card: {type: picture, image_entity: 'person.pat'}
+    sidebar:
+      sections:
+        - cards:
+            - type: vertical-stack
+              cards:
+                - {type: picture-entity, entity: light.hall, camera_image: camera.hall}
+                - {type: picture-glance, image_entity: image.hall}
+                - {type: picture-elements, camera_image: camera.hall}
+                - {type: area, area: hall, exclude_entities: [light.hall, !secret light.hidden]}
+                - {type: markdown, entity_id: [light.hall, "sensor.test"]}
+                - type: logbook
+                  target: {entity_id: sensor.test, area_id: hall, floor_id: upstairs, label_id: quiet, device_id: abc}
+`;
+  assert.deepEqual(
+    partEntities(text).map(({ kind, value, start, end }) => {
+      assert.equal(text.slice(start, end), value);
+      return kind + ":" + value;
+    }),
+    [
+      "entity:person.pat",
+      "entity:light.hall",
+      "entity:camera.hall",
+      "entity:image.hall",
+      "entity:camera.hall",
+      "area:hall",
+      "entity:light.hall",
+      "entity:light.hall",
+      "entity:sensor.test",
+      "entity:sensor.test",
+      "area:hall",
+      "floor:upstairs",
+      "label:quiet",
+      "device:abc",
+    ],
+  );
+});
+
+test("card-only fields ignore lookalikes in badges, custom payloads, and generated cards", () => {
+  assert.deepEqual(
+    partEntities(`views:
+  - badges: [{type: markdown, entity_id: light.badge}]
+    cards:
+      - type: custom:stack
+        cards: [{type: picture, image_entity: image.custom}]
+      - {type: picture-entity, image_entity: image.wrong}
+      - {type: picture, image_entity: !secret image.secret}
+      - {type: area, exclude_entities: &group [light.shared]}
+      - {type: logbook, target: &target {device_id: shared}}
+      - {type: markdown, entity_id: "{{ dynamic }}"}
+`),
+    [],
+  );
+});

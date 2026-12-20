@@ -178,9 +178,11 @@ export async function targetSuggestions(
 ): Promise<Suggestion[]> {
   const { scope, name, existing } = context;
   const meta =
-    scope === "action"
-      ? actionMetadata((await data.actions()).services, name)
-      : (await data.platforms.catalog(scope)).get(name);
+    scope === "dashboard"
+      ? undefined
+      : scope === "action"
+        ? actionMetadata((await data.actions()).services, name)
+        : (await data.platforms.catalog(scope)).get(name);
   if (scope !== "action" && meta && !mapping(meta.target)) return [];
   // Custom actions can omit the target description. Only a closed validator
   // can rule out every target key. Keep hover available for existing IDs.
@@ -210,6 +212,7 @@ export async function targetSuggestions(
       fieldItem({ id, required: false, suggestValues: true }),
     );
     if (
+      scope !== "dashboard" &&
       !context.exclude &&
       !existing.includes("exclude") &&
       targetFields.some((key) => existing.includes(key))
