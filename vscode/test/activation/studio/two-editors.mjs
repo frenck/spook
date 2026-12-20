@@ -54,13 +54,15 @@ export async function checkEditors(page, home) {
     const descriptions = page
       .locator(".monaco-diff-editor .view-line:visible")
       .filter({ hasText: /^description:/ });
-    await expect(descriptions).toHaveCount(2);
-    await expect(descriptions.filter({ hasText: original })).toHaveText(
-      "description: " + original,
-    );
-    await expect(descriptions.filter({ hasNotText: original })).toHaveText(
-      "description: " + initial,
-    );
+    // Monaco can repeat a changed line in an inline diff or sticky header.
+    await expect
+      .poll(async () => {
+        const rows = await descriptions.allTextContents();
+        return [
+          ...new Set(rows.map((text) => text.replace(/\s+/g, " ").trim())),
+        ].sort();
+      })
+      .toEqual(["description: " + initial, "description: " + original].sort());
     const restore = page.getByRole("button", {
       name: "Restore Locally",
       exact: true,
