@@ -483,7 +483,9 @@ def _require(slots: list[Slot], *keys: str) -> None:
 
 
 def _some_slot(
-    part: InWindow, verdict: Callable[[Slot], bool | None], missing: str
+    part: InWindow,
+    verdict: Callable[[Slot], bool | None],
+    missing: str | Callable[[], str],
 ) -> Answer:
     """Return the first slot in the window that says yes, or why none can.
 
@@ -499,7 +501,7 @@ def _some_slot(
             unsure = True
 
     if unsure:
-        raise field_missing(missing)
+        raise field_missing(missing() if callable(missing) else missing)
     if not part.covered:
         raise past_the_forecast()
     return NOT_EXPECTED
@@ -715,17 +717,32 @@ class RainQuestion(Question):
         if self.chance is not None:
             _require(part.slots, PRECIPITATION_PROBABILITY)
 
+        # What a slot could not tell, for the error when no slot says yes.
+        unknown: list[str] = []
+
         def verdict(slot: Slot) -> bool | None:
             verdicts: list[bool | None] = []
+            could_not_tell: list[str] = []
             if amount is not None:
-                verdicts.append(amount.value(slot.number(PRECIPITATION), unit))
+                met = amount.value(slot.number(PRECIPITATION), unit)
+                if met is None:
+                    could_not_tell.append(PRECIPITATION)
+                verdicts.append(met)
             if self.chance is not None:
                 chance = slot.number(PRECIPITATION_PROBABILITY)
+                if chance is None:
+                    could_not_tell.append(PRECIPITATION_PROBABILITY)
                 verdicts.append(None if chance is None else chance > self.chance)
-            return _all_of(verdicts)
 
-        missing = PRECIPITATION if amount is not None else PRECIPITATION_PROBABILITY
-        return _some_slot(part, verdict, missing)
+            # A slot the other value already says no to is no, not unknown.
+            said = _all_of(verdicts)
+            if said is None:
+                unknown.extend(could_not_tell)
+            return said
+
+        return _some_slot(
+            part, verdict, lambda: unknown[0] if unknown else PRECIPITATION
+        )
 
 
 def _rains(slot: Slot) -> bool | None:
@@ -882,8 +899,7 @@ class WeatherWindowQuestion(Question):
 
         def verdict(slot: Slot) -> bool | None:
             verdicts = [is_dry(slot)]
-            if verdicts[0] is None:
-                unknown.append(PRECIPITATION)
+            could_not_tell = [PRECIPITATION] if verdicts[0] is None else []
 
             for check in checks:
                 unit = forecast.units.get(check.unit) if check.unit else None
@@ -895,9 +911,14 @@ class WeatherWindowQuestion(Question):
                 # range needs the high and the low, the others one of them.
                 met = _all_of(values) if check.meets.whole_window else _any_of(values)
                 if met is None:
-                    unknown.append(check.field)
+                    could_not_tell.append(check.field)
                 verdicts.append(met)
-            return _all_of(verdicts)
+
+            # A slot another value already says no to is no, not unknown.
+            said = _all_of(verdicts)
+            if said is None:
+                unknown.extend(could_not_tell)
+            return said
 
         return find_stretch(
             part,

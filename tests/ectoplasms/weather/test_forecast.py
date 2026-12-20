@@ -377,6 +377,21 @@ class TestRain:
 
         assert not ask(question, forecast, _next(2), NOW).expected
 
+    def test_both_names_the_value_that_is_missing(self) -> None:
+        """Test a slot that only lacks its chance names the chance."""
+        forecast = _forecast(
+            {"precipitation": 2},
+            {"precipitation": 2, "precipitation_probability": 20},
+        )
+        question = RainQuestion(amount=Bound(1, "mm"), chance=60)
+
+        with pytest.raises(ForecastNotKnownError) as err:
+            ask(question, forecast, _next(2), NOW)
+
+        assert err.value.translation_placeholders == {
+            "field": "precipitation_probability"
+        }
+
     def test_a_chance_without_chances(self) -> None:
         """Test a chance asked of a forecast that has none is not known."""
         forecast = _forecast({"precipitation": 2}, {"precipitation": 0})
@@ -747,6 +762,24 @@ class TestWeatherWindow:
             ask(question, forecast, _next(2), NOW)
 
         assert err.value.translation_placeholders == {"field": "wind_speed"}
+
+    def test_a_rejected_slot_does_not_name_the_missing_value(self) -> None:
+        """Test a wet slot without wind is a no, the unsure slot names its value."""
+        forecast = _forecast(
+            {**RAINY, "temperature": 15},
+            {**SUNNY, "wind_speed": 10},
+            {**SUNNY, "wind_speed": 10, "temperature": None},
+        )
+        question = WeatherWindowQuestion(
+            2 * HOUR,
+            temperature=_temperature("above", 10),
+            wind=_wind("below", 20),
+        )
+
+        with pytest.raises(ForecastNotKnownError) as err:
+            ask(question, forecast, _next(3), NOW)
+
+        assert err.value.translation_placeholders == {"field": "temperature"}
 
     def test_runs_until_the_window_ends(self) -> None:
         """Test a stretch that lasts to the end of the window ends there."""
