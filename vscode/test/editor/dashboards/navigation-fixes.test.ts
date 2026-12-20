@@ -108,3 +108,33 @@ test("ignores foreign, stale, and incomplete diagnostics", async () => {
 
   assert.equal(actions, undefined);
 });
+
+test("visibility fixes require the current text and a matching diagnostic", async () => {
+  for (const kind of ["condition", "field", "option"]) {
+    const issue = diagnostic("dashboard.visibility." + kind, {
+      replacement: "new",
+      original: "old",
+    });
+    registerNavigationFixes({
+      get: () => [issue],
+    } as unknown as DiagnosticCollection);
+    const provide = (doc: {
+      uri: typeof uri;
+      getText: (requested?: typeof range) => string;
+    }) =>
+      languages.provider.provideCodeActions(doc, range, {
+        diagnostics: [issue],
+      });
+    const [fix] = await provide(document);
+    assert.equal(
+      fix.title,
+      "Change visibility " + (kind === "option" ? "value" : kind) + " to new",
+    );
+    assert.equal(fix.edit.range, range);
+    assert.equal(fix.edit.value, "new");
+    assert.equal(
+      await provide({ ...document, getText: () => "edited" }),
+      undefined,
+    );
+  }
+});

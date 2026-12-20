@@ -8,6 +8,14 @@ import {
 } from "vscode";
 import { yamlSelector } from "../completion/source.ts";
 
+const titles = new Map([
+  ["dashboard.missing_view", "Change view link to "],
+  ["dashboard.unknown_action", "Change gesture action to "],
+  ["dashboard.visibility.condition", "Change visibility condition to "],
+  ["dashboard.visibility.field", "Change visibility field to "],
+  ["dashboard.visibility.option", "Change visibility value to "],
+]);
+
 type ViewIssue = Diagnostic & { replacement?: string; original?: string };
 
 export function registerNavigationFixes(problems: DiagnosticCollection) {
@@ -18,10 +26,11 @@ export function registerNavigationFixes(problems: DiagnosticCollection) {
         const actions: CodeAction[] = [];
         for (const issue of (problems.get(doc.uri) ??
           []) as readonly ViewIssue[]) {
+          const title =
+            typeof issue.code === "string" && titles.get(issue.code);
           if (
             issue.source !== "Spook" ||
-            (issue.code !== "dashboard.missing_view" &&
-              issue.code !== "dashboard.unknown_action") ||
+            !title ||
             !issue.replacement ||
             !context.diagnostics.some(
               (item) =>
@@ -35,9 +44,7 @@ export function registerNavigationFixes(problems: DiagnosticCollection) {
           )
             continue;
           const fix = new CodeAction(
-            (issue.code === "dashboard.unknown_action"
-              ? "Change gesture action to "
-              : "Change view link to ") + issue.replacement,
+            title + issue.replacement,
             CodeActionKind.QuickFix,
           );
           fix.diagnostics = [issue];

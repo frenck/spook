@@ -1,3 +1,4 @@
+import { visibilityProblems } from "./visibility/problems.ts";
 import { gestureProblems } from "./gestures/problems.ts";
 import {
   Diagnostic,
@@ -45,11 +46,12 @@ export function registerNavigationChecks(
           (row) => row.file === source.path && row.start === 0 && row.end === 0,
         )
         ?.path.slice(1);
-    if (!id && !draft?.isNew) return;
+    if (!draft && !source) return;
     const open = draft && openDashboards(draft.home, lookup);
     const text = doc.getText();
     const found = [
       ...gestureProblems(text),
+      ...visibilityProblems(text),
       ...(!draft?.isNew && id
         ? navigationProblems(text, id, (key) =>
             open ? open.get(key)?.getText() : source?.data.dashboardViews(key),

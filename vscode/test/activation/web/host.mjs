@@ -111,6 +111,9 @@ variables:
                 weekdays:
                   - tue
                   - fri
+              - condition: numeric_stat # keep
+                entity: sensor.hall_temperature
+                above: 18
   - title: Other
     cards: []
 `,

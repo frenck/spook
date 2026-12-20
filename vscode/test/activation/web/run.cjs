@@ -257,6 +257,7 @@ exports.run = async function () {
     );
   });
   await checkVisibility(dashboard);
+  await checkVisibilityFix(dashboard);
   await checkLocalTheme(dashboard, await open("configuration.yaml"));
   const unrelated = await open("ordinary.yaml");
   await window.showTextDocument(unrelated);
@@ -334,6 +335,46 @@ async function checkVisibility(dashboard) {
       return /\bstate\b/i.test(help) && /\bentity\b/i.test(help);
     });
   });
+}
+
+async function checkVisibilityFix(dashboard) {
+  const before = dashboard.getText();
+  const issue = await eventually(
+    "Missing nested visibility condition diagnostic",
+    () =>
+      vscode.languages
+        .getDiagnostics(dashboard.uri)
+        .find(
+          (item) =>
+            item.source === "Spook" &&
+            item.code === "dashboard.visibility.condition" &&
+            dashboard.getText(item.range) === "numeric_stat",
+        ),
+  );
+  await eventually(
+    "Missing single-token visibility condition fix",
+    async () => {
+      const actions = await vscode.commands.executeCommand(
+        "vscode.executeCodeActionProvider",
+        dashboard.uri,
+        issue.range,
+        "quickfix",
+      );
+      return actions?.some((action) => {
+        if (action.edit?.size !== 1) return false;
+        const edits = action.edit.get(dashboard.uri);
+        return (
+          edits?.length === 1 &&
+          edits[0].range.isEqual(issue.range) &&
+          edits[0].newText === "numeric_state"
+        );
+      });
+    },
+  );
+  check(
+    dashboard.getText() === before,
+    "Inspecting the visibility fix changed the dashboard",
+  );
 }
 
 async function checkLocalTheme(dashboard, config) {

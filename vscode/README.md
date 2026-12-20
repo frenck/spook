@@ -1406,6 +1406,9 @@ in common card layouts, including sections, stacks, badges and entity lists.
   With a connected home, choose zones under `target.entity_id` in a location
   condition. State checks suggest attributes and states for the selected
   entity. Numeric limits accept numbers or another entity ID.
+  Spook warns about missing fields, impossible numeric ranges and invalid
+  times. Use **Quick Fix** on a likely typo to correct just the condition
+  name, field, weekday or location match mode.
 - Under `tap_action`, `hold_action` or `double_tap_action`, use **Ctrl+Space**
   on `action:` to pick a behavior. Hover over the value for help. On the next
   line Spook suggests fields for that behavior, such as `navigation_path`
