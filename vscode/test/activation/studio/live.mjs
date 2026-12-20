@@ -128,7 +128,7 @@ export async function checkLive(page) {
   await input.fill("input_number.hallway_lux");
   await rows.filter({ hasText: "input_number.hallway_lux" }).first().click();
   const helper = page
-    .locator(".monaco-list-row:visible")
+    .locator(".sidebar .monaco-list-row:visible")
     .filter({ hasText: "Hallway illuminance" })
     .filter({ hasText: "12" })
     .first();
