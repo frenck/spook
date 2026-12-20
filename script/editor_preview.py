@@ -18,6 +18,7 @@ from script import editor_package as release
 STUDIO = "1f03c02cf71736c00b9b8ac919e3bd847fb5713d"
 SHA256 = "1b542e2efaad95d60c5259e29a97d10f4348c95dc63f4bd2a925d636b5fb9d9c"
 BUILTINS = "rootfs/usr/local/lib/code-server/lib/vscode/extensions"
+STARTUP = "rootfs/etc/s6-overlay/s6-rc.d/code-server/run"
 SETTINGS = "rootfs/root/.code-server/settings.json"
 
 
@@ -29,19 +30,48 @@ def _preview_config(text: str, version: str) -> str:
         "version: dev": f"version: {version}",
     }
     lines = text.splitlines()
-    identity = [
-        line
-        for line in lines
-        if line.partition(":")[0].rstrip().strip("'\"")
-        in {"name", "slug", "version", "boot"}
+    required = {
+        *replacements,
+        "ingress: true",
+        "ingress_port: 1337",
+        "ingress_stream: true",
+        "homeassistant_api: true",
+    }
+    keys = {line.partition(":")[0] for line in required} | {"boot"}
+    actual = [
+        line for line in lines if line.partition(":")[0].rstrip().strip("'\"") in keys
     ]
-    if (
-        sorted(identity) != sorted(replacements)
-        or release.stable_version(version) != version
-    ):
-        msg = "Unexpected Studio app identity, boot setting or version"
+    if sorted(actual) != sorted(required) or release.stable_version(version) != version:
+        msg = "Unexpected Studio app identity, boot setting, version or access"
         raise ValueError(msg)
     return "\n".join(replacements.get(line, line) for line in lines) + "\n"
+
+
+def _check_startup(text: str) -> None:
+    """Check that code-server still uses Ingress and the Supervisor connection."""
+    launch = [
+        line
+        for line in text.splitlines()
+        if any(
+            marker in line
+            for marker in (
+                "--port",
+                "--auth",
+                "HASS_SERVER",
+                "HASS_TOKEN",
+                "exec code-server",
+            )
+        )
+    ]
+    if launch != [
+        "options+=(--port 1337)",
+        "options+=(--auth none)",
+        'export HASS_SERVER="http://supervisor/core"',
+        'export HASS_TOKEN="${SUPERVISOR_TOKEN:-}"',
+        'exec code-server "${options[@]}" "${config_path}"',
+    ]:
+        msg = "Unexpected Studio code-server startup"
+        raise ValueError(msg)
 
 
 def _preview_extensions(text: str) -> str:
@@ -66,8 +96,9 @@ def configure(app: Path, version: str) -> None:
     config = app / "config.yaml"
     extensions = app / "vscode.extensions"
     settings = app / SETTINGS
-    # A new upstream pin must still match all three files before writing any.
+    # A new upstream pin must still match all files before writing any.
     preview = _preview_config(config.read_text(), version)
+    _check_startup((app / STARTUP).read_text())
     remaining = _preview_extensions(extensions.read_text())
     data = json.loads(settings.read_text())
     patterns = (

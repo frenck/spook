@@ -80,6 +80,8 @@ export function createOutlineView() {
     item.description = node.description;
     item.iconPath = new ThemeIcon(node.icon);
     if (node.entity) entityRow(item, node.entity.id, node.entity.uses, states);
+    else if (node.accessibilityLabel)
+      item.accessibilityInformation = { label: node.accessibilityLabel };
     else if (node.id.startsWith("problems/")) {
       const severity = node.icon === "error" ? "Error" : "Warning";
       item.accessibilityInformation = {

@@ -109,6 +109,25 @@ async function fixesAt(
   return { actions, start };
 }
 
+function assertInputAddition(
+  actions: Awaited<ReturnType<typeof fixesAt>>["actions"],
+  kind: "blueprint" | "script",
+) {
+  assert.equal(actions.length, 2);
+  const [direct, review] = actions;
+  assert.equal(direct.edit.metadata, undefined);
+  assert.equal(review.title, `Review missing ${kind} inputs…`);
+  assert.equal(review.diagnostics[0].code, `${kind}.missing_input`);
+  assert.deepEqual(review.diagnostics, direct.diagnostics);
+  assert.deepEqual(
+    { ...review.edit },
+    {
+      ...direct.edit,
+      metadata: { label: direct.title, needsConfirmation: true },
+    },
+  );
+}
+
 function assertReview(
   actions: Awaited<ReturnType<typeof fixesAt>>["actions"],
   before: string,
@@ -398,6 +417,7 @@ test("script quick fixes recheck ownership and only edit the caller", async () =
     "script.turn_on",
     "script.missing_input",
   );
+  assertInputAddition(actions, "script");
   assert.equal(
     actions[0].edit.value,
     "\n    data:\n      variables:\n        room:",
@@ -547,7 +567,7 @@ test("managed blueprint fixes replace the empty map and preserve its comment", a
     "input:",
     "blueprint.missing_input",
   );
-  assert.equal(actions.length, 1);
+  assertInputAddition(actions, "blueprint");
   assert.equal(actions[0].title, "Add missing blueprint inputs · lamp");
   const { range, value } = actions[0].edit;
   assert.equal(range.start, start + "input:".length);
@@ -599,6 +619,7 @@ test("offline script fixes use local fields and preserve caller offsets, quotes 
     undefined,
     local,
   );
+  assertInputAddition(missing.actions, "script");
   const added = missing.actions[0].edit;
   assert.equal(added.range.start, (prefix + text).lastIndexOf("\r\n"));
   assert.equal(added.range.end, added.range.start);

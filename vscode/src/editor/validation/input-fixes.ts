@@ -32,6 +32,28 @@ import { checkActions, responseEdit } from "./action-issues.ts";
 import { checkSectionEdit } from "../configuration/sections.ts";
 import { requiredInputs } from "./required-inputs.ts";
 
+function inputAdditions(
+  doc: TextDocument,
+  span: Range,
+  text: string,
+  title: string,
+  reviewTitle: string,
+  diagnostic: Diagnostic,
+) {
+  return [title, reviewTitle].map((name, index) => {
+    const action = new CodeAction(name, CodeActionKind.QuickFix);
+    action.diagnostics = [diagnostic];
+    action.edit = new WorkspaceEdit();
+    action.edit.replace(
+      doc.uri,
+      span,
+      text,
+      index === 1 ? { label: title, needsConfirmation: true } : undefined,
+    );
+    return action;
+  });
+}
+
 function replacementFixes(
   doc: TextDocument,
   span: Range,
@@ -183,16 +205,18 @@ export function registerInputFixes(resolve: ResolveSource) {
           };
           return [action];
         }
+        const blueprintIssue = context.diagnostics.find(
+          (issue) =>
+            issue.source === "Spook" &&
+            issue.code === "blueprint.missing_input" &&
+            issue.range.contains(range.start),
+        );
         if (
           data &&
           !dashboard &&
           !local &&
           text.includes("use_blueprint") &&
-          context.diagnostics.some(
-            (issue) =>
-              issue.source === "Spook" &&
-              issue.code === "blueprint.missing_input",
-          )
+          blueprintIssue
         ) {
           const installed = await instanceCatalog(text, kind, data).catch(
             () => [],
@@ -203,17 +227,17 @@ export function registerInputFixes(resolve: ResolveSource) {
               issue.fix && issue.start <= offset && offset <= issue.end,
           )?.fix;
           if (!fix) return;
-          const action = new CodeAction(fix.title, CodeActionKind.QuickFix);
-          action.edit = new WorkspaceEdit();
-          action.edit.replace(
-            doc.uri,
+          return inputAdditions(
+            doc,
             new Range(
               doc.positionAt(base + fix.start),
               doc.positionAt(base + fix.end),
             ),
             fix.text,
+            fix.title,
+            "Review missing blueprint inputs…",
+            blueprintIssue,
           );
-          return [action];
         }
         const scriptIssue = context.diagnostics.find(
           (issue) =>
@@ -262,14 +286,14 @@ export function registerInputFixes(resolve: ResolveSource) {
           );
           if (!issue.missing)
             return replacementFixes(doc, span, [edit.text], scriptIssue);
-          const fix = new CodeAction(
+          return inputAdditions(
+            doc,
+            span,
+            edit.text,
             "Add script inputs — " + issue.missing.join(", "),
-            CodeActionKind.QuickFix,
+            "Review missing script inputs…",
+            scriptIssue,
           );
-          fix.diagnostics = [scriptIssue];
-          fix.edit = new WorkspaceEdit();
-          fix.edit.replace(doc.uri, span, edit.text);
-          return [fix];
         }
         if (!data) return;
         const response = context.diagnostics.find(

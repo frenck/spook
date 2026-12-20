@@ -1,4 +1,4 @@
-import { window, workspace } from "vscode";
+import { CancellationTokenSource, window, workspace } from "vscode";
 import { manualToken } from "../connection/manual-token.ts";
 
 // The browser's loopback interface is not the app container's. Never send
@@ -11,12 +11,21 @@ export async function studioSignIn(home: string, signal?: AbortSignal) {
     );
     return;
   }
-  return manualToken(
-    home,
-    "Studio Code Server cannot receive desktop browser sign-in callbacks. For the home hosting this app, choose Studio Code Server instead. Only use an access token if you trust this destination.",
-    {
-      confirmDestination: true,
-      current: () => workspace.isTrusted && !signal?.aborted,
-    },
-  );
+  const input = new CancellationTokenSource();
+  const cancel = () => input.cancel();
+  signal?.addEventListener("abort", cancel, { once: true });
+  try {
+    return await manualToken(
+      home,
+      "Studio Code Server cannot receive desktop browser sign-in callbacks. For the home hosting this app, choose Studio Code Server instead. Only use an access token if you trust this destination.",
+      {
+        confirmDestination: true,
+        current: () => workspace.isTrusted && !signal?.aborted,
+        cancellation: input.token,
+      },
+    );
+  } finally {
+    signal?.removeEventListener("abort", cancel);
+    input.dispose();
+  }
 }

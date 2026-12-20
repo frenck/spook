@@ -1,12 +1,17 @@
 import assert from "node:assert/strict";
 import { registerHooks } from "node:module";
 import test from "node:test";
-import type { InputBoxOptions } from "vscode";
+import type { CancellationToken, InputBoxOptions } from "vscode";
 
 const api =
   "data:text/javascript," +
   encodeURIComponent(
-    "export const workspace = {}, window = {}, env = {}, Uri = { parse: value => value };",
+    `export const workspace = {}, window = {}, env = {}, Uri = { parse: value => value };
+    export class CancellationTokenSource {
+      token = { onCancellationRequested: fn => { this.listener = fn } };
+      cancel() { this.listener?.() }
+      dispose() { this.listener = undefined }
+    }`,
   );
 const { workspace, window, env } = await import(api);
 const hooks = registerHooks({
@@ -58,6 +63,26 @@ test("an already cancelled sign-in opens no prompt", async () => {
   controller.abort();
   assert.equal(await studioSignIn(home, controller.signal), undefined);
   assert.deepEqual(calls, []);
+});
+
+test("aborting sign-in closes a pending password prompt without user input", async () => {
+  const { controller, calls } = fixture();
+  window.showInputBox = (
+    options: InputBoxOptions,
+    cancellation: CancellationToken,
+  ) => {
+    assert.equal(options.password, true);
+    const pending = new Promise<undefined>((resolve) => {
+      cancellation.onCancellationRequested(() => {
+        calls.push("closed");
+        resolve(undefined);
+      });
+    });
+    controller.abort();
+    return pending;
+  };
+  assert.equal(await studioSignIn(home, controller.signal), undefined);
+  assert.deepEqual(calls, ["choice", "closed"]);
 });
 
 test("untrusted workspaces and HTTP homes never request a token", async () => {

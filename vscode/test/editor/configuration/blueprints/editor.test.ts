@@ -17,10 +17,16 @@ import {
 const api =
   "data:text/javascript," +
   encodeURIComponent(`
-export const CompletionItemKind={}, Disposable={}, FileType={}, FileSystemError={}, Diagnostic={}, DiagnosticSeverity={}, CodeActionKind={QuickFix:{}}, SnippetString={}, SnippetTextEdit={};
+export const CompletionItemKind={}, Disposable={}, FileType={}, FileSystemError={}, Diagnostic={}, DiagnosticSeverity={}, CodeActionKind={QuickFix:{}}, SnippetTextEdit={insert:(position,snippet)=>({position,snippet})};
+export class SnippetString {
+  value = "";
+  appendText(text){this.value+=text;return this}
+  appendTabstop(){this.value+="<tab>";return this}
+}
 export const CodeActionTriggerKind={Invoke:1,Automatic:2};
 export class CodeAction { constructor(title,kind){Object.assign(this,{title,kind})} }
 export class WorkspaceEdit extends Map {
+  insert(uri,position,newText,metadata){this.replace(uri,new Range(position,position),newText,metadata)}
   replace(uri,range,newText,metadata){this.set(uri,[...(this.get(uri)??[]),{range,newText,metadata}])}
 }
 export const ColorThemeKind={},window={},commands={},env={},languages = {}, workspace = {}, Uri = {joinPath: (_, ...parts) => parts.join("/")};
@@ -643,6 +649,47 @@ test("offline selector option values follow the declared type and preserve surro
     "entity:\n          filter:\n            multiple: ¦",
   ])
     assert.equal((await choices(raw)).size, 0, raw);
+});
+
+test("offline missing inputs can be reviewed as YAML or inserted with tab stops", async () => {
+  const instance = `template:\r\n  - use_blueprint:\r\n      path: ${path} # keep`;
+  const { providers, doc, source } = await fixture(
+    false,
+    model,
+    async () => undefined,
+    instance,
+  );
+  const { start, end } = source.data.instanceIndex(doc.uri)!.items[0]
+    .missingInputSpan;
+  const range = new Range(start, end);
+  const diagnostic = {
+    source: "Spook",
+    code: "missing-blueprint-input",
+    range,
+  };
+  const actions = (triggerKind: number) =>
+    providers.CodeActions.provideCodeActions(
+      doc,
+      range,
+      { diagnostics: [diagnostic], triggerKind },
+      {},
+    );
+  const [direct, review] = await actions(CodeActionTriggerKind.Invoke);
+  const [edit] = direct.edit.get(doc.uri);
+  const yaml = "\r\n      input:\r\n        reference_entity: ";
+  assert.equal(edit.position, instance.length);
+  assert.equal(edit.snippet.value, yaml + "<tab>");
+  assert.equal(edit.keepWhitespace, true);
+  assert.equal(review.title, "Review missing blueprint inputs…");
+  assert.deepEqual(review.diagnostics, [diagnostic]);
+  assert.deepEqual(review.edit.get(doc.uri), [
+    {
+      range: new Range(instance.length, instance.length),
+      newText: yaml,
+      metadata: { label: direct.title, needsConfirmation: true },
+    },
+  ]);
+  assert.deepEqual(await actions(CodeActionTriggerKind.Automatic), [direct]);
 });
 
 test("selector quick fixes replace only a current Spook diagnostic on a blueprint option", async () => {

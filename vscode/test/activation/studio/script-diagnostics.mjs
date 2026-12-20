@@ -1,3 +1,5 @@
+import { reviewFix } from "../review.mjs";
+
 export async function checkScriptDiagnostics(page) {
   const picker = page.locator(".quick-input-widget");
   const lines = page.locator(".monaco-editor .view-line:visible");
@@ -48,12 +50,30 @@ export async function checkScriptDiagnostics(page) {
     .first()
     .waitFor();
   await page.keyboard.press("Escape");
+  const greeting = lines.filter({ hasText: /^\s*greeting:\s*$/ });
+  await reviewFix(page, "Review missing script inputs…", async () => {
+    await page
+      .locator(".tab.active:not(.dirty)")
+      .filter({ hasText: "arrival.yaml" })
+      .waitFor();
+    await lines.filter({ hasText: "room: kitchen" }).first().waitFor();
+  });
+  await greeting.first().waitFor();
+  await greeting.first().click();
+  await page.keyboard.press("ControlOrMeta+z");
+  await greeting.waitFor({ state: "hidden" });
+  await lines.filter({ hasText: "action: script.welcome" }).first().click();
+  await page.keyboard.press("End");
+  await page.keyboard.press("ArrowLeft");
+  await page
+    .locator(".monaco-editor .squiggly-warning:visible")
+    .first()
+    .waitFor();
   await page.keyboard.press("ControlOrMeta+.");
   await page
     .locator(".action-widget .monaco-list-row:visible")
     .filter({ hasText: "Add script inputs — greeting" })
     .click();
-  const greeting = lines.filter({ hasText: /^\s*greeting:\s*$/ });
   await greeting.waitFor();
   await lines.filter({ hasText: "room: kitchen" }).waitFor();
   await revert("arrival.yaml", greeting);

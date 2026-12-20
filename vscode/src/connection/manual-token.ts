@@ -1,4 +1,4 @@
-import { env, Uri, window } from "vscode";
+import { env, Uri, window, type CancellationToken } from "vscode";
 
 const paste = "Paste Access Token";
 const open = "Open Security Page";
@@ -12,7 +12,11 @@ const shape = /^[\w-]+\.[\w-]+\.[\w-]+$/;
 export async function manualToken(
   home: string,
   message: string,
-  options?: { confirmDestination: boolean; current: () => boolean },
+  options?: {
+    confirmDestination: boolean;
+    current: () => boolean;
+    cancellation?: CancellationToken;
+  },
 ): Promise<string | undefined> {
   const current = options?.current ?? (() => true);
   const choice = options?.confirmDestination
@@ -30,19 +34,22 @@ export async function manualToken(
     if (!current()) return;
   }
 
-  const token = await window.showInputBox({
-    title: options?.confirmDestination
-      ? "Home Assistant access token for " + home
-      : "Home Assistant access token",
-    prompt:
-      "Create a long-lived access token in your Home Assistant profile and paste it here. It is used for this session only and is never saved.",
-    password: true,
-    ignoreFocusOut: true,
-    validateInput: (value) =>
-      shape.test(value.trim())
-        ? undefined
-        : "That does not look like an access token.",
-  });
+  const token = await window.showInputBox(
+    {
+      title: options?.confirmDestination
+        ? "Home Assistant access token for " + home
+        : "Home Assistant access token",
+      prompt:
+        "Create a long-lived access token in your Home Assistant profile and paste it here. It is used for this session only and is never saved.",
+      password: true,
+      ignoreFocusOut: true,
+      validateInput: (value) =>
+        shape.test(value.trim())
+          ? undefined
+          : "That does not look like an access token.",
+    },
+    options?.cancellation,
+  );
 
   if (!current()) return;
   return token?.trim() || undefined;

@@ -818,6 +818,53 @@ test("a dashboard shows views and cards", async (t) => {
   );
 });
 
+test("repeated dashboard parts announce their position and reveal their own label", async (t) => {
+  const h = host(t);
+  const text = `views:
+  - title: Home
+    badges: [light.hall, light.hall]
+    sections:
+      - title: Lights
+        cards: [{type: tile, name: Lamp}, {type: tile, name: Lamp}]
+      - title: Lights
+        cards: [{type: tile, name: Lamp}]
+  - title: Home
+`;
+  const doc = document("/config/home.yaml", text);
+  h.managed(doc, "dashboard");
+  h.activate(doc);
+  await h.ready();
+
+  const [first, second] = h.roots();
+  const [badge, otherBadge, section, otherSection] = h.children(first);
+  const [card, otherCard] = h.children(section);
+  assert.equal(h.item(h.children(otherSection)[0]).description, "Card · tile");
+  for (const [parts, name, detail] of [
+    [[first, second], "Home", "View"],
+    [[badge, otherBadge], "light.hall", "Badge"],
+    [[section, otherSection], "Lights", "Section"],
+    [[card, otherCard], "Lamp", "Card · tile"],
+  ] as const) {
+    let offset = -1;
+    for (const [index, part] of parts.entries()) {
+      const row = h.item(part);
+      assert.equal(row.description, `${detail} · ${index + 1} of 2`);
+      assert.equal(
+        row.accessibilityInformation?.label,
+        `${name}, ${row.description}`,
+      );
+      await h.click(part);
+      offset = text.indexOf(name, offset + 1);
+      const { start, end } = h.shown.at(-1)!.options.selection as {
+        start: { offset: number };
+        end: { offset: number };
+      };
+      assert.equal(start.offset, offset);
+      assert.equal(end.offset, offset + name.length);
+    }
+  }
+});
+
 function linkedFile(h: ReturnType<typeof host>) {
   const file = "- alias: One\n  triggers: []\n- alias: Two\n  triggers: []\n";
   const doc = document("/config/automations.yaml", file);

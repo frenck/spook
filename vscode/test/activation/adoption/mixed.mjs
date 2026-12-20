@@ -90,7 +90,9 @@ export async function checkMixed(page, project) {
     ".editor-actions:visible [aria-label^='Start Live Checks in File']:visible",
   );
   await open("porch.yaml", "packages/porch.yaml:1");
+  await page.locator(".tab.active").filter({ hasText: "porch.yaml" }).waitFor();
   await toolbar.first().waitFor();
+  await page.keyboard.press("ControlOrMeta+Home");
   await lines.filter({ hasText: "input_boolean:" }).first().click();
   await page.keyboard.press("End");
   await page.keyboard.press("ArrowLeft");

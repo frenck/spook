@@ -142,6 +142,7 @@ async function managed(page, home, rollback = false) {
     await checkScriptLaunch(page);
     await checkAutomationDefinition(page);
     await checkFileScript(page);
+    await checkMixed(page, project);
     await checkLinkedDashboard(page, home);
     await checkIntegration(page, home);
     console.log("Linked file checks followed the cursor and stopped");
@@ -173,7 +174,6 @@ async function managed(page, home, rollback = false) {
   await checkMovieNight(page, home);
   await checkHallway(page, home);
   await checkLinkedCatalog(page, journal);
-  await checkMixed(page, project);
   await checkDraftPair(page, home);
 }
 

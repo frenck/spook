@@ -8,6 +8,7 @@ export type Node = {
   id: string;
   label: string;
   description?: string;
+  accessibilityLabel?: string;
   icon: string;
   // Where a click goes, in document offsets.
   target?: Place;
@@ -47,13 +48,13 @@ function structureNodes(items: OutlineItem[], prefix = "structure"): Node[] {
     };
   });
 
-  // Identical steps can even share a line in flow YAML. Number only
-  // indistinguishable siblings, keeping the alias and action visible.
+  // Identical steps or dashboard parts can share a line in flow YAML.
+  // Number only indistinguishable siblings and keep their details visible.
   if (rows.length > 1) {
     const siblings = new Map<string, Node[]>();
     for (const [index, row] of rows.entries()) {
       const { kind } = items[index];
-      if (!["step", "condition", "trigger", "group"].includes(kind)) continue;
+      if (kind === "entity") continue;
       const key = JSON.stringify([kind, row.label, row.description]);
       const matches = siblings.get(key);
       if (matches) matches.push(row);
@@ -65,6 +66,7 @@ function structureNodes(items: OutlineItem[], prefix = "structure"): Node[] {
         row.description = [row.description, `${index + 1} of ${matches.length}`]
           .filter(Boolean)
           .join(" · ");
+        row.accessibilityLabel = [row.label, row.description].join(", ");
       });
     }
   }

@@ -16,10 +16,20 @@ if TYPE_CHECKING:
 
 @pytest.fixture(name="app")
 def fixture_app(tmp_path: Path) -> Path:
-    """Represent the files changed in the pinned app."""
+    """Represent the files checked in the pinned app."""
     config = tmp_path / "config.yaml"
     config.write_text(
         "name: Studio Code Server\nversion: dev\nslug: vscode\ningress: true\n"
+        "ingress_port: 1337\ningress_stream: true\nhomeassistant_api: true\n"
+    )
+    startup = tmp_path / editor_preview.STARTUP
+    startup.parent.mkdir(parents=True)
+    startup.write_text(
+        "options+=(--port 1337)\n"
+        "options+=(--auth none)\n"
+        'export HASS_SERVER="http://supervisor/core"\n'
+        'export HASS_TOKEN="${SUPERVISOR_TOKEN:-}"\n'
+        'exec code-server "${options[@]}" "${config_path}"\n'
     )
     extensions = tmp_path / "vscode.extensions"
     extensions.write_text(
@@ -74,8 +84,19 @@ def test_defaults(app: Path) -> None:
         ("config.yaml", "slug: vscode", "slug: vscode_new"),
         ("config.yaml", "version: dev", "version: development"),
         ("config.yaml", "slug: vscode", "slug: vscode\nslug: vscode"),
-        ("config.yaml", "ingress: true", "boot: auto"),
-        ("config.yaml", "ingress: true", '"slug": vscode'),
+        ("config.yaml", "ingress: true", "ingress: true\nboot: auto"),
+        ("config.yaml", "ingress: true", 'ingress: true\n"slug": vscode'),
+        ("config.yaml", "ingress: true", "ingress: false"),
+        ("config.yaml", "ingress_port: 1337", "ingress_port: 1338"),
+        ("config.yaml", "ingress_stream: true", ""),
+        ("config.yaml", "homeassistant_api: true", "homeassistant_api: false"),
+        ("config.yaml", "ingress: true", "ingress: true\ningress: false"),
+        (editor_preview.STARTUP, "--port 1337", "--port 1338"),
+        (editor_preview.STARTUP, "--auth none", "--auth password"),
+        (editor_preview.STARTUP, "http://supervisor/core", "http://supervisor"),
+        (editor_preview.STARTUP, "export HASS_TOKEN", "HASS_TOKEN"),
+        (editor_preview.STARTUP, "SUPERVISOR_TOKEN", "OTHER_TOKEN"),
+        (editor_preview.STARTUP, '"${options[@]}"', ""),
         ("vscode.extensions", "#2.2.0", "#2.3.0"),
         ("vscode.extensions", "keesschollaart.vscode-home-assistant#2.2.0\n", ""),
         ("vscode.extensions", "#2.2.0", "#2.2.0\nfrenck.spook#5.0.0"),
@@ -96,7 +117,12 @@ def test_pin_drift(app: Path, file: str, before: str, after: str) -> None:
     changed.write_text(changed.read_text().replace(before, after))
     paths = [
         app / name
-        for name in ("config.yaml", "vscode.extensions", editor_preview.SETTINGS)
+        for name in (
+            "config.yaml",
+            "vscode.extensions",
+            editor_preview.SETTINGS,
+            editor_preview.STARTUP,
+        )
     ]
     original = [path.read_bytes() for path in paths]
     with pytest.raises(ValueError, match="Unexpected Studio"):

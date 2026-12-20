@@ -2472,9 +2472,14 @@ under a random Ingress path. The test checks HTTP and WebSocket routing,
 cancels sign-in to a second home and saves an automation on the original
 disposable home. It then stages a script and dashboard with Save All and
 restarts Studio. A different Ingress path sees neither draft. The original
-path recovers both drafts for separate saves. The test uses a password
-and simulates the Supervisor connection. Real Ingress authentication
-still needs an installed app.
+path recovers both drafts for separate saves.
+
+Like the pinned app, the preview disables code-server’s own login. The
+backend listens only on a private Unix socket. The proxy checks a temporary
+browser session for both HTTP requests and WebSocket upgrades. The test
+also checks the app’s Ingress settings and Supervisor environment exports.
+The session and Supervisor connection are simulated. Verifying real Ingress
+authentication still needs an installed app.
 
 The test leaves the output directory for an image build. It does not
 install or start an app on your home. An installed preview still shares writable configuration files

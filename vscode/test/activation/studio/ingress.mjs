@@ -11,9 +11,18 @@ export function ingressAddress(port) {
   };
 }
 
-export async function ingress(port, { port: listenPort, prefix }) {
+export async function ingress(socketPath, { port: listenPort, prefix }) {
   const host = "127.0.0.1";
   const sockets = new Set();
+  const origin = "http://" + host + ":" + listenPort;
+  const session = randomBytes(32).toString("hex");
+  function authorized(req) {
+    return (
+      req.headers.host === new URL(origin).host &&
+      (!req.headers.origin || req.headers.origin === origin) &&
+      req.headers.cookie === "studio_fixture=" + session
+    );
+  }
   let requests = 0;
   let upgrades = 0;
 
@@ -24,13 +33,14 @@ export async function ingress(port, { port: listenPort, prefix }) {
   }
 
   function forward(req) {
+    const headers = { ...req.headers };
+    delete headers.cookie;
     const upstream = request({
-      host,
-      port,
+      socketPath,
       method: req.method,
       path: req.url.slice(prefix.length),
       headers: {
-        ...req.headers,
+        ...headers,
         "x-ingress-path": prefix,
         "x-forwarded-prefix": prefix,
         "x-forwarded-host": req.headers.host,
@@ -46,6 +56,10 @@ export async function ingress(port, { port: listenPort, prefix }) {
   const server = createServer((req, res) => {
     if (!req.url.startsWith(prefix + "/")) {
       res.writeHead(404).end();
+      return;
+    }
+    if (!authorized(req)) {
+      res.writeHead(401).end();
       return;
     }
     requests++;
@@ -65,6 +79,7 @@ export async function ingress(port, { port: listenPort, prefix }) {
   server.on("connection", track);
   server.on("upgrade", (req, client, head) => {
     if (
+      !authorized(req) ||
       !req.url.startsWith(prefix + "/") ||
       req.headers.upgrade?.toLowerCase() !== "websocket"
     ) {
@@ -98,7 +113,19 @@ export async function ingress(port, { port: listenPort, prefix }) {
   server.listen(listenPort, host);
   await once(server, "listening");
   return {
-    url: `http://${host}:${server.address().port}${prefix}/`,
+    url: origin + prefix + "/",
+    async signIn(context) {
+      await context.addCookies([
+        {
+          name: "studio_fixture",
+          value: session,
+          domain: host,
+          path: prefix + "/",
+          httpOnly: true,
+          sameSite: "Strict",
+        },
+      ]);
+    },
     get requests() {
       return requests;
     },

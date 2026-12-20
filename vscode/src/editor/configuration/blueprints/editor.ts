@@ -424,7 +424,22 @@ export function registerBlueprints(
           );
           action.edit = new WorkspaceEdit();
           action.edit.set(doc.uri, [edit]);
-          return [action];
+          if (request.triggerKind !== CodeActionTriggerKind.Invoke)
+            return [action];
+          // A reviewed workspace edit inserts the same YAML without snippet tab stops.
+          const review = new CodeAction(
+            "Review missing blueprint inputs…",
+            CodeActionKind.QuickFix,
+          );
+          review.diagnostics = action.diagnostics;
+          review.edit = new WorkspaceEdit();
+          review.edit.insert(
+            doc.uri,
+            doc.positionAt(plan.offset),
+            plan.prefix + plan.fields.join(""),
+            { label: action.title, needsConfirmation: true },
+          );
+          return [action, review];
         },
       },
       { providedCodeActionKinds: [CodeActionKind.QuickFix] },

@@ -33,8 +33,12 @@ export async function server({
     assert.ok(home && traffic);
     writeFileSync(traffic, "", { flag: "wx" });
   }
-  const backend = port ?? (await availablePort());
-  const origin = "http://127.0.0.1:" + backend;
+  // Only the test proxy reaches the app's passwordless listener. The
+  // temporary root is private and the socket never binds a TCP port.
+  const socket = join(root, "studio.sock");
+  const origin = panel
+    ? undefined
+    : "http://127.0.0.1:" + (port ?? (await availablePort()));
   const password = randomBytes(32).toString("hex");
   const child = spawn(
     join(directory, "lib/node"),
@@ -43,10 +47,9 @@ export async function server({
         ? ["--require", resolve("test/activation/studio/route.cjs")]
         : []),
       directory,
-      "--bind-addr",
-      new URL(origin).host,
-      "--auth",
-      "password",
+      ...(panel
+        ? ["--socket", socket, "--socket-mode", "0600", "--auth", "none"]
+        : ["--bind-addr", new URL(origin).host, "--auth", "password"]),
       "--user-data-dir",
       profile,
       "--extensions-dir",
@@ -64,7 +67,7 @@ export async function server({
         PATH: process.env.PATH,
         HOME: profile,
         CODE_SERVER_CONFIG: join(profile, "config.yaml"),
-        PASSWORD: password,
+        ...(!panel && { PASSWORD: password }),
         ...(home && {
           HASS_SERVER: "http://supervisor/core",
           HASS_TOKEN: home.token,
@@ -79,26 +82,31 @@ export async function server({
     },
   );
   const stopped = once(child, "close").catch(() => {});
-  const page = await browser.newPage();
-  page.setDefaultTimeout(20000);
-  let proxy;
+  let page, proxy;
   try {
+    page = await browser.newPage();
+    page.setDefaultTimeout(20000);
+    if (panel) {
+      proxy = await ingress(socket, panel);
+      assert.equal((await fetch(proxy.url)).status, 401);
+      await proxy.signIn(page.context());
+    }
     for (let i = 0; i < 150; i++) {
       if (!child.pid || child.exitCode !== null)
         throw new Error("code-server failed to start");
       if (
-        (
-          await fetch(origin + "/healthz", {
-            signal: AbortSignal.timeout(1000),
-          }).catch(() => undefined)
-        )?.ok
+        proxy
+          ? existsSync(socket)
+          : (
+              await fetch(origin + "/healthz", {
+                signal: AbortSignal.timeout(1000),
+              }).catch(() => undefined)
+            )?.ok
       )
         break;
       await delay(100);
     }
-    // Keep the backend password even on loopback. The proxy simulates
-    // path routing, not Supervisor's authentication of the browser.
-    if (panel) proxy = await ingress(backend, panel);
+
     const base = proxy?.url ?? origin + "/";
     const url = base + "?folder=" + encodeURIComponent(folder);
     let workbench = page;
@@ -115,10 +123,12 @@ export async function server({
       await page.goto(shell);
       workbench = page.frame({ name: "studio" });
       assert.ok(workbench, "Missing Studio panel");
-    } else await page.goto(url);
-    const input = workbench.locator("input[type=password]");
-    await input.fill(password);
-    await input.press("Enter");
+    } else {
+      await page.goto(url);
+      const input = workbench.locator("input[type=password]");
+      await input.fill(password);
+      await input.press("Enter");
+    }
     await workbench.locator(".monaco-workbench").waitFor();
     if (proxy) {
       await check(page, workbench);
@@ -153,12 +163,15 @@ export async function server({
       );
     }
   } finally {
-    await page.close();
-    await proxy?.close();
-    if (child.pid && child.exitCode === null && !child.signalCode) {
-      process.kill(-child.pid, "SIGTERM");
+    try {
+      await Promise.all([page?.close(), proxy?.close()]);
+    } finally {
+      if (child.pid && child.exitCode === null && !child.signalCode) {
+        process.kill(-child.pid, "SIGTERM");
+      }
+      await stopped;
+      if (panel) rmSync(socket, { force: true });
     }
-    await stopped;
     assert.ok(
       !existsSync(pairLog + ".secret"),
       "Studio attempted to send a secret value to Home Assistant",
