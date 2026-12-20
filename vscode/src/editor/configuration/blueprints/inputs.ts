@@ -41,6 +41,7 @@ export type BlueprintInstance = Span & {
   missingInputSpan: Span;
   inputStart?: number;
   inputEnd?: number;
+  inputInclude?: number;
   inputs: Map<string, Span>;
 };
 
@@ -195,7 +196,25 @@ export function blueprint(text: string): Blueprint | undefined {
   };
 }
 
-function fromMapping(node: unknown): BlueprintInstance | undefined {
+function inputKeys(node: unknown) {
+  if (!isMap(node) || node.tag) return;
+  const inputs = new Map<string, Span>();
+  for (const { key } of node.items) {
+    const entry = keyAt(key);
+    if (!entry || !isScalar(key) || key.type?.startsWith("BLOCK_")) return;
+    inputs.set(entry.name, { start: entry.start, end: entry.end });
+  }
+  return inputs;
+}
+
+export function includedInputs(text: string) {
+  return inputKeys(root(text));
+}
+
+function fromMapping(
+  node: unknown,
+  local = false,
+): BlueprintInstance | undefined {
   if (!isMap(node)) return;
   const use = node.get("use_blueprint", true);
   if (!isMap(use) || !use.range) return;
@@ -218,14 +237,19 @@ function fromMapping(node: unknown): BlueprintInstance | undefined {
     );
   if (!anchor) return;
   const values = use.get("input", true);
-  const inputs = new Map<string, Span>();
-  if (isMap(values)) {
-    for (const { key } of values.items) {
-      const entry = keyAt(key);
-      if (!entry) return;
-      inputs.set(entry.name, { start: entry.start, end: entry.end });
-    }
-  } else if (values && !empty(values)) return;
+  const inputInclude =
+    local &&
+    isScalar(values) &&
+    values.tag === "!include" &&
+    values.source?.trim() &&
+    !values.type?.startsWith("BLOCK_")
+      ? values.range?.[0]
+      : undefined;
+  const inputs =
+    !values || empty(values) || inputInclude !== undefined
+      ? new Map<string, Span>()
+      : inputKeys(values);
+  if (!inputs) return;
   return {
     path: path.name,
     start: path.start,
@@ -236,6 +260,7 @@ function fromMapping(node: unknown): BlueprintInstance | undefined {
     missingInputSpan: { start: anchor.start, end: anchor.end },
     inputStart: values?.range?.[0],
     inputEnd: values?.range?.[1],
+    ...(inputInclude !== undefined && { inputInclude }),
     inputs,
   };
 }
@@ -250,7 +275,7 @@ function documentRows(node: unknown, domain?: string): BlueprintInstance[] {
   else if (domain === "script" && isMap(node) && !node.has("use_blueprint"))
     rows = node.items.map((pair) => pair.value);
   return rows.flatMap((row) => {
-    const item = fromMapping(row);
+    const item = fromMapping(row, true);
     if (!item) return [];
     if (domain) item.domain = domain;
     return [item];
@@ -279,7 +304,7 @@ function sections(doc: YAMLMap, area?: string): BlueprintInstance[] {
     )
       return packages(value.get("packages", true));
     // A standalone script dictionary has script IDs in place of domains.
-    return area ? [] : (fromMapping(value) ?? []);
+    return area ? [] : (fromMapping(value, true) ?? []);
   });
 }
 
@@ -293,7 +318,7 @@ export function instances(
   if (area === "homeassistant")
     return isMap(doc) && !doc.tag ? packages(doc.get("packages", true)) : [];
   if (area === "script:named") {
-    const item = fromMapping(doc);
+    const item = fromMapping(doc, true);
     return item ? [{ ...item, domain: "script" }] : [];
   }
   if (area === "automation" || area === "template" || area === "script")
@@ -313,6 +338,7 @@ export function instanceProblems(
     if (!definition.inputs.has(id))
       problems.push({ ...span, message: "Unknown blueprint input." });
   }
+  if (item.inputInclude !== undefined) return problems;
   for (const [id, input] of definition.inputs) {
     if (input.required && !item.inputs.has(id))
       problems.push({

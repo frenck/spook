@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import {
   blueprint,
+  includedInputs,
   instance,
   instances,
   instanceProblems,
@@ -354,4 +355,66 @@ test("skip unsafe, oversized and unsupported configurations without discarding i
     assert.equal(input.name, "example");
     assert.equal(input.selectorConfig, undefined, selector.slice(0, 100));
   }
+});
+
+test("local input includes retain the blueprint path and absolute file range without missing fields", () => {
+  const body =
+    "use_blueprint:\n  path: demo/hallway.yaml\n  input: !include 'values.yaml' # 👻";
+  assert.equal(instance(body), undefined);
+  for (const [area, text] of [
+    ["script:named", body],
+    ["automation", "# 👻\r\n- " + body.replaceAll("\n", "\r\n  ")],
+    ["package", "script:\n  run:\n    " + body.replaceAll("\n", "\n    ")],
+    ["template", body.replace("'values.yaml'", "values.yaml")],
+  ]) {
+    const [item] = instances(text, undefined, area);
+    assert.equal(item.path, "demo/hallway.yaml");
+    assert.equal(item.inputInclude, text.indexOf("!include ") + 9);
+    assert.equal(item.inputs.size, 0);
+    assert.deepEqual(instanceProblems(item, blueprint(source)!), []);
+  }
+  for (const tag of [
+    "!secret values",
+    "!include_dir_named values",
+    "!include",
+    "!include {}",
+  ])
+    assert.deepEqual(
+      instances(
+        body.replace("!include 'values.yaml'", tag),
+        undefined,
+        "automation",
+      ),
+      [],
+    );
+});
+
+test("standalone input mappings retain raw top-level keys without traversing values", () => {
+  const text =
+    "# 👻\r\nlamp: !secret light\r\n'message': {nested: value}\r\n\"delay\": 0";
+  const inputs = includedInputs(text)!;
+  assert.deepEqual(
+    [...inputs].map(([name, { start, end }]) => [name, text.slice(start, end)]),
+    [
+      ["lamp", "lamp"],
+      ["message", "'message'"],
+      ["delay", '"delay"'],
+    ],
+  );
+  assert.deepEqual(includedInputs("{}"), new Map());
+  for (const invalid of [
+    "",
+    "scalar",
+    "- lamp",
+    "lamp: [",
+    "lamp: x\nlamp: y",
+    "lamp: x\n---\nnext: y",
+    "!tag {lamp: x}",
+    "!secret key: value",
+    "<<: {lamp: x}",
+    "key: &name lamp\n*name : value",
+    "? [key]\n: value",
+    "? |-\n  lamp\n: value",
+  ])
+    assert.equal(includedInputs(invalid), undefined, invalid);
 });

@@ -685,6 +685,14 @@ floor and label IDs. Hover over an ID to check its name or an entity’s
 current state. The selector comes from your local blueprint, including
 unsaved edits.
 
+If `use_blueprint.input` points to a mapping with `!include`, you can complete
+keys and values in that file and press F12 on a key to jump to the blueprint.
+**Find All References** includes keys reached through a chain of file includes.
+If several files share the mapping, Spook offers blueprint help only when
+all uses point to the same blueprint. Missing required inputs are marked
+on the parent’s `input` key. Unknown keys and value hints appear in the
+included file.
+
 **Problems** checks literal values against supported selectors, including
 number bounds and list shapes. These are authoring hints. Home Assistant
 can accept inputs outside a selector’s choices. Spook skips dynamic values.

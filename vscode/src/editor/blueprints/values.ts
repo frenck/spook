@@ -156,8 +156,16 @@ export function localValueIssues(
 }
 
 function inputIssues(use: YAMLMap, fields: BlueprintInput[]): Issue[] {
+  return mappingIssues(use.get("input", true), fields);
+}
+
+export function includedValueIssues(text: string, fields: BlueprintInput[]) {
+  const doc = valueDocument(text);
+  return doc.errors.length ? [] : mappingIssues(doc.contents, fields);
+}
+
+function mappingIssues(values: unknown, fields: BlueprintInput[]): Issue[] {
   const issues: Issue[] = [];
-  const values = use.get("input", true);
   if (!plainMap(values)) return issues;
   const inputs = new Map(fields.map((input) => [input.id, input]));
   for (const { key, value } of values.items) {

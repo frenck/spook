@@ -1,5 +1,8 @@
 import { lineAround, pathPosition } from "../../blueprints/paths.ts";
-import { localValueIssues } from "../../blueprints/values.ts";
+import {
+  localValueIssues,
+  includedValueIssues,
+} from "../../blueprints/values.ts";
 import type { BlueprintInput as Field } from "../../blueprints/catalog.ts";
 import { blueprintDomain } from "../paths.ts";
 import type { Project } from "../project.ts";
@@ -7,6 +10,7 @@ import {
   blueprint,
   instances,
   instanceProblems,
+  includedInputs,
   type Blueprint,
   type BlueprintInstance,
   type BlueprintInput,
@@ -45,6 +49,15 @@ export function instanceReferences(
         });
     }
   }
+  if (name)
+    for (const [path, file] of data.blueprintInputs.files) {
+      if (definitionPath({ data, path }, file.owner) !== definition) continue;
+      const span = file.keys?.get(name);
+      if (!span) continue;
+      const start = data.linePos(path, span.start);
+      const end = data.linePos(path, span.end);
+      if (start && end) hits.push({ path, start, end });
+    }
   return hits;
 }
 
@@ -115,6 +128,21 @@ export async function blueprintProblems(
       });
     return result;
   }
+  const file = source.data.blueprintInputs.files.get(source.path);
+  if (file) {
+    const inputs = file.keys ?? includedInputs(text);
+    if (!inputs) return [];
+    const target = await resolveBlueprint(source, file.owner);
+    const model = target?.model;
+    if (!model || model.problems.some((p) => p.kind === "duplicate")) return [];
+    const fields = [...model.inputs].map(([id, input]) =>
+      selectorField(id, input),
+    );
+    return [
+      ...instanceProblems({ ...file.owner, inputs }, model),
+      ...includedValueIssues(text, fields),
+    ];
+  }
   if (!text.includes("use_blueprint")) return [];
   const problems: BlueprintProblem[] = [];
   const definitions = new Map<number, Field[]>();
@@ -129,6 +157,20 @@ export async function blueprintProblems(
         message: target.problem,
       });
     if (!target.model) continue;
+    if (item.inputInclude !== undefined) {
+      const link = source.data.links
+        .get(source.path)
+        ?.find((l) => l.start === item.inputInclude);
+      const inputs = link && source.data.blueprintInputs.uses.get(link)?.keys;
+      if (inputs)
+        problems.push(
+          ...instanceProblems(
+            { ...item, inputInclude: undefined, inputs },
+            target.model,
+          ).filter((p) => p.kind === "missing"),
+        );
+      continue;
+    }
     problems.push(...instanceProblems(item, target.model));
     if (target.model.problems.some((problem) => problem.kind === "duplicate"))
       continue;

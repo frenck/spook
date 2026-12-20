@@ -19,7 +19,7 @@ const hooks = registerHooks({
       : next(name, context);
   },
 });
-const { localPosition } =
+const { includedPosition, localPosition } =
   await import("../../../../src/editor/configuration/blueprints/position.ts").finally(
     () => hooks.deregister(),
   );
@@ -164,4 +164,80 @@ test("a quoted input key may contain a colon", () => {
   assert.equal(hit.position.input, "key:with-colon");
   assert.equal(text.slice(hit.position.start, hit.position.end), "li");
   assert.equal(hit.position.block?.start, text.lastIndexOf(":") + 1);
+});
+
+function included(raw: string) {
+  const offset = raw.indexOf("¦");
+  const text = raw.replace("¦", "");
+  return { text, offset, position: includedPosition(text, offset) };
+}
+
+test("complete standalone included input keys, including empty and trailing lines", () => {
+  for (const raw of [
+    "¦",
+    "la¦",
+    "# 👻\r\nmode: day\r\nla¦ # key\r\n",
+    "mode: day\n¦",
+  ]) {
+    const { position, text, offset } = included(raw);
+    assert.ok(position, raw);
+    assert.equal(position.kind, "input");
+    assert.equal(position.end, offset);
+    assert.equal(
+      text.slice(position.start, position.end),
+      raw.includes("la¦") ? "la" : "",
+    );
+    assert.deepEqual([...position.used], raw.includes("mode:") ? ["mode"] : []);
+  }
+});
+
+test("translate included scalar and target field block positions to original offsets", () => {
+  for (const [raw, indent] of [
+    ["lamp:   li¦", 0],
+    ["# 👻\r\nlamps:\r\n  entity_id:   li¦ # room\r\n", 2],
+    ["    'lamps':\n        entity_id:   li¦", 8],
+  ] as const) {
+    const { position, text } = included(raw);
+    assert.ok(position, raw);
+    assert.equal(position.kind, "value");
+    assert.equal(text.slice(position.start, position.end), "li");
+    assert.equal(position.field, indent ? "entity_id" : undefined);
+    assert.deepEqual(position.block, { indent, start: text.indexOf("   li") });
+  }
+  const { text, position } = included(
+    "lamps:\n  area_id: office\n  ent¦\nmode: day",
+  );
+  assert.ok(position);
+  assert.equal(position.kind, "field");
+  assert.equal(text.slice(position.start, position.end), "ent");
+  assert.deepEqual([...position.used], ["area_id"]);
+});
+
+test("included list values preserve quotes and siblings", () => {
+  const { position, text } = included(
+    "lamps:\n  - light.desk\n  - 'light.b¦'\n  - light.hall",
+  );
+  assert.ok(position);
+  assert.equal(position.kind, "value");
+  assert.equal(position.list, true);
+  assert.equal(text.slice(position.start, position.end), "'light.b'");
+  assert.deepEqual(position.existing, ["light.desk", "light.hall"]);
+});
+
+test("included input completion skips unsafe, malformed and unrelated shapes", () => {
+  for (const raw of [
+    "- lamp: li¦",
+    "lamp: &anchor li¦",
+    "lamp: !secret li¦",
+    "lamp: li¦ght",
+    "lamp: li¦\nlamp: other",
+    "lamp: li¦\nother: [",
+    "lamp: li¦\n---\nother: x",
+    "lamp: |\n  entity_id: li¦",
+    "!custom\nlamp: li¦",
+    "<<: *other\nlamp: li¦",
+    "use_blueprint:\n  path: demo¦",
+    "{lamp: li¦}",
+  ])
+    assert.equal(included(raw).position, undefined, raw);
 });

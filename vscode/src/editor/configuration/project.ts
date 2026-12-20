@@ -1,3 +1,4 @@
+import { inputFiles } from "./blueprints/input-files.ts";
 import { viewDeclarations } from "../dashboards/navigation-problems.ts";
 import { entityDefinitions } from "../navigation/entities/definitions.ts";
 import { includeProblems } from "./includes/problems.ts";
@@ -509,6 +510,12 @@ export function project(
       domain,
       area,
       sentenceFiles: sentenceIndex(files, area),
+      blueprintInputs: inputFiles(
+        parsed,
+        parents,
+        area,
+        incomplete || limited || paths.limited,
+      ),
       async standalone(path: string) {
         const owner = area(path);
         if (

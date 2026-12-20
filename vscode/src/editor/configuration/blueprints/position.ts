@@ -70,3 +70,35 @@ export function localPosition(
   if (item.inputEnd !== undefined) item.inputEnd = original(item.inputEnd);
   return { item, position };
 }
+
+// Give the shared reader an instance without changing the relative layout
+// of the included mapping. Its replacement spans all lie on the cursor line.
+export function includedPosition(text: string, offset: number) {
+  if (
+    !Number.isInteger(offset) ||
+    offset < 0 ||
+    offset > text.length ||
+    /^(?:%|(?:---|\.\.\.)(?:\s|$))/m.test(text) ||
+    /\r(?!\n)/.test(text)
+  )
+    return;
+  const header = "use_blueprint:\n  path: included.yaml\n  input:\n";
+  const indent = "    ";
+  const shift =
+    header.length + indent.length * text.slice(0, offset).split("\n").length;
+  const wrapped = header + indent + text.replaceAll("\n", "\n" + indent);
+  const position = blueprintPosition(wrapped, offset + shift);
+  if (
+    !position ||
+    position.kind === "path" ||
+    (position.kind === "input" && position.expansion)
+  )
+    return;
+  position.start -= shift;
+  position.end -= shift;
+  if (position.kind === "value" && position.block) {
+    position.block.start -= shift;
+    position.block.indent -= indent.length;
+  }
+  return position;
+}

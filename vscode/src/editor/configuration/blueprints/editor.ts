@@ -32,10 +32,15 @@ import {
   localPathCompletions,
 } from "../../blueprints/authoring.ts";
 import type { HomeData } from "../../home/home-data.ts";
-import { localPosition } from "./position.ts";
+import { localPosition, includedPosition } from "./position.ts";
 import { blueprintDomain } from "../paths.ts";
 import { scalarText } from "../tags.ts";
-import { blueprint, type Blueprint, type BlueprintInput } from "./inputs.ts";
+import {
+  blueprint,
+  includedInputs,
+  type Blueprint,
+  type BlueprintInput,
+} from "./inputs.ts";
 import {
   selectorField,
   inputKey,
@@ -127,6 +132,19 @@ async function at(
       return { name, input, path: source.path, span: ref ?? input };
     return;
   }
+  const file = source.data.blueprintInputs.files.get(source.path);
+  if (file) {
+    const field = [...(file.keys ?? includedInputs(doc.getText()) ?? [])].find(
+      ([, span]) => contains(span),
+    );
+    if (!field) return;
+    const [name, span] = field;
+    const target = await resolveBlueprint(source, file.owner);
+    const input = target?.model?.inputs.get(name);
+    if (target && input && source.current())
+      return { name, span, input, path: target.path };
+    return;
+  }
   for (const item of source.data.instanceIndex(source.path)?.items ?? []) {
     const field = [...item.inputs].find(([, span]) => contains(span));
     if (!field && !contains(item)) continue;
@@ -169,11 +187,21 @@ async function suggestions(
       return item;
     });
   }
-  if (!text.includes("use_blueprint")) return;
+  const file = source.data.blueprintInputs.files.get(source.path);
+  if (!file && !text.includes("use_blueprint")) return;
+  const included = file && includedPosition(text, offset);
+  if (file && !included) return;
   const area = source.data.area(source.path) ?? "fragment";
-  const hit = instancePosition(text, offset, area);
+  const hit = file
+    ? included?.kind === "input"
+      ? { kind: "input" as const, item: file.owner, start: included.start }
+      : undefined
+    : instancePosition(text, offset, area);
   if (!hit) {
-    const local = localPosition(text, offset, area);
+    const local =
+      file && included
+        ? { item: file.owner, position: included }
+        : localPosition(text, offset, area);
     if (!local) return;
     const { item, position } = local;
     if (position.kind !== "field" && position.kind !== "value") return;
@@ -208,8 +236,9 @@ async function suggestions(
   const replace = new Range(doc.positionAt(hit.start), doc.positionAt(offset));
   const target = await resolveBlueprint(source, hit.item);
   if (!target?.model) return;
+  const used = included?.kind === "input" ? included.used : hit.item.inputs;
   return [...target.model.inputs]
-    .filter(([name]) => !hit.item.inputs.has(name))
+    .filter(([name]) => !used.has(name))
     .map(([name, input]) => {
       const item = new CompletionItem(name, CompletionItemKind.Field);
       item.range = replace;
@@ -264,7 +293,7 @@ export function registerBlueprints(
             ?.items.find((i) =>
               range(doc, i.missingInputSpan).isEqual(issues[0].range),
             );
-          if (!item) return;
+          if (!item || item.inputInclude !== undefined) return;
           const target = await resolveBlueprint(source, item);
           if (!source.current() || !target?.model) return;
           const plan = requiredInputs(

@@ -2,7 +2,7 @@ import type { TextDocument, Position } from "vscode";
 import { renderInputTarget } from "../../blueprints/input-hover.ts";
 import type { ConfigurationSource } from "../workspace.ts";
 import type { BlueprintHome } from "./editor.ts";
-import { localPosition } from "./position.ts";
+import { localPosition, includedPosition } from "./position.ts";
 import { inputWord, inputTargetKind } from "../../blueprints/authoring.ts";
 import { resolveBlueprint, selectorField } from "./usage.ts";
 
@@ -16,7 +16,9 @@ export async function inputHover(
   current: () => boolean,
 ) {
   const offset = doc.offsetAt(position);
+  const file = source.data.blueprintInputs.files.get(source.path);
   if (
+    !file &&
     !source.data
       .instanceIndex(source.path)
       ?.items.some(
@@ -31,12 +33,17 @@ export async function inputHover(
   const range = inputWord(doc, position);
   if (!range) return;
   const id = doc.getText(range);
-  const hit = localPosition(
-    doc.getText(),
-    doc.offsetAt(range.end),
-    source.data.area(source.path),
-  );
-  if (!hit || hit.position.kind !== "value") return;
+  const hit = file
+    ? {
+        item: file.owner,
+        position: includedPosition(doc.getText(), doc.offsetAt(range.end)),
+      }
+    : localPosition(
+        doc.getText(),
+        doc.offsetAt(range.end),
+        source.data.area(source.path),
+      );
+  if (hit?.position?.kind !== "value") return;
   const spot = hit.position;
   const target = await resolveBlueprint(source, hit.item);
   const input = target?.model?.inputs.get(spot.input);

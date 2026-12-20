@@ -20,7 +20,7 @@ const api =
 export const CompletionItemKind={}, Disposable={}, FileType={}, FileSystemError={}, Diagnostic={}, DiagnosticSeverity={}, CodeAction={}, CodeActionKind={QuickFix:{}}, SnippetString={}, SnippetTextEdit={}, WorkspaceEdit={};
 export const ColorThemeKind={},window={},commands={},env={},languages = {}, workspace = {}, Uri = {joinPath: (_, ...parts) => parts.join("/")};
 export class CompletionItem { constructor(label) {this.label=label} }
-export class Position {}
+export class Position { constructor(line,character){Object.assign(this,{line,character})} }
 export class Location { constructor(uri,range){Object.assign(this,{uri,range})} }
 export class Range { constructor(start,end) {Object.assign(this,{start,end})} }
 export class MarkdownString {
@@ -69,6 +69,7 @@ async function fixture(
   blueprintText = model,
   live?: Parameters<typeof registerBlueprints>[3],
   instance = body,
+  included: Record<string, string> = {},
 ) {
   const file = "packages/entry.yaml";
   const text = merged ? "door:\n" + instance.replace(/^/gm, "  ") : instance;
@@ -80,6 +81,7 @@ async function fixture(
     ["configuration.yaml", config],
     [file, text],
     [definition, blueprintText],
+    ...Object.entries(included),
   ]);
   const data = await project({
     async read(name) {
@@ -119,7 +121,11 @@ async function fixture(
       lineAt: (n: number) => ({ text: text.slice(0, n).split("\n").at(-1) }),
     };
   }
-  workspace.openTextDocument = async () => document(blueprintText, definition);
+  workspace.openTextDocument = async (uri: string) => {
+    const text = files.get(uri);
+    if (text === undefined) throw new Error("Unknown document");
+    return document(text, uri);
+  };
   const providers: Record<string, any> = {};
   for (const kind of [
     "CodeActions",
@@ -137,9 +143,13 @@ async function fixture(
   registerBlueprints(
     { subscriptions: [] } as unknown as ExtensionContext,
     [],
-    { get: async () => source } as unknown as Parameters<
-      typeof registerBlueprints
-    >[2],
+    {
+      get: async (doc: { uri: string }) => ({
+        ...source,
+        path: doc.uri,
+        links: data.links.get(doc.uri) ?? [],
+      }),
+    } as unknown as Parameters<typeof registerBlueprints>[2],
     live ??
       (async () => ({
         current: () => true,
@@ -152,9 +162,9 @@ async function fixture(
         } as unknown as HomeData,
       })),
   );
-  const complete = (prefix: string) =>
+  const complete = (prefix: string, uri = file) =>
     providers.CompletionItem.provideCompletionItems(
-      document(prefix),
+      document(prefix, uri),
       prefix.length,
       {},
     );
@@ -439,3 +449,73 @@ test("linked package hovers resolve only registry selectors and nested target ID
   }
   assert.deepEqual(calls, ["registry", "registry"]);
 });
+
+const inputFile = "inputs/entry.yaml";
+
+function includedFixture(values: string) {
+  const instance = `template:
+  - use_blueprint:
+      path: ${path}
+      input: !include ../inputs/entry.yaml`;
+  return fixture(true, model, undefined, instance, { [inputFile]: values });
+}
+
+test("package blueprint paths and separately included input keys keep their own hover and definition ranges", async () => {
+  const values = "# Input values\r\nreference_entity: binary_sensor.front\r\n";
+  const { source, providers, doc, document, text } =
+    await includedFixture(values);
+  assert.ok(source.data.links.has(inputFile));
+  const pathStart = text.indexOf(path);
+  const title = await providers.Hover.provideHover(doc, pathStart + 1);
+  assert.ok(title, "Blueprint path hover in the package");
+  assert.match(title.contents.value, /Invert a binary sensor/);
+  assert.equal(text.slice(title.range.start, title.range.end), path);
+  const blueprint = await providers.Definition.provideDefinition(
+    doc,
+    pathStart + 1,
+  );
+  assert.equal(blueprint.uri, definition);
+  assert.deepEqual({ ...blueprint.range }, { line: 0, character: 0 });
+
+  const inputs = document(values, inputFile);
+  const key = "reference_entity";
+  const offset = values.indexOf(key) + 1;
+  const hover = await providers.Hover.provideHover(inputs, offset);
+  assert.ok(hover, "Blueprint input hover in the included mapping");
+  assert.match(hover.contents.value, /Binary sensor to invert/);
+  assert.equal(values.slice(hover.range.start, hover.range.end), key);
+  const target = await providers.Definition.provideDefinition(inputs, offset);
+  assert.equal(target.uri, definition);
+  assert.equal(target.range.start, model.indexOf(key));
+  assert.equal(model.slice(target.range.start, target.range.end), key);
+  assert.equal(
+    await providers.Definition.provideDefinition(
+      inputs,
+      values.indexOf("front"),
+    ),
+    undefined,
+  );
+});
+
+for (const [prefix, typed, expected] of [
+  ["# Input values\r\n", "ref", "reference_entity: "],
+  [
+    "# Input values\r\nreference_entity: ",
+    "binary_sensor.fr",
+    "binary_sensor.front",
+  ],
+] as const)
+  test("included blueprint mapping completes " + typed, async () => {
+    const draft = prefix + typed;
+    const { complete } = await includedFixture(draft);
+    const items = await complete(draft, inputFile);
+    assert.deepEqual(
+      items?.map((item: { insertText: string }) => item.insertText),
+      [expected],
+      typed,
+    );
+    assert.equal(items[0].range.start, prefix.length);
+    assert.equal(items[0].range.end, draft.length);
+    if (typed === "ref")
+      assert.equal(items[0].command.command, "editor.action.triggerSuggest");
+  });
