@@ -258,6 +258,7 @@ exports.run = async function () {
   });
   await checkVisibility(dashboard);
   await checkVisibilityFix(dashboard);
+  await checkCardTypes(dashboard);
   await checkLocalTheme(dashboard, await open("configuration.yaml"));
   const unrelated = await open("ordinary.yaml");
   await window.showTextDocument(unrelated);
@@ -277,6 +278,77 @@ exports.run = async function () {
     extension.packageJSON.version,
   );
 };
+
+async function checkCardTypes(dashboard) {
+  const text = dashboard.getText();
+  const custom = "custom:solar-arc-card";
+  const start = text.indexOf(custom);
+  const end = text.indexOf("  - title: Other", start);
+  const complete = (offset) =>
+    vscode.commands.executeCommand(
+      "vscode.executeCompletionItemProvider",
+      dashboard.uri,
+      dashboard.positionAt(offset),
+    );
+  await eventually("Missing built-in entities card completion", async () => {
+    const choices = await complete(text.indexOf("tile") + 2);
+    return choices?.items.some(
+      (item) =>
+        item.insertText === "entities" &&
+        item.detail === "Dashboard card" &&
+        item.range &&
+        dashboard.getText(item.range.replacing ?? item.range) === "tile",
+    );
+  });
+  await eventually("Missing custom card type hover", async () => {
+    const hovers = await vscode.commands.executeCommand(
+      "vscode.executeHoverProvider",
+      dashboard.uri,
+      dashboard.positionAt(start + "custom:so".length),
+    );
+    return hovers.some(
+      (card) =>
+        card.range &&
+        dashboard.getText(card.range) === custom &&
+        card.contents.some((content) =>
+          /custom card/i.test(content.value?.replaceAll("&nbsp;", " ")),
+        ),
+    );
+  });
+  const actions = async (offset) => {
+    const choices = await complete(offset);
+    return (
+      choices?.items.filter(
+        (item) =>
+          item.insertText &&
+          item.label.description === item.insertText &&
+          item.kind === vscode.CompletionItemKind.EnumMember,
+      ) ?? []
+    );
+  };
+  const builtin = await actions(text.indexOf("toggle") + 3);
+  check(
+    builtin.some((item) => item.insertText === "navigate"),
+    "Missing built-in dashboard gesture suggestions",
+  );
+  const nested = await actions(text.indexOf("navigat", start) + 3);
+  check(
+    !nested.length,
+    "Dashboard gesture suggestions leaked into custom card options",
+  );
+  check(
+    !vscode.languages.getDiagnostics(dashboard.uri).some((item) => {
+      const offset = dashboard.offsetAt(item.range.start);
+      return (
+        item.source === "Spook" &&
+        item.severity <= vscode.DiagnosticSeverity.Warning &&
+        offset >= start &&
+        offset < end
+      );
+    }),
+    "Unexpected Spook warning in custom card",
+  );
+}
 
 async function checkVisibility(dashboard) {
   const text = dashboard.getText();

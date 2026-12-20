@@ -1400,6 +1400,11 @@ still need to reload your changes. Spook sends no file contents for this check.
 Entity suggestions, hover and Go to Definition work
 in common card layouts, including sections, stacks, badges and entity lists.
 
+- Use **Ctrl+Space** on a card’s `type:` to browse built-in cards by YAML ID
+  or display name, even offline. Hover over the value for a description
+  and a documentation link when available. Spook identifies `custom:`
+  cards without assuming their settings follow a built-in card schema.
+  Open the saved dashboard to check that the card loads.
 - In card, badge and section `visibility` rules or a conditional card’s
   `conditions`, press **Ctrl+Space** to choose a condition and its fields.
   Hover for help and choose weekdays or location options even offline.

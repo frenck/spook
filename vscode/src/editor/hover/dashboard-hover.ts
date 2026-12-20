@@ -1,3 +1,5 @@
+import { cardPosition, stack } from "../dashboards/card-position.ts";
+import { cardTypes } from "../dashboards/card-types.ts";
 import { visibilityChoices } from "../dashboards/visibility/catalog.ts";
 import { visibilityPosition } from "../dashboards/visibility/position.ts";
 import {
@@ -227,12 +229,6 @@ function help(slot: Slot, row: YAMLMap, key: string): Help | undefined {
   if (field) return [field.title, field.description, actions];
 }
 
-function stack(type: unknown) {
-  return (
-    type === "grid" || type === "horizontal-stack" || type === "vertical-stack"
-  );
-}
-
 // Follow only layout slots. Data passed to an action and custom card options
 // can have exactly the same shape as a dashboard.
 function child(slot: Slot, row: YAMLMap, key: string): Slot | undefined {
@@ -248,6 +244,24 @@ function child(slot: Slot, row: YAMLMap, key: string): Slot | undefined {
 }
 
 export function dashboardHover(text: string, offset: number) {
+  const type = cardPosition(text, offset);
+  if (type && offset < type.end && !type.suffix) {
+    const { word, start, end } = type;
+    const known = Object.hasOwn(cardTypes, word) ? cardTypes[word] : undefined;
+    const custom = word.startsWith("custom:");
+    const card: HoverCard = {
+      kind: "option",
+      id: word,
+      title: known?.title ?? (custom ? "Custom card" : "Dashboard card"),
+      description:
+        known?.description ??
+        (custom
+          ? "This custom card defines its own settings. Spook leaves them unchecked. Open the dashboard in Home Assistant to verify that the card loads."
+          : "Spook has no description for this card type. Check the name against the cards available in your Home Assistant version."),
+      docs: known?.docs ?? (custom ? undefined : cards),
+    };
+    return { start, end, card };
+  }
   const condition = visibilityPosition(text, offset);
   if (condition && offset >= condition.start && offset < condition.end) {
     const { start, end, word } = condition;

@@ -114,6 +114,13 @@ variables:
               - condition: numeric_stat # keep
                 entity: sensor.hall_temperature
                 above: 18
+        tap_action:
+          action: toggle
+      - type: custom:solar-arc-card
+        cards:
+          - type: button
+            tap_action:
+              action: navigat
   - title: Other
     cards: []
 `,

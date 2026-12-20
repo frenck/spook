@@ -332,3 +332,39 @@ test("zone suggestions stay inside explicit location targets", () => {
   ])
     assert.equal(inspect(row + payload), undefined, payload);
 });
+
+test("custom cards and layouts cannot advertise built-in entity, registry or action slots", () => {
+  for (const suffix of [
+    "entity: light.h|all",
+    "area_id: |",
+    "entities: [sensor.|]",
+    "cards:\n          - type: tile\n            entity: |",
+    "tap_action:\n          action: more-info\n          entity: |",
+    "tap_action:\n          action: perform-action\n          perform_action: light.|",
+    "hold_action:\n          action: call-service\n          service: light.turn_on\n          service_data:\n            bri|",
+    "double_tap_action:\n          action: perform-action\n          perform_action: light.turn_on\n          target:\n            area_id: |",
+  ]) {
+    const source = card + suffix;
+    assert.ok(inspect(source), source);
+    assert.equal(
+      inspect(source.replace("button", "custom:button")),
+      undefined,
+      suffix,
+    );
+    assert.equal(
+      inspect(source.replace("title: Kitchen", "type: custom:view")),
+      undefined,
+      suffix,
+    );
+  }
+  for (const source of [
+    view + "badges:\n      - type: custom:badge\n        entity: |",
+    view +
+      "sections:\n      - type: custom:grid\n        cards:\n          - type: tile\n            entity: |",
+    view +
+      "cards:\n      - type: &kind custom:widget\n      - type: *kind\n        entity: |",
+    view +
+      "cards:\n      - &widget {type: custom:widget}\n      - <<: *widget\n        entity: |",
+  ])
+    assert.equal(inspect(source), undefined, source);
+});

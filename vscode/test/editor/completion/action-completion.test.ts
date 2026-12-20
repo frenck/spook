@@ -490,3 +490,21 @@ test("dashboard visibility offers typed weekday and location options offline", a
     if (label === "true") assert.equal(pick.range.start, text.indexOf("'t"));
   }
 });
+
+test("dashboard card suggestions use YAML IDs, retain source offsets and leave custom types alone", async () => {
+  const base = "views:\n  - cards:\n      - type: ";
+  const start = 41;
+  const complete = (word: string) =>
+    completionProvider({ text: base + word, start, kind: "dashboard" })();
+  const items = await complete("if");
+  const webpage = items.find(
+    (item: { insertText: string }) => item.insertText === "iframe",
+  );
+  assert.match(webpage.filterText, /Webpage/);
+  assert.equal(webpage.detail, "Dashboard card");
+  assert.deepEqual(
+    [webpage.range.start, webpage.range.end],
+    [start + base.length, start + base.length + 2],
+  );
+  assert.equal(await complete("custom:my-card"), undefined);
+});

@@ -70,16 +70,16 @@ function dashboardContext(
   text: string,
   root: YAMLMap,
   offset: number,
-  builtIn = false,
 ): DashboardContext | undefined {
-  if (root.has("strategy")) return;
+  const safe = safeMaps(root);
   for (const view of rows(root.get("views", true))) {
-    if (opaque(view, builtIn)) continue;
+    if (!safe.has(view)) continue;
     if (view.get("subview") === true && at(view.get("back_path", true), offset))
       return { kind: "navigation" };
     if (scalarList(view.get("badges", true), offset)) return { kind: "entity" };
   }
-  for (const card of dashboardCards(root, builtIn)) {
+  for (const card of dashboardCards(root, true)) {
+    if (!safe.has(card)) continue;
     if (
       card.get("type") === "area" &&
       !card.get("tap_action") &&
@@ -98,7 +98,8 @@ function dashboardContext(
       if (at(card.get(target + "_id", true), offset))
         return { kind: "registry", target };
   }
-  for (const action of dashboardActions(root, builtIn)) {
+  for (const action of dashboardActions(root, true)) {
+    if (!safe.has(action)) continue;
     if (!action.range || offset < action.range[0] || offset >= action.range[1])
       continue;
     if (
@@ -116,7 +117,6 @@ function dashboardContext(
   }
   // Dashboard visibility uses its own condition language. Older state checks
   // omit "condition" and spell the entity key "entity".
-  const safe = safeMaps(root);
   for (const row of visibilityRows(root, safe)) {
     const type = row.get("condition");
     if (type === "location" && !row.has("locations")) {
@@ -249,11 +249,10 @@ export function dashboardCursor(text: string, cursor: number) {
   }).contents;
   if (!isMap(root)) return;
   const offset = line + match[0].length;
-  const builtIn = true;
-  const context = dashboardContext(text, root, offset, builtIn);
+  const context = dashboardContext(text, root, offset);
   if (context?.kind !== "navigation")
     return positionAt(text, cursor, (root, offset) =>
-      dashboardContext(text, root, offset, builtIn),
+      dashboardContext(text, root, offset),
     );
   let span: { start: number; end: number } | undefined;
   visit(root, {

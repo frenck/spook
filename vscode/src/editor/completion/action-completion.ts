@@ -1,3 +1,4 @@
+import { cardItems } from "../dashboards/card-completion.ts";
 import {
   selectorValueItems,
   selectorCard,
@@ -149,6 +150,8 @@ export function registerActionCompletion(
         if (stale()) return;
         if (!span) {
           if (kind === "dashboard") {
+            const cards = cardItems(doc, text, start, offset);
+            if (cards) return cards;
             const items = await visibilityItems(doc, text, start, offset, data);
             if (stale()) return;
             return items ?? gestureItems(doc, text, start, offset);

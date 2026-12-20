@@ -144,3 +144,21 @@ test("visibility values explain location matching and weekdays without interpret
   );
   assert.equal(dashboardHover(text, text.indexOf("screen") + 1), undefined);
 });
+
+test("card values distinguish built-in, custom and unfamiliar types without claiming availability", () => {
+  for (const [type, title] of [
+    ["tile", "Tile"],
+    ["custom:solar-arc-card", "Custom card"],
+    ["future-card", "Dashboard card"],
+    ["constructor", "Dashboard card"],
+  ]) {
+    const text = "views: [{cards: [{type: '" + type + "'}]}]";
+    const hover = dashboardHover(text, text.indexOf(type) + 1);
+    assert.ok(hover);
+    assert.equal(hover.card.title, title);
+    assert.equal(text.slice(hover.start, hover.end), type);
+    if (type === "tile") assert.equal(hover.card.docs, "/dashboards/tile/");
+    if (type.startsWith("custom:"))
+      assert.match(hover.card.description!, /verify that the card loads/);
+  }
+});
