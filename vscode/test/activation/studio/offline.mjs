@@ -106,8 +106,7 @@ export async function offline(page) {
     .filter({ hasText: /trigger\.id.*'evening_light'/ })
     .first()
     .waitFor();
-  await page.keyboard.press("ControlOrMeta+z");
-  await page.keyboard.press("ControlOrMeta+z");
+  await command("File", "Revert File");
   await tab(":not(.dirty)").waitFor();
   await lines.filter({ hasText: "triggers: []" }).first().waitFor();
   console.log(
