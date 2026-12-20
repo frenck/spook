@@ -27,19 +27,22 @@ export async function checkIntegration(page, home, { remove = true } = {}) {
     .first()
     .waitFor();
   await page.keyboard.press("Escape");
-  await lines
+  const action = lines
     .filter({ hasText: "prism.pulse" })
     .locator("span")
     .filter({ hasText: "prism.pulse" })
-    .last()
-    .hover();
-  await page
+    .last();
+  const hover = page
     .locator(".monaco-hover:visible")
     .filter({ hasText: "Prism pulse" })
-    .first()
-    .waitFor();
-  await page
-    .locator(".monaco-hover:visible")
+    .first();
+  // Closing suggestions can redraw the span under a stationary pointer.
+  await expect(async () => {
+    await page.mouse.move(0, 0);
+    await action.hover();
+    await hover.waitFor({ timeout: 1500 });
+  }).toPass({ timeout: 8000 });
+  await hover
     .filter({ hasText: /Required\s*·\s*pattern/ })
     .first()
     .waitFor();
