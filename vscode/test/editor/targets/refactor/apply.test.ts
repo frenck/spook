@@ -71,16 +71,24 @@ async function fixture() {
     edits.push(edit.edits);
     return true;
   };
+  const state: Pick<Draft, "accessIssue"> = {};
   const run = (verify = async () => true, home = "test") =>
     applyChanges(
       result.files,
       "test",
-      (uri) => ({ key: uri.toString(), kind: "script", home }) as Draft,
+      (uri) =>
+        ({
+          key: uri.toString(),
+          kind: "script",
+          home,
+          ...(uri.toString() === "study" && state),
+        }) as Draft,
       () => active,
       verify,
     );
   return {
     result,
+    state,
     edits,
     run,
     first: documents.get(candidates[0].uri)!,
@@ -118,6 +126,20 @@ test("reject every file together if a document, home or registry changes during 
         },
         scenario === "home" ? "other" : "test",
       ),
+      /review/i,
+    );
+    assert.deepEqual(edits, []);
+  }
+});
+
+test("an unavailable second draft aborts the entire reviewed edit", async () => {
+  for (const reason of ["inaccessible", "replaced"] as const) {
+    const { state, run, edits } = await fixture();
+    await assert.rejects(
+      run(async () => {
+        state.accessIssue = reason;
+        return true;
+      }),
       /review/i,
     );
     assert.deepEqual(edits, []);

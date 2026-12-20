@@ -19,6 +19,7 @@ import {
   targetIssues,
   type TargetIssue,
 } from "./target-health.ts";
+import { templateEntityReferences } from "./template-references.ts";
 import { registerTargetFixes } from "./target-fixes.ts";
 import { yamlSelector } from "../completion/source.ts";
 import { folderOf } from "../configuration/workspace.ts";
@@ -41,11 +42,41 @@ export function registerTargetProblems(
   const requests = new WeakMap<TextDocument, object>();
   const issues = new WeakMap<TextDocument, TargetIssue[]>();
 
+  const templateWarnings = new Map<
+    string,
+    { items: Diagnostic[]; shown: Diagnostic[] }
+  >();
+
+  // A managed template check may arrive after local diagnostics. Keep its
+  // dated rename message and restore the local warning when checks clear.
+  function publish(uri: Uri) {
+    const entry = templateWarnings.get(uri.toString());
+    if (!entry) return;
+    const checks = languages
+      .getDiagnostics(uri)
+      .filter(
+        (item) =>
+          item.source === "Spook templates" && item.code === "template.renamed",
+      );
+    const shown = entry.items.filter(
+      (item) =>
+        item.code !== "target.renamed" ||
+        !checks.some((check) => check.range.contains(item.range)),
+    );
+    if (
+      entry.shown.length === shown.length &&
+      shown.every((item, i) => item === entry.shown[i])
+    )
+      return;
+    entry.shown = shown;
+    problems.set(uri, shown);
+  }
   function clear(doc: TextDocument) {
     clearTimeout(timers.get(doc));
     timers.delete(doc);
     requests.delete(doc);
     issues.delete(doc);
+    templateWarnings.delete(doc.uri.toString());
     problems.delete(doc.uri);
   }
   async function resolve(doc: TextDocument) {
@@ -58,6 +89,15 @@ export function registerTargetProblems(
         kind: source.dashboard
           ? ("dashboard" as const)
           : { domain: source.domain },
+        templates: source.dashboard
+          ? []
+          : source.sections.flatMap(({ text, start, kind }) =>
+              templateEntityReferences(text, kind).map((ref) => ({
+                ...ref,
+                start: start + ref.start,
+                end: start + ref.end,
+              })),
+            ),
         refs: source.dashboard
           ? targetReferences(doc.getText(), "dashboard")
           : configurationTargets(source.sections),
@@ -70,8 +110,12 @@ export function registerTargetProblems(
     return {
       data,
       kind: draft.kind,
+      templates:
+        draft.kind === "dashboard"
+          ? []
+          : templateEntityReferences(doc.getText(), draft.kind),
       refs: targetReferences(doc.getText(), draft.kind),
-      busy: () => draft.busy,
+      busy: () => draft.busy || !!draft.accessIssue,
       current: () =>
         !doc.isClosed &&
         version === doc.version &&
@@ -84,7 +128,8 @@ export function registerTargetProblems(
     requests.set(doc, request);
     const source = await resolve(doc);
     if (
-      !source?.refs.length ||
+      !source ||
+      (!source.refs.length && !source.templates.length) ||
       !source.current() ||
       requests.get(doc) !== request
     )
@@ -94,20 +139,25 @@ export function registerTargetProblems(
     if (!inventory || requests.get(doc) !== request || !source.current())
       return;
     const found = targetIssues(refs, inventory, renames).filter(needsRepair);
-    issues.set(doc, found);
-    problems.set(
-      doc.uri,
-      found.map(({ ref, message, status, renamedTo }) => {
-        const item = new Diagnostic(
-          new Range(doc.positionAt(ref.start), doc.positionAt(ref.end)),
-          message,
-          DiagnosticSeverity.Warning,
-        );
-        item.source = "Spook";
-        item.code = renamedTo ? "target.renamed" : "target." + status;
-        return item;
-      }),
+    const templates = targetIssues(source.templates, inventory, renames).filter(
+      (issue) => issue.renamedTo,
     );
+    found.push(...templates);
+    issues.set(doc, found);
+    const items = found.map(({ ref, message, status, renamedTo }) => {
+      const item = new Diagnostic(
+        new Range(doc.positionAt(ref.start), doc.positionAt(ref.end)),
+        message,
+        DiagnosticSeverity.Warning,
+      );
+      item.source = "Spook";
+      item.code = renamedTo ? "target.renamed" : "target." + status;
+      return item;
+    });
+    if (templates.length && doc.uri.scheme === "spook") {
+      templateWarnings.set(doc.uri.toString(), { items, shown: [] });
+      publish(doc.uri);
+    } else problems.set(doc.uri, items);
   }
   function schedule(doc: TextDocument) {
     clear(doc);
@@ -141,6 +191,9 @@ export function registerTargetProblems(
   context.subscriptions.push(
     problems,
     registerTargetFixes(resolve, () => renames),
+    languages.onDidChangeDiagnostics(({ uris }) => {
+      if (templateWarnings.size) for (const uri of uris) publish(uri);
+    }),
     languages.registerHoverProvider(yamlSelector, {
       provideHover(doc, position) {
         const offset = doc.offsetAt(position);

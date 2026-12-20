@@ -59,13 +59,14 @@ export function registerTemplateChecks(
       if (!current()) return;
       issues.set(
         doc.uri,
-        results.map(({ start, end, message, severity: level }) => {
+        results.map(({ start, end, message, renamed, severity: level }) => {
           const item = new Diagnostic(
             new Range(doc.positionAt(start), doc.positionAt(end)),
             message,
             severity[level],
           );
           item.source = "Spook templates";
+          if (renamed) item.code = "template.renamed";
           return item;
         }),
       );

@@ -8,6 +8,7 @@ const messages: Record<string, string> =
   translations.config_panel.code_editor.check;
 
 type Finding = {
+  renamed?: boolean;
   start: number;
   end: number;
   message: string;
@@ -42,7 +43,13 @@ function finding(value: unknown, length: number): Finding {
     if (typeof replacement !== "string") invalid();
     return replacement;
   });
-  return { start: from, end: to, message, severity };
+  return {
+    start: from,
+    end: to,
+    message,
+    severity,
+    ...(key === "unknown_entity_renamed_to" ? { renamed: true } : {}),
+  };
 }
 
 export async function checkTemplates(

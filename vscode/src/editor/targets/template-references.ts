@@ -1,0 +1,92 @@
+import { isMap, isPair, isScalar, isSeq, parseDocument, visit } from "yaml";
+import { placeholders } from "../configuration/tags.ts";
+import { scalarOffsets } from "../templates/calls/problems.ts";
+import { scanCalls } from "../templates/calls/scan.ts";
+import { variablesIn } from "../variables/variable-scope.ts";
+import type { TargetReference } from "./target-references.ts";
+
+// Only functions whose first argument is an entity ID. Other helpers may
+// accept the same string as a device name, area name or label.
+const helpers = new Set([
+  "states",
+  "state_attr",
+  "is_state",
+  "is_state_attr",
+  "has_value",
+  "is_hidden_entity",
+  "entity_name",
+  "config_entry_id",
+]);
+
+export function templateEntityReferences(
+  text: string,
+  domain?: "automation" | "script",
+): TargetReference[] {
+  if (!/\{[{%]/.test(text) || !text.includes("(")) return [];
+  const doc = parseDocument(text, {
+    stringKeys: true,
+    customTags: placeholders,
+    logLevel: "error",
+    prettyErrors: false,
+  });
+  if (doc.errors.length || doc.warnings.length) return [];
+  const root = isSeq(doc.contents) ? doc.contents.items[0] : doc.contents;
+  const result: TargetReference[] = [];
+  visit(doc, {
+    Collection(key, node) {
+      if (
+        key === "key" ||
+        node.tag ||
+        node.anchor ||
+        (isMap(node) && node.has("<<"))
+      )
+        return visit.SKIP;
+    },
+    Scalar(key, node, path) {
+      const value = node.value;
+      if (
+        key === "key" ||
+        node.tag ||
+        node.anchor ||
+        typeof value !== "string" ||
+        !/\{[{%]/.test(value)
+      )
+        return;
+      const calls = scanCalls(value);
+      if (!calls.length) return;
+      const offsets = scalarOffsets(text, node, value);
+      if (!offsets) return;
+      const parent = path.at(-1);
+      if (
+        domain &&
+        isPair(parent) &&
+        isScalar(parent.key) &&
+        ["alias", "description"].includes(String(parent.key.value))
+      )
+        return;
+      const scope =
+        domain && isMap(root)
+          ? variablesIn(root, offsets[calls[0].start], domain)
+          : [];
+      if (domain && !scope.length) return;
+      for (const { kind, name, args } of calls) {
+        if (scope.some((variable) => variable.name === name)) continue;
+        if (kind !== "function" || (!helpers.has(name) && name !== "expand"))
+          continue;
+        for (const arg of name === "expand" ? args : args.slice(0, 1)) {
+          if (arg.name) continue;
+          const match = /^(['"])([a-z0-9_]+\.[a-z0-9_]+)\1$/.exec(
+            value.slice(arg.start, arg.end),
+          );
+          if (!match) continue;
+          const id = match[2];
+          const start = offsets[arg.start + 1];
+          const end = offsets[arg.end - 2] + 1;
+          if (text.slice(start, end) === id)
+            result.push({ kind: "entity", id, start, end });
+        }
+      }
+    },
+  });
+  return result.sort((a, b) => a.start - b.start);
+}

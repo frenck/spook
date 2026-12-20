@@ -7,7 +7,7 @@ import { scanCalls } from "./scan.ts";
 
 // Match decoded tokens to their original UTF-16 offsets. YAML may have
 // folded whitespace or doubled quotes. Decline other escapes if uncertain.
-function offsets(text: string, node: Scalar, decoded: string) {
+export function scalarOffsets(text: string, node: Scalar, decoded: string) {
   if (!node.range) return;
   let [i, end] = node.range;
   const single = node.type === "QUOTE_SINGLE";
@@ -71,7 +71,7 @@ export async function callProblems(
           return;
         const calls = scanCalls(value);
         if (!calls.length) return;
-        const map = offsets(text, node, value);
+        const map = scalarOffsets(text, node, value);
         if (!map) return;
         const scope = variablesIn(root, map[calls[0].start], kind);
         if (!scope.length) return;

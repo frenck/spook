@@ -43,6 +43,7 @@ export async function applyChanges(
         draft.home !== home ||
         draft.key !== file.managed.key ||
         draft.kind !== file.managed.ref.kind ||
+        draft.accessIssue ||
         draft.busy ||
         draft.conflict
       )

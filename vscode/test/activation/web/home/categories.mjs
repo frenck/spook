@@ -69,3 +69,13 @@ export async function verifyCategory(home, scope, alias, id) {
     assert.fail(`Expected ${scope} "${alias}" in category ${id}`);
   });
 }
+
+export async function renameEntity(home, entityId, newEntityId) {
+  await registry(home, async (request) => {
+    const { entity_entry } = await request("config/entity_registry/update", {
+      entity_id: entityId,
+      new_entity_id: newEntityId,
+    });
+    assert.equal(entity_entry.entity_id, newEntityId);
+  });
+}

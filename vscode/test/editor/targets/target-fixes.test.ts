@@ -5,6 +5,7 @@ import type { CodeAction } from "vscode";
 import { homeData } from "../../../src/editor/home/home-data.ts";
 import { EntityRenames } from "../../../src/editor/targets/target-health.ts";
 import { targetReferences } from "../../../src/editor/targets/target-references.ts";
+import { templateEntityReferences } from "../../../src/editor/targets/template-references.ts";
 
 const stub =
   "data:text/javascript," +
@@ -32,18 +33,27 @@ const { registerTargetFixes } =
   await import("../../../src/editor/targets/target-fixes.ts");
 hooks.deregister();
 
-const text = `sequence:
+const literal = `sequence:
   - action: light.turn_on
     target:
       entity_id: ['light.old', light.old] # light.old
 `;
-const start = text.indexOf("light.old");
-const uri = "spook:/lights.yaml";
+const template = `sequence:
+  - wait_template: '{{ is_state(''light.old'', ''on'') }}' # light.old
+  - action: light.turn_on
+    target:
+      entity_id: light.old
+`;
+const managed = "spook:/lights.yaml";
+const linked = "file:///config/scripts/lights.yaml";
 
-async function offer() {
+async function offer(text = literal, uri = managed) {
+  const start = text.indexOf("light.old");
+  const source = { current: true };
+  let onRefresh: (() => void) | undefined;
   const registry = {
     entities: [{ id: "light.new" }, { id: "light.other" }],
-    entity_renames: { "light.old": "light.new" },
+    entity_renames: { "light.old": "light.new" } as Record<string, string>,
     devices: [],
     areas: [],
     floors: [],
@@ -55,7 +65,7 @@ async function offer() {
       async request<T>(type: string) {
         if (type === "get_states") return [] as T;
         assert.equal(type, "spook/editor/target_registry");
-        reads++;
+        if (++reads === 2) onRefresh?.();
         return structuredClone(registry) as T;
       },
     },
@@ -79,8 +89,9 @@ async function offer() {
   registerTargetFixes(
     async () => ({
       data,
-      kind: "script",
-      current: () => true,
+      kind: uri === managed ? "script" : { domain: "script" },
+      current: () => source.current,
+      templates: templateEntityReferences(text, "script"),
       refs: targetReferences(text, "script"),
     }),
     () => renames,
@@ -88,9 +99,21 @@ async function offer() {
   const actions: CodeAction[] = await languages.provider.provideCodeActions(
     doc,
     { start, end: start },
-    { triggerKind: 1, diagnostics: [] },
+    text === template && uri === managed
+      ? {
+          triggerKind: 2,
+          diagnostics: [
+            { source: "Spook templates", code: "template.renamed" },
+          ],
+        }
+      : { triggerKind: 1, diagnostics: [] },
     { isCancellationRequested: false },
   );
+  if (text === template)
+    assert.deepEqual(
+      actions.map((action) => action.title),
+      ["Use light.new"],
+    );
   const fix = actions.find((action) => action.title === "Use light.new");
   assert.ok(fix?.isPreferred);
   const command = fix.command;
@@ -99,6 +122,15 @@ async function offer() {
   return {
     registry,
     applied,
+    renames,
+    onRefresh(
+      callback: (
+        doc: { version: number },
+        source: { current: boolean },
+      ) => void,
+    ) {
+      onRefresh = () => callback(doc, source);
+    },
     async execute() {
       await commands[command.command](...(command.arguments ?? []));
       assert.equal(
@@ -111,10 +143,11 @@ async function offer() {
 }
 
 test("the preferred rename fix replaces only the selected literal", async () => {
+  const start = literal.indexOf("light.old");
   const { execute, applied } = await offer();
   await execute();
   assert.deepEqual(applied, [
-    { uri, start, end: start + "light.old".length, text: "light.new" },
+    { uri: managed, start, end: start + "light.old".length, text: "light.new" },
   ]);
 });
 
@@ -130,4 +163,45 @@ test("a reclaimed old ID cancels the fix", async () => {
   registry.entities.push({ id: "light.old" });
   await execute();
   assert.deepEqual(applied, []);
+});
+
+for (const uri of [managed, linked]) {
+  test(`only the confirmed rename is offered for a Jinja literal in ${uri}`, async () => {
+    const { execute, applied } = await offer(template, uri);
+    await execute();
+    const start = template.indexOf("light.old");
+    assert.deepEqual(applied, [
+      { uri, start, end: start + "light.old".length, text: "light.new" },
+    ]);
+  });
+}
+
+test("a draft edit during template rename verification cancels the fix", async () => {
+  const host = await offer(template);
+  host.onRefresh((doc) => doc.version++);
+  await host.execute();
+  assert.deepEqual(host.applied, []);
+});
+
+test("unlinking the folder during template rename verification cancels the fix", async () => {
+  const host = await offer(template, linked);
+  host.onRefresh((_, source) => {
+    source.current = false;
+  });
+  await host.execute();
+  assert.deepEqual(host.applied, []);
+});
+
+test("a live observation cannot restore a redirect withdrawn by the registry", async () => {
+  const host = await offer(template);
+  host.renames.observe({
+    data: {
+      action: "update",
+      old_entity_id: "light.old",
+      entity_id: "light.new",
+    },
+  });
+  delete host.registry.entity_renames["light.old"];
+  await host.execute();
+  assert.deepEqual(host.applied, []);
 });

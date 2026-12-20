@@ -88,3 +88,53 @@ test("the input limit counts Python characters, including non-BMP text", async (
   assert.deepEqual(await checkTemplates(client, yaml, "script"), []);
   await assert.rejects(checkTemplates(client, yaml + "a", "script"), /100,000/);
 });
+
+test("a confirmed rename is marked renamed and keeps UTF-16 offsets", async () => {
+  const yaml = "alias: 👻\nmessage: \"{{ states('sensor.old') }}\"";
+  const start = yaml.indexOf("sensor.old");
+  const end = start + "sensor.old".length;
+  const renamed = {
+    from: start,
+    to: end,
+    severity: "warning",
+    kind: "unknown_entity",
+    key: "unknown_entity_renamed_to",
+    placeholders: {
+      entity_id: "sensor.old",
+      renamed_to: "sensor.new",
+      renamed_on: "2026-12-01",
+    },
+  };
+
+  const findings = await checkTemplates(
+    reply({ findings: [renamed] }),
+    yaml,
+    "script",
+  );
+  assert.deepEqual(findings, [
+    {
+      renamed: true,
+      start,
+      end,
+      severity: "warning",
+      message:
+        "sensor.old does not exist anymore. It was renamed to sensor.new on 2026-12-01.",
+    },
+  ]);
+  assert.equal(yaml.slice(findings[0].start, findings[0].end), "sensor.old");
+});
+
+test("a did you mean suggestion is never a confirmed rename", async () => {
+  const findings = await checkTemplates(
+    reply({ findings: [issue] }),
+    text,
+    "script",
+  );
+
+  assert.equal(findings.length, 1);
+  assert.equal(findings[0].renamed, undefined);
+  assert.equal(
+    findings[0].message,
+    "sensor.room does not exist. Did you mean sensor.room_2?",
+  );
+});

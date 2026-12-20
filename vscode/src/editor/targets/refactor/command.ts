@@ -11,7 +11,11 @@ import type { registerLinkedEditor } from "../../configuration/linked-editor.ts"
 import type { configurationProjects } from "../../configuration/workspace.ts";
 import type { registerSearch } from "../../search/search-editor.ts";
 import type { DraftFiles } from "../../workspace/draft-files.ts";
-import { replacements } from "../target-health.ts";
+import {
+  replacements,
+  targetIssues,
+  type Inventory,
+} from "../target-health.ts";
 import { pickReplacement } from "../target-picker.ts";
 import type { registerTargetProblems } from "../target-problems.ts";
 import { applyChanges } from "./apply.ts";
@@ -75,13 +79,24 @@ export function registerReplacement(
     const inventory = await data.inventory();
     if (!inventory) throw new Error("Could not verify the current targets.");
     if (!current()) return;
+    const missing = (snapshot: Inventory) => {
+      if (ref.kind !== "entity") return;
+      const issue = targetIssues([ref], snapshot)[0];
+      return issue?.status === "missing" ? issue : undefined;
+    };
+    const original = missing(inventory);
+    const renameEvidence = (issue: typeof original, snapshot: Inventory) => {
+      if (!issue) return;
+      if (original?.renamedTo) return issue.renamedTo;
+      const id = issue.renamedTo ?? sources.targets.renamed(ref);
+      return id && snapshot.registry.lookup("entity", id)?.id;
+    };
+    const renamed = renameEvidence(original, inventory);
     const pick = await pickReplacement(
       inventory,
       ref,
       scope + " · " + remote.name,
-      (ref.kind === "entity"
-        ? inventory.registry.renamedEntity?.(ref.id)
-        : undefined) ?? sources.targets.renamed(ref),
+      renamed,
     );
     if (!pick || !current()) return;
     const result = await window.withProgress(
@@ -165,6 +180,14 @@ export function registerReplacement(
       async () => {
         data.invalidateTargets();
         const latest = await data.inventory();
+        // A reused ID can still be enabled. A history-backed suggestion must
+        // retain its registry evidence even if an old session hint survives.
+        if (
+          latest &&
+          pick.id === renamed &&
+          renameEvidence(missing(latest), latest) !== pick.id
+        )
+          throw new Error("The rename changed. Review replacements again.");
         return (
           !!latest &&
           replacements(latest, ref.kind).some((item) => item.id === pick.id)

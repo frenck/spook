@@ -39,6 +39,7 @@ import { installHallway } from "../hallway/hallway-fixture.mjs";
 import { checkCompeting } from "./competing.mjs";
 import { checkDiagnostics } from "./diagnostics.mjs";
 import { checkRuns } from "./runs.mjs";
+import { seedRename, checkRename, restoreRename } from "./entity-rename.mjs";
 import { checkLinkedReferences } from "./linked-references.mjs";
 import { checkLive } from "./live.mjs";
 import {
@@ -326,6 +327,7 @@ lovelace:
     join(referenceProfile, "User/settings.json"),
     JSON.stringify({ ...preferences, "spook.references.includeManaged": true }),
   );
+  await seedRename(home, project);
   await server({
     directory,
     root,
@@ -333,10 +335,14 @@ lovelace:
     extensions,
     folder: project,
     browser,
-    check: checkLinkedReferences,
+    check: async (page) => {
+      await checkLinkedReferences(page);
+      await checkRename(page);
+    },
     home,
     installed,
   });
+  await restoreRename(home);
   const unrelated = join(root, "unrelated");
   mkdirSync(unrelated);
   // Zigbee2MQTT also has a configuration.yaml and Home Assistant discovery.

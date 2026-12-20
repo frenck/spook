@@ -1,0 +1,178 @@
+import assert from "node:assert/strict";
+import { registerHooks } from "node:module";
+import test, { type TestContext } from "node:test";
+import { setImmediate } from "node:timers/promises";
+import type { Diagnostic, ExtensionContext } from "vscode";
+import { sections } from "../../../src/editor/configuration/sections.ts";
+import type { Draft } from "../../../src/editor/drafts/draft.ts";
+import { homeData } from "../../../src/editor/home/home-data.ts";
+
+const api =
+  "data:text/javascript," +
+  encodeURIComponent(`
+export const commands={registerCommand(){}}, Disposable={from(){}};
+export const languages={
+  registerCodeActionsProvider(){}, registerHoverProvider(){},
+  onDidChangeDiagnostics(fn){this.changed=fn},
+};
+export const window={onDidChangeWindowState(){},onDidChangeVisibleTextEditors(){}};
+export const workspace={
+  isTrusted:true,
+  getConfiguration:()=>({get:(_,fallback)=>fallback}),
+  getWorkspaceFolder:()=>({uri:{scheme:"file"}}),
+  onDidChangeConfiguration(){},onDidOpenTextDocument(){},onDidChangeTextDocument(){},
+  onDidCloseTextDocument(fn){this.close=fn}
+};
+export const DiagnosticSeverity={Warning:1}, CodeActionKind={QuickFix:"quickfix"},CodeActionTriggerKind={Automatic:2};
+export const Uri={},FileType={},FileSystemError=class{},ColorThemeKind={},env={},MarkdownString=class{};
+export class Range {
+  constructor(start,end){Object.assign(this,{start,end})}
+  contains(other){return this.start<=other.start && other.end<=this.end}
+}
+export class Diagnostic {constructor(range,message,severity){Object.assign(this,{range,message,severity})}}
+export class Hover {}
+export class WorkspaceEdit {}
+export class CodeAction {}
+`);
+const { languages, window, workspace, Range } = await import(api);
+const hooks = registerHooks({
+  resolve(id, ctx, next) {
+    return id === "vscode" ? { url: api, shortCircuit: true } : next(id, ctx);
+  },
+});
+const { registerTargetProblems } =
+  await import("../../../src/editor/targets/target-problems.ts");
+hooks.deregister();
+
+const script = `sequence:
+  - variables:
+      before: "{{ states('light.old') }}"
+      guessed: "{{ states('light.neew') }}"
+      disabled: "{{ is_state('light.disabled', 'on') }}"
+      missing: "{{ states('sensor.unknown') }}"
+`;
+
+async function fixture(t: TestContext, linked: boolean, body = script) {
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  const text = linked
+    ? "first:\n  sequence: []\nsecond:\n" + body.replace(/^./gm, "  $&")
+    : body;
+  const uri = {
+    scheme: linked ? "file" : "spook",
+    path: "/home/scripts.yaml",
+    toString: () => "/home/scripts.yaml",
+  };
+  const doc = {
+    uri,
+    version: 1,
+    getText: () => text,
+    positionAt: (i: number) => i,
+  };
+  const draft = { kind: "script" } as Draft;
+  const data = homeData(
+    {
+      async request<T>(type: string) {
+        if (type === "get_states") return [] as T;
+        assert.equal(type, "spook/editor/target_registry");
+        return {
+          entities: [
+            { id: "light.new" },
+            { id: "light.disabled", disabled: true },
+          ],
+          areas: [],
+          devices: [],
+          labels: [],
+          floors: [],
+          entity_renames: { "light.old": "light.new" },
+        } as T;
+      },
+    },
+    ["target.registry"],
+  );
+  window.visibleTextEditors = [{ document: doc }];
+  workspace.textDocuments = [doc];
+  let shown: Diagnostic[] = [];
+  let external: unknown[] = [];
+  let writes = 0;
+  const emit = () => languages.changed({ uris: [uri] });
+  languages.getDiagnostics = () => [...shown, ...external];
+  languages.createDiagnosticCollection = () => ({
+    set(_: unknown, items: Diagnostic[]) {
+      shown = items;
+      writes++;
+      emit();
+    },
+    delete() {
+      shown = [];
+    },
+  });
+  const targets = registerTargetProblems(
+    { subscriptions: [] } as unknown as ExtensionContext,
+    () => (linked ? undefined : draft),
+    () => (linked ? undefined : data),
+    (async () =>
+      linked
+        ? {
+            data,
+            current: () => true,
+            sections: sections(text, "script"),
+            domain: "script",
+            dashboard: false,
+          }
+        : undefined) as Parameters<typeof registerTargetProblems>[3],
+  );
+  targets.update();
+  t.mock.timers.tick(450);
+  await setImmediate();
+  return {
+    text,
+    shown: () => shown,
+    writes: () => writes,
+    check(...diagnostics: unknown[]) {
+      external = diagnostics;
+      emit();
+    },
+    close: () => workspace.close(doc),
+  };
+}
+
+test("linked template-only references warn only for confirmed renames at document offsets", async (t) => {
+  const h = await fixture(t, true);
+  const items = h.shown();
+  assert.equal(items.length, 1);
+  const [item] = items;
+  assert.equal(item.code, "target.renamed");
+  assert.equal(item.severity, 1);
+  assert.match(item.message, /light\.new/);
+  const start = h.text.indexOf("light.old");
+  assert.deepEqual(item.range, new Range(start, start + "light.old".length));
+});
+
+test("a managed template rename supersedes only the matching occurrence until cleared", async (t) => {
+  const h = await fixture(
+    t,
+    false,
+    script +
+      `      again: "{{ states('light.old') }}"
+`,
+  );
+  const original = h.shown();
+  assert.equal(original.length, 2);
+  const start = h.text.indexOf("light.old");
+  const check = {
+    source: "Spook templates",
+    code: "template.renamed",
+    range: new Range(start - 1, start + "light.old".length + 1),
+  };
+  h.check({ ...check, source: "Other" }, { ...check, code: "other" });
+  assert.deepEqual(h.shown(), original);
+  h.check(check);
+  assert.deepEqual(h.shown(), [original[1]]);
+  h.check();
+  assert.deepEqual(h.shown(), original);
+  assert.equal(h.writes(), 3);
+  h.check(check);
+  h.close();
+  h.check();
+  assert.deepEqual(h.shown(), []);
+});

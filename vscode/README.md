@@ -861,6 +861,13 @@ The home includes confirmed replacements from its 256 most recent rename
 records (up to 180 days old) with the registry. No local YAML or missing
 IDs are sent for this check. Older versions can only report renames seen
 during the current connection.
+
+In automation and script templates, the same warning and **Use …** fix
+work on literal entity IDs such as `states('light.hall')` and
+`is_state('light.hall', 'on')`. Only the ID under the cursor changes.
+Computed IDs, shadowed helpers and ambiguous expressions are skipped.
+A direct script action keeps its action name when the entity ID changes.
+
 The edit is undoable. Save to publish it. Turn off
 `spook.targets.checkOnEdit` to hide automatic target warnings.
 

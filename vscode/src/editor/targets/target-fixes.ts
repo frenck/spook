@@ -28,6 +28,7 @@ export type TargetSource = {
   kind: TargetDocument;
   data: HomeData;
   refs: TargetReference[];
+  templates?: TargetReference[];
   current: () => boolean;
   busy?: () => boolean;
 };
@@ -38,7 +39,7 @@ export function registerTargetFixes(
 ) {
   const sessions = new WeakMap<HomeData, number>();
   let nextSession = 0;
-  type Rename = { id: string; session: number };
+  type Rename = { id: string; session: number; history: boolean };
 
   async function replace(
     uri: Uri,
@@ -57,18 +58,14 @@ export function registerTargetFixes(
     const source = await resolve(doc);
     if (!source || !source.current() || doc.version !== version) return;
     const { data, kind } = source;
-    if (
-      rename &&
-      (sessions.get(data) !== rename.session ||
-        !source.refs.some(
-          (item) =>
-            item.start === ref.start &&
-            item.end === ref.end &&
-            item.kind === ref.kind &&
-            item.id === ref.id,
-        ))
-    )
-      return;
+    const same = (item: TargetReference) =>
+      item.start === ref.start &&
+      item.end === ref.end &&
+      item.kind === ref.kind &&
+      item.id === ref.id;
+    const template = source.templates?.some(same);
+    if (template ? !rename || all : !source.refs.some(same)) return;
+    if (rename && sessions.get(data) !== rename.session) return;
     const text = doc.getText();
     const refs = all
       ? source.refs.filter(
@@ -94,6 +91,9 @@ export function registerTargetFixes(
     if (!original || !needsRepair(original))
       throw new Error("This target is now available. No repair is needed.");
     const renamed = original.renamedTo;
+    const history =
+      rename?.history ||
+      (ref.kind === "entity" && !!inventory.registry.renamedEntity?.(ref.id));
     const picked =
       rename ??
       (await pickReplacement(
@@ -117,14 +117,21 @@ export function registerTargetFixes(
       throw new Error(
         "The selected target is no longer available. Choose again.",
       );
-    const issue = targetIssues([ref], latest, renames())[0];
-    if (rename && issue?.renamedTo !== rename.id)
+    const issue = targetIssues(
+      [ref],
+      latest,
+      history ? undefined : renames(),
+    )[0];
+    if ((rename || renamed === picked.id) && issue?.renamedTo !== picked.id)
       throw new Error(
         "The rename changed. Check the current entity ID and try again.",
       );
     if (!issue || !needsRepair(issue))
       throw new Error("This target is now available. No repair is needed.");
-    const edits = repairEdits(text, kind, refs, picked.id);
+    if (template && text.slice(ref.start, ref.end) !== ref.id) return;
+    const edits = template
+      ? [{ start: ref.start, end: ref.end, text: picked.id }]
+      : repairEdits(text, kind, refs, picked.id);
     const edit = new WorkspaceEdit();
     for (const change of edits)
       edit.replace(
@@ -167,8 +174,10 @@ export function registerTargetFixes(
             context.triggerKind === CodeActionTriggerKind.Automatic &&
             !context.diagnostics.some(
               (item) =>
-                item.source === "Spook" &&
-                String(item.code).startsWith("target."),
+                (item.source === "Spook" &&
+                  String(item.code).startsWith("target.")) ||
+                (item.source === "Spook templates" &&
+                  item.code === "template.renamed"),
             )
           )
             return;
@@ -183,9 +192,10 @@ export function registerTargetFixes(
           const version = doc.version;
           const start = doc.offsetAt(range.start);
           const end = doc.offsetAt(range.end);
-          const ref = refs.find(
-            (item) => item.start <= end && item.end >= start,
-          );
+          const overlaps = (item: TargetReference) =>
+            item.start <= end && item.end >= start;
+          const template = source.templates?.find(overlaps);
+          const ref = template ?? refs.find(overlaps);
           if (!ref) return;
           const inventory = await data.inventory().catch(() => undefined);
           if (
@@ -210,7 +220,9 @@ export function registerTargetFixes(
             };
             return action;
           }
-          const actions = [fix("Replace " + ref.id + "…", false)];
+          const actions: CodeAction[] = template
+            ? []
+            : [fix("Replace " + ref.id + "…", false)];
           if (
             issue.renamedTo &&
             !inventory.registry.lookup("entity", issue.renamedTo)?.disabled
@@ -220,10 +232,12 @@ export function registerTargetFixes(
             const direct = fix("Use " + issue.renamedTo, false, {
               id: issue.renamedTo,
               session,
+              history: !!inventory.registry.renamedEntity?.(ref.id),
             });
             direct.isPreferred = true;
             actions.unshift(direct);
           }
+          if (template) return actions;
           if (count > 1)
             actions.push(
               fix(

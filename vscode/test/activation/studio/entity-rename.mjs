@@ -1,0 +1,77 @@
+import { mkdirSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+import { renameEntity } from "../web/home/categories.mjs";
+
+const filename = "rename_check.yaml";
+const original = "script.trace_example";
+const replacement = "script.relocated";
+const target = (id) => "entity_id: " + id;
+const template = (id) => `previous: "{{ states('${id}') }}"`;
+
+export async function seedRename(home, project) {
+  mkdirSync(join(project, "scripts"), { recursive: true });
+  writeFileSync(
+    join(project, "scripts", filename),
+    `alias: Rename check
+sequence:
+  - action: script.turn_on
+    target:
+      ${target(original)}
+  - variables:
+      ${template(original)}
+`,
+    { flag: "wx" },
+  );
+  // The editor must discover this from history without seeing a rename event.
+  await renameEntity(home, original, replacement);
+}
+
+export async function restoreRename(home) {
+  await renameEntity(home, replacement, original);
+}
+
+export async function checkRename(page) {
+  const { keyboard } = page;
+  const picker = page.locator(".quick-input-widget");
+  await keyboard.press("ControlOrMeta+p");
+  await picker.locator("input").first().fill(filename);
+  await picker
+    .locator(".monaco-list-row.focused:visible")
+    .filter({ hasText: filename })
+    .waitFor();
+  await keyboard.press("Enter");
+  const clean = page
+    .locator(".tab.active:not(.dirty)")
+    .filter({ hasText: filename });
+  await clean.waitFor();
+  const line = (hasText) =>
+    page.locator(".monaco-editor .view-line:visible").filter({ hasText });
+  for (const [row, format, other] of [
+    [5, target, template],
+    [7, template, target],
+  ]) {
+    await line(format(original)).waitFor();
+    await keyboard.press("ControlOrMeta+Home");
+    for (let i = 1; i < row; i++) await keyboard.press("ArrowDown");
+    await keyboard.press("End");
+    const text = format(original);
+    const last = text.indexOf(original) + original.length - 1;
+    for (let i = last; i < text.length; i++) await keyboard.press("ArrowLeft");
+    await keyboard.press("ControlOrMeta+.");
+    await page
+      .locator(".action-widget .monaco-list-row.focused:visible")
+      .filter({ hasText: "Use " + replacement })
+      .waitFor();
+    await keyboard.press("Enter");
+    await line(format(replacement)).waitFor();
+    await line(other(original)).waitFor();
+    await keyboard.press("ControlOrMeta+z");
+    await line(format(original)).waitFor();
+    await clean.waitFor();
+  }
+  await keyboard.press("ControlOrMeta+w");
+  await clean.waitFor({ state: "hidden" });
+  console.log(
+    "Verified pre-connection entity rename fixes and undo for YAML and Jinja",
+  );
+}
