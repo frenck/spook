@@ -17,22 +17,20 @@ export async function reviewFix(page, title, beforeApply) {
   const preview = page.locator(".panel:visible");
   const tree = preview.getByRole("tree", { name: "Bulk Edit" });
   const firstFile = tree.locator('.monaco-list-row[data-index="0"]:visible');
-  await firstFile
-    .locator('[role="checkbox"][aria-checked=false]:visible')
-    .waitFor();
+  await firstFile.getByRole("checkbox", { checked: false }).waitFor();
   await beforeApply();
   await tree.and(page.locator(":focus")).waitFor();
   await keyboard.press("Home");
   await firstFile.and(page.locator(".focused")).waitFor();
   await keyboard.press("Space");
-  await firstFile
-    .locator('[role="checkbox"][aria-checked=true]:visible')
-    .waitFor();
-  await keyboard.press("Tab");
-  await preview
+  await firstFile.getByRole("checkbox", { checked: true }).waitFor();
+  // Older hosts include native checkboxes in the panel's tab order.
+  const apply = preview
     .getByRole("button", { name: "Apply", exact: true })
-    .and(page.locator(":focus"))
-    .waitFor();
+    .and(page.locator(":focus"));
+  for (let i = 0; i < 6 && !(await apply.count()); i++)
+    await keyboard.press("Tab");
+  await apply.waitFor();
   await keyboard.press("Enter");
   await tree.waitFor({ state: "hidden" });
 }

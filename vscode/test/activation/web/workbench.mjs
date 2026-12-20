@@ -1,7 +1,8 @@
+import { commit, testRunnerDataDir } from "./version.mjs";
 import { execFileSync } from "node:child_process";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join, resolve } from "node:path";
+import { join } from "node:path";
 
 import { open } from "@vscode/test-web";
 import { chromium } from "playwright";
@@ -14,7 +15,8 @@ export async function workbench(start, run) {
     execFileSync("unzip", ["-q", "dist/spook.vsix", "extension/*", "-d", root]);
     server = await open({
       quality: "stable",
-      testRunnerDataDir: resolve("node_modules/.cache/vscode-test-web"),
+      testRunnerDataDir,
+      commit,
       host: "localhost",
       port: 19397,
       browserType: "none",

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { setTimeout as delay } from "node:timers/promises";
-import { reviewFix } from "../review.mjs";
+import { chooseFix, reviewFix } from "../review.mjs";
 import { watchScript } from "./script-home.mjs";
 
 export async function checkMovieNight(page, home) {
@@ -165,12 +165,7 @@ export async function checkMovieNight(page, home) {
       .first()
       .waitFor();
     await page.keyboard.press("Escape");
-    await page.keyboard.press("ControlOrMeta+.");
-    await page
-      .locator(".action-widget .monaco-list-row:visible")
-      .filter({ hasText: "Remove unsupported response_variable" })
-      .first()
-      .click();
+    await chooseFix(page, "Remove unsupported response_variable");
     await assignment.waitFor({ state: "hidden" });
     console.log("Removed an unsupported light response with Quick Fix");
     await target("light.hallway").click();

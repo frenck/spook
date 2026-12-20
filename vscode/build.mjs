@@ -41,7 +41,8 @@ for (const [entry, platform] of [
         },
       },
     ],
-    outfile: `dist/${entry}.cjs`,
+    // VS Code Web 1.100 appends .js to other suffixes, including .cjs.
+    outfile: platform === "browser" ? "dist/extension.js" : "dist/desktop.cjs",
   });
 }
 

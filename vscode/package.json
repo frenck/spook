@@ -28,12 +28,12 @@
   "version": "0.0.0",
   "private": true,
   "repository": "https://github.com/frenck/spook.git",
-  "type": "module",
+  "type": "commonjs",
   "engines": {
     "vscode": "^1.100.0"
   },
   "main": "./dist/desktop.cjs",
-  "browser": "./dist/extension.cjs",
+  "browser": "./dist/extension.js",
   "capabilities": {
     "virtualWorkspaces": true,
     "untrustedWorkspaces": {
@@ -3282,7 +3282,7 @@
   "files": [
     "media/*.svg",
     "media/walkthrough/*.md",
-    "dist/extension.cjs",
+    "dist/extension.js",
     "dist/contract.json",
     "dist/spook.png",
     "dist/themes/*.json",

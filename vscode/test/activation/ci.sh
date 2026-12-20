@@ -12,6 +12,7 @@ npx --no-install playwright install chromium --only-shell
 
 # These tests share the local VS Code Web port.
 npm run test:web
+npm run test:web -- --minimum
 npm run test:sign-in
 npm run test:home
 

@@ -2299,7 +2299,11 @@ headless Chromium on localhost port 19397. It loads the packaged browser
 extension and opens a disposable virtual workspace. Set
 `SPOOK_TEST_YAML_EXTENSION` to the directory of a trusted installed
 Red Hat YAML extension to also check for duplicate diagnostics. The test
-uses no Home Assistant credentials.
+uses no Home Assistant credentials. CI repeats these checks with
+`npm run test:web -- --minimum` on VS Code Web 1.100.0. The browser
+entry uses a `.js` suffix because that loader appends it to other suffixes.
+When raising the minimum version, update the corresponding stable commit
+in `test/activation/web/version.mjs`.
 
 Run `npm run test:sign-in` after the web test finishes. It uses the same
 port and a fresh browser profile. A disposable local server stands in for

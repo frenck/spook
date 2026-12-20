@@ -245,7 +245,7 @@ def test_verify_unexpected_file(checkout: Path, name: str) -> None:
         "package.json",
         "dist/spook.png",
         "dist/desktop.cjs",
-        "dist/extension.cjs",
+        "dist/extension.js",
         "dist/themes/spook-light.json",
         "media/pass.svg",
         "media/fail.svg",
@@ -386,7 +386,7 @@ def test_verify_extension_manifest(tmp_path: Path, field: str) -> None:
     [
         ("dist/desktop.cjs", "", "Empty"),
         ("dist/spook.png", "other", "Incorrect VSIX icon"),
-        ("dist/extension.cjs", "  ", "Empty"),
+        ("dist/extension.js", "  ", "Empty"),
         ("dist/themes/spook-light.json", "{}", "Incorrect VSIX theme"),
         ("media/spook.svg", "other", "Unexpected contents"),
         ("syntaxes/jinja.tmLanguage.json", "{}", "Unexpected contents"),

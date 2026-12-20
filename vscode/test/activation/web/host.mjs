@@ -1,8 +1,10 @@
+import { commit, testRunnerDataDir } from "./version.mjs";
 import { execFileSync, spawnSync } from "node:child_process";
 import {
   copyFileSync,
   mkdirSync,
   mkdtempSync,
+  readFileSync,
   rmSync,
   writeFileSync,
 } from "node:fs";
@@ -27,14 +29,15 @@ try {
       engines: { vscode: "^1.100.0" },
     }),
   );
-  copyFileSync(new URL("./run.cjs", import.meta.url), join(tests, "run.cjs"));
+  copyFileSync(new URL("./run.cjs", import.meta.url), join(tests, "run.js"));
   execFileSync("unzip", ["-q", "dist/spook.vsix", "extension/*", "-d", root]);
   const yaml = process.env.SPOOK_TEST_YAML_EXTENSION;
   const result = spawnSync(
     "vscode-test-web",
     [
       "--testRunnerDataDir",
-      resolve("node_modules/.cache/vscode-test-web"),
+      testRunnerDataDir,
+      ...(commit ? ["--commit", commit] : []),
       "--quality",
       "stable",
       "--host",
@@ -47,7 +50,7 @@ try {
       "--extensionDevelopmentPath",
       tests,
       "--extensionTestsPath",
-      join(tests, "run.cjs"),
+      join(tests, "run.js"),
       "--extensionPath",
       join(root, "extension"),
       ...(yaml ? ["--extensionPath", resolve(yaml)] : []),
@@ -66,8 +69,12 @@ try {
     console.error(output);
     throw new Error("VS Code web host failed");
   }
+  const { engines } = JSON.parse(
+    readFileSync(join(root, "extension/package.json"), "utf8"),
+  );
   for (const marker of [
-    "Spook web host checks passed",
+    "Spook web host checks passed " +
+      (commit ? engines.vscode.replace(/^\^/, "") + " " : ""),
     ...(yaml ? ["Red Hat YAML coexistence passed"] : []),
   ]) {
     const line = output.split("\n").find((line) => line.includes(marker));

@@ -111,10 +111,19 @@ async function checkSidebarKeyboard(page, command, picker) {
   const { keyboard } = page;
   const unassigned = home.getByRole("treeitem", { name: /^Unassigned,/ });
   await unassigned.waitFor();
-  await keyboard.press("End");
-  await unassigned.and(page.locator(".focused")).waitFor();
-  await keyboard.press("ArrowRight");
-  await unassigned.and(page.locator('[aria-expanded="true"]')).waitFor();
+  // A reconnect can refresh the root rows while the folder is opening.
+  const expanded = unassigned.and(page.locator('[aria-expanded="true"]'));
+  for (let i = 0; i < 3 && !(await expanded.count()); i++) {
+    await home.and(page.locator(":focus")).waitFor();
+    await keyboard.press("End");
+    await unassigned.and(page.locator(".focused")).waitFor();
+    await keyboard.press("ArrowRight");
+    if (i < 2)
+      await expanded.waitFor({ timeout: 1000 }).catch((error) => {
+        if (error.name !== "TimeoutError") throw error;
+      });
+  }
+  await expanded.waitFor();
 
   // Device groups precede the loose entities. Follow the spoken ID instead
   // of relying on the number of devices installed on the test home.
