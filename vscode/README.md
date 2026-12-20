@@ -1486,6 +1486,10 @@ sequence, and `wait.trigger` follows a wait for a trigger. Hover over the
 field to see what it means. Suggestions also follow local Jinja `set`
 assignments, loop variables and macro parameters.
 
+When comparing `states('light.hall') == ''` or
+`state_attr('climate.hall', 'fan_mode') in ['']`, type inside the empty
+quotes to see values from the connected home. Hover over a value for details.
+
 In `is_state_attr('climate.hall', 'fan_mode', '')`, place the cursor between
 the last pair of quotes to see fan modes the entity advertises. This also
 works for options such as light effects and media player sources.
@@ -1531,12 +1535,14 @@ them and **Find All References** to locate their conditions.
 In Jinja, type inside the quotes in `trigger.id == '…'` or
 `trigger.id in ['…']` to see the same IDs. Hover over an ID to see which
 triggers share it. These suggestions work offline and also support `!=`
-and `not in`.
+and `not in`. Use **Go to Definition** inside the quotes to jump to the
+trigger. **Find All References** includes direct comparisons with literal
+IDs in the same automation.
 
 **Rename Symbol** (F2) updates a shared ID and its literal condition
 references in one draft edit. Automatic IDs, collisions and possible
 `trigger.id` template dependencies block the rename. Template expressions
-are outside this local reference search. For a missing ID, use **Quick Fix**
+stay unchanged. For a missing ID, use **Quick Fix**
 to choose an existing trigger. Disabled triggers retain their place in the
 numbering.
 

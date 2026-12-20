@@ -102,13 +102,16 @@ async function choices(
   hover?: string,
 ): Promise<Choice[]> {
   const { name, firstArgument } = call;
-  if (name === "is_state_attr" && parameter(call, 2, "value")) {
+  if (
+    (call.comparison && name === "state_attr") ||
+    (name === "is_state_attr" && parameter(call, 2, "value"))
+  ) {
     const { attribute } = call;
     if (
       !firstArgument ||
       !attribute ||
       call.kind === "filter" ||
-      call.index !== (call.kind === "function" ? 2 : 1)
+      (!call.comparison && call.index !== (call.kind === "function" ? 2 : 1))
     )
       return [];
     const entity = (await data.entities()).find(
@@ -131,17 +134,20 @@ async function choices(
   }
   if (
     firstArgument &&
-    ["state_attr", "is_state_attr", "is_state"].includes(name) &&
-    parameter(call, 1, name === "is_state" ? "state" : "name")
+    (call.comparison ||
+      (["state_attr", "is_state_attr", "is_state"].includes(name) &&
+        parameter(call, 1, name === "is_state" ? "state" : "name")))
   ) {
     const entity = (await data.entities()).find(
       (entry) => entry.id === firstArgument,
     );
     return entity
-      ? argumentValues(entity, name).map((value) => ({
-          value,
-          detail: firstArgument,
-        }))
+      ? argumentValues(entity, call.comparison ? "is_state" : name).map(
+          (value) => ({
+            value,
+            detail: firstArgument,
+          }),
+        )
       : [];
   }
   if (name === "integration_entities" && parameter(call, 0, "entry_name"))

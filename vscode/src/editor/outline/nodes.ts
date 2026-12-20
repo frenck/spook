@@ -151,14 +151,27 @@ function blueprintNode({
   } satisfies Node;
 }
 
-function inputNode({ name, value, start, end }: Input): Node {
+function inputNode(
+  { name, value, start, end, refs }: Input,
+  lineOf: LineOf,
+): Node {
   return {
     id: "input/" + name,
     label: name,
     description: value,
     icon: "symbol-parameter",
     target: { start, end },
-    children: [],
+    children: (refs ?? []).map((target, index) => {
+      const line = lineOf(target.start);
+      return {
+        id: "input-use/" + name + "/" + index,
+        label: line === undefined ? "Use " + (index + 1) : "Line " + line,
+        description: "!input " + name,
+        icon: "location",
+        target,
+        children: [],
+      };
+    }),
   };
 }
 
@@ -183,7 +196,7 @@ function isDependency({ id }: Use) {
 }
 
 export function outlineNodes(
-  { structure, uses, blueprint }: Content,
+  { structure, uses, blueprint, declarations }: Content,
   lineOf: LineOf = () => undefined,
 ): Node[] {
   const nodes = structureNodes(structure);
@@ -203,8 +216,15 @@ export function outlineNodes(
 
   // An instance has no triggers or actions of its own. Its inputs are what
   // the document is about, so they come first.
-  if (blueprint?.inputs.length)
-    nodes.push(group("inputs", "Inputs", blueprint.inputs.map(inputNode)));
+  const inputs = blueprint?.inputs ?? declarations;
+  if (inputs?.length)
+    nodes.unshift(
+      group(
+        "inputs",
+        "Inputs",
+        inputs.map((input) => inputNode(input, lineOf)),
+      ),
+    );
   if (!uses) nodes.push(unreadable());
   else if (entities.length) nodes.push(group("entities", "Entities", entities));
   if (dependencies.length)

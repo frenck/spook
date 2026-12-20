@@ -246,3 +246,42 @@ test("complete quoted states in is_state lists without advancing the call signat
     [],
   );
 });
+
+test("direct state and attribute comparisons complete quoted equality and membership values", async () => {
+  const { choices, source } = fixture([
+    {
+      entity_id: "climate.hall",
+      state: "heat",
+      attributes: { fan_modes: ["auto", "high"], token: "private" },
+    },
+  ]);
+  for (const raw of [
+    "{{ states('select.mode') == '⌖' }}",
+    "{% if states('select.mode') != '⌖' %}",
+    "{{ states('select.mode') in ['Night', '⌖'] }}",
+    "{{ states('select.mode') not in ('⌖', 'Night') }}",
+  ])
+    assert.ok(
+      (await choices(raw)).some((item) => item.insert === "Jo\\'s day"),
+      raw,
+    );
+  for (const raw of [
+    "{{ state_attr('climate.hall', 'fan_mode') == '⌖' }}",
+    "{{ ok and state_attr('climate.hall', 'fan_mode') not in ['auto', '⌖'] }}",
+  ])
+    assert.deepEqual(
+      (await choices(raw)).map((item) => item.value),
+      ["auto", "high"],
+      raw,
+    );
+  for (const raw of [
+    "{% set states = other %}{{ states('select.mode') == '⌖' }}",
+    "{{ state_attr('climate.hall', 'token') == '⌖' }}",
+  ])
+    assert.deepEqual(await choices(raw), [], raw);
+  const section = source("{{ states('select.mode') in ['Ni⌖ght'] }}");
+  assert.equal(
+    (await templateHover(section, section.offset))?.card.title,
+    "Night",
+  );
+});

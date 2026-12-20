@@ -488,3 +488,79 @@ test("ESPHome device rows keep their registry identity for browser navigation", 
   assert.equal(h.provider.getTreeItem(row).contextValue, "spook.esphomeDevice");
   assert.deepEqual(h.tree.selectedDevice(row), { id, name: "Porch" });
 });
+
+test("filter counts and reveal reasons use distinct entities and current Watch states", async (t) => {
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  const h = host(
+    new Map<string, unknown>([
+      ["spook.entityGrouping", "label"],
+      ["spook.entityFilters", ["hidden", "unavailable"]],
+    ]),
+  );
+  h.tree.connect(h.remote("house"), {
+    ...h.data,
+    targets: async () =>
+      targetRegistry({
+        entities: [
+          {
+            id: "switch.one",
+            labels: ["a", "b"],
+            hidden: true,
+            disabled: true,
+          },
+          { id: "switch.two" },
+        ],
+        labels: [{ id: "a" }, { id: "b" }],
+      }),
+  });
+  await h.tree.load();
+  h.tree.watchVisible(true);
+  await h.tree.watched.toggle("switch.one");
+  h.subscriptions[0].send({ a: { "switch.one": { s: "unavailable" } } });
+  t.mock.timers.tick(250);
+  const notices: string[] = [];
+  window.showInformationMessage = (message: string, choice: string) => {
+    notices.push(message);
+    return choice;
+  };
+  const counts: string[][] = [];
+  window.showQuickPick = (items: { description: string }[]) => {
+    counts.push(items.map((item) => item.description));
+    return undefined;
+  };
+  await h.tree.reveal("switch.one");
+  assert.match(notices[0], /switch.one.*Hidden.*Unavailable/);
+  assert.doesNotMatch(notices[0], /Disabled/);
+  assert.deepEqual(counts[0], ["1 entity", "1 entity", "1 entity"]);
+  assert.equal(h.revealed(), undefined);
+
+  h.subscriptions[0].send({ c: { "switch.one": { "+": { s: "unknown" } } } });
+  t.mock.timers.tick(250);
+  await h.tree.reveal("switch.one");
+  assert.match(notices[1], /switch.one.*Hidden/);
+  assert.doesNotMatch(notices[1], /Unavailable|Disabled/);
+  assert.deepEqual(counts[1], ["1 entity", "1 entity", "0 entities"]);
+  assert.equal(h.subscriptions.length, 1);
+});
+
+test("reveal uses Watch changes before the debounced tree redraw", async (t) => {
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  const h = host(new Map([["spook.entityFilters", ["unavailable"]]]));
+  h.tree.connect(h.remote("house"), h.data);
+  await h.tree.load();
+  h.tree.watchVisible(true);
+  await h.tree.watched.toggle("switch.one");
+  const notices: string[] = [];
+  window.showInformationMessage = (message: string) => {
+    notices.push(message);
+  };
+  const feed = h.subscriptions[0];
+  feed.send({ a: { "switch.one": { s: "unavailable" } } });
+  await h.tree.reveal("switch.one");
+  assert.equal(h.revealed(), undefined);
+  assert.match(notices[0], /Unavailable/);
+  feed.send({ c: { "switch.one": { "+": { s: "on" } } } });
+  await h.tree.reveal("switch.one");
+  assert.equal(h.tree.selected(h.revealed()), "switch.one");
+  assert.equal(notices.length, 1);
+});

@@ -1,5 +1,8 @@
 import { isMap, isScalar, isSeq, parseDocument, type YAMLMap } from "yaml";
-import { mappedTriggerIds } from "../../automations/trigger-ids.ts";
+import {
+  mappedTriggerIds,
+  type TriggerId,
+} from "../../automations/trigger-ids.ts";
 import { validTargetId } from "../../targets/target-references.ts";
 import type { DocumentKind } from "../../drafts/draft.ts";
 import { variablesIn } from "../../variables/variable-scope.ts";
@@ -201,26 +204,43 @@ function scope(text: string, offset: number) {
   });
   const root = document.contents;
   if (!isMap(root) || root.has("sequence") || root.has("views")) return;
-  let owner: YAMLMap | undefined;
-  const variables = variablesIn(root, offset, "automation", (name, row) => {
-    if (name === "trigger") owner = row;
-  });
-  if (!variables.some((v) => v.name === "trigger" && !v.definition)) return;
+  const binding = triggerBinding(root, offset);
+  if (!binding) return;
+  const { owner } = binding;
   const section = root.get("triggers", true) ?? root.get("trigger", true);
   const rows = section ? [...triggerRows(section)] : [];
   return { owner, rows, root, document };
 }
 
+function triggerBinding(root: YAMLMap, offset: number) {
+  let owner: YAMLMap | undefined;
+  const variables = variablesIn(root, offset, "automation", (name, row) => {
+    if (name === "trigger") owner = row;
+  });
+  if (!variables.some((v) => v.name === "trigger" && !v.definition)) return;
+  return { owner };
+}
+
 export function comparisonTriggers(text: string, offset: number) {
-  const context = scope(text, offset);
-  if (
-    !context ||
-    context.document.errors.length ||
-    context.document.warnings.length
-  )
+  const document = parseDocument(text, {
+    stringKeys: true,
+    prettyErrors: false,
+  });
+  const root = document.contents;
+  if (document.errors.length || document.warnings.length || !isMap(root))
     return [];
-  const { root, owner } = context;
-  const ids = mappedTriggerIds(root) ?? [];
+  return scopedTriggers(root, offset, mappedTriggerIds(root) ?? []);
+}
+
+export function scopedTriggers(
+  root: YAMLMap,
+  offset: number,
+  ids: TriggerId[],
+) {
+  if (!ids.length || root.has("views")) return [];
+  const binding = triggerBinding(root, offset);
+  if (!binding) return [];
+  const { owner } = binding;
   if (!owner) return ids;
   // Trigger-local variables see only the trigger that fired. A wait's
   // trigger is outside the automation's list and has its own numbering.

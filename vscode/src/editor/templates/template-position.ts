@@ -1,4 +1,4 @@
-import { parseDocument, visit } from "yaml";
+import { parseDocument, visit, type Scalar } from "yaml";
 import { Bindings, receiver } from "./members/receiver.ts";
 
 type Kind = "function" | "filter" | "test";
@@ -11,6 +11,7 @@ type Call = {
   argumentStart: boolean;
   firstArgument?: string;
   attribute?: string;
+  comparison?: boolean;
 };
 export type TemplatePosition = {
   start: number;
@@ -27,11 +28,46 @@ export type TemplatePosition = {
 
 // Scan template delimiters in the scalar alone. Track the original offsets
 // because one Jinja quote may take two characters in the YAML source.
+function decodeScalar(text: string, node: Scalar, cursor?: number) {
+  let [start, end] = node.range!;
+  const single = node.type === "QUOTE_SINGLE";
+  const double = node.type === "QUOTE_DOUBLE";
+  if (single || double) {
+    if (text[end - 1] === text[start] && (cursor === undefined || cursor < end))
+      end--;
+    start++;
+  }
+  if (node.type === "BLOCK_LITERAL" || node.type === "BLOCK_FOLDED") {
+    start = text.indexOf("\n", start) + 1;
+    if (!start || (cursor !== undefined && start > cursor)) return;
+  }
+  if (!text.slice(start, cursor ?? end).includes("{")) return;
+  const offsets: number[] = [];
+  let source = "";
+  for (let i = start; i < end; i++) {
+    offsets.push(i);
+    if (
+      i + 1 < end &&
+      ((single && text[i] === "'" && text[i + 1] === "'") ||
+        (double && text[i] === "\\" && /["\\]/.test(text[i + 1])))
+    )
+      i++;
+    source += text[i];
+  }
+  offsets.push(end);
+  const at = cursor === undefined ? source.length : offsets.indexOf(cursor);
+  if (at >= 0)
+    return {
+      source,
+      offsets,
+      at,
+      yamlQuote: single ? "'" : double ? '"' : undefined,
+    };
+}
+type TemplateSource = NonNullable<ReturnType<typeof decodeScalar>>;
 function scalarAt(text: string, cursor: number) {
   if (!text.includes("{{") && !text.includes("{%")) return;
-  let result:
-    | { source: string; offsets: number[]; at: number; yamlQuote?: string }
-    | undefined;
+  let result: TemplateSource | undefined;
   visit(parseDocument(text, { stringKeys: true }), {
     Scalar(key, node) {
       if (
@@ -41,39 +77,7 @@ function scalarAt(text: string, cursor: number) {
         cursor > node.range[1]
       )
         return;
-      let [start, end] = node.range;
-      const single = node.type === "QUOTE_SINGLE";
-      const double = node.type === "QUOTE_DOUBLE";
-      if (single || double) {
-        if (text[end - 1] === text[start] && cursor < end) end--;
-        start++;
-      }
-      if (node.type === "BLOCK_LITERAL" || node.type === "BLOCK_FOLDED") {
-        start = text.indexOf("\n", start) + 1;
-        if (!start || start > cursor) return;
-      }
-      if (!text.slice(start, cursor).includes("{")) return;
-      const offsets: number[] = [];
-      let source = "";
-      for (let i = start; i < end; i++) {
-        offsets.push(i);
-        if (
-          i + 1 < end &&
-          ((single && text[i] === "'" && text[i + 1] === "'") ||
-            (double && text[i] === "\\" && /["\\]/.test(text[i + 1])))
-        )
-          i++;
-        source += text[i];
-      }
-      offsets.push(end);
-      const at = offsets.indexOf(cursor);
-      if (at >= 0)
-        result = {
-          source,
-          offsets,
-          at,
-          yamlQuote: single ? "'" : double ? '"' : undefined,
-        };
+      result = decodeScalar(text, node, cursor);
       return visit.BREAK;
     },
   });
@@ -136,6 +140,30 @@ function comparesTrigger(prefix: string, list: boolean) {
   return !!match && !!match[2] === list;
 }
 
+// Only an unmodified helper result has the advertised state or attribute
+// options. Keep the actual helper name for local shadowing checks.
+function comparesState(prefix: string, list: boolean): Call | undefined {
+  const operator = (list ? /\b(?:not\s+)?in\s*$/ : /(?:==|!=)\s*$/).exec(
+    prefix,
+  );
+  if (!operator) return;
+  const match =
+    /(?:^[-+]?|[(,=]|\b(?:if|elif|and|or|not|else)\b)\s*(states|state_attr)\s*\(\s*(['"])([a-z0-9_]+\.[a-z0-9_]+)\2\s*(?:,\s*(['"])([a-z0-9_]+)\4\s*)?\)\s*$/.exec(
+      prefix.slice(0, operator.index),
+    );
+  if (!match || (match[1] === "state_attr") !== !!match[5]) return;
+  return {
+    name: match[1],
+    kind: "function",
+    firstArgument: match[3],
+    attribute: match[5],
+    comparison: true,
+    index: 0,
+    used: [],
+    argumentStart: false,
+  };
+}
+
 function stringEnd(source: string, start: number) {
   for (let i = start + 1; i < source.length; i++) {
     if (source[i] === "\\") i++;
@@ -151,7 +179,29 @@ export function jinjaPosition(
   cursor: number,
 ): TemplatePosition | undefined {
   const scalar = scalarAt(text, cursor);
-  if (!scalar) return;
+  if (scalar) return scan(scalar);
+}
+
+type TriggerLiteral = { id: string; start: number; end: number };
+
+export function triggerLiterals(text: string, node: Scalar) {
+  const found: TriggerLiteral[] = [];
+  if (
+    node.range &&
+    typeof node.value === "string" &&
+    node.value.includes("trigger")
+  ) {
+    const scalar = decodeScalar(text, node);
+    if (scalar) scan(scalar, found);
+  }
+  return found;
+}
+
+function scan(
+  scalar: TemplateSource,
+  literals?: TriggerLiteral[],
+): TemplatePosition | undefined {
+  let pending: TriggerLiteral[] = [];
   const { source, at, offsets } = scalar;
   const stack: Frame[] = [];
   const bindings = new Bindings();
@@ -181,6 +231,10 @@ export function jinjaPosition(
       continue;
     }
     if (!stack.length && pair === close) {
+      if (pending.length) {
+        literals?.push(...pending);
+        pending = [];
+      }
       if (close === "%}") bindings.statement(source.slice(expression, i));
       close = "";
       i++;
@@ -191,15 +245,39 @@ export function jinjaPosition(
     const char = source[i];
     if (char === "'" || char === '"') {
       const end = stringEnd(source, i);
-      if (end >= at) {
+      if (end >= at || literals) {
         const argument = frame ? source.slice(frame.argument, i) : "";
         const triggerId =
           (frame?.triggerList && !argument.trim()) ||
           comparesTrigger(source.slice(expression, i), false);
-        const call = frame?.call
-          ? { ...frame.call, keyword: keyword(argument) }
-          : frame?.stateList;
-        if (!triggerId && (!call || !/^\s*(?:\w+\s*=\s*)?$/.test(argument)))
+        if (literals) {
+          const id = source.slice(i + 1, end);
+          const suffix = frame?.triggerList
+            ? /^\s*[,\])]/
+            : /^\s*(?:[-+]?[}%]}|[),\]]|(?:and|or|if|else)\b)/;
+          if (
+            triggerId &&
+            id &&
+            !/[\\\r\n]/.test(id) &&
+            suffix.test(source.slice(end + 1)) &&
+            !bindings.names().has("trigger")
+          ) {
+            pending.push({ id, start: offsets[i + 1], end: offsets[end] });
+          }
+          i = end;
+          continue;
+        }
+        const comparison = comparesState(source.slice(expression, i), false);
+        const call =
+          comparison ??
+          (frame?.call
+            ? { ...frame.call, keyword: keyword(argument) }
+            : frame?.stateList);
+        if (
+          !triggerId &&
+          !comparison &&
+          (!call || !/^\s*(?:\w+\s*=\s*)?$/.test(argument))
+        )
           return;
         if (frame?.stateList && argument.trim() && !triggerId) return;
         // An unfinished quote can run through the rest of a block scalar.
@@ -226,11 +304,11 @@ export function jinjaPosition(
         close: char === "(" ? ")" : char === "[" ? "]" : "}",
         argument: i + 1,
       };
-      if (
-        (char === "[" || char === "(") &&
-        comparesTrigger(source.slice(expression, i), true)
-      )
-        next.triggerList = true;
+      if (char === "[" || char === "(") {
+        const prefix = source.slice(expression, i);
+        if (comparesTrigger(prefix, true)) next.triggerList = true;
+        else next.stateList = comparesState(prefix, true);
+      }
       // is_state accepts a list of comparison values. Keep its signature
       // for direct list elements without treating commas as new parameters.
       if (
@@ -244,7 +322,7 @@ export function jinjaPosition(
         if (/^\s*(?:state\s*=\s*)?$/.test(argument))
           next.stateList = { ...frame.call, keyword: keyword(argument) };
       }
-      if (char === "(") {
+      if (char === "(" && !next.stateList) {
         const prefix = source.slice(expression, i);
         const match = /\b([a-zA-Z_]\w*)\s*$/.exec(prefix);
         if (match && !/\.\s*$/.test(prefix.slice(0, match.index))) {

@@ -203,3 +203,25 @@ test("state lists keep YAML quote offsets and exclude nested expressions and sub
   ])
     assert.equal(inspect(`value: "{{ ${raw} }}"`), undefined, raw);
 });
+
+test("comparison replacements preserve YAML quoting and skip unrelated literals", () => {
+  const match = inspect(
+    "value: '{{ states(''select.mode'') in [''Ni⌖ght''] }}'",
+  );
+  assert.equal(match?.replaced, "Night");
+  assert.equal(match?.yamlQuote, "'");
+  for (const expression of [
+    "other.states('select.mode') == '⌖'",
+    "states(entity) == '⌖'",
+    "states('select.mode') | lower == '⌖'",
+    "states('select.mode') in [['⌖']]",
+    "states('select.mode') in [prefix ~ '⌖']",
+    "states('select.mode') in ['Night'] and '⌖'",
+    "state_attr('climate.hall', name) == '⌖'",
+  ])
+    assert.equal(
+      inspect('value: "{{ ' + expression + ' }}"'),
+      undefined,
+      expression,
+    );
+});

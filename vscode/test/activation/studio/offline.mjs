@@ -106,11 +106,18 @@ export async function offline(page) {
     .filter({ hasText: /trigger\.id.*'evening_light'/ })
     .first()
     .waitFor();
+  await page.keyboard.press("ArrowLeft");
+  await page.keyboard.press("F12");
+  await page
+    .locator(".statusbar-item")
+    .filter({ hasText: /Ln 1, Col 48\b/ })
+    .first()
+    .waitFor();
   await command("File", "Revert File");
   await tab(":not(.dirty)").waitFor();
   await lines.filter({ hasText: "triggers: []" }).first().waitFor();
   console.log(
-    "Completed a trigger ID from the unsaved automation in Jinja offline",
+    "Completed and followed a trigger ID from the unsaved automation in Jinja offline",
   );
 
   await command("Spook", "Check Configuration Includes");

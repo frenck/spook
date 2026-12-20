@@ -314,3 +314,30 @@ test("custom options and strategy layouts cannot invent children or entity uses"
     { id: "light.desk", start: text.indexOf("light.desk") },
   ]);
 });
+
+test("script blueprint inputs ignore copied text and ambiguous definitions", () => {
+  const text = `blueprint:
+  name: Lamp
+  domain: script
+  input:
+    lamp: {}
+sequence:
+  - action: light.toggle
+    target: {entity_id: !input lamp}
+    alias: "!input lamp"
+`;
+  const inputs = (text: string, kind: "script" | "automation" = "script") =>
+    readContent(source({ text, kind, documentEntities: () => [] }))
+      .declarations;
+  assert.equal(inputs(text)?.[0].refs?.length, 1);
+  assert.equal(inputs(text, "automation"), undefined);
+  assert.equal(
+    inputs(
+      text.replace(
+        "    lamp: {}",
+        "    lamp: {}\n    other: {input: {lamp: {}}}",
+      ),
+    ),
+    undefined,
+  );
+});

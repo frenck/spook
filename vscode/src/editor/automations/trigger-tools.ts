@@ -33,6 +33,7 @@ import {
   triggerProblem,
   triggerSummary,
 } from "./trigger-groups.ts";
+import { triggerLocations } from "./trigger-navigation.ts";
 import { planTriggerRename, triggerIdText } from "./trigger-rename.ts";
 
 function range(doc: TextDocument, entry: { start: number; end: number }) {
@@ -84,25 +85,32 @@ function providers(
       return triggerAt(scopes, doc.offsetAt(position));
   }
 
+  async function locations(
+    doc: TextDocument,
+    position: Position,
+    mode: "definition" | "references" | "all",
+  ) {
+    const version = doc.version;
+    const scopes = await read(doc);
+    if (!scopes || doc.version !== version || doc.isClosed) return;
+    return triggerLocations(scopes, doc.offsetAt(position), mode)?.map(
+      (entry) => new Location(doc.uri, range(doc, entry)),
+    );
+  }
+
   return Disposable.from(
     languages.registerDefinitionProvider(selector, {
-      async provideDefinition(doc, position) {
-        const match = await at(doc, position);
-        if (match?.entry.role !== "reference") return;
-        return match.group.definitions.map(
-          (entry) => new Location(doc.uri, range(doc, entry)),
-        );
+      provideDefinition(doc, position) {
+        return locations(doc, position, "definition");
       },
     }),
     languages.registerReferenceProvider(selector, {
-      async provideReferences(doc, position, options) {
-        const match = await at(doc, position);
-        if (!match) return;
-        const { definitions, references } = match.group;
-        const results = options.includeDeclaration
-          ? [...definitions, ...references]
-          : references;
-        return results.map((entry) => new Location(doc.uri, range(doc, entry)));
+      provideReferences(doc, position, options) {
+        return locations(
+          doc,
+          position,
+          options.includeDeclaration ? "all" : "references",
+        );
       },
     }),
     languages.registerHoverProvider(selector, {

@@ -1257,3 +1257,67 @@ test("open the exact recent run, follow a resolved target and discard stale rows
   await h.registered.get(old.command)!(...old.arguments!);
   assert.deepEqual(opened, ["123"]);
 });
+
+test("linked blueprint definitions open input declarations and each tagged use", async (t) => {
+  const h = host(t);
+  const header = "# Configuration\n";
+  const text = `blueprint:
+  name: Arrival
+  domain: automation
+  input:
+    devices:
+      input:
+        "door":
+          selector: {entity: {}}
+    delay:
+      default: private
+triggers:
+  - trigger: state
+    entity_id: !input door
+conditions:
+  - condition: state
+    entity_id: !input 'door'
+    state: 'on'
+actions: []
+`;
+  const doc = document(
+    "/config/blueprints/automation/example/arrival.yaml",
+    header + text,
+  );
+  h.sources.set(doc, () => ({
+    kind: "automation",
+    start: header.length,
+    text,
+    current: () => true,
+    documentEntities: () => [],
+  }));
+  h.activate(doc, header.length);
+  await h.ready();
+  const [inputs] = h.roots();
+  assert.equal(inputs.label, "Inputs");
+  assert.deepEqual(
+    h.children(inputs).map((node) => [node.label, node.description]),
+    [
+      ["door", "Required"],
+      ["delay", undefined],
+    ],
+  );
+  const [door] = h.children(inputs);
+  const uses = h.children(door);
+  assert.deepEqual(
+    uses.map((node) => node.label),
+    ["Line 14", "Line 17"],
+  );
+  for (const row of [door, ...uses]) await h.click(row);
+  assert.deepEqual(
+    h.shown.map(({ options }) => {
+      const { start, end } = options.selection as {
+        start: { offset: number };
+        end: { offset: number };
+      };
+      assert.equal(doc.text.slice(start.offset, end.offset), "door");
+      return start.offset;
+    }),
+    [...doc.text.matchAll(/door/g)].map((match) => match.index),
+  );
+});

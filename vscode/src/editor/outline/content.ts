@@ -1,6 +1,6 @@
 import { isMap, isScalar, isSeq, parseDocument } from "yaml";
 import type { CompletionSource } from "../completion/source.ts";
-import { instance } from "../configuration/blueprints/inputs.ts";
+import { blueprint, instance } from "../configuration/blueprints/inputs.ts";
 import { placeholders } from "../configuration/tags.ts";
 import { entityUses } from "../explore/entity-at.ts";
 import { configurationOutline } from "../navigation/configuration-outline.ts";
@@ -10,7 +10,7 @@ import { dashboardContent } from "./dashboard.ts";
 
 export type Place = { start: number; end: number };
 export type Use = { id: string; start: number };
-export type Input = Place & { name: string; value?: string };
+export type Input = Place & { name: string; value?: string; refs?: Place[] };
 
 // Everything the outline knows about one document, in document offsets.
 export type Content = {
@@ -22,6 +22,7 @@ export type Content = {
   uses?: Use[];
   // Selects the path; the inputs select their keys.
   blueprint?: Place & { path: string; inputs: Input[] };
+  declarations?: Input[];
 };
 
 function shiftItems(items: OutlineItem[], by: number): OutlineItem[] {
@@ -95,6 +96,29 @@ function blueprintOf(text: string, start: number): Content["blueprint"] {
   };
 }
 
+function declarations({ text, start, kind }: CompletionSource) {
+  if (!text.includes("blueprint")) return;
+  const definition = blueprint(text);
+  if (
+    !definition ||
+    definition.domain !== kind ||
+    definition.problems.some((problem) => problem.kind === "duplicate")
+  )
+    return;
+  const inputs = new Map<string, Input>();
+  for (const [name, field] of definition.inputs) {
+    inputs.set(name, {
+      name,
+      ...shift(unquoted(text, field), start),
+      value: field.required ? "Required" : undefined,
+      refs: [],
+    });
+  }
+  for (const ref of definition.refs)
+    inputs.get(ref.name)?.refs?.push(shift(unquoted(text, ref), start));
+  return [...inputs.values()];
+}
+
 // A linked file offers one automation or script at the cursor, with its
 // offsets inside the file. Outside of those, only the file-wide entity index
 // is available.
@@ -102,6 +126,7 @@ function linked(source: CompletionSource): Content {
   const { text, start, kind } = source;
   if (!kind) return { structure: [], uses: source.documentEntities?.() };
   const [flow] = configurationOutline(text, kind);
+  const linkedInstance = blueprintOf(text, start);
   return {
     structure: shiftItems(flow?.children ?? [], start),
     title: flow?.name,
@@ -109,7 +134,8 @@ function linked(source: CompletionSource): Content {
       id: use.id,
       start: use.start + start,
     })),
-    blueprint: blueprintOf(text, start),
+    blueprint: linkedInstance,
+    declarations: linkedInstance ? undefined : declarations(source),
   };
 }
 

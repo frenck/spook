@@ -272,12 +272,16 @@ export function entityTree(context: ExtensionContext) {
     }, 150);
   }
 
-  function include(entry: Leaf) {
-    if (exclusions.has("hidden") && entry.hidden) return false;
-    if (exclusions.has("disabled") && entry.disabled) return false;
+  function matches(entry: Leaf, key: (typeof filters)[number]["key"]) {
+    if (key !== "unavailable") return !!entry[key];
     const states = watched.states();
     const entity = states.has(entry.id) ? states.get(entry.id) : entry.entity;
-    return !exclusions.has("unavailable") || entity?.state !== "unavailable";
+    return entity?.state === "unavailable";
+  }
+
+  function include(entry: Leaf) {
+    for (const key of exclusions) if (matches(entry, key)) return false;
+    return true;
   }
 
   function regroup() {
@@ -299,10 +303,23 @@ export function entityTree(context: ExtensionContext) {
   async function filter() {
     const expected = generation;
     const result = await window.showQuickPick(
-      filters.map((option) => ({
-        ...option,
-        picked: exclusions.has(option.key),
-      })),
+      filters.map((option) => {
+        // Count each entity once even when listed under several labels.
+        let count = 0;
+        if (catalog)
+          for (const entry of catalog.entities.values())
+            if (matches(entry, option.key)) count++;
+        return {
+          ...option,
+          description: catalog
+            ? count === 1
+              ? "1 entity"
+              : count + " entities"
+            : undefined,
+          detail: option.description,
+          picked: exclusions.has(option.key),
+        };
+      }),
       {
         title: "Hide in Entity Tree",
         placeHolder:
@@ -427,14 +444,19 @@ export function entityTree(context: ExtensionContext) {
       return refresh();
     },
     async reveal(id: string) {
-      if (
-        !tree.leaves.has(id) &&
-        catalog?.entities.has(id) &&
-        exclusions.size
-      ) {
+      const entry = catalog?.entities.get(id);
+      // Watch updates can precede their debounced tree refresh.
+      if (entry && include(entry) !== tree.leaves.has(id)) regroup();
+      if (!tree.leaves.has(id) && entry && exclusions.size) {
         const expected = generation;
+        const reasons = filters
+          .filter(({ key }) => exclusions.has(key) && matches(entry, key))
+          .map(({ label }) => label);
         const choice = await window.showInformationMessage(
-          id + " is hidden by the entity tree filters.",
+          id +
+            " matches the " +
+            new Intl.ListFormat("en").format(reasons) +
+            (reasons.length === 1 ? " filter." : " filters."),
           "Filter Entities…",
         );
         if (!choice || expected !== generation) return;
