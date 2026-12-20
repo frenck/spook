@@ -2125,6 +2125,17 @@ The app credential stays in the extension host and is used only for the
 Supervisor WebSocket. A previously selected home or an explicit disconnect
 takes precedence over automatic connection.
 
+When you open Studio through Home Assistant Ingress, choose **Studio Code
+Server** for the home hosting the app. It uses Supervisor directly and
+needs no browser sign-in. A desktop OAuth callback would go to the
+computer running your browser while the listener runs inside the app.
+
+To connect to another home from Studio, use a trusted workspace and enter
+that home's HTTPS address. Verify the destination before choosing **Paste
+Access Token**. Spook uses the token for this connection only. Reconnecting
+requires entering it again. Disconnecting leaves the token valid until
+you revoke it on that home's profile security page.
+
 The first time you open a browser link from the app, enter the Home Assistant
 address you use in your browser. You can change it in `spook.studio.browserUrl`.
 Include any reverse proxy prefix, such as `https://example.org/home/`.
@@ -2235,6 +2246,14 @@ For recent desktop builds that support hidden windows, use
 `npm run test:desktop -- --hidden`. This emulates editor focus over a
 private pipe so Undo still works. Older builds may ignore the window
 flag. Use a display or Xvfb for those builds.
+
+Run `npm run test:desktop:home` to test the packaged pair with a disposable
+Home Assistant on localhost. A temporary wrapper seeds a signed-in session
+in VS Code's in-memory secret storage and loads the packaged desktop bundle.
+This skips browser sign-in. The test edits an automation, saves the draft
+locally, closes and reopens its tab, then reconnects. It checks that Home
+Assistant changes only after an explicit save. The same `-- --hidden`
+option works here on recent builds.
 
 For the same offline authoring checks in a browser, run `npx playwright install chromium --only-shell` and
 `npm run test:web` from `vscode/`. The test starts stable VS Code Web in

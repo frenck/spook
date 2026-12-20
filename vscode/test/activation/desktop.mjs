@@ -1,11 +1,19 @@
 import { execFileSync } from "node:child_process";
-import { existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
+import {
+  copyFileSync,
+  writeFileSync,
+  existsSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { downloadAndUnzipVSCode, runTests } from "@vscode/test-electron";
 import { writeFixtures } from "./web/fixtures.mjs";
 
 const root = mkdtempSync(join(tmpdir(), "spook-desktop-"));
+let home;
 try {
   const folder = join(root, "home");
   writeFixtures(folder);
@@ -30,12 +38,37 @@ try {
       version,
       cachePath: resolve("node_modules/.cache/vscode-test-electron"),
     }));
+  if (process.argv.includes("--connected")) {
+    const { assistant } = await import("./web/home/assistant.mjs");
+    home = await assistant(
+      join(root, "server"),
+      undefined,
+      "dist/spook.zip",
+      (session) => {
+        writeFileSync(join(root, "session"), JSON.stringify(session), {
+          flag: "wx",
+          mode: 0o600,
+        });
+      },
+    );
+    // Change only the test copy's entry point. The wrapper seeds the real
+    // VS Code context and then loads the packaged desktop bundle verbatim.
+    copyFileSync(
+      "test/activation/desktop-session.cjs",
+      join(extension, "session.cjs"),
+    );
+    writeFileSync(
+      join(extension, "package.json"),
+      JSON.stringify({ ...manifest, main: "./session.cjs" }),
+    );
+  }
   await runTests({
     vscodeExecutablePath: hidden ? process.execPath : executable,
     extensionDevelopmentPath: extension,
     extensionTestsPath: resolve("test/activation/desktop.cjs"),
     extensionTestsEnv: {
       SPOOK_TEST_ROOT: root,
+      SPOOK_TEST_HOME: home?.url,
       SPOOK_TEST_VERSION: minimum ? version : undefined,
       HASS_SERVER: undefined,
       HASS_TOKEN: undefined,
@@ -53,11 +86,18 @@ try {
       folder,
       "--user-data-dir=" + join(root, "profile"),
       "--extensions-dir=" + join(root, "extensions"),
+      "--use-inmemory-secretstorage",
       "--disable-telemetry",
       "--disable-gpu",
     ],
   });
   if (!existsSync(passed)) throw new Error("Desktop checks did not finish");
+  if (home && (await home.read("Automation")) !== "Desktop update")
+    throw new Error("The desktop edit did not reach Home Assistant");
 } finally {
-  rmSync(root, { recursive: true, force: true });
+  try {
+    await home?.close();
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
 }

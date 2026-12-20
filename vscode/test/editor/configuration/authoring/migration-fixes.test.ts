@@ -148,6 +148,16 @@ test("reject unrelated, stale or unsafe migrations", async () => {
   );
 });
 
+test("a confirmed removal cannot expose an inherited option or discard merged settings", async () => {
+  for (const text of [
+    "old: {}\n<<: {old: {enabled: true}}",
+    "old:\n  <<: {enabled: true}\nscript: {}",
+  ]) {
+    const { provide } = fixture(text);
+    assert.equal(await provide(), undefined, text);
+  }
+});
+
 test("check document, project and connection while waiting and at selection", async () => {
   for (const phase of ["waiting", "selection"]) {
     for (const field of [

@@ -8,7 +8,7 @@ import {
 import type { PendingLogin } from "../connection/controller.ts";
 import { homeURL } from "../connection/home.ts";
 import { callbackFor } from "./callback.ts";
-import { manualToken } from "./manual-token.ts";
+import { manualToken } from "../connection/manual-token.ts";
 import {
   authorizeUrl,
   challengeFor,
@@ -240,9 +240,11 @@ export function registerWebSignIn(context: ExtensionContext) {
         if (reason instanceof Cancelled || !current()) return;
         const token = await manualToken(
           home,
-          reason instanceof SignInProblem
-            ? reason.message
-            : "Something went wrong.",
+          "Sign-in in the browser did not work. " +
+            (reason instanceof SignInProblem
+              ? reason.message
+              : "Something went wrong."),
+          { confirmDestination: false, current },
         );
         return current() ? token : undefined;
       }

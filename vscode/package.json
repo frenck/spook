@@ -3255,6 +3255,7 @@
     "test:performance": "uv run --project .. --frozen --with home-assistant-frontend==20261125.5 --with rf-protocols==4.3.0 node test/activation/studio/performance.mjs",
     "test:sign-in": "node test/activation/web/sign-in.mjs",
     "test:desktop": "node test/activation/desktop.mjs",
+    "test:desktop:home": "uv run --project .. --frozen --with home-assistant-frontend==20261125.5 --with rf-protocols==4.3.0 node test/activation/desktop.mjs --connected",
     "test:web": "node test/activation/web/host.mjs",
     "build": "node build.mjs",
     "package": "vsce package --no-dependencies --no-git-tag-version --no-update-package-json"

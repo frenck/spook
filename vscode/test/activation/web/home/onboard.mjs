@@ -1,6 +1,6 @@
 // The disposable home has all onboarding steps except user creation preseeded.
 // In particular, completing core_config via HTTP would start online services.
-export async function onboard(url, username, password) {
+export async function onboard(url, username, password, remember) {
   const home = new URL(url);
   if (
     home.protocol !== "http:" ||
@@ -67,5 +67,14 @@ export async function onboard(url, username, password) {
   }
   if (spook?.domain !== "spook" || spook.state !== "loaded")
     throw new Error("Spook did not load");
+  if (remember) {
+    if (typeof session.refresh_token !== "string" || !session.refresh_token)
+      throw new Error("Missing test refresh token");
+    remember({
+      home: client_id,
+      clientId: client_id,
+      refreshToken: session.refresh_token,
+    });
+  }
   return token;
 }

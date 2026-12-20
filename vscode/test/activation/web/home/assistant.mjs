@@ -193,6 +193,7 @@ export async function assistant(
   root,
   customize,
   integration = "dist/spook.zip",
+  remember,
 ) {
   const port = await availablePort();
   const url = "http://127.0.0.1:" + port;
@@ -253,7 +254,7 @@ export async function assistant(
     await start();
     const username = "editor";
     const password = randomBytes(24).toString("hex");
-    const token = await onboard(url, username, password);
+    const token = await onboard(url, username, password, remember);
     await dashboard(url, token, true);
     const docs = documents(url, token);
 

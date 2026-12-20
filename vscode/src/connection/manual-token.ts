@@ -11,21 +11,29 @@ const shape = /^[\w-]+\.[\w-]+\.[\w-]+$/;
 // this session only, nothing stores it.
 export async function manualToken(
   home: string,
-  reason: string,
+  message: string,
+  options?: { confirmDestination: boolean; current: () => boolean },
 ): Promise<string | undefined> {
-  const choice = await window.showWarningMessage(
-    `Sign-in in the browser did not work. ${reason}`,
-    paste,
-    open,
-  );
-  if (!choice) return;
+  const current = options?.current ?? (() => true);
+  const choice = options?.confirmDestination
+    ? await window.showWarningMessage(
+        message,
+        { modal: true, detail: home },
+        paste,
+        open,
+      )
+    : await window.showWarningMessage(message, paste, open);
+  if (!choice || !current()) return;
 
   if (choice === open) {
     await env.openExternal(Uri.parse(new URL("profile/security", home).href));
+    if (!current()) return;
   }
 
   const token = await window.showInputBox({
-    title: "Home Assistant access token",
+    title: options?.confirmDestination
+      ? "Home Assistant access token for " + home
+      : "Home Assistant access token",
     prompt:
       "Create a long-lived access token in your Home Assistant profile and paste it here. It is used for this session only and is never saved.",
     password: true,
@@ -36,5 +44,6 @@ export async function manualToken(
         : "That does not look like an access token.",
   });
 
+  if (!current()) return;
   return token?.trim() || undefined;
 }

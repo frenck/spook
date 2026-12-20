@@ -32,8 +32,13 @@ exports.run = async () => {
     realpathSync(spook.extensionPath),
     realpathSync(join(root, "extension")),
   );
-  assert.equal(spook.packageJSON.main, "./dist/desktop.cjs");
-  await require("./web/run.cjs").checkWorkspace("file", "desktop");
+  if (process.env.SPOOK_TEST_HOME) {
+    assert.equal(spook.packageJSON.main, "./session.cjs");
+    await checkConnected(spook);
+  } else {
+    assert.equal(spook.packageJSON.main, "./dist/desktop.cjs");
+    await require("./web/run.cjs").checkWorkspace("file", "desktop");
+  }
   assert.deepEqual(files(), [...original.keys()]);
   for (const [name, content] of original)
     assert.ok(
@@ -44,3 +49,83 @@ exports.run = async () => {
   // Detect launchers that exit successfully without running the tests.
   writeFileSync(join(root, "passed"), "ok", { flag: "wx" });
 };
+
+async function checkConnected(spook) {
+  const { commands, window, Uri } = vscode;
+  const root = process.env.SPOOK_TEST_ROOT;
+  const source = join(root, "server/home/automations.yaml");
+  const saved = readFileSync(source);
+  await spook.activate();
+  const address = (await stageAutomation()).toString();
+  assert.ok(
+    readFileSync(source).equals(saved),
+    "Staging changed the saved automation",
+  );
+  const uri = Uri.parse(address);
+  assert.equal(uri.scheme, "spook");
+  await commands.executeCommand("vscode.open", uri);
+  const doc = window.activeTextEditor.document;
+  assert.equal(doc.uri.toString(), uri.toString());
+  assert.match(doc.getText(), /description: Desktop update/);
+  await commands.executeCommand("spook.reconnect");
+  assert.match(doc.getText(), /description: Desktop update/);
+  assert.ok(
+    readFileSync(source).equals(saved),
+    "Reconnect changed the saved automation",
+  );
+  await commands.executeCommand("spook.saveDocument");
+  assert.ok(!doc.isDirty);
+  console.log("Recovered and published the desktop draft after reconnecting");
+}
+
+async function stageAutomation() {
+  const { commands, window } = vscode;
+  let settled = false;
+  const opening = Promise.resolve(
+    commands.executeCommand("spook.openAutomation"),
+  ).finally(() => {
+    settled = true;
+  });
+  for (
+    let i = 0;
+    i < 60 && window.activeTextEditor?.document.uri.scheme !== "spook";
+    i++
+  ) {
+    await new Promise((resolve) => setTimeout(resolve, 150));
+    if (settled || window.activeTextEditor?.document.uri.scheme === "spook")
+      break;
+    await commands.executeCommand(
+      "workbench.action.acceptSelectedQuickOpenItem",
+    );
+  }
+  const editor = window.activeTextEditor;
+  assert.equal(editor?.document.uri.scheme, "spook");
+  await opening;
+  const doc = editor.document;
+  assert.match(doc.uri.path, /\/automations\/browser_smoke\.yaml$/);
+  const start = doc.getText().indexOf("Original");
+  assert.ok(start >= 0);
+  assert.ok(
+    await editor.edit((edit) =>
+      edit.replace(
+        new vscode.Range(doc.positionAt(start), doc.positionAt(start + 8)),
+        "Desktop update",
+      ),
+    ),
+  );
+  assert.ok(doc.isDirty);
+  assert.ok(await doc.save());
+  assert.ok(!doc.isDirty);
+  await commands.executeCommand("workbench.action.closeActiveEditor");
+  const open = () =>
+    window.tabGroups.all.some((group) =>
+      group.tabs.some(
+        (tab) => tab.input?.uri?.toString() === doc.uri.toString(),
+      ),
+    );
+  for (let i = 0; i < 50 && open(); i++)
+    await new Promise((resolve) => setTimeout(resolve, 100));
+  assert.ok(!open());
+  console.log("Staged the desktop draft locally and closed its tab");
+  return doc.uri;
+}

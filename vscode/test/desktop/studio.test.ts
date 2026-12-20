@@ -5,7 +5,7 @@ import test, { type TestContext } from "node:test";
 import type { ConnectionHost } from "../../src/connection/controller.ts";
 import type { ExtensionContext } from "vscode";
 import { endpoint, studioHome } from "../../src/connection/home.ts";
-import { studioConnection } from "../../src/desktop/studio.ts";
+import { studioConnection, studioHost } from "../../src/desktop/studio.ts";
 import { mcpAddress } from "../../src/connection/mcp/endpoint.ts";
 
 const app = { HASS_SERVER: "http://supervisor/core", HASS_TOKEN: "app-only" };
@@ -14,6 +14,12 @@ const contract = {
   protocol_max: 1,
   homeassistant_min: "2026.12.1",
 };
+
+test("a missing app credential does not enable desktop OAuth", () => {
+  assert.ok(studioHost({ HASS_SERVER: app.HASS_SERVER }));
+  assert.ok(!studioHost({ HASS_SERVER: "http://supervisor.example/core" }));
+  assert.ok(!studioHost({}));
+});
 
 test("only recognize the app's exact Core proxy and a nonempty matching credential", () => {
   const ready = () => true;

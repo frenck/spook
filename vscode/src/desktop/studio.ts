@@ -1,15 +1,21 @@
 import { studioHome } from "../connection/home.ts";
 import { connectSocket, type StudioConnection } from "../connection/session.ts";
 
+// App identity and credential availability are separate. A missing token
+// does not make the browser share the extension host's loopback interface.
+export function studioHost(environment: NodeJS.ProcessEnv) {
+  return /^http:\/\/supervisor\/core\/?$/.test(environment.HASS_SERVER ?? "");
+}
+
 // Only the app host can supply this connection. The workspace, saved profiles,
 // discovery results and browser URL settings cannot change its destination.
 export function studioConnection(
   environment: NodeJS.ProcessEnv,
   trusted: () => boolean,
 ): StudioConnection | undefined {
-  const { HASS_SERVER, HASS_TOKEN, SUPERVISOR_TOKEN } = environment;
+  const { HASS_TOKEN, SUPERVISOR_TOKEN } = environment;
   if (
-    !/^http:\/\/supervisor\/core\/?$/.test(HASS_SERVER ?? "") ||
+    !studioHost(environment) ||
     !HASS_TOKEN?.trim() ||
     (SUPERVISOR_TOKEN && HASS_TOKEN !== SUPERVISOR_TOKEN)
   )

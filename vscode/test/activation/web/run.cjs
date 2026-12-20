@@ -736,13 +736,33 @@ async function checkIntegrationFix(doc) {
     "rest_command:",
     "  porch:",
     "    urlx: !secret porch_url # keep",
+    "http:",
+    "  server_port: 65536 # keep",
     "",
   ].join(doc.eol === vscode.EndOfLine.CRLF ? "\r\n" : "\n");
   check(
     await editor.edit((edit) =>
       edit.insert(doc.positionAt(before.length), probe),
     ),
-    "Could not insert a temporary rest_command",
+    "Could not insert temporary integration settings",
+  );
+  const portWarning = () =>
+    vscode.languages
+      .getDiagnostics(doc.uri)
+      .find(
+        (item) =>
+          item.source === "Spook" &&
+          item.code === "configuration.integration" &&
+          item.message.includes("port number between 1 and 65535"),
+      );
+  const warning = await eventually(
+    "Missing offline HTTP port warning",
+    portWarning,
+  );
+  check(
+    warning.severity === vscode.DiagnosticSeverity.Warning &&
+      doc.getText(warning.range) === "65536",
+    "Expected a warning on the port value alone",
   );
   const edit = await checkKeyFix(
     doc,
@@ -766,6 +786,7 @@ async function checkIntegrationFix(doc) {
     "Integration probe left edits",
     () => doc.getText() === before && !doc.isDirty,
   );
+  await eventually("HTTP port warning survived undo", () => !portWarning());
 }
 
 async function checkKeyFix(doc, code, title, typo, correction) {

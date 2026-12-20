@@ -1,6 +1,7 @@
 import type { PendingLogin } from "./connection/controller.ts";
 import { registerHandoff } from "./desktop/handoff/receiver.ts";
-import { studioConnection } from "./desktop/studio.ts";
+import { studioSignIn } from "./desktop/studio-sign-in.ts";
+import { studioConnection, studioHost } from "./desktop/studio.ts";
 import { sessionWatch } from "./desktop/session-watch.ts";
 import { Homes } from "./desktop/homes.ts";
 import { probeWebSocket } from "./desktop/diagnosis.ts";
@@ -23,6 +24,7 @@ import { clearHomePins } from "./editor/workspace/clear-pins.ts";
 import { authorize, refresh, refreshSaved, revoke } from "./desktop/oauth.ts";
 
 export function activate(context: ExtensionContext) {
+  const inStudio = studioHost(process.env);
   const studio = studioConnection(process.env, () => workspace.isTrusted);
   const homes = new Homes(context.secrets);
   async function confirmNetwork(home: string) {
@@ -46,6 +48,7 @@ export function activate(context: ExtensionContext) {
     stage?: (session: PendingLogin) => void,
   ) {
     const home = homeURL(address);
+    if (inStudio) return studioSignIn(home, signal);
     if (!(await confirmNetwork(home))) return;
     signal?.throwIfAborted();
     const saved = await homes.get(home);
