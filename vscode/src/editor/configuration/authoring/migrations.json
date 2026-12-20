@@ -435,7 +435,9 @@
     "version": "2022.5",
     "source": "https://www.home-assistant.io/blog/2022/05/04/release-20225/",
     "moved": "0.79",
-    "movedSource": "https://www.home-assistant.io/blog/2018/10/01/release-79/"
+    "movedSource": "https://www.home-assistant.io/blog/2018/09/28/release-79/",
+    "deprecated": "2022.3",
+    "deprecatedSource": "https://www.home-assistant.io/blog/2022/03/02/release-20223/"
   },
   "transmission": {
     "version": "2022.7",

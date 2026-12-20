@@ -274,3 +274,18 @@ splunk:
     ],
   );
 });
+
+test("TRÅDFRI UI setup predates deprecation and removal", async () => {
+  const check = (version: string) =>
+    fixture("tradfri: {}", "root", version).check();
+  assert.deepEqual(await check("2022.2.0"), []);
+  const [warning] = await check("2022.3.0");
+  assert.equal(warning.canRemove, false);
+  assert.match(warning.message, /deprecated.*2022\.3.*removal.*2022\.5/);
+  const [removed] = await check("2022.5.0");
+  assert.equal(removed.warning, false);
+  assert.equal(
+    removed.history.movedSource,
+    "https://www.home-assistant.io/blog/2018/09/28/release-79/",
+  );
+});
