@@ -7,6 +7,7 @@ node --test test/activation/activate.test.cjs
 timeout --kill-after=30s 5m xvfb-run -a npm run test:desktop
 timeout --kill-after=30s 5m xvfb-run -a npm run test:desktop -- --minimum
 timeout --kill-after=30s 5m xvfb-run -a npm run test:desktop:home
+timeout --kill-after=30s 5m xvfb-run -a npm run test:desktop:home -- --minimum
 npx --no-install playwright install chromium --only-shell
 
 # These tests share the local VS Code Web port.

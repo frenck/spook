@@ -2250,10 +2250,15 @@ flag. Use a display or Xvfb for those builds.
 Run `npm run test:desktop:home` to test the packaged pair with a disposable
 Home Assistant on localhost. A temporary wrapper seeds a signed-in session
 in VS Code's in-memory secret storage and loads the packaged desktop bundle.
-This skips browser sign-in. The test edits an automation, saves the draft
+This skips browser sign-in. The test opens a trigger correction in
+Refactor Preview, discards it, applies it and undoes it. It verifies
+that Home Assistant still has the original automation throughout.
+The test then edits the description, saves the draft
 locally, closes and reopens its tab, then reconnects. It checks that Home
 Assistant changes only after an explicit save. The same `-- --hidden`
-option works here on recent builds.
+option works here on recent builds. CI runs this on stable and with
+`-- --minimum`. Desktop hosts without a native WebSocket use the
+bundled `ws` client. The browser build uses its native WebSocket.
 
 For the same offline authoring checks in a browser, run `npx playwright install chromium --only-shell` and
 `npm run test:web` from `vscode/`. The test starts stable VS Code Web in

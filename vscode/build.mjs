@@ -11,6 +11,9 @@ for (const [entry, platform] of [
     entryPoints: [`src/${entry}.ts`],
     bundle: true,
     define: {
+      // Avoid optional native modules in the universal desktop package.
+      "process.env.WS_NO_BUFFER_UTIL": "true",
+      "process.env.WS_NO_UTF_8_VALIDATE": "true",
       __SPOOK_MARKETPLACE__: String(
         entry === "desktop" && process.env.SPOOK_PUBLISH_EDITORS === "true",
       ),
@@ -52,6 +55,7 @@ await copyFile("../LICENSE.md", "dist/LICENSE.md");
 for (const dependency of [
   "yaml",
   "multicast-dns",
+  "ws",
   "dns-packet",
   "thunky",
   "@leichtgewicht/ip-codec",

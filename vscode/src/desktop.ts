@@ -1,3 +1,4 @@
+import { desktopSocket } from "./desktop/socket.ts";
 import type { PendingLogin } from "./connection/controller.ts";
 import { registerHandoff } from "./desktop/handoff/receiver.ts";
 import { studioSignIn } from "./desktop/studio-sign-in.ts";
@@ -130,6 +131,7 @@ export function activate(context: ExtensionContext) {
 
   const { disconnect, depart } = register(context, {
     desktop: true,
+    socket: desktopSocket,
     registerHandoff,
     probe: probeWebSocket,
     signIn,

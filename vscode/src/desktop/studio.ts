@@ -1,3 +1,4 @@
+import { desktopSocket } from "./socket.ts";
 import { studioHome } from "../connection/home.ts";
 import { connectSocket, type StudioConnection } from "../connection/session.ts";
 
@@ -25,7 +26,7 @@ export function studioConnection(
       throw new Error("Trust this workspace to use Studio Code Server.");
     return connectSocket(
       studioHome,
-      new WebSocket("ws://supervisor/core/websocket"),
+      desktopSocket("ws://supervisor/core/websocket"),
       HASS_TOKEN,
       version,
       contract,

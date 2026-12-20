@@ -26,10 +26,11 @@ export async function connectHome(
   contract: Contract,
   closed: (reason?: string) => void,
   setup?: SetupHandler,
+  socket: (url: string) => WebSocket = (url) => new WebSocket(url),
 ): Promise<Remote> {
   return connectSocket(
     home,
-    new WebSocket(endpoint(home)),
+    socket(endpoint(home)),
     token,
     version,
     contract,

@@ -32,6 +32,7 @@ type Access = string | { token: string; watch: SessionWatch };
 
 export type ConnectionHost = {
   desktop: boolean;
+  socket?: (url: string) => WebSocket;
   registerHandoff?: RegisterHandoff;
   signIn(
     address: string,
@@ -98,7 +99,11 @@ export function connectionController(
   }
 
   function resume(home: string, startup: boolean) {
-    if (!resumable(home) || home !== target || typeof WebSocket === "undefined")
+    if (
+      !resumable(home) ||
+      home !== target ||
+      (!host.socket && typeof WebSocket === "undefined")
+    )
       return;
     void commands.executeCommand("setContext", "spook.reconnecting", true);
     status.text = "$(sync~spin) Spook: Reconnecting";
@@ -154,7 +159,16 @@ export function connectionController(
           const agreement = await contract();
           if (signal.aborted) return;
           return session.switchTo(
-            (closed) => connectHome(home, token, version, agreement, closed),
+            (closed) =>
+              connectHome(
+                home,
+                token,
+                version,
+                agreement,
+                closed,
+                undefined,
+                host.socket,
+              ),
             signal,
             typeof access === "object" ? access.watch : undefined,
           );
@@ -191,7 +205,7 @@ export function connectionController(
       if (!selected || signal.aborted) return;
       const home = homeURL(selected.home);
       selectedHome = home;
-      if (typeof WebSocket === "undefined") {
+      if (!host.socket && typeof WebSocket === "undefined") {
         void window.showErrorMessage(
           "Update VS Code to an extension host with WebSocket support.",
         );
@@ -227,6 +241,7 @@ export function connectionController(
                     agreement,
                     closed,
                     onboard,
+                    host.socket,
                   ),
             signal,
             typeof access === "object" ? access.watch : undefined,

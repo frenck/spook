@@ -3264,14 +3264,14 @@
     "@types/multicast-dns": "^7.2.4",
     "@types/node": "^26.6.12",
     "@types/vscode": "1.100.0",
+    "@types/ws": "^8.18.2",
     "@vscode/test-electron": "4.0.0",
     "@vscode/test-web": "0.0.81",
     "@vscode/vsce": "^4.1.1",
     "esbuild": "^0.28.2",
     "ovsx": "1.5.0",
     "playwright": "1.66.1",
-    "typescript": "^7.1.2",
-    "ws": "8.23.4"
+    "typescript": "^7.1.2"
   },
   "overrides": {
     "@vscode/vsce": {
@@ -3299,6 +3299,7 @@
   ],
   "dependencies": {
     "multicast-dns": "^7.2.5",
+    "ws": "8.23.4",
     "yaml": "^2.9.1"
   },
   "activationEvents": [

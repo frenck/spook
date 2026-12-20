@@ -56,7 +56,12 @@ async function checkConnected(spook) {
   const source = join(root, "server/home/automations.yaml");
   const saved = readFileSync(source);
   await spook.activate();
-  const address = (await stageAutomation()).toString();
+  const unchanged = () =>
+    assert.ok(
+      readFileSync(source).equals(saved),
+      "Review changed the saved automation",
+    );
+  const address = (await stageAutomation(unchanged)).toString();
   assert.ok(
     readFileSync(source).equals(saved),
     "Staging changed the saved automation",
@@ -78,7 +83,7 @@ async function checkConnected(spook) {
   console.log("Recovered and published the desktop draft after reconnecting");
 }
 
-async function stageAutomation() {
+async function stageAutomation(unchanged) {
   const { commands, window } = vscode;
   let settled = false;
   const opening = Promise.resolve(
@@ -103,10 +108,12 @@ async function stageAutomation() {
   await opening;
   const doc = editor.document;
   assert.match(doc.uri.path, /\/automations\/browser_smoke\.yaml$/);
+  await require("./desktop-review.cjs").checkReview(editor, unchanged);
+  const active = await window.showTextDocument(doc);
   const start = doc.getText().indexOf("Original");
   assert.ok(start >= 0);
   assert.ok(
-    await editor.edit((edit) =>
+    await active.edit((edit) =>
       edit.replace(
         new vscode.Range(doc.positionAt(start), doc.positionAt(start + 8)),
         "Desktop update",
