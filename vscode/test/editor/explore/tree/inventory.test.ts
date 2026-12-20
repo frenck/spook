@@ -260,3 +260,46 @@ test("large inventories defer leaf ordering independently for each grouping", ()
   assert.equal(roots[0].members[0].name, "Meter 2000");
   assert.equal(entities.values().next().value?.name, "Meter 2000");
 });
+
+test("search text is built once per leaf from the original inventory", () => {
+  const registry = targetRegistry({
+    entities: [
+      { id: "sensor.one", aliases: ["Entry"], integrations: ["demo", "other"] },
+      { id: "sensor.two", integrations: ["demo"] },
+    ],
+  });
+  let reads = 0;
+  let translation = "First home";
+  const titles = {
+    get "component.demo.title"() {
+      reads++;
+      return translation;
+    },
+  };
+  const states = [{ id: "sensor.one", name: "Door", state: "on" }];
+  const first = inventory(registry, states, titles);
+  const one = first.entities.get("sensor.one")!;
+  const two = first.entities.get("sensor.two")!;
+  assert.equal(reads, 1);
+  assert.ok(Object.getOwnPropertyDescriptor(one, "search")?.get);
+
+  translation = "Second home";
+  states[0].name = "Window";
+  const source = registry.lookup("entity", one.id)!;
+  source.search = "Updated";
+  source.integrations!.pop();
+  const next = inventory(registry, states, titles);
+  assert.equal(reads, 2);
+  assert.equal(one.search, "sensor.one Entry Door demo First home other Other");
+  assert.equal(
+    Object.getOwnPropertyDescriptor(one, "search")?.value,
+    one.search,
+  );
+  assert.ok(Object.getOwnPropertyDescriptor(two, "search")?.get);
+  assert.equal(two.search, "sensor.two demo First home");
+  assert.equal(
+    next.entities.get(one.id)?.search,
+    "Updated Window demo Second home",
+  );
+  assert.equal(reads, 2);
+});

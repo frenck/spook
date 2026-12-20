@@ -67,7 +67,9 @@ export function entitySearch(
       } else if (row.id.startsWith(term) || row.name.startsWith(term)) {
         if (prefix.length < limit) prefix.push(row);
         if (!term && prefix.length === limit) break;
-      } else if (other.length < limit) {
+      } else if (exact.length + prefix.length + other.length < limit) {
+        // Later exact and prefix hits can still displace earlier rows. Once
+        // full, no lower-ranked match can enter the live subscription.
         if (matches(row)) other.push(row);
         // Keep scoped searches like "kitchen unavailable" live even when
         // all the kitchen lights are currently online.

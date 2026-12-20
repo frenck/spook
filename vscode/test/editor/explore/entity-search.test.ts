@@ -73,6 +73,21 @@ test("cap broad results only after considering late exact and prefix matches", (
   assert.deepEqual(find("light.lamp_299").results(), [many[299]]);
 });
 
+test("a full prefix list skips live readings but still promotes a later exact ID", () => {
+  const prefixes = Array.from({ length: 251 }, (_, i) =>
+    leaf("sensor.desk_" + i, "Desk " + i),
+  );
+  const other = leaf("sensor.office", "Office");
+  const exact = leaf("sensor.desk", "Workstation");
+  const find = entitySearch([...prefixes, other, exact], (item) =>
+    assert.fail("Unexpected live reading for " + item.id),
+  );
+  const query = find("sensor.desk");
+  const expected = [exact, ...prefixes.slice(0, 249)];
+  assert.deepEqual(query.follow, expected);
+  assert.deepEqual(query.results(), expected);
+});
+
 test("match changing states within a device name or alias without following unrelated entities", () => {
   const registry = targetRegistry({
     entities: [{ id: "light.desk", device_id: "lamp" }, { id: "light.other" }],

@@ -8,6 +8,7 @@ import {
   type ExtensionContext,
 } from "vscode";
 import type { Remote } from "../../../connection/session.ts";
+import type { DomainTitles } from "../../home/domain-names.ts";
 import type { HomeData } from "../../home/home-data.ts";
 import { targetCard } from "../../hover/hover-card.ts";
 import { cardMarkdown } from "../../hover/hover-markdown.ts";
@@ -140,6 +141,17 @@ function hierarchy(roots: Branch[], include?: (entry: Leaf) => boolean) {
     return node;
   }
   return { roots: top, leaves, nodes, children, find, visible };
+}
+
+// Translation responses expire independently of the entity and registry caches.
+function sameTitles(before: DomainTitles, after: DomainTitles) {
+  if (before === after) return true;
+  if (!before || !after) return false;
+  const keys = Object.keys(before);
+  return (
+    keys.length === Object.keys(after).length &&
+    keys.every((key) => before[key] === after[key])
+  );
 }
 
 export function entityTree(context: ExtensionContext) {
@@ -414,21 +426,36 @@ export function entityTree(context: ExtensionContext) {
     await context.globalState.update(groupingKey, grouping);
   }
 
-  let pending: Promise<Catalog | undefined> | undefined;
+  let pending:
+    { result: Promise<Catalog | undefined>; explicit: boolean } | undefined;
   let previous: Awaited<ReturnType<HomeData["entities"]>> | undefined;
   let previousRegistry: Awaited<ReturnType<HomeData["targets"]>>;
-  function load() {
+  let previousTitles: DomainTitles;
+  function load(explicit: boolean) {
     const source = data;
     if (!source) return;
-    if (pending) return pending;
+    if (pending) {
+      // Commands such as Find Entity may need the catalog even if Home closes.
+      pending.explicit ||= explicit;
+      return pending.result;
+    }
     const request = Promise.all([
       source.targets(),
       source.entities(),
       source.domainTitles(),
     ])
       .then(([registry, states, titles]) => {
-        if (request !== pending || source !== data) return;
-        if (previous !== states || previousRegistry !== registry) {
+        if (request !== pending?.result || source !== data) return;
+        if (!view.visible && !pending.explicit) {
+          // A reveal can join before finally runs. Never share a skipped load.
+          pending = undefined;
+          return;
+        }
+        if (
+          previous !== states ||
+          previousRegistry !== registry ||
+          !sameTitles(previousTitles, titles)
+        ) {
           watchRegistry = registry;
           watchRequest = undefined;
           previousRegistry = registry;
@@ -437,27 +464,28 @@ export function entityTree(context: ExtensionContext) {
           regroup();
           if (watchVisible && pins.size) watchChanges.fire();
         }
+        previousTitles = titles;
         view.message = !registry?.complete
           ? "Entity registry information is incomplete."
           : undefined;
         return catalog;
       })
+      .catch((error) => {
+        if (request === pending?.result && view.visible)
+          view.message = "Could not load entities. Refresh to try again.";
+        throw error;
+      })
       .finally(() => {
-        if (pending === request) pending = undefined;
+        if (pending?.result === request) pending = undefined;
       });
-    pending = request;
+    pending = { result: request, explicit };
     return request;
   }
 
   async function refresh() {
     if (!view.visible || !data) return;
-    const source = data;
-    try {
-      await load();
-    } catch {
-      if (source === data)
-        view.message = "Could not load entities. Refresh to try again.";
-    }
+    // The request reports failures to the view. Explicit callers still reject.
+    await load(false)?.catch(() => undefined);
   }
   function visibility() {
     if (view.visible) void refresh();
@@ -483,7 +511,7 @@ export function entityTree(context: ExtensionContext) {
     },
   );
   return {
-    load,
+    load: () => load(true),
     group,
     filter,
     leaf,
@@ -552,6 +580,7 @@ export function entityTree(context: ExtensionContext) {
       watchRequest = undefined;
       watchRegistry = undefined;
       previousRegistry = undefined;
+      previousTitles = undefined;
       previous = undefined;
       pending = undefined;
       tree = hierarchy([]);

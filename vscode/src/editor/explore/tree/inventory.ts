@@ -55,6 +55,26 @@ function count(branch: Branch) {
   return branch.count;
 }
 
+function cacheSearch(this: Leaf, value: string) {
+  Object.defineProperty(this, "search", { value, writable: true });
+}
+
+// Capture only strings from this inventory. A leaf may outlive its registry,
+// and its name or the home's translations may change before the first search.
+function deferSearch(leaf: Leaf, terms: string[] | undefined) {
+  const { search, name } = leaf;
+  if (search === name && !terms?.length) return;
+  Object.defineProperty(leaf, "search", {
+    get(this: Leaf) {
+      let text = search.includes(name) ? search : search + " " + name;
+      if (terms?.length) text += " " + terms.join(" ");
+      this.search = text;
+      return text;
+    },
+    set: cacheSearch,
+  });
+}
+
 function branch(
   kind: Branch["kind"],
   { id, name }: Pick<Target, "id" | "name">,
@@ -119,6 +139,15 @@ export function inventory(
     deviceIn(target, registry?.membership("device", target.id)?.area);
 
   const byId = new Map(states.map((entity) => [entity.id, entity]));
+  const integrationTerms = new Map<string, string>();
+  function term(id: string) {
+    let text = integrationTerms.get(id);
+    if (!text) {
+      text = id + " " + domainName(id, titles);
+      integrationTerms.set(id, text);
+    }
+    return text;
+  }
   function add(id: string, target?: Target) {
     const entity = byId.get(id);
     const name = entity?.name ?? target?.name ?? id;
@@ -129,11 +158,7 @@ export function inventory(
       id,
       name,
       entity,
-      search: [
-        search,
-        ...(search.includes(name) ? [] : [name]),
-        ...(integrations ?? []).flatMap((id) => [id, domainName(id, titles)]),
-      ].join(" "),
+      search,
       integrations,
       domainTitles: titles,
       disabled: target?.disabled,
@@ -143,6 +168,7 @@ export function inventory(
       labels: [],
       ...registry?.membership("entity", id),
     };
+    deferSearch(leaf, integrations?.map(term));
     entities.set(id, leaf);
     const device = leaf.device && registry?.lookup("device", leaf.device);
     // Keep names distinct even when an entity shares its device's name

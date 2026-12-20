@@ -70,6 +70,7 @@ function host(saved = new Map<string, unknown>()) {
   const view = {
     visible: false,
     description: undefined as string | undefined,
+    message: undefined as string | undefined,
     onDidChangeVisibility(run: () => void) {
       visibility = run;
     },
@@ -189,6 +190,85 @@ test("hidden views defer requests and a late response from another home cannot o
   await pending;
   assert.equal(h.tree.leaf("light.old"), undefined);
   assert.equal(h.tree.leaf("switch.one")?.entity?.state, "off");
+});
+
+test("a stale failure cannot replace a newer refresh result on the same home", async () => {
+  const h = host();
+  let rejectOlder!: (error: Error) => void;
+  let request = Promise.resolve(states);
+  h.tree.connect(h.remote("house"), { ...h.data, entities: () => request });
+  h.visible(true);
+  await h.tree.load();
+  request = new Promise((_, reject) => {
+    rejectOlder = reject;
+  });
+  const older = h.tree.refresh();
+  request = Promise.resolve(states);
+  await h.tree.refresh();
+  const message = h.view.message;
+  rejectOlder(new Error("stale"));
+  await older;
+  assert.equal(h.view.message, message);
+  request = Promise.reject(new Error("current"));
+  await h.tree.refresh();
+  assert.match(h.view.message ?? "", /Could not load entities/);
+});
+
+test("hiding the tree skips background inventory work unless an explicit load joined", async () => {
+  for (const reveal of [false, true]) {
+    const h = host();
+    let requests = 0;
+    h.visible(true);
+    h.tree.connect(h.remote("house"), {
+      ...h.data,
+      entities: async () => (++requests === 1 ? [] : states),
+    });
+    await h.tree.load();
+    h.changes.length = 0;
+    const background = h.tree.refresh();
+    h.visible(false);
+    const explicit = reveal ? h.tree.load() : undefined;
+    await background;
+    assert.equal(requests, 2);
+    if (reveal) {
+      assert.ok(await explicit);
+      await h.tree.reveal("switch.one");
+      assert.equal(h.tree.selected(h.revealed()), "switch.one");
+    } else {
+      assert.deepEqual(h.changes, []);
+      h.visible(true);
+      await h.tree.load();
+      assert.equal(h.tree.leaf("switch.one")?.entity?.state, "off");
+    }
+  }
+});
+
+test("reopening between skipping a hidden load and its cleanup still loads the tree", async () => {
+  const h = host();
+  h.tree.connect(h.remote("house"), h.data);
+  h.visible(true);
+  h.visible(false);
+  // Let Promise.all settle and its hidden-view handler run before finally.
+  await Promise.resolve();
+  await Promise.resolve();
+  h.visible(true);
+  assert.ok(await h.tree.load());
+  assert.equal(h.tree.leaf("switch.one")?.entity?.state, "off");
+});
+
+test("refresh domain names only when the translated titles change", async () => {
+  const h = host(new Map([["spook.entityGrouping", "domain"]]));
+  let title = "Switch";
+  h.tree.connect(h.remote("house"), {
+    ...h.data,
+    domainTitles: async () => ({ "component.switch.title": title }),
+  });
+  const first = await h.tree.load();
+  assert.equal(await h.tree.load(), first);
+  title = "Schakelaar";
+  await h.tree.load();
+  const [domain] = h.provider.getChildren();
+  assert.equal(h.provider.getTreeItem(domain).label, title);
 });
 
 test("a burst of watch updates refreshes both copies of each pinned entity without rebuilding the tree", async (t) => {

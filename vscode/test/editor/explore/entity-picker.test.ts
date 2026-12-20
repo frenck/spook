@@ -48,16 +48,20 @@ function open(
   } as unknown as Remote;
   let input!: (value: string) => void;
   let disposed = false;
+  let accept!: () => void;
   let click: (event: { item: Row; button: Row["buttons"][number] }) => void;
   let close: () => void;
   const picker = {
     items: [] as Row[],
     activeItems: [] as Row[],
     value: "",
+    busy: false,
     onDidChangeValue(fn: typeof input) {
       input = fn;
     },
-    onDidAccept() {},
+    onDidAccept(fn: typeof accept) {
+      accept = fn;
+    },
     onDidTriggerItemButton(fn: typeof click) {
       click = fn;
     },
@@ -88,8 +92,9 @@ function open(
     },
     disposed: () => disposed,
     buttons: (i: number) => picker.items[i].buttons.map((b) => b.action),
-    press(i: number) {
-      const item = picker.items[i];
+    accept: () => accept(),
+    press(i: number | Row) {
+      const item = typeof i === "number" ? picker.items[i] : i;
       click({ item, button: item.buttons[0] });
     },
   };
@@ -156,4 +161,91 @@ test("live state filtering keeps selection and tracks a hidden match without res
   }
   h.controller.abort();
   await h.result;
+});
+
+function largeHome() {
+  const leaves = Array.from({ length: 1500 }, (_, i) => ({
+    ...script,
+    id: "script.room_" + i,
+    name: "Room " + i,
+  }));
+  return open(["script.open"], false, leaves);
+}
+
+test("rapid Find Entity queries coalesce and stale rows cannot be accepted", async (t) => {
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  const h = largeHome();
+  const { picker } = h;
+  const old = picker.items[0];
+  picker.activeItems = [old];
+  h.type("room 1");
+  t.mock.timers.tick(50);
+  h.type("room 1499");
+  t.mock.timers.tick(50);
+  assert.equal(picker.busy, true);
+  assert.equal(picker.items.length, 0);
+  h.press(old);
+  t.mock.timers.tick(50);
+  assert.equal(picker.busy, false);
+  assert.deepEqual(
+    picker.items.map((item) => item.leaf.id),
+    ["script.room_1499"],
+  );
+  h.accept();
+  h.press(old);
+  picker.activeItems = [picker.items[0]];
+  h.accept();
+  assert.equal((await h.result)?.leaf.id, "script.room_1499");
+});
+
+test("Enter while typing accepts the only match for the latest query", async (t) => {
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  const h = largeHome();
+  h.picker.activeItems = [h.picker.items[0]];
+  h.type("room 1498");
+  h.type("room 1499");
+  h.accept();
+  assert.equal(h.picker.busy, false);
+  assert.equal((await h.result)?.leaf.id, "script.room_1499");
+});
+
+test("Enter leaves ambiguous, empty and cleared searches open for selection", async (t) => {
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  const h = largeHome();
+  const { picker } = h;
+  picker.activeItems = [picker.items[0]];
+  for (const query of ["room 149", "unknown", ""]) {
+    h.type("room 1499");
+    h.type(query);
+    h.accept();
+    assert.equal(picker.busy, false);
+    assert.ok(
+      query === "unknown" ? !picker.items.length : picker.items.length > 1,
+    );
+    const rows = picker.items;
+    t.mock.timers.tick(100);
+    assert.equal(picker.items, rows);
+  }
+  picker.activeItems = [picker.items[1]];
+  h.accept();
+  assert.equal((await h.result)?.leaf.id, "script.room_1");
+});
+
+test("closing a large picker cancels pending queries and live refreshes", async (t) => {
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  const h = largeHome();
+  t.mock.timers.tick(150);
+  await Promise.resolve();
+  h.subscriptions[0].send({ a: { "script.room_0": { s: "on" } } });
+  h.type("room 1");
+  t.mock.timers.tick(50);
+  h.type("room 1499");
+  t.mock.timers.tick(55);
+  assert.deepEqual(h.picker.items, []);
+  h.controller.abort();
+  assert.equal(await h.result, undefined);
+  t.mock.timers.tick(300);
+  assert.ok(h.disposed());
+  assert.deepEqual(h.picker.items, []);
+  assert.equal(h.subscriptions.length, 1);
 });

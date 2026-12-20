@@ -65,15 +65,24 @@ export async function pickEntity(
   find?: Find,
 ) {
   if (signal.aborted) return;
+  let searchTimer: ReturnType<typeof setTimeout> | undefined;
   let refreshTimer: ReturnType<typeof setTimeout> | undefined;
   function refresh() {
     refreshTimer ??= setTimeout(() => {
       refreshTimer = undefined;
-      paint(true);
+      if (searchTimer === undefined) paint(true);
     }, 100);
   }
   const feed = find && pickerFeed(find.remote, refresh);
-  const search = entitySearch(entities, (leaf) =>
+  // Count while indexing: the inventory can be a single-use iterator.
+  let size = 0;
+  function* inventory() {
+    for (const leaf of entities) {
+      size++;
+      yield leaf;
+    }
+  }
+  const search = entitySearch(inventory(), (leaf) =>
     reading(feed?.current(leaf) ?? leaf),
   );
   let query = search("");
@@ -116,14 +125,38 @@ export async function pickEntity(
     feed?.follow(query.follow);
     paint();
   }
+  function filter(value: string) {
+    if (!find || size < 1000) return update(value);
+    // Coalesce bursts before scanning live readings across a large home.
+    // Invalidate the previous rows immediately, including their shortcuts.
+    if (searchTimer === undefined) {
+      picker.items = [];
+      picker.busy = true;
+    }
+    clearTimeout(searchTimer);
+    searchTimer = setTimeout(flush, 75);
+  }
+  function flush() {
+    clearTimeout(searchTimer);
+    searchTimer = undefined;
+    picker.busy = false;
+    update(picker.value);
+  }
   const cancel = () => picker.hide();
   try {
     return await new Promise<Choice | undefined>((resolve) => {
       signal.addEventListener("abort", cancel, { once: true });
-      picker.onDidChangeValue(update);
+      picker.onDidChangeValue(filter);
       picker.onDidAccept(() => {
+        if (searchTimer !== undefined) {
+          flush();
+          // The user hasn't seen these results yet. Never guess a selection.
+          if (picker.items.length === 1)
+            resolve({ leaf: picker.items[0].leaf });
+          return;
+        }
         const item = picker.activeItems[0];
-        if (item) resolve({ leaf: item.leaf });
+        if (item && picker.items.includes(item)) resolve({ leaf: item.leaf });
       });
       if (find)
         picker.onDidTriggerItemButton(({ item, button }) => {
@@ -140,6 +173,7 @@ export async function pickEntity(
     });
   } finally {
     signal.removeEventListener("abort", cancel);
+    clearTimeout(searchTimer);
     clearTimeout(refreshTimer);
     feed?.dispose();
     picker.dispose();
