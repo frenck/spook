@@ -1,3 +1,4 @@
+import { cardOptionPosition, cardChoices } from "./card-options/position.ts";
 import { optionItem } from "../completion/completion-items.ts";
 import { energyKeyPosition } from "./energy-keys.ts";
 import {
@@ -18,6 +19,24 @@ export function cardItems(
   start: number,
   offset: number,
 ) {
+  const option = cardOptionPosition(text, offset);
+  if (option) {
+    const help = cardFields(option.type)[option.key];
+    return option.options.map((choice) => {
+      const item = new CompletionItem(
+        choice.label,
+        CompletionItemKind.EnumMember,
+      );
+      item.range = new Range(
+        doc.positionAt(start + choice.start),
+        doc.positionAt(start + choice.end),
+      );
+      item.detail = cardTypes[option.type].title + " card";
+      item.documentation = help;
+      item.insertText = choice.insertText;
+      return item;
+    });
+  }
   const key =
     text.includes("collection_key") && energyKeyPosition(text, offset);
   if (key) {
@@ -85,16 +104,17 @@ function fieldItems(
       if (required.includes(name)) item.sortText = "!" + name;
       if (
         !slot.colon &&
-        [
-          "type",
-          "entity",
-          "area",
-          "theme",
-          "image_entity",
-          "camera_image",
-          "collection_key",
-          "icon",
-        ].includes(name)
+        ((type && (cardChoices(type, name) || cardChoices(type, name, true))) ||
+          [
+            "type",
+            "entity",
+            "area",
+            "theme",
+            "image_entity",
+            "camera_image",
+            "collection_key",
+            "icon",
+          ].includes(name))
       )
         item.command = {
           command: "editor.action.triggerSuggest",

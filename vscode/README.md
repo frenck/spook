@@ -1410,6 +1410,10 @@ in common card layouts, including sections, stacks, badges and entity lists.
   them on hover. A light card suggests lights, while a thermostat suggests
   climate and water heater entities. Use **Quick Fix** to correct a likely
   field typo. Spook also warns about missing inputs and malformed card lists.
+- Press **Ctrl+Space** on a card setting such as `initial_view` on Calendar
+  or `hide_state` on Tile to see suggested values offline. In lists such as
+  `stat_types` on a statistics graph, Spook skips values already present.
+  Hover over a field or a suggested value to see the choices again.
 - To share a date range, give an energy date picker a `collection_key` such
   as `energy_house`. On an energy graph, press **Ctrl+Space** in
   `collection_key` to reuse a key from any view in the dashboard.

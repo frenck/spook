@@ -1,3 +1,7 @@
+import {
+  cardOptionPosition,
+  cardChoices,
+} from "../dashboards/card-options/position.ts";
 import { cardFields } from "../dashboards/card-fields.ts";
 import { cardPosition, stack } from "../dashboards/card-position.ts";
 import { cardTypes } from "../dashboards/card-types.ts";
@@ -272,6 +276,15 @@ function child(slot: Slot, row: YAMLMap, key: string): Slot | undefined {
   if (gestureKey.test(key)) return "gesture";
 }
 
+function choiceFacts(choices?: readonly (string | boolean)[]) {
+  if (!choices?.length) return {};
+  const value =
+    choices.length > 6
+      ? choices.slice(0, 5).join(", ") + ` and ${choices.length - 5} more`
+      : choices.join(", ");
+  return { facts: [{ label: "Suggestions", value }] };
+}
+
 export function dashboardHover(text: string, offset: number) {
   const type = cardPosition(text, offset);
   if (type && offset < type.end && !type.suffix) {
@@ -311,6 +324,22 @@ export function dashboardHover(text: string, offset: number) {
     }
   }
   if (!overKey(text, offset)) {
+    const option = cardOptionPosition(text, offset);
+    if (option && offset >= option.start && offset < option.end) {
+      const { start, end, type, key, choices } = option;
+      const title = text.slice(start, end);
+      if (choices.some((choice) => String(choice) === title)) {
+        const card: HoverCard = {
+          kind: "option",
+          title,
+          id: cardTypes[type].title + " · " + key,
+          description: cardFields(type)[key],
+          docs: cardTypes[type].docs ?? cards,
+          ...choiceFacts(choices),
+        };
+        return { start, end, card };
+      }
+    }
     if (
       !text.includes("_action") ||
       !/\baction['"]?\s*:\s*['"]?[a-z-]*$/.test(
@@ -372,10 +401,22 @@ export function dashboardHover(text: string, offset: number) {
         const info = help(slot, row, key.value);
         if (!info) return;
         const [title, description, docs] = info;
+        const type = row.get("type");
+        const options =
+          slot === "card" && typeof type === "string"
+            ? (cardChoices(type, key.value) ??
+              cardChoices(type, key.value, true))
+            : undefined;
         return {
           start,
           end,
-          card: { kind: "field", title, description, docs },
+          card: {
+            kind: "field",
+            title,
+            description,
+            docs,
+            ...choiceFacts(options),
+          },
         };
       }
       const next = child(slot, row, key.value);

@@ -618,3 +618,20 @@ test("activity cards offer registry target fields without looking up an action",
   ]);
   assert.equal((await complete("entity_id: "))[0].insertText, "light.hall");
 });
+
+test("dashboard options follow field completion offline with file-relative ranges", async () => {
+  const base = "views:\n  - cards:\n      - type: tile\n        ";
+  const start = 31;
+  const complete = (suffix: string) =>
+    completionProvider({ text: base + suffix, start, kind: "dashboard" })();
+  const key = (await complete("hi")).find(
+    (item: { label: string }) => item.label === "hide_state",
+  );
+  assert.equal(key.command.command, "editor.action.triggerSuggest");
+  const text = key.insertText + "tr";
+  const [choice] = await complete(text);
+  assert.equal(choice.insertText, "true");
+  assert.equal(choice.detail, "Tile card");
+  assert.equal(choice.range.start, start + base.length + text.length - 2);
+  assert.equal(choice.range.end, start + base.length + text.length);
+});

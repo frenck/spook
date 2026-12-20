@@ -337,6 +337,35 @@ async function checkCardTypes(dashboard) {
     ),
     "Tile completion repeated the existing entity field",
   );
+  await eventually("Missing tile hide_state value completion", async () => {
+    const choices = await complete(
+      text.indexOf("hide_state: true") + "hide_state: tr".length,
+    );
+    return choices?.items.some(
+      (item) =>
+        item.detail === "Tile card" &&
+        item.insertText === "false" &&
+        item.range &&
+        dashboard.getText(item.range.replacing ?? item.range) === "true",
+    );
+  });
+  await eventually(
+    "Missing calendar initial_view value completion",
+    async () => {
+      const choices = await complete(
+        text.indexOf("initial_view: dayGridMonth") +
+          "initial_view: dayGrid".length,
+      );
+      return choices?.items.some(
+        (item) =>
+          item.detail === "Calendar card" &&
+          item.insertText === "listWeek" &&
+          item.range &&
+          dashboard.getText(item.range.replacing ?? item.range) ===
+            "dayGridMonth",
+      );
+    },
+  );
   for (const [field, detail] of [
     ["show_legend", "Energy usage graph card"],
     ["initial_view", "Calendar card"],

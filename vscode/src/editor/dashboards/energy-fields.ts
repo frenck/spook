@@ -8,8 +8,13 @@ const titled = {
   title: "Show a title above the energy data.",
 };
 const expand_legend = "Show all legend items when the graph opens.";
-const sources = {
+const combined = {
   ...titled,
+  combine_sources:
+    "Combine sources of the same type instead of showing them separately.",
+};
+const sources = {
+  ...combined,
   show_legend: "Show a legend identifying the sources.",
   expand_legend,
 };
@@ -19,7 +24,7 @@ const devices = {
   expand_legend,
 };
 const sankey = {
-  ...titled,
+  ...combined,
   layout: "Set the flow direction to horizontal, vertical or auto.",
   group_by_area: "Group devices by area.",
   group_by_floor: "Group devices by floor.",
@@ -43,14 +48,14 @@ export const energyFields: Record<string, Record<string, string>> = {
     link_dashboard: "Include a link to the energy dashboard.",
   },
   "energy-usage-graph": sources,
-  "energy-solar-graph": titled,
-  "energy-gas-graph": titled,
-  "energy-water-graph": titled,
+  "energy-solar-graph": combined,
+  "energy-gas-graph": combined,
+  "energy-water-graph": combined,
   "power-sources-graph": sources,
   "energy-sources-table": {
-    ...titled,
+    ...combined,
     types:
-      "Choose which sources to show from grid, solar, battery, gas and water.",
+      "Choose which sources to show from grid, solar, battery, home, gas and water.",
     show_only_totals: "Show only the totals for each resource.",
   },
   "energy-devices-graph": {

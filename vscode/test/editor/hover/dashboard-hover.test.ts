@@ -231,3 +231,12 @@ test("every built-in card exposes its own field help in nested layouts", () => {
     assert.equal(hover.card.description, fields[field], type);
   }
 });
+
+test("card settings and their values share concise offline suggestions", () => {
+  const text = "views: [{cards: [{type: calendar, initial_view: 'listWeek'}]}]";
+  for (const word of ["initial_view", "listWeek"]) {
+    const hit = dashboardHover(text, text.indexOf(word) + 2)!;
+    assert.equal(text.slice(hit.start, hit.end), word);
+    assert.match(hit.card.facts![0].value, /dayGridMonth/);
+  }
+});
