@@ -3,6 +3,10 @@ import { mapping } from "../../protocol/values.ts";
 import { displayName } from "../home.ts";
 import type { Remote } from "../session.ts";
 
+function measured(value: unknown): value is number {
+  return typeof value === "number" && Number.isSafeInteger(value) && value >= 0;
+}
+
 // These rows also form the entire clipboard report. Only local group names
 // and aggregate measurements belong here.
 export function activityRows(
@@ -10,10 +14,14 @@ export function activityRows(
 ) {
   const { pending, subscriptions, count, p50, p95, failed, timeouts } =
     activity;
-  const rows = [
-    { label: "Pending requests", description: String(pending) },
-    { label: "Active subscriptions", description: String(subscriptions) },
-  ];
+  const rows: { label: string; description: string }[] = [];
+  if (measured(pending))
+    rows.push({ label: "Pending requests", description: String(pending) });
+  if (measured(subscriptions))
+    rows.push({
+      label: "Active subscriptions",
+      description: String(subscriptions),
+    });
   for (const group of activity.subscriptionGroups ?? []) {
     if (
       subscriptionGroups.includes(group.label) &&
@@ -25,28 +33,50 @@ export function activityRows(
         description: String(group.count),
       });
   }
+  if (!measured(count) || count > 100) return rows;
   rows.push({
     label: "Recent requests",
     description: `${count} completed (up to 100)`,
   });
-  if (count) {
-    rows.push(
-      {
-        label: "Latency",
-        description: `Median ${p50} ms · 95th percentile ${p95} ms`,
-      },
-      {
-        label: "Failures",
-        description: `${failed} total · ${timeouts} timed out`,
-      },
-    );
-    for (const group of activity.groups) {
-      if (activityGroups.includes(group.label))
-        rows.push({
-          label: `Requests · ${group.label}`,
-          description: String(group.count),
-        });
-    }
+  if (!count) return rows;
+  if (measured(p50) && measured(p95) && p50 <= p95)
+    rows.push({
+      label: "Latency",
+      description: `Median ${p50} ms · 95th percentile ${p95} ms`,
+    });
+  if (
+    measured(failed) &&
+    measured(timeouts) &&
+    timeouts <= failed &&
+    failed <= count
+  )
+    rows.push({
+      label: "Failures",
+      description: `${failed} total · ${timeouts} timed out`,
+    });
+  for (const group of activity.groups) {
+    const { label, count: size, p50, p95, failed, timeouts } = group;
+    if (
+      !activityGroups.includes(label) ||
+      !measured(size) ||
+      !size ||
+      size > count
+    )
+      continue;
+    const complete =
+      measured(p50) &&
+      measured(p95) &&
+      p50 <= p95 &&
+      measured(failed) &&
+      measured(timeouts) &&
+      timeouts <= failed &&
+      failed <= size;
+    rows.push({
+      label: `Requests · ${label}`,
+      description: complete
+        ? `${size} request${size === 1 ? "" : "s"} · median ${p50} ms · p95 ${p95} ms · ${failed} failed · ${timeouts} timed out`
+        : String(size),
+    });
   }
   return rows;
 }

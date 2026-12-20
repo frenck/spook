@@ -2094,9 +2094,11 @@ managed save to finish before signing out.
 
 **Session activity** in Connection Details shows current pending requests
 and active subscriptions grouped by triggers, conditions, templates,
-entity states, events and other subscriptions. It also shows timings
-and failures for the last 100
-completed requests. The counts include subscription setup and connection
+entity states, events and other subscriptions. For the last 100 completed
+requests, it shows median and 95th percentile (p95) latency, failures and
+timeouts both overall and by category. Compare **Documents** with
+**Validation** to see whether opening and saving or checking a draft
+took longer. Timeouts count toward the failure total. The counts include subscription setup and connection
 checks. Incoming events are not requests. **Copy Session Activity** copies
 only these counts, timings and fixed group names. No home or account
 details, YAML, entity IDs or error messages are included. Reconnecting

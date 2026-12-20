@@ -143,7 +143,14 @@ test("copy refreshes the session metrics and keeps only fixed group names", asyn
     failed: 2,
     timeouts: 1,
     groups: [
-      { label: "Documents", count: 6 },
+      {
+        label: "Documents",
+        count: 6,
+        p50: 17,
+        p95: 148,
+        failed: 2,
+        timeouts: 1,
+      },
       { label: "Home data", count: 4 },
       { label: "private command", count: 1 },
     ],
@@ -168,7 +175,7 @@ test("copy refreshes the session metrics and keeps only fixed group names", asyn
     "Recent requests · 10 completed (up to 100)",
     "Latency · Median 21 ms · 95th percentile 148 ms",
     "Failures · 2 total · 1 timed out",
-    "Requests · Documents · 6",
+    "Requests · Documents · 6 requests · median 17 ms · p95 148 ms · 2 failed · 1 timed out",
     "Requests · Home data · 4",
   ];
   const copied: string[] = [];

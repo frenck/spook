@@ -4,7 +4,14 @@ export type ActivitySnapshot = {
   p95: number;
   failed: number;
   timeouts: number;
-  groups: { label: string; count: number }[];
+  groups: {
+    label: string;
+    count: number;
+    p50?: number;
+    p95?: number;
+    failed?: number;
+    timeouts?: number;
+  }[];
 };
 
 type Outcome = "success" | "failed" | "timeout" | "disconnected";
@@ -89,13 +96,35 @@ export const activityGroups: readonly string[] = Object.freeze([
   "Other",
 ]);
 
+type Sample = {
+  label: string;
+  duration: number;
+  failed: boolean;
+  timeout: boolean;
+};
+
+function summarize(samples: Sample[]) {
+  const times = samples.map((sample) => sample.duration).sort((a, b) => a - b);
+  // Nearest rank in milliseconds, rounded only for reporting.
+  const percentile = (fraction: number) =>
+    Math.round(times[Math.ceil(times.length * fraction) - 1] ?? 0);
+  let failed = 0;
+  let timeouts = 0;
+  for (const sample of samples) {
+    if (sample.failed) failed++;
+    if (sample.timeout) timeouts++;
+  }
+  return {
+    count: samples.length,
+    p50: percentile(0.5),
+    p95: percentile(0.95),
+    failed,
+    timeouts,
+  };
+}
+
 export function activity() {
-  const samples: {
-    label: string;
-    duration: number;
-    failed: boolean;
-    timeout: boolean;
-  }[] = [];
+  const samples: Sample[] = [];
 
   function begin(label: string) {
     const start = performance.now();
@@ -122,29 +151,18 @@ export function activity() {
       );
     },
     snapshot(): ActivitySnapshot {
-      const counts = new Map<string, number>();
-      let failed = 0;
-      let timeouts = 0;
+      const groups = new Map<string, Sample[]>();
       for (const sample of samples) {
-        counts.set(sample.label, (counts.get(sample.label) ?? 0) + 1);
-        if (sample.failed) failed++;
-        if (sample.timeout) timeouts++;
+        const group = groups.get(sample.label);
+        if (group) group.push(sample);
+        else groups.set(sample.label, [sample]);
       }
-      const times = samples
-        .map((sample) => sample.duration)
-        .sort((a, b) => a - b);
-      // Nearest rank in milliseconds, rounded only for reporting.
-      const percentile = (fraction: number) =>
-        Math.round(times[Math.ceil(times.length * fraction) - 1] ?? 0);
       return {
-        count: samples.length,
-        p50: percentile(0.5),
-        p95: percentile(0.95),
-        failed,
-        timeouts,
-        groups: Array.from(counts, ([label, count]) => ({ label, count })).sort(
-          (a, b) => b.count - a.count || a.label.localeCompare(b.label),
-        ),
+        ...summarize(samples),
+        groups: Array.from(groups, ([label, group]) => ({
+          label,
+          ...summarize(group),
+        })).sort((a, b) => b.count - a.count || a.label.localeCompare(b.label)),
       };
     },
   };

@@ -28,3 +28,97 @@ test("activityRows lists confirmed subscription groups and leaves out unknown na
   const text = JSON.stringify(rows);
   assert.equal(text.includes("private-name"), false);
 });
+
+const snapshot = {
+  pending: 1,
+  subscriptions: 2,
+  count: 3,
+  p50: 10,
+  p95: 20,
+  failed: 1,
+  timeouts: 0,
+  groups: [{ label: "Documents", count: 3 }],
+  subscriptionGroups: [{ label: "Events", count: 2 }],
+};
+
+const invalidNumbers = [
+  "private-name" as unknown as number,
+  NaN,
+  Infinity,
+  -1,
+  1.5,
+  Number.MAX_SAFE_INTEGER + 1,
+];
+
+test("activity rows omit malformed counts and categories from the wrong list", () => {
+  const invalid = invalidNumbers.concat(0);
+  const rows = activityRows({
+    ...snapshot,
+    groups: [
+      ...snapshot.groups,
+      { label: "Events", count: 1 },
+      { label: "Templates\nprivate-name", count: 1 },
+      ...invalid.map((count) => ({
+        label: "Templates",
+        count,
+      })),
+    ],
+    subscriptionGroups: [
+      ...snapshot.subscriptionGroups,
+      { label: "Documents", count: 1 },
+      { label: "Triggers\nprivate-name", count: 1 },
+      ...invalid.map((count) => ({
+        label: "Triggers",
+        count,
+      })),
+    ],
+  });
+  assert.deepEqual(rows, activityRows(snapshot));
+});
+
+test("activity rows never print malformed measurements as clipboard text", () => {
+  for (const key of [
+    "pending",
+    "subscriptions",
+    "count",
+    "p50",
+    "p95",
+    "failed",
+    "timeouts",
+  ]) {
+    for (const value of invalidNumbers) {
+      const rows = activityRows({ ...snapshot, [key]: value });
+      const text = rows
+        .map(({ label, description }) => label + " · " + description)
+        .join("\n");
+      assert.equal(
+        text.includes(String(value)),
+        false,
+        key + " leaked " + value,
+      );
+    }
+  }
+});
+
+test("invalid category measurements fall back to the validated count", () => {
+  const valid = {
+    label: "Documents",
+    count: 3,
+    p50: 10,
+    p95: 20,
+    failed: 1,
+    timeouts: 0,
+  };
+  for (const key of ["p50", "p95", "failed", "timeouts"]) {
+    for (const value of invalidNumbers)
+      assert.deepEqual(
+        activityRows({ ...snapshot, groups: [{ ...valid, [key]: value }] }),
+        activityRows(snapshot),
+      );
+  }
+  for (const invalid of [{ p50: 21 }, { failed: 4 }, { timeouts: 2 }])
+    assert.deepEqual(
+      activityRows({ ...snapshot, groups: [{ ...valid, ...invalid }] }),
+      activityRows(snapshot),
+    );
+});

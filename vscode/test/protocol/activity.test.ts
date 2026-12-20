@@ -37,8 +37,8 @@ test("report completed requests once, including failures, per session", (t) => {
     failed: 3,
     timeouts: 1,
     groups: [
-      { label: "Home data", count: 3 },
-      { label: "Documents", count: 1 },
+      { label: "Home data", count: 3, p50: 0, p95: 4, failed: 3, timeouts: 1 },
+      { label: "Documents", count: 1, p50: 8, p95: 8, failed: 0, timeouts: 0 },
     ],
   });
   assert.deepEqual(activity().snapshot(), empty);
@@ -64,8 +64,22 @@ test("use nearest ranks over the last 100 completions and evict old failures and
     failed: 0,
     timeouts: 0,
     groups: [
-      { label: "Validation", count: 99 },
-      { label: "Templates", count: 1 },
+      {
+        label: "Validation",
+        count: 99,
+        p50: 50,
+        p95: 95,
+        failed: 0,
+        timeouts: 0,
+      },
+      {
+        label: "Templates",
+        count: 1,
+        p50: 4950,
+        p95: 4950,
+        failed: 0,
+        timeouts: 0,
+      },
     ],
   });
 });
@@ -82,13 +96,16 @@ test("only fixed group labels leave the tracker, even for unexpected commands", 
   ])
     session.start(name)("success");
   const snapshot = session.snapshot();
-  assert.deepEqual(snapshot.groups, [
-    { label: "Other", count: 2 },
-    { label: "Actions", count: 1 },
-    { label: "Documents", count: 1 },
-    { label: "History and traces", count: 1 },
-    { label: "Live updates", count: 1 },
-  ]);
+  assert.deepEqual(
+    snapshot.groups.map(({ label, count }) => ({ label, count })),
+    [
+      { label: "Other", count: 2 },
+      { label: "Actions", count: 1 },
+      { label: "Documents", count: 1 },
+      { label: "History and traces", count: 1 },
+      { label: "Live updates", count: 1 },
+    ],
+  );
   assert.ok(
     snapshot.groups.every(({ label }) => activityGroups.includes(label)),
   );

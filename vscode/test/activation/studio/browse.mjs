@@ -65,4 +65,18 @@ export async function checkBrowse(page) {
   await page.keyboard.press("Escape");
   await picker.waitFor({ state: "hidden" });
   console.log("Found Prism and inspected the installed porch blueprint inputs");
+
+  // Connection Details requests get_config before taking its activity snapshot.
+  await browse("Connection Details", "Test Home · Connection Details");
+  await input.fill("Home data");
+  await picker
+    .getByRole("option", {
+      name: /Home data.*\b[1-9]\d* requests? · median \d+ ms · p95 \d+ ms · \d+ failed · \d+ timed out/,
+    })
+    .waitFor();
+  await page.keyboard.press("Escape");
+  await picker.waitFor({ state: "hidden" });
+  console.log(
+    "Found Home data request latency by keyboard in Connection Details",
+  );
 }
