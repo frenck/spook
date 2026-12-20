@@ -85,8 +85,8 @@ export async function offline(page) {
     "Found and fixed a syntax error in a closed fragment shared by two scripts",
   );
   await command("Spook", "Go to Including File");
-  await rows.filter({ hasText: "scripts/morning.yaml" }).waitFor();
-  await rows.filter({ hasText: "scripts/evening.yaml" }).click();
+  await rows.filter({ hasText: /^scripts\/morning\.yaml/ }).waitFor();
+  await rows.filter({ hasText: /^scripts\/evening\.yaml/ }).click();
   await page
     .locator(".tab.active")
     .filter({ hasText: "evening.yaml" })

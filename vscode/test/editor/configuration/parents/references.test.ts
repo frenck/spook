@@ -100,7 +100,7 @@ function fixture() {
     return languages.provider.provideReferences(
       document,
       document.getText().indexOf(needle),
-      {},
+      { includeDeclaration: false },
       token,
     );
   }
