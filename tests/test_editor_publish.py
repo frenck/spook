@@ -332,6 +332,25 @@ def test_runner_python_syntax(filename: str) -> None:
     ast.parse(source.read_text(), filename=filename, feature_version=(3, 11))
 
 
+def test_studio_release_preview() -> None:
+    """Stage the actual stable pair with the tested host before signing."""
+    workflow = Path(__file__).parents[1] / ".github/workflows/release.yaml"
+    jobs = yaml.safe_load(workflow.read_text())["jobs"]
+    editor = jobs["editor"]
+    assert "editor" in jobs["sign"]["needs"]
+    assert not editor.get("continue-on-error")
+    steps = editor["steps"]
+    pair = next(step for step in steps if step.get("id") == "pair")
+    suite = next(step for step in steps if "activation/ci.sh" in step.get("run", ""))
+    preview = next(step for step in steps if "studio/preview.sh" in step.get("run", ""))
+    assert steps.index(pair) < steps.index(suite) < steps.index(preview)
+    assert not preview.get("continue-on-error")
+    assert "if" not in preview
+    assert preview["env"]["RELEASE_TAG"] == "${{ github.event.release.tag_name }}"
+    assert 'export SPOOK_CODE_SERVER_ROOT="$RUNNER_TEMP/code-server"' in preview["run"]
+    assert 'studio/preview.sh "$RELEASE_TAG" ' in preview["run"]
+
+
 def test_registry_verification_retry() -> None:
     """A listing timeout can be retried without repeating an upload or exposing a PAT."""
     workflow = Path(__file__).parents[1] / ".github/workflows/release.yaml"

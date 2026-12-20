@@ -7,6 +7,7 @@ import hashlib
 from io import BytesIO
 import json
 from pathlib import Path
+import re
 import shutil
 import tarfile
 from tempfile import TemporaryDirectory
@@ -139,6 +140,35 @@ def verify_bundle(root: Path, vsix: Path) -> None:
                 raise ValueError(msg)
 
 
+def _check_builtins(root: Path) -> None:
+    """Reject duplicate Spook or Config Helper installations, even if renamed."""
+    if not root.exists():
+        return
+    for extension in root.iterdir():
+        if extension.is_symlink():
+            msg = f"Unexpected symlink in Studio extensions: {extension}"
+            raise ValueError(msg)
+        if not extension.is_dir():
+            continue
+        if re.match(r"frenck\.spook(?:$|-[0-9])", extension.name, re.IGNORECASE):
+            msg = f"Studio already contains frenck.spook: {extension}"
+            raise ValueError(msg)
+        manifest = extension / "package.json"
+        if manifest.is_symlink():
+            msg = f"Unexpected symlink in Studio extension manifest: {manifest}"
+            raise ValueError(msg)
+        if not manifest.exists():
+            continue
+        data = json.loads(manifest.read_text())
+        if not isinstance(data, dict):
+            msg = f"Unexpected Studio extension manifest: {manifest}"
+            raise TypeError(msg)
+        identity = f"{data.get('publisher')}.{data.get('name')}".lower()
+        if identity in {"frenck.spook", "keesschollaart.vscode-home-assistant"}:
+            msg = f"Studio already contains {identity}: {extension}"
+            raise ValueError(msg)
+
+
 def bundle(app: Path, version: str) -> None:
     """Use the app's COPY rootfs step instead of the Marketplace install loop."""
     target = app / BUILTINS / f"frenck.spook-{version}"
@@ -152,6 +182,7 @@ def bundle(app: Path, version: str) -> None:
                 raise ValueError(msg)
             if parent == app:
                 break
+        _check_builtins(target.parent)
         target.mkdir(parents=True)
         for entry in archive.infolist():
             if entry.is_dir() or not entry.filename.startswith("extension/"):

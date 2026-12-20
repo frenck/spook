@@ -136,6 +136,13 @@ jobs:
           npm test --prefix vscode
           bash vscode/test/activation/ci.sh
 
+      - name: Test the Studio preview with the release pair before signing
+        env:
+          RELEASE_TAG: ${{ github.event.release.tag_name }}
+        run: |
+          export SPOOK_CODE_SERVER_ROOT="$RUNNER_TEMP/code-server"
+          bash vscode/test/activation/studio/preview.sh "$RELEASE_TAG" "$RUNNER_TEMP/spook-preview"
+
   prerelease:
     name: Release the integration preview
     runs-on: ubuntu-latest

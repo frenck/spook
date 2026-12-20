@@ -2374,7 +2374,10 @@ to a trusted, compatible earlier Spook VSIX. In a separate profile the test
 links a folder with the earlier build, upgrades it, and checks that the
 workspace link and settings survive. The fresh and upgraded profiles both
 exercise action removal, two unsaved scripts and a mixed YAML workspace.
-The test also rolls back the fresh profile and reopens the saved automation.
+On the upgraded profile, Save All stages an automation edit locally. The
+test reinstalls the previous VSIX and reopens that draft, checking that
+settings survived and the saved automation stayed unchanged. It also
+rolls back the fresh profile and reopens the saved automation.
 Each install checks the reported version and desktop bundle.
 
 Set `SPOOK_PREVIOUS_ZIP` as well to point to a trusted earlier
@@ -2396,6 +2399,10 @@ used to build the pair and choose a new absolute output directory.
 ```sh
 bash vscode/test/activation/studio/preview.sh v6.1.1 "$PWD/studio-preview"
 ```
+
+The stable release workflow runs this check on the downloaded release
+pair before signing. It rejects duplicate Spook installations and a
+remaining Config Helper, including copies in renamed built-in folders.
 
 The script checks the pinned app source archive and both local packages
 against their expected hashes. It stages a Home Assistant app build context

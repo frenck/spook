@@ -3,6 +3,7 @@ import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import {
   cpSync,
+  existsSync,
   mkdirSync,
   mkdtempSync,
   readdirSync,
@@ -25,6 +26,23 @@ const directory = join(root, "code-server");
 const profile = join(root, "profile");
 const extensions = join(profile, "extensions");
 const folder = join(root, "config");
+const owners = new Set([
+  "frenck.spook",
+  "keesschollaart.vscode-home-assistant",
+]);
+
+// Built-in extensions can use a directory unrelated to their Marketplace ID.
+function yamlOwners(path) {
+  return readdirSync(path).filter((name) => {
+    const file = join(path, name, "package.json");
+    if (!existsSync(file)) return false;
+    const { publisher, name: extension } = JSON.parse(
+      readFileSync(file, "utf8"),
+    );
+    return owners.has(`${publisher}.${extension}`.toLowerCase());
+  });
+}
+
 let browser, home;
 try {
   // Reproduce the app's COPY rootfs step in a disposable standalone server.
@@ -46,6 +64,17 @@ try {
   assert.equal(app.version, version);
   assert.equal(app.slug, "spook_studio_preview");
   assert.equal(app.boot, "manual");
+  // The standalone server skips the app's Marketplace installation step.
+  const installs = readFileSync(
+    resolve(process.argv[2], "vscode.extensions"),
+    "utf8",
+  )
+    .split("\n")
+    .map((line) => line.split("#")[0].trim().toLowerCase());
+  assert.deepEqual(
+    installs.filter((id) => owners.has(id)),
+    [],
+  );
   for (const file of ["spook.vsix", "spook.zip"])
     assert.equal(
       createHash("sha256")
@@ -58,9 +87,7 @@ try {
   // A preinstalled copy with the same version could mask a stale entry point.
   const builtins = join(directory, "lib/vscode/extensions");
   const bundled = join(builtins, "frenck.spook-" + version);
-  const copies = (path) =>
-    readdirSync(path).filter((name) => /^frenck\.spook(?:-|$)/i.test(name));
-  assert.deepEqual(copies(builtins), ["frenck.spook-" + version]);
+  assert.deepEqual(yamlOwners(builtins), ["frenck.spook-" + version]);
   const manifest = JSON.parse(
     readFileSync(join(bundled, "package.json"), "utf8"),
   );
@@ -120,7 +147,7 @@ try {
     integration: app.version,
     check: (page) => checkPair(page, home, "Original", "Studio preview"),
   });
-  assert.deepEqual(copies(extensions), []);
+  assert.deepEqual(yamlOwners(extensions), []);
   console.log(
     "Built-in Spook " +
       version +

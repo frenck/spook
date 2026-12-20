@@ -110,10 +110,48 @@ def test_bundle(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     with ZipFile(tmp_path / editor_package.EXTENSION, "w") as archive:
         archive.writestr("extension/dist/desktop.cjs", b"desktop")
         archive.writestr("extension.vsixmanifest", b"metadata")
+    other = tmp_path / editor_preview.BUILTINS / "frenck.spook-tools-1.0.0"
+    other.mkdir(parents=True)
+    (other / "package.json").write_text('{"publisher":"frenck","name":"spook-tools"}')
     editor_preview.bundle(tmp_path, "6.1.1")
     target = tmp_path / editor_preview.BUILTINS / "frenck.spook-6.1.1"
     assert (target / "dist/desktop.cjs").read_bytes() == b"desktop"
     assert not (target / "extension.vsixmanifest").exists()
+
+
+@pytest.mark.parametrize(
+    ("folder", "publisher", "name"),
+    [
+        ("frenck.spook", "", ""),
+        ("Frenck.Spook-6.0.0", "", ""),
+        ("frenck.spook-6.1.1", "", ""),
+        ("renamed", "Frenck", "Spook"),
+        ("renamed", "KeesSchollaart", "vscode-home-assistant"),
+    ],
+)
+def test_duplicate_builtin(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    folder: str,
+    publisher: str,
+    name: str,
+) -> None:
+    """Refuse duplicate versions before creating or modifying a built-in."""
+    monkeypatch.setattr(editor_package, "DIST", tmp_path)
+    with ZipFile(tmp_path / editor_package.EXTENSION, "w") as archive:
+        archive.writestr("extension/package.json", b"{}")
+    root = tmp_path / editor_preview.BUILTINS
+    existing = root / folder
+    existing.mkdir(parents=True)
+    manifest = existing / "package.json"
+    original = json.dumps({"publisher": publisher, "name": name})
+    manifest.write_text(original)
+    with pytest.raises(ValueError, match="already contains") as error:
+        editor_preview.bundle(tmp_path, "6.1.1")
+    identity = f"{publisher}.{name}".lower() if publisher else "frenck.spook"
+    assert identity in str(error.value)
+    assert list(root.iterdir()) == [existing]
+    assert manifest.read_text() == original
 
 
 @pytest.mark.parametrize("change", ["missing", "stale", "extra"])
@@ -136,7 +174,7 @@ def test_bundle_drift(tmp_path: Path, change: str) -> None:
         editor_preview.verify_bundle(root, vsix)
 
 
-@pytest.mark.parametrize("link", ["rootfs", "extension", "dist"])
+@pytest.mark.parametrize("link", ["rootfs", "extension", "dist", "other", "manifest"])
 def test_bundle_symlink(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, link: str
 ) -> None:
@@ -146,9 +184,13 @@ def test_bundle_symlink(
         archive.writestr("extension/dist/desktop.cjs", b"desktop")
     app = tmp_path / "app"
     target = app / editor_preview.BUILTINS / "frenck.spook-6.1.1"
-    path = {"rootfs": app / "rootfs", "extension": target, "dist": target / "dist"}[
-        link
-    ]
+    path = {
+        "rootfs": app / "rootfs",
+        "extension": target,
+        "dist": target / "dist",
+        "other": target.parent / "other",
+        "manifest": target.parent / "other" / "package.json",
+    }[link]
     path.parent.mkdir(parents=True)
     outside = tmp_path / "outside"
     outside.mkdir()

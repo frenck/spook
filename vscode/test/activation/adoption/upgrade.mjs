@@ -8,6 +8,7 @@ import { server } from "../studio/server.mjs";
 import { checkIntegration } from "./actions.mjs";
 import { installIntegration } from "./integration.mjs";
 import { checkMixed, installMixed } from "./mixed.mjs";
+import { stageRollbackDraft } from "./rollback.mjs";
 import { checkDraftPair, installDraftPair } from "./two-drafts.mjs";
 
 // Exercise an actual workspace link made by the older extension. A second
@@ -77,15 +78,23 @@ export async function checkUpgrade({
       await checkIntegration(page, home, { remove: false });
     });
     console.log("Linked the mixed workspace with Spook", older);
+    let checkRollback;
     const current = await launch("dist/spook.vsix", async (page) => {
       await checkIntegration(page, home);
       await checkMixed(page, folder);
       await checkDraftPair(page, home);
+      checkRollback = await stageRollbackDraft(page, home);
     });
     assert.notEqual(current, older);
     console.log(
       "Reused the workspace link and verified all three adoption workflows after upgrading to",
       current,
+    );
+    const restored = await launch(previous, checkRollback);
+    assert.equal(restored, older);
+    console.log(
+      "Recovered the newer local draft and preserved settings after rolling back to",
+      restored,
     );
   } finally {
     await context.close();
