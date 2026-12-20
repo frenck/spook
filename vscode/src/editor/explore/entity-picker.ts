@@ -74,15 +74,7 @@ export async function pickEntity(
     }, 100);
   }
   const feed = find && pickerFeed(find.remote, refresh);
-  // Count while indexing: the inventory can be a single-use iterator.
-  let size = 0;
-  function* inventory() {
-    for (const leaf of entities) {
-      size++;
-      yield leaf;
-    }
-  }
-  const search = entitySearch(inventory(), (leaf) =>
+  const search = entitySearch(entities, (leaf) =>
     reading(feed?.current(leaf) ?? leaf),
   );
   let query = search("");
@@ -126,7 +118,7 @@ export async function pickEntity(
     paint();
   }
   function filter(value: string) {
-    if (!find || size < 1000) return update(value);
+    if (!find || query.catalogSize < 1000) return update(value);
     // Coalesce bursts before scanning live readings across a large home.
     // Invalidate the previous rows immediately, including their shortcuts.
     if (searchTimer === undefined) {

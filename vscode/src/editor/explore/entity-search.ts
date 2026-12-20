@@ -85,6 +85,7 @@ export function entitySearch(
     // entity leaving the results could never reappear on its next update.
     const candidates = exact.concat(prefix, other, nearby).slice(0, limit);
     return {
+      catalogSize: rows.length,
       follow: candidates.map((row) => row.leaf),
       results: () => candidates.filter(matches).map((row) => row.leaf),
     };

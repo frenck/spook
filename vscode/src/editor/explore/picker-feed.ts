@@ -51,6 +51,8 @@ export function pickerFeed(remote: Remote, changed: () => void) {
           },
           () => {
             if (version !== generation) return;
+            // Let the next search retry even if it matches the same IDs.
+            filter = "";
             // Events can arrive before the subscription acknowledgement.
             const refresh = states.size > 0;
             reset();

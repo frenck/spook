@@ -261,7 +261,7 @@ test("large inventories defer leaf ordering independently for each grouping", ()
   assert.equal(entities.values().next().value?.name, "Meter 2000");
 });
 
-test("search text is built once per leaf from the original inventory", () => {
+test("search text reuses integration titles only within the same inventory", () => {
   const registry = targetRegistry({
     entities: [
       { id: "sensor.one", aliases: ["Entry"], integrations: ["demo", "other"] },
@@ -281,7 +281,6 @@ test("search text is built once per leaf from the original inventory", () => {
   const one = first.entities.get("sensor.one")!;
   const two = first.entities.get("sensor.two")!;
   assert.equal(reads, 1);
-  assert.ok(Object.getOwnPropertyDescriptor(one, "search")?.get);
 
   translation = "Second home";
   states[0].name = "Window";
@@ -291,11 +290,6 @@ test("search text is built once per leaf from the original inventory", () => {
   const next = inventory(registry, states, titles);
   assert.equal(reads, 2);
   assert.equal(one.search, "sensor.one Entry Door demo First home other Other");
-  assert.equal(
-    Object.getOwnPropertyDescriptor(one, "search")?.value,
-    one.search,
-  );
-  assert.ok(Object.getOwnPropertyDescriptor(two, "search")?.get);
   assert.equal(two.search, "sensor.two demo First home");
   assert.equal(
     next.entities.get(one.id)?.search,

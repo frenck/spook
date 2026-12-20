@@ -143,6 +143,37 @@ test("discard early readings if the subscription is denied", async (t) => {
   assert.equal(feed.current(lamp), lamp);
 });
 
+test("retry a denied subscription only on the next search for the same IDs", async (t) => {
+  const { feed, calls, tick } = host(t);
+  feed.follow([lamp, temp]);
+  tick();
+  calls[0].reject();
+  await Promise.resolve();
+  tick();
+  assert.equal(calls.length, 1);
+  feed.follow([temp, lamp]);
+  tick();
+  assert.equal(calls.length, 2);
+  assert.deepEqual(calls[1].ids, calls[0].ids);
+  calls[1].accept();
+  await Promise.resolve();
+  calls[1].send({ a: { [lamp.id]: { s: "on" } } });
+  assert.equal(feed.current(lamp).entity?.state, "on");
+});
+
+test("a late rejection leaves the replacement subscription alone", async (t) => {
+  const { feed, calls, tick } = host(t);
+  feed.follow([lamp]);
+  tick();
+  feed.follow([temp]);
+  tick();
+  calls[0].reject();
+  await Promise.resolve();
+  feed.follow([temp]);
+  tick();
+  assert.equal(calls.length, 2);
+});
+
 test("filter changes keep overlapping readings until the replacement snapshot accounts for missing IDs", (t) => {
   const { feed, calls, tick, changes } = host(t);
   const door = leaf("binary_sensor.door");

@@ -57,7 +57,10 @@ export async function checkFindEntity(page, home) {
   console.log(
     "The live state filter hid and restored a matching entity without typing",
   );
-  await initial.click();
+  // Accept the latest query immediately, even while a large picker is busy.
+  await input.fill("light.hallway");
+  await input.fill(entity);
+  await page.keyboard.press("Enter");
   await rows
     .filter({ hasText: "Copy entity ID" })
     .filter({ hasText: entity })

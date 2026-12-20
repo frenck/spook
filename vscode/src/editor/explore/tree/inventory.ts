@@ -55,26 +55,6 @@ function count(branch: Branch) {
   return branch.count;
 }
 
-function cacheSearch(this: Leaf, value: string) {
-  Object.defineProperty(this, "search", { value, writable: true });
-}
-
-// Capture only strings from this inventory. A leaf may outlive its registry,
-// and its name or the home's translations may change before the first search.
-function deferSearch(leaf: Leaf, terms: string[] | undefined) {
-  const { search, name } = leaf;
-  if (search === name && !terms?.length) return;
-  Object.defineProperty(leaf, "search", {
-    get(this: Leaf) {
-      let text = search.includes(name) ? search : search + " " + name;
-      if (terms?.length) text += " " + terms.join(" ");
-      this.search = text;
-      return text;
-    },
-    set: cacheSearch,
-  });
-}
-
 function branch(
   kind: Branch["kind"],
   { id, name }: Pick<Target, "id" | "name">,
@@ -151,8 +131,11 @@ export function inventory(
   function add(id: string, target?: Target) {
     const entity = byId.get(id);
     const name = entity?.name ?? target?.name ?? id;
-    const search = target?.search ?? id;
+    let search = target?.search ?? id;
+    if (!search.includes(name)) search += " " + name;
     const integrations = target?.integrations;
+    if (integrations)
+      for (const integration of integrations) search += " " + term(integration);
     const leaf: Leaf = {
       kind: "entity",
       id,
@@ -168,7 +151,6 @@ export function inventory(
       labels: [],
       ...registry?.membership("entity", id),
     };
-    deferSearch(leaf, integrations?.map(term));
     entities.set(id, leaf);
     const device = leaf.device && registry?.lookup("device", leaf.device);
     // Keep names distinct even when an entity shares its device's name
