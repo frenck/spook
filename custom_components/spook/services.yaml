@@ -5403,6 +5403,14 @@ repairs_create:
       required: false
       selector:
         boolean:
+    is_fixable:
+      name: Fixable
+      description: >-
+        Turn off to let people ignore the issue instead of confirming it.
+      required: false
+      default: true
+      selector:
+        boolean:
 
 repairs_ignore_all:
   name: Ignore all issues 👻

@@ -31,6 +31,7 @@ class SpookService(AbstractSpookService):
             ir.IssueSeverity,
         ),
         vol.Optional("persistent", default=False): cv.boolean,
+        vol.Optional("is_fixable", default=True): cv.boolean,
     }
 
     async def async_handle_service(self, call: ServiceCall) -> None:
@@ -38,7 +39,7 @@ class SpookService(AbstractSpookService):
         ir.async_create_issue(
             self.hass,
             domain=DOMAIN,
-            is_fixable=True,
+            is_fixable=call.data["is_fixable"],
             is_persistent=call.data["persistent"],
             issue_domain=call.data["domain"],
             issue_id=f"user_{call.data['issue_id']}",

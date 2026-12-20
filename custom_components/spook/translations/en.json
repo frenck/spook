@@ -5780,6 +5780,10 @@
         "persistent": {
           "name": "Persistent",
           "description": "If the issue should be persistent, which means it will survive restarts of Home Assistant. By default, issues are not persistent."
+        },
+        "is_fixable": {
+          "name": "Fixable",
+          "description": "Turn off to let people ignore the issue instead of confirming it."
         }
       }
     },
