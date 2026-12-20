@@ -1785,7 +1785,13 @@ for this lookup. It narrows the choices locally using the other fields
 you have already set.
 
 For a state trigger or condition, choose an entity first. The editor can
-then suggest its attribute names and state values. A trigger condition's
+then suggest its attribute names and state values. Suggestions distinguish
+the current reading, advertised options and binary states. Climate entities
+offer their advertised HVAC modes. Translated labels appear beside the raw
+values when available. Picking a suggestion inserts the value Home Assistant
+uses. The same state hints appear in Jinja and dashboard visibility rules.
+
+A trigger condition's
 `id:` suggestions come from the trigger IDs in the current draft. These
 tools also work inside `wait_for_trigger`, `if`, `choose`, repeat conditions
 and logical condition groups. Platform validators that cannot be described

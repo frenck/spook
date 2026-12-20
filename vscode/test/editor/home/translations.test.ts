@@ -95,3 +95,97 @@ test("missing frontend leaves native metadata intact", async () => {
   assert.equal((await home.actions()).actions[0].name, "Demo");
   assert.equal(await home.actionDocs("demo.run"), undefined);
 });
+
+test("state labels prefer device class and share only language resources within one home", async () => {
+  const requests: unknown[] = [];
+  function home(language: string, label: string) {
+    return homeData(
+      {
+        async request<T>(command: string, args?: Record<string, unknown>) {
+          requests.push([command, args]);
+          return {
+            resources: {
+              "component.binary_sensor.entity_component.door.state.on": label,
+              "component.binary_sensor.entity_component._.state.on": "Aan",
+              "component.binary_sensor.entity_component._.state.off": "Uit",
+              "component.binary_sensor.entity_component._.state.unavailable":
+                "Ignore",
+            },
+          } as T;
+        },
+      },
+      [],
+      language,
+    );
+  }
+  const door = { id: "binary_sensor.hall", deviceClass: "door", state: "off" };
+  const first = home("nl", " Open ");
+  assert.deepEqual(requests, []);
+  const [lookup, again] = await Promise.all([
+    first.stateLabels(),
+    first.stateLabels(),
+  ]);
+  assert.equal(lookup(door, "on"), "Open");
+  assert.equal(again(door, "off"), "Uit");
+  assert.equal(lookup({ ...door, deviceClass: "motion" }, "on"), "Aan");
+  assert.equal(lookup({ ...door, id: "light.hall" }, "on"), undefined);
+  assert.equal(lookup(door, "unavailable"), undefined);
+  assert.equal(lookup(door, "missing"), undefined);
+  assert.equal(
+    (await home("nl", "Geopend").stateLabels())(door, "on"),
+    "Geopend",
+  );
+  assert.equal((await home("de", "Offen").stateLabels())(door, "on"), "Offen");
+  assert.equal((await first.stateLabels())(door, "on"), "Open");
+  assert.deepEqual(
+    requests,
+    ["nl", "nl", "de"].map((language) => [
+      "frontend/get_translations",
+      { language, category: "entity_component" },
+    ]),
+  );
+});
+
+test("unsafe labels fall back to plain state names or no translation", async () => {
+  const resources: Record<string, unknown> = {};
+  const invalid = [
+    " ",
+    1,
+    null,
+    {},
+    "line\nbreak",
+    "a\u202Eb",
+    "$(trash)",
+    "<script>",
+    "[click](command:test)",
+    "{name}",
+    "x".repeat(161),
+  ];
+  for (const [index, value] of invalid.entries())
+    resources[`component.sensor.entity_component._.state.s${index}`] = value;
+  resources["component.sensor.entity_component.power.state.ok"] = "$(x)";
+  resources["component.sensor.entity_component._.state.ok"] = "Éteint";
+  const lookup = await homeData(
+    {
+      async request<T>() {
+        return { resources } as T;
+      },
+    },
+    [],
+    "fr",
+  ).stateLabels();
+  const entity = { id: "sensor.main", state: "ok", deviceClass: "power" };
+  assert.equal(lookup(entity, "ok"), "Éteint");
+  for (const index of invalid.keys())
+    assert.equal(lookup(entity, "s" + index), undefined);
+  const missing = await homeData(
+    {
+      async request() {
+        throw new Error("unknown_command");
+      },
+    },
+    [],
+    "fr",
+  ).stateLabels();
+  assert.equal(missing(entity, "ok"), undefined);
+});

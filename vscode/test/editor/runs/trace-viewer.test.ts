@@ -338,3 +338,46 @@ test("status announces recorded step position and missing source without raw tra
   await viewer([]);
   assert.equal(label(), "Recorded run, Finished, No recorded steps");
 });
+
+test("step both ways through repeated visits without wrapping or calling Home Assistant", async () => {
+  const requests: string[] = [];
+  const remote = {
+    home: "home",
+    client: {
+      async request(type: string) {
+        requests.push(type);
+      },
+    },
+  } as unknown as import("../../../src/connection/session.ts").Remote;
+  const first = { time: 1, path: "condition/0" };
+  const h = await viewer(
+    [
+      { ...first, failed: false, outcome: "Passed" },
+      { time: 2, path: "action/0", failed: false, outcome: "Recorded" },
+      { time: 3, path: "action/0", failed: false, outcome: "Disabled" },
+      { time: 4, path: "action/1", failed: false, outcome: "Recorded" },
+    ],
+    () => remote,
+    first,
+  );
+  const previous = commands["spook.previousTraceStep"];
+  const next = commands["spook.nextTraceStep"];
+  await previous();
+  assert.match(window.status.text, /1\/4 · Passed/);
+  await next();
+  assert.match(window.status.text, /2\/4 · Recorded/);
+  await next();
+  assert.match(window.status.text, /3\/4 · Disabled/);
+  await next();
+  assert.match(window.status.text, /4\/4 · Recorded · No source/);
+  await next();
+  assert.match(window.status.text, /4\/4 · Recorded · No source/);
+  await previous();
+  assert.match(window.status.text, /3\/4 · Disabled/);
+  await previous();
+  assert.match(window.status.text, /2\/4 · Recorded/);
+  await previous();
+  assert.match(window.status.text, /1\/4 · Passed/);
+  assert.deepEqual(h.lines, [1, 1, 3, 3, 3, 3, 1]);
+  assert.deepEqual(requests, []);
+});

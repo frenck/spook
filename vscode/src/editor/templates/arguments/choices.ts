@@ -7,6 +7,7 @@ import { comparisonTriggers } from "../members/trigger.ts";
 import type { CompletionSource } from "../../completion/source.ts";
 import { attributeOptions } from "../../completion/entity-options.ts";
 import type { HomeData } from "../../home/home-data.ts";
+import { stateSuggestions } from "../../home/state-suggestions.ts";
 import { targetCard, type HoverCard } from "../../hover/hover-card.ts";
 import type { TargetKind } from "../../targets/target-registry.ts";
 import { targetItems } from "../../targets/target-suggestions.ts";
@@ -141,14 +142,18 @@ async function choices(
     const entity = (await data.entities()).find(
       (entry) => entry.id === firstArgument,
     );
-    return entity
-      ? argumentValues(entity, call.comparison ? "is_state" : name).map(
-          (value) => ({
-            value,
-            detail: firstArgument,
-          }),
-        )
-      : [];
+    if (!entity) return [];
+    if (call.comparison || name === "is_state")
+      return (await stateSuggestions(data, [entity])).map(
+        ({ value, detail }) => ({
+          value,
+          detail: entity.id + " · " + detail,
+        }),
+      );
+    return argumentValues(entity, name).map((value) => ({
+      value,
+      detail: firstArgument,
+    }));
   }
   if (name === "integration_entities" && parameter(call, 0, "entry_name"))
     return integrations(data, false);

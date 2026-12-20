@@ -38,6 +38,7 @@ import { checkAutoSave } from "./auto-save.mjs";
 import { checkHallway } from "../hallway/hallway.mjs";
 import { installHallway } from "../hallway/hallway-fixture.mjs";
 import { checkCompeting } from "./competing.mjs";
+import { checkManagedEditor } from "./managed-editor.mjs";
 import { checkDiagnostics } from "./diagnostics.mjs";
 import { checkRuns } from "./runs.mjs";
 import { seedRename, checkRename, restoreRename } from "./entity-rename.mjs";
@@ -142,6 +143,7 @@ async function managed(page, home, rollback = false) {
   }
   await checkOptionalObserver(page, home, journal, open);
   await checkCompeting(page, home);
+  await checkManagedEditor(page, home);
   await checkCleanup(page, home);
   await checkRuns(page, home);
   await checkComparedInputs(page, home);

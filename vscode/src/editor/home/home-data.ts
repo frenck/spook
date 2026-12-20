@@ -1,7 +1,11 @@
 import { blueprints, type BlueprintKind } from "../blueprints/catalog.ts";
 import { scriptIdentities } from "../scripts/identities.ts";
 import { actionDocumentation, platformPage } from "./documentation.ts";
-import { translations, translatedServices } from "./translations.ts";
+import {
+  stateLabels,
+  translations,
+  translatedServices,
+} from "./translations.ts";
 import type { EditorClient } from "../../protocol/client.ts";
 import { dashboardData } from "../dashboards/dashboard-data.ts";
 import { iconPaths } from "../icons/icon-drawings.ts";
@@ -114,6 +118,7 @@ export function homeData(
     // Shared by linked and managed document views of this session.
     attributeLinks: new Map<string, string>(),
     blueprints: (kind: BlueprintKind) => installed[kind](),
+    stateLabels: stateLabels(client, language),
     domainTitles: translations(client, language ?? "en", "title"),
     dashboard: dashboardData(client, capabilities),
     icons:

@@ -233,12 +233,35 @@ export function entityDomains(target: unknown) {
   return domains.size ? [...domains] : undefined;
 }
 
+const binary = new Set([
+  "automation",
+  "binary_sensor",
+  "fan",
+  "humidifier",
+  "input_boolean",
+  "light",
+  "remote",
+  "script",
+  "siren",
+  "switch",
+  "update",
+]);
+
+export function stateList(entity: Entity) {
+  const hvac =
+    entity.id.startsWith("climate.") && entity.actionOptions?.hvac_modes;
+  return {
+    options: hvac || entity.options || [],
+    partial: entity.incompleteOptions?.includes(
+      hvac ? "hvac_modes" : "options",
+    ),
+  };
+}
+
 export function stateChoices(entity: Entity) {
-  const choices = new Set([entity.state, ...(entity.options ?? [])]);
-  if (
-    !entity.options?.length &&
-    (entity.state === "on" || entity.state === "off")
-  ) {
+  const { options } = stateList(entity);
+  const choices = new Set([entity.state, ...options]);
+  if (!options.length && binary.has(entity.id.split(".")[0])) {
     choices.add("on");
     choices.add("off");
   }

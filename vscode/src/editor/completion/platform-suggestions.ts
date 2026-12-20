@@ -14,7 +14,7 @@ import {
   optionItem,
   type Suggestion,
 } from "./completion-items.ts";
-import { stateChoices } from "../home/entities.ts";
+import { stateSuggestions } from "../home/state-suggestions.ts";
 import type { HomeData } from "../home/home-data.ts";
 import type { PlatformContext } from "./platform-position.ts";
 
@@ -65,15 +65,19 @@ async function stateOptions(
       !["from", "to", "not_from", "not_to", "state"].includes(field))
   )
     return [];
-  const values = new Set<string>();
-  for (const entity of await data.entities()) {
-    if (!entityIds.includes(entity.id)) continue;
-    for (const value of attribute
-      ? (entity.attributeNames ?? [])
-      : stateChoices(entity))
-      values.add(value);
+  const ids = new Set(entityIds);
+  const entities = (await data.entities()).filter((entity) =>
+    ids.has(entity.id),
+  );
+  if (attribute) {
+    const values = new Set(
+      entities.flatMap((entity) => entity.attributeNames ?? []),
+    );
+    return [...values].map((value) => optionItem({ value }, quote));
   }
-  return [...values].map((value) => optionItem({ value }, quote));
+  return (await stateSuggestions(data, entities)).map(({ value, detail }) =>
+    optionItem({ value, label: detail }, quote),
+  );
 }
 
 function discriminators(scope: string) {

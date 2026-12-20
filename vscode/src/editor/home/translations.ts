@@ -1,9 +1,11 @@
 import { mapping } from "../../protocol/values.ts";
 import type { EditorClient } from "../../protocol/client.ts";
+import type { Entity } from "./entities.ts";
 import { cached } from "./cache.ts";
 
 type Metadata = Record<string, unknown>;
-type Category = "title" | "services" | "triggers" | "conditions";
+type Category =
+  "title" | "services" | "triggers" | "conditions" | "entity_component";
 
 // Descriptions are shipped separately from the service and platform schemas.
 // A resource can label an existing item, never introduce one into the catalog.
@@ -24,6 +26,41 @@ export function translations(
       // The frontend integration is optional.
     }
   }, 300_000);
+}
+
+// Resolve only states already offered by the entity. No entity IDs or
+// observed values are sent to the frontend translation endpoint.
+export function stateLabels(
+  client: Pick<EditorClient, "request">,
+  language: string | undefined,
+) {
+  const load = translations(client, language, "entity_component");
+  return async () => {
+    const resources = await load();
+    return (entity: Entity, state: string): string | undefined => {
+      if (
+        !resources ||
+        state === "unknown" ||
+        state === "unavailable" ||
+        !/^[a-zA-Z0-9_-]+$/.test(state)
+      )
+        return;
+      const domain = entity.id.split(".")[0];
+      for (const key of [entity.deviceClass, "_"]) {
+        if (!key || !/^[a-z0-9_]+$/.test(key)) continue;
+        const id = `component.${domain}.entity_component.${key}.state.${state}`;
+        if (!Object.hasOwn(resources, id)) continue;
+        const label = resources[id];
+        if (
+          typeof label === "string" &&
+          label.length <= 160 &&
+          label.trim() &&
+          !/[\p{Cc}\p{Cf}\p{Zl}\p{Zp}{}<>]|\$\(|\]\(/u.test(label)
+        )
+          return label.trim();
+      }
+    };
+  };
 }
 
 export function translatedMetadata(

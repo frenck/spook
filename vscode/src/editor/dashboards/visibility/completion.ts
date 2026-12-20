@@ -5,7 +5,7 @@ import {
   type TextDocument,
 } from "vscode";
 import { optionItem } from "../../completion/completion-items.ts";
-import { stateChoices } from "../../home/entities.ts";
+import { stateSuggestions } from "../../home/state-suggestions.ts";
 import type { HomeData } from "../../home/home-data.ts";
 import { visibilityChoices } from "./catalog.ts";
 import { visibilityPosition } from "./position.ts";
@@ -32,13 +32,13 @@ export async function visibilityItems(
     if (!entity) return;
     const values =
       slot.kind === "attribute"
-        ? (entity.attributeNames ?? [])
-        : stateChoices(entity);
+        ? (entity.attributeNames ?? []).map((value) => ({ value, detail: "" }))
+        : await stateSuggestions(data, [entity]);
     return values
-      .filter((value) => !slot.existingStates?.includes(value))
-      .map((value) => {
+      .filter(({ value }) => !slot.existingStates?.includes(value))
+      .map(({ value, detail }) => {
         const item = new CompletionItem(value, CompletionItemKind.Value);
-        item.detail = entity.id;
+        item.detail = detail ? entity.id + " · " + detail : entity.id;
         item.range = range;
         item.insertText =
           space + optionItem({ value }, slot.quote).insertText + close;

@@ -5,13 +5,19 @@ import { argumentChoices } from "../../../../src/editor/templates/arguments/choi
 import { jinjaPosition } from "../../../../src/editor/templates/template-position.ts";
 import { templateHover } from "../../../../src/editor/templates/template-hover.ts";
 
-function fixture(extra: unknown[] = []) {
+function fixture(extra: unknown[] = [], language?: string) {
   const requests: string[] = [];
   const data = homeData(
     {
       async request<T>(type: string) {
         requests.push(type);
         switch (type) {
+          case "frontend/get_translations":
+            return {
+              resources: {
+                "component.select.entity_component._.state.Night": "Nacht",
+              },
+            } as T;
           case "spook/editor/target_registry":
             return {
               devices: [{ id: "d1", name: "Lamp", integrations: ["hue"] }],
@@ -60,6 +66,7 @@ function fixture(extra: unknown[] = []) {
       },
     },
     ["template.functions", "target.registry"],
+    language,
   );
   function source(raw: string) {
     const text = "sequence:\n  - stop: >-\n      " + raw.replace("⌖", "");
@@ -155,6 +162,32 @@ test("attribute and comparison arguments follow function, test and filter syntax
     [],
   );
 });
+test("Jinja state choices show their source and translation while inserting literal states", async () => {
+  const { choices } = fixture([], "nl");
+  for (const expression of [
+    "{{ is_state('select.mode', '⌖') }}",
+    "{{ states('select.mode') == '⌖' }}",
+  ]) {
+    const items = await choices(expression);
+    const night = items.find((item) => item.value === "Night");
+    assert.ok(night);
+    assert.equal(night.insert, "Night");
+    assert.match(night.detail, /select\.mode/);
+    assert.match(night.detail, /Nacht/);
+    assert.match(night.detail, /current/i);
+    const day = items.find((item) => item.value === "Jo's day");
+    assert.ok(day);
+    assert.equal(day.insert, "Jo\\'s day");
+    assert.match(day.detail, /select\.mode/);
+    assert.match(day.detail, /option/i);
+  }
+  const fields = await choices("{{ state_attr('select.mode', '⌖') }}");
+  assert.equal(
+    fields.find((item) => item.value === "options")?.detail,
+    "select.mode",
+  );
+});
+
 test("hover matches the argument or helper, respects the current source, and preserves offsets", async () => {
   const { source } = fixture();
   for (const [raw, title] of [

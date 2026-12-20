@@ -176,3 +176,20 @@ test("trigger and condition hovers use their own platform fields and options", a
   const value = await describe(data, cursor(options + "behavior: a|ny"), "any");
   assert.equal(value?.card?.value, "any");
 });
+
+test("state triggers show translated labels but insert raw quoted states", async () => {
+  const data = home();
+  data.stateLabels = async () => (_entity, state) =>
+    state === "on" ? "Aan" : "Uit";
+  const position = cursor(
+    "triggers:\n  - trigger: state\n    entity_id: light.hall\n    to: |",
+  );
+  const items = await suggestions(data, position, "");
+  assert.deepEqual(
+    items.map((item) => [item.label, item.insertText, item.detail]),
+    [
+      ["on", '"on"', "Aan · Current state"],
+      ["off", '"off"', "Uit · Binary state"],
+    ],
+  );
+});

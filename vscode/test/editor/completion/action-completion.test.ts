@@ -351,6 +351,10 @@ test("dashboard visibility offers frontend condition types without a home", asyn
 test("dashboard state and state_not suggest only the condition entity's states", async () => {
   let reads = 0;
   const data = {
+    async stateLabels() {
+      return (_: unknown, value: string) =>
+        value === "off" ? "Uit" : undefined;
+    },
     async entities() {
       reads++;
       return [
@@ -379,6 +383,9 @@ test("dashboard state and state_not suggest only the condition entity's states",
     const off = items?.find((item: { label: string }) => item.label === "off");
     assert.ok(off, "Missing off for " + key);
     assert.equal(off.insertText, '"off"');
+    assert.equal(off.detail, "input_select.mode · Uit · Advertised option");
+    const home = items.find((item: { label: string }) => item.label === "Home");
+    assert.match(home.detail, /Current state/);
     assert.deepEqual(
       [off.range.start, off.range.end],
       [start + text.length - 1, start + text.length],

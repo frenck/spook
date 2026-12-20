@@ -19,6 +19,17 @@ export async function checkUnrelated(page) {
   const ready = "No local drafts in this workspace.";
   await command("Spook: Open Local Draft");
   await page.getByText(ready, { exact: true }).first().waitFor();
+  // Prove the activity bar rendered before checking for an absent view.
+  const bar = page.locator(".activitybar:visible");
+  await bar.locator('[aria-label^="Explorer"]:visible').first().waitFor();
+  assert.equal(await bar.locator('[aria-label^="Spook"]:visible').count(), 0);
+  assert.equal(
+    await page
+      .locator(".sidebar:visible .pane-header:visible")
+      .filter({ hasText: /^(Spook|Home Assistant|Local Drafts)$/i })
+      .count(),
+    0,
+  );
   await command("Notifications: Show Notifications");
   const center = page.locator(".notifications-center");
   await center.getByText(ready, { exact: true }).first().waitFor();
