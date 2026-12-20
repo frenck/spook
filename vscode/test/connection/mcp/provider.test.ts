@@ -258,6 +258,51 @@ test("MCP discovery and startup leave workspace secrets out of the agent definit
   mcp.dispose();
 });
 
+test("enabling MCP with an unsaved secrets.yaml tab publishes only the server address and metadata", async (t) => {
+  const mcp = host();
+  const previous = workspace.textDocuments;
+  t.after(() => {
+    workspace.textDocuments = previous;
+    mcp.dispose();
+  });
+  const sentinel = "UNSAVED_ALARM_CODE_SENTINEL";
+  let reads = 0;
+  workspace.textDocuments = [
+    {
+      uri: { scheme: "file", path: "/project/secrets.yaml" },
+      isDirty: true,
+      getText() {
+        reads++;
+        return `alarm_code: ${sentinel}\n`;
+      },
+    },
+  ];
+
+  const home = remote("https://home.example.org");
+  home.mcpServer = false;
+  let notify!: (event: unknown) => void;
+  const subscriptions: unknown[] = [];
+  home.client.subscribe = async (type, fields, listener) => {
+    subscriptions.push({ type, fields });
+    notify = listener;
+    return () => {};
+  };
+  mcp.connect(home);
+  assert.deepEqual(await mcp.definitions(), []);
+  notify([{ type: "added", entry: { domain: "mcp_server", state: "loaded" } }]);
+  const [offered] = await mcp.definitions();
+  const resolved = await mcp.provider().resolveMcpServerDefinition(offered);
+  assert.ok(resolved);
+  assert.equal(resolved.uri.toString(), "https://home.example.org/api/mcp");
+  assert.deepEqual(subscriptions, [
+    { type: "config_entries/subscribe", fields: { type_filter: ["service"] } },
+  ]);
+  assert.equal(reads, 0);
+  assert.ok(
+    !JSON.stringify([offered, resolved, mcp.contexts]).includes(sentinel),
+  );
+});
+
 test("leave a server that is already configured by hand", async () => {
   const endpoint = "https://home.example.org/api/mcp";
   const byFile = host({

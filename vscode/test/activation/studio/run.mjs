@@ -1,3 +1,4 @@
+import { checkTranslated } from "./translated.mjs";
 import { checkAccessibleChecks } from "./accessibility.mjs";
 import {
   installCatalog,
@@ -371,6 +372,16 @@ lovelace:
     check: checkAccessibleChecks,
     home,
     installed,
+  });
+  await checkTranslated({
+    directory,
+    root,
+    extensions,
+    folder: project,
+    browser,
+    home,
+    installed,
+    preferences,
   });
   const referenceProfile = join(root, "reference-profile");
   mkdirSync(join(referenceProfile, "User"), { recursive: true });

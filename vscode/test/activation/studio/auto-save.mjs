@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { expect } from "playwright/test";
 
 async function automationIds(home) {
   assert.match(home.url, /^http:\/\/127\.0\.0\.1:\d+$/);
@@ -30,6 +31,13 @@ export async function checkAutoSave(page, home) {
   const status = (text) =>
     page.locator(".statusbar-item:visible").filter({ hasText: text }).first();
   const local = status("Save to create automation");
+  // Studio includes the tooltip in the status button's accessible name.
+  const checkDestination = async () => {
+    await local.waitFor();
+    await expect(local).toHaveAccessibleName(
+      /Save to Home Assistant to create this automation on Studio Code Server\. Auto Save keeps the draft local\./,
+    );
+  };
   const alias = "Auto Save local example";
   const edited = page
     .locator(".monaco-editor .view-line:visible")
@@ -43,7 +51,7 @@ export async function checkAutoSave(page, home) {
     .filter({ hasText: "Saved locally" });
 
   await command("New Automation…");
-  await local.waitFor();
+  await checkDestination();
   await page.keyboard.insertText(alias);
   await edited.waitFor();
 
@@ -72,7 +80,7 @@ export async function checkAutoSave(page, home) {
   await saved.click();
   await edited.waitFor();
   await clean.waitFor();
-  await local.waitFor();
+  await checkDestination();
   assert.deepEqual(await automationIds(home), before);
   await command("Revert Local Changes…");
   await page
