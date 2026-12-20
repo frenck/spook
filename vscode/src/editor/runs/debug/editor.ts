@@ -1,3 +1,4 @@
+import { confirmationAddress } from "../../../connection/home.ts";
 import {
   commands,
   debug,
@@ -76,7 +77,7 @@ export function registerDebugger(
       const choice = "Attach to Test Home";
       if (
         (await window.showWarningMessage(
-          `Attach to ${uri.path.split("/").at(-1)} on ${remote.name} (${remote.home})?`,
+          `Attach to ${uri.path.split("/").at(-1)} on ${remote.name} (${confirmationAddress(remote.home)})?`,
           {
             modal: true,
             detail:

@@ -12,6 +12,26 @@ function homeLabel(home: string) {
   return "Unknown home";
 }
 
+// Number visible homes first so missing recovery entries never renumber the tree.
+export function draftHomeLabels(
+  found: LocalDraft[],
+  missing: LocalDraft[] = [],
+) {
+  const labels = new Map<string, string>();
+  const counts = new Map<string, number>();
+  for (const entries of [found, missing]) {
+    const homes = new Set(entries.map(({ home }) => home));
+    for (const home of [...homes].sort((a, b) => a.localeCompare(b))) {
+      if (labels.has(home)) continue;
+      const host = homeLabel(home);
+      const index = (counts.get(host) ?? 0) + 1;
+      counts.set(host, index);
+      labels.set(home, index === 1 ? host : host + " (" + index + ")");
+    }
+  }
+  return labels;
+}
+
 const kinds = {
   automation: "Automation",
   script: "Script",
@@ -116,14 +136,10 @@ export function draftGroups(
     children.push(child(entry, state));
     groups.set(entry.home, children);
   }
-  const counts = new Map<string, number>();
+  const labels = draftHomeLabels(found);
   return [...groups]
-    .sort(([a], [b]) => a.localeCompare(b))
     .map(([home, children]) => {
-      const host = homeLabel(home);
-      const index = (counts.get(host) ?? 0) + 1;
-      counts.set(host, index);
-      const label = index === 1 ? host : host + " (" + index + ")";
+      const label = labels.get(home)!;
       children.sort(
         (a, b) =>
           Number(!!b.entry.creationPending) -

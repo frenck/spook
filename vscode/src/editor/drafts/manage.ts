@@ -1,3 +1,4 @@
+import { homeHost } from "../../connection/home.ts";
 import { isMap, isScalar, parseDocument } from "yaml";
 import type { Remote } from "../../connection/session.ts";
 import {
@@ -42,7 +43,7 @@ export function requireSaved(
 ) {
   if (!remote || remote.home !== draft.home)
     throw new Error(
-      `Connect to ${draft.home} to ${action} this ${draft.kind}.`,
+      `Connect to ${homeHost(draft.home)} to ${action} this ${draft.kind}.`,
     );
   if (draft.snapshot)
     throw new Error(

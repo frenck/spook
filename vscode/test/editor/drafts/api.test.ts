@@ -33,8 +33,8 @@ function fixture(
 }
 
 test("a draft cannot follow the connection to another home", async () => {
-  const first = fixture("https://one.example/");
-  const second = fixture("https://two.example/");
+  const first = fixture("https://one.example/private-path/");
+  const second = fixture("https://one.example/other-home/");
   const session = new Session(() => {});
   const api = editorAPI(
     () => session.current,
@@ -52,7 +52,14 @@ test("a draft cannot follow the connection to another home", async () => {
   assert.ok(first.closed());
   const save = (home: string) =>
     api.save(home, "automation", "same-id", "base", { alias: "Hall" });
-  assert.throws(() => save(first.remote.home), /Connect to/);
+  assert.throws(
+    () => save(first.remote.home),
+    /Connect to one\.example to work/,
+  );
+  assert.throws(
+    () => save("https://studio-code-server.invalid/"),
+    /Connect to Studio Code Server to work/,
+  );
   assert.throws(
     () => api.open(first.remote.home, entityReference("automation.hall")),
     /Connect to/,

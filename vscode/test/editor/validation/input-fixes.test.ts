@@ -474,7 +474,7 @@ test("response fixes use current metadata, preserve comments and don't reuse nam
     "weather.get_forecasts",
     "action.response_required",
   );
-  assert.equal(actions.length, 1);
+  assert.equal(actions.length, 2);
   const { edit } = actions[0].edit;
   assert.equal(
     edit.range.start,
@@ -486,6 +486,22 @@ test("response fixes use current metadata, preserve comments and don't reuse nam
     "\r\n      response_variable: ${1:result_2}",
   );
   assert.equal(edit.keepWhitespace, true);
+  const addition = actions[1];
+  assert.equal(
+    addition.title,
+    "Review addition of required response_variable…",
+  );
+  assert.equal(addition.diagnostics[0].code, "action.response_required");
+  assert.deepEqual(addition.diagnostics, actions[0].diagnostics);
+  assert.deepEqual(
+    { ...addition.edit },
+    {
+      uri: { scheme: "file" },
+      range: edit.range,
+      value: "\r\n      response_variable: result_2",
+      metadata: { label: actions[0].title, needsConfirmation: true },
+    },
+  );
   const removal = await fixesAt(
     data,
     "automation",

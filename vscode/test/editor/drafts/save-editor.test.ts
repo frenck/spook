@@ -36,7 +36,7 @@ function fixture(
   beforeWrite?: (draft: Draft) => void,
   keepPrevious?: () => boolean,
 ) {
-  const home = "https://one.example/";
+  const home = "https://one.example:8123/private-proxy/";
   const ref = { kind, id: kind + ".hall" };
   const key = fresh ? "new:hall" : "hall";
   const revision = fresh ? "" : "old";
@@ -709,6 +709,40 @@ function changedScript(keepPrevious?: () => boolean) {
     keepPrevious,
   );
 }
+
+test("save, comparison and recovery show the host without its private proxy path", async () => {
+  const f = changedScript(() => true);
+  const messages: string[] = [];
+  const record = (message: string) => {
+    messages.push(message);
+  };
+  window.setStatusBarMessage = record;
+  window.showWarningMessage = record;
+  window.showInformationMessage = record;
+  commands.executeCommand = (
+    command: string,
+    _left: unknown,
+    _right: unknown,
+    title: string,
+  ) => {
+    assert.equal(command, "vscode.diff");
+    record(title);
+  };
+  await f.save();
+  f.api.open = async () => ({
+    key: "hall",
+    revision: "next",
+    config: { alias: "Changed", sequence: [] },
+  });
+  await f.compare();
+  await f.reload();
+  await f.restore();
+  assert.equal(messages.length, 5);
+  for (const message of messages) {
+    assert.match(message, /one\.example:8123/);
+    assert.doesNotMatch(message, /https:|private-proxy/);
+  }
+});
 
 test("an opted-in publish keeps the previous revision in memory and restores locally", async () => {
   const f = changedScript(() => true);

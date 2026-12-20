@@ -1,6 +1,6 @@
 import type { Remote } from "../../connection/session.ts";
 import type { DocumentKind, EditorAPI } from "./draft.ts";
-import { displayName } from "../../connection/home.ts";
+import { displayName, homeHost } from "../../connection/home.ts";
 
 export function documentItems(
   result: unknown,
@@ -63,7 +63,7 @@ export function editorAPI(
     const active = current();
     if (!active || active.home !== home)
       throw new Error(
-        `Connect to ${home} to work on this draft. Your draft is still here.`,
+        `Connect to ${homeHost(home)} to work on this draft. Your draft is still here.`,
       );
     if (!active.client.result.capabilities.includes(capability))
       throw new Error(

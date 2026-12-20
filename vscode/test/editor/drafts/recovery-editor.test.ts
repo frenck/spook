@@ -11,9 +11,8 @@ const stub =
   export class TabInputText {constructor(uri){this.uri=uri}}
   export class TabInputTextDiff {constructor(modified){this.modified=modified}}
   `);
-const { window, workspace, TabInputText, TabInputTextDiff } = await import(
-  stub
-);
+const { commands, window, workspace, TabInputText, TabInputTextDiff } =
+  await import(stub);
 const hooks = registerHooks({
   resolve(name, ctx, next) {
     return name === "vscode"
@@ -261,4 +260,71 @@ test("warn about other unreadable copies and a changed entry without reopening i
   assert.match(h.calls[1], /left untouched/);
   assert.equal(h.calls[2], "forget");
   assert.match(h.calls[3], /entry changed/);
+});
+
+test("missing drafts keep tree home numbers in the picker and confirmation", async () => {
+  const entry = (path: string) => ({
+    home: "https://one.example/private/" + path,
+    key: "shared",
+    ref: { kind: "script", id: "shared" },
+  });
+  const files = {
+    async localChanges(_: unknown, scope: unknown, missing: unknown[]) {
+      assert.equal(scope, undefined);
+      missing.push(entry("a"), entry("c"));
+      return { found: [entry("c"), entry("b")], unreadable: 2 };
+    },
+  } as unknown as DraftFiles;
+  window.showQuickPick = (items: QuickPickItem[]) => {
+    assert.deepEqual(
+      items.map((item) => item.description),
+      ["one.example (2)", "one.example", "one.example (3)", "one.example (2)"],
+    );
+    return items[2];
+  };
+  const prompts: string[] = [];
+  window.showWarningMessage = (message: string) => {
+    prompts.push(message);
+  };
+  await draftRecovery(files, () => {}).pick();
+  assert.deepEqual(prompts, [
+    "Missing recovery copy for “shared” on one.example (3).",
+  ]);
+});
+
+test("original comparison and revert show only the home host", async () => {
+  const { doc } = fixture();
+  const draft = new Draft(
+    "https://one.example/private/",
+    { kind: "script", id: "shared" },
+    {
+      key: "shared",
+      snapshot: {
+        text: "alias: Hallway",
+        base: "alias: Before",
+        revision: "1",
+      },
+    },
+  );
+  const files = { originalComparison: () => doc.uri } as unknown as DraftFiles;
+  const recovery = draftRecovery(files, () => {});
+  const visible: string[] = [];
+  commands.executeCommand = (
+    _: string,
+    left: unknown,
+    right: unknown,
+    title: string,
+  ) => {
+    assert.equal(left, right);
+    visible.push(title);
+  };
+  window.showWarningMessage = (_: string, options: { detail: string }) => {
+    visible.push(options.detail);
+  };
+  await recovery.compareOriginal(doc, draft);
+  await recovery.revertLocal(doc, draft);
+  assert.deepEqual(visible, [
+    "shared · one.example · Original ↔ Draft",
+    "Restore the original text from one.example. Home Assistant will not be changed.",
+  ]);
 });

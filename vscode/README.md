@@ -1045,6 +1045,9 @@ Explorer header to find unpublished work in this workspace, even after
 closing a tab. Search by document ID or home. The list includes unsaved
 editors and locally saved drafts. A deleted file can still have a recovery
 copy. Opening it does not recreate the item in Home Assistant.
+If homes share a hostname and port, the list numbers them to match the
+Local Drafts view. These numbers reflect the current list and can change
+when you remove drafts.
 
 In Studio Code Server, reopen the same app, VS Code profile and folder.
 A different Ingress path can open a separate workspace on the same Home
@@ -1870,7 +1873,9 @@ a name is assigned more than once or a template could change meaning.
 
 If the connected home requires a response, use **Quick Fix** on the
 action to add `response_variable` and choose a name. For actions that
-return no data, a quick fix can remove a standalone assignment. Spook
+return no data, a quick fix can remove a standalone assignment. Choose
+**Review** to preview either edit. The preview uses the suggested variable
+name. The direct insertion lets you edit that name immediately. Spook
 leaves commented assignments for you to review. A stop marked as an
 error cannot also return a response.
 

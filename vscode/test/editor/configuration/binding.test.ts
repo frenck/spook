@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import type { ExtensionContext, WorkspaceFolder } from "vscode";
+import { studioHome } from "../../../src/connection/home.ts";
 import type { Remote } from "../../../src/connection/session.ts";
 import type { ConfigurationSource } from "../../../src/editor/configuration/workspace.ts";
 import {
@@ -22,7 +23,7 @@ const cabin = { home: "https://example.test/cabin/", name: "Cabin" } as Remote;
 const key = (root: WorkspaceFolder) =>
   "spook.configurationHome:" + root.uri.toString();
 
-function host(area?: string, limited = false) {
+function host(area?: string, limited = false, initial = house) {
   commands.executeCommand = async () => {};
   const handlers = new Map<string, () => Promise<void>>();
   const state = new Map<string, string>();
@@ -30,7 +31,7 @@ function host(area?: string, limited = false) {
   const resumed: string[] = [];
   const status = { detail: "", command: { command: "" } };
   const capabilities = ["target.registry"];
-  let remote = { ...house, client: { result: { capabilities } } } as Remote;
+  let remote = { ...initial, client: { result: { capabilities } } } as Remote;
   let checkOnEdit = true;
   let configurationChanged: (event: {
     affectsConfiguration: (key: string) => boolean;
@@ -136,6 +137,52 @@ test("link a selected remote folder without an active file and choose another ho
   assert.equal(h.state.get(key(second)), cabin.home);
   assert.equal(h.state.has(key(first)), false);
   assert.equal(h.binding.matches(h.source(second)), true);
+});
+
+test("Studio folder links show the app name and retain the exact internal home", async () => {
+  const h = host(undefined, false, { ...house, home: studioHome });
+  h.state.set(key(second), cabin.home);
+  window.activeTextEditor = { document: first };
+  const prompts: string[] = [];
+  window.showInformationMessage = async (message: string) => {
+    prompts.push(message);
+    return prompts.length === 1 ? "Link Folder" : undefined;
+  };
+  await h.run("spook.linkConfiguration");
+  assert.equal(h.state.get(key(first)), studioHome);
+  assert.ok(h.binding.matches(h.source(first)));
+  await h.binding.refresh();
+  assert.match(h.status.detail, /Suggestions from Studio Code Server/);
+  await h.run("spook.linkConfiguration");
+  await h.run("spook.unlinkConfiguration");
+  assert.equal(prompts.length, 3);
+  for (const prompt of prompts) {
+    assert.match(prompt, /Studio Code Server/);
+    assert.doesNotMatch(prompt, /studio-code-server\.invalid/);
+  }
+  window.activeTextEditor = undefined;
+  window.showQuickPick = async (items: { description: string }[]) => {
+    assert.deepEqual(
+      items.map((item) => item.description),
+      ["Studio Code Server", "example.test"],
+    );
+  };
+  await h.run("spook.unlinkConfiguration");
+  assert.deepEqual(h.errors, []);
+});
+
+test("resuming a paused Studio link displays the app name and uses its stored identity", async () => {
+  const h = host();
+  h.state.set(key(first), studioHome);
+  window.activeTextEditor = { document: first };
+  await h.binding.refresh();
+  assert.match(h.status.detail, /Connect to Studio Code Server/);
+  window.showInformationMessage = async (message: string) => {
+    assert.match(message, /Connect to Studio Code Server for/);
+    return "Connect";
+  };
+  await h.run("spook.resumeConfiguration");
+  assert.deepEqual(h.resumed, [studioHome]);
 });
 
 test("a paused folder resumes its exact URL without changing sibling links", async () => {

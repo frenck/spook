@@ -1,3 +1,4 @@
+import { homeHost } from "../../connection/home.ts";
 import {
   Disposable,
   EventEmitter,
@@ -530,7 +531,7 @@ export function registerFiles(
         if (draft?.snapshot) {
           return {
             badge: "M",
-            tooltip: `Local changes pending on ${draft.home}`,
+            tooltip: `Local changes pending on ${homeHost(draft.home)}`,
           };
         }
         return;

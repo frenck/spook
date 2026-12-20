@@ -61,6 +61,17 @@ export function homeURL(address: string): string {
   return url.href;
 }
 
+// Explicit confirmations distinguish homes behind one proxy. Older workspace
+// links can predate validation of private Ingress addresses.
+export function confirmationAddress(home: string) {
+  if (home === studioHome) return homeHost(home);
+  try {
+    return homeURL(home);
+  } catch {
+    return "Invalid Home Assistant address";
+  }
+}
+
 export function endpoint(address: string): string {
   const home = homeURL(address);
   if (home === studioHome)

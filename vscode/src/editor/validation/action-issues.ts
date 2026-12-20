@@ -176,16 +176,16 @@ export function responseEdit(
       const used = new Set(text.match(/[a-zA-Z_][a-zA-Z_0-9]*/g));
       let name = "result";
       for (let i = 2; used.has(name); i++) name = "result_" + i;
+      const prefix =
+        (text.includes("\r\n") ? "\r\n" : "\n") +
+        " ".repeat(site.indent) +
+        "response_variable: ";
       return {
         title: "Store action response in a variable",
         start: site.start,
         end: site.end,
-        snippet:
-          (text.includes("\r\n") ? "\r\n" : "\n") +
-          " ".repeat(site.indent) +
-          "response_variable: ${1:" +
-          name +
-          "}",
+        snippet: prefix + "${1:" + name + "}",
+        text: prefix + name,
       };
     }
     const value = step.get("response_variable", true);
@@ -211,7 +211,7 @@ export function responseEdit(
       title: "Remove unsupported response_variable",
       start,
       end: end + rest[0].length,
-      snippet: "",
+      text: "",
     };
   }
 }

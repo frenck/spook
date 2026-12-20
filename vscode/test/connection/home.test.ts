@@ -1,6 +1,10 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { endpoint } from "../../src/connection/home.ts";
+import {
+  confirmationAddress,
+  endpoint,
+  studioHome,
+} from "../../src/connection/home.ts";
 
 test("construct the socket URL and reject unsafe public addresses", () => {
   assert.equal(
@@ -65,4 +69,19 @@ test("invalid addresses never escape in parser errors", () => {
     assert.throws(() => endpoint(address), {
       message: "Invalid Home Assistant address",
     });
+});
+
+test("confirmations distinguish proxy homes without showing old Ingress credentials", () => {
+  for (const path of ["house", "cabin"]) {
+    const home = "https://example.org/" + path + "/";
+    assert.equal(confirmationAddress(home), home);
+  }
+  assert.equal(confirmationAddress(studioHome), "Studio Code Server");
+  for (const home of [
+    "https://example.org/api/hassio_ingress/private/",
+    "https://example.org/api%252fhassio_ingress%252fprivate/",
+    "private",
+  ]) {
+    assert.equal(confirmationAddress(home), "Invalid Home Assistant address");
+  }
 });

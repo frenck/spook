@@ -15,6 +15,7 @@ import { firstSave } from "./first-save.ts";
 import { roundTripGuard } from "../roundtrip/guard.ts";
 import type { HomeData } from "../home/home-data.ts";
 import { schemasFor, fieldProblems } from "../validation/input-problems.ts";
+import { homeHost } from "../../connection/home.ts";
 import type { Remote } from "../../connection/session.ts";
 import { render, type Draft, type EditorAPI } from "./draft.ts";
 import type { DraftFiles } from "../workspace/draft-files.ts";
@@ -105,7 +106,7 @@ export function draftEdits({
       "vscode.diff",
       uri,
       doc.uri,
-      `${draft.ref.id} · ${draft.home} · Saved ↔ Draft`,
+      `${draft.ref.id} · ${homeHost(draft.home)} · Saved ↔ Draft`,
     );
   }
 
@@ -114,7 +115,7 @@ export function draftEdits({
     const item = await draft.remote(api);
     check();
     const choice = await window.showWarningMessage(
-      `Replace the draft of ${draft.ref.id} with the saved ${draft.kind} from ${draft.home}?`,
+      `Replace the draft of ${draft.ref.id} with the saved ${draft.kind} from ${homeHost(draft.home)}?`,
       { modal: true, detail: "Local changes will be discarded." },
       "Reload",
     );
@@ -169,12 +170,12 @@ export function draftEdits({
       "vscode.diff",
       comparison(doc.uri, saved),
       files.originalComparison(doc.uri, previous.text),
-      `${draft.ref.id} · ${draft.home} · Saved ↔ Previous`,
+      `${draft.ref.id} · ${homeHost(draft.home)} · Saved ↔ Previous`,
       { preview: false },
     );
     check();
     const choice = await window.showInformationMessage(
-      `Restore the previous revision of ${draft.ref.id} from ${draft.home} locally? Home Assistant will stay unchanged.`,
+      `Restore the previous revision of ${draft.ref.id} from ${homeHost(draft.home)} locally? Home Assistant will stay unchanged.`,
       "Restore Locally",
     );
     if (choice !== "Restore Locally") return;
@@ -425,7 +426,7 @@ export function draftEdits({
         );
       } else
         window.setStatusBarMessage(
-          `$(check) Saved ${draft.ref.id} on ${new URL(draft.home).host}${draft.text !== submitted || (!closed && doc.getText() !== submitted) ? " · Newer edits remain local" : ""}`,
+          `$(check) Saved ${draft.ref.id} on ${homeHost(draft.home)}${draft.text !== submitted || (!closed && doc.getText() !== submitted) ? " · Newer edits remain local" : ""}`,
           4000,
         );
     } finally {

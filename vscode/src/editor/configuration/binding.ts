@@ -10,6 +10,7 @@ import {
   type ExtensionContext,
   type WorkspaceFolder,
 } from "vscode";
+import { confirmationAddress, homeHost } from "../../connection/home.ts";
 import type { Remote } from "../../connection/session.ts";
 import { openCommand } from "../workspace/document-commands.ts";
 import { isConfigurationFolder, linkOffer } from "./link-offer.ts";
@@ -162,8 +163,8 @@ export function registerBindings(
       ? active
         ? (targets
             ? "Suggestions and target checks from "
-            : "Suggestions from ") + home
-        : "Connect to " + home + " to resume suggestions."
+            : "Suggestions from ") + homeHost(home)
+        : "Connect to " + homeHost(home) + " to resume suggestions."
       : "Link this folder to use suggestions from Home Assistant.";
     status.detail = [
       scope,
@@ -207,7 +208,7 @@ export function registerBindings(
       return [
         {
           label: folder.name,
-          description: home ?? "Local YAML",
+          description: home ? homeHost(home) : "Local YAML",
           detail: folder.uri.toString(true),
           folder,
         },
@@ -251,6 +252,7 @@ export function registerBindings(
     offer.suppress(folder);
     const key = bindingKey(folder);
     const previous = linkedHome(folder);
+    const previousLabel = previous && confirmationAddress(previous);
     const name = folder.name;
     const unchanged = async () => {
       if (
@@ -263,13 +265,13 @@ export function registerBindings(
       if (!previous || current()?.home === previous) {
         void window.showInformationMessage(
           previous
-            ? "Already connected to " + previous
+            ? "Already connected to " + previousLabel
             : "Link this folder first.",
         );
         return;
       }
       const answer = await window.showInformationMessage(
-        `Connect to ${previous} for ${name}?`,
+        `Connect to ${previousLabel} for ${name}?`,
         {
           modal: true,
           detail: current()
@@ -295,7 +297,7 @@ export function registerBindings(
     let remote = link ? current() : undefined;
     if (remote && previous === remote.home) {
       const answer = await window.showInformationMessage(
-        `${name} is already linked to ${remote.name} (${remote.home}).`,
+        `${name} is already linked to ${remote.name} (${confirmationAddress(remote.home)}).`,
         another,
       );
       if (answer !== another) return;
@@ -312,13 +314,13 @@ export function registerBindings(
       }
       const answer = await window.showInformationMessage(
         remote
-          ? `Link ${name} to ${remote.name} (${remote.home})?`
-          : `Unlink ${name} from ${previous}?`,
+          ? `Link ${name} to ${remote.name} (${confirmationAddress(remote.home)})?`
+          : `Unlink ${name} from ${previousLabel}?`,
         {
           modal: true,
           detail: [
             folder.uri.toString(true),
-            remote && previous ? `Replaces the link to ${previous}.` : "",
+            remote && previous ? `Replaces the link to ${previousLabel}.` : "",
             remote
               ? "Use live suggestions and hovers while connected to this home. Saving still writes to your files."
               : "Stop showing live suggestions and hovers in this folder. Your connection and files stay unchanged.",

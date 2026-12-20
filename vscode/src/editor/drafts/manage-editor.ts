@@ -1,4 +1,4 @@
-import { homeHost } from "../../connection/home.ts";
+import { confirmationAddress, homeHost } from "../../connection/home.ts";
 import {
   Range,
   TabInputText,
@@ -107,7 +107,7 @@ export function documentManagement(
       `Delete “${name}” from ${remote.name}?`,
       {
         modal: true,
-        detail: `${draft.ref.id} · ${remote.home}\nThis permanently deletes the ${draft.kind} from Home Assistant.\n\n${impact?.detail ?? "Could not check references. Other items may stop working."}`,
+        detail: `${draft.ref.id} · ${confirmationAddress(remote.home)}\nThis permanently deletes the ${draft.kind} from Home Assistant.\n\n${impact?.detail ?? "Could not check references. Other items may stop working."}`,
       },
       "Delete",
       ...(impact?.result.hits.length ? ["Review References"] : []),

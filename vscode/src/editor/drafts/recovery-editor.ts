@@ -8,6 +8,7 @@ import {
   WorkspaceEdit,
   type TextDocument,
 } from "vscode";
+import { draftHomeLabels } from "../workspace/changes/model.ts";
 import type { DraftFiles } from "../workspace/draft-files.ts";
 import { displayName, homeHost } from "../../connection/home.ts";
 import { parseDraft, type Draft } from "./draft.ts";
@@ -58,10 +59,11 @@ export function draftRecovery(
         );
       return;
     }
+    const labels = draftHomeLabels(found, missing);
     const selected = await window.showQuickPick(
       [...found, ...missing].map((entry) => ({
         label: draftLabel(entry, files),
-        description: homeHost(entry.home),
+        description: labels.get(entry.home)!,
         detail: [
           (entry.key.startsWith("new:") ? "New " : "") + entry.ref.kind,
           entry.name && !entry.key.startsWith("new:") && entry.ref.id,
@@ -91,7 +93,7 @@ export function draftRecovery(
       const { entry, label } = selected;
       const forget = "Forget Recovery Entry";
       const choice = await window.showWarningMessage(
-        `Missing recovery copy for “${label}” on ${homeHost(entry.home)}.`,
+        `Missing recovery copy for “${label}” on ${selected.description}.`,
         {
           modal: true,
           detail: [
@@ -131,7 +133,7 @@ export function draftRecovery(
       "vscode.diff",
       uri,
       doc.uri,
-      draft.ref.id + " · " + draft.home + " · Original ↔ Draft",
+      draft.ref.id + " · " + homeHost(draft.home) + " · Original ↔ Draft",
     );
   }
 
@@ -205,7 +207,7 @@ export function draftRecovery(
         modal: true,
         detail:
           "Restore the original text from " +
-          draft.home +
+          homeHost(draft.home) +
           ". Home Assistant will not be changed.",
       },
       "Revert Local Changes",
