@@ -6,6 +6,7 @@ import {
 } from "../configuration/blueprints/selector-items.ts";
 import { selectorPosition } from "../configuration/blueprints/selector-position.ts";
 import { selectorHelp } from "../configuration/blueprints/selector-help.ts";
+import { scriptSelectorItems } from "../scripts/selector-completion.ts";
 import { scriptFieldValues } from "../scripts/field-values.ts";
 import { scriptInputsAt } from "./action-position.ts";
 import { durationStart } from "./duration-start.ts";
@@ -120,6 +121,16 @@ export function registerActionCompletion(
               item.detail = "Script input";
               return item;
             });
+        }
+        if (kind === "script" || kind === "automation") {
+          const items = await scriptSelectorItems(
+            doc,
+            source,
+            offset,
+            () => !stale(),
+          ).catch(() => undefined);
+          if (stale()) return;
+          if (items) return items;
         }
         const empty = kind && durationStart(text, offset, kind);
         const duration =

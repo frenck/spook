@@ -1,3 +1,4 @@
+import { checkScriptDefault } from "./script-default.mjs";
 import {
   installBlueprintInputs,
   checkBlueprintInputs,
@@ -104,6 +105,7 @@ async function managed(page, home, rollback = false) {
   if (!rollback) {
     await checkFindEntity(page, home);
     await checkLive(page);
+    await checkScriptDefault(page);
     await checkLinkedDashboard(page, home);
     await checkIntegration(page, home);
     console.log("Linked file checks followed the cursor and stopped");
@@ -145,6 +147,18 @@ try {
       join(project, "scripts", script + ".yaml"),
       "sequence: !include ../shared-steps.yaml\n",
     );
+  writeFileSync(
+    join(project, "scripts", "example.yaml"),
+    `fields:
+  lamp:
+    selector:
+      entity:
+        filter:
+          domain: light
+    default: 'light.hal'
+sequence: []
+`,
+  );
   writeFileSync(
     join(project, "scripts", "welcome.yaml"),
     "fields:\n  room:\n    name: Greeting location\n    selector:\n      number:\n        min: 0\n        max: 100\n        mode: box\nsequence: []\n",

@@ -1718,9 +1718,12 @@ a control and hover over its settings for examples and the Home Assistant
 documentation. For a number selector, try **Ctrl+Space** after `mode:` to
 choose `box` or `slider`. **Quick Fix** can correct a misspelled setting.
 
-Spook suggests boolean values for `required` and `advanced`. For boolean and
-single-choice selectors it also suggests values for `default` and `example`.
-These suggestions work offline in local scripts and managed drafts.
+Spook suggests boolean values for `required` and `advanced`. For `default` and
+`example`, booleans, single and multiple choices, and target keys work offline.
+Connect to Home Assistant and link your configuration folder to pick entities,
+devices, areas, floors and labels in local scripts. Managed drafts use their
+own home. When calling a script directly or through `script.turn_on`, you can
+also complete list items and nested targets. Spook skips IDs already listed.
 
 Hover over the action to see whether the caller waits. A direct call such as
 `script.welcome` waits for completion and receives errors. With

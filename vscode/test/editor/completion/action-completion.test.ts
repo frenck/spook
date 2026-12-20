@@ -770,3 +770,119 @@ test("tile options survive failed state reads without sharing custom card values
   }
   assert.equal(reads, 1);
 });
+
+test("script examples complete multiple choices offline without repeats", async () => {
+  const text = `fields:
+  mode:
+    selector:
+      select:
+        multiple: true
+        options: ["on", "off"]
+    example:
+      - "on"
+      - o`;
+  const start = 42;
+  const items = await completionProvider({ text, start, kind: "script" })();
+  assert.equal(items.length, 1);
+  assert.equal(items[0].insertText, '"off"');
+  assert.equal(items[0].range.start, start + text.length - 1);
+});
+
+test("direct and renamed script calls use unsaved nested target settings", async () => {
+  const data = {
+    async scripts() {
+      return {
+        action: (id: string) =>
+          id === "script.lamp" ? "script.original" : undefined,
+      };
+    },
+    async actions() {
+      return {
+        services: {
+          script: {
+            original: {
+              fields: {
+                lamps: {
+                  selector: { target: { entity: { domain: "light" } } },
+                },
+              },
+            },
+          },
+        },
+        draftScripts: new Set(["script.original"]),
+      };
+    },
+    async entities() {
+      return [
+        { id: "light.hall", state: "on" },
+        { id: "switch.porch", state: "off" },
+      ];
+    },
+    async targets() {
+      return undefined;
+    },
+  } as unknown as CompletionSource["data"];
+  for (const body of [
+    "script.original\n    data:\n      lamps:\n        entity_id: light.",
+    "script.turn_on\n    target: {entity_id: script.lamp}\n    data:\n      variables:\n        lamps:\n          entity_id: light.",
+  ]) {
+    const text = "actions:\n  - action: " + body;
+    const items = await completionProvider({
+      text,
+      start: 24,
+      kind: "automation",
+      data,
+    })();
+    assert.equal(items.length, 1);
+    assert.equal(items[0].insertText, "light.hall");
+    assert.match(items[0].detail, /Unsaved script/);
+    assert.equal(items[0].range.start, 24 + text.length - 6);
+  }
+});
+
+test("script selector choices are discarded if the linked section changes during lookup", async () => {
+  for (const stage of ["catalog", "registry"]) {
+    let current = true;
+    const text =
+      "sequence:\n  - action: script.original\n    data:\n      lamps:\n        - light.";
+    const data = {
+      async actions() {
+        if (stage === "catalog") current = false;
+        return {
+          services: {
+            script: {
+              original: {
+                fields: { lamps: { selector: { entity: { multiple: true } } } },
+              },
+            },
+          },
+        };
+      },
+      async entities() {
+        return [{ id: "light.hall", state: "on" }];
+      },
+      async targets() {
+        current = false;
+        return undefined;
+      },
+    } as unknown as CompletionSource["data"];
+    languages.completion = undefined;
+    registerActionCompletion(
+      () => undefined,
+      async () => ({
+        text,
+        start: 0,
+        kind: "script",
+        data,
+        current: () => current,
+      }),
+    );
+    const items = await languages.completion.provideCompletionItems(
+      { positionAt: (i: number) => i, offsetAt: (i: number) => i },
+      text.length,
+      {},
+    );
+    assert.equal(current, false);
+    assert.equal(items, undefined);
+  }
+});

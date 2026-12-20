@@ -15,8 +15,20 @@ type Call = {
 };
 
 export function scriptCallSites(section: ValidationSection): Call[] {
-  if (section.kind === "dashboard") return [];
-  const { text, start: base } = section;
+  const calls = Array.from(
+    scriptCalls(section.text, section.kind, section.start),
+    ({ site }) => site,
+  );
+  return calls.sort((a, b) => a.start - b.start);
+}
+
+// Use the same literal call and input guards for navigation and completion.
+export function* scriptCalls(
+  text: string,
+  kind?: ValidationSection["kind"],
+  base = 0,
+): Generator<{ site: Call; inputs?: YAMLMap }> {
+  if (!text.includes("script.") || kind === "dashboard") return;
   const doc = parseDocument(text, {
     stringKeys: true,
     prettyErrors: false,
@@ -27,12 +39,12 @@ export function scriptCallSites(section: ValidationSection): Call[] {
     doc.errors.length ||
     doc.warnings.length ||
     !isMap(root) ||
-    root.has("sequence") !== (section.kind === "script") ||
+    (kind && root.has("sequence") !== (kind === "script")) ||
     root.has("use_blueprint") ||
     root.has("blueprint") ||
     (root.has("action") && root.has("actions"))
   )
-    return [];
+    return;
 
   // A dynamic key or merge can introduce another action, target or field.
   // Ignore descendants of such mappings but retain independent sibling calls.
@@ -92,7 +104,6 @@ export function scriptCallSites(section: ValidationSection): Call[] {
     return fields;
   }
 
-  const calls: Call[] = [];
   for (const step of actionSteps(root)) {
     if (
       !safe.has(step) ||
@@ -108,11 +119,10 @@ export function scriptCallSites(section: ValidationSection): Call[] {
     if (!site) continue;
     const { id: action, start, end } = site;
     const data = step.get("data", true);
-    if (directScript(action)) {
-      const fields = inputs(data);
-      if (fields) calls.push({ action, start, end, fields });
-    } else if (action === "script.turn_on") {
-      const entity = scriptTarget(step);
+    let args = data;
+    let entity: string | undefined;
+    if (action === "script.turn_on") {
+      entity = scriptTarget(step);
       const target = step.get("target", true);
       if (
         !entity ||
@@ -120,11 +130,13 @@ export function scriptCallSites(section: ValidationSection): Call[] {
         (isMap(data) && !safe.has(data))
       )
         continue;
-      const fields = inputs(
-        isMap(data) ? data.get("variables", true) : undefined,
-      );
-      if (fields) calls.push({ action, entity, start, end, fields });
-    }
+      args = isMap(data) ? data.get("variables", true) : undefined;
+    } else if (!directScript(action)) continue;
+    const fields = inputs(args);
+    if (fields)
+      yield {
+        site: { action, ...(entity && { entity }), start, end, fields },
+        inputs: isMap(args) ? args : undefined,
+      };
   }
-  return calls.sort((a, b) => a.start - b.start);
 }
