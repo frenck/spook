@@ -127,13 +127,23 @@ function linked(source: CompletionSource): Content {
   if (!kind) return { structure: [], uses: source.documentEntities?.() };
   const [flow] = configurationOutline(text, kind);
   const linkedInstance = blueprintOf(text, start);
+  const uses = entityUses(text, kind)?.map((use) => ({
+    id: use.id,
+    start: use.start + start,
+  }));
+  if (uses && linkedInstance && source.blueprintEntities) {
+    // Selector-confirmed input spans are already in whole-file coordinates.
+    // The ordinary index can also contain entity-like text in other fields.
+    for (const ref of source.blueprintEntities()) {
+      const offset = ref.start - start;
+      if (offset >= 0 && text.startsWith(ref.id, offset)) uses.push(ref);
+    }
+    uses.sort((a, b) => a.start - b.start);
+  }
   return {
     structure: shiftItems(flow?.children ?? [], start),
     title: flow?.name,
-    uses: entityUses(text, kind)?.map((use) => ({
-      id: use.id,
-      start: use.start + start,
-    })),
+    uses,
     blueprint: linkedInstance,
     declarations: linkedInstance ? undefined : declarations(source),
   };

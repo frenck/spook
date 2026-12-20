@@ -495,6 +495,12 @@ helper’s own options. Spook keeps quoted choices such as `"on"` as strings.
 It also suggests numeric and text input modes, boolean settings and time
 units inside a timer’s `duration` mapping. These suggestions work offline.
 
+In a linked folder, press **Ctrl+Space** under `homeassistant.customize`
+to select an entity by name or ID. Hover over the key to see its current
+state. Under `customize_domain`, suggestions show how many entities each
+domain has in the connected home. Existing keys are left out of the list.
+Patterns under `customize_glob` remain free-form.
+
 In Home Assistant theme files, hover over a color swatch to edit a quoted
 hex value, `rgb()` or `rgba()`. The picker recognizes light and dark mode
 overrides and supports transparency in `rgba()`, `#RGBA` and `#RRGGBBAA`.
@@ -1261,7 +1267,12 @@ The first failed step is selected when available. Otherwise the editor
 opens at the last recorded step. Runs are grouped by day in local time.
 
 Use the filter in **Automation Runs** to focus on an outcome, such as
-errors, skipped runs or conditions that did not pass. In a recorded run,
+errors, skipped runs or conditions that did not pass. Expanded histories
+refresh when an automation triggers. While the view is visible, Spook
+also checks up to five expanded histories every 30 seconds in rotation
+to pick up failed conditions and runs that have finished.
+
+In a recorded run,
 choose **Next Failed Step or Unmet Condition** or **Previous Failed Step
 or Unmet Condition** to move between individual visits. An unmet
 condition can be an ordinary branch in a successful run.

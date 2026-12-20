@@ -117,6 +117,8 @@ export function registerAutomationRuns(
   let timer: ReturnType<typeof setTimeout> | undefined;
   const branches = new Map<string, Branch>();
   const pending = new Set<Branch>();
+  const polling = new Set<Branch>();
+  let pollTimer: ReturnType<typeof setTimeout> | undefined;
 
   function available(node: RunNode) {
     return view.visible && remote === current() && active.has(node);
@@ -141,15 +143,64 @@ export function registerAutomationRuns(
   });
 
   async function history(branch: Branch) {
+    if (polling.delete(branch)) armPoll();
     branch.dirty = false;
     const rows = await recentRuns(branch.file, filter);
     if (!available(branch.file)) return [];
     branch.loading = undefined;
+    if (!branch.expanded || branch.hidden) {
+      branch.dirty = true;
+      return [];
+    }
     for (const child of branch.rows) active.delete(child);
     for (const child of rows) active.add(child);
     branch.rows = rows;
+    track(branch);
     schedule(branch);
     return rows;
+  }
+
+  // Failed conditions never emit automation_triggered and a running trace
+  // can finish long after that event. Rotate a few visible histories at a
+  // time. A branch rejoins the queue only after VS Code reads it again.
+  function track(branch: Branch) {
+    if (
+      branch.file.traceKey &&
+      branch.expanded &&
+      !branch.hidden &&
+      !branch.loading &&
+      branch.rows.length
+    )
+      polling.add(branch);
+    else polling.delete(branch);
+    armPoll();
+  }
+
+  function armPoll() {
+    if (!polling.size) {
+      clearTimeout(pollTimer);
+      pollTimer = undefined;
+      return;
+    }
+    pollTimer ??= setTimeout(() => {
+      pollTimer = undefined;
+      let remaining = 5;
+      for (const branch of polling) {
+        polling.delete(branch);
+        if (
+          !available(branch.file) ||
+          branch.loading ||
+          branch.hidden ||
+          !branch.expanded
+        )
+          continue;
+        branch.dirty = true;
+        schedule(branch);
+        remaining--;
+        if (!remaining) break;
+      }
+      armPoll();
+    }, 30_000);
   }
 
   // VS Code can reuse cached children when a branch is reopened. Remember
@@ -165,6 +216,7 @@ export function registerAutomationRuns(
         if (
           !entry.expanded ||
           entry.hidden ||
+          entry.loading ||
           !entry.dirty ||
           !available(entry.file)
         )
@@ -183,12 +235,14 @@ export function registerAutomationRuns(
       const branch = branches.get(node.ref.id);
       if (!branch) return;
       branch.expanded = open;
+      track(branch);
       schedule(branch);
     } else if ("children" in node) {
       for (const file of node.children) {
         const branch = branches.get(file.ref.id);
         if (!branch) continue;
         branch.hidden = !open;
+        track(branch);
         schedule(branch);
       }
     }
@@ -234,6 +288,9 @@ export function registerAutomationRuns(
   }
 
   function reset() {
+    clearTimeout(pollTimer);
+    pollTimer = undefined;
+    polling.clear();
     clearTimeout(timer);
     timer = undefined;
     branches.clear();

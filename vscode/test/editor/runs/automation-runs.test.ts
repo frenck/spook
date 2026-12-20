@@ -30,7 +30,7 @@ const { registerAutomationRuns } =
     hooks.deregister(),
   );
 
-function host(t: TestContext) {
+function host(t: TestContext, ids = ["hall", "entry"]) {
   t.mock.timers.enable({ apis: ["setTimeout"] });
   const changes: (RunNode[] | undefined)[] = [];
   const listeners = new Map<string, (event: unknown) => void>();
@@ -80,7 +80,7 @@ function host(t: TestContext) {
         async request(type: string) {
           calls.push(type);
           if (type === "get_states")
-            return ["hall", "entry"].map((id) => ({
+            return ids.map((id) => ({
               entity_id: "automation." + id,
               state: "on",
               attributes: { id, friendly_name: id },
@@ -104,7 +104,7 @@ function host(t: TestContext) {
         },
       },
     }) as unknown as Remote;
-  let current = remote();
+  let current: Remote | undefined = remote();
   const context = { subscriptions: [] } as unknown as ExtensionContext;
   const update = registerAutomationRuns(
     context,
@@ -131,6 +131,13 @@ function host(t: TestContext) {
       view.visible = visible;
       handlers.get("visibility")!({ visible });
       await flush();
+    },
+    disconnect() {
+      current = undefined;
+      update(undefined);
+    },
+    dispose() {
+      context.subscriptions.at(-1)!.dispose();
     },
     switch() {
       current = remote();
@@ -293,4 +300,102 @@ test("select a filter without eager trace requests, show safe run details and re
   assert.match(failed.tooltip, /Duration unavailable/);
   assert.match(failed.tooltip, /Trigger unavailable/);
   assert.doesNotMatch(failed.tooltip, /private/);
+});
+
+test("visible histories pick up silent failed conditions and a running trace's finish", async (t) => {
+  const h = host(t);
+  await h.visible(true);
+  const [, file] = await h.children();
+  await h.children(file);
+  h.changes.length = 0;
+  const run = {
+    domain: "automation",
+    item_id: "entry",
+    run_id: "one",
+    timestamp: { start: "2026-03-01T04:30:00Z" },
+  };
+  h.traces.push(
+    { ...run, script_execution: "failed_conditions" },
+    { ...run, run_id: "two", state: "running" },
+  );
+  t.mock.timers.tick(29_000);
+  await h.wait();
+  assert.deepEqual(h.changes, []);
+  t.mock.timers.tick(500);
+  await h.wait();
+  assert.deepEqual(h.changes, [[file]]);
+  const [failed, running] = await h.children(file);
+  assert.equal((await window.getTreeItem(failed)).label, "Conditions not met");
+  assert.equal((await window.getTreeItem(running)).label, "Running");
+  h.traces[1] = { ...run, run_id: "two", script_execution: "finished" };
+  t.mock.timers.tick(30_000);
+  await h.wait();
+  assert.deepEqual(h.changes, [[file], [file]]);
+  const [, complete] = await h.children(file);
+  assert.equal((await window.getTreeItem(complete)).label, "Finished");
+});
+
+test("cap fallback refreshes and rotate expanded histories without overlapping reads", async (t) => {
+  const h = host(
+    t,
+    Array.from({ length: 7 }, (_, i) => "run" + i),
+  );
+  await h.visible(true);
+  const roots = await h.children();
+  for (const file of roots) await h.children(file);
+  h.changes.length = 0;
+  t.mock.timers.tick(30_000);
+  await h.wait();
+  assert.deepEqual(h.changes, [roots.slice(0, 5)]);
+  const release = h.block();
+  const history = h.children(roots[0]);
+  const duplicate = h.children(roots[0]);
+  t.mock.timers.tick(30_000);
+  await h.wait();
+  assert.deepEqual(h.changes, [roots.slice(0, 5), roots.slice(5)]);
+  assert.equal(h.calls.filter((c) => c === "trace/list").length, 8);
+  h.handlers.get("collapse")!({ element: roots[0] });
+  release();
+  assert.deepEqual(await history, []);
+  assert.deepEqual(await duplicate, []);
+  h.handlers.get("expand")!({ element: roots[0] });
+  await h.wait();
+  assert.deepEqual(h.changes.at(-1), [roots[0]]);
+});
+
+test("stop fallback refresh on collapse, hidden ancestor, hide, disconnect and disposal", async (t) => {
+  for (const reason of [
+    "collapse",
+    "ancestor",
+    "hide",
+    "disconnect",
+    "switch",
+    "dispose",
+  ] as const) {
+    const h = host(t);
+    await h.visible(true);
+    const [category] = await h.children();
+    const [file] = await h.children(category);
+    await h.children(file);
+    if (reason === "collapse" || reason === "ancestor")
+      h.handlers.get("collapse")!({
+        element: reason === "collapse" ? file : category,
+      });
+    else if (reason === "hide") await h.visible(false);
+    else h[reason]();
+    await flush();
+    h.changes.length = 0;
+    t.mock.timers.tick(90_000);
+    await h.wait();
+    assert.deepEqual(h.changes, [], reason);
+    if (reason === "collapse" || reason === "ancestor") {
+      h.handlers.get("expand")!({
+        element: reason === "collapse" ? file : category,
+      });
+      t.mock.timers.tick(30_000);
+      await h.wait();
+      assert.deepEqual(h.changes, [[file]], reason);
+    }
+    t.mock.timers.reset();
+  }
 });

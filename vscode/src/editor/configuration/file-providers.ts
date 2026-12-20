@@ -11,7 +11,7 @@ import {
 import { registerConfigurationTriggers } from "../automations/trigger-tools.ts";
 import { registerConfigurationSyntax } from "../validation/configuration-syntax.ts";
 import { registerConfigurationVariables } from "../variables/variable-tools.ts";
-import type { HomeData } from "../home/home-data.ts";
+import type { BlueprintHome } from "./blueprints/editor.ts";
 import { registerConfigurationOutline } from "../navigation/outline-provider.ts";
 import { registerIncludeReferences } from "./parents/references.ts";
 import { registerConfigurationReferences } from "../navigation/configuration-references.ts";
@@ -64,7 +64,7 @@ function fileFormatter(local: ConfigurationFile) {
 // formatters and color pickers belonging to unrelated projects.
 export function fileProviders(
   projects: ReturnType<typeof configurationProjects>,
-  live: (doc: TextDocument) => Promise<HomeData | undefined>,
+  live: BlueprintHome,
 ) {
   const registrations = new Map<TextDocument, Disposable>();
   function remove(doc: TextDocument) {
@@ -89,7 +89,7 @@ export function fileProviders(
     registrations.set(
       doc,
       Disposable.from(
-        registerAuthoring(local),
+        registerAuthoring(local, live),
         registerAliasCompletion(local),
         registerAnchorNavigation(local),
         fileFormatter(local),
@@ -97,7 +97,7 @@ export function fileProviders(
         registerConfigurationHighlighting(local),
         registerConfigurationOutline(local),
         registerSelection(local),
-        registerScriptNavigation(local, live),
+        registerScriptNavigation(local, async (doc) => (await live(doc))?.data),
         registerConfigurationVariables(local),
         registerConfigurationTriggers(local),
         registerConfigurationSyntax(local),

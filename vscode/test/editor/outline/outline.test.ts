@@ -1321,3 +1321,48 @@ actions: []
     [...doc.text.matchAll(/door/g)].map((match) => match.index),
   );
 });
+
+test("a linked blueprint entity input shows its live state and opens its value", async (t) => {
+  const h = host(t);
+  const subs = live(h);
+  const text = `- alias: First
+  triggers: []
+- alias: Arrival
+  use_blueprint:
+    path: example/arrival.yaml
+    input:
+      door: 'binary_sensor.door'
+      description: light.text
+`;
+  const start = text.indexOf("- alias: Arrival");
+  const doc = document("/config/automations.yaml", text);
+  const door = "binary_sensor.door";
+  h.sources.set(doc, () => ({
+    text: text.slice(start).replace("- ", "  "),
+    start,
+    kind: "automation",
+    current: () => true,
+    documentEntities: () => [
+      { id: "light.text", start: text.indexOf("light.text") },
+    ],
+    blueprintEntities: () => [{ id: door, start: text.indexOf(door) }],
+    data: homeData(async () => [
+      entity(door, "off"),
+      entity("light.text", "on"),
+    ]),
+  }));
+  h.activate(doc, start + 5);
+  await h.ready();
+  assert.deepEqual(subs[0].ids, [door]);
+  subs[0].send({ a: { [door]: { s: "on" } } });
+  subs[0].ack();
+  await h.settle(100);
+  const row = h.find(door)!;
+  assert.equal(h.item(row).description, "on");
+  await h.click(row);
+  const selection = h.shown[0].options.selection as {
+    start: { offset: number };
+    end: { offset: number };
+  };
+  assert.equal(text.slice(selection.start.offset, selection.end.offset), door);
+});

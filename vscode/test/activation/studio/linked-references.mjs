@@ -7,6 +7,7 @@ export async function checkLinkedReferences(page) {
     .first()
     .waitFor();
   await linkFolder(page);
+  await checkCustomization(page);
   const picker = page.locator(".quick-input-widget");
   await page.keyboard.press("ControlOrMeta+p");
   await picker.locator("input").first().fill("automations.yaml");
@@ -54,5 +55,43 @@ export async function checkLinkedReferences(page) {
 
   console.log(
     "Found linked and managed light.hallway references from local YAML",
+  );
+}
+
+async function checkCustomization(page) {
+  const picker = page.locator(".quick-input-widget");
+  await page.keyboard.press("ControlOrMeta+p");
+  await picker.locator("input").first().fill("customizations.yaml");
+  await picker
+    .locator(".monaco-list-row:visible")
+    .filter({ hasText: "customizations.yaml" })
+    .first()
+    .click();
+  const lines = page.locator(".monaco-editor .view-line:visible");
+  await lines.filter({ hasText: "'light.hal':" }).first().click();
+  await page.keyboard.press("End");
+  await page.keyboard.press("ArrowLeft");
+  await page.keyboard.press("ArrowLeft");
+  await page.keyboard.press("Control+Space");
+  await page
+    .locator(".suggest-widget .monaco-list-row:visible")
+    .filter({ hasText: "light.hallway" })
+    .first()
+    .dblclick();
+  await lines.filter({ hasText: "'light.hallway':" }).first().waitFor();
+  await page.keyboard.press("ArrowLeft");
+  await page.keyboard.press("ControlOrMeta+k");
+  await page.keyboard.press("ControlOrMeta+i");
+  await page
+    .locator(".monaco-hover:visible")
+    .filter({ hasText: "light.hallway" })
+    .filter({ hasText: "Inspect attributes" })
+    .first()
+    .waitFor();
+  await page.keyboard.press("Escape");
+  await page.keyboard.press("ControlOrMeta+z");
+  await lines.filter({ hasText: "'light.hal':" }).first().waitFor();
+  console.log(
+    "Completed and inspected a quoted entity customization inside a linked package",
   );
 }

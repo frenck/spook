@@ -1,3 +1,5 @@
+import { customizeHelp } from "./customize-help.ts";
+import type { BlueprintHome } from "../blueprints/editor.ts";
 import { registerPhrases } from "./phrase-providers.ts";
 import {
   CompletionItem,
@@ -25,7 +27,10 @@ function context({ data, path }: ConfigurationSource) {
   return data.area(path) ?? "fragment";
 }
 
-export function registerAuthoring(local: ConfigurationFile) {
+export function registerAuthoring(
+  local: ConfigurationFile,
+  live: BlueprintHome,
+) {
   return Disposable.from(
     registerPhrases(local),
     languages.registerCompletionItemProvider(
@@ -36,6 +41,17 @@ export function registerAuthoring(local: ConfigurationFile) {
           if (!source?.current() || token.isCancellationRequested) return;
           const area = context(source);
           const offset = doc.offsetAt(position);
+          const targets = await customizeHelp(
+            doc,
+            offset,
+            area,
+            token,
+            live,
+            source.current,
+            false,
+          );
+          if (!source.current() || token.isCancellationRequested) return;
+          if (Array.isArray(targets)) return targets;
           const line = doc.lineAt(position.line).text;
           const match = /[\w-]*$/.exec(line.slice(0, position.character))!;
           const suffix = line.slice(position.character);
@@ -107,6 +123,7 @@ export function registerAuthoring(local: ConfigurationFile) {
       },
       " ",
       "-",
+      ".",
     ),
     languages.registerHoverProvider(local.selector, {
       async provideHover(doc, position, token) {
@@ -122,6 +139,17 @@ export function registerAuthoring(local: ConfigurationFile) {
             hoverContents(field.card),
             new Range(doc.positionAt(field.start), doc.positionAt(field.end)),
           );
+        const target = await customizeHelp(
+          doc,
+          offset,
+          context(source),
+          token,
+          live,
+          source.current,
+          true,
+        );
+        if (!source.current() || token.isCancellationRequested) return;
+        if (target && !Array.isArray(target)) return target;
         const analyses = authoring(
           doc,
           source.data.area(source.path),

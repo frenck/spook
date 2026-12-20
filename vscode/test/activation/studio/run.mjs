@@ -284,6 +284,10 @@ lovelace:
     installIntegration(config);
     installDraftPair(config);
   });
+  writeFileSync(
+    join(project, "packages", "customizations.yaml"),
+    "homeassistant:\n  customize:\n    'light.hal':\n      friendly_name: Entry lamp\n",
+  );
   const referenceProfile = join(root, "reference-profile");
   mkdirSync(join(referenceProfile, "User"), { recursive: true });
   writeFileSync(

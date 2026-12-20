@@ -112,7 +112,7 @@ export function registerConfiguration(
 ) {
   const providers = fileProviders(
     projects,
-    async (doc) => (await options.live?.(doc))?.data,
+    options.live ?? (async () => undefined),
   );
   const problems = syntaxProblems(languages, "spook.includes");
   const selector = { pattern: "**/*.{yaml,yml}" };

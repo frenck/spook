@@ -341,3 +341,52 @@ sequence:
     undefined,
   );
 });
+
+test("linked blueprint dependencies merge confirmed inputs and template uses within the selected section", () => {
+  const file = `- alias: Outside
+  use_blueprint:
+    path: example/one.yaml
+    input: {door: binary_sensor.other}
+- alias: Arrival
+  use_blueprint:
+    path: example/two.yaml
+    input:
+      door: 'binary_sensor.door'
+      message: "{{ states('sensor.room') }}"
+      target: {entity_id: [light.hall, light.hall]}
+      entity_id: light.text
+- alias: Later
+  use_blueprint:
+    path: example/three.yaml
+    input: {door: binary_sensor.later}
+`.replaceAll("\n", "\r\n");
+  const start = file.indexOf("- alias: Arrival");
+  const end = file.indexOf("- alias: Later");
+  const hit = (id: string, offset = 0) => ({
+    id,
+    start: file.indexOf(id, offset),
+  });
+  const lamp = hit("light.hall");
+  const second = hit("light.hall", lamp.start + 1);
+  const { uses } = readContent(
+    source({
+      text: file.slice(start, end).replace("- ", "  "),
+      kind: "automation",
+      start,
+      documentEntities: () => [hit("light.text")],
+      blueprintEntities: () => [
+        hit("binary_sensor.other"),
+        hit("binary_sensor.door"),
+        lamp,
+        second,
+        hit("binary_sensor.later"),
+      ],
+    }),
+  );
+  assert.deepEqual(uses, [
+    hit("binary_sensor.door"),
+    hit("sensor.room"),
+    lamp,
+    second,
+  ]);
+});
