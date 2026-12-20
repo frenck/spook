@@ -86,6 +86,34 @@ export async function offline(page) {
   await lines.filter({ hasText: "triggers: []" }).first().waitFor();
   await tab(":not(.dirty)").waitFor();
 
+  // Use only this unsaved automation. Its trigger is absent from the home.
+  await page.keyboard.press("ControlOrMeta+a");
+  await page.keyboard.insertText(
+    "- triggers: [{trigger: sun, event: sunset, id: evening_light}]\n  conditions:\n    - condition: template\n      value_template: \"{{ trigger.id == 'eve' }}\"\n  actions: []\n",
+  );
+  const comparison = lines.filter({ hasText: "trigger.id" }).first();
+  await comparison.click();
+  await page.keyboard.press("End");
+  for (let i = 0; i < "' }}\"".length; i++)
+    await page.keyboard.press("ArrowLeft");
+  const trigger = page
+    .locator(".suggest-widget .monaco-list-row:visible")
+    .filter({ hasText: "evening_light" })
+    .first();
+  await requestSuggestions(page, trigger);
+  await trigger.click();
+  await lines
+    .filter({ hasText: /trigger\.id.*'evening_light'/ })
+    .first()
+    .waitFor();
+  await page.keyboard.press("ControlOrMeta+z");
+  await page.keyboard.press("ControlOrMeta+z");
+  await tab(":not(.dirty)").waitFor();
+  await lines.filter({ hasText: "triggers: []" }).first().waitFor();
+  console.log(
+    "Completed a trigger ID from the unsaved automation in Jinja offline",
+  );
+
   await command("Spook", "Check Configuration Includes");
   await rows
     .filter({ hasText: "YAML syntax" })

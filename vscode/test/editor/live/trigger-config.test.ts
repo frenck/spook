@@ -98,6 +98,12 @@ test("reject ambiguous, indirect or dynamic trigger subscriptions", () => {
   for (const fields of [
     "",
     "above: 10\nbelow: 3",
+    "above: '10'\nbelow: '3'",
+    "above: '1e9999'",
+    "above: 'NaN'",
+    "above: '0x10'",
+    "above: ''",
+    "above: !input 20",
     "below: light.a",
     "above: sensor.bad__name",
     "above: .nan",

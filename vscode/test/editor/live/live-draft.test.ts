@@ -434,3 +434,33 @@ test("combining conditions on one line retires ambiguous verdicts without distur
   assert.equal(calls.length, 3);
   live.dispose();
 });
+
+test("quoted numeric bounds share the same live trigger and condition as numbers", async () => {
+  const { live, calls } = fixture();
+  const yaml = `triggers:
+  - trigger: numeric_state
+    entity_id: sensor.hall
+    above: "-2.5"
+    below: '20'
+conditions:
+  - condition: numeric_state
+    entity_id: sensor.hall
+    above: "-2.5"
+    below: '20'`;
+  live.update(yaml);
+  await Promise.resolve();
+  assert.equal(calls.length, 2);
+  calls[1].emit({ result: true });
+  live.update(yaml.replaceAll(/["']/g, ""));
+  assert.equal(calls.length, 2);
+  assert.ok(calls.every((call) => !call.stopped));
+  assert.equal(live.indicators[1].tone, "pass");
+  assert.equal(
+    live.indicators[1].rule,
+    "Hall must be above -2.5 and below 20.",
+  );
+  live.update(yaml.replaceAll("'20'", "'{{ run_limit }}'"));
+  assert.deepEqual(live.indicators, []);
+  assert.ok(calls.every((call) => call.stopped));
+  live.dispose();
+});

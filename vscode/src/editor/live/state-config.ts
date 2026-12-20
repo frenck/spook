@@ -90,7 +90,13 @@ export function thresholds(row: YAMLMap) {
   if (!row.has("above") && !row.has("below")) return;
   for (const key of ["above", "below"]) {
     if (!row.has(key)) continue;
-    const value = scalar(row.get(key, true));
+    const raw = scalar(row.get(key, true));
+    // Home Assistant coerces numeric thresholds before checking entity IDs.
+    // Normalize only decimal literals so quoting a bound keeps its observer.
+    const value =
+      literal(raw) && /^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:e[+-]?\d+)?$/i.test(raw)
+        ? Number(raw)
+        : raw;
     if (
       !Number.isFinite(value) &&
       !(literal(value) && entity.test(value) && threshold.test(value))

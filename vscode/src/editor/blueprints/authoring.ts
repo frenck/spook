@@ -10,7 +10,7 @@ import {
   type CancellationToken,
   type TextDocument,
 } from "vscode";
-import { selectorOptions } from "../completion/action-fields.ts";
+import { selectorKind, selectorOptions } from "../completion/action-fields.ts";
 import { selectorCandidates, type Candidate } from "./candidates.ts";
 import {
   fieldKeySpot,
@@ -423,11 +423,12 @@ function valueSuggestions(
     );
   }
 
-  if (type !== "entity" || !mapping(raw)) return [];
+  const kind = selectorKind(input.selector);
+  if (!kind || (raw !== null && !mapping(raw))) return [];
   return shaped(
     position,
     config.multiple === true ? "many" : "single",
-    selectorCandidates(registry, entities, config, "entity").map(entityChoice),
+    selectorCandidates(registry, entities, config, kind).map(entityChoice),
   );
 }
 
@@ -452,7 +453,7 @@ function entityChoice(candidate: Candidate): Choice {
         : [candidate.name, candidate.detail].filter(Boolean).join(" · ") ||
           undefined,
     search: candidate.search,
-    insert: (quote) => scalarText(candidate.id, quote),
+    insert: (quote) => stringScalar(candidate.id, quote),
   };
 }
 
@@ -542,11 +543,10 @@ function targetSuggestions(
 }
 
 // Which of the home's data the suggestions at this position need.
-function needsHome(position: BlueprintPosition, input: BlueprintInput) {
-  if (position.kind !== "value") return false;
-  const type = selectorType(input);
-  if (type === "target") return !!position.field;
-  return type === "entity" && !position.field;
+function inventoryKind(position: BlueprintPosition, input: BlueprintInput) {
+  if (position.kind !== "value") return;
+  if (selectorType(input) === "target") return position.field?.slice(0, -3);
+  if (!position.field) return selectorKind(input.selector);
 }
 
 // Hover reads the document as it is. A document that does not parse cleanly
@@ -671,10 +671,11 @@ export async function valueCompletions(
     return;
   let entities: Entity[] = [];
   let registry: Registry;
-  if (needsHome(position, input)) {
+  const kind = inventoryKind(position, input);
+  if (kind) {
     if (!data) return;
     [entities, registry] = await Promise.all([
-      data.entities().catch(() => []),
+      kind === "entity" ? data.entities().catch(() => []) : [],
       data.targets().catch(() => undefined),
     ]);
     if (!current()) return;

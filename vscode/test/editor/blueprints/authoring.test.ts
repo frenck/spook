@@ -863,3 +863,51 @@ test("local path completions share quoted folder and file insertion", () => {
   assert.equal(file.insertText, "'Mamá''s lights/porch.yaml'");
   assert.equal(file.command, undefined);
 });
+
+test("complete standalone registry selectors without fetching entity states", async () => {
+  for (const [selector, value, expected] of [
+    [{ device: { filter: [{ integration: "hue" }] } }, "|", ["bridge"]],
+    [{ area: {} }, "|", ['"on"']],
+    [{ floor: null }, "'|'", ["'upstairs'"]],
+    [
+      { label: { multiple: true } },
+      "|",
+      ["\n      - garden", "\n      - porch"],
+    ],
+    [{ label: { multiple: true } }, "\n      - garden\n      - |", ["porch"]],
+  ] as const) {
+    const run = harness(header + "  input:\n    destination: " + value + "\n");
+    run.data.blueprints = async () => [
+      {
+        ...motion,
+        inputs: [
+          { id: "destination", name: "Destination", required: true, selector },
+        ],
+      },
+    ];
+    run.data.targets = async () =>
+      targetRegistry({
+        devices: [
+          { id: "bridge", integrations: ["hue"] },
+          { id: "ignored", integrations: ["other"] },
+          { id: "disabled", integrations: ["hue"], disabled: true },
+        ],
+        areas: [{ id: "on", name: "Office" }],
+        floors: [{ id: "upstairs", name: "Upstairs" }],
+        labels: [
+          { id: "garden", name: "Garden" },
+          { id: "porch", name: "Porch" },
+        ],
+      });
+    try {
+      const items = await run.complete();
+      assert.deepEqual(
+        items.map((item: { insertText: string }) => item.insertText),
+        expected,
+      );
+      assert.ok(!run.requests.includes("entities"));
+    } finally {
+      run.disposable.dispose();
+    }
+  }
+});

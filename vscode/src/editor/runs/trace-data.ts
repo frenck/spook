@@ -179,12 +179,34 @@ function decision(entry: Data): string {
 }
 
 function comparison(value: unknown, path: string) {
+  if (!mapping(value) || typeof value.result !== "boolean") return;
+  const entityCheck = /(?:^|\/)entity_id\/\d+$/.test(path);
+  // Home Assistant records a cutoff timestamp only after a state matched.
+  // wanted_state can be just the last alternative checked, or a helper's
+  // private value. Never show it as the sole requirement.
   if (
-    !mapping(value) ||
-    typeof value.result !== "boolean" ||
-    !Number.isFinite(value.state)
-  )
-    return;
+    entityCheck &&
+    "state" in value &&
+    !("wanted_state_above" in value) &&
+    !("wanted_state_below" in value)
+  ) {
+    const state =
+      typeof value.state === "string" &&
+      ["on", "off", "unknown", "unavailable"].includes(value.state)
+        ? "Value " + value.state
+        : undefined;
+    if ("duration" in value) {
+      if ("wanted_state" in value || timestamp(value.duration) === undefined)
+        return;
+      const reason = value.result
+        ? "State matched for the required duration"
+        : "State matched, but not for long enough";
+      return state ? state + " · " + reason : reason;
+    }
+    if ("wanted_state" in value) return state;
+    if (Number.isFinite(value.state)) return "Value " + value.state;
+  }
+  if (!Number.isFinite(value.state)) return;
   const limits = [];
   if (Number.isFinite(value.wanted_state_above))
     limits.push("above " + value.wanted_state_above);
@@ -192,12 +214,6 @@ function comparison(value: unknown, path: string) {
     limits.push("below " + value.wanted_state_below);
   if (limits.length)
     return "Value " + value.state + " · expected " + limits.join(" and ");
-  if (
-    /(?:^|\/)entity_id\/\d+$/.test(path) &&
-    !("wanted_state_above" in value) &&
-    !("wanted_state_below" in value)
-  )
-    return "Value " + value.state;
 }
 
 export function recordedRun(

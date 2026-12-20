@@ -244,3 +244,35 @@ test("a continued wait can time out without failing the run", () => {
     ],
   );
 });
+
+test("explain a matching state held too briefly without exposing helper or attribute values", () => {
+  const path = "action/0/if/condition/0/entity_id/0";
+  const results = [
+    { result: false, state: "on", duration: start },
+    { result: true, state: "private", duration: start },
+    { result: false, state: "unavailable", wanted_state: "private" },
+    { result: false, state: "private", wanted_state: "off" },
+    { result: true, state: "on", duration: "private" },
+    { result: true, state: "on", duration: start, wanted_state: "on" },
+    { result: false, state: "off\nprivate", wanted_state: "private" },
+  ];
+  const steps = read({
+    [path]: results.map((result) => ({ path, timestamp: finish, result })),
+    "action/0": [{ path: "action/0", timestamp: finish, result: results[0] }],
+  })!.steps;
+  assert.equal(steps[0].outcome, "Not passed");
+  assert.deepEqual(
+    steps.map((step) => step.detail),
+    [
+      "Value on · State matched, but not for long enough",
+      "State matched for the required duration",
+      "Value unavailable",
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+    ],
+  );
+  assert.doesNotMatch(JSON.stringify(steps), /private|wanted_state|2026-/);
+});

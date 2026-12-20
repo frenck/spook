@@ -1528,6 +1528,11 @@ IDs and automatic zero-based IDs from the current draft. Shared IDs appear
 once. Hover to see the matching triggers, use **Go to Definition** to reach
 them and **Find All References** to locate their conditions.
 
+In Jinja, type inside the quotes in `trigger.id == '…'` or
+`trigger.id in ['…']` to see the same IDs. Hover over an ID to see which
+triggers share it. These suggestions work offline and also support `!=`
+and `not in`.
+
 **Rename Symbol** (F2) updates a shared ID and its literal condition
 references in one draft edit. Automatic IDs, collisions and possible
 `trigger.id` template dependencies block the rename. Template expressions

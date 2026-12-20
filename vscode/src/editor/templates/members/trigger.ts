@@ -1,4 +1,5 @@
 import { isMap, isScalar, isSeq, parseDocument, type YAMLMap } from "yaml";
+import { mappedTriggerIds } from "../../automations/trigger-ids.ts";
 import { validTargetId } from "../../targets/target-references.ts";
 import type { DocumentKind } from "../../drafts/draft.ts";
 import { variablesIn } from "../../variables/variable-scope.ts";
@@ -208,6 +209,28 @@ function scope(text: string, offset: number) {
   const section = root.get("triggers", true) ?? root.get("trigger", true);
   const rows = section ? [...triggerRows(section)] : [];
   return { owner, rows, root, document };
+}
+
+export function comparisonTriggers(text: string, offset: number) {
+  const context = scope(text, offset);
+  if (
+    !context ||
+    context.document.errors.length ||
+    context.document.warnings.length
+  )
+    return [];
+  const { root, owner } = context;
+  const ids = mappedTriggerIds(root) ?? [];
+  if (!owner) return ids;
+  // Trigger-local variables see only the trigger that fired. A wait's
+  // trigger is outside the automation's list and has its own numbering.
+  const range = owner.range;
+  if (!range) return [];
+  const own = ids.find(
+    ({ role, start }) =>
+      role === "definition" && range[0] <= start && start < range[1],
+  );
+  return own ? ids.filter((entry) => entry.id === own.id) : [];
 }
 
 const stateKeys = new Set([

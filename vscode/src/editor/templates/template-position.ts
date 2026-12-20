@@ -20,6 +20,7 @@ export type TemplatePosition = {
   quote?: string;
   yamlQuote?: string;
   method?: boolean;
+  triggerId?: boolean;
   path?: string[];
   locals?: Map<string, string>;
 };
@@ -85,7 +86,13 @@ function kindAfter(prefix: string): Kind {
   return "function";
 }
 
-type Frame = { close: string; argument: number; call?: Call; stateList?: Call };
+type Frame = {
+  close: string;
+  argument: number;
+  call?: Call;
+  stateList?: Call;
+  triggerList?: boolean;
+};
 
 function keyword(argument: string) {
   return /^\s*([a-zA-Z_]\w*)\s*=(?!=)/.exec(argument)?.[1];
@@ -117,6 +124,16 @@ function nextArgument(frame: Frame, source: string, comma: number) {
   }
   call.index++;
   frame.argument = comma + 1;
+}
+
+// A direct comparison with the automation trigger, never a property of
+// another object, a filter, or a transformed ID.
+function comparesTrigger(prefix: string, list: boolean) {
+  const match =
+    /(?:^[-+]?|[(,=]|\b(?:if|elif|and|or|not|else)\b)\s*trigger\s*\.\s*id(?:\s*(==|!=)|\s+(?:not\s+)?(in))\s*$/.exec(
+      prefix,
+    );
+  return !!match && !!match[2] === list;
 }
 
 function stringEnd(source: string, start: number) {
@@ -175,13 +192,16 @@ export function jinjaPosition(
     if (char === "'" || char === '"') {
       const end = stringEnd(source, i);
       if (end >= at) {
-        if (!frame) return;
-        const argument = source.slice(frame.argument, i);
-        const call = frame.call
+        const argument = frame ? source.slice(frame.argument, i) : "";
+        const triggerId =
+          (frame?.triggerList && !argument.trim()) ||
+          comparesTrigger(source.slice(expression, i), false);
+        const call = frame?.call
           ? { ...frame.call, keyword: keyword(argument) }
-          : frame.stateList;
-        if (!call || !/^\s*(?:\w+\s*=\s*)?$/.test(argument)) return;
-        if (frame.stateList && argument.trim()) return;
+          : frame?.stateList;
+        if (!triggerId && (!call || !/^\s*(?:\w+\s*=\s*)?$/.test(argument)))
+          return;
+        if (frame?.stateList && argument.trim() && !triggerId) return;
         // An unfinished quote can run through the rest of a block scalar.
         // Never replace trailing template code or a different line.
         let limit = end;
@@ -197,7 +217,7 @@ export function jinjaPosition(
           yamlQuote: scalar.yamlQuote,
           locals: bindings.names(),
           kind: "function",
-          call,
+          ...(triggerId ? { triggerId: true } : { call }),
         };
       }
       i = end;
@@ -206,6 +226,11 @@ export function jinjaPosition(
         close: char === "(" ? ")" : char === "[" ? "]" : "}",
         argument: i + 1,
       };
+      if (
+        (char === "[" || char === "(") &&
+        comparesTrigger(source.slice(expression, i), true)
+      )
+        next.triggerList = true;
       // is_state accepts a list of comparison values. Keep its signature
       // for direct list elements without treating commas as new parameters.
       if (

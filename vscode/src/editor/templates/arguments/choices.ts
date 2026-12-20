@@ -1,3 +1,9 @@
+import {
+  triggerCard,
+  triggerGroups,
+  triggerSummary,
+} from "../../automations/trigger-groups.ts";
+import { comparisonTriggers } from "../members/trigger.ts";
 import type { CompletionSource } from "../../completion/source.ts";
 import { attributeOptions } from "../../completion/entity-options.ts";
 import type { HomeData } from "../../home/home-data.ts";
@@ -175,19 +181,37 @@ export async function argumentChoices(
 ) {
   const { data, kind, text } = source;
   const { quote, call, start, end, yamlQuote } = position;
-  if (!data || !quote || !call) return [];
-  if (
-    call.kind === "function" &&
-    (position.locals?.has(call.name) ||
-      (kind &&
-        variablesAt(text, start, kind).some(
-          (variable) => variable.name === call.name,
-        )))
-  )
-    return [];
+  if (!quote) return [];
   const value = hover ? text.slice(start, end) : undefined;
   if (value === "") return [];
-  const items = await choices(data, call, value);
+  let items: Choice[];
+  if (position.triggerId) {
+    if (kind !== "automation" || position.locals?.has("trigger")) return [];
+    const groups = triggerGroups(comparisonTriggers(text, start));
+    items = [...groups.values()]
+      .filter((group) => group.definitions.length)
+      .map((group) => ({
+        value: group.id,
+        detail: triggerSummary(group),
+        search: [
+          group.id,
+          ...group.definitions.map((entry) => entry.title),
+        ].join(" "),
+        card: triggerCard(group),
+      }));
+  } else {
+    if (!data || !call) return [];
+    if (
+      call.kind === "function" &&
+      (position.locals?.has(call.name) ||
+        (kind &&
+          variablesAt(text, start, kind).some(
+            (variable) => variable.name === call.name,
+          )))
+    )
+      return [];
+    items = await choices(data, call, value);
+  }
   const seen = new Set<string>();
   return items.flatMap((item) => {
     const insert = argumentText(item.value, quote, yamlQuote);
