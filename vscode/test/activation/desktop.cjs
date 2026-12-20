@@ -47,7 +47,7 @@ exports.run = async () => {
     );
   console.log("Verified packaged Spook in desktop VS Code " + vscode.version);
   // Detect launchers that exit successfully without running the tests.
-  writeFileSync(join(root, "passed"), "ok", { flag: "wx" });
+  writeFileSync(join(root, "passed"), vscode.version, { flag: "wx" });
 };
 
 async function checkConnected(spook) {

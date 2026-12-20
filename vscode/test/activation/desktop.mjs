@@ -1,3 +1,4 @@
+import { reportHost } from "./host-report.mjs";
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import {
@@ -103,6 +104,11 @@ try {
       browserDashboard("Desktop Dashboard"),
     );
   }
+  reportHost(
+    home ? "Desktop managed editing" : "Desktop offline editing",
+    manifest.version,
+    readFileSync(passed, "utf8"),
+  );
 } finally {
   try {
     await home?.close();

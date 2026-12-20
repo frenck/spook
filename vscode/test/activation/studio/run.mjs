@@ -1,3 +1,4 @@
+import { reportHost } from "../host-report.mjs";
 import { checkTranslated } from "./translated.mjs";
 import { checkAccessibleChecks } from "./accessibility.mjs";
 import {
@@ -275,6 +276,7 @@ lovelace:
     assert.deepEqual(JSON.parse(readFileSync(settings, "utf8")), preferences);
   }
   use("dist/spook.vsix");
+  const testedVersion = installed;
   browser = await chromium.launch();
   const empty = join(root, "empty");
   mkdirSync(empty);
@@ -534,6 +536,17 @@ mqtt:
       home,
     );
     assert.equal(readFileSync(file, "utf8"), linked);
+  }
+  if (process.env.GITHUB_STEP_SUMMARY) {
+    const versionAt = (path) =>
+      JSON.parse(readFileSync(join(directory, path, "package.json"), "utf8"))
+        .version;
+    reportHost(
+      "Studio Code Server",
+      testedVersion,
+      versionAt("lib/vscode"),
+      versionAt("."),
+    );
   }
   console.log("Studio Code Server checks passed");
 } finally {

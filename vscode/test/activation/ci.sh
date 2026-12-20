@@ -11,7 +11,7 @@ case "${1-all}" in
   *) echo "Expected stable, minimum or all" >&2; exit 2 ;;
 esac
 
-node --test test/activation/activate.test.cjs
+node --test test/activation/activate.test.cjs test/activation/host-report.test.mjs
 npx --no-install playwright install chromium --only-shell
 
 # All Web checks on one runner share the same local port.

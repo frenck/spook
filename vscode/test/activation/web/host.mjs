@@ -1,3 +1,4 @@
+import { reportHost } from "../host-report.mjs";
 import { commit, testRunnerDataDir } from "./version.mjs";
 import { execFileSync, spawnSync } from "node:child_process";
 import {
@@ -69,7 +70,7 @@ try {
     console.error(output);
     throw new Error("VS Code web host failed");
   }
-  const { engines } = JSON.parse(
+  const { engines, version } = JSON.parse(
     readFileSync(join(root, "extension/package.json"), "utf8"),
   );
   for (const marker of [
@@ -81,6 +82,10 @@ try {
     if (!line) throw new Error("Missing test result: " + marker);
     console.log(line);
   }
+  const resultLine = /Spook web host checks passed (\S+) (\S+)/.exec(output);
+  if (resultLine?.[2] !== version)
+    throw new Error("Web host loaded a different Spook version");
+  reportHost("Web offline editing", version, resultLine[1]);
 } finally {
   rmSync(root, { recursive: true, force: true });
 }

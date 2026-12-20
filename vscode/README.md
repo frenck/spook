@@ -2246,7 +2246,10 @@ Both packages land in `vscode/dist`. Nothing is published.
 For stable tags, two read-only jobs download the same pair and verify the
 release record against the build’s digest. They exercise desktop and Web
 on the current stable VS Code and the minimum supported version in parallel.
-The stable job also runs the Studio checks. Both jobs must pass before signing.
+The stable job also runs the Studio checks. The workflow summary lists
+the Spook and VS Code versions that passed desktop managed editing,
+desktop and Web offline editing, and Studio checks. The Studio entry
+also lists the code-server version. Both jobs must pass before signing.
 The signing job downloads a fresh copy. It compares the release record
 with the one tested and checks each package against the recorded digest,
 version and commit before signing. It retains both packages, the release
