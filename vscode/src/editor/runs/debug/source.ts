@@ -3,11 +3,15 @@ import { mapping } from "../../../protocol/values.ts";
 import { editorAPI } from "../../drafts/api.ts";
 import { parseDraft, type Draft } from "../../drafts/draft.ts";
 import { stepChanges } from "../step-changes.ts";
-import { recordedRun, timestamp } from "../trace-data.ts";
+import { recordedRun, timestamp, type RecordedVisit } from "../trace-data.ts";
 import { traceRanges } from "../trace-paths.ts";
 
 type Domain = "automation" | "script";
 type Variable = { name: string; value: string };
+type Inspection = {
+  current: Variable[];
+  earlier: { path: string; line: number; variables: Variable[] }[];
+};
 
 function list(value: unknown) {
   return Array.isArray(value) ? value : value === undefined ? [] : [value];
@@ -111,7 +115,7 @@ export async function debugSource(remote: Remote, draft: Draft, text: string) {
     async function inspect(
       runId: string,
       path: string,
-    ): Promise<Variable[] | undefined> {
+    ): Promise<Inspection | undefined> {
       if (!clean() || !runId || !paths?.has(path)) return;
       const value = await remote.client
         .request("trace/get", { domain, item_id: key, run_id: runId })
@@ -143,9 +147,46 @@ export async function debugSource(remote: Remote, draft: Draft, text: string) {
         entry.child_id !== undefined
       )
         return;
-      return stepChanges(value, { domain, key, run: { id: runId } }, last)?.map(
-        ({ label, description }) => ({ name: label, value: description }),
-      );
+      const source = { domain, key, run: { id: runId } };
+      const changes = (step: RecordedVisit) =>
+        stepChanges(value, source, step)?.map(({ label, description }) => ({
+          name: label,
+          value: description,
+        }));
+      const current = changes(last);
+      if (!current) return;
+
+      // Earlier visits can belong to a different iteration or scope. Keep
+      // their changes separate and omit visits whose order is ambiguous.
+      const earlier: Inspection["earlier"] = [];
+      const { steps } = trace;
+      // stepChanges searches a path's visits. Avoid repeatedly scanning a
+      // long loop with no deltas by indexing candidate timestamps once.
+      const changed = new Set<number>();
+      for (const entries of Object.values(value.trace)) {
+        if (!Array.isArray(entries)) continue;
+        for (const visit of entries) {
+          if (!mapping(visit) || !mapping(visit.changed_variables)) continue;
+          if (!Object.keys(visit.changed_variables).length) continue;
+          const time = timestamp(visit.timestamp);
+          if (time !== undefined) changed.add(time);
+        }
+      }
+      for (let i = steps.length - 2; i >= 0 && earlier.length < 20; i--) {
+        const step = steps[i];
+        const line = paths.get(step.path);
+        if (
+          !line ||
+          !changed.has(step.time) ||
+          steps[i - 1]?.time === step.time ||
+          steps[i + 1].time === step.time
+        )
+          continue;
+        const variables = changes(step);
+        if (variables?.length)
+          earlier.push({ path: step.path, line, variables });
+      }
+      return { current, earlier };
     }
     return { domain, key, paths, inspect };
   } catch {

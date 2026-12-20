@@ -12,11 +12,22 @@ import type { debugSource } from "./source.ts";
 type Source = NonNullable<Awaited<ReturnType<typeof debugSource>>>;
 type Link = Awaited<ReturnType<typeof attach>>;
 type Hit = { runId: string; path: string };
+type Inspection = NonNullable<Awaited<ReturnType<Source["inspect"]>>>;
+type Frame = {
+  id: number;
+  name: string;
+  line: number;
+  column: number;
+  source: { path: string; name?: string };
+};
+type Scope = { name: string; variablesReference: number; expensive: boolean };
 type Pause = Hit & {
   id: number;
   label: string;
   line: number;
-  variables: NonNullable<Awaited<ReturnType<Source["inspect"]>>>;
+  frames: Frame[];
+  scopes: Map<number, Scope[]>;
+  values: Map<number, Inspection["current"]>;
 };
 
 // VS Code may encode the port in the virtual path and normalize the
@@ -54,6 +65,7 @@ export function debugAdapter(
   // between pauses, without retaining its variables or reusing its handles.
   const resumed = new Map<string, string>();
   let nextRun = 0;
+  let handle = 0;
   const lines = new Map([...source.paths].map(([path, line]) => [line, path]));
   const file = { path: uri.toString(), name: uri.path.split("/").at(-1) };
   let seq = 0,
@@ -100,7 +112,59 @@ export function debugAdapter(
     const id = ++next;
     const label = resumed.get(runId) ?? "Run " + ++nextRun;
     resumed.delete(runId);
-    paused.set(id, { runId, path, id, label, line, variables });
+    // Only mapped ancestors in the attached YAML belong on the stack.
+    // Earlier siblings and repeat iterations belong in history instead.
+    const frames: Frame[] = [];
+    const scopes = new Map<number, Scope[]>();
+    const values = new Map<number, Inspection["current"]>();
+    const earlier = variables.earlier.map((visit, index) => {
+      const variablesReference = ++handle;
+      values.set(variablesReference, visit.variables);
+      return {
+        path: visit.path,
+        scope: {
+          name:
+            "Earlier change " +
+            (index + 1) +
+            " · Line " +
+            visit.line +
+            " · " +
+            visit.path,
+          variablesReference,
+          expensive: true,
+        },
+      };
+    });
+    for (
+      let action = path;
+      action;
+      action = action.slice(0, Math.max(0, action.lastIndexOf("/")))
+    ) {
+      const location = source.paths.get(action);
+      if (!location) continue;
+      const frameId = ++handle;
+      const currentAction = action === path;
+      frames.push({
+        id: frameId,
+        name: currentAction ? path : "Enclosing action · " + action,
+        source: file,
+        line: location,
+        column: 1,
+      });
+      const rows = earlier
+        .filter((visit) => currentAction || visit.path === action)
+        .map((visit) => visit.scope);
+      if (currentAction) {
+        values.set(frameId, variables.current);
+        rows.unshift({
+          name: "Recorded variable changes",
+          variablesReference: frameId,
+          expensive: false,
+        });
+      }
+      scopes.set(frameId, rows);
+    }
+    paused.set(id, { runId, path, id, label, line, frames, scopes, values });
     event("thread", { reason: "started", threadId: id });
     event("stopped", {
       reason: "breakpoint",
@@ -242,49 +306,40 @@ export function debugAdapter(
               name: label,
             })),
           });
-        case "stackTrace":
         case "scopes":
-        case "variables":
+        case "variables": {
+          for (const pause of paused.values()) {
+            if (command === "scopes" && typeof args.frameId === "number") {
+              const scopes = pause.scopes.get(args.frameId);
+              if (scopes) return reply({ scopes });
+            }
+            if (
+              command === "variables" &&
+              typeof args.variablesReference === "number"
+            ) {
+              const values = pause.values.get(args.variablesReference);
+              if (values)
+                return reply({
+                  variables: values.map(({ name, value }) => ({
+                    name,
+                    value,
+                    variablesReference: 0,
+                  })),
+                });
+            }
+          }
+          return reply(undefined, "This run is no longer paused.");
+        }
+        case "stackTrace":
         case "stepIn":
         case "continue": {
-          const id =
-            command === "variables"
-              ? args.variablesReference
-              : command === "scopes"
-                ? args.frameId
-                : args.threadId;
+          const id = args.threadId;
           const pause = typeof id === "number" ? paused.get(id) : undefined;
           if (!pause) return reply(undefined, "This run is no longer paused.");
           if (command === "stackTrace")
             return reply({
-              stackFrames: [
-                {
-                  id,
-                  name: pause.path,
-                  source: file,
-                  line: pause.line,
-                  column: 1,
-                },
-              ],
-              totalFrames: 1,
-            });
-          if (command === "scopes")
-            return reply({
-              scopes: [
-                {
-                  name: "Recorded variable changes",
-                  variablesReference: id,
-                  expensive: false,
-                },
-              ],
-            });
-          if (command === "variables")
-            return reply({
-              variables: pause.variables.map(({ name, value }) => ({
-                name,
-                value,
-                variablesReference: 0,
-              })),
+              stackFrames: pause.frames,
+              totalFrames: pause.frames.length,
             });
           await resume(pause, command === "stepIn" ? "step" : "continue");
           if (live()) reply({ allThreadsContinued: false });

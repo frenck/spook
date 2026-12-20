@@ -53,12 +53,27 @@ export async function checkDebugger(page, home) {
     await observer.request("call_service", {
       domain: "script",
       service: "turn_on",
-      service_data: { entity_id: "script.relocated" },
+      service_data: {
+        entity_id: "script.relocated",
+        variables: { count: 17, note: "private text" },
+      },
     });
     const hit = await observer.hit();
     assert.equal(hit.node, "sequence/1");
     await page
       .locator('.debug-toolbar [aria-label*="Continue"]')
+      .first()
+      .waitFor();
+    await command("Debug: Focus on Variables View");
+    const history = page
+      .getByRole("treeitem", { name: /Earlier change 1 .*sequence\/0/ })
+      .first();
+    await history.waitFor();
+    if ((await history.getAttribute("aria-expanded")) === "false") {
+      await history.locator(".monaco-tl-twistie").click();
+    }
+    await page
+      .getByRole("treeitem", { name: /count.*17/ })
       .first()
       .waitFor();
     await command("Spook: Stop Paused Home Assistant Run");

@@ -126,7 +126,10 @@ test("automation actions support both stored spellings and verify the separate t
       config,
       trace: { "action/0": [{ ...entry, path: "action/0" }] },
     });
-    assert.deepEqual(await source.inspect("run", "action/0"), []);
+    assert.deepEqual(await source.inspect("run", "action/0"), {
+      current: [],
+      earlier: [],
+    });
     config.id = "another";
     assert.equal(await source.inspect("run", "action/0"), undefined);
   }
@@ -190,7 +193,7 @@ test("replacement, saved changes, unsupported homes and edits during the read bl
   assert.deepEqual(older.calls, []);
 });
 
-test("expose only safe changes at the newest visit, even when last_step names an earlier visit", async () => {
+test("separate the paused visit from earlier changes even when last_step points elsewhere", async () => {
   const h = host();
   const body = h.response.trace();
   h.response.trace = () => ({
@@ -198,7 +201,10 @@ test("expose only safe changes at the newest visit, even when last_step names an
     last_step: "sequence/1",
     trace: {
       [path]: [
-        entry,
+        {
+          ...entry,
+          changed_variables: { count: 1, note: "never", secret_code: 77331 },
+        },
         {
           path,
           timestamp: "2026-12-01T10:00:00.000003Z",
@@ -224,19 +230,104 @@ test("expose only safe changes at the newest visit, even when last_step names an
   });
   const source = await h.attach();
   assert.ok(source);
-  assert.deepEqual(await source.inspect("run", path), [
-    { name: "count", value: "3" },
-    { name: "ready", value: "true" },
-    { name: "custom", value: "Number hidden" },
-    { name: "note", value: "Text hidden" },
-    { name: "response", value: "1 field" },
-    { name: "Hidden variables", value: "1" },
-  ]);
+  assert.deepEqual(await source.inspect("run", path), {
+    current: [
+      { name: "count", value: "3" },
+      { name: "ready", value: "true" },
+      { name: "custom", value: "Number hidden" },
+      { name: "note", value: "Text hidden" },
+      { name: "response", value: "1 field" },
+      { name: "Hidden variables", value: "1" },
+    ],
+    earlier: [
+      {
+        path: "sequence/1",
+        line: 3,
+        variables: [{ name: "level", value: "9" }],
+      },
+      {
+        path,
+        line: 2,
+        variables: [
+          { name: "count", value: "1" },
+          { name: "note", value: "Text hidden" },
+          { name: "Hidden variables", value: "1" },
+        ],
+      },
+    ],
+  });
+  assert.equal(h.calls.length, 2);
   assert.deepEqual(h.calls[1], {
     type: "trace/get",
     fields: { domain: "script", item_id: "original", run_id: "run" },
   });
   assert.equal(await source.inspect("run", "sequence/1"), undefined);
+});
+
+test("keep the last 20 repeat visits with changes, skipping unmapped and empty visits", async () => {
+  const h = host(`sequence:
+  - repeat:
+      count: 24
+      sequence:
+        - delay: 1
+`);
+  const body = h.response.trace();
+  const nested = "sequence/0/repeat/sequence/0";
+  const visits = Array.from({ length: 24 }, (_, count) => ({
+    path: nested,
+    timestamp: `2026-12-01T10:00:${String(count).padStart(2, "0")}Z`,
+    changed_variables: count < 22 ? { count } : {},
+  }));
+  const unmapped = "sequence/0/repeat/while/0";
+  h.response.trace = () => ({
+    ...body,
+    trace: {
+      [nested]: visits,
+      [unmapped]: [
+        {
+          path: unmapped,
+          timestamp: "2026-12-01T10:00:22.5Z",
+          changed_variables: { level: 99 },
+        },
+      ],
+    },
+  });
+  const source = await h.attach();
+  assert.ok(source);
+  assert.deepEqual(await source.inspect("run", nested), {
+    current: [],
+    earlier: Array.from({ length: 20 }, (_, i) => ({
+      path: nested,
+      line: 5,
+      variables: [{ name: "count", value: String(21 - i) }],
+    })),
+  });
+});
+
+test("omit earlier changes with tied timestamps across actions without losing the pause", async () => {
+  const h = host();
+  const body = h.response.trace();
+  const earlier = { ...entry, changed_variables: { count: 10 } };
+  h.response.trace = () => ({
+    ...body,
+    trace: {
+      [path]: [
+        earlier,
+        {
+          ...entry,
+          timestamp: "2026-12-01T10:00:01Z",
+          changed_variables: { count: 11 },
+        },
+      ],
+      "sequence/1": [{ ...earlier, path: "sequence/1" }],
+    },
+  });
+  const source = await h.attach();
+  assert.ok(source);
+  assert.deepEqual(await source.inspect("run", path), {
+    current: [{ name: "count", value: "11" }],
+    earlier: [],
+  });
 });
 
 test("refuse stale, completed, mismatched and ambiguous pauses", async () => {

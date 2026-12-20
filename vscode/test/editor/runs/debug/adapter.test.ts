@@ -53,7 +53,7 @@ async function setup() {
       ["sequence/1", 6],
     ]),
     async inspect() {
-      return changes;
+      return { current: changes, earlier: [] };
     },
   };
   const adapter = debugAdapter(
@@ -239,7 +239,9 @@ test("stale or unverifiable inspections detach without publishing variables or r
     source.inspect = async () => {
       if (issue === "stale") state.current = false;
       if (issue === "failed") throw new Error("private payload");
-      return issue === "missing" ? undefined : changes;
+      return issue === "missing"
+        ? undefined
+        : { current: changes, earlier: [] };
     };
     await adapter.hit(visit);
     assert.equal(state.ended, 1);
@@ -267,4 +269,58 @@ test("resumed label history is bounded without evicting paused runs", async () =
       { id: 133, name: "Run 131" },
     ],
   });
+});
+
+test("nested pauses expose enclosing YAML actions and isolate history by visit and run", async () => {
+  const { adapter, source, send } = await setup();
+  const parent = "sequence/1";
+  const repeat = parent + "/choose/0/sequence/0";
+  const leaf = repeat + "/repeat/sequence/1";
+  source.paths.set(repeat, 10);
+  source.paths.set(leaf, 14);
+  source.inspect = async () => ({
+    current: [],
+    earlier: [
+      { path: leaf, line: 14, variables: changes },
+      { path: parent, line: 6, variables: [{ name: "count", value: "2" }] },
+    ],
+  });
+  await adapter.hit({ ...visit, path: leaf });
+  await adapter.hit({ ...visit, path: leaf, runId: "other" });
+  const stack = (await send("stackTrace", { threadId: 1 })).body as {
+    stackFrames: { id: number; line: number }[];
+  };
+  assert.deepEqual(
+    stack.stackFrames.map((frame) => frame.line),
+    [14, 10, 6],
+  );
+  const scopes = async (frameId: number) =>
+    (
+      (await send("scopes", { frameId })).body as {
+        scopes: { name: string; variablesReference: number }[];
+      }
+    ).scopes;
+  const rows = await scopes(stack.stackFrames[0].id);
+  assert.deepEqual(
+    rows.map((row) => row.name),
+    [
+      "Recorded variable changes",
+      "Earlier change 1 · Line 14 · " + leaf,
+      "Earlier change 2 · Line 6 · " + parent,
+    ],
+  );
+  assert.deepEqual(await scopes(stack.stackFrames[1].id), []);
+  assert.deepEqual(await scopes(stack.stackFrames[2].id), [rows[2]]);
+  const read = () =>
+    send("variables", { variablesReference: rows[1].variablesReference });
+  assert.deepEqual((await read()).body, {
+    variables: [{ ...changes[0], variablesReference: 0 }],
+  });
+  await send("continue", { threadId: 1 });
+  assert.equal((await read()).success, false);
+  assert.equal(
+    (await send("scopes", { frameId: stack.stackFrames[2].id })).success,
+    false,
+  );
+  assert.equal((await send("stackTrace", { threadId: 2 })).success, true);
 });

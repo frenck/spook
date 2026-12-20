@@ -36,8 +36,10 @@ export async function managed(home, observer) {
     assert.equal(source.domain, "script");
     const first = "sequence/0";
     const second = "sequence/1";
+    const parent = "sequence/2";
+    const nested = parent + "/repeat/sequence/0";
     const lines = draft.text.split("\n");
-    assert.deepEqual([...source.paths.keys()], [first, second]);
+    assert.deepEqual([...source.paths.keys()], [first, second, parent, nested]);
     assert.match(lines[source.paths.get(first)], /^\s*level:/);
     assert.match(lines[source.paths.get(second)], /^\s*done:/);
     let pause = Promise.withResolvers();
@@ -82,15 +84,65 @@ export async function managed(home, observer) {
     const runId = await waitForPause(first);
     const values = await source.inspect(runId, first);
     assert.ok(values, "Verify the paused trace against the stored script");
-    assert.ok(values.some((row) => row.name === "count" && row.value === "17"));
+    assert.deepEqual(values.earlier, []);
+    assert.ok(
+      values.current.some((row) => row.name === "count" && row.value === "17"),
+    );
     assert.doesNotMatch(
       JSON.stringify(values),
       /private text|734821|secret_code/,
     );
     await session.resume(runId, "step");
     assert.equal(await waitForPause(second), runId);
-    assert.deepEqual(await source.inspect(runId, second), []);
+    const stepped = await source.inspect(runId, second);
+    assert.ok(stepped);
+    assert.deepEqual(stepped.current, []);
+    assert.equal(stepped.earlier.length, 1);
+    const [previous] = stepped.earlier;
+    assert.equal(previous.path, first);
+    assert.equal(previous.line, source.paths.get(first));
+    for (const [name, value] of [
+      ["count", "17"],
+      ["level", "18"],
+      ["note", "Text hidden"],
+    ]) {
+      assert.ok(
+        previous.variables.some(
+          (row) => row.name === name && row.value === value,
+        ),
+        "Expected earlier change for " + name,
+      );
+    }
+    assert.doesNotMatch(
+      JSON.stringify(stepped),
+      /private text|734821|secret_code/,
+    );
     assert.equal(await source.inspect(runId, first), undefined);
+    await session.set([first, nested]);
+    await session.resume(runId, "continue");
+    assert.equal(await waitForPause(nested), runId);
+    const inside = await source.inspect(runId, nested);
+    assert.ok(inside);
+    assert.ok(
+      inside.earlier.some(
+        (visit) =>
+          visit.path === second &&
+          visit.variables.some(
+            (row) => row.name === "done" && row.value === "true",
+          ),
+      ),
+    );
+    await session.resume(runId, "continue");
+    assert.equal(await waitForPause(nested), runId);
+    const repeated = await source.inspect(runId, nested);
+    assert.ok(repeated);
+    assert.ok(
+      repeated.earlier.some(
+        (visit) =>
+          visit.path === nested && visit.line === source.paths.get(nested),
+      ),
+    );
+    await session.set([first]);
     await session.resume(runId, "continue");
 
     async function stopped(run_id, outcome) {

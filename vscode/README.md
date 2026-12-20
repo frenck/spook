@@ -1539,8 +1539,21 @@ separately. Blueprints, parallel branches and disabled trace storage are
 unsupported.
 
 Each paused run appears as a thread. **Step Into** advances to another
-action boundary. **Continue** resumes that run. Variables show selected
-recorded changes only. Use **Spook: Stop Paused Home Assistant Run** to
+action boundary. **Continue** resumes that run.
+
+**Call Stack** shows the paused action and its enclosing actions in the
+same YAML document. Select a frame to jump to its line. In **Variables**,
+the paused frame shows changes recorded at that action. Expand **Earlier
+change** entries to inspect up to 20 previous action visits with recorded
+changes, newest first. Each visit to a loop stays separate. Enclosing
+frames show only entries for their own action from that history.
+
+These are recorded changes. A value from an earlier visit can be out of
+scope or have changed since then. Spook hides sensitive names and text
+values, summarizes collections and shows only selected numbers. A pause
+can have no recorded changes yet.
+
+Use **Spook: Stop Paused Home Assistant Run** to
 cancel a run. Disconnecting or editing the document ends the session
 and Spook attempts to resume its paused runs and remove its breakpoints.
 Check Home Assistant if cleanup cannot be confirmed.

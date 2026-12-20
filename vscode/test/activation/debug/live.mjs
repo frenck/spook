@@ -19,6 +19,11 @@ debug_managed:
         level: "{{ count + 1 }}"
     - variables:
         done: true
+    - repeat:
+        count: 2
+        sequence:
+          - variables:
+              level: "{{ count + repeat.index }}"
 debug_fixture:
   mode: parallel
   sequence:
