@@ -40,6 +40,7 @@ from ....llm_tools.base import AbstractSpookTool, ToolGroup, error
 from ....recorder_database.questions import (
     RecorderDidNotAnswer,
     async_ask_in_time,
+    async_queue_barrier,
     recorder_can_answer,
 )
 from ....recorder_database.statistics_explaining import (
@@ -47,10 +48,7 @@ from ....recorder_database.statistics_explaining import (
     read_alongside,
     window_of,
 )
-from ....recorder_database.statistics_fixing import (
-    async_queue_adjustment,
-    async_queue_barrier,
-)
+from ....recorder_database.statistics_fixing import async_queue_adjustment
 
 if TYPE_CHECKING:
     from collections.abc import Callable
