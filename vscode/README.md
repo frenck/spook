@@ -2220,8 +2220,10 @@ with `npm run build:release` in `../frontend`, then run
 `python3 script/editor_package.py v6.1.1` from the repository root.
 Both packages land in `vscode/dist`. Nothing is published.
 
-For stable tags, a read-only release job downloads those packages and runs
-the same activation, browser and code-server checks as pull requests.
+For stable tags, two read-only jobs download the same pair and verify the
+release record against the build’s digest. They exercise desktop and Web
+on the current stable VS Code and the minimum supported version in parallel.
+The stable job also runs the Studio checks. Both jobs must pass before signing.
 The signing job downloads a fresh copy. It compares the release record
 with the one tested and checks each package against the recorded digest,
 version and commit before signing. It retains both packages, the release
@@ -2299,8 +2301,9 @@ headless Chromium on localhost port 19397. It loads the packaged browser
 extension and opens a disposable virtual workspace. Set
 `SPOOK_TEST_YAML_EXTENSION` to the directory of a trusted installed
 Red Hat YAML extension to also check for duplicate diagnostics. The test
-uses no Home Assistant credentials. CI repeats these checks with
-`npm run test:web -- --minimum` on VS Code Web 1.100.0. The browser
+uses no Home Assistant credentials. CI repeats the Web checks on VS Code
+Web 1.100.0. Append `-- --minimum` to `npm run test:web`, `npm run test:sign-in`
+or `npm run test:home` to use that version locally. The browser
 entry uses a `.js` suffix because that loader appends it to other suffixes.
 When raising the minimum version, update the corresponding stable commit
 in `test/activation/web/version.mjs`.

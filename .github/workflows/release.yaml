@@ -23,6 +23,7 @@ jobs:
     outputs:
       stable: ${{ steps.tag.outputs.stable }}
       publish: ${{ steps.tag.outputs.publish }}
+      record: ${{ steps.packages.outputs.record }}
     steps:
       - name: ⤵️ Check out code from GitHub
         uses: actions/checkout@v7.0.1
@@ -66,6 +67,7 @@ jobs:
       # each. This is the only place the integration is zipped for a stable
       # release.
       - name: 📦 Build and verify the integration and the extension
+        id: packages
         if: steps.tag.outputs.stable == 'true'
         env:
           RELEASE_TAG: ${{ github.event.release.tag_name }}
@@ -73,6 +75,7 @@ jobs:
         run: |
           npm ci --ignore-scripts --prefix vscode
           python3 script/editor_package.py "${RELEASE_TAG}"
+          echo "record=$(sha256sum vscode/dist/release.json | cut -d ' ' -f1)" >> "$GITHUB_OUTPUT"
 
       - name: ⬆️ Hand the verified packages to the release
         if: steps.tag.outputs.stable == 'true'
@@ -89,13 +92,15 @@ jobs:
   # Install and exercise the uploaded pair in isolation. The signing job
   # downloads its own copy of this artifact, never the test workspace.
   editor:
-    name: Test the release pair
+    name: Test the release pair (${{ matrix.host }})
+    strategy:
+      fail-fast: false
+      matrix:
+        host: [stable, minimum]
     needs: frontends
     if: needs.frontends.outputs.stable == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 25
-    outputs:
-      record: ${{ steps.pair.outputs.record }}
     permissions:
       contents: read
     steps:
@@ -113,10 +118,11 @@ jobs:
       - name: Verify the packages before installing them
         id: pair
         env:
+          EXPECTED_RECORD: ${{ needs.frontends.outputs.record }}
           RELEASE_TAG: ${{ github.event.release.tag_name }}
         run: |
           python3 script/editor_package.py --verify "${RELEASE_TAG}"
-          echo "record=$(sha256sum vscode/dist/release.json | cut -d ' ' -f1)" >> "$GITHUB_OUTPUT"
+          test "$(sha256sum vscode/dist/release.json | cut -d ' ' -f1)" = "$EXPECTED_RECORD"
 
       - name: Set up Node.js
         uses: actions/setup-node@v7.2.0
@@ -130,13 +136,20 @@ jobs:
           python-version: "3.14"
           enable-cache: false
 
-      - name: Test the editor and the packaged pair
-        run: |
-          npm ci --ignore-scripts --prefix vscode
-          npm test --prefix vscode
-          bash vscode/test/activation/ci.sh
+      - name: Install editor test dependencies
+        run: npm ci --ignore-scripts --prefix vscode
+
+      - name: Test the editor
+        if: matrix.host == 'stable'
+        run: npm test --prefix vscode
+
+      - name: Exercise the packaged pair
+        env:
+          EDITOR_HOST: ${{ matrix.host }}
+        run: bash vscode/test/activation/ci.sh "$EDITOR_HOST"
 
       - name: Test the Studio preview with the release pair before signing
+        if: matrix.host == 'stable'
         env:
           RELEASE_TAG: ${{ github.event.release.tag_name }}
         run: |
@@ -264,7 +277,7 @@ jobs:
       - name: Verify the tested pair and fetch both source archives
         env:
           RELEASE_TAG: ${{ github.event.release.tag_name }}
-          TESTED_RECORD: ${{ needs.editor.outputs.record }}
+          TESTED_RECORD: ${{ needs.frontends.outputs.record }}
         run: |
           test "$(sha256sum vscode/dist/release.json | cut -d ' ' -f1)" = "$TESTED_RECORD"
           python3 script/editor_package.py --verify "${RELEASE_TAG}"

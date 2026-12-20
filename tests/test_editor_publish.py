@@ -345,10 +345,37 @@ def test_studio_release_preview() -> None:
     preview = next(step for step in steps if "studio/preview.sh" in step.get("run", ""))
     assert steps.index(pair) < steps.index(suite) < steps.index(preview)
     assert not preview.get("continue-on-error")
-    assert "if" not in preview
+    assert preview["if"] == "matrix.host == 'stable'"
     assert preview["env"]["RELEASE_TAG"] == "${{ github.event.release.tag_name }}"
     assert 'export SPOOK_CODE_SERVER_ROOT="$RUNNER_TEMP/code-server"' in preview["run"]
     assert 'studio/preview.sh "$RELEASE_TAG" ' in preview["run"]
+
+
+def test_release_host_matrix() -> None:
+    """Require both hosts to exercise the exact release record used by signing."""
+    workflow = Path(__file__).parents[1] / ".github/workflows/release.yaml"
+    jobs = yaml.safe_load(workflow.read_text())["jobs"]
+    build, editor, sign = (jobs[name] for name in ("frontends", "editor", "sign"))
+    assert editor["strategy"]["matrix"]["host"] == ["stable", "minimum"]
+    assert not editor["strategy"]["fail-fast"]
+    assert editor["needs"] == "frontends"
+    assert set(sign["needs"]) == {"frontends", "editor"}
+    assert sign["if"] == editor["if"] == "needs.frontends.outputs.stable == 'true'"
+    assert build["outputs"]["record"] == "${{ steps.packages.outputs.record }}"
+    packages = next(step for step in build["steps"] if step.get("id") == "packages")
+    assert "record=$(sha256sum vscode/dist/release.json" in packages["run"]
+    suite = next(s for s in editor["steps"] if "activation/ci.sh" in s.get("run", ""))
+    assert "if" not in suite
+    assert not suite.get("continue-on-error")
+    assert suite["env"]["EDITOR_HOST"] == "${{ matrix.host }}"
+    assert 'ci.sh "$EDITOR_HOST"' in suite["run"]
+    for job, key in ((editor, "EXPECTED_RECORD"), (sign, "TESTED_RECORD")):
+        step = next(s for s in job["steps"] if key in s.get("env", {}))
+        assert "if" not in step
+        assert not step.get("continue-on-error")
+        assert step["env"][key] == "${{ needs.frontends.outputs.record }}"
+        assert "sha256sum vscode/dist/release.json" in step["run"]
+        assert f'= "${key}"' in step["run"]
 
 
 def test_registry_verification_retry() -> None:
