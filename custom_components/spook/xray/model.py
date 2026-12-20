@@ -370,12 +370,17 @@ def _areas_of(
     devices: Iterable[dr.DeviceEntry],
     same_things: Mapping[str, tuple[str, ...]],
     areas: Mapping[str, ModelArea],
+    part_of: Mapping[str, str],
 ) -> dict[str, str | None]:
-    """Return the area of each device: its own, or else that of its twins.
+    """Return the area of each device: its own, its twins', or its whole's.
 
     The router's client of a plug in the kitchen is in the kitchen: it is
     the same thing. Without this, every such client waits for a room. Only
     when its twins agree on one, though: a guess is worse than asking.
+
+    A part is where the device it is in is, all the way up, unless it has a
+    room of its own: an outlet of a strip is in the room of the strip, the
+    way a child device is where its parent is.
     """
     own_area = {
         device.id: device.area_id for device in devices if device.area_id in areas
@@ -393,6 +398,19 @@ def _areas_of(
             if twin in own_area
         }
         area_of[device.id] = twin_areas.pop() if len(twin_areas) == 1 else None
+
+    for device_id, area in area_of.items():
+        if area is not None:
+            continue
+
+        seen = {device_id}
+        whole = part_of.get(device_id)
+        while whole is not None and whole not in seen:
+            seen.add(whole)
+            if (found := area_of.get(whole)) is not None:
+                area_of[device_id] = found
+                break
+            whole = part_of.get(whole)
 
     return area_of
 
@@ -509,7 +527,7 @@ def _async_read_devices(  # pylint: disable=too-many-locals
     integrations = {
         entry.entry_id: entry.domain for entry in hass.config_entries.async_entries()
     }
-    area_of_main = _areas_of(main_devices, same_things, areas)
+    area_of_main = _areas_of(main_devices, same_things, areas, part_of)
 
     devices: dict[str, ModelDevice] = {}
     for device in main_devices:

@@ -307,6 +307,61 @@ async def test_a_device_registered_behind_its_own_product_is_a_part(  # pylint: 
     assert rows[sockets.id]["state"] == STATE_DEVICE_UNAVAILABLE
 
 
+async def test_a_part_is_where_the_device_it_is_in_is(hass: HomeAssistant) -> None:
+    """Test a part with no room of its own is in the room of its device.
+
+    The X-ray page says a part, like one outlet of a power strip, is where
+    the strip is, unless the part has a room of its own. A child device has
+    always been read that way; a device registered behind its own product is
+    a part too, and it was left waiting in No room yet.
+    """
+    registry = dr.async_get(hass)
+    areas = ar.async_get(hass)
+    entry = _entry(hass, "lightwave_smart")
+    kitchen = areas.async_create("Kitchen")
+    hall = areas.async_create("Hall")
+
+    def device(key: str, model: str, **kwargs: Any) -> dr.DeviceEntry:
+        return registry.async_get_or_create(
+            config_entry_id=entry.entry_id,
+            identifiers={("lightwave_smart", key)},
+            name=key,
+            manufacturer="LightwaveRF",
+            model=model,
+            **kwargs,
+        )
+
+    link = device("link", "L2")
+    strip = device("Strip", "L42", via_device_id=link.id)
+    registry.async_update_device(strip.id, area_id=kitchen.id)
+    outlet = device("Outlet", "L42", via_device_id=strip.id)
+    own_room = device("Own room outlet", "L42", via_device_id=strip.id)
+    registry.async_update_device(own_room.id, area_id=hall.id)
+    inner = device("Inner outlet", "L42", via_device_id=outlet.id)
+
+    model = async_read_model(hass)
+
+    assert model.devices[strip.id].kind == KIND_DEVICE
+    assert model.devices[outlet.id].part_of == strip.id
+    assert model.devices[inner.id].part_of == outlet.id
+    assert model.devices[strip.id].area_id == kitchen.id
+    # The strip is in the kitchen, so its parts are too, all the way down.
+    assert model.devices[outlet.id].area_id == kitchen.id
+    assert model.devices[inner.id].area_id == kitchen.id
+    # A part with a room of its own stays in it.
+    assert model.devices[own_room.id].area_id == hall.id
+
+    overview = async_overview(hass, model)
+    assert outlet.id not in overview["no_room"]
+    assert inner.id not in overview["no_room"]
+    kitchen_devices = next(
+        area["devices"] for area in overview["areas"] if area["id"] == kitchen.id
+    )
+    assert outlet.id in kitchen_devices
+    assert inner.id in kitchen_devices
+    assert strip.id in kitchen_devices
+
+
 @pytest.mark.parametrize(
     ("via_model", "model", "same_entry"),
     [
