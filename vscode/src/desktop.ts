@@ -21,7 +21,7 @@ import {
 } from "vscode";
 import { register } from "./extension.ts";
 import { recentDocuments } from "./editor/workspace/recent.ts";
-import { authorize, refresh, revoke } from "./desktop/oauth.ts";
+import { authorize, refresh, refreshSaved, revoke } from "./desktop/oauth.ts";
 
 export function activate(context: ExtensionContext) {
   const studio = studioConnection(process.env, () => workspace.isTrusted);
@@ -55,7 +55,7 @@ export function activate(context: ExtensionContext) {
       const token = await refresh(home, saved, signal);
       signal?.throwIfAborted();
       if (token) return token;
-      await homes.update(home);
+      if (!(await homes.forget(home, saved.refreshToken))) return;
     }
     signal?.throwIfAborted();
     return window.withProgress(
@@ -124,10 +124,7 @@ export function activate(context: ExtensionContext) {
         entries.unshift({ home: studioHome, name: "Studio Code Server" });
       return pickHome(entries);
     },
-    async refresh(home, signal) {
-      const saved = await homes.get(home);
-      if (saved && !signal.aborted) return refresh(home, saved, signal);
-    },
+    refresh: (home, signal) => refreshSaved(homes, home, signal),
     studio,
   });
   const { clearPins } = recentDocuments(context);

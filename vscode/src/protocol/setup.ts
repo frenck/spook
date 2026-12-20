@@ -42,18 +42,21 @@ export async function diagnoseSetup(request: EditorClient["request"]) {
   )
     return "invalid_response";
   if (!entries.length) throw new SetupRequired("unconfigured");
-  if (entries.some((entry) => entry.state === "loaded"))
+  // Home Assistant sets disabled_by before unloading a running entry and
+  // skips both disabled and ignored entries during setup.
+  const enabled = entries.filter(
+    (entry) => !entry.disabled_by && entry.source !== "ignore",
+  );
+  if (enabled.some((entry) => entry.state === "loaded"))
     throw new SetupRequired("outdated");
   // Home Assistant may accept WebSocket connections before Spook finishes setup.
-  const starting = entries.some(
-    (entry) =>
-      !entry.disabled_by &&
-      [
-        "not_loaded",
-        "setup_in_progress",
-        "setup_retry",
-        "unload_in_progress",
-      ].includes(entry.state),
+  const starting = enabled.some((entry) =>
+    [
+      "not_loaded",
+      "setup_in_progress",
+      "setup_retry",
+      "unload_in_progress",
+    ].includes(entry.state),
   );
   throw new SetupRequired("inactive", starting);
 }

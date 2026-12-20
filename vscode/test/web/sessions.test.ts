@@ -43,3 +43,60 @@ test("replacing or removing a session aborts only its outstanding refreshes", as
   assert.deepEqual(revoked, ["first", "second"]);
   assert.deepEqual(sessions.homes(), []);
 });
+
+test("resume reports a rejected refresh token and drops the remembered session", async (t) => {
+  t.mock.method(globalThis, "fetch", async () =>
+    Response.json({ error: "invalid_grant" }, { status: 400 }),
+  );
+  const sessions = new WebSessions();
+  sessions.remember(home, { clientId: "editor", refreshToken: "gone" });
+  const lifetime = sessions.signal(home)!;
+
+  await assert.rejects(sessions.resume(home, new AbortController().signal), {
+    code: "auth_invalid",
+  });
+  assert.ok(lifetime.aborted);
+  assert.deepEqual(sessions.homes(), []);
+});
+
+test("resume is silent when no session is remembered", async (t) => {
+  const fetch = t.mock.method(globalThis, "fetch", async () =>
+    Response.json({}),
+  );
+  const sessions = new WebSessions();
+
+  const resumed = await sessions.resume(home, new AbortController().signal);
+  assert.equal(resumed, undefined);
+  assert.equal(fetch.mock.callCount(), 0);
+});
+
+test("resume is silent when the caller cancels and keeps the session", async (t) => {
+  const signals: AbortSignal[] = [];
+  t.mock.method(globalThis, "fetch", async (_url: URL, init: RequestInit) => {
+    const signal = init.signal!;
+    signals.push(signal);
+    return new Promise<Response>((_, reject) => {
+      signal.addEventListener("abort", () => reject(signal.reason));
+    });
+  });
+  const sessions = new WebSessions();
+  sessions.remember(home, { clientId: "editor", refreshToken: "live" });
+  const controller = new AbortController();
+
+  const resumed = sessions.resume(home, controller.signal);
+  controller.abort();
+  assert.equal(await resumed, undefined);
+  assert.ok(signals[0].aborted);
+  assert.deepEqual(sessions.homes(), [home]);
+});
+
+test("refresh stays silent when Home Assistant rejects the refresh token", async (t) => {
+  t.mock.method(globalThis, "fetch", async () =>
+    Response.json({ error: "invalid_grant" }, { status: 400 }),
+  );
+  const sessions = new WebSessions();
+  sessions.remember(home, { clientId: "editor", refreshToken: "gone" });
+
+  assert.equal(await sessions.refresh(home), undefined);
+  assert.deepEqual(sessions.homes(), []);
+});

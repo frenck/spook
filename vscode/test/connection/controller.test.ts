@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { registerHooks } from "node:module";
 import test from "node:test";
 import type { ExtensionContext, StatusBarItem, Uri } from "vscode";
+import { SetupRequired } from "../../src/protocol/setup.ts";
 import { studioHome } from "../../src/connection/home.ts";
 import type { Remote } from "../../src/connection/session.ts";
 
@@ -201,4 +202,29 @@ test("Reconnect on a version warning opens the same home explicitly", async () =
   await controller.startup();
   assert.equal(attempts, 2);
   assert.equal(controller.session.current?.home, studioHome);
+});
+
+test("inactive Studio integration offers a check without blocking startup or opening a stale browser", async () => {
+  let answer!: (button: string) => void;
+  let notices = 0;
+  window.showInformationMessage = (message: string, action: string) => {
+    assert.match(message, /Studio Code Server.*isn’t running/);
+    assert.equal(action, "Check Integration");
+    notices++;
+    return new Promise<string>((resolve) => {
+      answer = resolve;
+    });
+  };
+  const controller = start({
+    saved: studioHome,
+    async studio() {
+      throw new SetupRequired("inactive");
+    },
+  });
+  await controller.startup();
+  assert.equal(notices, 1);
+  controller.disconnect();
+  answer("Check Integration");
+  await new Promise((resolve) => setImmediate(resolve));
+  assert.deepEqual(controller.calls, [studioHome]);
 });

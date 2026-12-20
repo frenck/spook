@@ -78,6 +78,18 @@ await workbench(testHome, async ({ home, page, command, status, picker }) => {
   await command("Reconnect to Home Assistant");
   await waitFor("handshake", 3);
   await status("Test Home");
+  home.expire();
+  const signIn = page
+    .locator(".notification-toast")
+    .filter({ hasText: "Home Assistant rejected this session" })
+    .getByRole("button", { name: "Sign In", exact: true });
+  await signIn.waitFor();
+  assert.equal(home.counts.authorize, 1);
+  assert.equal(home.counts.handshake, 3);
+  await signIn.click();
+  await waitFor("handshake", 4);
+  await status("Test Home");
+  console.log("Recovered an expired session only after choosing Sign In");
   await command("Sign Out");
   await picker
     .locator(".monaco-list-row")
@@ -87,11 +99,11 @@ await workbench(testHome, async ({ home, page, command, status, picker }) => {
   await waitFor("revoke", 1);
   await status("Spook: Disconnected");
   assert.deepEqual(home.counts, {
-    authorize: 1,
-    exchange: 1,
+    authorize: 2,
+    exchange: 2,
     // One refresh per reconnect, denied or not.
     refresh: refusals.length + 2,
-    handshake: 3,
+    handshake: 4,
     revoke: 1,
   });
   console.log("Spook web authorization, reconnect and sign-out passed");

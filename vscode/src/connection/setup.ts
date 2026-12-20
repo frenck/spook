@@ -30,7 +30,11 @@ const steps = {
   },
 };
 
-export async function offerSetup(home: string, issue: SetupIssue) {
+export async function offerSetup(
+  home: string,
+  issue: SetupIssue,
+  current: () => boolean,
+) {
   const { message, action, path } = steps[issue];
   const host = homeHost(home);
   const retry = "Retry Connection";
@@ -39,10 +43,12 @@ export async function offerSetup(home: string, issue: SetupIssue) {
     action,
     retry,
   );
+  if (!current()) return false;
   if (choice !== action) return choice === retry;
   const base = await browserHome(home);
-  if (!base) return false;
+  if (!base || !current()) return false;
   const opened = await env.openExternal(Uri.parse(new URL(path, base).href));
+  if (!current()) return false;
   if (!opened) {
     void window.showErrorMessage(`Could not open Home Assistant at ${host}.`);
     return false;

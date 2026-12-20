@@ -59,10 +59,12 @@ const features = {
   ],
   Documents: [
     "editor.files",
+    "editor.shared_yaml",
     "editor.search",
     "editor.validate",
     "editor.audit",
   ],
+  Navigation: ["editor.esphome", "editor.handoff"],
   Categories: [
     "automation.categories",
     "editor.categories",
@@ -91,6 +93,9 @@ const features = {
 
 const names: Record<string, string> = {
   "editor.files": "workspace files",
+  "editor.shared_yaml": "browse shared YAML",
+  "editor.esphome": "find ESPHome devices",
+  "editor.handoff": "open items from Home Assistant",
   "automation.categories": "automation categories",
   "editor.ownership": "document sources",
   "editor.categories": "document categories",
@@ -111,10 +116,23 @@ const names: Record<string, string> = {
   "xray.browse": "X-Ray",
 };
 
-export function featureGroups(capabilities: string[], supported: boolean) {
+export function featureGroups(
+  capabilities: string[],
+  supported: boolean,
+  desktop: boolean,
+) {
+  function offered(key: string) {
+    if (
+      key === "editor.handoff" &&
+      !desktop &&
+      !capabilities.includes("editor.web_handoff")
+    )
+      return false;
+    return capabilities.includes(key);
+  }
   return Object.entries(features).flatMap(([label, keys]) => {
     const description = keys
-      .filter((key) => capabilities.includes(key) === supported)
+      .filter((key) => offered(key) === supported)
       .map((key) => names[key] ?? key.split(".")[1])
       .join(", ");
     return description ? [{ label, description }] : [];

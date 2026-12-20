@@ -232,7 +232,7 @@ test("linked homes respect workspace pinning and the web editor's transport rule
   );
 });
 
-test("report only definitive permission and compatibility errors and stop retrying", async () => {
+test("report definitive session, permission and compatibility errors and stop retrying", async () => {
   for (const code of [
     "client_too_old",
     "server_too_old",
@@ -257,7 +257,10 @@ test("report only definitive permission and compatibility errors and stop retryi
         reports.push(error);
       },
     );
-    const definitive = code.endsWith("_too_old") || code === "unauthorized";
+    const definitive =
+      code.endsWith("_too_old") ||
+      code === "unauthorized" ||
+      code === "auth_invalid";
     assert.deepEqual(reports, definitive ? [failure] : [], code);
     if (definitive) assert.equal(calls, 2);
   }
@@ -375,3 +378,28 @@ for (const reason of ["closed", "aborted", "superseded", "disconnect"]) {
     );
   });
 }
+
+test("report inactive or outdated installations once and give a starting integration time to load", async () => {
+  for (const failure of [
+    new SetupRequired("inactive"),
+    new SetupRequired("outdated"),
+    new SetupRequired("inactive", true),
+    new SetupRequired("missing"),
+  ]) {
+    const retry = new Reconnect(async () => {});
+    const reports: Error[] = [];
+    let attempts = 0;
+    await retry.run(
+      true,
+      async () => {
+        attempts++;
+        throw failure;
+      },
+      (error) => {
+        reports.push(error);
+      },
+    );
+    assert.equal(attempts, failure.starting ? 6 : 1);
+    assert.deepEqual(reports, failure.issue === "missing" ? [] : [failure]);
+  }
+});

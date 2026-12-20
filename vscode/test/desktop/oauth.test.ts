@@ -4,7 +4,12 @@ import { createHash } from "node:crypto";
 import { once } from "node:events";
 import { createServer } from "node:http";
 import test from "node:test";
-import { authorize, refresh, revoke } from "../../src/desktop/oauth.ts";
+import {
+  authorize,
+  refresh,
+  refreshSaved,
+  revoke,
+} from "../../src/desktop/oauth.ts";
 
 test("keep the login and token endpoints on the selected home", () => {
   assert.equal(
@@ -91,4 +96,80 @@ test("cancelled browser sign-in stops listening", async () => {
   );
   assert.ok(callback);
   await assert.rejects(fetch(callback));
+});
+
+test("only a rejected current saved session prompts for reauthentication", async (t) => {
+  const home = "https://home.example/";
+  const session = {
+    home,
+    name: "Kitchen",
+    clientId: "client",
+    refreshToken: "original",
+  };
+  const signal = new AbortController().signal;
+  const rejected = () =>
+    Response.json({ error: "invalid_grant" }, { status: 400 });
+  const request = t.mock.method(globalThis, "fetch", async () => rejected());
+  const saved = {
+    async get() {
+      return session;
+    },
+  };
+  assert.equal(
+    await refreshSaved(
+      {
+        async get() {
+          return undefined;
+        },
+      },
+      home,
+      signal,
+    ),
+    undefined,
+  );
+  assert.equal(await refreshSaved(saved, home, AbortSignal.abort()), undefined);
+  assert.equal(request.mock.callCount(), 0);
+  await assert.rejects(refreshSaved(saved, home, signal), {
+    code: "auth_invalid",
+  });
+  assert.equal(await refresh(home, session, signal), undefined);
+  request.mock.mockImplementation(async () =>
+    Response.json({}, { status: 503 }),
+  );
+  await assert.rejects(refreshSaved(saved, home, signal), {
+    code: "disconnected",
+  });
+  request.mock.mockImplementation(async () =>
+    Response.json({ access_token: "fresh" }),
+  );
+  assert.equal(await refreshSaved(saved, home, signal), "fresh");
+});
+
+test("late background refresh replies never apply to a replacement session", async (t) => {
+  const home = "https://home.example/";
+  const original = {
+    home,
+    name: "Kitchen",
+    clientId: "client",
+    refreshToken: "original",
+  };
+  const replacement = { ...original, name: "New home", refreshToken: "new" };
+  let saved = original;
+  let reply = Response.json({ error: "invalid_grant" }, { status: 400 });
+  t.mock.method(globalThis, "fetch", async () => {
+    saved = replacement;
+    return reply;
+  });
+  const homes = {
+    async get() {
+      return saved;
+    },
+  };
+  const signal = new AbortController().signal;
+  assert.equal(await refreshSaved(homes, home, signal), undefined);
+  assert.deepEqual(saved, replacement);
+  saved = original;
+  reply = Response.json({ access_token: "stale" });
+  assert.equal(await refreshSaved(homes, home, signal), undefined);
+  assert.deepEqual(saved, replacement);
 });

@@ -1,3 +1,4 @@
+import { AuthenticationError } from "../protocol/handshake.ts";
 import { refreshAccessToken, revokeToken } from "./oauth.ts";
 import { SignInProblem } from "./problem.ts";
 
@@ -38,7 +39,19 @@ export class WebSessions {
     }
   }
 
-  async refresh(home: string, signal?: AbortSignal) {
+  refresh(home: string, signal?: AbortSignal) {
+    return this.renew(home, signal, false);
+  }
+
+  resume(home: string, signal: AbortSignal) {
+    return this.renew(home, signal, true);
+  }
+
+  private async renew(
+    home: string,
+    signal: AbortSignal | undefined,
+    background: boolean,
+  ) {
     const session = this.sessions.get(home);
     if (!session || signal?.aborted) return;
     try {
@@ -48,8 +61,7 @@ export class WebSessions {
           : session.lifetime.signal,
       });
       if (this.sessions.get(home) !== session || signal?.aborted) return;
-      if (!token) this.sessions.delete(home);
-      return token;
+      if (token) return token;
     } catch (error) {
       if (signal?.aborted || this.sessions.get(home) !== session) return;
       if (
@@ -60,6 +72,12 @@ export class WebSessions {
           code: "disconnected",
         });
       throw error;
+    }
+    // Interactive sign-in continues directly to authorization on invalid_grant.
+    this.sessions.delete(home);
+    if (background) {
+      session.lifetime.abort();
+      throw new AuthenticationError();
     }
   }
 

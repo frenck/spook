@@ -2,6 +2,8 @@ import { createHash, randomBytes } from "node:crypto";
 import { createServer } from "node:http";
 import { once } from "node:events";
 import { homeURL } from "../connection/home.ts";
+import { AuthenticationError } from "../protocol/handshake.ts";
+import type { Homes } from "./homes.ts";
 
 export type Session = { clientId: string; refreshToken: string };
 
@@ -86,6 +88,24 @@ export async function refresh(
     throw error;
   });
   return tokens?.accessToken;
+}
+
+// Background reconnect must leave credentials and display names intact.
+// Interactive sign-in handles invalid_grant by starting browser authorization.
+export async function refreshSaved(
+  homes: Pick<Homes, "get">,
+  home: string,
+  signal: AbortSignal,
+) {
+  const saved = await homes.get(home);
+  if (!saved || signal.aborted) return;
+  const token = await refresh(home, saved, signal);
+  if (signal.aborted) return;
+  const current = await homes.get(home);
+  if (signal.aborted || current?.refreshToken !== saved.refreshToken) return;
+  if (!token)
+    throw new AuthenticationError("Home Assistant rejected the saved session.");
+  return token;
 }
 
 export async function revoke(home: string, session: Session) {

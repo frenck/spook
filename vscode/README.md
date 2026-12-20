@@ -762,6 +762,11 @@ drop. In a trusted workspace with a folder, it also remembers the last
 home you connected to when the window reloads. Automatic connections
 require HTTPS or loopback. Disconnect to stop automatic reconnection.
 
+If Home Assistant rejects a saved session during automatic reconnection,
+Spook stops retrying. Choose **Sign In** in the notification to sign in
+again to the same home. In Studio Code Server, restart the app if Home
+Assistant rejects its session.
+
 Restored tabs use the original home and document identity. Clean tabs read
 the current version from that home. Staged local drafts can reopen offline
 and retain the original revision for conflict checks. Reconnecting never

@@ -95,13 +95,19 @@ export class Reconnect {
         return await open(signal);
       } catch (error) {
         if (signal.aborted || !(error instanceof Error)) return;
-        if (error instanceof SetupRequired && error.starting) continue;
+        if (error instanceof SetupRequired) {
+          if (error.starting && this.attempts.length < 6) continue;
+          if (error.issue === "inactive" || error.issue === "outdated")
+            await report?.(error, signal);
+          return;
+        }
         const code = "code" in error ? error.code : undefined;
         if (
           code === "client_too_old" ||
           code === "server_too_old" ||
           code === "home_assistant_too_old" ||
           code === "account_changed" ||
+          code === "auth_invalid" ||
           code === "unauthorized"
         ) {
           await report?.(error, signal);

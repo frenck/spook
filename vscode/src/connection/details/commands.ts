@@ -94,13 +94,13 @@ export function registerConnectionDetails(
       { label: "Remote editing", description: "Requires administrator access" },
     );
     for (const supported of [false, true]) {
-      const groups = featureGroups(result.capabilities, supported);
+      const groups = featureGroups(result.capabilities, supported, desktop);
       if (groups.length)
         items.push(
           {
             label: supported
               ? "Supported by this Spook version"
-              : "Unavailable · not offered by this home",
+              : "Unavailable on this home · Check for Spook updates and reconnect",
             kind: QuickPickItemKind.Separator,
           },
           ...groups,

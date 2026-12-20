@@ -203,3 +203,48 @@ test("empty sessions omit latency and a stale selection never writes the clipboa
   await show();
   assert.equal(writes, 0);
 });
+
+test("details explain missing shared YAML and navigation support for the current host", async () => {
+  for (const desktop of [true, false]) {
+    const { state, show } = host(undefined, desktop);
+    const capabilities = state.current.client.result.capabilities;
+    capabilities.push("editor.handoff");
+    let missing: Item[] = [];
+    let supported: Item[] = [];
+    window.showQuickPick = (items: Item[]) => {
+      const start = items.findIndex((i) =>
+        i.label.startsWith("Unavailable on this home"),
+      );
+      const end = items.findIndex(
+        (i) => i.label === "Supported by this Spook version",
+      );
+      assert.ok(start >= 0 && end > start);
+      assert.match(items[start].label, /Spook updates and reconnect/);
+      missing = items.slice(start + 1, end);
+      supported = items.slice(end + 1);
+    };
+    await show();
+    const navigation = (items: Item[]) =>
+      items.find((i) => i.label === "Navigation")?.description;
+    const documents = (items: Item[]) =>
+      items.find((i) => i.label === "Documents")!.description!;
+    assert.match(documents(missing), /browse shared YAML/);
+    const open = "open items from Home Assistant";
+    assert.equal(
+      navigation(missing),
+      desktop ? "find ESPHome devices" : "find ESPHome devices, " + open,
+    );
+    assert.equal(navigation(supported), desktop ? open : undefined);
+
+    capabilities.push(
+      "editor.shared_yaml",
+      "editor.esphome",
+      "editor.web_handoff",
+    );
+    await show();
+    assert.doesNotMatch(documents(missing), /browse shared YAML/);
+    assert.match(documents(supported), /browse shared YAML/);
+    assert.equal(navigation(missing), undefined);
+    assert.equal(navigation(supported), "find ESPHome devices, " + open);
+  }
+});

@@ -280,7 +280,7 @@ export function activate(context: ExtensionContext) {
     registerHandoff: registerWebHandoff,
     signIn,
     pick: () => pickWebHome(sessions),
-    refresh: (home, signal) => sessions.refresh(home, signal),
+    refresh: (home, signal) => sessions.resume(home, signal),
   });
   registerWebSignOut(context, sessions, disconnect, depart);
 }

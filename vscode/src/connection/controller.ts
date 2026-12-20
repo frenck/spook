@@ -101,11 +101,29 @@ export function connectionController(
     async function report(error: Error, signal: AbortSignal) {
       const current = () =>
         !signal.aborted && !disposed && target === home && !session.current;
+      if (error instanceof SetupRequired) {
+        if (current())
+          void offerSetup(home, error.issue, current)
+            .then((retry) => {
+              if (retry && current()) void select({ home });
+            })
+            .catch(() => {
+              if (current())
+                void window.showErrorMessage(
+                  "Could not open Spook settings. Check the Home Assistant browser address.",
+                );
+            });
+        return;
+      }
       const message = await connectionFailure(error, home);
       if (!current()) return;
       // Do not block startup or draft recovery on a notification.
-      void window.showWarningMessage(message, "Reconnect").then((choice) => {
-        if (choice === "Reconnect" && current()) void select({ home });
+      const action =
+        home !== studioHome && "code" in error && error.code === "auth_invalid"
+          ? "Sign In"
+          : "Reconnect";
+      void window.showWarningMessage(message, action).then((choice) => {
+        if (choice === action && current()) void select({ home });
       });
     }
     const restore = reconnect
@@ -222,7 +240,8 @@ export function connectionController(
             return;
           }
           if (!(error instanceof SetupRequired)) throw error;
-          if (!(await offerSetup(home, error.issue))) return;
+          if (!(await offerSetup(home, error.issue, () => !signal.aborted)))
+            return;
         }
       }
     } catch (error) {
