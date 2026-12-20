@@ -32,31 +32,59 @@ export function entitySearch(
     return { leaf, id, name, index };
   }).sort((a, b) => order.compare(a.name, b.name) || order.compare(a.id, b.id));
 
-  return (query: string): Leaf[] => {
+  type Row = (typeof rows)[number];
+  return (query: string) => {
     const term = fold(query);
-    if (!term) return rows.slice(0, limit).map((row) => row.leaf);
     const words = term.split(" ");
-    const exact: Leaf[] = [];
-    const prefix: Leaf[] = [];
-    const other: Leaf[] = [];
-    for (const { leaf, id, name, index } of rows) {
-      if (id === term || name === term) {
-        exact.push(leaf);
+    const exact: Row[] = [];
+    const prefix: Row[] = [];
+    const other: Row[] = [];
+    const nearby: Row[] = [];
+
+    function matches({ index, leaf }: Row) {
+      let state: string | undefined;
+      return words.every(
+        (word) =>
+          index.includes(word) ||
+          (state ??= fold(reading(leaf))).includes(word),
+      );
+    }
+
+    function oneMissingWord(index: string) {
+      let missing = false;
+      for (const word of words) {
+        if (index.includes(word)) continue;
+        if (missing) return false;
+        missing = true;
+      }
+      return missing;
+    }
+
+    for (const row of rows) {
+      if (row.id === term || row.name === term) {
+        exact.push(row);
         if (exact.length === limit) break;
-      } else if (id.startsWith(term) || name.startsWith(term)) {
-        if (prefix.length < limit) prefix.push(leaf);
+      } else if (row.id.startsWith(term) || row.name.startsWith(term)) {
+        if (prefix.length < limit) prefix.push(row);
+        if (!term && prefix.length === limit) break;
       } else if (other.length < limit) {
-        let state: string | undefined;
-        if (
-          words.every(
-            (word) =>
-              index.includes(word) ||
-              (state ??= fold(reading(leaf))).includes(word),
-          )
+        if (matches(row)) other.push(row);
+        // Keep scoped searches like "kitchen unavailable" live even when
+        // all the kitchen lights are currently online.
+        else if (
+          words.length > 1 &&
+          nearby.length < limit &&
+          oneMissingWord(row.index)
         )
-          other.push(leaf);
+          nearby.push(row);
       }
     }
-    return exact.concat(prefix, other).slice(0, limit);
+    // Hold the subscription steady until the query changes. Otherwise an
+    // entity leaving the results could never reappear on its next update.
+    const candidates = exact.concat(prefix, other, nearby).slice(0, limit);
+    return {
+      follow: candidates.map((row) => row.leaf),
+      results: () => candidates.filter(matches).map((row) => row.leaf),
+    };
   };
 }

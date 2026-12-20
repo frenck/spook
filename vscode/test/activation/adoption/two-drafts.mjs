@@ -90,8 +90,8 @@ export async function checkDraftPair(page, home) {
     await tab(name).and(page.locator(".active.dirty")).waitFor();
   }
 
-  await edit("receiver", "new_room:");
-  await line("new_room:").waitFor();
+  await edit("receiver", "roomName:");
+  await line("roomName:").waitFor();
   await line("porch_color:").click();
   await page.keyboard.press("End");
   await page.keyboard.press("Home");
@@ -99,19 +99,19 @@ export async function checkDraftPair(page, home) {
   await page.keyboard.insertText("light_color:");
   await line("light_color:").waitFor();
   await page.keyboard.press("ControlOrMeta+Home");
-  await edit("caller", "new_");
+  await edit("caller", "roomN");
   await page.keyboard.press("Control+Space");
-  await suggestion("new_room").click();
+  await suggestion("roomName").click();
   // A plain editor word suggestion would not insert the YAML separator.
   await page.keyboard.insertText("kitchen");
-  await line("new_room: kitchen").waitFor();
+  await line("roomName: kitchen").waitFor();
   async function followInput() {
     await page.keyboard.press("Escape");
     await page.keyboard.press("Home");
     await page.keyboard.press("ArrowRight");
     await page.keyboard.press("F12");
     await tab("receiver").and(page.locator(".active.dirty")).waitFor();
-    await line("new_room:").waitFor();
+    await line("roomName:").waitFor();
     await page
       .locator(".statusbar-item:visible")
       .filter({ hasText: /Ln 3, Col 3\b/ })
@@ -139,9 +139,9 @@ export async function checkDraftPair(page, home) {
   }
   await page.keyboard.press("Control+Space");
   await suggestion("variables").click();
-  await suggestion("new_room").click();
+  await suggestion("roomName").click();
   await page.keyboard.insertText("patio");
-  await line("new_room: patio").waitFor();
+  await line("roomName: patio").waitFor();
   await followInput();
   assert.deepEqual(await stored(home, "porch_receiver"), receiver);
   assert.deepEqual(await stored(home, "porch_caller"), caller);
@@ -154,7 +154,7 @@ export async function checkDraftPair(page, home) {
     await launch.waitFor({ state: "hidden", timeout: 100 }).catch(() => {});
   }
   await launch.waitFor({ state: "hidden" });
-  await line("new_room: kitchen").waitFor();
+  await line("roomName: kitchen").waitFor();
   await line("script.porch_receiver").click();
   await command("Spook", "Validate Draft");
   await page
@@ -207,7 +207,7 @@ export async function checkDraftPair(page, home) {
   for (const name of ["receiver", "caller"]) {
     await tab(name).click();
     await tab(name).and(page.locator(".active.dirty")).waitFor();
-    await line("new_room:").click();
+    await line("roomName:").click();
     // Auto-indentation, the completion and its value can be separate edits.
     const clean = tab(name).and(page.locator(".active:not(.dirty)"));
     for (let i = 0; i < 10 && !(await clean.isVisible()); i++) {

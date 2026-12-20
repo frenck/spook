@@ -43,7 +43,7 @@ function insert(
     owner = child;
   }
   for (const key of missing) {
-    const name = /^(yes|no|true|false|on|off|null)$/.test(key)
+    const name = /^(yes|no|true|false|on|off|null)$/i.test(key)
       ? `'${key}'`
       : key;
     lines.push(" ".repeat(indent) + name + ":");
@@ -70,7 +70,7 @@ export function scriptInputEdit(
   if (
     !missing.length ||
     new Set(missing).size !== missing.length ||
-    missing.some((key) => !/^[a-z_][a-z0-9_]*$/.test(key))
+    missing.some((key) => !/^[a-z_][a-z0-9_]*$/i.test(key))
   )
     return;
   const site = scriptCallSites(section).find(

@@ -53,7 +53,8 @@ export function scriptDraftFields(
   const result: Record<string, unknown> = {};
   for (const [id, field] of Object.entries(fields)) {
     if (
-      !identifier(id) ||
+      !/^[a-z0-9_]+$/i.test(id) ||
+      Object.hasOwn(Object.prototype, id) ||
       !mapping(field) ||
       !Object.keys(field).every((key) =>
         /^(name|description|advanced|default|example|required|selector)$/.test(

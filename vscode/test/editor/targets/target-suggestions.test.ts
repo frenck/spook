@@ -253,3 +253,87 @@ test("a climate mode does not take the temperature unit", async () => {
   assert.equal(item.detail, "heat");
   assert.equal(item.displayName, undefined);
 });
+
+const notificationSchema = {
+  type: "object",
+  properties: { message: {}, title: {}, notification_id: {} },
+  additionalProperties: false,
+  required: ["message"],
+};
+
+function notificationHome(meta: unknown, schema: unknown) {
+  const calls: string[] = [];
+  const data = homeData(
+    {
+      async request<T>(type: string) {
+        calls.push(type);
+        if (type === "get_services")
+          return { persistent_notification: { create: meta } } as T;
+        if (type === "spook/editor/action_schema") {
+          if (schema instanceof Error) throw schema;
+          return { schema } as T;
+        }
+        if (type === "get_states")
+          return [{ entity_id: "light.desk", state: "on" }] as T;
+        throw new Error("Unexpected request");
+      },
+    },
+    ["action.schema"],
+  );
+  return { data, calls };
+}
+
+test("a known closed action without target fields offers no target keys or values", async () => {
+  const { data, calls } = notificationHome(
+    { fields: notificationSchema.properties },
+    notificationSchema,
+  );
+  const prefix = target.replace(
+    "light.turn_on",
+    "persistent_notification.create",
+  );
+  for (const suffix of ["|", "entity_id: |", "exclude:\n        area_id: |"])
+    assert.deepEqual(await suggestions(data, cursor(prefix + suffix), ""), []);
+  assert.deepEqual(calls, ["get_services", "spook/editor/action_schema"]);
+  const hover = await describe(
+    data,
+    cursor(prefix + "entity_id: light.de|sk"),
+    "light.desk",
+  );
+  assert.ok(hover && "label" in hover);
+  assert.equal(hover.label, "light.desk");
+});
+
+test("incomplete or conflicting action descriptions keep target suggestions available", async () => {
+  const prefix = target.replace(
+    "light.turn_on",
+    "persistent_notification.create",
+  );
+  const metadata = { fields: {} };
+  for (const [meta, schema] of [
+    [undefined, notificationSchema],
+    [{}, notificationSchema],
+    [{ target: {}, fields: {} }, notificationSchema],
+    [{ fields: { entity_id: {} } }, notificationSchema],
+    [metadata, { ...notificationSchema, properties: { floor_id: {} } }],
+    [metadata, { ...notificationSchema, additionalProperties: true }],
+    [metadata, { ...notificationSchema, patternProperties: { ".*": {} } }],
+    [metadata, null],
+    [metadata, new Error("offline")],
+  ]) {
+    const { data } = notificationHome(meta, schema);
+    const items = await suggestions(data, cursor(prefix + "|"), "");
+    assert.deepEqual(
+      items.map((item) => item.label),
+      ["entity_id"],
+    );
+  }
+  const { data, calls } = notificationHome(metadata, notificationSchema);
+  const items = await suggestions(
+    data,
+    cursor(target.replace("light.turn_on", "custom.unknown") + "|"),
+    "",
+  );
+  assert.equal(items[0].label, "entity_id");
+  assert.deepEqual(calls, ["get_services"]);
+});

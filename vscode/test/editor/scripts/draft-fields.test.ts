@@ -71,3 +71,16 @@ test("reject ambiguous documents instead of returning partial metadata", () => {
   ])
     assert.equal(scriptDraftFields(text), undefined, text);
 });
+
+test("mixed-case declarations keep distinct identifiers without exposing inherited keys", () => {
+  assert.deepEqual(
+    scriptDraftFields(
+      "sequence: []\nfields: {roomName: {required: true}, roomname: {}}",
+    ),
+    { roomName: { required: true }, roomname: { required: false } },
+  );
+  assert.equal(
+    scriptDraftFields("sequence: []\nfields: {toString: {}}"),
+    undefined,
+  );
+});

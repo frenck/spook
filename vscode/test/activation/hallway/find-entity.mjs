@@ -44,7 +44,19 @@ export async function checkFindEntity(page, home) {
     await setLux(home, 12);
   }
   await initial.waitFor();
-  assert.equal(await input.inputValue(), entity);
+  await input.fill(entity + " 12");
+  await initial.waitFor();
+  try {
+    await setLux(home, 30);
+    await row.waitFor({ state: "hidden" });
+  } finally {
+    await setLux(home, 12);
+  }
+  await initial.waitFor();
+  assert.equal(await input.inputValue(), entity + " 12");
+  console.log(
+    "The live state filter hid and restored a matching entity without typing",
+  );
   await initial.click();
   await rows
     .filter({ hasText: "Copy entity ID" })

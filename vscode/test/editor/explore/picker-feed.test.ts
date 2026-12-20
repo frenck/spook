@@ -142,3 +142,39 @@ test("discard early readings if the subscription is denied", async (t) => {
   assert.equal(changes(), 2);
   assert.equal(feed.current(lamp), lamp);
 });
+
+test("filter changes keep overlapping readings until the replacement snapshot accounts for missing IDs", (t) => {
+  const { feed, calls, tick, changes } = host(t);
+  const door = leaf("binary_sensor.door");
+  feed.follow([lamp, temp]);
+  tick();
+  calls[0].send({ a: { [lamp.id]: { s: "on" }, [temp.id]: { s: "21" } } });
+  feed.follow([lamp, door]);
+  assert.equal(feed.current(lamp).entity?.state, "on");
+  assert.equal(feed.current(temp), temp);
+  tick();
+  calls[0].send({ a: { [lamp.id]: { s: "stale" } } });
+  assert.equal(feed.current(lamp).entity?.state, "on");
+  calls[1].send({ a: { [door.id]: { s: "off" } } });
+  assert.equal(feed.current(lamp).entity, undefined);
+  assert.equal(feed.current(door).entity?.state, "off");
+  calls[1].send({ a: { [lamp.id]: { s: "off" } } });
+  assert.equal(feed.current(lamp).entity?.state, "off");
+  assert.equal(feed.current(door).entity?.state, "off");
+  assert.equal(changes(), 3);
+});
+
+test("an empty replacement snapshot supersedes retained values across rapid filters", (t) => {
+  const { feed, calls, tick } = host(t);
+  feed.follow([temp]);
+  tick();
+  calls[0].send({ a: { [temp.id]: { s: "22" } } });
+  feed.follow([temp, lamp]);
+  feed.follow([temp]);
+  tick();
+  assert.equal(feed.current(temp).entity?.state, "22");
+  calls[1].send({ a: {} });
+  assert.equal(feed.current(temp).entity, undefined);
+  feed.follow([]);
+  assert.equal(feed.current(temp), temp);
+});

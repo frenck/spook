@@ -3,7 +3,7 @@ import test from "node:test";
 import { homeData, type HomeData } from "../../../src/editor/home/home-data.ts";
 import { scriptInputProblems } from "../../../src/editor/scripts/input-check.ts";
 
-function home() {
+function home(input = "room") {
   let required = true;
   const requests: string[] = [];
   const data = homeData(
@@ -23,7 +23,7 @@ function home() {
             script: {
               welcome: {
                 fields: {
-                  room: { required, default: "hall" },
+                  [input]: { required, default: "hall" },
                   time: { required: false },
                 },
               },
@@ -234,4 +234,24 @@ test("a required-input correction suppresses a duplicate removal note", async ()
       ["script.removed_input", undefined],
     ],
   );
+});
+
+test("fix input casing in both call styles but do not insert unquoted YAML keywords", async () => {
+  for (const prefix of [
+    direct + "\n    data:\n      ",
+    launch + "\n    data:\n      variables:\n        ",
+  ]) {
+    const check = (name: string, typed: string) =>
+      scriptInputProblems(
+        [section(prefix + typed + ": hall")],
+        home(name).data,
+        () => false,
+      );
+    assert.deepEqual(await check("roomName", "roomName"), []);
+    const [typo] = await check("roomName", "roomname");
+    assert.equal(typo.replacement, "roomName");
+    const [keyword] = await check("Yes", "Yess");
+    assert.equal(keyword.replacement, undefined);
+    assert.deepEqual(keyword.missing, ["Yes"]);
+  }
 });

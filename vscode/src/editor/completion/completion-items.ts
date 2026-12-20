@@ -46,7 +46,7 @@ export function fieldItem({
   return {
     kind: "field",
     label: id,
-    insertText: id + ": ",
+    insertText: optionText({ value: id }, "") + ": ",
     required,
     suggestValues,
     detail: [required && "Required", detail].filter(Boolean).join(" · "),

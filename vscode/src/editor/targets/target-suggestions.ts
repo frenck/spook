@@ -12,6 +12,7 @@ import { deviceAdvisory, type Inventory } from "./target-health.ts";
 import { entityMatch } from "./entity-filter.ts";
 import { entityDomains } from "../home/entities.ts";
 import type { HomeData } from "../home/home-data.ts";
+import type { InputFields } from "../validation/input-schema.ts";
 import { targetFields, type TargetContext } from "./target-position.ts";
 import type { Target, TargetKind } from "./target-registry.ts";
 
@@ -181,6 +182,24 @@ export async function targetSuggestions(
       ? actionMetadata((await data.actions()).services, name)
       : (await data.platforms.catalog(scope)).get(name);
   if (scope !== "action" && meta && !mapping(meta.target)) return [];
+  // Custom actions can omit the target description. Only a closed validator
+  // can rule out every target key. Keep hover available for existing IDs.
+  if (
+    scope === "action" &&
+    !hover &&
+    data.supportsSchemas &&
+    meta &&
+    !("target" in meta) &&
+    mapping(meta.fields)
+  ) {
+    const schema: InputFields = await data.schema(name);
+    const fields = meta.fields;
+    if (
+      schema.closed &&
+      !targetFields.some((key) => schema.has(key) || Object.hasOwn(fields, key))
+    )
+      return [];
+  }
   if (context.kind === "field") {
     const fields = targetFields.filter(
       (key) =>

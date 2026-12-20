@@ -21,15 +21,42 @@ const helper: Leaf = {
 };
 type Row = { leaf: Leaf; buttons: { action: string }[] };
 
-function open(capabilities: string[], local = false) {
+function open(
+  capabilities: string[],
+  local = false,
+  leaves: Leaf[] = [
+    script,
+    helper,
+    { ...helper, id: "input_number.ui", entity: undefined },
+  ],
+) {
   const controller = new AbortController();
-  const remote = { client: { result: { capabilities } } } as unknown as Remote;
+  const subscriptions: { ids: string[]; send: (event: unknown) => void }[] = [];
+  const remote = {
+    client: {
+      result: { capabilities },
+      async subscribe(
+        type: string,
+        fields: { entity_ids: string[] },
+        send: (event: unknown) => void,
+      ) {
+        assert.equal(type, "subscribe_entities");
+        subscriptions.push({ ids: fields.entity_ids, send });
+        return () => {};
+      },
+    },
+  } as unknown as Remote;
+  let input!: (value: string) => void;
   let disposed = false;
   let click: (event: { item: Row; button: Row["buttons"][number] }) => void;
   let close: () => void;
   const picker = {
     items: [] as Row[],
-    onDidChangeValue() {},
+    activeItems: [] as Row[],
+    value: "",
+    onDidChangeValue(fn: typeof input) {
+      input = fn;
+    },
     onDidAccept() {},
     onDidTriggerItemButton(fn: typeof click) {
       click = fn;
@@ -46,16 +73,19 @@ function open(capabilities: string[], local = false) {
     },
   };
   window.createQuickPick = () => picker;
-  const result = pickEntity(
-    "Home",
-    [script, helper, { ...helper, id: "input_number.ui", entity: undefined }],
-    "Find entity",
-    controller.signal,
-    { remote, local },
-  );
+  const result = pickEntity("Home", leaves, "Find entity", controller.signal, {
+    remote,
+    local,
+  });
   return {
     result,
     controller,
+    subscriptions,
+    picker,
+    type(query: string) {
+      picker.value = query;
+      input(query);
+    },
     disposed: () => disposed,
     buttons: (i: number) => picker.items[i].buttons.map((b) => b.action),
     press(i: number) {
@@ -85,4 +115,45 @@ test("restricted homes offer only available shortcuts and a home switch releases
   h.controller.abort();
   assert.equal(await h.result, undefined);
   assert.ok(h.disposed());
+});
+
+test("live state filtering keeps selection and tracks a hidden match without resubscribing", async (t) => {
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  const sensors: Leaf[] = ["east", "west"].map((side) => {
+    const id = "sensor.hall_" + side;
+    return {
+      kind: "entity",
+      id,
+      name: "Hall " + side,
+      search: id,
+      labels: [],
+      entity: { id, state: "12" },
+    };
+  });
+  const h = open([], false, sensors);
+  const { picker, subscriptions } = h;
+  const ids = () => picker.items.map((row) => row.leaf.id);
+  const both = sensors.map((sensor) => sensor.id);
+  h.type("hall 12");
+  assert.deepEqual(ids(), both);
+  picker.activeItems = [picker.items[1]];
+  t.mock.timers.tick(250);
+  await Promise.resolve();
+  assert.deepEqual(
+    subscriptions.map((s) => s.ids),
+    [both],
+  );
+  const { send } = subscriptions[0];
+  send({ a: { [both[0]]: { s: "12" }, [both[1]]: { s: "12" } } });
+  t.mock.timers.tick(150);
+  for (const state of ["13", "12"]) {
+    send({ c: { [both[0]]: { "+": { s: state } } } });
+    t.mock.timers.tick(150);
+    t.mock.timers.tick(250);
+    assert.deepEqual(ids(), state === "13" ? [both[1]] : both);
+    assert.equal(picker.activeItems[0], picker.items.at(-1));
+    assert.equal(subscriptions.length, 1);
+  }
+  h.controller.abort();
+  await h.result;
 });

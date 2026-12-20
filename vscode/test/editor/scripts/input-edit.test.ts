@@ -109,3 +109,21 @@ test("fill a blank data or variables header while preserving its comment", () =>
     assert.deepEqual(plan(text), { start, end: start, text: value });
   }
 });
+
+test("preserve input case and quote YAML keywords in both call styles", () => {
+  for (const [call, indent] of [
+    ["script.wake", "      "],
+    ["script.turn_on\n    target: {entity_id: script.wake}", "        "],
+  ]) {
+    const text = "sequence:\n  - action: " + call;
+    const edit = plan(text, ["roomName", "ON", "Yes", "Null", "FALSE"]);
+    assert.ok(edit);
+    assert.ok(
+      edit.text.endsWith(
+        ["roomName:", "'ON':", "'Yes':", "'Null':", "'FALSE':"]
+          .map((key) => "\n" + indent + key)
+          .join(""),
+      ),
+    );
+  }
+});

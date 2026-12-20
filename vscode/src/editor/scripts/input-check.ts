@@ -71,8 +71,8 @@ export async function scriptInputProblems(
         if (matches.length !== 1) continue;
         const replacement = matches[0];
         if (
-          !/^[a-z_][a-z0-9_]*$/.test(replacement) ||
-          /^(yes|no|true|false|on|off|null|__proto__)$/.test(replacement)
+          !/^[a-z_][a-z0-9_]*$/i.test(replacement) ||
+          /^(yes|no|true|false|on|off|null|__proto__)$/i.test(replacement)
         )
           continue;
         if (

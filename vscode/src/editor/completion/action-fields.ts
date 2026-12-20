@@ -2,6 +2,7 @@ import { durationUnits } from "./duration-options.ts";
 import { safeActionExample, safeFormDefault } from "./action-example.ts";
 import { hasEntityOptions } from "./entity-options.ts";
 import { mapping } from "../../protocol/values.ts";
+import { directScript } from "../scripts/identities.ts";
 import { actionMetadata } from "../home/action-catalog.ts";
 import type { TargetKind } from "../targets/target-registry.ts";
 import {
@@ -42,13 +43,15 @@ export function fieldsOf(services: unknown, action: string) {
     });
   if (!mapping(metadata.fields)) return fields;
 
+  // Script input names are case-sensitive variables, not service slugs.
+  const identifier = directScript(action) ? /^[a-z0-9_]+$/i : /^[a-z0-9_]+$/;
   // Home Assistant groups some fields visually. They remain peers in data.
   function add(group: Record<string, unknown>, grouped: boolean) {
     for (const [id, field] of Object.entries(group)) {
       if (!mapping(field)) continue;
       if ("fields" in field) {
         if (!grouped && mapping(field.fields)) add(field.fields, true);
-      } else if (/^[a-z0-9_]+$/.test(id)) fields.set(id, field);
+      } else if (identifier.test(id)) fields.set(id, field);
     }
   }
   add(metadata.fields, false);

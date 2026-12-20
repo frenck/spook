@@ -227,8 +227,7 @@ to see its device page. Your Watch list stays visible. Use **Spook: Find Entityâ
 alias, label, location or state. Combine words such as `kitchen unavailable`
 to narrow the results. Search ignores accents and puts exact names and IDs
 first, followed by prefix matches. The picker shows up to 250 matches at
-a time. Their readings update while the picker is open. Changing values
-leave the results in place until you edit the filter.
+a time. Their readings update while the picker is open. A state filter hides rows that stop matching and brings them back when they match again. The picker follows up to 250 candidates per query, so narrow broad searches by area or device to follow the ones you care about.
 
 Press Enter to inspect the selected entity. Use the buttons on a result
 to open its definition, find references or look it up in Home Assistant.

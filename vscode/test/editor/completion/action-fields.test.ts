@@ -218,3 +218,24 @@ test("describe form defaults separately from examples without suggesting optiona
   );
   assert.equal(secret.description, undefined);
 });
+
+test("script input names preserve case without widening ordinary action fields", () => {
+  const fields = {
+    roomName: { required: true },
+    roomname: {},
+    OtherInput: { selector: { boolean: null } },
+  };
+  const catalog = {
+    script: { greet: { fields }, turn_on: { fields } },
+    light: { turn_on: { fields } },
+  };
+  const names = (action: string) =>
+    fieldSuggestions(catalog, action, ["roomname"]).map((field) => field.id);
+  assert.deepEqual(names("script.greet"), ["roomName", "OtherInput"]);
+  assert.deepEqual(names("script.turn_on"), ["variables"]);
+  assert.deepEqual(names("light.turn_on"), []);
+  assert.equal(
+    optionSuggestions(catalog, "script.greet", "OtherInput").length,
+    2,
+  );
+});

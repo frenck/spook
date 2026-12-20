@@ -76,8 +76,8 @@ export async function pickEntity(
   const search = entitySearch(entities, (leaf) =>
     reading(feed?.current(leaf) ?? leaf),
   );
-  let rows = search("");
-  if (!rows.length) {
+  let query = search("");
+  if (!query.follow.length) {
     void window.showInformationMessage(
       "No entities available on " + home + ".",
     );
@@ -92,7 +92,7 @@ export async function pickEntity(
   // A state change should never move the selection under the user's cursor.
   function paint(refresh = false) {
     const active = refresh && picker.activeItems[0]?.leaf.id;
-    const items = rows.map((row): Item => {
+    const items = query.results().map((row): Item => {
       const leaf = feed?.current(row) ?? row;
       const domain = domainName(leaf.id.split(".")[0], leaf.domainTitles);
       return {
@@ -109,11 +109,11 @@ export async function pickEntity(
     picker.keepScrollPosition = refresh;
     picker.items = items;
     const selected = active && items.find((item) => item.leaf.id === active);
-    if (selected) picker.activeItems = [selected];
+    if (active) picker.activeItems = selected ? [selected] : [];
   }
-  function update(query: string) {
-    rows = search(query);
-    feed?.follow(rows);
+  function update(value: string) {
+    query = search(value);
+    feed?.follow(query.follow);
     paint();
   }
   const cancel = () => picker.hide();
@@ -134,7 +134,7 @@ export async function pickEntity(
             resolve({ leaf: item.leaf, action });
         });
       picker.onDidHide(() => resolve(undefined));
-      feed?.follow(rows);
+      feed?.follow(query.follow);
       paint();
       picker.show();
     });

@@ -20,15 +20,19 @@ test("rank exact IDs and names ahead of prefixes and substrings with natural tie
     leaf("switch.front", "Lámp"),
   ];
   const find = entitySearch(lamps.values(), () => "");
-  assert.deepEqual(find("  lAMP "), [
+  assert.deepEqual(find("  lAMP ").results(), [
     lamps[4],
     lamps[2],
     lamps[1],
     lamps[0],
     lamps[3],
   ]);
-  assert.deepEqual(find("LIGHT.LAMP"), [lamps[3], lamps[2], lamps[1]]);
-  assert.deepEqual(find("   "), [
+  assert.deepEqual(find("LIGHT.LAMP").results(), [
+    lamps[3],
+    lamps[2],
+    lamps[1],
+  ]);
+  assert.deepEqual(find("   ").results(), [
     lamps[0],
     lamps[4],
     lamps[2],
@@ -47,10 +51,10 @@ test("combine registry aliases, domain titles, details and fresh readings across
   door.detail = "Café";
   let state = "Closed";
   const find = entitySearch([door], () => state);
-  assert.deepEqual(find("  ENTREE  contact cafe\tclosed"), [door]);
+  assert.deepEqual(find("  ENTREE  contact cafe\tclosed").results(), [door]);
   state = "Open";
-  assert.deepEqual(find("entree closed"), []);
-  assert.deepEqual(find("open SENSOR.door"), [door]);
+  assert.deepEqual(find("entree closed").results(), []);
+  assert.deepEqual(find("open SENSOR.door").results(), [door]);
 });
 
 test("cap broad results only after considering late exact and prefix matches", () => {
@@ -60,7 +64,30 @@ test("cap broad results only after considering late exact and prefix matches", (
   const exact = leaf("switch.lamp", "Lamp");
   const prefix = leaf("light.final", "Lamp 9");
   const find = entitySearch([...many, exact, prefix], () => "");
-  assert.deepEqual(find(""), many.slice(0, 250));
-  assert.deepEqual(find("lamp"), [exact, prefix, ...many.slice(0, 248)]);
-  assert.deepEqual(find("light.lamp_299"), [many[299]]);
+  assert.deepEqual(find("").results(), many.slice(0, 250));
+  assert.deepEqual(find("lamp").results(), [
+    exact,
+    prefix,
+    ...many.slice(0, 248),
+  ]);
+  assert.deepEqual(find("light.lamp_299").results(), [many[299]]);
+});
+
+test("match changing states within a device name or alias without following unrelated entities", () => {
+  const registry = targetRegistry({
+    entities: [{ id: "light.desk", device_id: "lamp" }, { id: "light.other" }],
+    devices: [{ id: "lamp", name: "Reading light", aliases: ["Bookcase"] }],
+  });
+  const leaves = inventory(registry, []).entities;
+  const lamp = leaves.get("light.desk")!;
+  let state = "off";
+  const find = entitySearch(leaves.values(), () => state);
+  assert.deepEqual(find("reading").results(), [lamp]);
+  const query = find("bookcase unavailable");
+  assert.deepEqual(query.follow, [lamp]);
+  assert.deepEqual(query.results(), []);
+  state = "unavailable";
+  assert.deepEqual(query.results(), [lamp]);
+  state = "on";
+  assert.deepEqual(query.results(), []);
 });
