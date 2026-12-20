@@ -1,0 +1,156 @@
+import { isMap, isScalar, isSeq } from "yaml";
+import type { TextDocument } from "vscode";
+import type { BlueprintHome } from "../blueprints/editor.ts";
+import type { ConfigurationSource } from "../workspace.ts";
+import { configurationYaml } from "../sections.ts";
+import {
+  catalogVersion,
+  integrationRoots,
+  platformDomains,
+} from "./integration-scopes.ts";
+import platforms from "./platform-migrations.json" with { type: "json" };
+import history from "./migrations.json" with { type: "json" };
+
+type Migration = {
+  version: string;
+  source: string;
+  moved?: string;
+  movedSource?: string;
+};
+const removals: Record<string, Migration> = history;
+const retired: Record<string, Migration> = platforms;
+
+type Candidate = {
+  domain: string;
+  start: number;
+  end: number;
+  history: Migration;
+  platform?: string;
+  canRemove?: boolean;
+};
+
+function* platformMigrations(
+  section: string,
+  node: unknown,
+  sectionRange?: [number, number, number],
+): Generator<Candidate> {
+  if (!platformDomains.has(section)) return;
+  const list = isSeq(node) && !node.tag && !node.anchor;
+  for (const entry of list ? node.items : [node]) {
+    if (!isMap(entry) || entry.tag || entry.anchor || entry.has("<<")) continue;
+    const pair = entry.items.find(
+      ({ key }) => isScalar(key) && key.value === "platform",
+    );
+    if (
+      !pair ||
+      !isScalar(pair.key) ||
+      pair.key.anchor ||
+      pair.key.tag ||
+      !pair.key.range ||
+      !isScalar(pair.value) ||
+      pair.value.anchor ||
+      pair.value.tag ||
+      typeof pair.value.value !== "string"
+    )
+      continue;
+    const domain = pair.value.value;
+    const platform = section + "." + domain;
+    if (!Object.hasOwn(retired, platform)) continue;
+    const [start, end] = !list && sectionRange ? sectionRange : pair.key.range;
+    yield {
+      domain,
+      start,
+      end,
+      history: retired[platform],
+      platform,
+      canRemove: list || !!sectionRange,
+    };
+  }
+}
+
+// Before 2020.12 Home Assistant used 0.XXX versions. Compare numeric parts,
+// never lexicographic strings, and don't assume a beta has a final change.
+export function removedBy(home: string, release: string) {
+  const match = /^(0|\d{4})\.(\d{1,3})(?:\.(\d+))?(b\d+|\.dev\d+)?$/.exec(home);
+  if (!match || +match[2] < 1 || (+match[1] !== 0 && +match[2] > 12))
+    return false;
+  const [major, minor] = release.split(".").map(Number);
+  if (+match[1] !== major) return +match[1] > major;
+  if (+match[2] !== minor) return +match[2] > minor;
+  return !match[4] || Number(match[3]) > 0;
+}
+
+export async function migrationsAt(
+  doc: TextDocument,
+  source: ConfigurationSource,
+  live: BlueprintHome,
+) {
+  const area = source.data.area(source.path);
+  if (!area || !source.current()) return [];
+  const syntax = configurationYaml(doc);
+  if (syntax.errors.length) return [];
+  const candidates = [...platformMigrations(area, syntax.contents)];
+  for (const map of integrationRoots(syntax.contents, area)) {
+    for (const { key, value } of map.items) {
+      if (
+        !isScalar(key) ||
+        key.tag ||
+        key.anchor ||
+        !key.range ||
+        typeof key.value !== "string"
+      )
+        continue;
+      const domain = key.value.split(" ")[0];
+      if (!Object.hasOwn(removals, domain)) {
+        candidates.push(...platformMigrations(domain, value, key.range));
+        continue;
+      }
+      const [start, end] = key.range;
+      candidates.push({ domain, start, end, history: removals[domain] });
+    }
+  }
+  if (!candidates.length) return [];
+  const version = doc.version;
+  const linked = await live(doc);
+  const current = () =>
+    !doc.isClosed &&
+    doc.version === version &&
+    source.current() &&
+    (!linked || linked.current());
+  const home = linked ? linked.data.homeAssistantVersion : catalogVersion;
+  if (!home || !current()) return [];
+  const removed = candidates.filter((item) =>
+    removedBy(home, item.history.version),
+  );
+  if (!removed.length) return [];
+  const imports = await linked?.data.importedDomains();
+  if (!current()) return [];
+  return removed.map((item) => {
+    const {
+      domain,
+      history: { version: release, moved },
+    } = item;
+    const move = moved
+      ? " moved to the UI in Home Assistant " + moved + " and"
+      : "";
+    const evidence = imports?.has(domain)
+      ? "This home has a loaded import for this integration. Verify this section before removing it."
+      : "Verify the settings in Home Assistant before removing this section.";
+    const target = linked
+      ? "Linked Home Assistant " + home
+      : "Offline catalog for Home Assistant " + home;
+    return {
+      ...item,
+      current,
+      message:
+        (item.platform ?? domain) +
+        move +
+        " stopped accepting YAML in Home Assistant " +
+        release +
+        ". " +
+        target +
+        ". " +
+        evidence,
+    };
+  });
+}

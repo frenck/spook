@@ -63,3 +63,4 @@ frontend/dashboard/src/icons/spook/
 # Written by script/build_ideas.py from the research and the curation. A test
 # compares them with what the script writes, so they stay in its shape.
 custom_components/spook/ideas/catalogue/
+vscode/src/editor/configuration/authoring/integrations.json

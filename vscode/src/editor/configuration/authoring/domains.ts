@@ -1,4 +1,5 @@
 import { isMap, isScalar } from "yaml";
+import { catalogDomain, platformDomains } from "./integration-scopes.ts";
 import type { Domain } from "../paths.ts";
 
 const direct = new Set([
@@ -60,7 +61,12 @@ export function configurationSections(
         name === "template"
       )
         flow?.(name, value);
-      else if (direct.has(name)) emit(name, value);
+      else if (
+        direct.has(name) ||
+        catalogDomain(name) ||
+        platformDomains.has(name)
+      )
+        emit(name, value);
       else if (name === "frontend" || name === "homeassistant") {
         if (isMap(value)) collect(value, name);
         else emit(name, value);

@@ -234,3 +234,29 @@ test("definition sources follow entity registry platforms and managed domains", 
     assert.equal(entities.get(id)?.source, undefined, id);
   }
 });
+
+test("large inventories defer leaf ordering independently for each grouping", () => {
+  const states = Array.from({ length: 2000 }, (_, i) => ({
+    id: "sensor.meter_" + (2000 - i),
+    name: "Meter " + (2000 - i),
+    state: "on",
+  }));
+  const { roots, groupedBy, entities } = inventory(undefined, states);
+  const domain = groupedBy("domain")[0];
+  const labels = groupedBy("label")[0];
+  for (const branch of [roots[0], domain, labels]) {
+    assert.equal(branch.count, states.length);
+    assert.equal(branch.members[0].name, "Meter 2000");
+  }
+  assert.equal(
+    entities.get("sensor.meter_1")?.search,
+    "sensor.meter_1 Meter 1",
+  );
+  assert.equal(domain.children[0].name, "Meter 1");
+  assert.equal(domain.children[1].name, "Meter 2");
+  assert.equal(domain.children.at(-1)?.name, "Meter 2000");
+  assert.equal(groupedBy("domain")[0].children, domain.children);
+  assert.equal(labels.members[0].name, "Meter 2000");
+  assert.equal(roots[0].members[0].name, "Meter 2000");
+  assert.equal(entities.values().next().value?.name, "Meter 2000");
+});

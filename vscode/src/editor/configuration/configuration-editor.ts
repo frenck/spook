@@ -1,3 +1,5 @@
+import { migrationsAt } from "./authoring/migration-check.ts";
+import { integrationProblems } from "./authoring/integration-problems.ts";
 import { registerScriptNavigation } from "../navigation/script-navigation.ts";
 import { scriptLookup } from "../navigation/script-lookup.ts";
 import { selectorProblems } from "./blueprints/selector-problems.ts";
@@ -35,7 +37,7 @@ import {
   type ExtensionContext,
   type WorkspaceFolder,
   type TextDocument,
-  type Uri,
+  Uri,
 } from "vscode";
 import {
   registerSecretCommands,
@@ -112,10 +114,9 @@ export function registerConfiguration(
     live?: BlueprintHome;
   } = {},
 ) {
-  const providers = fileProviders(
-    projects,
-    options.live ?? (async () => undefined),
-  );
+  const live = options.live ?? (async () => undefined);
+  const providers = fileProviders(projects, live);
+  let connection = 0;
   const problems = syntaxProblems(languages, "spook.includes");
   const selector = { pattern: "**/*.{yaml,yml}" };
   const watchers = configurationWatchers(
@@ -126,6 +127,7 @@ export function registerConfiguration(
   let timer: ReturnType<typeof setTimeout> | undefined;
 
   async function check(doc: TextDocument) {
+    const epoch = connection;
     const version = doc.version;
     const source = await projects.get(doc);
     if (doc.isClosed || doc.version !== version) return;
@@ -206,6 +208,19 @@ export function registerConfiguration(
         }
       }
       const area = source.data.area(source.path);
+      for (const match of await migrationsAt(doc, source, live)) {
+        if (!match.current()) return;
+        const item = new Diagnostic(
+          range(doc, match),
+          match.message,
+          DiagnosticSeverity.Error,
+        );
+        item.code = {
+          value: "configuration.migrated",
+          target: Uri.parse(match.history.source),
+        };
+        diagnostics.push(item);
+      }
       for (const issue of configurationTemplateProblems(
         syntax.contents,
         area ?? source.data.domain(source.path),
@@ -218,6 +233,16 @@ export function registerConfiguration(
         item.code = "template.configuration";
         diagnostics.push(item);
       }
+      if (area)
+        for (const issue of integrationProblems(syntax.contents, area)) {
+          const item = new Diagnostic(
+            range(doc, issue),
+            issue.message,
+            DiagnosticSeverity.Warning,
+          );
+          item.code = "configuration.integration";
+          diagnostics.push(item);
+        }
       for (const result of authoring(doc, area, source.path)) {
         for (const issue of result.issues) {
           diagnostics.push(
@@ -270,7 +295,7 @@ export function registerConfiguration(
     diagnostics.push(...(await secretDiagnostics(doc, source)));
     if (source.current())
       diagnostics.push(...(await blueprintDiagnostics(doc, source)));
-    if (!source.current()) return;
+    if (!source.current() || epoch !== connection) return;
     for (const item of diagnostics) item.source = "Spook";
     problems.set(doc.uri, diagnostics);
   }
@@ -491,5 +516,9 @@ export function registerConfiguration(
     ),
   );
   refresh();
-  return projects;
+  return () => {
+    connection++;
+    for (const doc of workspace.textDocuments)
+      if (folderOf(doc.uri)) void check(doc);
+  };
 }

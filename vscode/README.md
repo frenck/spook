@@ -516,6 +516,30 @@ configuration validation.
 
 ### Edit other configuration files
 
+Press **Ctrl+Space** under an integration in `configuration.yaml`, a package
+or an included section. For example, under a named `rest_command` choose a
+`method`, or select a platform under `sensor` to see its options. Hover over
+a recognized key to see its type, choices or documentation.
+
+Spook ships an offline catalog generated from the Home Assistant source
+pinned for this build. Generating it reads Python declarations without
+importing integrations or running their setup. Spook checks literal options
+where the schema is clear. It leaves custom platforms and dynamic rules to
+Home Assistant. Package files may supply required keys elsewhere, so Spook
+skips missing-key checks when a section can be merged.
+
+Spook reports an error for a known integration section whose YAML support
+has ended. The message distinguishes the UI migration release, when known,
+from the release that removed YAML support. A linked folder uses the
+connected Home Assistant version. Offline checks name the catalog version
+they use. Spook checks loaded configuration entries for evidence of an
+import without sending your YAML or domain names. One imported entry
+cannot establish that every setting in your file was transferred.
+
+Verify the settings under **Settings → Devices & services** first. Then
+use **Quick Fix** on the obsolete section to review its removal. The edit
+stays in your workspace and leaves any referenced files intact.
+
 Spook uses the include graph to recognize scenes, groups, timers, counters,
 input helpers, themes and entity customizations. Use **Go to Symbol in Editor**
 to find an entry. Hover over a key for an explanation or press **Ctrl+Space**

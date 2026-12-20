@@ -355,8 +355,8 @@ async function checkTemplateCleanup(doc) {
     warnings()[0].range,
     "quickfix",
   );
-  const all = actions.find(
-    (a) => a.title === "Update all 4 legacy syntax uses in this file",
+  const all = actions.find((a) =>
+    a.title.startsWith("Update all 4 legacy syntax uses in this file"),
   );
   check(
     all?.edit?.size === 1 && (await workspace.applyEdit(all.edit)),

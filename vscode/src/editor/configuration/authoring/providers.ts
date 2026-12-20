@@ -15,6 +15,7 @@ import type { ConfigurationSource } from "../workspace.ts";
 import type { ConfigurationFile } from "../file-providers.ts";
 
 import { templateSnippets } from "./template-snippets.ts";
+import { integrationValues } from "./integration-values.ts";
 import { configurationTag } from "./configuration-tag.ts";
 import {
   configurationKey,
@@ -61,9 +62,10 @@ export function registerAuthoring(
             source.data.area(source.path),
             source.path,
           );
-          for (const section of sections) {
-            const values = section.values?.(offset);
-            if (!values) continue;
+          const values =
+            sections.map((section) => section.values?.(offset)).find(Boolean) ??
+            integrationValues(doc.getText(), offset, area);
+          if (values) {
             return values.items.map(({ label, insert }) => {
               const item = new CompletionItem(label, CompletionItemKind.Value);
               item.range = new Range(

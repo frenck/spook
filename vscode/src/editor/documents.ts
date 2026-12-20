@@ -154,6 +154,7 @@ export function registerDocuments(
     targets.refreshConfiguration();
     yaml.refreshConfiguration();
   }
+  let recheckFiles: (() => void) | undefined;
   const linked = registerLinkedEditor(
     context,
     projects,
@@ -163,6 +164,7 @@ export function registerDocuments(
       live.stopFiles();
       entities.refreshLinks();
       competing.refresh();
+      recheckFiles?.();
       refreshConfiguration();
     },
     connectLinked,
@@ -317,7 +319,7 @@ export function registerDocuments(
     lookup,
     open: recordings.open,
   });
-  registerConfiguration(context, projects, {
+  recheckFiles = registerConfiguration(context, projects, {
     onChange: () => {
       live.refreshFiles();
       refreshConfiguration();
@@ -736,6 +738,7 @@ export function registerDocuments(
     diagnostics.update(remote);
     entities.connect(remote, data);
     linked.changeHome(data);
+    recheckFiles?.();
     competing.refresh();
     refreshOutline();
     sync.changeHome(remote);

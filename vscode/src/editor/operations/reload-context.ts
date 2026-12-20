@@ -1,3 +1,7 @@
+import {
+  catalogDomain,
+  platformDomains,
+} from "../configuration/authoring/integration-scopes.ts";
 import { isAlias, isMap, isNode, isScalar, parseDocument } from "yaml";
 import { readTags, referenceTags } from "../configuration/tags.ts";
 import type { Project } from "../configuration/project.ts";
@@ -68,9 +72,10 @@ export async function reloadDomains(
   const parents = data.parents(path);
   if (parents.some(({ link }) => link.problem)) return [];
   let area = data.area(path);
-  if (!area) {
-    // The project only indexes specific integrations. For any other domain,
-    // use a single direct include site, never a guess based on a filename.
+  const section = area?.split(":")[0];
+  if (!section || catalogDomain(section) || platformDomains.has(section)) {
+    // The static schema catalog identifies a YAML shape. For a reload, still
+    // verify the exact include in its parent against the current source.
     if (parents.length !== 1) return [];
     const parent = parents[0];
     area = data.area(parent.path);
@@ -91,7 +96,7 @@ export async function reloadDomains(
     )
       return [];
   }
-  if (area === "dashboard" || area === "sentences") return [];
+  if (!area || area === "dashboard" || area === "sentences") return [];
   if (!containers.has(area)) {
     const domain = area.split(":")[0];
     if (containers.has(domain)) return [];

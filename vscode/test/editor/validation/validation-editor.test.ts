@@ -6,21 +6,30 @@ import type { Remote } from "../../../src/connection/session.ts";
 import type { Draft } from "../../../src/editor/drafts/draft.ts";
 import type { HomeData } from "../../../src/editor/home/home-data.ts";
 
+import { suggestions } from "../../../src/editor/cleanup/analysis.ts";
+
 const api =
   "data:text/javascript," +
   encodeURIComponent(`
   export const commands={}, languages={}, window={}, workspace={};
-  export const CodeAction={}, CodeActionKind={}, WorkspaceEdit={}, ProgressLocation={};
+  export const CodeActionKind={}, ProgressLocation={};
+  export class CodeAction {constructor(title){this.title=title}}
+  export class WorkspaceEdit {
+    changes=[];
+    replace(uri,range,text,metadata){this.changes.push({range,text,metadata})}
+  }
   export const DiagnosticSeverity={Error:0,Warning:1,Information:2};
   export class Diagnostic {constructor(range,message,severity){Object.assign(this,{range,message,severity})}}
-  export class Range {constructor(start,end){Object.assign(this,{start,end})}}
+  export class Range {
+    constructor(start,end){Object.assign(this,{start,end})}
+    intersection(other){return this.start<=other.end && this.end>=other.start}
+  }
   export class Selection extends Range {}
   export class TabInputText {constructor(uri){this.uri=uri}}
   export class TabInputTextDiff {}
 `);
-const { commands, languages, window, workspace, TabInputText } = await import(
-  api
-);
+const { commands, languages, window, workspace, TabInputText, Range } =
+  await import(api);
 const hooks = registerHooks({
   resolve(name, ctx, next) {
     return name === "vscode"
@@ -28,7 +37,7 @@ const hooks = registerHooks({
       : next(name, ctx);
   },
 });
-const { registerValidation } =
+const { registerValidation, syntaxActions } =
   await import("../../../src/editor/validation/validation-editor.ts");
 hooks.deregister();
 
@@ -361,5 +370,100 @@ test("turning off legacy cleanup never hides server errors at the same key", asy
   );
   assert.ok(
     h.messages.every((message) => message.includes("1 validation finding")),
+  );
+});
+
+function cleanupDocument(text: string) {
+  return {
+    uri: { scheme: "spook" },
+    version: 1,
+    positionAt: (i: number) => i,
+    getText: (range?: { start: number; end: number }) =>
+      range ? text.slice(range.start, range.end) : text,
+  } as unknown as TextDocument;
+}
+
+test("individual and bulk cleanup previews name each exact rename and never change a device trigger", () => {
+  const text = `trigger:
+  - 'platform': device
+    device_id: abc
+action:
+  - service: light.turn_on
+  - service: light.turn_off
+`;
+  const doc = cleanupDocument(text);
+  const fixes = suggestions(doc, "automation");
+  for (const scope of ["draft", "file"] as const) {
+    const select = (word: string) =>
+      syntaxActions(
+        doc,
+        new Range(text.indexOf(word), text.indexOf(word)),
+        fixes,
+        scope,
+      );
+    assert.deepEqual(select("device"), []);
+    const [one, all] = select("platform");
+    assert.equal(one.title, "Rename “platform” to “trigger”");
+    assert.equal(
+      all.title,
+      `Update all 5 legacy syntax uses in this ${scope} · trigger → triggers, action → actions, platform → trigger, service → action (×2)`,
+    );
+    const labels = (action: typeof one) =>
+      (
+        action.edit as unknown as {
+          changes: {
+            metadata: { label: string; needsConfirmation: boolean };
+          }[];
+        }
+      ).changes.map(({ metadata }) => {
+        assert.equal(metadata.needsConfirmation, false);
+        return metadata.label;
+      });
+    assert.deepEqual(labels(one), ["platform → trigger"]);
+    assert.deepEqual(labels(all), [
+      "trigger → triggers",
+      "action → actions",
+      "platform → trigger",
+      "service → action",
+      "service → action",
+    ]);
+  }
+});
+
+test("one dashboard migration previews all coordinated replacements", () => {
+  const text =
+    "tap_action: {action: 'call-service', service: light.turn_on, service_data: {}}";
+  const changes = [
+    ["call-service", "perform-action"],
+    ["service:", "perform_action"],
+    ["service_data", "data"],
+  ].map(([name, replacement]) => {
+    const start = text.indexOf(name);
+    return {
+      start,
+      end: start + name.replace(":", "").length,
+      text: replacement,
+    };
+  });
+  const [action] = syntaxActions(
+    cleanupDocument(text),
+    new Range(0, 0),
+    [
+      {
+        title: "Use modern dashboard action syntax",
+        findings: [
+          {
+            code: "dashboard_call_service",
+            span: { start: 0, end: text.length },
+          },
+        ],
+        changes,
+      },
+    ],
+    "draft",
+  );
+  assert.equal(
+    action.title,
+    "Use modern dashboard action syntax · call-service → perform-action, service → perform_action, service_data → data",
   );
 });

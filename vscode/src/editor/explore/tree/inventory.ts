@@ -10,7 +10,8 @@ export type Branch = {
   id: string;
   name: string;
   esphome?: boolean;
-  children: (Branch | Leaf)[];
+  members: (Branch | Leaf)[];
+  readonly children: (Branch | Leaf)[];
   count: number;
 };
 
@@ -48,10 +49,9 @@ function order(a: Branch | Leaf, b: Branch | Leaf) {
   );
 }
 
-function countAndSort(branch: Branch) {
-  branch.children.sort(order);
-  for (const child of branch.children)
-    branch.count += child.kind === "entity" ? 1 : countAndSort(child);
+function count(branch: Branch) {
+  for (const child of branch.members)
+    branch.count += child.kind === "entity" ? 1 : count(child);
   return branch.count;
 }
 
@@ -59,7 +59,24 @@ function branch(
   kind: Branch["kind"],
   { id, name }: Pick<Target, "id" | "name">,
 ): Branch {
-  return { kind, id, name: name ?? id, children: [], count: 0 };
+  // Build and scan memberships without comparing names. Only expanding a
+  // branch needs display order, and its membership is fixed after loading.
+  const members: (Branch | Leaf)[] = [];
+  let ordered = false;
+  return {
+    kind,
+    id,
+    name: name ?? id,
+    members,
+    get children() {
+      if (!ordered) {
+        members.sort(order);
+        ordered = true;
+      }
+      return members;
+    },
+    count: 0,
+  };
 }
 
 export function inventory(
@@ -83,7 +100,7 @@ export function inventory(
     const area = branch("area", target);
     areas.set(area.id, area);
     const floor = registry?.membership("area", area.id)?.floor;
-    (floor ? floors.get(floor)! : noFloor).children.push(area);
+    (floor ? floors.get(floor)! : noFloor).members.push(area);
   }
 
   // Entities on a single device can be assigned to different rooms.
@@ -94,7 +111,7 @@ export function inventory(
       device = branch("device", target);
       if (target.integrations?.includes("esphome")) device.esphome = true;
       devices.set(key, device);
-      (area ? areas.get(area)! : unassigned).children.push(device);
+      (area ? areas.get(area)! : unassigned).members.push(device);
     }
     return device;
   }
@@ -138,7 +155,7 @@ export function inventory(
       : leaf.area
         ? areas.get(leaf.area)!
         : unassigned;
-    parent.children.push(leaf);
+    parent.members.push(leaf);
   }
   for (const target of registry?.targets("entity") ?? [])
     add(target.id, target);
@@ -146,15 +163,19 @@ export function inventory(
 
   const roots = [...floors.values()].sort(order);
   for (const group of [noFloor, unassigned])
-    if (group.children.length) roots.push(group);
-  for (const root of roots) countAndSort(root);
+    if (group.members.length) roots.push(group);
+  for (const root of roots) count(root);
+  // Filter changes reuse the same catalog and any already sorted branches.
+  const grouped = new Map<Grouping, Branch[]>();
   function groupedBy(mode: Grouping) {
     if (mode === "location") return roots;
+    const cached = grouped.get(mode);
+    if (cached) return cached;
     const groups = new Map<string, Branch>();
     const unlabelled = branch("group", { id: "no-label", name: "Unlabeled" });
     for (const leaf of entities.values()) {
       const ids = mode === "domain" ? [leaf.id.split(".")[0]] : leaf.labels;
-      if (!ids.length) unlabelled.children.push(leaf);
+      if (!ids.length) unlabelled.members.push(leaf);
       for (const id of ids) {
         let group = groups.get(id);
         if (!group) {
@@ -165,12 +186,13 @@ export function inventory(
           group = branch(mode, { id, name });
           groups.set(id, group);
         }
-        group.children.push(leaf);
+        group.members.push(leaf);
       }
     }
     const result = [...groups.values()].sort(order);
-    if (unlabelled.children.length) result.push(unlabelled);
-    for (const group of result) countAndSort(group);
+    if (unlabelled.members.length) result.push(unlabelled);
+    for (const group of result) group.count = group.members.length;
+    grouped.set(mode, result);
     return result;
   }
 

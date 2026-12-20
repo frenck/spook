@@ -1,3 +1,4 @@
+import { migrationEvidence } from "./migration-evidence.ts";
 import { blueprints, type BlueprintKind } from "../blueprints/catalog.ts";
 import { scriptIdentities } from "../scripts/identities.ts";
 import { actionDocumentation, platformPage } from "./documentation.ts";
@@ -26,7 +27,7 @@ import { entityCatalog } from "./entities.ts";
 
 export function homeData(
   client: Pick<EditorClient, "request"> &
-    Partial<Pick<EditorClient, "subscribe">>,
+    Partial<Pick<EditorClient, "subscribe" | "homeassistant">>,
   capabilities: string[] = [],
   language?: string,
 ) {
@@ -115,6 +116,8 @@ export function homeData(
 
   const supportsSchemas = capabilities.includes("action.schema");
   return {
+    homeAssistantVersion: client.homeassistant,
+    importedDomains: cached(() => migrationEvidence(client), 15_000),
     // Shared by linked and managed document views of this session.
     attributeLinks: new Map<string, string>(),
     blueprints: (kind: BlueprintKind) => installed[kind](),

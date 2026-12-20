@@ -647,3 +647,38 @@ test("filtered counts include collapsed labels without expanding or reloading th
   ]);
   assert.equal(h.subscriptions.length, 1);
 });
+
+test("filtering and revealing a later domain leave earlier collapsed branches unsorted", async () => {
+  const h = host(
+    new Map<string, unknown>([
+      ["spook.entityGrouping", "domain"],
+      ["spook.entityFilters", ["unavailable"]],
+    ]),
+  );
+  const readings = [
+    { id: "light.ten", name: "Light 10", state: "on" },
+    { id: "light.two", name: "Light 2", state: "on" },
+    { id: "light.one", name: "Light 1", state: "unavailable" },
+    { id: "sensor.ten", name: "Sensor 10", state: "1" },
+    { id: "sensor.two", name: "Sensor 2", state: "2" },
+  ];
+  h.data.entities = async () => readings;
+  h.data.targets = async () => undefined;
+  h.tree.connect(h.remote("house"), h.data);
+  h.visible(true);
+  const catalog = await h.tree.load();
+  assert.ok(catalog);
+  const [light, sensor] = catalog.groupedBy("domain");
+  const [first, second] = h.provider.getChildren();
+  assert.equal(h.provider.getTreeItem(first).description, "2");
+  assert.equal(light.members[0].id, "light.ten");
+  assert.equal(sensor.members[0].id, "sensor.ten");
+  await h.tree.reveal("sensor.two");
+  assert.equal(h.revealed(), h.provider.getChildren(second)[0]);
+  assert.equal(light.members[0].id, "light.ten");
+  assert.equal(await h.tree.load(), catalog);
+  assert.deepEqual(h.provider.getChildren(first).map(h.tree.selected), [
+    "light.two",
+    "light.ten",
+  ]);
+});

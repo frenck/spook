@@ -30,6 +30,7 @@ type Node = {
   value: Branch | Leaf;
   parent?: Node;
   children?: Node[];
+  filteredCount?: number;
 };
 const icons = {
   floor: "layers",
@@ -84,7 +85,7 @@ function hierarchy(roots: Branch[], include?: (entry: Leaf) => boolean) {
   const counts = new Map<Branch, number>();
   function count(branch: Branch, accepts: (entry: Leaf) => boolean) {
     let total = 0;
-    for (const child of branch.children) {
+    for (const child of branch.members) {
       if (child.kind !== "entity") total += count(child, accepts);
       else if (accepts(child)) {
         visible.add(child.id);
@@ -112,7 +113,7 @@ function hierarchy(roots: Branch[], include?: (entry: Leaf) => boolean) {
         const copies = leaves.get(value.id);
         if (copies) copies.push(node);
         else leaves.set(value.id, [node]);
-      } else if (total !== undefined) node.value = { ...value, count: total };
+      } else if (total !== undefined) node.filteredCount = total;
       result.push(node);
     }
     return result;
@@ -131,7 +132,7 @@ function hierarchy(roots: Branch[], include?: (entry: Leaf) => boolean) {
     function contains(value: Branch | Leaf): boolean {
       return value.kind === "entity"
         ? value.id === id
-        : value.children.some(contains);
+        : value.members.some(contains);
     }
     let node = top.find((row) => contains(row.value));
     while (node && node.value.kind !== "entity")
@@ -225,13 +226,14 @@ export function entityTree(context: ExtensionContext) {
       if (value.kind === "domain")
         root.tooltip = value.name + " (" + value.id + ")";
       root.iconPath = new ThemeIcon(icons[value.kind]);
-      root.description = String(value.count);
+      const count = node.filteredCount ?? value.count;
+      root.description = String(count);
       root.accessibilityInformation = accessible(
         name,
         value.kind !== "group" &&
           (value.esphome ? "ESPHome device" : value.kind),
         value.kind === "domain" && name !== value.id && value.id,
-        value.count + (value.count === 1 ? " entity" : " entities"),
+        count + (count === 1 ? " entity" : " entities"),
       );
       return root;
     }

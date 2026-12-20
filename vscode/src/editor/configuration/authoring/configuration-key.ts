@@ -1,5 +1,11 @@
 import { isMap, isScalar, isSeq, parseDocument, type YAMLMap } from "yaml";
 import type { HoverCard } from "../../hover/hover-card.ts";
+import {
+  catalogDomain,
+  integrationScopes,
+  integrationFields,
+  integrationSections,
+} from "./integration-scopes.ts";
 import { templateKeys } from "./template-keys.ts";
 
 export type Fields = Record<
@@ -10,6 +16,7 @@ type Match = { start: number; end: number; card: HoverCard };
 
 const dashboards = "/dashboards/dashboards/";
 const sections: Fields = {
+  ...integrationSections,
   homeassistant: [
     "Home Assistant settings",
     "Set the name, location and units for your home. This section also holds packages and entity customizations.",
@@ -447,6 +454,27 @@ function* scopes(node: unknown, area: string): Generator<Scope> {
   }
 }
 
+function* allScopes(node: unknown, area: string): Generator<Scope> {
+  // Root and dedicated sections keep their richer help. Merge generated
+  // fields only for the settings maps which have hand-written equivalents.
+  const overlays = new Map<YAMLMap, Scope>();
+  for (const scope of scopes(node, area)) {
+    if (scope.domain && catalogDomain(scope.domain))
+      overlays.set(scope.map, scope);
+    else yield scope;
+  }
+  for (const { map, domain, schema } of integrationScopes(node, area)) {
+    const existing = overlays.get(map);
+    overlays.delete(map);
+    yield {
+      map,
+      domain,
+      fields: { ...integrationFields(schema, domain), ...existing?.fields },
+    };
+  }
+  yield* overlays.values();
+}
+
 function lookup(text: string, offset: number, area: string) {
   const doc = parseDocument(text, {
     stringKeys: true,
@@ -454,7 +482,7 @@ function lookup(text: string, offset: number, area: string) {
     prettyErrors: false,
   });
   if (doc.errors.length) return;
-  for (const scope of scopes(doc.contents, area)) {
+  for (const scope of allScopes(doc.contents, area)) {
     for (const { key } of scope.map.items) {
       if (
         !isScalar(key) ||

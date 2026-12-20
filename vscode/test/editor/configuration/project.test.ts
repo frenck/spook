@@ -645,7 +645,7 @@ test("reclassify cached forwarded package and blueprint links after a parent cha
     const packageOnly = entry === root;
     assert.equal(
       data.area("common.yaml"),
-      packageOnly ? "packages" : undefined,
+      packageOnly ? "packages" : entry === other ? "sensor" : undefined,
     );
     assert.equal(
       data.domain("body.yaml"),

@@ -39,12 +39,32 @@ function range(doc: TextDocument, span: Span) {
 }
 
 function fixAction(doc: TextDocument, title: string, fixes: SyntaxFix[]) {
-  const action = new CodeAction(title, CodeActionKind.QuickFix);
-  action.edit = new WorkspaceEdit();
+  const edit = new WorkspaceEdit();
+  const labels = new Map<string, number>();
   for (const fix of fixes) {
-    for (const edit of fix.changes)
-      action.edit.replace(doc.uri, range(doc, edit), edit.text);
+    for (const change of fix.changes) {
+      const span = range(doc, change);
+      const label = doc.getText(span) + " → " + change.text;
+      labels.set(label, (labels.get(label) ?? 0) + 1);
+      edit.replace(doc.uri, span, change.text, {
+        label,
+        needsConfirmation: false,
+      });
+    }
   }
+  // Individual key fixes already name both tokens. A dashboard gesture
+  // can require several coordinated changes even for a single fix.
+  if (
+    fixes.length > 1 ||
+    fixes[0].findings[0].code === "dashboard_call_service"
+  ) {
+    const summary = [...labels].map(([label, count]) =>
+      count === 1 ? label : label + " (×" + count + ")",
+    );
+    title += " · " + summary.join(", ");
+  }
+  const action = new CodeAction(title, CodeActionKind.QuickFix);
+  action.edit = edit;
   return action;
 }
 

@@ -1,3 +1,4 @@
+import { installCatalog, checkCatalog } from "./catalog.mjs";
 import { checkScriptBack, installScriptBack } from "./script-back.mjs";
 import { checkStateFix } from "./state-fix.mjs";
 import { checkCleanup } from "./cleanup.mjs";
@@ -267,6 +268,7 @@ lovelace:
   await run(browser, checkNested, undefined, repository);
   await checkGit(root, browser, run);
   installMixed(project);
+  installCatalog(project);
   installScriptBack(project);
   writeFileSync(
     join(project, "scripts", "expand_lights.yaml"),
@@ -285,6 +287,7 @@ lovelace:
     await page
       .getByRole("button", { name: "Keep Offline", exact: true })
       .click();
+    await checkCatalog(page);
     await checkSentences(page);
     await checkBlueprintInputs(page);
     await checkScriptSelector(page);

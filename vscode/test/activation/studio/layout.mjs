@@ -1,3 +1,5 @@
+import assert from "node:assert/strict";
+
 // Exercise the generated focus command in both containers. Moving the focused
 // view avoids the other Watch entry owned by the built-in debugger.
 export async function checkLayout(page) {
@@ -5,9 +7,10 @@ export async function checkLayout(page) {
   const picker = page.locator(".quick-input-widget");
   const rows = picker.locator(".monaco-list-row:visible");
   const sidebarTitle = page.locator(".sidebar .title-label");
-  const watch = page
-    .locator(".sidebar .pane:focus-within .pane-header")
+  const header = page
+    .locator(".sidebar .pane-header")
     .filter({ hasText: /^(?:Spook: )?Watch/ });
+  const watch = header.and(page.locator(".pane:focus-within .pane-header"));
 
   async function pick(name, command = false) {
     if (command) await keyboard.press("F1");
@@ -21,20 +24,69 @@ export async function checkLayout(page) {
 
   // The command category and the pane title follow the containing view.
   async function focus(container) {
-    await pick(container + ": Focus on Watch View", true);
-    await sidebarTitle.filter({ hasText: container }).waitFor();
-    await watch.waitFor();
+    for (let attempt = 0; ; attempt++) {
+      await pick(container + ": Focus on Watch View", true);
+      await picker.waitFor({ state: "hidden" });
+      await sidebarTitle.filter({ hasText: container }).waitFor();
+      // The empty Watch tree can lose focus when replaced by its welcome
+      // message during activation. Retry the same keyboard command.
+      try {
+        await watch.waitFor({ timeout: 1500 });
+        return;
+      } catch (error) {
+        if (error.name !== "TimeoutError" || attempt === 2) throw error;
+      }
+    }
   }
 
+  // The disposable profile starts with no watched entities. Let Studio
+  // replace the loading tree before requesting a focus-dependent action.
+  await pick("Spook: Focus on Watch View", true);
+  const welcome = page
+    .locator(".sidebar .message:visible")
+    .filter({ hasText: "Right-click an automation or script" });
+  await welcome.waitFor();
   await focus("Spook");
   await pick("View: Move Focused View", true);
   await pick("Explorer");
   await sidebarTitle.filter({ hasText: "Explorer" }).waitFor();
+  await welcome.waitFor();
   await focus("Explorer");
   console.log("Moved the Watch view to Explorer and focused it by command");
 
   await pick("View: Reset Focused View Location", true);
   await sidebarTitle.filter({ hasText: "Spook" }).waitFor();
+  await welcome.waitFor();
   await focus("Spook");
   console.log("Restored the Watch view to the Spook container");
+
+  // Tab backwards past the view's toolbar to its header context menu.
+  const focused = header.and(page.locator(":focus"));
+  for (let i = 0; i < 5 && !(await focused.isVisible()); i++)
+    await keyboard.press("Shift+Tab");
+  await focused.waitFor();
+  await keyboard.press("ContextMenu");
+  const hide = page.getByRole("menuitem", {
+    name: "Hide 'Watch'",
+    exact: true,
+  });
+  await hide.waitFor();
+  await keyboard.press("Home");
+  await hide.and(page.locator(":focus")).waitFor();
+  await keyboard.press("Enter");
+  await header.waitFor({ state: "hidden" });
+
+  await keyboard.press("ControlOrMeta+Shift+e");
+  await sidebarTitle.filter({ hasText: "Explorer" }).waitFor();
+  await pick("Spook: Focus on Home View", true);
+  await sidebarTitle.filter({ hasText: "Spook" }).waitFor();
+  await page
+    .locator(".sidebar .pane-header:visible")
+    .filter({ hasText: /^Home/ })
+    .waitFor();
+  assert.equal(await header.isVisible(), false);
+  await focus("Spook");
+  console.log(
+    "Watch stayed hidden across sidebar changes until explicitly focused by keyboard",
+  );
 }
