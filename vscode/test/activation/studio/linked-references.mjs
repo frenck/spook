@@ -20,16 +20,40 @@ export async function checkLinkedReferences(page) {
     .locator(".tab.active:not(.dirty)")
     .filter({ hasText: "automations.yaml" });
   await tab.waitFor();
-  await page.keyboard.press("ControlOrMeta+End");
-  // Token spans can still cover the whole line before highlighting finishes.
-  await page
+  const target = page
     .locator(".monaco-editor .view-line:visible")
     .filter({ hasText: "extra_light" })
+    .first();
+  const cursor = page
+    .locator(".statusbar-item:visible")
+    .filter({ hasText: /Ln 20, Col 28\b/ })
+    .first();
+  // Quick Open may still be restoring the cursor when the tab appears.
+  for (let attempt = 0; ; attempt++) {
+    await page.keyboard.press("ControlOrMeta+End");
+    await target.click();
+    await page.keyboard.press("End");
+    for (const _ of 'allway, "{{ extra_light }}"]')
+      await page.keyboard.press("ArrowLeft");
+    if (
+      attempt === 2 ||
+      (await cursor.waitFor({ timeout: 750 }).then(
+        () => true,
+        () => false,
+      ))
+    )
+      break;
+  }
+  await cursor.waitFor();
+  await page.keyboard.press("ControlOrMeta+k");
+  await page.keyboard.press("ControlOrMeta+i");
+  await page
+    .locator(".monaco-hover:visible")
+    .filter({ hasText: "light.hallway" })
+    .filter({ hasText: "Inspect attributes" })
     .first()
-    .click();
-  await page.keyboard.press("Home");
-  for (const _ of "entity_id: [light.h")
-    await page.keyboard.press("ArrowRight");
+    .waitFor();
+  await page.keyboard.press("Escape");
 
   async function references(name) {
     await page.keyboard.press("F1");
