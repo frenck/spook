@@ -158,11 +158,11 @@
     "breakpoints": [
       {
         "language": "spook-yaml",
-        "when": "config.spook.debug.enabled && resourceScheme == spook"
+        "when": "config.spook.debug.enabled && spook.debugDocument"
       },
       {
         "language": "yaml",
-        "when": "config.spook.debug.enabled && resourceScheme == spook"
+        "when": "config.spook.debug.enabled && spook.debugDocument"
       }
     ],
     "commands": [

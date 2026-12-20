@@ -51,6 +51,11 @@ export async function checkRename(page) {
     [7, template, target],
   ]) {
     await line(format(original)).waitFor();
+    // Both the YAML and Jinja references are checked asynchronously after undo.
+    await page
+      .locator(".monaco-editor .squiggly-warning:visible")
+      .nth(1)
+      .waitFor();
     await keyboard.press("ControlOrMeta+Home");
     for (let i = 1; i < row; i++) await keyboard.press("ArrowDown");
     await keyboard.press("End");

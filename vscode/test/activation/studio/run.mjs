@@ -41,6 +41,7 @@ import { installHallway } from "../hallway/hallway-fixture.mjs";
 import { checkCompeting } from "./competing.mjs";
 import { checkManagedEditor } from "./managed-editor.mjs";
 import { checkDiagnostics } from "./diagnostics.mjs";
+import { checkDebugger } from "../debug/studio.mjs";
 import { checkRuns } from "./runs.mjs";
 import { seedRename, checkRename, restoreRename } from "./entity-rename.mjs";
 import { checkLinkedReferences } from "./linked-references.mjs";
@@ -331,7 +332,11 @@ lovelace:
   mkdirSync(join(referenceProfile, "User"), { recursive: true });
   writeFileSync(
     join(referenceProfile, "User/settings.json"),
-    JSON.stringify({ ...preferences, "spook.references.includeManaged": true }),
+    JSON.stringify({
+      ...preferences,
+      "spook.references.includeManaged": true,
+      "spook.debug.enabled": true,
+    }),
   );
   await seedRename(home, project);
   await server({
@@ -345,6 +350,7 @@ lovelace:
       await checkLinkedReferences(page);
       await checkRename(page);
       await checkStateFix(page);
+      await checkDebugger(page, home);
     },
     home,
     installed,

@@ -601,6 +601,15 @@ export function registerDocuments(
       "spook.newDraft",
       !!draft?.isNew,
     );
+    // Breakpoint contributions use the global context, outside the editor.
+    void commands.executeCommand(
+      "setContext",
+      "spook.debugDocument",
+      doc?.uri.scheme === "spook" &&
+        !!draft &&
+        !draft.isNew &&
+        draft.kind !== "dashboard",
+    );
     if (draft && !draft.isNew && draft.home === connected?.home)
       void recent.record(draft.home, draft.ref);
   }
