@@ -120,8 +120,19 @@ export function registerLiveEditor(
         line: mark.line,
       }));
     if (!rows.length) {
+      // Explanatory notes without a subscription are also marked pending,
+      // but have no inline text. Template previews aren't part of this list.
+      const waiting = view.live.indicators.some(
+        (item) =>
+          item.kind !== "template" &&
+          item.pending &&
+          item.text &&
+          item.endLine < doc.lineCount,
+      );
       void window.showInformationMessage(
-        "No live trigger or condition checks to show here.",
+        waiting
+          ? "Waiting for live trigger or condition results."
+          : "No live trigger or condition checks to show here.",
       );
       return;
     }

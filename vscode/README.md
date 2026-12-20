@@ -2025,6 +2025,12 @@ type its entity ID. For conditions evaluated by Home Assistant, the list
 includes the verdict and any available readings. Checking a condition runs
 no actions. Reopen the list for updated readings.
 
+To read the evidence in **Accessible View**, jump to the condition and
+run **Show or Focus Hover**. With the hover focused, press Alt+F2 (Option+F2 on
+macOS). Press Escape to return to the hover and Escape again to resume
+editing the YAML. If Studio is still starting, the shortcut may take a
+few seconds to become available.
+
 Managed automations and scripts show live feedback automatically. In a
 linked file such as `automations.yaml`, place your cursor inside an automation
 or script and choose **Spook: Start Live Checks in File** in the editor

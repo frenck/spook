@@ -27,10 +27,9 @@ const { registerLiveEditor } =
   await import("../../../src/editor/live/live-editor.ts");
 hooks.deregister();
 
-function setup(editors: unknown[]) {
+function setup(editors: unknown[], feedback = "all") {
   const idle = () => ({ dispose() {} });
   const visible = new Set<(editors: unknown[]) => void>();
-  let feedback = "all";
   Object.assign(window, {
     activeColorTheme: { kind: 1 },
     visibleTextEditors: editors,
@@ -237,7 +236,7 @@ conditions:
   live.changeHome();
 });
 
-function splitAutomation() {
+function splitAutomation(feedback = "all") {
   const document = {
     uri: { scheme: "spook", path: "hall" },
     getText: () => `triggers:
@@ -274,7 +273,7 @@ actions:
   }
   const left = split();
   const right = split();
-  const { visible } = setup([left]);
+  const { visible } = setup([left], feedback);
   function show(...editors: ReturnType<typeof split>[]) {
     window.visibleTextEditors = editors;
     for (const listener of visible) listener(editors);
@@ -310,6 +309,41 @@ actions:
   }
   return { left, right, show, live, connect };
 }
+
+test("results-only Live Checks announces pending subscriptions but not notes or template previews", async () => {
+  const { left, live, connect } = splitAutomation("results");
+  window.activeTextEditor = left;
+  const messages: string[] = [];
+  window.showInformationMessage = (message: string) => messages.push(message);
+  const waiting = "Waiting for live trigger or condition results.";
+  const empty = "No live trigger or condition checks to show here.";
+  for (const [text, expected] of [
+    [
+      "triggers:\n  - trigger: state\n    entity_id: binary_sensor.hall",
+      waiting,
+    ],
+    [
+      "conditions:\n  - condition: state\n    entity_id: sensor.mode\n    state: night",
+      waiting,
+    ],
+    [
+      'conditions:\n  - condition: template\n    value_template: "{{ private_variable }}"',
+      empty,
+    ],
+    [
+      `actions:\n  - action: light.turn_on\n    data:\n      brightness_pct: "{{ states('sensor.lux') }}"`,
+      empty,
+    ],
+    ["actions: []", empty],
+  ]) {
+    left.document.getText = () => text;
+    connect();
+    await Promise.resolve();
+    await commands["spook.showLiveChecks"]();
+    assert.deepEqual(messages.splice(0), [expected], text);
+    live.changeHome();
+  }
+});
 
 const observers = [
   "render_template",

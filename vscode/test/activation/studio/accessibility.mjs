@@ -112,11 +112,40 @@ export async function checkAccessibleChecks(page) {
   assert.match(spoken, /Hallway illuminance.*12(?:\.0+)? lx/);
   assert.match(spoken, /Evaluated by Home Assistant\. No actions are run\./);
   assert.match(spoken, /Inspect this in the accessible view/);
-  // Tab into the rendered hover and check the focused row separately.
   await keyboard.press("Tab");
   const row = hover.locator(".hover-row:focus");
   await row.waitFor();
   assert.match(await row.ariaSnapshot(), /Hallway illuminance/);
+
+  // Studio registers Accessible View providers after the workbench restores.
+  // An early shortcut can leave the hover focused without opening the view.
+  const accessibleView = page.locator(".accessible-view:visible");
+  for (let attempt = 0; attempt < 15; attempt++) {
+    if (await accessibleView.isVisible()) break;
+    await hover.waitFor();
+    await keyboard.press("Alt+F2");
+    await accessibleView.waitFor({ timeout: 750 }).catch(() => {});
+  }
+  await accessibleView
+    .getByRole("textbox", { name: /^Accessible View/ })
+    .and(page.locator(":focus"))
+    .waitFor();
+  const content = accessibleView.locator(".view-line");
+  await content.filter({ hasText: "No actions are run." }).first().waitFor();
+  const rendered = (await content.allTextContents())
+    .join(" ")
+    .replace(/\s+/gu, " ");
+  assert.match(rendered, /Condition passes now/);
+  assert.match(rendered, /Hallway lux must be below 20\./);
+  assert.match(rendered, /Hallway illuminance · 12(?:\.0+)? lx/);
+  assert.match(rendered, /Evaluated by Home Assistant\. No actions are run\./);
+  await keyboard.press("Escape");
+  await accessibleView.waitFor({ state: "hidden" });
+  await row.waitFor();
+  console.log(
+    "Read the verdict and sensor evidence in Accessible View and returned to the hover",
+  );
+
   await keyboard.press("Escape");
   await hover.waitFor({ state: "hidden" });
   await page.locator(".monaco-editor.focused:visible").first().waitFor();
