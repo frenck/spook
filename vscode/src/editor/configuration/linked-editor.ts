@@ -1,3 +1,4 @@
+import { inBlueprintInput } from "./blueprints/input-hover.ts";
 import { templateFlows } from "./template-flows.ts";
 import { templateSource } from "../variables/template-scope.ts";
 import { flowContext } from "./package-scope.ts";
@@ -41,6 +42,7 @@ export function registerLinkedEditor(
     const home = data && binding.matches(source) ? data : undefined;
     return {
       data: home,
+      inInput: (offset: number) => inBlueprintInput(source, offset),
       readBlueprint: source.data.readBlueprint,
       domain,
       dashboard: source.data.area(source.path) === "dashboard",
@@ -97,6 +99,7 @@ export function registerLinkedEditor(
       data,
       current,
       documentEntities: result.documentEntities,
+      blueprintInput: result.inInput(offset),
       readBlueprint: result.readBlueprint,
       ...(section ?? templateSource(doc, result.authoringArea, offset)),
     };

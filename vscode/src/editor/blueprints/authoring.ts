@@ -26,7 +26,7 @@ import {
 import { lineAround, pathPosition, type PathPosition } from "./paths.ts";
 import { instanceCatalog } from "./instance.ts";
 import type { renderInputTarget } from "./input-hover.ts";
-import type { ResolveSource } from "../completion/source.ts";
+import type { CompletionSource, ResolveSource } from "../completion/source.ts";
 import { instance } from "../configuration/blueprints/inputs.ts";
 import { inputKey } from "../configuration/blueprints/usage.ts";
 import { scalarText } from "../configuration/tags.ts";
@@ -725,6 +725,62 @@ export function inputTargetKind(
   return kind;
 }
 
+async function installed(data: HomeData, kind: BlueprintKind, text: string) {
+  try {
+    return blueprintIndex(await instanceCatalog(text, kind, data));
+  } catch {
+    return;
+  }
+}
+
+function inputTarget(
+  doc: TextDocument,
+  position: Position,
+  source: CompletionSource,
+  index: Map<string, InstalledBlueprint>,
+) {
+  const range = inputWord(doc, position);
+  if (!range) return;
+  const spot = blueprintPosition(
+    source.text,
+    doc.offsetAt(range.end) - source.start,
+  );
+  if (spot?.kind !== "value") return;
+  const field = index
+    .get(spot.path)
+    ?.inputs.find((input) => input.id === spot.input);
+  if (!field) return;
+  const id = doc.getText(range);
+  const kind = inputTargetKind(
+    spot,
+    field,
+    id,
+    doc.offsetAt(range.start) - source.start,
+  );
+  if (kind) return { id, kind, range };
+}
+
+export async function managedInputTarget(
+  doc: TextDocument,
+  position: Position,
+  source: CompletionSource,
+  current: () => boolean,
+): Promise<{ id: string; kind: TargetKind; range: Range } | undefined> {
+  const kind = kindOf(source);
+  const valid = () => current() && source.current();
+  if (
+    doc.uri.scheme !== "spook" ||
+    !kind ||
+    !source.data ||
+    !valid() ||
+    !source.text.includes("use_blueprint") ||
+    !instance(source.text)
+  )
+    return;
+  const index = await installed(source.data, kind, source.text);
+  if (index && valid()) return inputTarget(doc, position, source, index);
+}
+
 export function registerBlueprintAuthoring(
   resolve: ResolveSource,
   renderTarget?: typeof renderInputTarget,
@@ -741,14 +797,6 @@ export function registerBlueprintAuthoring(
     const stale = () => token.isCancellationRequested || !source.current();
     if (stale()) return;
     return { source, data: source.data, kind, stale };
-  }
-
-  async function installed(data: HomeData, kind: BlueprintKind, text: string) {
-    try {
-      return blueprintIndex(await instanceCatalog(text, kind, data));
-    } catch {
-      return;
-    }
   }
 
   const completion = languages.registerCompletionItemProvider(
@@ -802,28 +850,16 @@ export function registerBlueprintAuthoring(
         const hit = blueprintHover(source.text, cursor - source.start, index);
         if (!hit) {
           if (!renderTarget) return;
-          const range = inputWord(doc, position);
-          if (!range) return;
-          const spot = blueprintPosition(
-            source.text,
-            doc.offsetAt(range.end) - source.start,
-          );
-          if (spot?.kind !== "value") return;
-          const field = index
-            .get(spot.path)
-            ?.inputs.find((input) => input.id === spot.input);
-          if (!field) return;
-          const id = doc.getText(range);
-          const target = inputTargetKind(
-            spot,
-            field,
-            id,
-            doc.offsetAt(range.start) - source.start,
-          );
+          const target = inputTarget(doc, position, source, index);
           if (!target) return;
-          return renderTarget(data, target, id, range, () => !stale()).catch(
-            () => undefined,
-          );
+          const { kind: targetKind, id, range } = target;
+          return renderTarget(
+            data,
+            targetKind,
+            id,
+            range,
+            () => !stale(),
+          ).catch(() => undefined);
         }
         return new Hover(
           markdown(hit.card),

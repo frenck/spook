@@ -4,10 +4,16 @@ import {
   Location,
   Range,
   workspace,
+  type Position,
+  type TextDocument,
   type WorkspaceFolder,
 } from "vscode";
 import type { Remote } from "../../../connection/session.ts";
-import { yamlSelector, type ResolveSource } from "../../completion/source.ts";
+import {
+  yamlSelector,
+  type CompletionSource,
+  type ResolveSource,
+} from "../../completion/source.ts";
 import {
   projectUri,
   type configurationProjects,
@@ -16,12 +22,20 @@ import type { HomeData } from "../../home/home-data.ts";
 import { registryIdentity, definitionSource } from "./identity.ts";
 import { entityReferenceAt } from "./reference.ts";
 
+export type ResolveInput = (
+  doc: TextDocument,
+  position: Position,
+  source: CompletionSource,
+  current: () => boolean,
+) => Promise<string | undefined>;
+
 export function entityNavigation(
   projects: Pick<ReturnType<typeof configurationProjects>, "forFolder">,
   linked: (folder: WorkspaceFolder) => boolean,
   current: () => Remote | undefined,
   resolve: ResolveSource,
   summary?: (remote: Remote, entity: Entity) => Location | undefined,
+  resolveInput?: ResolveInput,
 ) {
   const folders = () =>
     (workspace.workspaceFolders ?? []).filter(
@@ -44,11 +58,17 @@ export function entityNavigation(
         version === doc.version &&
         source.current();
       if (!valid()) return;
-      const id = entityReferenceAt(
-        source.text,
-        offset - source.start,
-        source.kind,
-      );
+      // Even an input named entity_id can be ordinary text. Only its
+      // blueprint selector can establish what the value represents.
+      let id = source.blueprintInput
+        ? undefined
+        : entityReferenceAt(source.text, offset - source.start, source.kind);
+      if (!id && resolveInput) {
+        id = await resolveInput(doc, position, source, valid).catch(
+          () => undefined,
+        );
+        if (!valid()) return;
+      }
       if (!id || definitionSource(id) === "managed") return;
       const match = await find(remote, source.data, id, valid);
       if (!valid()) return;

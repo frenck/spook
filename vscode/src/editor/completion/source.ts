@@ -13,6 +13,7 @@ export type CompletionSource = {
     typeof import("../variables/template-entities.ts").templateEntityScope
   >;
   templateFlow?: boolean;
+  blueprintInput?: boolean;
   data?: HomeData;
   dashboardRoutes?: () => Route[];
   dashboardOverrides?: ReadonlySet<string>;

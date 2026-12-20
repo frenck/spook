@@ -6,7 +6,10 @@ import { registerViewRename } from "./dashboards/editing/rename-editor.ts";
 import { draftRoutes } from "./dashboards/dashboard-navigation.ts";
 import { registerDraftLinks } from "./dashboards/route-references.ts";
 import { registerLocalDrafts } from "./workspace/changes/view.ts";
-import { entityNavigation } from "./navigation/entities/navigation.ts";
+import {
+  entityNavigation,
+  type ResolveInput,
+} from "./navigation/entities/navigation.ts";
 import { registerTemplateSnippets } from "./templates/snippets/provider.ts";
 import { registerInlineDiagnostics } from "./validation/inline/diagnostics.ts";
 import { registerFolderEdits } from "./workspace/categories/edit.ts";
@@ -55,7 +58,11 @@ import { registerBlueprintPreview } from "./blueprints/preview/command.ts";
 import { sharedBlueprint } from "./blueprints/preview/source.ts";
 import { registerBlueprintEditing } from "./blueprints/edit.ts";
 import { renderInputTarget } from "./blueprints/input-hover.ts";
-import { registerBlueprintAuthoring } from "./blueprints/authoring.ts";
+import { localInputTarget } from "./configuration/blueprints/input-hover.ts";
+import {
+  managedInputTarget,
+  registerBlueprintAuthoring,
+} from "./blueprints/authoring.ts";
 import { registerActionCompletion } from "./completion/action-completion.ts";
 import { showYamlDashboard } from "./dashboards/yaml-browser.ts";
 import {
@@ -481,14 +488,32 @@ export function registerDocuments(
   const summary = registerEntitySummary(context, current, (remote, id) =>
     entities.inspectReference(remote, id),
   );
+  const inputEntity: ResolveInput = async (doc, position, source, valid) => {
+    if (doc.uri.scheme === "spook") {
+      const target = await managedInputTarget(doc, position, source, valid);
+      return target?.kind === "entity" ? target.id : undefined;
+    }
+    if (!source.blueprintInput) return;
+    const project = await projects.get(doc);
+    if (!project || !valid() || !project.current()) return;
+    const target = await localInputTarget(
+      doc,
+      position,
+      project,
+      () => valid() && project.current(),
+    );
+    return target?.kind === "entity" ? target.id : undefined;
+  };
   const definitions = entityNavigation(
     projects,
     linked.linked,
     current,
     resolveSource,
     summary.location,
+    inputEntity,
   );
   const entities = registerEntities(context, current, resolveSource, {
+    inputEntity,
     async evidence(remote, owner, target) {
       if (remote !== connected) return;
       const item = await api.open(remote.home, owner);

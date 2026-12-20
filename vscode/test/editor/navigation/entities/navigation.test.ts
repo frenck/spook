@@ -3,6 +3,7 @@ import { registerHooks } from "node:module";
 import test from "node:test";
 import type { Remote } from "../../../../src/connection/session.ts";
 import type { HomeData } from "../../../../src/editor/home/home-data.ts";
+import type { ResolveInput } from "../../../../src/editor/navigation/entities/navigation.ts";
 import { project } from "../../../../src/editor/configuration/project.ts";
 import { folder } from "../../configuration/configuration-host.ts";
 
@@ -35,6 +36,7 @@ async function host(
   key = "hall-door",
   editable?: boolean,
   fallback = false,
+  resolveInput?: ResolveInput,
 ) {
   const files: Record<string, string> = {
     "configuration.yaml":
@@ -90,7 +92,13 @@ async function host(
       };
     },
   } as unknown as HomeData;
-  const text = "entity_id: " + id;
+  const doc = {
+    text: "entity_id: " + id,
+    blueprintInput: false,
+    version: 1,
+    getText: () => doc.text,
+    offsetAt: () => doc.text.indexOf(id) + 2,
+  };
   const provider = entityNavigation(
     {
       async forFolder() {
@@ -99,7 +107,13 @@ async function host(
     },
     () => true,
     () => remote,
-    async () => ({ data: home, current: () => true, text, start: 0 }),
+    async () => ({
+      data: home,
+      current: () => true,
+      text: doc.text,
+      start: 0,
+      blueprintInput: doc.blueprintInput,
+    }),
     fallback
       ? (session, entity) => {
           assert.equal(session, remote);
@@ -107,10 +121,11 @@ async function host(
           return { uri: "summary" } as any;
         }
       : undefined,
+    resolveInput,
   ) as any;
   const find = () =>
     provider.provider.provideDefinition(
-      { version: 1, offsetAt: () => text.indexOf(id) + 2 },
+      doc,
       {},
       {
         get isCancellationRequested() {
@@ -120,6 +135,7 @@ async function host(
     );
   return {
     find,
+    doc,
     summaries,
     data,
     calls,
@@ -222,4 +238,74 @@ test("managed entities stay with the home document provider", async () => {
   );
   assert.equal(await h.find(), undefined);
   assert.deepEqual(h.summaries, []);
+});
+
+function blueprintHost(resolve: ResolveInput) {
+  return host(
+    "binary_sensor.renamed",
+    "template",
+    "hall-door",
+    undefined,
+    true,
+    resolve,
+  );
+}
+
+const instance =
+  "use_blueprint:\n  path: test.yaml\n  input:\n    door: binary_sensor.renamed";
+
+test("a blueprint text input named entity_id has no entity definition", async () => {
+  const resolved: string[] = [];
+  const h = await blueprintHost(async (_doc, _position, source) => {
+    resolved.push(source.text);
+    return undefined;
+  });
+  h.doc.blueprintInput = true;
+  assert.equal(await h.find(), undefined);
+  assert.deepEqual(resolved, ["entity_id: binary_sensor.renamed"]);
+  assert.deepEqual(h.calls, []);
+  assert.deepEqual(h.summaries, []);
+});
+
+test("ordinary entity references take precedence and blueprint inputs reuse YAML and summary navigation", async () => {
+  const resolved: string[] = [];
+  const h = await blueprintHost(async (doc, position, source, current) => {
+    assert.equal(doc.getText(), instance);
+    assert.equal(
+      doc.offsetAt(position),
+      instance.indexOf("binary_sensor.") + 2,
+    );
+    assert.ok(current());
+    resolved.push(source.text);
+    return "binary_sensor.renamed";
+  });
+  assert.equal((await h.find()).uri, "/home/packages/door.yaml");
+  assert.deepEqual(resolved, []);
+  h.doc.text = instance;
+  assert.equal((await h.find()).uri, "/home/packages/door.yaml");
+  assert.deepEqual(h.summaries, []);
+  workspace.workspaceFolders = [];
+  assert.equal((await h.find()).uri, "summary");
+  assert.deepEqual(h.summaries, ["binary_sensor.renamed"]);
+  assert.deepEqual(resolved, [instance, instance]);
+});
+
+test("cancelled or stale input lookups cannot read the registry or create a summary", async () => {
+  for (const reason of ["edit", "trust", "cancel"]) {
+    const seen: boolean[] = [];
+    const h = await blueprintHost(async (_doc, _position, _source, current) => {
+      seen.push(current());
+      await Promise.resolve();
+      if (reason === "edit") h.doc.version++;
+      if (reason === "trust") workspace.isTrusted = false;
+      if (reason === "cancel") h.state.cancelled = true;
+      seen.push(current());
+      return "binary_sensor.renamed";
+    });
+    h.doc.text = instance;
+    assert.equal(await h.find(), undefined);
+    assert.deepEqual(seen, [true, false]);
+    assert.deepEqual(h.calls, []);
+    assert.deepEqual(h.summaries, []);
+  }
 });

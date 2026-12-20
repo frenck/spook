@@ -15,11 +15,24 @@ export async function inputHover(
   live: BlueprintHome,
   current: () => boolean,
 ) {
-  const offset = doc.offsetAt(position);
-  const file = source.data.blueprintInputs.files.get(source.path);
-  if (
-    !file &&
-    !source.data
+  const target = await localInputTarget(doc, position, source, current);
+  if (!target) return;
+  const { id, kind, range } = target;
+  const home = await live(doc);
+  if (!home?.current() || !current()) return;
+  return renderInputTarget(
+    home.data,
+    kind,
+    id,
+    range,
+    () => home.current() && current(),
+  );
+}
+
+export function inBlueprintInput(source: ConfigurationSource, offset: number) {
+  return (
+    source.data.blueprintInputs.files.has(source.path) ||
+    !!source.data
       .instanceIndex(source.path)
       ?.items.some(
         (item) =>
@@ -28,8 +41,17 @@ export async function inputHover(
           offset >= item.inputStart &&
           offset < item.inputEnd,
       )
-  )
-    return;
+  );
+}
+
+export async function localInputTarget(
+  doc: TextDocument,
+  position: Position,
+  source: ConfigurationSource,
+  current: () => boolean,
+) {
+  if (!inBlueprintInput(source, doc.offsetAt(position))) return;
+  const file = source.data.blueprintInputs.files.get(source.path);
   const range = inputWord(doc, position);
   if (!range) return;
   const id = doc.getText(range);
@@ -55,13 +77,5 @@ export async function inputHover(
     doc.offsetAt(range.start),
   );
   if (!kind) return;
-  const home = await live(doc);
-  if (!home?.current() || !current()) return;
-  return renderInputTarget(
-    home.data,
-    kind,
-    id,
-    range,
-    () => home.current() && current(),
-  );
+  return { id, kind, range };
 }

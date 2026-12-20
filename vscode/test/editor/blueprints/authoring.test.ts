@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { registerHooks } from "node:module";
 import test from "node:test";
-import type { CancellationToken, TextDocument } from "vscode";
+import type { CancellationToken, Position, TextDocument } from "vscode";
 import type { InstalledBlueprint } from "../../../src/editor/blueprints/catalog.ts";
 import type { CompletionSource } from "../../../src/editor/completion/source.ts";
 import { targetRegistry } from "../../../src/editor/targets/target-registry.ts";
@@ -52,6 +52,7 @@ const {
   blueprintPosition,
   blueprintSuggestions,
   registerBlueprintAuthoring,
+  managedInputTarget,
   localPathCompletions,
   valueCompletions,
 } = await import("../../../src/editor/blueprints/authoring.ts");
@@ -418,6 +419,13 @@ function harness(
     data,
     stale: () => (current = false),
     cancel: () => (cancelled = true),
+    target: () =>
+      managedInputTarget(
+        doc,
+        offset as unknown as Position,
+        resolved,
+        () => !cancelled,
+      ),
     complete: () =>
       vscode.providers.completion.provider.provideCompletionItems(
         doc,
@@ -1008,6 +1016,75 @@ test("managed blueprint hover freshness follows edits and cancellation during re
     );
     assert.equal(await run.hover(), undefined);
     assert.deepEqual(checks, [true, false]);
+    run.disposable.dispose();
+  }
+});
+
+test("F12 resolves exact managed selector IDs without rendering a hover", async () => {
+  for (const [line, kind, id] of [
+    [
+      "motion_entity: 'binary_sensor.hall|way'",
+      "entity",
+      "binary_sensor.hallway",
+    ],
+    ["light_target:\n      area_id:\n        - up|stairs", "area", "upstairs"],
+    ["destination: 'caf|é'", "label", "café"],
+  ] as const) {
+    const source = header + "  input:\n    " + line;
+    const run = harness(source, { kind: "script" });
+    run.data.blueprints = async () => [
+      {
+        ...motion,
+        inputs: [
+          ...motion.inputs,
+          {
+            id: "destination",
+            name: "Destination",
+            required: false,
+            selector: { label: {} },
+          },
+        ],
+      },
+    ];
+    const target = await run.target();
+    assert.ok(target, line);
+    assert.equal(target.kind, kind);
+    assert.equal(target.id, id);
+    const start = at(source).text.indexOf(id);
+    assert.deepEqual({ ...target.range }, { start, end: start + id.length });
+    assert.deepEqual(run.requests, []);
+    run.disposable.dispose();
+  }
+});
+
+test("F12 skips unrelated documents, stale catalogs and non-target inputs", async () => {
+  for (const options of [{ scheme: "file" }, { kind: "dashboard" }]) {
+    const run = harness(
+      header + "  input:\n    motion_entity: binary_sensor.ha|ll",
+      options,
+    );
+    assert.equal(await run.target(), undefined);
+    assert.deepEqual(run.requests, []);
+    run.disposable.dispose();
+  }
+  for (const reason of ["cancel", "stale"] as const) {
+    const run = harness(
+      header + "  input:\n    motion_entity: binary_sensor.ha|ll",
+    );
+    const result = run.target();
+    run[reason]();
+    assert.equal(await result, undefined);
+    assert.deepEqual(run.requests, ["blueprints:automation"]);
+    run.disposable.dispose();
+  }
+  for (const line of [
+    "mode: binary_sensor.ha|ll",
+    "motion_entity: 'binary_sensor.ha|ll extra'",
+    "motion_entity: light.hall # binary_sensor.ha|ll",
+    "motion_entity: 'binary_sensor.ha|ll",
+  ]) {
+    const run = harness(header + "  input:\n    " + line);
+    assert.equal(await run.target(), undefined, line);
     run.disposable.dispose();
   }
 });

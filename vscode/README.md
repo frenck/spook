@@ -448,6 +448,10 @@ matches the entity registry's unique ID, including any template block prefix.
 Renaming the entity in Home Assistant keeps the link working. UI helpers,
 missing unique IDs and duplicate declarations have no unique YAML destination.
 
+F12 also works on entity IDs in blueprint entity and target inputs, including
+values in linked input files. Spook checks the blueprint selector first so
+ordinary text that looks like an entity ID stays plain text.
+
 For a known entity without a matching YAML definition, **F12** opens a
 read-only snapshot of its state. Choose **Inspect Entity** above the name
 to explore it. The snapshot clears on disconnect. Automations and scripts

@@ -68,6 +68,18 @@ export async function checkBlueprint(page, home) {
   await verifyBlueprint(home, false);
   await command("Save to Home Assistant");
   await verifyBlueprint(home, true);
+  await filled.click();
+  await page.keyboard.press("End");
+  await page.keyboard.press("ArrowLeft");
+  await page.keyboard.press("F12");
+  await page
+    .locator(".tab.active")
+    .filter({ hasText: "Entity snapshot.txt" })
+    .waitFor();
+  await line("input_boolean.hallway_motion").waitFor();
+  await line("State at lookup").waitFor();
+  await command("Close Editor", "View");
+  await filled.waitFor();
   await line("alias: Porch motion").click();
   await page.keyboard.press("End");
   await page.keyboard.press("Enter");

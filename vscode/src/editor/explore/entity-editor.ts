@@ -30,7 +30,10 @@ import { compareTarget, explainTarget } from "./targets/explain.ts";
 import { pickDocumentEntity, pickEntityUse } from "./document-entities.ts";
 import { registerEntityDrop } from "./tree/entity-drop.ts";
 
+import type { ResolveInput } from "../navigation/entities/navigation.ts";
+
 type Actions = {
+  inputEntity?: ResolveInput;
   evidence: (
     remote: Remote,
     owner: DocumentRef,
@@ -226,8 +229,25 @@ export function registerEntities(
       (selected && !selected.source.current())
     )
       return;
-    const candidate =
-      selected && sourceEntity(selected.source, selected.offset);
+    let candidate: string | undefined;
+    if (selected) {
+      const { source, editor, offset } = selected;
+      const doc = editor.document;
+      const valid = () =>
+        current() === remote &&
+        source.current() &&
+        window.activeTextEditor === editor &&
+        doc.offsetAt(editor.selection.active) === source.start + offset;
+      if (!valid()) return;
+      if (!source.blueprintInput) candidate = sourceEntity(source, offset);
+      candidate ??= await actions.inputEntity?.(
+        doc,
+        editor.selection.active,
+        source,
+        valid,
+      );
+      if (!valid()) return;
+    }
     let id =
       candidate && catalog.entities.has(candidate) ? candidate : undefined;
     if (!id) {
