@@ -36,6 +36,7 @@ const hooks = registerHooks({
       (context.parentURL?.endsWith("/explore/entity-editor.ts") &&
         !name.startsWith("../../connection/") &&
         name !== "./targets/explain.ts" &&
+        name !== "../workspace/ownership.ts" &&
         name !== "../drafts/draft.ts")
       ? { shortCircuit: true, url: api }
       : next(name, context);
@@ -268,4 +269,58 @@ test("Search Home Assistant opens the clicked device only on the originating hom
   };
   await find();
   assert.deepEqual(links, [home + "config/devices/device/" + device]);
+});
+
+test("Open Definition respects automation ownership and changes of home", async () => {
+  const calls = new Map<string, () => Promise<void>>();
+  commands.registerCommand = (id: string, run: () => Promise<void>) =>
+    calls.set(id, run);
+  workspace.isTrusted = true;
+  const id = "automation.renamed";
+  let owner = "file";
+  let change = false;
+  let linked = true;
+  let reads = 0;
+  const opened: string[] = [];
+  const remote = {
+    client: {
+      result: { capabilities: ["editor.ownership"] },
+      async request(type: string) {
+        reads++;
+        assert.equal(type, "spook/editor/ownership");
+        if (change) current = undefined;
+        return [{ entity_id: id, ownership: owner }];
+      },
+    },
+  } as unknown as Remote;
+  let current: Remote | undefined = remote;
+  tree.selected = () => id;
+  tree.leaf = () => ({ source: "managed" });
+  registerEntities(
+    { subscriptions: [] } as unknown as ExtensionContext,
+    () => current,
+    async () => undefined,
+    {
+      hasFolders: () => linked,
+      async openDefinition(_home: Remote, entity: string) {
+        opened.push("local " + entity);
+      },
+      async open(_home: Remote, ref: { id: string }) {
+        opened.push("managed " + ref.id);
+      },
+    } as unknown as Parameters<typeof registerEntities>[3],
+  );
+  const open = calls.get("spook.openEntityDefinition")!;
+  await open();
+  owner = "managed";
+  await open();
+  linked = false;
+  await open();
+  assert.equal(reads, 2);
+  linked = true;
+  owner = "file";
+  change = true;
+  await open();
+  assert.equal(reads, 3);
+  assert.deepEqual(opened, ["local " + id, "managed " + id, "managed " + id]);
 });

@@ -1,3 +1,4 @@
+import { documentOwnership } from "../workspace/ownership.ts";
 import { firmwareNavigation } from "../esphome/navigation.ts";
 import { devices } from "../esphome/devices.ts";
 import { registerWatch } from "../watch/watch.ts";
@@ -150,7 +151,23 @@ export function registerEntities(
   async function openDefinition(remote: Remote, id: string) {
     const source = tree.leaf(id)?.source;
     if (!source || current() !== remote) return;
-    if (source === "managed") return actions.open(remote, entityReference(id));
+    if (source === "managed") {
+      if (
+        id.startsWith("automation.") &&
+        actions.hasFolders() &&
+        workspace.isTrusted
+      ) {
+        const owner = (await documentOwnership(remote)).get(id);
+        if (
+          current() !== remote ||
+          !workspace.isTrusted ||
+          !actions.hasFolders()
+        )
+          return;
+        if (owner?.source === "file") return actions.openDefinition(remote, id);
+      }
+      return actions.open(remote, entityReference(id));
+    }
     return actions.openDefinition(remote, id);
   }
 

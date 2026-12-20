@@ -1,4 +1,5 @@
-import { isScalar, isSeq, parseDocument } from "yaml";
+import { isScalar, isSeq } from "yaml";
+import { literalId } from "./literal-id.ts";
 import { rows } from "../../completion/action-position.ts";
 import { configurationSections } from "../../configuration/authoring/domains.ts";
 import {
@@ -20,44 +21,6 @@ type Definition = {
   start: number;
   end: number;
 };
-
-function literalId(node: unknown, text: string) {
-  if (
-    !isScalar(node) ||
-    !node.range ||
-    node.tag ||
-    node.anchor ||
-    node.type === "BLOCK_LITERAL" ||
-    node.type === "BLOCK_FOLDED"
-  )
-    return;
-  const [start, end] = node.range;
-  const raw = text.slice(start, end);
-  if (/[\r\n]/.test(raw)) return;
-  // Home Assistant coerces an integer ID to text. Read canonical decimal
-  // digits directly so large IDs never pass through a JavaScript number.
-  if (/^(?:0|-?[1-9][0-9]*)$/.test(raw)) return { uniqueId: raw, start, end };
-  if (
-    typeof node.value !== "string" ||
-    !node.value.trim() ||
-    /[\p{Cc}\p{Cf}]|\{[{%#]|\[\[\[/u.test(node.value)
-  )
-    return;
-  if (node.type === "PLAIN") {
-    if (/^(?:yes|no|on|off)$/i.test(raw)) return;
-    if (/^[+.-]?\d/.test(raw)) {
-      // YAML 1.1 also recognizes dates and sexagesimal numbers.
-      const legacy = parseDocument(raw, { version: "1.1", logLevel: "error" });
-      if (
-        legacy.errors.length ||
-        !isScalar(legacy.contents) ||
-        legacy.contents.value !== node.value
-      )
-        return;
-    }
-  }
-  return { uniqueId: node.value, start, end };
-}
 
 export function sceneDefinitions(
   doc: ConfigurationDocument,
@@ -91,7 +54,7 @@ export function sceneDefinitions(
           collect(row.get("states", true), true);
         continue;
       }
-      const id = literalId(row.get("id", true), text);
+      const id = literalId(row.get("id", true), text, "scene");
       if (id) result.push({ domain: "scene", ...id });
     }
   }

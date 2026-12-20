@@ -69,7 +69,9 @@ export function entityNavigation(
         );
         if (!valid()) return;
       }
-      if (!id || definitionSource(id) === "managed") return;
+      if (!id || id.startsWith("script.")) return;
+      // Managed drafts have their own provider that opens the stored document.
+      if (id.startsWith("automation.") && doc.uri.scheme === "spook") return;
       const match = await find(remote, source.data, id, valid);
       if (!valid()) return;
       if (match) return match.current() ? match.location : undefined;
@@ -92,7 +94,12 @@ export function entityNavigation(
     if (!valid() || !folders().length) return;
     try {
       const target = (await data.targets())?.lookup("entity", id);
-      const source = definitionSource(id, target?.integrations);
+      const source =
+        id.startsWith("automation.") &&
+        target?.integrations?.length === 1 &&
+        target.integrations[0] === "automation"
+          ? "automation"
+          : definitionSource(id, target?.integrations);
       if (
         !target ||
         target.id !== id ||

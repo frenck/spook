@@ -46,6 +46,15 @@ async function host(
   };
   files["packages/door.yaml"] +=
     "\ninput_boolean:\n  lighting: {}\nscene:\n  - id: night\n    name: Night\n    entities: {}";
+  files["packages/door.yaml"] += `
+automation:
+  - id: porch-lights
+    alias: Porch lights
+    triggers: []
+    actions: []
+  - alias: No ID
+    triggers: []
+    actions: []`;
   const data = await project({
     async list(path) {
       return path === "packages"
@@ -93,6 +102,7 @@ async function host(
     },
   } as unknown as HomeData;
   const doc = {
+    uri: { scheme: "file" },
     text: "entity_id: " + id,
     blueprintInput: false,
     version: 1,
@@ -228,15 +238,64 @@ test("F12 prefers YAML and offers a read-only summary without a linked project",
   assert.deepEqual(h.summaries, ["binary_sensor.renamed"]);
 });
 
-test("managed entities stay with the home document provider", async () => {
-  const h = await host(
-    "automation.lights",
+test("F12 follows a renamed automation by registry identity to its local ID", async () => {
+  const h = await host("automation.renamed", "automation", "porch-lights");
+  const location = await h.find();
+  assert.equal(location?.uri, "/home/packages/door.yaml");
+  assert.deepEqual(
+    { ...location.range },
+    {
+      line: 13,
+      column: 8,
+      endLine: 13,
+      endColumn: 20,
+    },
+  );
+  assert.deepEqual(h.calls, ["config/entity_registry/get"]);
+});
+
+test("automation navigation requires a unique literal ID and the automation platform", async () => {
+  for (const [platform, key] of [
+    ["automation", ""],
+    ["automation", "no_id"],
+    ["automation", "No ID"],
+    ["other", "porch-lights"],
+  ]) {
+    const h = await host("automation.no_id", platform, key);
+    assert.equal(await h.find(), undefined);
+  }
+  const duplicate = await host(
+    "automation.renamed",
     "automation",
-    "lights",
+    "porch-lights",
+  );
+  workspace.workspaceFolders.push(folder("other"));
+  assert.equal(await duplicate.find(), undefined);
+});
+
+test("discard a stale automation registry answer after a file or project change", async () => {
+  for (const change of ["file", "project"]) {
+    const h = await host("automation.renamed", "automation", "porch-lights");
+    h.state.after = () => {
+      if (change === "file") h.doc.version++;
+      else h.state.fresh = false;
+    };
+    assert.equal(await h.find(), undefined);
+    assert.deepEqual(h.calls, ["config/entity_registry/get"]);
+  }
+});
+
+test("managed automation references stay with the home document provider", async () => {
+  const h = await host(
+    "automation.renamed",
+    "automation",
+    "porch-lights",
     undefined,
     true,
   );
+  h.doc.uri.scheme = "spook";
   assert.equal(await h.find(), undefined);
+  assert.deepEqual(h.calls, []);
   assert.deepEqual(h.summaries, []);
 });
 

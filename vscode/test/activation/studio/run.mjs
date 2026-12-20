@@ -1,3 +1,7 @@
+import {
+  checkAutomationDefinition,
+  installAutomationDefinition,
+} from "./automation-definition.mjs";
 import { checkScriptLaunch, installScriptLaunch } from "./script-launch.mjs";
 import { checkScriptReferences } from "./script-references.mjs";
 import { checkScriptDiagnostics } from "./script-diagnostics.mjs";
@@ -110,6 +114,7 @@ async function managed(page, home, rollback = false) {
     await checkLive(page);
     await checkScriptDefault(page);
     await checkScriptLaunch(page);
+    await checkAutomationDefinition(page);
     await checkLinkedDashboard(page, home);
     await checkIntegration(page, home);
     console.log("Linked file checks followed the cursor and stopped");
@@ -277,6 +282,7 @@ lovelace:
   assert.equal(readFileSync(file, "utf8"), formatted);
   console.log("Offline YAML navigation, formatting and save passed");
   installScriptLaunch(project);
+  installAutomationDefinition(project);
   const linked =
     formatted +
     `- alias: Morning check

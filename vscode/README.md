@@ -452,8 +452,11 @@ sensor state template, complete `trigger.to_state`, hover over a variable
 or press **F12** to jump to its declaration. Spook checks block structure
 and sensor keys even when disconnected.
 
-In a linked project, press **F12** on a template entity, YAML helper or scene ID in an automation,
-script, dashboard or Jinja state lookup to open its YAML definition. Spook
+In a linked project, press **F12** on an automation, template entity, YAML
+helper or scene ID in an automation, script, dashboard or Jinja state lookup
+to open its YAML definition. For automations, the registry ID must match
+one explicit top-level `id` in the linked configuration. A trigger ID or
+matching alias alone cannot identify the automation. Spook
 matches the entity registry's unique ID, including any template block prefix.
 Renaming the entity in Home Assistant keeps the link working. UI helpers,
 missing unique IDs and duplicate declarations have no unique YAML destination.
@@ -464,7 +467,7 @@ ordinary text that looks like an entity ID stays plain text.
 
 For a known entity without a matching YAML definition, **F12** opens a
 read-only snapshot of its state. Choose **Inspect Entity** above the name
-to explore it. The snapshot clears on disconnect. Automations and scripts
+to explore it. The snapshot clears on disconnect. In managed drafts, automations and scripts
 still use their own document navigation.
 
 You can also right-click an entity in the Spook sidebar and choose

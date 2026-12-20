@@ -1,3 +1,4 @@
+import { automationDefinitions } from "./automations.ts";
 import { templateDefinitions } from "./templates.ts";
 import { helperDefinitions, helperDomains } from "./helpers.ts";
 import { sceneDefinitions } from "./scenes.ts";
@@ -11,7 +12,7 @@ export function entityDefinitions(
   if (!area) return [];
   const root = roots.has(area);
   const doc = { version: 1, getText: () => text };
-  // All three readers share the same cached YAML parse for this file.
+  // All readers share the same cached YAML parse for this file.
   return [
     ...((root || area === "template") && text.includes("unique_id")
       ? templateDefinitions(doc, area).map((row) => ({
@@ -23,6 +24,12 @@ export function entityDefinitions(
       ? helperDefinitions(doc, area, path).map((row) => ({
           ...row,
           platform: row.domain,
+        }))
+      : []),
+    ...((root || area === "automation") && text.includes("id")
+      ? automationDefinitions(doc, area, path).map((row) => ({
+          ...row,
+          platform: "automation",
         }))
       : []),
     ...(root || area === "scene"
