@@ -50,6 +50,7 @@ export function registerLinkedEditor(
       dashboardRoutes: source.data.dashboardRoutes,
       dashboardOverrides: source.data.dashboardOverrides,
       documentEntities: () => source.data.documentEntities(source.path),
+      blueprintEntities: () => source.data.blueprintEntities(source.path),
       sections: documentSections(doc, flowContext(source)),
       authoringArea: source.data.area(source.path),
       current: () =>
@@ -101,6 +102,7 @@ export function registerLinkedEditor(
       data,
       current,
       documentEntities: result.documentEntities,
+      blueprintEntities: result.blueprintEntities,
       blueprintInput: result.inInput(offset),
       readBlueprint: result.readBlueprint,
       ...(section ?? templateSource(doc, result.authoringArea, offset)),

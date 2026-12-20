@@ -7,9 +7,12 @@ const stub =
   "data:text/javascript," +
   encodeURIComponent(`
  export const commands={registerCommand(name,handler){this[name]=handler}};
- export const languages={registerReferenceProvider(_,provider){this.provider=provider}};
+ export const languages={registerReferenceProvider(selector,provider){
+   if(selector.scheme==="spook") this.provider=provider;
+   else this.linkedProvider=provider;
+ }};
  export class Range {}
- export class Location {}
+ export class Location {constructor(uri,range){this.uri=uri;this.range=range}}
  export const ProgressLocation={Window:1},QuickPickItemKind={Separator:-1};
  export const window={withProgress:(_,run)=>run()};
  export const workspace={textDocuments:[],isTrusted:true};
@@ -35,6 +38,11 @@ function host() {
   workspace.isTrusted = true;
   window.activeTextEditor = undefined;
   const state = {
+    includeManaged: undefined as boolean | undefined,
+    catalogReads: 0,
+    blueprintInput: false,
+    blueprintEntities: [] as { id: string; start: number }[],
+    afterSearch: () => {},
     linked: true,
     text: id,
     managedFailure: false,
@@ -49,6 +57,19 @@ function host() {
     afterCatalog: () => {},
     catalog: [id],
     catalogFailure: false,
+  };
+  workspace.getConfiguration = (section: string) => ({
+    get(key: string, fallback: boolean) {
+      assert.equal(section, "spook");
+      assert.equal(key, "references.includeManaged");
+      assert.equal(fallback, false);
+      return state.includeManaged ?? fallback;
+    },
+  });
+  const linkedDoc = {
+    uri: { scheme: "file", toString: () => location.uri },
+    version: 1,
+    offsetAt: (offset: number) => offset,
   };
   const local: unknown[] = [];
   const requests: string[] = [];
@@ -81,6 +102,7 @@ function host() {
           };
         if (type !== "spook/editor/search" || state.managedFailure)
           throw new Error("offline");
+        state.afterSearch();
         return {
           files: [
             ...state.extra,
@@ -177,6 +199,8 @@ function host() {
         return {
           data: {},
           start: 10,
+          blueprintInput: state.blueprintInput,
+          blueprintEntities: () => state.blueprintEntities,
           documentEntities: () => [{ id, start: 14 }],
           current: () => state.linked,
         };
@@ -205,6 +229,7 @@ function host() {
     () => current,
     (uri: unknown) => (uri === managedDoc.uri ? draft : undefined),
     async () => {
+      state.catalogReads++;
       state.afterCatalog();
       if (state.catalogFailure) throw new Error("Offline");
       return state.catalog.map((id) => ({ id, state: "on" }));
@@ -228,6 +253,18 @@ function host() {
     requests,
     input,
     managedDoc,
+    linkedDoc,
+    runLinked: () =>
+      languages.linkedProvider.provideReferences(
+        linkedDoc,
+        16,
+        {},
+        {
+          get isCancellationRequested() {
+            return input.cancelled;
+          },
+        },
+      ),
     runManaged: (provider: boolean) => {
       const active = managedDoc.getText().indexOf(id) + 2;
       window.activeTextEditor = { document: managedDoc, selection: { active } };
@@ -459,4 +496,102 @@ test("failed blueprint metadata keeps mentions and stale metadata never opens a 
   stale.state.afterBlueprints = stale.switchHome;
   await stale.run();
   assert.deepEqual(stale.titles, []);
+});
+
+test("linked Find All References adds only managed locations after opting in", async () => {
+  const h = host();
+  h.state.includeManaged = true;
+  let collected = false;
+  h.state.afterRead = () => {
+    collected = true;
+  };
+  const references = await h.runLinked();
+  assert.equal(references?.length, 1);
+  assert.equal(references[0].uri, h.managedDoc.uri);
+  assert.deepEqual(h.requests, ["spook/editor/search"]);
+  assert.equal(collected, false);
+  assert.deepEqual(h.local, []);
+  assert.deepEqual(h.titles, []);
+});
+
+test("linked provider skips network reads by default, on opt-out and without trust", async () => {
+  for (const mode of [
+    "default",
+    "disabled",
+    "untrusted",
+    "cancelled",
+    "managed",
+  ]) {
+    const h = host();
+    if (mode !== "default") h.state.includeManaged = mode !== "disabled";
+    if (mode === "untrusted") workspace.isTrusted = false;
+    if (mode === "cancelled") h.input.cancelled = true;
+    if (mode === "managed") h.linkedDoc.uri.scheme = "spook";
+    assert.deepEqual((await h.runLinked()) ?? [], [], mode);
+    assert.equal(h.state.catalogReads, 0, mode);
+    assert.deepEqual(h.requests, [], mode);
+  }
+});
+
+test("linked provider never searches for unrecognized IDs or from stale catalog reads", async () => {
+  for (const change of [
+    "unknown",
+    "offline",
+    "opt-out",
+    "source",
+    "home",
+    "cancelled",
+    "version",
+    "trust",
+  ]) {
+    const h = host();
+    h.state.includeManaged = true;
+    if (change === "unknown") h.state.catalog = ["light.other"];
+    if (change === "offline") h.state.catalogFailure = true;
+    h.state.afterCatalog = () => {
+      if (change === "opt-out") h.state.includeManaged = false;
+      if (change === "source") h.state.linked = false;
+      if (change === "home") h.switchHome();
+      if (change === "cancelled") h.input.cancelled = true;
+      if (change === "version") h.linkedDoc.version++;
+      if (change === "trust") workspace.isTrusted = false;
+    };
+    assert.deepEqual((await h.runLinked()) ?? [], [], change);
+    assert.equal(h.state.catalogReads, 1, change);
+    assert.deepEqual(h.requests, [], change);
+    assert.deepEqual(h.local, [], change);
+    assert.deepEqual(h.titles, [], change);
+  }
+});
+
+test("linked provider drops managed results if the link or document changes during search", async () => {
+  for (const change of ["source", "version"]) {
+    const h = host();
+    h.state.includeManaged = true;
+    h.state.afterSearch = () => {
+      if (change === "source") h.state.linked = false;
+      else h.linkedDoc.version++;
+    };
+    assert.deepEqual((await h.runLinked()) ?? [], [], change);
+    assert.deepEqual(h.requests, ["spook/editor/search"], change);
+  }
+});
+
+test("linked blueprint lookups require a selector-confirmed entity at the cursor", async () => {
+  for (const start of [undefined, 28, 14]) {
+    const h = host();
+    h.state.includeManaged = true;
+    h.state.blueprintInput = true;
+    // The ordinary document index reports this ID even for a text input.
+    if (start !== undefined) h.state.blueprintEntities.push({ id, start });
+    const references = (await h.runLinked()) ?? [];
+    if (start === 14) {
+      assert.equal(references.length, 1);
+      assert.equal(references[0].uri, h.managedDoc.uri);
+      assert.deepEqual(h.requests, ["spook/editor/search"]);
+    } else {
+      assert.deepEqual(references, []);
+      assert.deepEqual(h.requests, []);
+    }
+  }
 });

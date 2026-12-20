@@ -797,7 +797,15 @@ YAML files. The picker groups results by source.
 
 Filter by file, role or target. Press **Shift+F12** in a managed draft for
 the native references view with managed and linked YAML locations. In a
-local file, **Shift+F12** stays within its configuration project. Right-click
+local file, **Shift+F12** searches the configuration project by default.
+
+Enable **Spook › References: Include Managed** in user settings to also search
+managed automations, scripts and dashboards from trusted, linked YAML files.
+Reference requests, including those made by other extensions, send the entity
+ID only if the connected Home Assistant recognizes it. File contents stay
+local. A workspace cannot enable this setting.
+
+Right-click
 a file in Explorer and choose **Find Uses of This Document** to look for
 its entity ID or dashboard path.
 

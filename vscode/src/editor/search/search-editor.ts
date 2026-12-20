@@ -1,4 +1,6 @@
-import type { ResolveSource } from "../completion/source.ts";
+import { managedLocations } from "./reference-locations.ts";
+import { partEntities } from "../dashboards/part-entities.ts";
+import { yamlSelector, type ResolveSource } from "../completion/source.ts";
 import { instance } from "../configuration/blueprints/inputs.ts";
 import type { ResolveInput } from "../navigation/entities/navigation.ts";
 import type { DraftFiles } from "../workspace/draft-files.ts";
@@ -12,7 +14,6 @@ import { recoveredFiles } from "./recovered.ts";
 import {
   commands,
   languages,
-  Location,
   ProgressLocation,
   QuickPickItemKind,
   Range,
@@ -385,6 +386,56 @@ export function registerSearch(
     });
   }
 
+  async function nativeReferences(
+    remote: Remote,
+    id: string,
+    valid: () => boolean,
+    includeLinked: boolean,
+  ) {
+    if (!valid()) return;
+    const [result, linked] = await Promise.all([
+      managed(remote, id, "reference", valid),
+      includeLinked
+        ? sources.linked.collectReferences(remote, id).catch(() => ({
+            hits: [],
+            truncated: true,
+            current: () => true,
+          }))
+        : undefined,
+    ]);
+    if (!result || !valid()) return;
+    const mapped = await managedLocations(
+      remote.home,
+      result.hits,
+      lookup,
+      referenceUri,
+      valid,
+    );
+    if (!mapped || !valid()) return;
+    const { locations } = mapped;
+    let truncated = result.truncated || mapped.truncated;
+    if (linked) {
+      if (linked.current())
+        locations.push(...linked.hits.map((hit) => hit.location));
+      else truncated = true;
+      truncated ||= linked.truncated;
+    }
+    if (truncated)
+      void window.showWarningMessage(
+        "Only some matching Home Assistant references are shown.",
+      );
+    return locations;
+  }
+
+  function optedIn() {
+    return (
+      workspace.isTrusted &&
+      workspace
+        .getConfiguration("spook")
+        .get<boolean>("references.includeManaged", false) === true
+    );
+  }
+
   context.subscriptions.push(
     command("spook.searchHome", searchHome),
     command("spook.entityReferences", findEntity),
@@ -408,70 +459,12 @@ export function registerSearch(
           try {
             const cursor = await managedCursor(doc, position, () => !stale());
             if (!cursor?.valid() || !cursor.id) return;
-            const { id } = cursor;
-            const [managedHits, linked] = await Promise.all([
-              managed(remote, id, "reference", () => !stale()),
-              sources.linked.collectReferences(remote, id).catch(() => ({
-                hits: [],
-                truncated: true,
-                current: () => true,
-              })),
-            ]);
-            if (stale() || !managedHits) return;
-            const { hits } = managedHits;
-            let truncated = managedHits.truncated || linked.truncated;
-            const locations: Location[] = [];
-            const uris = new Map<SearchFile, Uri>();
-            for (const { file } of hits) {
-              const uri =
-                uris.get(file) ??
-                (await referenceUri(
-                  remote.home,
-                  file.ref,
-                  file.key,
-                  file.local,
-                ).catch(() => undefined));
-              if (stale()) return;
-              if (!uri) {
-                truncated = true;
-                continue;
-              }
-              uris.set(file, uri);
-            }
-            // Resolving a closed tab address may outlive edits to another
-            // result. Only return ranges that still fit its live buffer.
-            const buffers = new Map(
-              workspace.textDocuments
-                .filter((doc) => !doc.isClosed && doc.uri.scheme === "spook")
-                .map((doc) => [doc.uri.toString(), doc]),
+            return await nativeReferences(
+              remote,
+              cursor.id,
+              cursor.valid,
+              true,
             );
-            const changed = new Set<SearchFile>();
-            for (const [file, uri] of uris) {
-              const doc = buffers.get(uri.toString());
-              if (!doc) continue;
-              const draft = lookup(doc.uri);
-              if (
-                draft?.home !== remote.home ||
-                draft.kind !== file.ref.kind ||
-                draft.key !== file.key ||
-                doc.getText() !== file.text
-              )
-                changed.add(file);
-            }
-            if (changed.size) truncated = true;
-            for (const { file, match } of hits) {
-              const uri = uris.get(file);
-              if (uri && !changed.has(file))
-                locations.push(new Location(uri, range(match)));
-            }
-            if (linked.current())
-              locations.push(...linked.hits.map((hit) => hit.location));
-            else truncated = true;
-            if (truncated)
-              void window.showWarningMessage(
-                "Only some matching Home Assistant references are shown.",
-              );
-            return locations;
           } catch {
             if (!stale())
               void window.showWarningMessage(
@@ -482,6 +475,52 @@ export function registerSearch(
         },
       },
     ),
+    languages.registerReferenceProvider(yamlSelector, {
+      async provideReferences(doc, position, _context, token) {
+        const remote = current();
+        if (
+          doc.uri.scheme === "spook" ||
+          !remote?.client.result.capabilities.includes("editor.search")
+        )
+          return;
+        const version = doc.version;
+        const active = () =>
+          !token.isCancellationRequested &&
+          !doc.isClosed &&
+          doc.version === version &&
+          current() === remote &&
+          optedIn();
+        if (!active()) return;
+        const offset = doc.offsetAt(position);
+        const source = await sources.linked.at(doc, offset);
+        if (!source?.data) return;
+        const valid = () => active() && source.current();
+        if (!valid()) return;
+        const relative = offset - source.start;
+        const id =
+          source.kind === "dashboard"
+            ? partEntities(source.text).find(
+                (ref) =>
+                  ref.kind === "entity" &&
+                  ref.start <= relative &&
+                  relative <= ref.end,
+              )?.value
+            : source.blueprintInput
+              ? source
+                  .blueprintEntities?.()
+                  .find(
+                    (ref) =>
+                      ref.start <= offset &&
+                      offset <= ref.start + ref.id.length,
+                  )?.id
+              : sourceEntity(source, relative);
+        if (!id) return;
+        const catalog = await entities()?.catch(() => undefined);
+        if (!valid() || !catalog?.some((entry) => entry.id === id)) return;
+        // The configuration provider already contributes the local locations.
+        return nativeReferences(remote, id, valid, false);
+      },
+    }),
   );
   return { findUses, references, show, reveal, openFiles };
 }

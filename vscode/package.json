@@ -2824,6 +2824,12 @@
           "scope": "application",
           "description": "Show errors for unsupported fields and conflicting action inputs, and warnings for unknown actions, incompatible entities and device options in managed drafts and linked configuration files."
         },
+        "spook.references.includeManaged": {
+          "type": "boolean",
+          "default": false,
+          "scope": "application",
+          "description": "Include managed automations, scripts and dashboards in Find All References from trusted, linked YAML files. Reference requests send recognized entity IDs to the connected Home Assistant. File contents stay local."
+        },
         "spook.targets.checkOnEdit": {
           "type": "boolean",
           "default": true,

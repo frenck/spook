@@ -29,6 +29,7 @@ import { installHallway } from "../hallway/hallway-fixture.mjs";
 import { checkCompeting } from "./competing.mjs";
 import { checkDiagnostics } from "./diagnostics.mjs";
 import { checkRuns } from "./runs.mjs";
+import { checkLinkedReferences } from "./linked-references.mjs";
 import { checkLive } from "./live.mjs";
 import {
   checkLinkedDashboard,
@@ -69,6 +70,7 @@ const preferences = {
   "workbench.startupEditor": "none",
   "editor.renderWhitespace": "none",
   "files.autoSave": "off",
+  "spook.references.includeManaged": true,
   "extensions.autoUpdate": "off",
   "editor.fontSize": 15,
   "files.associations": { "*.yaml": "spook-yaml" },
@@ -103,6 +105,7 @@ async function managed(page, home, rollback = false) {
   if (!rollback) {
     await checkFindEntity(page, home);
     await checkLive(page);
+    await checkLinkedReferences(page);
     await checkLinkedDashboard(page, home);
     await checkIntegration(page, home);
     console.log("Linked file checks followed the cursor and stopped");
