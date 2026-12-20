@@ -696,12 +696,18 @@ async function checkDashboardFix(dashboard, code, typo, correction) {
       ),
   );
   await eventually("Missing single-token fix for " + typo, async () => {
-    const actions = await vscode.commands.executeCommand(
-      "vscode.executeCodeActionProvider",
-      dashboard.uri,
-      issue.range,
-      "quickfix",
-    );
+    // Another YAML provider can cancel the request while diagnostics refresh.
+    // Retry this read-only probe within the same deadline.
+    const actions = await vscode.commands
+      .executeCommand(
+        "vscode.executeCodeActionProvider",
+        dashboard.uri,
+        issue.range,
+        "quickfix",
+      )
+      .then(undefined, (error) => {
+        if (error?.name !== "Canceled") throw error;
+      });
     return actions?.some((action) => {
       if (action.edit?.size !== 1) return false;
       const edits = action.edit.get(dashboard.uri);

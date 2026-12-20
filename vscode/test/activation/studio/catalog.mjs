@@ -48,6 +48,27 @@ export async function checkCatalog(page) {
     .waitFor();
   await keyboard.press("Escape");
 
+  await keyboard.press("ControlOrMeta+.");
+  await page
+    .locator(".action-widget .monaco-list-row:visible")
+    .filter({ hasText: "Remove obsolete ecovacs" })
+    .first()
+    .click();
+  const preview = page.locator(".panel:visible");
+  const removal = preview.locator(
+    '[role="checkbox"][aria-checked=false]:visible',
+  );
+  await removal.last().waitFor();
+  await tab.and(page.locator(":not(.dirty)")).waitFor();
+  await removal.last().click();
+  await preview.getByText("Apply", { exact: true }).first().click();
+  await tab.and(page.locator(".dirty")).waitFor();
+  await lines.filter({ hasText: "ecovacs:" }).waitFor({ state: "hidden" });
+  await lines.filter({ hasText: "rest_command:" }).click();
+  await keyboard.press("ControlOrMeta+z");
+  await lines.filter({ hasText: "ecovacs:" }).waitFor();
+  await tab.and(page.locator(":not(.dirty)")).waitFor();
+
   await lines.filter({ hasText: "method:" }).click();
   await keyboard.press("End");
   await keyboard.press("Control+Space");
