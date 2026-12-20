@@ -1,3 +1,5 @@
+import { selectorHelp } from "./selector-help.ts";
+import { selectorPosition } from "./selector-position.ts";
 import { inputHover } from "./input-hover.ts";
 import {
   CodeAction,
@@ -157,6 +159,20 @@ async function at(
   }
 }
 
+function selectorCard(
+  item: ReturnType<typeof selectorHelp>[number],
+  selector?: string,
+) {
+  const title = selector ? selector + "." + item.name : item.name;
+  const card = new MarkdownString(
+    "**" + title + "**" + (item.required ? " · Required" : "") + "\n\n",
+  );
+  card.appendText(item.description);
+  return card.appendMarkdown(
+    "\n\n[Home Assistant selectors](https://www.home-assistant.io/docs/blueprint/selectors/)",
+  );
+}
+
 async function suggestions(
   doc: TextDocument,
   source: ConfigurationSource,
@@ -166,6 +182,24 @@ async function suggestions(
 ) {
   const text = doc.getText();
   if (blueprintDomain(source.path)) {
+    const key = selectorPosition(text, offset);
+    if (key) {
+      if (!key.selector && key.existing.length) return [];
+      const colon = /^ *:/.test(text.slice(key.end));
+      return selectorHelp(key.selector)
+        .filter((field) => !field.legacy && !key.existing.includes(field.name))
+        .map((field) => {
+          const item = new CompletionItem(field.name, CompletionItemKind.Field);
+          item.range = range(doc, key);
+          item.insertText =
+            field.name + (colon ? "" : key.selector ? ": " : ":");
+          item.detail =
+            (field.required ? "Required · " : "") + field.description;
+          item.sortText = (field.required ? "0" : "1") + field.name;
+          item.documentation = selectorCard(field, key.selector);
+          return item;
+        });
+    }
     const model = blueprint(text);
     const ref = model?.refs.find(
       (r) =>
@@ -383,6 +417,19 @@ export function registerBlueprints(
           doc.version === version &&
           !token?.isCancellationRequested;
         if (!current()) return;
+        if (blueprintDomain(source.path)) {
+          const key = selectorPosition(doc.getText(), doc.offsetAt(position));
+          if (key?.word) {
+            const field = selectorHelp(key.selector).find(
+              (item) => item.name === key.word,
+            );
+            if (field)
+              return new Hover(
+                selectorCard(field, key.selector),
+                range(doc, key),
+              );
+          }
+        }
         const hit = await at(doc, source, doc.offsetAt(position));
         if (!current()) return;
         if (!hit)

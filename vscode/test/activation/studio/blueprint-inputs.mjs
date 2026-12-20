@@ -48,7 +48,7 @@ export async function checkBlueprintInputs(page) {
       .first()
       .click();
   }
-  async function followInput() {
+  async function followInput(checkSelector = false) {
     await page.keyboard.press("F12");
     await page.locator(".tab.active").filter({ hasText: definition }).waitFor();
     await lines.filter({ hasText: "name: Motion sensor" }).waitFor();
@@ -57,6 +57,41 @@ export async function checkBlueprintInputs(page) {
       .filter({ hasText: /Ln 5, Col 5\b/ })
       .first()
       .waitFor();
+    if (checkSelector) {
+      await lines.filter({ hasText: /^\s*entity:\s*$/ }).click();
+      await page.keyboard.press("End");
+      await page.keyboard.insertText("\n          mul");
+      await page.keyboard.press("Control+Space");
+      await page
+        .locator(".suggest-widget .monaco-list-row:visible")
+        .filter({ hasText: "multiple" })
+        .first()
+        .click();
+      const multiple = lines.filter({ hasText: /^\s*multiple:/ });
+      await multiple.click();
+      await page.keyboard.press("Home");
+      await page.keyboard.press("ArrowRight");
+      await page.keyboard.press("ControlOrMeta+k");
+      await page.keyboard.press("ControlOrMeta+i");
+      await page
+        .locator(".monaco-hover:visible")
+        .filter({ hasText: "Allow more than one selection" })
+        .first()
+        .waitFor();
+      await page.keyboard.press("Escape");
+      await page.keyboard.press("F1");
+      await picker.locator("input").first().fill(">File: Revert File");
+      await picker
+        .locator(".monaco-list-row:visible")
+        .filter({ hasText: "Revert File" })
+        .first()
+        .click();
+      await multiple.waitFor({ state: "hidden" });
+      await page
+        .locator(".tab.active:not(.dirty)")
+        .filter({ hasText: definition })
+        .waitFor();
+    }
     await page.keyboard.press("ControlOrMeta+w");
   }
   await open(instance);
@@ -95,7 +130,7 @@ export async function checkBlueprintInputs(page) {
   await sensor.click();
   await page.keyboard.press("Home");
   await page.keyboard.press("ArrowRight");
-  await followInput();
+  await followInput(true);
   // F12 can replace an unmodified preview tab.
   await page
     .locator(".tab.active")

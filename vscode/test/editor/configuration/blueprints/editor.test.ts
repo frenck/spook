@@ -519,3 +519,70 @@ for (const [prefix, typed, expected] of [
     if (typed === "ref")
       assert.equal(items[0].command.command, "editor.action.triggerSuggest");
   });
+
+test("offline selector keys complete and explain section inputs without querying a home", async () => {
+  const { complete, document, providers } = await fixture(
+    false,
+    model,
+    async () => assert.fail("offline"),
+  );
+  const prefix =
+    "blueprint:\n  domain: script\n  input:\n    section:\n      input:\n        lamp:\n          selector:\n            ";
+  const file = "blueprints/script/test/lamp.yaml";
+  const items = await complete(prefix + "en", file);
+  const entity = items.find((x: { label: string }) => x.label === "entity");
+  assert.equal(entity.insertText, "entity:");
+  assert.deepEqual(
+    { ...entity.range },
+    { start: prefix.length, end: prefix.length + 2 },
+  );
+  assert.match(entity.documentation.value, /Home Assistant selectors/);
+  for (const type of items) {
+    const keys = await complete(
+      prefix + type.label + ":\n              ",
+      file,
+    );
+    assert.ok(keys.length > 0, type.label);
+    for (const key of keys)
+      assert.ok(key.detail.length > 10, type.label + "." + key.label);
+  }
+  const configured =
+    prefix + "entity:\n              filter: {domain: light}\n              ";
+  const options = await complete(configured + "mul", file);
+  assert.ok(
+    !options.some((x: { label: string }) =>
+      ["filter", "domain", "integration"].includes(x.label),
+    ),
+  );
+  assert.equal(
+    options.find((x: { label: string }) => x.label === "multiple").insertText,
+    "multiple: ",
+  );
+  const text = configured + "multiple: true";
+  const doc = document(text, file);
+  const hover = await providers.Hover.provideHover(
+    doc,
+    configured.length + 2,
+    {},
+  );
+  assert.match(hover.contents.value, /Allow more than one selection/);
+  assert.equal(doc.getText(hover.range), "multiple");
+  const keys = await providers.CompletionItem.provideCompletionItems(
+    doc,
+    configured.length + 2,
+    {},
+  );
+  assert.equal(
+    keys.find((x: { label: string }) => x.label === "multiple").insertText,
+    "multiple",
+  );
+  assert.deepEqual(
+    await complete(configured + "unknown:\n            ", file),
+    [],
+  );
+  const select = await complete(prefix + "select:\n              ", file);
+  assert.match(
+    select.find((x: { label: string }) => x.label === "options").detail,
+    /^Required/,
+  );
+});

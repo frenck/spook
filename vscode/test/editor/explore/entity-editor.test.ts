@@ -17,13 +17,14 @@ const api =
     constructor(start,end){this.start=start; this.end=end;}
   }
   export const tree = {};
+  export const searchHome = () => tree.search();
   export const entityTree = () => tree;
   export const registerGraph = () => ({});
   function idle() {}
   export {
     idle as firmwareNavigation, idle as devices, idle as registerWatch,
     idle as browseXray, idle as sourceEntity, idle as registerEntityDrop,
-    idle as pickEntity, idle as searchHome, idle as inspectEntity,
+    idle as pickEntity, idle as inspectEntity,
     idle as pickDocumentEntity, idle as pickEntityUse
   };
 `);
@@ -233,3 +234,37 @@ for (const kind of ["automation", "script"] as const) {
     },
   );
 }
+
+test("Search Home Assistant opens the clicked device only on the originating home", async () => {
+  const calls = new Map<string, () => Promise<void>>();
+  commands.registerCommand = (id: string, run: () => Promise<void>) =>
+    calls.set(id, run);
+  const links: string[] = [];
+  env.openExternal = (link: string) => {
+    links.push(link);
+    return true;
+  };
+  const home = "https://home.test/prefix/";
+  let current = { home } as Remote;
+  workspace.isTrusted = true;
+  const device = "c".repeat(32);
+  tree.load = async () => ({ entities: new Map() });
+  tree.search = async () => ({ action: "openDevice", device });
+  registerEntities(
+    { subscriptions: [] } as unknown as ExtensionContext,
+    () => current,
+    async () => undefined,
+    { hasFolders: () => false } as Parameters<typeof registerEntities>[3],
+  );
+  const find = calls.get("spook.findHome")!;
+  await find();
+  workspace.isTrusted = false;
+  await find();
+  workspace.isTrusted = true;
+  tree.search = async () => {
+    current = { home: "https://other.test/" } as Remote;
+    return { action: "openDevice", device };
+  };
+  await find();
+  assert.deepEqual(links, [home + "config/devices/device/" + device]);
+});

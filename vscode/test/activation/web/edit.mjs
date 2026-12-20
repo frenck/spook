@@ -6,6 +6,7 @@ import {
   browserDashboard,
   dashboard,
   withDashboardTypes,
+  withSiblingEdit,
 } from "./home/dashboard.mjs";
 import { checkComparedInputs } from "../hallway/compare-inputs.mjs";
 import { checkFindEntity } from "../hallway/find-entity.mjs";
@@ -518,12 +519,49 @@ await workbench(testHome, async ({ home, page, command, status, picker }) => {
     if (kind === "Dashboard") {
       await line.filter({ hasText: "name: Open kitchen" }).first().waitFor();
       await line.filter({ hasText: "mdi:door-open" }).first().waitFor();
-      assert.deepEqual(
-        await dashboard(home.url, home.token),
-        browserDashboard("Updated", "Open kitchen", "mdi:door-open"),
+      const saved = browserDashboard(
+        "Updated",
+        "Open kitchen",
+        "mdi:door-open",
       );
+      assert.deepEqual(await dashboard(home.url, home.token), saved);
       console.log(
         "Reopened a renamed dashboard button and icon with the sibling card and second view intact",
+      );
+      await replaceEnd("Open kitchen", "Local kitchen");
+      const local = line.filter({ hasText: "name: Local kitchen" }).first();
+      await local.waitFor();
+      await withSiblingEdit(home, saved, async (edited) => {
+        await page.keyboard.press("ControlOrMeta+s");
+        const compare = page.getByRole("button", {
+          name: "Compare with Saved",
+          exact: true,
+        });
+        await compare.waitFor();
+        await page
+          .getByRole("button", { name: "Resolve Changes…", exact: true })
+          .waitFor();
+        await local.waitFor();
+        assert.deepEqual(await dashboard(home.url, home.token), edited);
+        await compare.click();
+        const diff = page
+          .locator(".tab.active")
+          .filter({ hasText: "Saved ↔ Draft" });
+        await diff.waitFor();
+        await line.filter({ hasText: "Remote sibling" }).first().waitFor();
+        await local.waitFor();
+        await command("View: Close Editor", "");
+        await diff.waitFor({ state: "hidden" });
+        assert.deepEqual(await dashboard(home.url, home.token), edited);
+      });
+      await local.click();
+      await command("Reload from Home Assistant");
+      await page.getByRole("button", { name: "Reload", exact: true }).click();
+      await line.filter({ hasText: "name: Open kitchen" }).first().waitFor();
+      await status("View Saved Dashboard");
+      assert.deepEqual(await dashboard(home.url, home.token), saved);
+      console.log(
+        "Compared a stale dashboard draft without overwriting a sibling edit",
       );
     }
     if (kind === "Automation") {

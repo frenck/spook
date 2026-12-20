@@ -1,0 +1,100 @@
+import { isMap, isScalar, parseDocument, type YAMLMap } from "yaml";
+
+function plainMap(node: unknown): node is YAMLMap {
+  return isMap(node) && !node.tag && !node.anchor && !node.has("<<");
+}
+
+// A section can group inputs one level deep. Never follow a selector-shaped
+// object inside an input's default, an action or another arbitrary mapping.
+function* selectors(node: unknown, section = false): Generator<YAMLMap> {
+  if (!plainMap(node)) return;
+  for (const { key, value } of node.items) {
+    if (!isScalar(key) || key.tag || key.anchor || !plainMap(value)) continue;
+    if (value.has("input")) {
+      if (!section) yield* selectors(value.get("input", true), true);
+      continue;
+    }
+    const selector = value.get("selector", true);
+    if (plainMap(selector)) yield selector;
+  }
+}
+
+export function selectorPosition(text: string, offset: number) {
+  if (
+    !Number.isInteger(offset) ||
+    offset < 0 ||
+    offset > text.length ||
+    !text.includes("selector")
+  )
+    return;
+  let start = offset,
+    end = offset;
+  while (start > 0 && /[\w-]/.test(text[start - 1])) start--;
+  while (end < text.length && /[\w-]/.test(text[end])) end++;
+  const word = text.slice(start, end);
+  const newline = text.indexOf("\n", end);
+  const suffix = text
+    .slice(end, newline < 0 ? undefined : newline)
+    .replace(/\r$/, "");
+  const existingKey = !!word && /^ *:/.test(suffix);
+  // Complete a blank or unfinished block key before asking YAML where it belongs.
+  if (
+    !existingKey &&
+    (!/^ +$/.test(text.slice(text.lastIndexOf("\n", start - 1) + 1, start)) ||
+      !/^ *(?:#.*)?$/.test(suffix))
+  )
+    return;
+  const source = existingKey
+    ? text
+    : text.slice(0, start) + "spook_probe: null " + text.slice(end);
+  const doc = parseDocument(source, {
+    schema: "failsafe",
+    resolveKnownTags: false,
+    prettyErrors: false,
+    logLevel: "error",
+  });
+  if (doc.errors.length || !plainMap(doc.contents)) return;
+  const meta = doc.contents.get("blueprint", true);
+  if (!plainMap(meta)) return;
+
+  function match(map: YAMLMap, selector?: string) {
+    if (!existingKey && map.flow) return;
+    let found = false;
+    const existing: string[] = [];
+    for (const { key } of map.items) {
+      if (
+        !isScalar(key) ||
+        key.tag ||
+        key.anchor ||
+        typeof key.value !== "string"
+      )
+        return;
+      if (
+        key.range?.[0] === start &&
+        key.type === "PLAIN" &&
+        (!existingKey || key.range[1] === end)
+      )
+        found = true;
+      else existing.push(key.value);
+    }
+    if (found)
+      return { start, end, word, existing, ...(selector && { selector }) };
+  }
+
+  for (const map of selectors(meta.get("input", true))) {
+    const type = match(map);
+    if (type) return type;
+    if (map.items.length !== 1) continue;
+    const { key, value } = map.items[0];
+    if (
+      !isScalar(key) ||
+      key.tag ||
+      key.anchor ||
+      typeof key.value !== "string" ||
+      !plainMap(value)
+    )
+      continue;
+    const option = match(value, key.value);
+    if (option) return option;
+  }
+}

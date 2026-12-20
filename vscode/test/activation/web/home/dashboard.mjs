@@ -88,6 +88,22 @@ export async function withDashboardTypes({ url, token }, check) {
   });
 }
 
+// A second Home Assistant client edits the sibling card while VS Code is dirty.
+export async function withSiblingEdit({ url, token }, original, check) {
+  const edited = structuredClone(original);
+  edited.views[0].cards[1].content = "Remote sibling";
+  const save = (config) =>
+    withSocket(url, token, (command) =>
+      command("lovelace/config/save", { url_path: "browser-test", config }),
+    );
+  await save(edited);
+  try {
+    await check(edited);
+  } finally {
+    await save(original);
+  }
+}
+
 // Use Home Assistant directly so a cached draft cannot pass the save check.
 export async function dashboard(url, token, create = false) {
   return withSocket(url, token, async (command) => {

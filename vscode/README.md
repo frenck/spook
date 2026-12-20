@@ -242,7 +242,8 @@ Spook on the selected home. Spook searches names, aliases, locations and
 synonyms, and can match minor spelling mistakes. It returns up to 100 results
 in order of relevance and marks partial matches. Type again to filter the
 results locally. Select an entity to inspect it or a group to browse its
-entities. On older homes, **Find Entity…** still searches the local inventory.
+entities. Use the external link button on a device to open its page in
+Home Assistant, even if the device has no visible entities. On older homes, **Find Entity…** still searches the local inventory.
 
 - Select an entity or run **Spook: Inspect Entity…** with the cursor on its
   ID. The inspector shows the owning integration when available. Search
@@ -404,6 +405,10 @@ to recover them.
 - Type `!` in a YAML value to choose a Home Assistant tag. The suggestions
   explain how each directory include combines files. In blueprint files,
   the list also includes `!input`.
+- In a blueprint definition, press **Ctrl+Space** under an input’s
+  `selector:` to choose a control, then again beneath the control to see
+  its settings. Required settings come first. Hover over a key for help.
+  This works offline, including inside input sections.
 - Type a path after `!include` or inside `use_blueprint.path`, or press
   **Ctrl+Space** for suggestions. Choose a folder to browse its contents.
 - Hover over a path to see how Home Assistant combines the files.

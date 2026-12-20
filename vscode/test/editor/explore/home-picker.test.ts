@@ -9,10 +9,16 @@ const lamp: Leaf = {
   id: "light.hall",
   name: "Lamp",
   area: "hall",
+  device: "a".repeat(32),
   search: "",
   labels: [],
 };
-const other: Leaf = { ...lamp, id: "light.other", area: "outside" };
+const other: Leaf = {
+  ...lamp,
+  device: "other",
+  id: "light.other",
+  area: "outside",
+};
 const response = {
   matches: [
     { kind: "area", id: "hall", name: "Hall", partial: false },
@@ -157,4 +163,60 @@ test("closing the picker or switching homes discards pending responses", async (
   const unsupported = open([]);
   assert.equal(await unsupported.result, undefined);
   assert.deepEqual(unsupported.pickers, []);
+});
+
+test("device links work without members, ignore stale rows and require a registry ID", async () => {
+  const { picker, result, reply } = open();
+  picker.type("device");
+  const device = "b".repeat(32);
+  reply({
+    matches: [device, "invalid", "d".repeat(32)].map((id) => ({
+      kind: "device",
+      id,
+      name: "Device",
+      partial: false,
+    })),
+    more: false,
+  });
+  await picker.accept();
+  const [item, invalid, stale] = picker.items;
+  picker.items = [item, invalid];
+  assert.equal(invalid.buttons, undefined);
+  const button = item.buttons![0];
+  assert.equal(button.action, "openDevice");
+  picker.activeItems = [invalid];
+  picker.click({ item: stale, button: stale.buttons![0] });
+  picker.click({ item, button: { ...button } });
+  picker.click({ item, button });
+  assert.deepEqual(await result, { action: "openDevice", device });
+});
+
+test("Enter on a device still browses members and aborting drops a pending link", async () => {
+  for (const abort of [true, false]) {
+    const { picker, pickers, result, reply, controller } = open();
+    picker.type("device");
+    reply({
+      matches: [
+        { kind: "device", id: lamp.device, name: "Device", partial: false },
+      ],
+      more: false,
+    });
+    await picker.accept();
+    const item = picker.items[0];
+    if (abort) {
+      picker.click({ item, button: item.buttons![0] });
+      controller.abort();
+      assert.equal(await result, undefined);
+      continue;
+    }
+    picker.activeItems = [item];
+    await picker.accept();
+    const group = pickers[1];
+    assert.deepEqual(
+      group.items.map((row) => row.leaf),
+      [lamp],
+    );
+    group.hide();
+    assert.equal(await result, undefined);
+  }
 });

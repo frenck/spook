@@ -274,6 +274,10 @@ export function registerEntities(
         if (picking === controller) picking = undefined;
       });
       if (!result || controller.signal.aborted || remote !== current()) return;
+      if (result.action === "openDevice") {
+        if (!workspace.isTrusted) return;
+        return openInHome(remote, "device", result.device);
+      }
       id = result.leaf.id;
       if (!tree.leaf(id)) return;
       switch (result.action) {

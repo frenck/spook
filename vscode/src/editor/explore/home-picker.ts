@@ -1,4 +1,10 @@
-import { window, type QuickPickItem } from "vscode";
+import { validLinkId } from "../../connection/entity-link.ts";
+import {
+  window,
+  ThemeIcon,
+  type QuickInputButton,
+  type QuickPickItem,
+} from "vscode";
 import type { Remote } from "../../connection/session.ts";
 import { domainName } from "../home/domain-names.ts";
 import { reading } from "../watch/reading.ts";
@@ -13,10 +19,12 @@ import { display } from "./inspection/attributes.ts";
 import { pickerFeed } from "./picker-feed.ts";
 import type { Leaf } from "./tree/inventory.ts";
 
+type DeviceChoice = { action: "openDevice"; device: string };
+type DeviceButton = QuickInputButton & { action: "openDevice" };
 type Item = Omit<QuickPickItem, "buttons"> & {
   match: HomeMatch;
   leaf?: Leaf;
-  buttons?: Button[];
+  buttons?: (Button | DeviceButton)[];
 };
 const kinds = {
   area: "Area",
@@ -30,7 +38,7 @@ export async function searchHome(
   entities: ReadonlyMap<string, Leaf>,
   local: boolean,
   signal: AbortSignal,
-): Promise<Choice | undefined> {
+): Promise<Choice | DeviceChoice | undefined> {
   if (
     signal.aborted ||
     !remote.client.result.capabilities.includes("editor.find")
@@ -39,6 +47,11 @@ export async function searchHome(
   const picker = window.createQuickPick<Item>();
   const find = { remote, local };
   const buttons = shortcuts(find);
+  const openDevice: DeviceButton = {
+    action: "openDevice",
+    iconPath: new ThemeIcon("link-external"),
+    tooltip: "Open device in Home Assistant",
+  };
   picker.title = "Search Home Assistant · " + display(remote.name);
   picker.placeholder =
     "Enter a phrase to send to this home, such as hallway lamp";
@@ -68,7 +81,11 @@ export async function searchHome(
         detail: [display(match.id), current?.detail && display(current.detail)]
           .filter(Boolean)
           .join(" · "),
-        buttons: current ? buttons(current) : undefined,
+        buttons: current
+          ? buttons(current)
+          : match.kind === "device" && validLinkId("device", match.id)
+            ? [openDevice]
+            : undefined,
       };
     });
     picker.keepScrollPosition = refresh;
@@ -78,9 +95,9 @@ export async function searchHome(
   }
 
   const cancel = () => picker.hide();
-  let selected: Choice | HomeMatch | undefined;
+  let selected: Choice | DeviceChoice | HomeMatch | undefined;
   try {
-    selected = await new Promise<Choice | HomeMatch | undefined>(
+    selected = await new Promise<Choice | DeviceChoice | HomeMatch | undefined>(
       (resolve, reject) => {
         let closed = false;
         signal.addEventListener("abort", cancel, { once: true });
@@ -89,11 +106,25 @@ export async function searchHome(
           resolve(undefined);
         });
         picker.onDidTriggerItemButton(({ item, button }) => {
+          if (
+            closed ||
+            signal.aborted ||
+            picker.busy ||
+            !picker.items.includes(item)
+          )
+            return;
           const action = item.buttons?.find(
             (candidate) => candidate === button,
           )?.action;
-          if (action && item.leaf && picker.items.includes(item))
-            resolve({ leaf: item.leaf, action });
+          if (action === "openDevice") {
+            if (
+              item.match.kind === "device" &&
+              validLinkId("device", item.match.id)
+            )
+              resolve({ action, device: item.match.id });
+            return;
+          }
+          if (action && item.leaf) resolve({ leaf: item.leaf, action });
         });
         picker.onDidAccept(async () => {
           if (closed || picker.busy || signal.aborted) return;
@@ -164,7 +195,7 @@ export async function searchHome(
     picker.dispose();
   }
   if (!selected || signal.aborted) return;
-  if ("leaf" in selected) return selected;
+  if ("leaf" in selected || "device" in selected) return selected;
   return pickEntity(
     remote.name,
     members(selected, entities.values()),
