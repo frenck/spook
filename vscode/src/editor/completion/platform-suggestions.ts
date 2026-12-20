@@ -1,3 +1,4 @@
+import { deviceOptions } from "./platform-device.ts";
 import { inputCard, inputValue, operationCard } from "../hover/input-cards.ts";
 import { triggerOptions } from "../automations/trigger-groups.ts";
 import { targetItems } from "../targets/target-suggestions.ts";
@@ -110,6 +111,17 @@ export async function platformSuggestions(
     return [...catalog].map(([id, meta]) => platformItem(id, meta, scope));
   }
 
+  if (
+    !section &&
+    platform === "device" &&
+    context.kind === "option" &&
+    !hover &&
+    (context.field === "type" || context.field === "subtype")
+  ) {
+    if (!context.device) return [];
+    const rows = await data.platforms.device(scope, context.device.device_id);
+    return deviceOptions(rows, scope, context.device, context.field, quote);
+  }
   const modern = platform.includes(".");
   const meta =
     modern || hover
@@ -198,6 +210,7 @@ export async function platformSuggestions(
     modern ? undefined : discriminators(scope),
   ).map((field) => {
     if (
+      (platform === "device" && ["type", "subtype"].includes(field.id)) ||
       (platform === "state" &&
         ["from", "to", "not_from", "not_to", "state"].includes(field.id)) ||
       (["state", "numeric_state"].includes(platform) &&

@@ -352,3 +352,36 @@ test("incomplete or conflicting action descriptions keep target suggestions avai
   assert.equal(items[0].label, "entity_id");
   assert.deepEqual(calls, ["get_services"]);
 });
+
+test("devices with the same name in different rooms keep distinct completion details", async () => {
+  const data = homeData(
+    {
+      async request<T>(type: string) {
+        if (type === "get_states") return [] as T;
+        assert.equal(type, "spook/editor/target_registry");
+        return {
+          devices: [
+            { id: "001", name: "Desk", area_id: "work" },
+            { id: "002", name: "Desk", area_id: "kitchen" },
+          ],
+          areas: [
+            { id: "work", name: "Office", floor_id: "upper" },
+            { id: "kitchen", name: "Kitchen" },
+          ],
+          floors: [{ id: "upper", name: "Upstairs" }],
+        } as T;
+      },
+    },
+    ["target.registry"],
+  );
+  const items = await targetItems(data, "device", "");
+  assert.deepEqual(
+    items.map((item) => [item.label, item.detail]),
+    [
+      ["001", "Desk · Office · Upstairs"],
+      ["002", "Desk · Kitchen"],
+    ],
+  );
+  const [hover] = await targetItems(data, "device", "", undefined, "002");
+  assert.equal(hover.detail, items[1].detail);
+});

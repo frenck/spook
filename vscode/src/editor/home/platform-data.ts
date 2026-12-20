@@ -139,17 +139,51 @@ export function platformData(
   client: Client,
   capabilities: string[],
   language?: string,
+  knownDevice?: (id: string) => Promise<string | undefined>,
 ) {
+  let disposed = false;
+  let generation = 0;
+  let last:
+    { scope: Scope; id: string; load: () => Promise<unknown> } | undefined;
+  function invalidateDevices() {
+    generation++;
+    last = undefined;
+  }
   const supported = capabilities.includes("platform.schema");
   const sources = {
     trigger: platforms(client, "trigger", supported, language),
     condition: platforms(client, "condition", supported, language),
   };
   return {
+    invalidateDevices,
+    async device(scope: Scope, deviceId: string) {
+      if (!knownDevice || disposed) return;
+      const current = generation;
+      const id = await knownDevice(deviceId).catch(() => undefined);
+      if (!id || current !== generation) return;
+      // Share a burst of keystrokes without retaining every device's list.
+      if (last?.scope !== scope || last.id !== id) {
+        last = {
+          scope,
+          id,
+          load: cached(
+            () =>
+              client
+                .request(`device_automation/${scope}/list`, { device_id: id })
+                .catch(() => undefined),
+            15_000,
+          ),
+        };
+      }
+      const result = await last.load();
+      if (current === generation) return result;
+    },
     base: (scope: Scope) => sources[scope].base(),
     catalog: (scope: Scope) => sources[scope].catalog(),
     schema: (scope: Scope, platform: string) => sources[scope].schema(platform),
     dispose() {
+      disposed = true;
+      invalidateDevices();
       sources.trigger.dispose();
       sources.condition.dispose();
     },

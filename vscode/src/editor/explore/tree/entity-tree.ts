@@ -78,39 +78,67 @@ const groupings = [
 function hierarchy(roots: Branch[], include?: (entry: Leaf) => boolean) {
   const nodes = new WeakSet<Node>();
   const leaves = new Map<string, Node[]>();
-  function visit(value: Branch | Leaf, parent?: Node): Node {
-    const path = (parent?.path ?? "home") + "/" + value.kind + "/" + value.id;
-    const node: Node = { path, value, parent };
-    nodes.add(node);
-    if (value.kind === "entity") {
-      const rows = leaves.get(value.id);
-      if (rows) rows.push(node);
-      else leaves.set(value.id, [node]);
-    } else {
-      node.children = children(value.children, node);
-      if (include) {
-        const count = node.children.reduce(
-          (sum, child) =>
-            sum + (child.value.kind === "entity" ? 1 : child.value.count),
-          0,
-        );
-        node.value = { ...value, count };
+  // Filter counts must include collapsed branches. Keep membership separate
+  // from the live-update index, which only contains rows requested by VS Code.
+  const visible = new Set<string>();
+  const counts = new Map<Branch, number>();
+  function count(branch: Branch, accepts: (entry: Leaf) => boolean) {
+    let total = 0;
+    for (const child of branch.children) {
+      if (child.kind !== "entity") total += count(child, accepts);
+      else if (accepts(child)) {
+        visible.add(child.id);
+        total++;
       }
     }
-    return node;
+    counts.set(branch, total);
+    return total;
   }
-  function children(values: (Branch | Leaf)[], parent?: Node) {
+  if (include) for (const root of roots) count(root, include);
+
+  function rows(values: (Branch | Leaf)[], parent?: Node) {
     const result: Node[] = [];
     for (const value of values) {
-      if (include && value.kind === "entity" && !include(value)) continue;
-      const node = visit(value, parent);
-      if (include && node.value.kind !== "entity" && !node.value.count)
+      const total = value.kind === "entity" ? undefined : counts.get(value);
+      if (
+        total === 0 ||
+        (include && value.kind === "entity" && !visible.has(value.id))
+      )
         continue;
+      const path = (parent?.path ?? "home") + "/" + value.kind + "/" + value.id;
+      const node: Node = { path, value, parent };
+      nodes.add(node);
+      if (value.kind === "entity") {
+        const copies = leaves.get(value.id);
+        if (copies) copies.push(node);
+        else leaves.set(value.id, [node]);
+      } else if (total !== undefined) node.value = { ...value, count: total };
       result.push(node);
     }
     return result;
   }
-  return { roots: children(roots), leaves, nodes };
+
+  const top = rows(roots);
+  function children(node: Node) {
+    if (node.value.kind === "entity") return [];
+    return (node.children ??= rows(node.value.children, node));
+  }
+
+  // Reveal the first appearance in display order, even if a different label
+  // was expanded first. Find its branch without allocating unrelated rows.
+  function find(id: string) {
+    if (include && !visible.has(id)) return;
+    function contains(value: Branch | Leaf): boolean {
+      return value.kind === "entity"
+        ? value.id === id
+        : value.children.some(contains);
+    }
+    let node = top.find((row) => contains(row.value));
+    while (node && node.value.kind !== "entity")
+      node = children(node).find((row) => contains(row.value));
+    return node;
+  }
+  return { roots: top, leaves, nodes, children, find, visible };
 }
 
 export function entityTree(context: ExtensionContext) {
@@ -261,7 +289,7 @@ export function entityTree(context: ExtensionContext) {
       getParent: (node) => (valid(node) ? node.parent : undefined),
       getChildren(node) {
         if (!node) return tree.roots;
-        return valid(node) ? (node.children ?? []) : [];
+        return valid(node) ? tree.children(node) : [];
       },
     },
   });
@@ -293,7 +321,8 @@ export function entityTree(context: ExtensionContext) {
       if (exclusions.has("unavailable")) {
         for (const id of pins.keys()) {
           const entry = catalog?.entities.get(id);
-          if (entry && include(entry) !== tree.leaves.has(id)) return regroup();
+          if (entry && include(entry) !== tree.visible.has(id))
+            return regroup();
         }
       }
       if (!view.visible || !pins.size) return;
@@ -325,7 +354,7 @@ export function entityTree(context: ExtensionContext) {
       exclusions.size && catalog && active
         ? active.name +
           " · Filtered · " +
-          tree.leaves.size +
+          tree.visible.size +
           " of " +
           catalog.entities.size
         : active?.name;
@@ -487,8 +516,9 @@ export function entityTree(context: ExtensionContext) {
     async reveal(id: string) {
       const entry = catalog?.entities.get(id);
       // Watch updates can precede their debounced tree refresh.
-      if (entry && include(entry) !== tree.leaves.has(id)) regroup();
-      if (!tree.leaves.has(id) && entry && exclusions.size) {
+      if (entry && exclusions.size && include(entry) !== tree.visible.has(id))
+        regroup();
+      if (entry && exclusions.size && !tree.visible.has(id)) {
         const expected = generation;
         const reasons = filters
           .filter(({ key }) => exclusions.has(key) && matches(entry, key))
@@ -504,7 +534,7 @@ export function entityTree(context: ExtensionContext) {
         await filter();
         if (expected !== generation) return;
       }
-      const node = tree.leaves.get(id)?.[0];
+      const node = tree.find(id);
       if (node) await view.reveal(node, { select: true, focus: true });
     },
     clicked(expected: number, id: string) {

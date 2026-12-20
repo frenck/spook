@@ -49,9 +49,10 @@ function host() {
             type: "object",
             properties: {
               extra: { type: "string" },
+              OFF: { type: "boolean" },
               entity_id: { type: "string" },
             },
-            required: ["extra", "entity_id"],
+            required: ["extra", "entity_id", "OFF"],
           },
         } as T;
       },
@@ -106,7 +107,8 @@ test("use live metadata and schema for required fields, target and required resp
       "      type: $2",
       '      "on": $3',
       "      extra: $4",
-      "    response_variable: $5",
+      '      "OFF": $5',
+      "    response_variable: $6",
     ].join("\n"),
   );
   const device = await actionDetails(data, "custom.device");

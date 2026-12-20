@@ -8,7 +8,7 @@ import {
   type Source,
   type Key,
 } from "./input-sites.ts";
-import { optionItem } from "../completion/completion-items.ts";
+import { fieldKey, optionItem } from "../completion/completion-items.ts";
 import {
   boundary,
   enumCorrections,
@@ -231,7 +231,7 @@ function keyProblems(
       end,
       code: `${scope}.field`,
       message: `“${field}” is not a supported field for ${owner}.${hint}`,
-      replacements: matches.map((candidate) => quote + candidate + quote),
+      replacements: matches.map((candidate) => fieldKey(candidate, quote)),
     });
   }
   return problems;

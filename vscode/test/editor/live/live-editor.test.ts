@@ -213,3 +213,87 @@ conditions:
   assert.deepEqual(revealed, [7]);
   live.changeHome();
 });
+
+test("two splits of one automation share observers until the last split closes", async () => {
+  const document = {
+    uri: { scheme: "spook", path: "hall" },
+    getText: () => `triggers:
+  - trigger: state
+    entity_id: binary_sensor.hall
+conditions:
+  - condition: numeric_state
+    entity_id: sensor.lux
+    below: 20`,
+    lineCount: 7,
+    lineAt: () => ({
+      range: {
+        union() {
+          return this;
+        },
+      },
+    }),
+  };
+  function split() {
+    return {
+      document,
+      marks: 0,
+      setDecorations(_: unknown, marks: unknown[]) {
+        this.marks += marks.length;
+      },
+    };
+  }
+  const left = split();
+  const right = split();
+  const { visible } = setup([left]);
+  function show(...editors: ReturnType<typeof split>[]) {
+    window.visibleTextEditors = editors;
+    for (const listener of visible) listener(editors);
+  }
+  const calls: {
+    type: string;
+    emit: (event: unknown) => void;
+    stops: number;
+  }[] = [];
+  const live = registerLiveEditor(
+    { subscriptions: [] } as unknown as ExtensionContext,
+    () => ({ home: "home", kind: "automation" }) as Draft,
+    async () => undefined,
+  );
+  live.changeHome({
+    home: "home",
+    client: {
+      async subscribe(
+        type: string,
+        _: unknown,
+        emit: (event: unknown) => void,
+      ) {
+        const call = { type, emit, stops: 0 };
+        calls.push(call);
+        return () => call.stops++;
+      },
+    },
+  } as unknown as Remote);
+  show(left, right);
+  await Promise.resolve();
+  assert.deepEqual(calls.map((call) => call.type).sort(), [
+    "subscribe_condition",
+    "subscribe_entities",
+    "subscribe_trigger",
+  ]);
+  const condition = calls.find((call) => call.type === "subscribe_condition")!;
+  left.marks = right.marks = 0;
+  condition.emit({ result: true });
+  assert.ok(left.marks > 0);
+  assert.equal(left.marks, right.marks);
+  show(right);
+  left.marks = right.marks = 0;
+  condition.emit({ result: false });
+  assert.equal(left.marks, 0);
+  assert.ok(right.marks > 0);
+  assert.ok(calls.every((call) => !call.stops));
+  show();
+  await Promise.resolve();
+  live.changeHome();
+  assert.equal(calls.length, 3);
+  assert.ok(calls.every((call) => call.stops === 1));
+});

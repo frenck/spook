@@ -1,12 +1,13 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { documentItems, editorAPI } from "../../../src/editor/drafts/api.ts";
-import { entityReference } from "../../../src/editor/drafts/draft.ts";
+import { Draft, entityReference } from "../../../src/editor/drafts/draft.ts";
 import { Session, type Remote } from "../../../src/connection/session.ts";
 
 function fixture(
   home: string,
   capabilities = ["automation.open", "automation.save"],
+  respond: (type: string) => unknown = () => ({}),
 ) {
   const calls: unknown[] = [];
   let closed = false;
@@ -18,7 +19,7 @@ function fixture(
       result: { reason: null, version: "6.1.3", protocol: 1, capabilities },
       async request<T>(type: string, fields?: Record<string, unknown>) {
         calls.push({ type, fields });
-        return {} as T;
+        return respond(type) as T;
       },
       async subscribe() {
         throw new Error("Unexpected subscription");
@@ -187,4 +188,160 @@ test("dashboard picker excludes YAML and invalid paths and opens by URL path", a
   assert.deepEqual(calls, [
     { type: "spook/editor/open_dashboard", fields: { url_path: "test-home" } },
   ]);
+});
+
+async function saveManaged(
+  entityId: string,
+  key: string,
+  original: Record<string, unknown>,
+  edit: (yaml: string) => string,
+  expected: Record<string, unknown>,
+) {
+  const ref = entityReference(entityId);
+  const open = "spook/editor/open_" + ref.kind;
+  const save = "spook/editor/save_" + ref.kind;
+  const { remote, calls } = fixture(
+    "https://one.example/",
+    [ref.kind + ".open", ref.kind + ".save"],
+    (type) =>
+      type === open
+        ? {
+            key,
+            revision: "base",
+            ownership: "managed",
+            config: structuredClone(original),
+          }
+        : { revision: "next", loaded: true, load_error: null },
+  );
+  const api = editorAPI(
+    () => remote,
+    async () => undefined,
+  );
+  const draft = new Draft(remote.home, ref, await api.open(remote.home, ref));
+  draft.text = edit(draft.text);
+  await draft.publish(api, draft.text);
+  const read = { type: open, fields: { entity_id: entityId } };
+  assert.deepEqual(calls, [
+    read,
+    read,
+    { type: save, fields: { key, revision: "base", config: expected } },
+  ]);
+  assert.equal(draft.revision, "next");
+  assert.equal(draft.snapshot, undefined);
+}
+
+test("saving a managed automation preserves its stored ID, metadata and disabled nested steps", async () => {
+  const original = {
+    alias: "Hall motion",
+    description: "Light the hall at night.\nKeep the stairs dim.\n",
+    mode: "queued",
+    max: 3,
+    max_exceeded: "silent",
+    initial_state: false,
+    trace: { stored_traces: 12 },
+    variables: { level: 30, zone: "001" },
+    triggers: [
+      {
+        trigger: "state",
+        entity_id: "binary_sensor.motion",
+        to: "on",
+        id: "01",
+      },
+      { trigger: "time", at: "20:00:00", enabled: false },
+    ],
+    conditions: [
+      { condition: "state", entity_id: "sun.sun", state: "below_horizon" },
+    ],
+    actions: [
+      {
+        choose: [
+          {
+            conditions: [{ condition: "trigger", id: "01" }],
+            sequence: [
+              {
+                alias: "Optional stair lights",
+                enabled: false,
+                action: "light.turn_on",
+                target: { entity_id: ["light.stairs", "light.landing"] },
+                data: { brightness_pct: "{{ level }}" },
+              },
+            ],
+          },
+        ],
+        default: [{ delay: { seconds: 5 } }],
+      },
+    ],
+  };
+  await saveManaged(
+    "automation.renamed_hall",
+    "1710000000123",
+    original,
+    (text) =>
+      text
+        .replace("Hall motion", "Hall at night")
+        .replace("level: 30", "level: 45"),
+    {
+      ...original,
+      alias: "Hall at night",
+      variables: { level: 45, zone: "001" },
+    },
+  );
+});
+
+test("saving a renamed script edits metadata, inputs and sequence under its original script key", async () => {
+  const original = {
+    alias: "Read in the hall",
+    description: "Set a reading level",
+    icon: "mdi:book",
+    mode: "parallel",
+    max: 4,
+    fields: {
+      level: {
+        name: "Brightness",
+        description: "Percentage",
+        required: true,
+        default: 35,
+        selector: {
+          number: { min: 1, max: 100, step: 1, unit_of_measurement: "%" },
+        },
+      },
+    },
+    variables: { lamp: "light.hall" },
+    sequence: [
+      {
+        action: "light.turn_on",
+        target: { entity_id: "{{ lamp }}" },
+        data: { brightness_pct: "{{ level }}", transition: 2 },
+      },
+    ],
+  };
+  await saveManaged(
+    "script.renamed_reading",
+    "reading_lights",
+    original,
+    (text) =>
+      text
+        .replace("Read in the hall", "Read in bed")
+        .replace("Set a reading level", "Set a bedside level")
+        .replace("mdi:book", "mdi:lamp")
+        .replace("parallel", "queued")
+        .replace("default: 35", "default: 50")
+        .replace("light.hall", "light.bedside")
+        .replace("transition: 2", "transition: 4"),
+    {
+      ...original,
+      alias: "Read in bed",
+      description: "Set a bedside level",
+      icon: "mdi:lamp",
+      mode: "queued",
+      fields: { level: { ...original.fields.level, default: 50 } },
+      variables: { lamp: "light.bedside" },
+      sequence: [
+        {
+          ...original.sequence[0],
+          data: { brightness_pct: "{{ level }}", transition: 4 },
+        },
+      ],
+    },
+  );
 });

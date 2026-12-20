@@ -80,6 +80,7 @@ function host(openLocation?: Parameters<typeof registerDiagnostics>[1]) {
   const messages: string[] = [];
   const opened: string[] = [];
   const external: string[] = [];
+  const status = new Set<string>();
   const clipboard: string[] = [];
   const content = new Map<string, (uri: unknown) => string>();
   const state = { visible: false, message: undefined as string | undefined };
@@ -124,7 +125,10 @@ function host(openLocation?: Parameters<typeof registerDiagnostics>[1]) {
     messages.push(message);
   };
   vscode.window.showWarningMessage = vscode.window.showInformationMessage;
-  vscode.window.setStatusBarMessage = () => {};
+  vscode.window.setStatusBarMessage = (message: string) => {
+    status.add(message);
+    return { dispose: () => status.delete(message) };
+  };
   vscode.window.showTextDocument = async (doc: { uri: string }) => {
     opened.push(doc.uri);
   };
@@ -222,6 +226,7 @@ function host(openLocation?: Parameters<typeof registerDiagnostics>[1]) {
     messages,
     opened,
     external,
+    status,
     clipboard,
     contexts,
     changes,
@@ -1158,4 +1163,78 @@ test("an unavailable log list does not imply zero matches in the time picker", a
     );
   };
   await h.command("spook.filterDiagnosticsByTime")();
+});
+
+test("opening a repair keeps its title in the status bar and out of the browser URL", async () => {
+  const h = host();
+  h.update(h.remote("one"));
+  h.show(true);
+  await h.settle();
+  const open = h.command("spook.openDiagnosticsInHome");
+  await open(h.rows(h.roots()[0])[0]);
+  assert.deepEqual(
+    [...h.status],
+    ["In Repairs, select “Hue bridge unreachable”"],
+  );
+  h.picks.push("Show ignored repairs");
+  await h.command("spook.filterDiagnostics")();
+  const ignored = h
+    .rows(h.roots()[0])
+    .find((row) => h.describe(row).description?.includes("Ignored"));
+  assert.ok(ignored);
+  await open(ignored);
+  assert.deepEqual(
+    [...h.status],
+    ["In Repairs, show ignored issues and select “Legacy option”"],
+  );
+  assert.deepEqual(
+    h.external,
+    Array(2).fill("https://one.test/config/repairs"),
+  );
+  assert.deepEqual(h.messages, []);
+  h.update(h.remote("two"));
+  assert.equal(h.status.size, 0);
+});
+
+test("a failed browser launch or a home switch during launch never announces a repair", async () => {
+  const h = host();
+  h.update(h.remote("one"));
+  h.show(true);
+  await h.settle();
+  const open = h.command("spook.openDiagnosticsInHome");
+  const repair = h.rows(h.roots()[0])[0];
+  vscode.env.openExternal = async () => false;
+  await open(repair);
+  assert.equal(h.status.size, 0);
+  vscode.env.openExternal = async () => {
+    h.update(h.remote("two"));
+    return true;
+  };
+  await open(repair);
+  assert.equal(h.status.size, 0);
+});
+
+test("a late browser launch cannot replace the most recent repair hint", async () => {
+  const h = host();
+  h.update(h.remote("one"));
+  h.show(true);
+  await h.settle();
+  const open = h.command("spook.openDiagnosticsInHome");
+  const [first, second] = h.rows(h.roots()[0]);
+  const pending = gate<boolean>();
+  const started = gate<boolean>();
+  vscode.env.openExternal = () => {
+    started.release(true);
+    return pending.promise;
+  };
+  const earlier = open(first);
+  await started.promise;
+  vscode.env.openExternal = async () => true;
+  await open(second);
+  pending.release(true);
+  await earlier;
+  assert.deepEqual(
+    [...h.status],
+    ["In Repairs, select “The ZHA YAML configuration is being removed”"],
+  );
 });

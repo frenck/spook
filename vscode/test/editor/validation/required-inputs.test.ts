@@ -323,3 +323,25 @@ test("avoid optional, repeated and unsupported branch choices", async () => {
   );
   assert.equal((await plans([closed("until"), closed("until")]))?.length, 1);
 });
+
+test("required keys stay strings under Home Assistant YAML resolution", async () => {
+  const keys = ["on", "OFF", "Null", "Room", "color.temp", "color-mode", "01"];
+  const text = "sequence:\n  - action: demo.set¦";
+  const result = await edit(
+    text,
+    schema(...keys, "bad: key", "$1", "__proto__", "x".repeat(129)),
+  );
+  assert.ok(result);
+  const fields = parse(result, { version: "1.1", mapAsMap: true })
+    .get("sequence")[0]
+    .get("data");
+  assert.deepEqual([...fields.keys()], keys);
+  assert.deepEqual(
+    [...fields.values()],
+    keys.map((_, i) => "$" + (i + 1)),
+  );
+  assert.equal(
+    await edit(result.replace("demo.set", "demo.set¦"), schema(...keys)),
+    undefined,
+  );
+});

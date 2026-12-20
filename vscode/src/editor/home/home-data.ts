@@ -84,6 +84,13 @@ export function homeData(
   const catalog = capabilities.includes("icons.catalog");
   const supportsTargets = capabilities.includes("target.registry");
   let targets = loadTargets();
+  const platforms = platformData(client, capabilities, language, async (id) => {
+    // Linked files may contain arbitrary text. Only forward registry IDs.
+    if (!supportsTargets) return;
+    const registry = await targets();
+    const device = registry.lookup("device", id);
+    if (registry.complete && !device?.disabled) return device?.id;
+  });
   let entities = loadEntities();
   let actionCache = loadActions();
   async function actions(): Promise<
@@ -116,7 +123,7 @@ export function homeData(
     domainIcon: domainIcons(client),
     operationIcon: operationIcons(client),
     iconCatalog: catalog ? loadCatalog(client) : undefined,
-    platforms: platformData(client, capabilities, language),
+    platforms,
     supportsPlatforms: capabilities.includes("platform.schema"),
     supportsSchemas,
     supportsScriptIdentities,
@@ -194,6 +201,7 @@ export function homeData(
       entities = loadEntities();
     },
     invalidateTargets() {
+      platforms.invalidateDevices();
       scripts = loadScripts();
       targets = loadTargets();
       entities = loadEntities();

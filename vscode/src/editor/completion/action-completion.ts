@@ -25,6 +25,7 @@ import {
   Disposable,
   Hover,
   languages,
+  workspace,
   Range,
   type TextDocument,
   type Uri,
@@ -196,6 +197,7 @@ export function registerActionCompletion(
           );
           return stale() ? undefined : items;
         }
+        if ("device" in span && span.device && !workspace.isTrusted) return;
         const quote = text[span.start - 1];
         const items = data
           ? await suggestions(data, span, quote, { text, offset }).catch(

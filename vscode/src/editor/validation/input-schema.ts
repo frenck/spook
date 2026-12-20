@@ -155,6 +155,11 @@ function exclusivePairs(allOf: unknown, fields: InputFields) {
   return pairs;
 }
 
+// These names can be inserted literally into snippet bodies.
+export function inputKey(name: string) {
+  return /^[a-z0-9_][a-z0-9_.-]{0,127}$/i.test(name) && name !== "__proto__";
+}
+
 function closedChoice(choice: unknown, fields: Map<string, InputField>) {
   if (
     !mapping(choice) ||
@@ -172,10 +177,7 @@ function closedChoice(choice: unknown, fields: Map<string, InputField>) {
     Array.isArray(required) &&
     required.length > 0 &&
     required.every(
-      (id) =>
-        typeof id === "string" &&
-        /^[a-z_][a-z0-9_]*$/.test(id) &&
-        fields.has(id),
+      (id) => typeof id === "string" && inputKey(id) && fields.has(id),
     )
   );
 }
@@ -231,7 +233,7 @@ function objectFields(schema: unknown) {
     Array.isArray(schema.required) ? schema.required : [],
   );
   for (const [name, value] of Object.entries(schema.properties)) {
-    if (!/^[a-z0-9_]+$/.test(name) || !mapping(value)) continue;
+    if (!inputKey(name) || !mapping(value)) continue;
     fields.set(name, { ...property(value), required: required.has(name) });
   }
   return fields;

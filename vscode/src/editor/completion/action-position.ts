@@ -198,10 +198,12 @@ function tokenAt(text: string, cursor: number) {
   const before = line.slice(0, column);
   const after = line.slice(column);
   const key =
-    /^[ \t]*(\w*)$/.exec(before) ??
-    (/^\w*:/.test(after) ? /^[ \t]*(?:-[ \t]+)+(\w*)$/.exec(before) : null);
+    /^[ \t]*(\w[\w.-]*|)$/.exec(before) ??
+    (/^[\w.-]*:/.test(after)
+      ? /^[ \t]*(?:-[ \t]+)+(\w[\w.-]*|)$/.exec(before)
+      : null);
   if (key) {
-    const suffix = /^\w*(?::[ \t]*|(?=\s|$))/.exec(after);
+    const suffix = /^[\w.-]*(?::[ \t]*|(?=\s|$))/.exec(after);
     if (!suffix) return;
     const start = cursor - key[1].length;
     return { start, end: cursor + suffix[0].length, offset: start, key: true };
@@ -217,7 +219,7 @@ function tokenAt(text: string, cursor: number) {
     );
   const value =
     inline ??
-    /^[ \t]*(?:-[ \t]+)*(?:\w+:[ \t]+|-[ \t]+)(["']?)([\p{L}\p{M}\p{N}_.+-]*)$/u.exec(
+    /^[ \t]*(?:-[ \t]+)*(?:\w[\w.-]*:[ \t]+|-[ \t]+)(["']?)([\p{L}\p{M}\p{N}_.+-]*)$/u.exec(
       before,
     );
   const suffix = inline

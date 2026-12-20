@@ -1,7 +1,7 @@
 import { isScalar, type YAMLMap } from "yaml";
 import { reservedActionFields } from "../completion/action-fields.ts";
 import type { Scope } from "../home/platform-data.ts";
-import { typo, type InputFields } from "./input-schema.ts";
+import { inputKey, typo, type InputFields } from "./input-schema.ts";
 
 export const common = {
   trigger: new Set([
@@ -57,7 +57,7 @@ export function requiredFields(
   for (const [id, field] of fields) {
     if (
       field.required &&
-      /^[a-z_][a-z0-9_]*$/.test(id) &&
+      inputKey(id) &&
       !used.has(id) &&
       !omitted[scope].has(id) &&
       !unknown.some((key) => typo(key, id))

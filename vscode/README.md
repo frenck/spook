@@ -1778,6 +1778,12 @@ a name for required fields. For example, try `light.turned_on` and complete
 `behavior:` under `options:`. Under `target:`, entity suggestions follow
 the domains the platform accepts.
 
+For a device trigger or condition, choose a `device_id` first. Press
+**Ctrl+Space** under `type:` or `subtype:` to see choices reported by Home
+Assistant for that device. The editor sends only the recognized device ID
+for this lookup. It narrows the choices locally using the other fields
+you have already set.
+
 For a state trigger or condition, choose an entity first. The editor can
 then suggest its attribute names and state values. A trigger condition's
 `id:` suggestions come from the trigger IDs in the current draft. These

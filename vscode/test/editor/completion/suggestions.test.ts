@@ -600,3 +600,36 @@ test("number field completion and both hovers use the selected entity's limits",
     assert.equal(generic.detail, "Required · Reading · number");
   }
 });
+
+test("an integration action is completed by its full ID from the Home Assistant catalog", async () => {
+  const data = homeData({
+    async request<T>(type: string) {
+      assert.equal(type, "get_services");
+      return {
+        notify: {
+          mobile_app_pixel: {
+            name: "Send to Pixel",
+            description: "Send a notification to the Pixel phone.",
+            fields: { message: { required: true, selector: { text: {} } } },
+          },
+        },
+      } as T;
+    },
+  });
+  const draft = "actions:\n  - action: notify.mobile_app_p|";
+  const position = completionPosition(
+    draft.replace("|", ""),
+    draft.indexOf("|"),
+  );
+  assert.ok(position);
+  const items = await suggestions(data, position, "");
+  const pixel = items.find((item) => item.label === "notify.mobile_app_pixel");
+  assert.equal(pixel?.detail, "Send to Pixel");
+  assert.equal(pixel?.description, "Send a notification to the Pixel phone.");
+  const hover = await describe(
+    data,
+    { kind: "action" },
+    "notify.mobile_app_pixel",
+  );
+  assert.equal(hover?.card?.title, "Send to Pixel");
+});

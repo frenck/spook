@@ -6,6 +6,7 @@ import {
   visit,
   type YAMLMap,
 } from "yaml";
+import { inputKey } from "./input-schema.ts";
 import { dashboardCalls } from "../dashboards/dashboard-calls.ts";
 import type { ValidationSection } from "../configuration/sections.ts";
 import { placeholders } from "../configuration/tags.ts";
@@ -148,7 +149,7 @@ export function literalInputs(
         key.range &&
         !key.anchor &&
         !key.tag &&
-        /^[a-zA-Z_][a-zA-Z0-9_-]{0,127}$/.test(key.value)
+        inputKey(key.value)
       ) {
         existing.set(key.value, key.range[0] + base);
         const [start, end] = key.range;

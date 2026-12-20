@@ -72,6 +72,7 @@ const categories = {
   "Home data": [
     "get_",
     "frontend/",
+    "device_automation/",
     "config/",
     "spook/editor/",
     "spook/xray/",

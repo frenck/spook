@@ -194,6 +194,7 @@ exports.run = async function () {
   );
   await commands.executeCommand("undo");
   check(doc.getText() === before, "Undo did not remove the snippet probe");
+  await checkSmartSelection(doc);
   const yaml = vscode.extensions.getExtension("redhat.vscode-yaml");
   if (yaml) {
     await yaml.activate();
@@ -291,6 +292,44 @@ exports.run = async function () {
     extension.packageJSON.version,
   );
 };
+
+async function checkSmartSelection(doc) {
+  const { commands, window } = vscode;
+  const editor = await window.showTextDocument(doc);
+  const before = doc.getText();
+  const index = before.indexOf("light.desk");
+  check(index >= 0, "Missing selection fixture");
+  const original = doc.positionAt(index + "light.de".length);
+  editor.selection = new vscode.Selection(original, original);
+  const ranges = [editor.selection];
+  for (let step = 0; step < 3; step++) {
+    const previous = ranges.at(-1);
+    await commands.executeCommand("editor.action.smartSelect.expand");
+    await eventually(
+      "Expand selection did not grow",
+      () =>
+        editor.selection.contains(previous) &&
+        !editor.selection.isEqual(previous),
+    );
+    ranges.push(editor.selection);
+  }
+  check(
+    doc.getText(editor.selection).includes("light.desk"),
+    "Expansion missed the YAML value",
+  );
+  ranges.pop();
+  for (const previous of ranges.reverse()) {
+    await commands.executeCommand("editor.action.smartSelect.shrink");
+    await eventually(
+      "Shrink selection did not restore the previous range",
+      () => editor.selection.isEqual(previous),
+    );
+  }
+  check(
+    doc.getText() === before,
+    "Expand and shrink selection changed the YAML",
+  );
+}
 
 async function checkTemplateCleanup(doc) {
   const { commands, workspace, window, languages } = vscode;

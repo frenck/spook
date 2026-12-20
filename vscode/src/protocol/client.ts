@@ -81,6 +81,8 @@ export function editorError(code: string) {
 const optionalReads = new Set([
   "config/entity_registry/get",
   "config_entries/get",
+  "device_automation/condition/list",
+  "device_automation/trigger/list",
   "explain_target",
   "get_services_for_target",
   "get_triggers_for_target",

@@ -73,6 +73,8 @@ test("suggest only missing fields, replacing a whole key without its value", () 
   for (const [draft, replaced] of [
     ["|", ""],
     ["co|", "co"],
+    ["color.t|emp: 15", "color.temp: "],
+    ["color-|mode: auto", "color-mode: "],
     ["co|lor_name:   red", "color_name:   "],
   ]) {
     assert.deepEqual(inspect(step + draft), {

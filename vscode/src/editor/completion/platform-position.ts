@@ -1,4 +1,5 @@
-import { isMap, isScalar, isSeq, type YAMLMap } from "yaml";
+import { isMap, isScalar, isSeq, parseDocument, type YAMLMap } from "yaml";
+import { deviceContext } from "./platform-device.ts";
 import { actionContext, at, positionAt } from "./action-position.ts";
 
 import {
@@ -23,6 +24,7 @@ export type PlatformContext = {
       kind: "option";
       field: string;
       entityIds?: string[];
+      device?: ReturnType<typeof deviceContext>;
       triggerIds?: TriggerId[];
     }
 );
@@ -82,13 +84,27 @@ function inRow(
   }
 }
 
-function context(root: YAMLMap, offset: number) {
+function context(root: YAMLMap, offset: number, text: string) {
   for (const entry of platformRows(root)) {
     const result =
       inRow(entry, offset) ??
       inRow(entry, offset, "options") ??
       inRow(entry, offset, "target");
     if (!result) continue;
+    if (
+      result.kind === "option" &&
+      result.platform === "device" &&
+      !result.section &&
+      (result.field === "type" || result.field === "subtype") &&
+      !parseDocument(text, {
+        stringKeys: true,
+        prettyErrors: false,
+        logLevel: "error",
+      }).errors.length
+    ) {
+      const device = deviceContext(root, entry.row, result.field);
+      if (device) result.device = device;
+    }
     if (
       result.kind === "option" &&
       result.scope === "condition" &&
@@ -112,7 +128,9 @@ function context(root: YAMLMap, offset: number) {
 }
 
 export function platformPosition(text: string, cursor: number) {
-  return positionAt(text, cursor, context);
+  return positionAt(text, cursor, (root, offset) =>
+    context(root, offset, text),
+  );
 }
 
 export function automationPosition(text: string, cursor: number) {
@@ -121,7 +139,7 @@ export function automationPosition(text: string, cursor: number) {
     cursor,
     (root, offset) =>
       targetContext(root, offset) ??
-      context(root, offset) ??
+      context(root, offset, text) ??
       actionContext(root, offset),
   );
 }

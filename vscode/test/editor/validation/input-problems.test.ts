@@ -351,3 +351,24 @@ test("one request budget covers all scripts, with targeted lookups beyond the ca
   );
   assert.equal(requests, 17);
 });
+
+test("field typo fixes quote YAML keywords and keep existing quotes", async () => {
+  const fields = inputFields({
+    type: "object",
+    additionalProperties: false,
+    properties: { OFF: {}, "color.temp": {} },
+  });
+  for (const [source, replacement] of [
+    ["OFFF", '"OFF"'],
+    ["'OFFF'", "'OFF'"],
+    ["color.tempp", "color.temp"],
+  ]) {
+    const text =
+      "sequence:\n  - action: demo.set\n    data:\n      " + source + ": 1";
+    const problems = await inputProblems(text, async () => fields, active);
+    assert.deepEqual(
+      problems.map((p) => [text.slice(p.start, p.end), ...p.replacements]),
+      [[source, replacement]],
+    );
+  }
+});

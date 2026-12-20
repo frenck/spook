@@ -1,3 +1,4 @@
+import { fieldKey } from "../completion/completion-items.ts";
 import { targetSlot } from "../target-insertion/target-slot.ts";
 import type { CompletionSource } from "../completion/source.ts";
 import type { Details } from "./action-model.ts";
@@ -29,10 +30,7 @@ export function actionSnippet(
   if (required.length) {
     lines.push("  data:");
     for (const { id } of required) {
-      const key = /^(?:true|false|null|yes|no|on|off|[0-9].*)$/.test(id)
-        ? '"' + id + '"'
-        : id;
-      lines.push("    " + key + ": $" + ++index);
+      lines.push("    " + fieldKey(id) + ": $" + ++index);
     }
   }
   if (details.response) lines.push("  response_variable: $" + ++index);

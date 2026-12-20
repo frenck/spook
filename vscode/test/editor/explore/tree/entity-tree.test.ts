@@ -576,3 +576,74 @@ test("reveal uses Watch changes before the debounced tree redraw", async (t) => 
   assert.equal(h.tree.selected(h.revealed()), "switch.one");
   assert.equal(notices.length, 1);
 });
+
+test("live updates only invalidate expanded label copies and reveal follows display order", async (t) => {
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  const h = host(new Map([["spook.entityGrouping", "label"]]));
+  const { tree, provider } = h;
+  tree.connect(h.remote("house"), h.data);
+  h.visible(true);
+  await tree.load();
+  tree.watchVisible(true);
+  await tree.watched.add("switch.one");
+  const [lighting, outdoors] = provider.getChildren();
+  const [feed] = h.subscriptions;
+  h.changes.length = 0;
+  feed.send({ a: { "switch.one": { s: "on" } } });
+  t.mock.timers.tick(250);
+  assert.deepEqual(h.changes, []);
+
+  const [second] = provider.getChildren(outdoors);
+  assert.equal(provider.getTreeItem(second).description, "on");
+  assert.equal(provider.getChildren(outdoors)[0], second);
+  feed.send({ c: { "switch.one": { "+": { s: "off" } } } });
+  t.mock.timers.tick(250);
+  assert.deepEqual(h.changes, [[second]]);
+
+  await tree.reveal("switch.one");
+  const first = h.revealed();
+  assert.equal(provider.getParent(first), lighting);
+  assert.equal(provider.getChildren(lighting)[0], first);
+  assert.equal(provider.getTreeItem(first).description, "off");
+  feed.send({ c: { "switch.one": { "+": { s: "on" } } } });
+  t.mock.timers.tick(250);
+  assert.deepEqual(h.changes.at(-1), [second, first]);
+});
+
+test("filtered counts include collapsed labels without expanding or reloading them", async (t) => {
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  const h = host(
+    new Map<string, unknown>([
+      ["spook.entityGrouping", "label"],
+      ["spook.entityFilters", ["unavailable"]],
+    ]),
+  );
+  const { tree, provider } = h;
+  tree.connect(h.remote("house"), h.data);
+  h.visible(true);
+  await tree.load();
+  tree.watchVisible(true);
+  await tree.watched.add("switch.one");
+  const [lighting, outdoors] = provider.getChildren();
+  assert.equal(h.view.description, "house · Filtered · 2 of 2");
+  assert.equal(provider.getTreeItem(lighting).description, "1");
+  assert.equal(provider.getTreeItem(outdoors).description, "2");
+  const [feed] = h.subscriptions;
+  h.changes.length = 0;
+  feed.send({ a: { "switch.one": { s: "on" } } });
+  t.mock.timers.tick(250);
+  assert.deepEqual(h.changes, []);
+  assert.equal(provider.getChildren()[0], lighting);
+  feed.send({ c: { "switch.one": { "+": { s: "unavailable" } } } });
+  t.mock.timers.tick(250);
+  assert.deepEqual(h.changes, [undefined]);
+  assert.deepEqual(provider.getChildren(lighting), []);
+  assert.deepEqual(provider.getChildren(outdoors), []);
+  assert.equal(h.view.description, "house · Filtered · 1 of 2");
+  const [remaining] = provider.getChildren();
+  assert.equal(provider.getTreeItem(remaining).label, "Outdoors");
+  assert.deepEqual(provider.getChildren(remaining).map(tree.selected), [
+    "switch.two",
+  ]);
+  assert.equal(h.subscriptions.length, 1);
+});

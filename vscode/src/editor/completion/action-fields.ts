@@ -8,6 +8,7 @@ import type { TargetKind } from "../targets/target-registry.ts";
 import {
   excludedFields,
   inputHint,
+  inputKey,
   type InputField,
   type InputFields,
 } from "../validation/input-schema.ts";
@@ -189,7 +190,7 @@ export function inputSuggestions(
   const excluded = excludedFields(schema, used);
   const fields: Field[] = [];
   for (const id of schema.keys()) {
-    if (!metadata.has(id) && !omitted?.has(id) && /^[a-z_][a-z0-9_]*$/.test(id))
+    if (!metadata.has(id) && !omitted?.has(id) && inputKey(id))
       metadata.set(id, {});
   }
   for (const [id, field] of metadata) {

@@ -36,6 +36,10 @@ function optionText(option: Option, quote: string) {
   return JSON.stringify(value);
 }
 
+export function fieldKey(id: string, quote = "") {
+  return quote + optionText({ value: id }, quote) + quote;
+}
+
 export function fieldItem({
   id,
   required,
@@ -46,7 +50,7 @@ export function fieldItem({
   return {
     kind: "field",
     label: id,
-    insertText: optionText({ value: id }, "") + ": ",
+    insertText: fieldKey(id) + ": ",
     required,
     suggestValues,
     detail: [required && "Required", detail].filter(Boolean).join(" · "),

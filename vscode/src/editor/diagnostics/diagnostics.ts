@@ -12,6 +12,7 @@ import {
 } from "vscode";
 import { browserHome } from "../../connection/browser.ts";
 import type { Remote } from "../../connection/session.ts";
+import { headline } from "./redaction.ts";
 import type { YamlLocation } from "./locations.ts";
 import { loadDiagnostics } from "./diagnostics-data.ts";
 import {
@@ -76,6 +77,8 @@ export function registerDiagnostics(
   let expiry: ReturnType<typeof setTimeout> | undefined;
   let stopWatching: (() => void) | undefined;
   let sequence = 0;
+  let hintRequest = 0;
+  let repairHint: { dispose(): void } | undefined;
 
   // The range includes its exact lower bound. Retire a row on the first
   // millisecond outside the range, using the same clock for actions and UI.
@@ -225,7 +228,14 @@ export function registerDiagnostics(
     };
   }
 
+  function clearRepairHint() {
+    repairHint?.dispose();
+    repairHint = undefined;
+    return ++hintRequest;
+  }
+
   function stop() {
+    clearRepairHint();
     revealLogs = false;
     clearTimeout(expiry);
     stopWatching?.();
@@ -355,8 +365,9 @@ export function registerDiagnostics(
   }
 
   async function openExternal(href: string, failure: string) {
-    if (!(await env.openExternal(Uri.parse(href))))
-      void window.showWarningMessage(failure);
+    const opened = await env.openExternal(Uri.parse(href));
+    if (!opened) void window.showWarningMessage(failure);
+    return opened;
   }
 
   // Every page opens on the address the user trusts for this home, and only
@@ -373,7 +384,7 @@ export function registerDiagnostics(
         new URL(base).hostname.endsWith(".invalid")
       )
         return;
-      await openExternal(
+      return await openExternal(
         new URL(path, base).href,
         "Could not open Home Assistant in your browser.",
       );
@@ -387,7 +398,25 @@ export function registerDiagnostics(
 
   async function openInHome(element?: Node) {
     if (element && !valid(element)) return;
-    await openHomePage(homePages[element?.kind ?? "repairs"]);
+    const request = clearRepairHint();
+    const opened = await openHomePage(homePages[element?.kind ?? "repairs"]);
+    if (
+      !opened ||
+      request !== hintRequest ||
+      !valid(element) ||
+      element.row?.type !== "repair"
+    )
+      return;
+    // Home Assistant opens the issue dialog from the list, without an
+    // issue-specific route. Keep its title local and out of browser history.
+    const { title, ignored } = element.row.item;
+    const name = headline(title, 100).replaceAll("$(", "$ (");
+    repairHint = window.setStatusBarMessage(
+      ignored
+        ? `In Repairs, show ignored issues and select “${name}”`
+        : `In Repairs, select “${name}”`,
+      15000,
+    );
   }
 
   async function openIntegration(element?: Node) {

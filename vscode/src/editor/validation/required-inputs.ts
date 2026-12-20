@@ -6,6 +6,7 @@ import {
   visit,
   type YAMLMap,
 } from "yaml";
+import { fieldKey } from "../completion/completion-items.ts";
 import type { InputFields } from "./input-schema.ts";
 import { common, requiredFields, usesOptions } from "./required-fields.ts";
 import { dashboardCalls } from "../dashboards/dashboard-calls.ts";
@@ -183,7 +184,8 @@ export async function requiredInputs(
     if (seen.has(key)) continue;
     seen.add(key);
     const lines = fields.map(
-      (name, index) => " ".repeat(site.indent) + name + ": $" + (index + 1),
+      (name, index) =>
+        " ".repeat(site.indent) + fieldKey(name) + ": $" + (index + 1),
     );
     if (site.header) lines.unshift(site.header);
     plans.push({
