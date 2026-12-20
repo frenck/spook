@@ -187,6 +187,37 @@ async function measure(page, root, traffic, lightCount) {
       await delay(20);
     assert.equal(statSync(traffic + ".closed").size, n);
   }
+  if (process.env.SPOOK_PROFILE_MEMORY === "1") {
+    const sample = async (label) => {
+      const file = traffic + ".sample";
+      writeFileSync(file, String(label));
+      for (let i = 0; i < 100 && !existsSync(file + label); i++)
+        await delay(100);
+      const result = JSON.parse(readFileSync(file + label, "utf8"));
+      console.log("Studio extension host memory", result);
+      return result;
+    };
+    await sample(0);
+    for (let n = 1; n <= 30; n++) {
+      await command("Reconnect to Home Assistant");
+      await switched(n);
+      await delay(350);
+      if (n % 5 === 0) {
+        await delay(1000);
+        await sample(n);
+      }
+    }
+    await delay(8000);
+    const settled = await sample("settled");
+    assert.equal(pairs(), 31);
+    assert.equal(settled.created, 31);
+    assert.equal(
+      settled.reachable,
+      1,
+      "Old Home Assistant sockets remain reachable",
+    );
+    return;
+  }
   const start = await command("Reconnect to Home Assistant");
   for (let i = 0; i < 300 && pairs() === 1; i++) await delay(20);
   assert.equal(pairs(), 2);
@@ -269,6 +300,8 @@ try {
   );
   writeFileSync(join(folder, "automations.yaml"), "[]\n");
   writeFileSync(traffic, "");
+  if (process.env.SPOOK_PROFILE_MEMORY === "1")
+    writeFileSync(traffic + ".memory", "");
   writeFileSync(traffic + ".network", "normal");
   writeFileSync(traffic + ".closed", "");
   const installed = install(

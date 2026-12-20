@@ -31,6 +31,9 @@ import {
   type TabAddress,
 } from "../drafts/restore.ts";
 
+// Keep several full reference searches available to Peek without retaining
+// every detached URI for the lifetime of the extension host.
+const referenceLimit = 2048;
 const encode = new TextEncoder();
 const decode = new TextDecoder("utf-8", { fatal: true });
 
@@ -149,9 +152,39 @@ export function registerFiles(
       if (registered && registered.key !== key)
         throw FileSystemError.FileNotFound(uri);
     } else uri = await sourceUri(home, ref, key);
-    if (!mounted.path(uri))
-      addresses.set(uri.toString(), { uri: uri.toString(), home, ref, key });
+    if (!mounted.path(uri)) {
+      const path = uri.toString();
+      addresses.delete(path);
+      addresses.set(path, { uri: path, home, ref, key });
+      if (addresses.size > referenceLimit)
+        addresses.delete(addresses.keys().next().value!);
+    }
     return uri;
+  }
+  // VS Code reads the bytes before it tells us a document opened. A search
+  // preview or a filesystem consumer may never open a document at all.
+  const pending = new Map<
+    string,
+    { timer: ReturnType<typeof setTimeout>; id: string }
+  >();
+  function claim(key: string) {
+    clearTimeout(pending.get(key)?.timer);
+    pending.delete(key);
+  }
+  function awaitDocument(key: string, id: string) {
+    claim(key);
+    const timer = setTimeout(() => {
+      pending.delete(key);
+      if (
+        workspace.textDocuments.some(
+          (doc) => !doc.isClosed && doc.uri.toString() === key,
+        )
+      )
+        return;
+      files.delete(key);
+      if (paths.get(id)?.toString() === key) paths.delete(id);
+    }, 10_000);
+    pending.set(key, { timer, id });
   }
   const restoring = new Map<string, Promise<void>>();
   async function restore(uri: Uri) {
@@ -201,6 +234,7 @@ export function registerFiles(
       );
     paths.set(id, uri);
     files.set(key, { draft, mtime: Date.now() });
+    awaitDocument(key, id);
   }
 
   async function resolveFile(uri: Uri) {
@@ -227,15 +261,16 @@ export function registerFiles(
     async stat(uri) {
       if (mounted.directory(uri))
         return { type: FileType.Directory, ctime: 0, mtime: 0, size: 0 };
-      if (
-        mounted.path(uri) &&
-        !files.has(uri.toString()) &&
-        !storage.tab(tabKey(uri))
-      ) {
-        await mounted.entry(uri);
+      const key = uri.toString();
+      const open = files.get(key);
+      if (!open) {
+        const address = addresses.get(key) ?? storage.tab(tabKey(uri));
+        if (!address && mounted.path(uri)) await mounted.entry(uri);
+        else if (address?.uri !== key) throw FileSystemError.FileNotFound(uri);
+        // As with mounted entries, only a read needs the actual YAML.
         return { type: FileType.File, ctime: 0, mtime: 0, size: 0 };
       }
-      const { draft, mtime } = await resolveFile(uri);
+      const { draft, mtime } = open;
       return {
         type: FileType.File,
         ctime: 0,
@@ -245,10 +280,14 @@ export function registerFiles(
     },
     async readFile(uri) {
       const { draft } = await resolveFile(uri);
+      const key = uri.toString();
+      const awaiting = pending.get(key);
+      if (awaiting) awaitDocument(key, awaiting.id);
       return encode.encode(draft.fileText);
     },
     async writeFile(uri, content) {
       const item = file(uri);
+      claim(uri.toString());
       item.draft.text = decode.decode(content);
       item.draft.editorChanged(item.draft.text, true);
       await persist(uri, item.draft);
@@ -444,6 +483,7 @@ export function registerFiles(
       throw new Error(
         "This file was replaced. Close the old tab before opening it again.",
       );
+    claim(key);
     if (existing) existing.draft.ref = ref;
     else {
       const draft = new Draft(home, ref, item, saved);
@@ -473,6 +513,13 @@ export function registerFiles(
 
   context.subscriptions.push(
     mounted,
+    {
+      dispose() {
+        for (const { timer } of pending.values()) clearTimeout(timer);
+        pending.clear();
+        addresses.clear();
+      },
+    },
     events,
     decorations,
     window.registerFileDecorationProvider({
@@ -499,6 +546,8 @@ export function registerFiles(
       if (uri.scheme !== "spook") return;
       const draft = files.get(uri.toString())?.draft;
       if (!draft) return;
+      claim(uri.toString());
+      addresses.delete(uri.toString());
       void storage.remember(tabKey(uri), address(uri, draft));
     }),
     workspace.onDidCloseTextDocument((doc) => {
@@ -507,11 +556,10 @@ export function registerFiles(
       const key = doc.uri.toString();
       if (doc.uri.scheme === "spook-saved") comparisons.delete(key);
       if (doc.uri.scheme === "spook") {
+        claim(key);
         files.delete(key);
-        if (doc.uri.authority.startsWith("new-")) {
-          for (const [id, path] of paths)
-            if (path.toString() === key) paths.delete(id);
-        }
+        for (const [id, path] of paths)
+          if (path.toString() === key) paths.delete(id);
       }
     }),
   );

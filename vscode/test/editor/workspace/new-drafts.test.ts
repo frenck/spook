@@ -311,6 +311,51 @@ test("recover a category only in secret storage until the new entity is adopted"
   assert.equal(secrets.size, 0);
 });
 
+test("stat on a detached reference does not attach a draft or block an account change", async () => {
+  const { files } = fixture();
+  const uri = await files.referenceUri(home, ref, item.key);
+  const stat = await workspace.provider.stat(uri);
+  assert.equal(stat.type, 1);
+  assert.equal(files.lookup(uri), undefined);
+  assert.equal(await files.hasDrafts(home), false);
+});
+
+test("reading a detached reference without opening a tab expires and permits a fresh read", async (t) => {
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  const { files, calls } = fixture();
+  const uri = await files.referenceUri(home, ref, item.key);
+  const bytes = await workspace.provider.readFile(uri);
+  assert.equal(new TextDecoder().decode(bytes), render(item.config));
+  t.mock.timers.tick(11_000);
+  assert.equal(files.lookup(uri), undefined);
+  assert.equal(await files.hasDrafts(home), false);
+
+  const next = await files.referenceUri(home, ref, item.key);
+  assert.equal(next.toString(), uri.toString());
+  const doc = await workspace.openTextDocument(next);
+  assert.equal(doc.getText(), render(item.config));
+  assert.deepEqual(calls, [
+    ["open", home, ref],
+    ["open", home, ref],
+  ]);
+  workspace.close(doc);
+});
+
+test("an opened reference retains its attached draft beyond the transient read timeout", async (t) => {
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  const { files } = fixture();
+  const uri = await files.referenceUri(home, ref, item.key);
+  await workspace.provider.readFile(uri);
+  const doc = await workspace.openTextDocument(uri);
+  const draft = files.lookup(uri);
+  assert.ok(draft);
+  t.mock.timers.tick(11_000);
+  assert.equal(files.lookup(uri), draft);
+  assert.equal(await files.hasDrafts(home), true);
+  workspace.close(doc);
+  assert.equal(await files.hasDrafts(home), false);
+});
+
 test("the account guard includes clean attached files only until closed", async () => {
   const { files } = fixture();
   const uri = await files.attach(home, ref, item);
@@ -362,4 +407,19 @@ test("reopening and closing a replacement draft invalidates a late reply even at
   assert.equal(await tracking.persistClosed(), false);
   tracking.dispose();
   assert.equal((await files.localChanges()).found.length, 1);
+});
+
+test("large reference searches evict old detached addresses without fetching YAML", async () => {
+  const { files, calls } = fixture();
+  const first = await files.referenceUri(home, ref, item.key);
+  let last = first;
+  for (let i = 0; i < 2048; i++)
+    last = await files.referenceUri(
+      home,
+      { kind: "automation", id: "automation.test_" + i },
+      "test_" + i,
+    );
+  await assert.rejects(workspace.provider.stat(first), /Missing file/);
+  assert.equal((await workspace.provider.stat(last)).type, 1);
+  assert.deepEqual(calls, []);
 });

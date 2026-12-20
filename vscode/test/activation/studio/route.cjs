@@ -50,6 +50,8 @@ globalThis.WebSocket = class extends WebSocket {
     if ((!journal && !pairLog) || url !== "ws://supervisor/core/websocket")
       return;
     this.#observe = true;
+    if (traffic && existsSync(traffic + ".memory"))
+      require("./memory.cjs")(this, traffic);
     if (traffic && existsSync(traffic + ".network")) {
       this.#network = readFileSync(traffic + ".network", "utf8");
       this.addEventListener("close", () =>

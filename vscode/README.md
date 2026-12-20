@@ -2100,6 +2100,14 @@ before authentication and times local include-tag completion in
 `configuration.yaml`. These last three measurements simulate a slow or
 unavailable home and are reported separately from the healthy connection.
 
+Run `SPOOK_PROFILE_MEMORY=1 npm run test:performance` to replace the slow
+and offline checks with 30 reconnects. Every five reconnects the test
+requests garbage collection in the Studio extension host and reports heap,
+resident and external memory, timers and reachable Home Assistant sockets.
+After settling, only the current socket should remain reachable. These
+numbers include other code in the host. A stable heap during reconnects
+doesn't rule out leaks in other workflows or in VS Code Web.
+
 Compare the medians of three runs on the same idle machine. Investigate first
 open or reconnect over one second, warm suggestions over 100 ms or validation
 over 500 ms. CI reports timings without enforcing these thresholds. The fixture
