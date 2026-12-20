@@ -261,6 +261,21 @@ export async function offline(page) {
   await page.keyboard.press("Escape");
   console.log("Suggested a dashboard tap action offline");
 
+  const quoted = lines.filter({ hasText: "show_state: 'f'" }).first();
+  await quoted.click();
+  await page.keyboard.press("End");
+  for (const _ of "' # keep") await page.keyboard.press("ArrowLeft");
+  const disabled = page
+    .locator(".suggest-widget .monaco-list-row:visible")
+    .filter({ hasText: /false/ })
+    .first();
+  await requestSuggestions(page, disabled);
+  await disabled.dblclick();
+  await lines.filter({ hasText: "show_state: false # keep" }).first().waitFor();
+  await page.keyboard.press("ControlOrMeta+z");
+  await quoted.waitFor();
+  console.log("Completed and undid a quoted dashboard boolean offline");
+
   // Start on the card's name, away from the destination. Enter must select
   // the reference in this file, leaving the destination dashboard unopened.
   await lines.filter({ hasText: "name: Open kitchen" }).first().click();

@@ -193,6 +193,7 @@ lovelace:
         tap_action:
           action: navigate
           navigation_path: /rooms-board/kitchen
+        show_state: 'f' # keep
 `,
   );
   writeFileSync(

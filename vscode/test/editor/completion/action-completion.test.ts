@@ -635,3 +635,19 @@ test("dashboard options follow field completion offline with file-relative range
   assert.equal(choice.range.start, start + base.length + text.length - 2);
   assert.equal(choice.range.end, start + base.length + text.length);
 });
+
+test("filtering includes the opening quote when converting a string to a boolean", async () => {
+  const text =
+    "views:\n  - cards:\n      - type: button\n        show_state: 'f";
+  const items = await completionProvider({
+    text,
+    start: 0,
+    kind: "dashboard",
+  })();
+  const choice = items.find(
+    (item: { label: string }) => item.label === "false",
+  );
+  assert.equal(choice.filterText, "'false");
+  assert.equal(text.slice(choice.range.start, choice.range.end), "'f");
+  assert.equal(choice.insertText, "false");
+});

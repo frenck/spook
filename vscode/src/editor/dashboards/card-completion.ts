@@ -33,6 +33,10 @@ export function cardItems(
       );
       item.detail = cardTypes[option.type].title + " card";
       item.documentation = help;
+      // A boolean replaces the surrounding quotes too. Monaco filters
+      // against the whole replacement prefix, including the opening quote.
+      if (choice.start < option.start)
+        item.filterText = text.slice(choice.start, option.start) + choice.label;
       item.insertText = choice.insertText;
       return item;
     });
