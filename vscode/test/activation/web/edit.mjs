@@ -753,8 +753,15 @@ await workbench(testHome, async ({ home, page, command, status, picker }) => {
   await movie.click();
   await lines.filter({ hasText: "alias: Movie night" }).first().waitFor();
   await command("Pin Home File");
-  await command("Show Home in Explorer");
-  await pinned.waitFor();
+  async function checkPin() {
+    await command("Open Script");
+    await picker.locator("input").first().fill("script.movie_night");
+    await movie.filter({ hasText: "Pinned" }).waitFor();
+    await page.keyboard.press("Escape");
+    await picker.waitFor({ state: "hidden" });
+  }
+  await checkPin();
+  console.log("Pinned Movie night before signing out");
   let revocations = 0;
   function countRevocations(request) {
     if (
@@ -795,7 +802,7 @@ await workbench(testHome, async ({ home, page, command, status, picker }) => {
   await page.keyboard.press("Escape");
   await picker.waitFor({ state: "hidden" });
   await status("Test Home");
-  await pinned.waitFor();
+  await checkPin();
   await signOut();
   await Promise.all([responseFor("/auth/revoke"), button("Sign Out").click()]);
   await status("Spook: Disconnected");
