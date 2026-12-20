@@ -1,4 +1,12 @@
-import { commands, Disposable, Uri, window, workspace } from "vscode";
+import {
+  commands,
+  Disposable,
+  env,
+  UIKind,
+  Uri,
+  window,
+  workspace,
+} from "vscode";
 import { configurationParent } from "./nested-folder.ts";
 
 export function registerConfigurationFolder(): Disposable {
@@ -69,14 +77,20 @@ export function registerConfigurationFolder(): Disposable {
       );
       return;
     }
-    const add = "Add Folder";
+    // code-server can lose the roots when reopening an untitled workspace.
+    const open = env.uiKind === UIKind.Web && !workspace.workspaceFile;
+    const add = open ? "Open Folder" : "Add Folder";
     const answer = await window.showInformationMessage(
-      "Add this Home Assistant configuration folder to the workspace?",
+      open
+        ? "Open this Home Assistant folder in the current tab?"
+        : "Add this Home Assistant configuration folder to the workspace?",
       {
         modal: true,
         detail: [
           uri.toString(),
-          "VS Code will keep the current folders and add this folder as a separate root. Adding a second folder creates a multi-root workspace.",
+          open
+            ? "This replaces the current folder in this tab. To keep both folders, save your workspace first with File > Save Workspace As…"
+            : "VS Code will keep the current folders and add this folder as a separate root. Adding a second folder creates a multi-root workspace.",
           "Local drafts stay with the original workspace. Link the new folder to Home Assistant separately for live features.",
         ].join("\n\n"),
       },
@@ -85,6 +99,12 @@ export function registerConfigurationFolder(): Disposable {
     if (answer !== add || !current()) return;
     const confirmed = await configurationParent(doc.uri);
     if (!current() || confirmed?.toString() !== uri.toString()) return;
+    if (open) {
+      await commands.executeCommand("vscode.openFolder", uri, {
+        forceReuseWindow: true,
+      });
+      return;
+    }
     if (!workspace.updateWorkspaceFolders(folders.length, 0, { uri }))
       void window.showErrorMessage(
         "VS Code could not add this configuration folder to the workspace.",

@@ -5,12 +5,12 @@ import test from "node:test";
 const stub =
   "data:text/javascript," +
   encodeURIComponent(`
-  export const commands = {}, window = {}, workspace = {};
+  export const env = {uiKind:1}, UIKind = {Web:2}; export const commands = {}, window = {}, workspace = {};
   export const Disposable = {from(...items) {return {dispose(){for(const item of items)item.dispose()}}}};
   export const Uri = {joinPath(uri, part) {return new URL(part + "/", uri.toString() + "/").href.replace(/\\/$/, "")}};
   export function configurationParent(uri) { return workspace.parent(uri) }
 `);
-const { commands, window, workspace } = await import(stub);
+const { env, commands, window, workspace } = await import(stub);
 const hooks = registerHooks({
   resolve(name, ctx, next) {
     return name === "vscode" || name === "./nested-folder.ts"
@@ -23,6 +23,8 @@ const { registerConfigurationFolder } =
 hooks.deregister();
 
 function fixture() {
+  env.uiKind = 1;
+  workspace.workspaceFile = undefined;
   const parent = "file:///repo/config";
   const doc = {
     uri: {
@@ -189,4 +191,21 @@ test("the editor title follows nested files, roots and trust without filesystem 
   assert.equal(h.state.checks, 0);
   h.registration.dispose();
   assert.equal(workspace.editor, undefined);
+});
+
+test("a browser confirms replacing the folder unless the workspace is already saved", async () => {
+  const h = fixture();
+  env.uiKind = 2;
+  workspace.workspaceFolders.pop();
+  const opens: unknown[][] = [];
+  commands.executeCommand = (...args: unknown[]) => opens.push(args);
+  await h.run();
+  assert.match(h.prompts[0], /current folder/);
+  assert.deepEqual(opens, [
+    ["vscode.openFolder", h.parent, { forceReuseWindow: true }],
+  ]);
+  assert.deepEqual(h.calls, []);
+  workspace.workspaceFile = "house.code-workspace";
+  await h.run();
+  assert.deepEqual(h.calls, [[1, 0, { uri: h.parent }]]);
 });

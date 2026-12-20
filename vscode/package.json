@@ -168,7 +168,7 @@
       },
       {
         "command": "spook.addConfigurationFolder",
-        "title": "Add Configuration Folder to Workspace…",
+        "title": "Use Configuration Folder…",
         "category": "Spook",
         "icon": "$(folder-opened)"
       },

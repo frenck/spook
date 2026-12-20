@@ -16,6 +16,7 @@ export function installNested(repository) {
 }
 
 export async function checkNested(page) {
+  const repository = page.url();
   const picker = page.locator(".quick-input-widget");
   const lines = page.locator(".monaco-editor .view-line:visible");
   async function pick(name, command = false) {
@@ -33,8 +34,8 @@ export async function checkNested(page) {
   await pick("configuration.yaml");
   const include = lines.filter({ hasText: "routines.yaml" }).first();
   await include.click();
-  await pick("Add Configuration Folder to Workspace", true);
-  await page.getByRole("button", { name: "Add Folder", exact: true }).click();
+  await pick("Use Configuration Folder", true);
+  await page.getByRole("button", { name: "Open Folder", exact: true }).click();
   await page.getByRole("button", { name: "Keep Offline", exact: true }).click();
   await pick("configuration.yaml");
   await include.click();
@@ -42,6 +43,8 @@ export async function checkNested(page) {
   await page.keyboard.press("ArrowLeft");
   await page.keyboard.press("F12");
   await lines.filter({ hasText: "Nested example" }).first().waitFor();
+  await page.goto(repository);
+  await page.locator(".monaco-workbench").waitFor();
   await pick("compose.yaml");
   await lines.filter({ hasText: "services:" }).first().waitFor();
   console.log(

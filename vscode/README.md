@@ -375,10 +375,11 @@ including remote workspaces. This works offline. Your normal file saves,
 Git workflow and YAML language settings stay in place. Spook does not
 send these files to Home Assistant.
 
-If `configuration.yaml` is in a subfolder, open it and run **Spook: Add
-Configuration Folder to Workspace…**. Confirm **Add Folder** to keep your
-current folders and add the file’s parent as a separate root. The command
-checks only the selected path without scanning the repository.
+If `configuration.yaml` is in a subfolder, open it and run **Spook: Use
+Configuration Folder…**. Spook checks only the selected path. **Add Folder**
+keeps your current folders and adds the file’s parent as a separate root.
+In a browser with a single folder, **Open Folder** replaces the current folder
+in the same tab. Save the workspace first to keep both folders.
 Choose **Keep Offline** or link the new folder separately.
 
 Use **File > Save Workspace As…** to reopen the same set of folders later.
