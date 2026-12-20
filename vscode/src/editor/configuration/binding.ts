@@ -1,3 +1,4 @@
+import { isMap, isSeq } from "yaml";
 import { blueprintDomain } from "./paths.ts";
 import { configurationYaml, documentSections } from "./sections.ts";
 import { flowContext } from "./package-scope.ts";
@@ -122,12 +123,30 @@ export function registerBindings(
       return;
     }
     setFile(true);
-    setDashboard(source.data.area(source.path) === "dashboard");
+    const dashboard = source.data.area(source.path) === "dashboard";
+    setDashboard(dashboard);
     const home = linkedHome(source.folder);
-    const active = home && current()?.home === home;
+    const remote = current();
+    const active = home && remote?.home === home;
     const sections = documentSections(doc, flowContext(source));
     setLinked(!!active, sections.length > 0);
-    const broken = configurationYaml(doc).errors.length > 0;
+    const yaml = configurationYaml(doc);
+    const broken = yaml.errors.length > 0;
+    const views =
+      dashboard &&
+      !yaml.warnings.length &&
+      isMap(yaml.contents) &&
+      !yaml.contents.has("strategy") &&
+      yaml.contents.get("views", true);
+    const targets =
+      active &&
+      !broken &&
+      (dashboard
+        ? isSeq(views) &&
+          views.items.some((view) => isMap(view) && !view.has("strategy"))
+        : sections.length > 0) &&
+      remote.client.result.capabilities.includes("target.registry") &&
+      workspace.getConfiguration("spook.targets").get("checkOnEdit", true);
     const scope = broken
       ? "Fix YAML syntax errors to enable structural checks."
       : localChecks(
@@ -141,7 +160,7 @@ export function registerBindings(
         : "$(file-code) Spook · Local YAML";
     const connection = home
       ? active
-        ? (!broken && sections.length
+        ? (targets
             ? "Suggestions and target checks from "
             : "Suggestions from ") + home
         : "Connect to " + home + " to resume suggestions."
@@ -335,6 +354,10 @@ export function registerBindings(
         revision++;
       },
     },
+    workspace.onDidChangeConfiguration((event) => {
+      if (event.affectsConfiguration("spook.targets.checkOnEdit"))
+        void refresh();
+    }),
     window.onDidChangeActiveTextEditor(() => {
       setLinked(false);
       setDashboard(false);

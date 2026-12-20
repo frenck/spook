@@ -33,13 +33,15 @@ function start({
   mounted,
   trusted = true,
   roots = ["file"],
-  stat = async () => ({ type: 1 }),
+  stat = async (path) => ({ type: path.endsWith(".HA_VERSION") ? 0 : 1 }),
+  read = async () => "default_config:",
   studio,
 }: {
   saved?: string;
   mounted?: string;
   trusted?: boolean;
   roots?: string[];
+  read?: () => Promise<string>;
   stat?: (path: string) => Promise<{ type: number }>;
   studio?: () => Promise<Remote>;
 } = {}) {
@@ -55,9 +57,12 @@ function start({
   workspace.fs = {
     stat(uri: Uri) {
       calls.push(uri.path);
-      return stat(uri.path);
+      return stat(uri.path).then((result) => ({ ...result, size: 100 }));
     },
-    readFile: async () => new TextEncoder().encode("{}"),
+    readFile: async (uri: Uri) =>
+      new TextEncoder().encode(
+        uri.path.endsWith("/configuration.yaml") ? await read() : "{}",
+      ),
   };
   const context = {
     extension: { packageJSON: { version: "1" } },
@@ -227,4 +232,65 @@ test("inactive Studio integration offers a check without blocking startup or ope
   answer("Check Integration");
   await new Promise((resolve) => setImmediate(resolve));
   assert.deepEqual(controller.calls, [studioHome]);
+});
+
+test("an unrelated configuration.yaml cannot start a Studio session", async () => {
+  for (const text of [
+    "services: {}",
+    "config:\n  homeassistant: {}",
+    "# homeassistant:",
+    "script: build",
+    "description: |\n  default_config:",
+    "[]",
+  ]) {
+    const controller = start({ read: async () => text });
+    await controller.startup();
+    assert.deepEqual(
+      controller.calls,
+      ["/0/configuration.yaml", "/0/.HA_VERSION"],
+      text,
+    );
+  }
+});
+
+test("recognized configuration roots at custom locations allow Studio discovery", async () => {
+  for (const text of [
+    "homeassistant: {}",
+    "default_config:",
+    "automation hall: !include routines.yaml",
+    "script: !include_dir_named scripts",
+    "input_boolean: {}",
+    "automation: [{triggers: [], actions: []}]",
+    "script: {welcome: {sequence: []}}",
+  ]) {
+    const controller = start({ read: async () => text });
+    await controller.startup();
+    assert.deepEqual(
+      controller.calls,
+      ["/0/configuration.yaml", studioHome],
+      text,
+    );
+  }
+});
+
+test("the Home Assistant version marker permits a minimal root, excluding symlinks", async () => {
+  for (const type of [1, 65]) {
+    const controller = start({
+      read: async () => "{}",
+      stat: async (path) => ({ type: path.endsWith(".HA_VERSION") ? type : 1 }),
+    });
+    await controller.startup();
+    assert.equal(controller.calls.includes(studioHome), type === 1);
+  }
+});
+
+test("discard the result when a workspace is removed during recognition", async () => {
+  const controller = start({
+    read: async () => {
+      workspace.workspaceFolders = [];
+      return "homeassistant: {}";
+    },
+  });
+  await controller.startup();
+  assert.deepEqual(controller.calls, ["/0/configuration.yaml"]);
 });

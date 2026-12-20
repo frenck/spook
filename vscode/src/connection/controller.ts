@@ -19,7 +19,7 @@ import {
   type StudioConnection,
 } from "./session.ts";
 import { homeURL, studioHome, type Home } from "./home.ts";
-import { isConfigurationFolder } from "../editor/configuration/link-offer.ts";
+import { recognizeConfiguration } from "../editor/configuration/link-offer.ts";
 import type { HomeWorkspace } from "../editor/workspace/home-workspace.ts";
 
 export type PendingLogin = {
@@ -342,7 +342,7 @@ export function connectionController(
     for (const root of workspace.workspaceFolders ?? []) {
       const { scheme } = root.uri;
       if (scheme !== "file" && scheme !== "vscode-remote") continue;
-      if (await isConfigurationFolder(root)) return true;
+      if (await recognizeConfiguration(root)) return true;
       if (!discovering || disposed) break;
     }
     return false;

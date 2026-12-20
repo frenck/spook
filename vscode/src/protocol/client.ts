@@ -1,4 +1,9 @@
-import { activity, type ActivitySnapshot } from "./activity.ts";
+import {
+  activity,
+  subscriptionGroup,
+  subscriptionGroups,
+  type ActivitySnapshot,
+} from "./activity.ts";
 import { mapping } from "./values.ts";
 import {
   diagnoseSetup,
@@ -19,7 +24,11 @@ type Listener = (event: unknown) => void;
 export interface EditorClient {
   readonly homeassistant: string;
   readonly result: CompatibilitySuccess;
-  activity?(): ActivitySnapshot & { pending: number; subscriptions: number };
+  activity?(): ActivitySnapshot & {
+    pending: number;
+    subscriptions: number;
+    subscriptionGroups?: { label: string; count: number }[];
+  };
   request<T>(type: string, fields?: Record<string, unknown>): Promise<T>;
   subscribe(
     type: string,
@@ -262,7 +271,7 @@ export async function connectEditor(
   let closed = false;
   let nextId = 2; // The compatibility request used the first ID.
   const pending = new Map<number, Pending>();
-  const listeners = new Map<number, Listener>();
+  const listeners = new Map<number, { listener: Listener; group: string }>();
   const stats = activity();
 
   function close(reason = "disconnected", cause?: Pending) {
@@ -298,7 +307,8 @@ export async function connectEditor(
     }
     if (message?.type === "event") {
       // Home Assistant may emit before the acknowledgement or after disposal.
-      listeners.get(message.id)?.(message.event);
+      const listener = listeners.get(message.id)?.listener;
+      listener?.(message.event);
       return;
     }
     const entry = pending.get(message?.id);
@@ -413,7 +423,7 @@ export async function connectEditor(
   ) {
     if (closed) throw editorError("disconnected");
     const id = nextId++;
-    listeners.set(id, listener);
+    listeners.set(id, { listener, group: subscriptionGroup(type) });
     await send(id, type, fields);
     return () => unsubscribe(id);
   }
@@ -448,8 +458,21 @@ export async function connectEditor(
       // Startup installs a listener early so events preceding the response
       // are delivered. It counts as pending until Home Assistant confirms it.
       let subscriptions = 0;
-      for (const id of listeners.keys()) if (!pending.has(id)) subscriptions++;
-      return { ...stats.snapshot(), pending: pending.size, subscriptions };
+      const counts = new Map<string, number>();
+      for (const [id, { group }] of listeners) {
+        if (pending.has(id)) continue;
+        subscriptions++;
+        counts.set(group, (counts.get(group) ?? 0) + 1);
+      }
+      return {
+        ...stats.snapshot(),
+        pending: pending.size,
+        subscriptions,
+        subscriptionGroups: subscriptionGroups.flatMap((label) => {
+          const count = counts.get(label);
+          return count ? [{ label, count }] : [];
+        }),
+      };
     },
     request,
     subscribe,

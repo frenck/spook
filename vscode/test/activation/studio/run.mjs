@@ -1,3 +1,4 @@
+import { checkUnrelated } from "./unrelated.mjs";
 import { checkNested, installNested } from "./nested.mjs";
 import { checkRestart } from "./recovery.mjs";
 import { server } from "./server.mjs";
@@ -259,6 +260,25 @@ lovelace:
   });
   preferences["spook.studio.browserUrl"] = home.url;
   writeFileSync(settings, JSON.stringify(preferences));
+  const unrelated = join(root, "unrelated");
+  mkdirSync(unrelated);
+  writeFileSync(join(unrelated, "configuration.yaml"), "services: {}\n");
+  await server({
+    directory,
+    root,
+    profile,
+    extensions,
+    folder: unrelated,
+    browser,
+    check: checkUnrelated,
+    home,
+    installed,
+    traffic: join(root, "unrelated-traffic"),
+    expectNoTraffic: true,
+  });
+  console.log(
+    "Unrelated configuration.yaml triggered no Studio traffic or link prompt",
+  );
   await run(browser, (page) => managed(page, home), home);
   delete preferences["spook.studio.browserUrl"];
   writeFileSync(

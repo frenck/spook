@@ -636,6 +636,10 @@ test("activity separates pending requests from acknowledged subscriptions and ig
     const snapshot = client.activity!();
     assert.equal(snapshot.pending, pending);
     assert.equal(snapshot.subscriptions, subscriptions);
+    assert.deepEqual(
+      snapshot.subscriptionGroups,
+      subscriptions ? [{ label: "Events", count: subscriptions }] : [],
+    );
     assert.equal(snapshot.count, count);
     assert.equal(snapshot.failed, failed);
   }
@@ -674,6 +678,7 @@ test("activity counts a timed out subscription once, even after a late reply", a
   assert.equal(before.timeouts, 1);
   assert.equal(before.pending, 1); // The unsubscribe request.
   assert.equal(before.subscriptions, 0);
+  assert.deepEqual(before.subscriptionGroups, []);
   s.success(2, null);
   assert.deepEqual(client.activity!(), before);
   s.success(3, null);
@@ -698,6 +703,7 @@ test("a fatal timeout only counts its own deadline and clears all live activity"
   const snapshot = client.activity!();
   assert.equal(snapshot.pending, 0);
   assert.equal(snapshot.subscriptions, 0);
+  assert.deepEqual(snapshot.subscriptionGroups, []);
   assert.equal(snapshot.timeouts, 1);
   assert.equal(snapshot.failed, 2);
   assert.equal(snapshot.count, 3);
@@ -715,4 +721,41 @@ test("dashboard routes are a catalog without a document revision", async () => {
   assert.deepEqual(await listing, routes);
   assert.equal(s.closed(), 0);
   client.close();
+});
+
+test("confirmed observers are grouped independently of request samples and removed on local stop", async () => {
+  const s = session();
+  const client = await s.connect();
+  const types = [
+    "subscribe_condition",
+    "subscribe_condition",
+    "render_template",
+    "private-stream",
+  ];
+  const streams = types.map((type) =>
+    client.subscribe(type, { template: "private-value" }, () => {}),
+  );
+  for (let id = 2; id < 6; id++) s.success(id, null);
+  const [stop] = await Promise.all(streams);
+  const snapshot = client.activity!();
+  assert.equal(snapshot.subscriptions, 4);
+  assert.deepEqual(snapshot.subscriptionGroups, [
+    { label: "Conditions", count: 2 },
+    { label: "Templates", count: 1 },
+    { label: "Other", count: 1 },
+  ]);
+  assert.doesNotMatch(
+    JSON.stringify(snapshot),
+    /private|subscribe_condition|render_template/,
+  );
+  stop();
+  s.failure(6, "unauthorized");
+  assert.equal(client.activity!().subscriptions, 3);
+  assert.deepEqual(client.activity!().subscriptionGroups, [
+    { label: "Conditions", count: 1 },
+    { label: "Templates", count: 1 },
+    { label: "Other", count: 1 },
+  ]);
+  client.close();
+  assert.deepEqual(client.activity!().subscriptionGroups, []);
 });

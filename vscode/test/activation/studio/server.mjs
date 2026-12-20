@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { join, resolve } from "node:path";
-import { readFileSync, rmSync } from "node:fs";
+import { existsSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { setTimeout as delay } from "node:timers/promises";
 import { availablePort } from "../web/home/assistant.mjs";
 import { spawn } from "node:child_process";
@@ -20,10 +20,15 @@ export async function server({
   installed,
   journal,
   traffic,
+  expectNoTraffic = false,
   port,
 }) {
   const pairLog = join(root, "negotiated.jsonl");
   rmSync(pairLog, { force: true });
+  if (expectNoTraffic) {
+    assert.ok(home && traffic);
+    writeFileSync(traffic, "", { flag: "wx" });
+  }
   const origin = "http://127.0.0.1:" + (port ?? (await availablePort()));
   const password = randomBytes(32).toString("hex");
   const child = spawn(
@@ -90,7 +95,7 @@ export async function server({
     await input.press("Enter");
     await page.locator(".monaco-workbench").waitFor();
     await check(page);
-    if (home) {
+    if (home && !expectNoTraffic) {
       const version =
         integration ??
         JSON.parse(readFileSync("dist/release.json", "utf8")).version;
@@ -116,5 +121,14 @@ export async function server({
       process.kill(-child.pid, "SIGTERM");
     }
     await stopped;
+  }
+  if (expectNoTraffic) {
+    // route.cjs records every outbound Supervisor frame, including auth.
+    assert.equal(
+      readFileSync(traffic, "utf8").length,
+      0,
+      "Unexpected Studio traffic",
+    );
+    assert.equal(existsSync(pairLog), false, "Unexpected Spook handshake");
   }
 }

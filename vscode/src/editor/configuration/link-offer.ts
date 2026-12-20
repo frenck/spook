@@ -1,3 +1,4 @@
+import { isMap, isScalar, isSeq, parseDocument } from "yaml";
 import {
   FileType,
   Uri,
@@ -21,14 +22,108 @@ function current(folder: WorkspaceFolder) {
   );
 }
 
-export async function isConfigurationFolder(folder: WorkspaceFolder) {
-  if (!current(folder)) return false;
+async function rootFile(folder: WorkspaceFolder) {
+  if (!current(folder)) return;
+  const uri = Uri.joinPath(folder.uri, configuration);
   try {
-    const stat = await workspace.fs.stat(
-      Uri.joinPath(folder.uri, configuration),
+    const stat = await workspace.fs.stat(uri);
+    // Symlinks may have both the File and SymbolicLink bits set.
+    if (stat.type === FileType.File && current(folder))
+      return { uri, size: stat.size };
+  } catch {
+    return;
+  }
+}
+
+export async function isConfigurationFolder(folder: WorkspaceFolder) {
+  return !!(await rootFile(folder));
+}
+
+// A filename alone is sufficient for explicit linking, but other tools use
+// configuration.yaml too. Require Home Assistant evidence before prompting
+// or starting a Studio session. Never follow includes during discovery.
+const markers = new Set([
+  "homeassistant",
+  "default_config",
+  "lovelace",
+  "input_boolean",
+  "input_number",
+  "input_text",
+  "input_select",
+  "input_datetime",
+  "input_button",
+]);
+const includes = new Set(["automation", "script", "scene", "template"]);
+function hasHomeAssistantKeys(bytes: Uint8Array) {
+  const { contents, errors } = parseDocument(
+    new TextDecoder("utf-8", { fatal: true }).decode(bytes),
+    {
+      schema: "failsafe",
+      logLevel: "silent",
+      prettyErrors: false,
+    },
+  );
+  return (
+    errors.length === 0 &&
+    isMap(contents) &&
+    !contents.tag &&
+    contents.items.some(({ key, value }) => {
+      if (!isScalar(key) || key.tag || typeof key.value !== "string")
+        return false;
+      const domain = key.value.split(" ")[0];
+      if (markers.has(domain)) return true;
+      if (!includes.has(domain)) return false;
+      if (domain === "automation") {
+        const rows = isSeq(value) ? value.items : [value];
+        if (
+          rows.some(
+            (row) =>
+              isMap(row) &&
+              (row.has("use_blueprint") ||
+                ((row.has("trigger") || row.has("triggers")) &&
+                  (row.has("action") || row.has("actions")))),
+          )
+        )
+          return true;
+      }
+      if (
+        domain === "script" &&
+        isMap(value) &&
+        value.items.some(
+          (item) => isMap(item.value) && item.value.has("sequence"),
+        )
+      )
+        return true;
+      return (
+        isScalar(value) &&
+        /^!include(?:_dir_(?:merge_)?(?:named|list))?$/.test(value.tag ?? "")
+      );
+    })
+  );
+}
+
+const discovering = new WeakMap<WorkspaceFolder, Promise<boolean>>();
+export function recognizeConfiguration(folder: WorkspaceFolder) {
+  const pending = discovering.get(folder);
+  if (pending) return pending;
+  const task = inspectRoot(folder).finally(() => discovering.delete(folder));
+  discovering.set(folder, task);
+  return task;
+}
+
+async function inspectRoot(folder: WorkspaceFolder) {
+  const file = await rootFile(folder);
+  if (!file || !current(folder)) return false;
+  try {
+    if (file.size <= 1_000_000) {
+      const bytes = await workspace.fs.readFile(file.uri);
+      if (!current(folder)) return false;
+      if (bytes.length <= 1_000_000 && hasHomeAssistantKeys(bytes)) return true;
+    }
+    const marker = await workspace.fs.stat(
+      Uri.joinPath(folder.uri, ".HA_VERSION"),
     );
-    // A symlink can have both the File and SymbolicLink bits set.
-    return stat.type === FileType.File && current(folder);
+    return marker.type === FileType.File && current(folder);
   } catch {
     return false;
   }
@@ -60,7 +155,7 @@ export function linkOffer(
     if (!eligible()) return;
     // A create event may arrive while the first stat is still in flight.
     scanned.set(folder, "retryable");
-    if (!(await isConfigurationFolder(folder))) return;
+    if (!(await recognizeConfiguration(folder))) return;
     if (!eligible()) return;
     scanned.set(folder, "seen");
 
@@ -74,7 +169,7 @@ export function linkOffer(
     if (
       !choice ||
       !eligible() ||
-      !(await isConfigurationFolder(folder)) ||
+      !(await recognizeConfiguration(folder)) ||
       !eligible()
     )
       return;

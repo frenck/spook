@@ -1,6 +1,11 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { activity, activityGroups } from "../../src/protocol/activity.ts";
+import {
+  activity,
+  activityGroups,
+  subscriptionGroup,
+  subscriptionGroups,
+} from "../../src/protocol/activity.ts";
 
 test("report completed requests once, including failures, per session", (t) => {
   let now = 0;
@@ -93,4 +98,26 @@ test("only fixed group labels leave the tracker, even for unexpected commands", 
   );
   snapshot.groups[0].label = "mutated";
   assert.equal(session.snapshot().groups[0].label, "Other");
+});
+
+test("only fixed subscription labels are exposed, even for custom commands", () => {
+  const labels = [
+    "subscribe_trigger",
+    "subscribe_condition",
+    "render_template",
+    "subscribe_entities",
+    "subscribe_events",
+    "subscribe_trigger/private",
+    "__proto__",
+  ].map(subscriptionGroup);
+  assert.deepEqual(labels, [
+    "Triggers",
+    "Conditions",
+    "Templates",
+    "Entity states",
+    "Events",
+    "Other",
+    "Other",
+  ]);
+  assert.deepEqual([...new Set(labels)], subscriptionGroups);
 });

@@ -9,6 +9,22 @@ export type ActivitySnapshot = {
 
 type Outcome = "success" | "failed" | "timeout" | "disconnected";
 
+const streams = new Map([
+  ["subscribe_trigger", "Triggers"],
+  ["subscribe_condition", "Conditions"],
+  ["render_template", "Templates"],
+  ["subscribe_entities", "Entity states"],
+  ["subscribe_events", "Events"],
+]);
+export const subscriptionGroups: readonly string[] = Object.freeze([
+  ...streams.values(),
+  "Other",
+]);
+
+export function subscriptionGroup(type: string) {
+  return streams.get(type) ?? "Other";
+}
+
 // Classify before starting the clock. Neither pending callbacks nor completed
 // samples need the command name or any part of the request or response.
 const categories = {

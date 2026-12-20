@@ -526,8 +526,10 @@ before running the command.
 
 ### Use suggestions from your home
 
-When you open a trusted workspace folder with `configuration.yaml` at
-its root, Spook offers to link it to Home Assistant. Choose **Link Folder…**
+Spook offers to link a trusted folder when it recognizes Home Assistant
+in the root `configuration.yaml` or finds a regular `.HA_VERSION` file
+beside it. Common signals include `homeassistant:`, `default_config:`,
+automation and script definitions, and their include tags. Choose **Link Folder…**
 to select a home and confirm the link. **Keep Offline** remembers your
 choice for that folder. Closing the notification dismisses it for this
 session. The prompt itself never connects to a home.
@@ -1666,7 +1668,9 @@ changes in place. Reconnect to the same home to publish them. Wait for any
 managed save to finish before signing out.
 
 **Session activity** in Connection Details shows current pending requests
-and active subscriptions, plus timings and failures for the last 100
+and active subscriptions grouped by triggers, conditions, templates,
+entity states, events and other subscriptions. It also shows timings
+and failures for the last 100
 completed requests. The counts include subscription setup and connection
 checks. Incoming events are not requests. **Copy Session Activity** copies
 only these counts, timings and fixed group names. No home or account
@@ -1699,8 +1703,10 @@ and leaves saved sign-ins available.
 
 ## Studio Code Server
 
-In a trusted workspace with a root `configuration.yaml`, the desktop extension recognizes the Home Assistant
-app’s built-in connection. It keeps your existing configuration folder.
+Studio connects automatically when Spook recognizes a trusted Home
+Assistant configuration folder using the same checks as the link offer.
+If your configuration uses only custom integrations, run **Spook: Connect to Home Assistant…**
+to select the built-in connection. Spook keeps your existing folder.
 The app credential stays in the extension host and is used only for the
 Supervisor WebSocket. A previously selected home or an explicit disconnect
 takes precedence over automatic connection.

@@ -22,10 +22,11 @@ function host(...roots: WorkspaceFolder[]) {
   workspace.isTrusted = true;
   workspace.workspaceFolders = roots;
   workspace.fs = {
+    readFile: async () => new TextEncoder().encode("homeassistant: {}"),
     async stat(path: string) {
       stats.push(path);
       if (path.includes("absent")) throw Error("missing");
-      return { type: path.includes("symlink") ? 65 : 1 };
+      return { size: 20, type: path.includes("symlink") ? 65 : 1 };
     },
   };
   window.showInformationMessage = (message: string, ...options: string[]) => {
@@ -152,7 +153,7 @@ test("creating configuration.yaml retries only the missing root and respects ear
   h.linked.clear();
   workspace.fs.stat = async (path: string) => {
     h.stats.push(path);
-    return { type: 1 };
+    return { size: 20, type: 1 };
   };
   offer.refresh();
   offer.refresh(suppressed);
@@ -183,7 +184,7 @@ test("a create event during the initial stat survives a stale negative result", 
     });
   const offer = h.start();
   offer.refresh(root);
-  workspace.fs.stat = async () => ({ type: 1 });
+  workspace.fs.stat = async () => ({ size: 20, type: 1 });
   resolve({ type: 2 });
   await tick();
   assert.equal(h.prompts.length, 1);
@@ -248,10 +249,23 @@ test("a late file check cannot mark a re-added root as scanned", async () => {
   resolve({ type: 1 });
   await tick();
   assert.equal(h.prompts.length, 0);
-  workspace.fs.stat = async () => ({ type: 1 });
+  workspace.fs.stat = async () => ({ size: 20, type: 1 });
   offer.refresh(root);
   await tick();
   assert.equal(h.prompts.length, 1);
   offer.dispose();
   h.choose();
+});
+
+test("an unrelated configuration.yaml never prompts for a home", async () => {
+  const h = host(folder("service"));
+  workspace.fs.readFile = async () => new TextEncoder().encode("services: {}");
+  workspace.fs.stat = async (path: string) => ({
+    size: 12,
+    type: path.endsWith(".HA_VERSION") ? 0 : 1,
+  });
+  const offer = h.start();
+  await tick();
+  assert.deepEqual(h.prompts, []);
+  offer.dispose();
 });

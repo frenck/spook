@@ -29,7 +29,12 @@ function host(area?: string, limited = false) {
   const errors: string[] = [];
   const resumed: string[] = [];
   const status = { detail: "", command: { command: "" } };
-  let remote = house;
+  const capabilities = ["target.registry"];
+  let remote = { ...house, client: { result: { capabilities } } } as Remote;
+  let checkOnEdit = true;
+  let configurationChanged: (event: {
+    affectsConfiguration: (key: string) => boolean;
+  }) => void;
   const source = (root: WorkspaceFolder) =>
     ({
       folder: root,
@@ -51,6 +56,15 @@ function host(area?: string, limited = false) {
   } as unknown as ExtensionContext;
   Object.assign(workspace, {
     isTrusted: true,
+    getConfiguration: (section: string) => ({
+      get: (name: string) => {
+        assert.equal(section + "." + name, "spook.targets.checkOnEdit");
+        return checkOnEdit;
+      },
+    }),
+    onDidChangeConfiguration: (handler: typeof configurationChanged) => {
+      configurationChanged = handler;
+    },
     workspaceFolders: [first, second],
     fs: { stat: async () => ({ type: 1 }) },
   });
@@ -80,6 +94,14 @@ function host(area?: string, limited = false) {
   );
   return {
     state,
+    capabilities,
+    async setCheckOnEdit(enabled: boolean) {
+      checkOnEdit = enabled;
+      configurationChanged({
+        affectsConfiguration: (key) => key === "spook.targets.checkOnEdit",
+      });
+      await new Promise((resolve) => setImmediate(resolve));
+    },
     errors,
     resumed,
     status,
@@ -224,4 +246,42 @@ test("unclassified fragments do not promise structural checks", async () => {
     h.status.detail,
     /^Local checks cover YAML syntax and includes\. Link this folder/,
   );
+});
+
+test("linked target status follows automatic checks and the home’s registry capability", async () => {
+  const h = host("package");
+  h.state.set(key(first), house.home);
+  const doc = document(first);
+  doc.getText = () => "script:\n  night:\n    sequence: []";
+  window.activeTextEditor = { document: doc };
+  await h.binding.refresh();
+  assert.match(h.status.detail, /target checks/);
+  await h.setCheckOnEdit(false);
+  assert.doesNotMatch(h.status.detail, /target checks/);
+  assert.match(h.status.detail, /Suggestions from/);
+  await h.setCheckOnEdit(true);
+  assert.match(h.status.detail, /target checks/);
+  h.capabilities.length = 0;
+  await h.binding.refresh();
+  assert.doesNotMatch(h.status.detail, /target checks/);
+  assert.match(h.status.detail, /script steps/);
+});
+
+test("advertise linked dashboard target checks only on readable views", async () => {
+  const h = host("dashboard");
+  h.state.set(key(first), house.home);
+  const doc = document(first);
+  window.activeTextEditor = { document: doc };
+  for (const [text, expected] of [
+    ["views: [{cards: [{type: tile, entity: light.hall}]}]", true],
+    ["strategy: {type: original-states}", false],
+    ["views: [{strategy: {type: custom:rooms}}]", false],
+    ["views: !include views.yaml", false],
+    ["views: [", false],
+  ] as const) {
+    doc.getText = () => text;
+    doc.version++;
+    await h.binding.refresh();
+    assert.equal(h.status.detail.includes("target checks"), expected, text);
+  }
 });

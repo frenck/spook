@@ -1,4 +1,4 @@
-import { activityGroups } from "../../protocol/activity.ts";
+import { activityGroups, subscriptionGroups } from "../../protocol/activity.ts";
 import { mapping } from "../../protocol/values.ts";
 import { displayName } from "../home.ts";
 import type { Remote } from "../session.ts";
@@ -13,8 +13,22 @@ export function activityRows(
   const rows = [
     { label: "Pending requests", description: String(pending) },
     { label: "Active subscriptions", description: String(subscriptions) },
-    { label: "Recent requests", description: `${count} completed (up to 100)` },
   ];
+  for (const group of activity.subscriptionGroups ?? []) {
+    if (
+      subscriptionGroups.includes(group.label) &&
+      Number.isSafeInteger(group.count) &&
+      group.count > 0
+    )
+      rows.push({
+        label: "Active · " + group.label,
+        description: String(group.count),
+      });
+  }
+  rows.push({
+    label: "Recent requests",
+    description: `${count} completed (up to 100)`,
+  });
   if (count) {
     rows.push(
       {
