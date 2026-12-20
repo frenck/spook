@@ -39,6 +39,7 @@ globalThis.WebSocket = class extends WebSocket {
   #denied = false;
   #pair;
   #observe = false;
+  #network;
   constructor(url, ...options) {
     super(
       url === "ws://supervisor/core/websocket"
@@ -49,6 +50,8 @@ globalThis.WebSocket = class extends WebSocket {
     if ((!journal && !pairLog) || url !== "ws://supervisor/core/websocket")
       return;
     this.#observe = true;
+    if (traffic && existsSync(traffic + ".network"))
+      this.#network = readFileSync(traffic + ".network", "utf8");
     if (observer && existsSync(observer))
       appendFileSync(observer, "reconnect\n");
     this.addEventListener("message", (event) => {
@@ -198,6 +201,19 @@ globalThis.WebSocket = class extends WebSocket {
       ) {
         appendFileSync(journal, "read\n");
       }
+    }
+    if (this.#network === "offline") {
+      appendFileSync(traffic + ".offline", ".");
+      this.close();
+      return;
+    }
+    if (this.#network === "slow") {
+      setTimeout(() => {
+        if (this.readyState !== WebSocket.OPEN) return;
+        super.send(data);
+        appendFileSync(traffic, ".");
+      }, 150);
+      return;
     }
     super.send(data);
     if (traffic && this.#observe) appendFileSync(traffic, ".");

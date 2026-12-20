@@ -240,14 +240,19 @@ export function registerLiveEditor(
     }
   }
 
-  function remove(doc: TextDocument) {
+  function detach(doc: TextDocument) {
     const view = views.get(doc);
     if (!view) return;
     clearTimeout(view.timer);
     view.live.dispose();
     views.delete(doc);
-    followConditions();
     paint(doc);
+  }
+
+  function remove(doc: TextDocument) {
+    if (!views.has(doc)) return;
+    detach(doc);
+    followConditions();
   }
 
   const previews = () =>
@@ -280,11 +285,12 @@ export function registerLiveEditor(
     const visible = new Set(
       window.visibleTextEditors.map((editor) => editor.document),
     );
-    for (const doc of views.keys()) if (!visible.has(doc)) remove(doc);
+    for (const doc of views.keys()) if (!visible.has(doc)) detach(doc);
     // Off means no subscriptions at all, not just hidden marks.
     if (!remote || feedback() === "off") {
+      for (const doc of views.keys()) detach(doc);
       files.stop();
-      for (const doc of views.keys()) remove(doc);
+      followConditions();
       return;
     }
     for (const doc of visible) {
@@ -294,7 +300,7 @@ export function registerLiveEditor(
       }
       const draft = lookup(doc.uri);
       if (!draft || draft.kind === "dashboard" || draft.home !== remote.home) {
-        remove(doc);
+        detach(doc);
         continue;
       }
       if (views.has(doc)) {
@@ -303,14 +309,14 @@ export function registerLiveEditor(
       }
       const live = new LiveDraft(remote.client, () => paint(doc));
       views.set(doc, { live });
-      update(doc, live);
+      live.update(doc.getText(), previews());
     }
+    followConditions();
   }
 
   function changeHome(next?: Remote) {
+    for (const doc of views.keys()) detach(doc);
     files.stop();
-    remote = undefined;
-    for (const doc of views.keys()) remove(doc);
     readings.follow(undefined, []);
     remote = next;
     sync();

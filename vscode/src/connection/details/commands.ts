@@ -10,7 +10,7 @@ import { displayName, studioHome } from "../home.ts";
 import type { Remote } from "../session.ts";
 import { activityRows, connectionReport, featureGroups } from "./report.ts";
 
-type Item = QuickPickItem & { command?: string; copy?: string };
+type Item = QuickPickItem & { command?: string; copy?: boolean };
 
 export function registerConnectionDetails(
   context: ExtensionContext,
@@ -65,10 +65,8 @@ export function registerConnectionDetails(
         {
           label: "$(copy) Copy Session Activity",
           detail:
-            "Copy only counts and latency, without home or account details.",
-          copy: rows
-            .map(({ label, description }) => `${label} · ${description}`)
-            .join("\n"),
+            "Copy the latest counts and latency without home or account details.",
+          copy: true,
         },
         ...rows,
       );
@@ -113,9 +111,12 @@ export function registerConnectionDetails(
     });
     if (!choice || current() !== remote) return;
     if (choice.command) await commands.executeCommand(choice.command);
-    if (choice.copy) {
+    else if (choice.copy && client.activity) {
       try {
-        await env.clipboard.writeText(choice.copy);
+        const text = activityRows(client.activity())
+          .map(({ label, description }) => `${label} · ${description}`)
+          .join("\n");
+        await env.clipboard.writeText(text);
       } catch {
         void window.showErrorMessage(
           "Could not copy session activity to the clipboard.",

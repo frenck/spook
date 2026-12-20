@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import {
   appendFileSync,
+  existsSync,
   mkdirSync,
   mkdtempSync,
   readFileSync,
@@ -183,6 +184,40 @@ async function measure(page, root, traffic, lightCount) {
   for (let i = 0; i < 300 && pairs() === 1; i++) await delay(20);
   assert.equal(pairs(), 2);
   results.reconnectMs = Math.round(performance.now() - start);
+  writeFileSync(traffic + ".network", "slow");
+  const slow = await command("Reconnect to Home Assistant");
+  for (let i = 0; i < 500 && pairs() === 2; i++) await delay(20);
+  assert.equal(pairs(), 3);
+  results.slowReconnectMs = Math.round(performance.now() - slow);
+  assert.ok(results.slowReconnectMs >= 150);
+  await command("Open Automation");
+  const hallway = rows.filter({ hasText: "Hallway lighting" }).first();
+  await hallway.waitFor();
+  const opening = performance.now();
+  await hallway.click();
+  await line("input_number.hallway_lux").waitFor();
+  results.slowOpenMs = Math.round(performance.now() - opening);
+
+  writeFileSync(traffic + ".network", "offline");
+  await command("Reconnect to Home Assistant");
+  for (let i = 0; i < 300 && !existsSync(traffic + ".offline"); i++)
+    await delay(20);
+  assert.ok(existsSync(traffic + ".offline"));
+  await keyboard.press("ControlOrMeta+p");
+  await picker.locator("input").first().fill("configuration.yaml");
+  await rows.filter({ hasText: "configuration.yaml" }).first().click();
+  await line("automations.yaml").click();
+  await keyboard.press("End");
+  for (const _ of " automations.yaml") await keyboard.press("ArrowLeft");
+  const offline = performance.now();
+  await keyboard.press("Control+Space");
+  await page
+    .locator(".suggest-widget .monaco-list-row:visible")
+    .filter({ hasText: "!include_dir_named" })
+    .first()
+    .waitFor();
+  results.offlineCompletionMs = Math.round(performance.now() - offline);
+  assert.equal(pairs(), 3);
   // Enforce measurement integrity, not machine-dependent latency budgets.
   for (const [name, metric] of Object.entries(results))
     for (const value of [metric].flat())
@@ -221,8 +256,9 @@ try {
   );
   writeFileSync(
     join(folder, "configuration.yaml"),
-    "homeassistant:\n  name: Test Home\n",
+    "homeassistant:\n  name: Test Home\nautomation: !include automations.yaml\n",
   );
+  writeFileSync(join(folder, "automations.yaml"), "[]\n");
   writeFileSync(traffic, "");
   const installed = install(
     join(directory, "bin/code-server"),

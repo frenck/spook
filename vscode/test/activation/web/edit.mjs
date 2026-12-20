@@ -1,4 +1,5 @@
 import { checkCardReview } from "./card-review.mjs";
+import { checkSubscriptions } from "./subscriptions.mjs";
 import { installBlueprint } from "../hallway/blueprint-home.mjs";
 import { checkBlueprint } from "../hallway/blueprint.mjs";
 import { checkMovieNight } from "../hallway/movie-night.mjs";
@@ -261,6 +262,7 @@ await workbench(testHome, async ({ home, page, command, status, picker }) => {
   await checkMovieNight(page, home);
   await checkHallway(page, home);
   await command("View: Close Editor", "");
+  await checkSubscriptions(page, command, picker, restored);
   await checkRepeatVisits(page, home);
   for (const kind of ["Automation", "Script", "Dashboard"]) {
     console.log("Testing managed " + kind.toLowerCase());

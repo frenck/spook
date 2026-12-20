@@ -1957,6 +1957,12 @@ completion, five warm completions, the error underline
 on an unknown light action field and reconnecting through protocol negotiation.
 The reconnect timer ends before subscriptions finish loading.
 
+The test then delays each outbound WebSocket message by 150 ms and measures
+reconnection and opening Hallway lighting. Finally it closes new connections
+before authentication and times local include-tag completion in
+`configuration.yaml`. These last three measurements simulate a slow or
+unavailable home and are reported separately from the healthy connection.
+
 Compare the medians of three runs on the same idle machine. Investigate first
 open or reconnect over one second, warm suggestions over 100 ms or validation
 over 500 ms. CI reports timings without enforcing these thresholds. The fixture

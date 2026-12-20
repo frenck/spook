@@ -132,7 +132,7 @@ test("discard the report and actions when the session changes, even for the same
   assert.deepEqual(executed, []);
 });
 
-test("copy includes exactly the displayed session metrics and fixed group names", async () => {
+test("copy refreshes the session metrics and keeps only fixed group names", async () => {
   const { state, show, calls, executed } = host();
   const snapshot = {
     pending: 2,
@@ -149,7 +149,19 @@ test("copy includes exactly the displayed session metrics and fixed group names"
     ],
     secret: "private detail",
   };
-  state.current.client.activity = () => snapshot;
+  let latest = false;
+  state.current.client.activity = () =>
+    latest
+      ? {
+          ...snapshot,
+          pending: 0,
+          subscriptions: 1,
+          subscriptionGroups: [
+            { label: "Events", count: 1 },
+            { label: "private stream", count: 2 },
+          ],
+        }
+      : snapshot;
   const expected = [
     "Pending requests · 2",
     "Active subscriptions · 3",
@@ -170,11 +182,18 @@ test("copy includes exactly the displayed session metrics and fixed group names"
       expected,
     );
     assert.doesNotMatch(JSON.stringify(items), /private/);
-    snapshot.pending++;
+    latest = true;
     return items.find((i) => i.label.includes("Copy Session Activity"));
   };
   await show();
-  assert.deepEqual(copied, [expected.join("\n")]);
+  assert.deepEqual(copied, [
+    [
+      "Pending requests · 0",
+      "Active subscriptions · 1",
+      "Active · Events · 1",
+      ...expected.slice(2),
+    ].join("\n"),
+  ]);
   assert.deepEqual(calls, ["get_config", "auth/current_user"]);
   assert.deepEqual(executed, []);
 });
