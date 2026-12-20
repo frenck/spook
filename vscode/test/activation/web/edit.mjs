@@ -1,3 +1,4 @@
+import { reviewFix } from "../review.mjs";
 import { checkCardReview } from "./card-review.mjs";
 import { checkSubscriptions } from "./subscriptions.mjs";
 import { installBlueprint } from "../hallway/blueprint-home.mjs";
@@ -507,6 +508,41 @@ await workbench(testHome, async ({ home, page, command, status, picker }) => {
       );
       console.log(
         "Verified the dashboard icon preview and saved dashboard shortcut",
+      );
+      // Review a correction in a managed draft without publishing the draft.
+      const originalName = line.filter({ hasText: "name: Kitchen" }).first();
+      const misspelled = line.filter({ hasText: "namee: Kitchen" }).first();
+      await originalName.click();
+      await page.keyboard.press("End");
+      for (const char of ": Kitchen") await page.keyboard.press("ArrowLeft");
+      await page.keyboard.insertText("e");
+      await misspelled.waitFor();
+      await page.keyboard.press("ArrowLeft");
+      await page
+        .locator(".monaco-editor .squiggly-warning:visible")
+        .first()
+        .waitFor();
+      const unchanged = async () =>
+        assert.deepEqual(
+          await dashboard(home.url, home.token),
+          browserDashboard(),
+        );
+      await reviewFix(page, "Review “namee” → “name”…", async () => {
+        await misspelled.waitFor();
+        await unchanged();
+      });
+      await originalName.waitFor();
+      await unchanged();
+      await command("View: Focus Active Editor Group", "");
+      await page.keyboard.press("ControlOrMeta+z");
+      await misspelled.waitFor();
+      await page.keyboard.press("ControlOrMeta+z");
+      await originalName.waitFor();
+      await page.locator(".tab.active:not(.dirty)").first().waitFor();
+      await status("View Saved Dashboard");
+      await unchanged();
+      console.log(
+        "Reviewed and undid a dashboard field correction by keyboard without publishing",
       );
       await expectSuggestion("state_content: step", "step", "max");
       console.log("Suggested a live attribute on the managed dashboard tile");

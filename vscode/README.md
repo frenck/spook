@@ -1266,7 +1266,8 @@ Dashboard gesture cleanup is available after validation. The action
 name and associated fields change together.
 
 **Spook: Validate Open Drafts in Home Assistant** checks open tabs for the connected home
-one at a time. It skips busy or changed drafts. Closing a tab, editing it
+one at a time. Running the command again during a check leaves the current
+batch running. Spook skips busy or changed drafts. Closing a tab, editing it
 or switching homes invalidates pending findings. To automatically check
 edits after a one-second pause in a trusted workspace, enable
 `spook.validation.checkOnEdit`. This is off by default. Remote checks

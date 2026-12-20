@@ -16,6 +16,15 @@ export async function checkAccessibleChecks(page) {
     await keyboard.press("F1");
     await pick(">Spook: " + name, name);
   }
+  async function waitForActiveOption(option) {
+    await page.waitForFunction(
+      (row) =>
+        row.id &&
+        document.activeElement?.getAttribute("aria-activedescendant") ===
+          row.id,
+      await option.elementHandle(),
+    );
+  }
   await page
     .locator(".statusbar-item:visible")
     .filter({ hasText: "Test Home" })
@@ -53,10 +62,20 @@ export async function checkAccessibleChecks(page) {
         " .*Condition passes .*Hallway illuminance currently reads 12(?:\\.0+)? lx",
     ),
   });
+  const trigger = picker.getByRole("option", {
+    name: /Line \d+ .*Trigger\b/,
+  });
   // Verdicts and entity readings arrive independently. Reopen the snapshot
   // if the first verdict arrived before the current value.
   for (let attempt = 0; attempt < 5; attempt++) {
     await command("Show Live Checks");
+    // Filtering alone always selects the first match. Verify arrow navigation
+    // also moves the screen reader's active option from trigger to condition.
+    await waitForActiveOption(trigger);
+    await keyboard.press("ArrowDown");
+    await waitForActiveOption(
+      picker.getByRole("option", { name: /Condition passes/ }),
+    );
     await input.fill("Condition passes");
     await first.filter({ hasText: "Condition passes" }).waitFor();
     if (await option.isVisible()) break;
@@ -64,12 +83,7 @@ export async function checkAccessibleChecks(page) {
     await picker.waitFor({ state: "hidden" });
   }
   await option.waitFor();
-  await page.waitForFunction(
-    (row) =>
-      row.id &&
-      document.activeElement?.getAttribute("aria-activedescendant") === row.id,
-    await option.elementHandle(),
-  );
+  await waitForActiveOption(option);
   await keyboard.press("Enter");
   await picker.waitFor({ state: "hidden" });
   await page

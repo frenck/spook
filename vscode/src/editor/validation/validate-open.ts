@@ -43,9 +43,21 @@ export function registerValidateOpen(
     cancelled: () => boolean,
   ) => Promise<{ count: number; truncated: boolean } | undefined>,
 ) {
+  // A second batch would supersede the first batch's per-document checks.
+  // A new connection can start immediately while the old one winds down.
+  const running = new WeakSet<Remote>();
   return commands.registerCommand("spook.validateOpen", async () => {
     const remote = current();
-    if (!remote) return;
+    if (!remote || running.has(remote)) return;
+    running.add(remote);
+    try {
+      await validate(remote);
+    } finally {
+      running.delete(remote);
+    }
+  });
+
+  async function validate(remote: Remote) {
     if (!remote.client.result.capabilities.includes("editor.validate")) {
       void window.showErrorMessage(
         "Update Spook in Home Assistant and reconnect to validate drafts.",
@@ -114,5 +126,5 @@ export function registerValidateOpen(
           await commands.executeCommand("workbench.actions.view.problems");
       },
     );
-  });
+  }
 }

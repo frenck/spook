@@ -1,5 +1,6 @@
 import { readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
+import { chooseFix, reviewFix } from "../review.mjs";
 
 const file = "offline-catalog.yaml";
 
@@ -132,46 +133,21 @@ export async function checkCatalog(page) {
     .locator(".monaco-editor .squiggly-warning:visible")
     .nth(1)
     .waitFor();
-  const fixes = page.locator(".action-widget .monaco-list-row:visible");
   for (const review of [false, true]) {
     await typo.click();
     await keyboard.press("Home");
     await keyboard.press("ArrowRight");
-    await keyboard.press("ControlOrMeta+.");
-    const choice = fixes.filter({
-      hasText: review ? "Review “urlx” → “url”…" : "Change “urlx” to “url”",
-    });
-    await choice.waitFor();
-    for (
-      let i = await fixes.count();
-      i > 0 && !(await choice.and(page.locator(".focused")).count());
-      i--
-    )
-      await keyboard.press("ArrowDown");
-    await choice.and(page.locator(".focused")).waitFor();
-    await keyboard.press("Enter");
     if (review) {
-      await removal.last().waitFor();
-      await tab.and(page.locator(":not(.dirty)")).waitFor();
-      const tree = preview.getByRole("tree", { name: "Bulk Edit" });
-      await tree.and(page.locator(":focus")).waitFor();
-      await keyboard.press("Home");
-      await tree
-        .locator(".monaco-list-row.focused")
-        .filter({ hasText: file })
-        .waitFor();
-      await keyboard.press("Space");
-      await tree
-        .locator('[role="checkbox"][aria-checked=true]:visible')
-        .first()
-        .waitFor();
-      await keyboard.press("Tab");
-      await preview
-        .getByRole("button", { name: "Apply", exact: true })
-        .and(page.locator(":focus"))
-        .waitFor();
-      await keyboard.press("Enter");
-    }
+      await reviewFix(page, "Review “urlx” → “url”…", async () => {
+        await tab.and(page.locator(":not(.dirty)")).waitFor();
+        await preview
+          .getByRole("tree", { name: "Bulk Edit" })
+          .locator(".monaco-list-row:visible")
+          .filter({ hasText: file })
+          .first()
+          .waitFor();
+      });
+    } else await chooseFix(page, "Change “urlx” to “url”");
     await corrected.click();
     await tab.and(page.locator(".dirty")).waitFor();
     await keyboard.press("ControlOrMeta+z");
