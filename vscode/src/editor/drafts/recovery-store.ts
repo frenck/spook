@@ -79,10 +79,18 @@ export function recoveryStore({ workspaceState: state, secrets }: Storage) {
     });
   }
 
-  async function raw(id: string, home?: string) {
+  async function raw(id: string, home?: string, missing?: LocalDraft[]) {
     const locator = state.get<Locator>(recoveryPrefix + id);
-    if (locator?.scoped)
-      return namespace ? secrets.get(secretKey(id)) : undefined;
+    if (locator?.scoped) {
+      const value = namespace ? await secrets.get(secretKey(id)) : undefined;
+      if (value !== undefined) return value;
+      // Only a scoped recovery record promises a copy. A tab alone does not.
+      const { home, ref, key } = locator;
+      if (namespace) missing?.push({ home, ref, key, id, dirty: false });
+      throw new Error(
+        "The local recovery copy is missing. Use Spook: Open Local Draft… to review it.",
+      );
+    }
     if (
       locator?.ref
         ? (await identity(locator.home, locator.ref.kind, locator.key)) === id
@@ -94,7 +102,11 @@ export function recoveryStore({ workspaceState: state, secrets }: Storage) {
 
   // Another workspace may still rely on a legacy copy. Retire only our
   // locators, including tab-only records that could resurrect it on reload.
-  async function clear(id: string, home?: string, current?: () => boolean) {
+  async function retireTabs(
+    id: string,
+    home?: string,
+    current?: () => boolean,
+  ) {
     const keys = await legacyTabs(id, home);
     if (current && !current()) return false;
     for (const key of keys) {
@@ -102,6 +114,11 @@ export function recoveryStore({ workspaceState: state, secrets }: Storage) {
       if (entry)
         await state.update(tabPrefix + key, { ...entry, scoped: true });
     }
+    return true;
+  }
+
+  async function clear(id: string, home?: string, current?: () => boolean) {
+    if (!(await retireTabs(id, home, current))) return false;
     if (namespace) await secrets.delete(secretKey(id));
     await state.update(recoveryPrefix + id, undefined);
     return true;
@@ -297,6 +314,7 @@ export function recoveryStore({ workspaceState: state, secrets }: Storage) {
     open: { draft: Draft; dirty: boolean; text?: string }[],
     cache?: Map<string, LocalDraft | null>,
     home?: string,
+    missing?: LocalDraft[],
   ) {
     await pending;
     return localDrafts(
@@ -304,10 +322,38 @@ export function recoveryStore({ workspaceState: state, secrets }: Storage) {
       home === undefined
         ? open
         : open.filter(({ draft }) => draft.home === home),
-      (id) => raw(id, home),
+      (id) => raw(id, home, missing),
       cache,
     );
   }
+  function forgetMissing(entry: LocalDraft, current = () => true) {
+    return enqueue(async () => {
+      const { id, home, ref, key } = entry;
+      const record = state.get<Locator>(recoveryPrefix + id);
+      if (
+        !namespace ||
+        !record?.scoped ||
+        record.home !== home ||
+        record.key !== key ||
+        record.ref.kind !== ref.kind ||
+        record.ref.id !== ref.id ||
+        (await identity(home, ref.kind, key)) !== id ||
+        (await secrets.get(secretKey(id))) !== undefined ||
+        !current()
+      )
+        return false;
+      // Retire old tab locators without deleting any secret.
+      if (
+        !(await retireTabs(id, home, current)) ||
+        (await secrets.get(secretKey(id))) !== undefined ||
+        !current()
+      )
+        return false;
+      await state.update(recoveryPrefix + id, undefined);
+      return true;
+    });
+  }
+
   function remove(id: string) {
     return enqueue(async () => {
       await clear(id);
@@ -326,5 +372,6 @@ export function recoveryStore({ workspaceState: state, secrets }: Storage) {
     remove,
     copies,
     dashboardCopies,
+    forgetMissing,
   };
 }

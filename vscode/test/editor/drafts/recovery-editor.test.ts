@@ -170,3 +170,95 @@ test("a failed local save or edit during save prevents closing the tab", async (
     assert.deepEqual(calls, []);
   }
 });
+
+function missingRecovery(
+  choices: (string | undefined)[],
+  removed = true,
+  otherUnreadable = 0,
+) {
+  workspace.textDocuments = [];
+  const home = "https://one.example/";
+  const entry = {
+    home,
+    key: "new:private",
+    id: "opaque",
+    ref: { kind: "script", id: "new:private" },
+    dirty: false,
+  };
+  const calls: string[] = [];
+  const files = {
+    async localChanges(_: unknown, scope: string, missing: unknown[]) {
+      assert.equal(scope, home);
+      calls.push("read");
+      if (calls.length === 1) {
+        missing.push(entry);
+        return { found: [], unreadable: 1 + otherUnreadable };
+      }
+      return { found: [entry], unreadable: 0 };
+    },
+    async reopenLocal(item: unknown) {
+      assert.equal(item, entry);
+      calls.push("reopen");
+      return "document";
+    },
+    async forgetMissing(item: unknown) {
+      assert.equal(item, entry);
+      calls.push("forget");
+      return removed;
+    },
+  } as unknown as DraftFiles;
+  window.showQuickPick = (
+    [item]: QuickPickItem[],
+    options: { title: string },
+  ) => {
+    assert.equal(options.title, "Local Drafts · one.example");
+    assert.equal(item.label, "New script");
+    if (calls.filter((value) => value === "read").length === 1) {
+      assert.match(item.detail!, /Missing recovery copy/);
+      assert.doesNotMatch(item.detail!, /Saved locally/);
+    } else assert.match(item.detail!, /Saved locally/);
+    return item;
+  };
+  window.showWarningMessage = (
+    message: string,
+    options?: { modal: boolean; detail: string },
+    ...actions: string[]
+  ) => {
+    if (!options) {
+      calls.push(message);
+      return;
+    }
+    assert.ok(options.modal);
+    assert.deepEqual(actions, ["Retry", "Forget Recovery Entry"]);
+    assert.match(message, /New script.*one\.example/);
+    assert.doesNotMatch(message + options.detail, /private|opaque/);
+    assert.match(options.detail, /unconfirmed/);
+    assert.match(options.detail, /Nothing changes in Home Assistant/);
+    return choices.shift();
+  };
+  window.showTextDocument = (doc: string) => calls.push(doc);
+  return { calls, pick: () => draftRecovery(files, () => {}).pick(home) };
+}
+
+test("retry a missing recovery entry in the same home and open the restored copy", async () => {
+  const h = missingRecovery(["Retry"]);
+  await h.pick();
+  assert.deepEqual(h.calls, ["read", "read", "reopen", "document"]);
+});
+
+test("only explicit confirmation forgets a missing recovery entry", async () => {
+  for (const choice of [undefined, "Forget Recovery Entry"]) {
+    const h = missingRecovery([choice]);
+    await h.pick();
+    assert.deepEqual(h.calls, choice ? ["read", "forget"] : ["read"]);
+  }
+});
+
+test("warn about other unreadable copies and a changed entry without reopening it", async () => {
+  const h = missingRecovery(["Forget Recovery Entry"], false, 1);
+  await h.pick();
+  assert.equal(h.calls.length, 4);
+  assert.match(h.calls[1], /left untouched/);
+  assert.equal(h.calls[2], "forget");
+  assert.match(h.calls[3], /entry changed/);
+});

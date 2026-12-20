@@ -288,6 +288,7 @@ export function registerFiles(
   async function localChanges(
     cache?: Map<string, LocalDraft | null>,
     home?: string,
+    missing?: LocalDraft[],
   ) {
     const open = workspace.textDocuments.flatMap((doc) => {
       const draft = lookup(doc.uri);
@@ -301,7 +302,20 @@ export function registerFiles(
           ]
         : [];
     });
-    return storage.list(open, cache, home);
+    return storage.list(open, cache, home, missing);
+  }
+
+  async function forgetMissing(entry: LocalDraft) {
+    const current = () =>
+      !Array.from(files.values()).some(
+        ({ draft }) =>
+          draft.home === entry.home &&
+          draft.kind === entry.ref.kind &&
+          draft.key === entry.key,
+      );
+    const removed = await storage.forgetMissing(entry, current);
+    if (removed) decorations.fire(detachedUri(entry.id, entry.home, entry.ref));
+    return removed;
   }
 
   async function reopenLocal({ home, ref, key, id }: LocalDraft) {
@@ -508,6 +522,7 @@ export function registerFiles(
     discard,
     hasDrafts,
     localChanges,
+    forgetMissing,
     copies: storage.copies,
     dashboardCopies: storage.dashboardCopies,
     onDraftChange: decorations.event,

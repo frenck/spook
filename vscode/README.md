@@ -833,6 +833,12 @@ closing a tab. Search by document ID or home. The list includes unsaved
 editors and locally saved drafts. A deleted file can still have a recovery
 copy. Opening it does not recreate the item in Home Assistant.
 
+If VS Code can no longer find a draft in secure storage, **Open Local Draft…**
+lists the missing copy. Check your keychain and choose **Retry**. Choose
+**Forget Recovery Entry** only if you no longer need the draft. This removes
+the local recovery link and leaves Home Assistant unchanged. For a new draft,
+check whether it already exists in Home Assistant before creating it again.
+
 Select **Local draft** in the status bar or run **Spook: Compare with Original**
 to review changes against the exact text you started with, even offline.
 **Spook: Revert Local Changes…** asks before restoring that text in the

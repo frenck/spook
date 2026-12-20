@@ -14,6 +14,7 @@ import { chromium } from "playwright";
 import { install } from "../studio/install.mjs";
 import { server } from "../studio/server.mjs";
 import { checkFormatters } from "./formatters.mjs";
+import { managedCoexistence } from "./managed.mjs";
 
 const required = new Set([
   "redhat.vscode-yaml",
@@ -134,11 +135,17 @@ try {
     recursive: true,
   });
   mkdirSync(join(folder, "esphome"), { recursive: true });
-  for (const path of process.argv.slice(2)) {
+  const managed = process.argv.includes("--managed");
+  const companions = new Map();
+  for (const path of process.argv
+    .slice(2)
+    .filter((arg) => arg !== "--managed")) {
     const m = JSON.parse(readFileSync(join(path, "package.json"), "utf8"));
     const id = (m.publisher + "." + m.name).toLowerCase();
     assert.ok(required.delete(id), "Unexpected extension " + id);
-    cpSync(path, join(extensions, id + "-" + m.version), { recursive: true });
+    const name = id + "-" + m.version;
+    companions.set(id, name);
+    cpSync(path, join(extensions, name), { recursive: true });
     console.log(id, m.version);
   }
   assert.equal(
@@ -199,6 +206,15 @@ try {
     browser,
     check,
   });
+  if (managed)
+    await managedCoexistence({
+      directory,
+      root,
+      profile,
+      extensions,
+      companions,
+      browser,
+    });
 } finally {
   await browser?.close();
   rmSync(root, { recursive: true, force: true });

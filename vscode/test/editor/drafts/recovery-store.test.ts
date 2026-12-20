@@ -2,7 +2,10 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { Draft, identity } from "../../../src/editor/drafts/draft.ts";
 import { recoveryStore } from "../../../src/editor/drafts/recovery-store.ts";
-import type { TabAddress } from "../../../src/editor/drafts/restore.ts";
+import type {
+  LocalDraft,
+  TabAddress,
+} from "../../../src/editor/drafts/restore.ts";
 
 function storage(
   read?: (key: string) => void,
@@ -126,6 +129,102 @@ test("a pending save cannot resurrect reverted changes", async () => {
   await Promise.all([save, revert]);
   assert.equal(await store.read(id), undefined);
   assert.deepEqual(await store.list([]), { found: [], unreadable: 0 });
+});
+
+test("a missing scoped secret after restart is unreadable, even with an older profile copy", async () => {
+  const { store, secrets, state } = storage();
+  await store.remember(address.uri, address);
+  await store.persist(address, edited());
+  assert.deepEqual(await store.read(id), snapshot);
+  secrets.clear();
+  const legacy = "spook.draft." + id;
+  secrets.set(legacy, JSON.stringify(snapshot));
+  const reads: string[] = [];
+  const restarted = storage((key) => reads.push(key), secrets, state).store;
+  await assert.rejects(restarted.read(id));
+  assert.deepEqual(await restarted.list([]), { found: [], unreadable: 1 });
+  assert.equal(await restarted.hasDrafts(address.home), true);
+  assert.ok(!reads.includes(legacy));
+});
+
+test("offer cleanup only for missing scoped drafts in the selected home", async () => {
+  const { store, secrets, state } = storage();
+  const other = { ...address, home: "https://two.example/" };
+  await store.persist(other, edited(other));
+  await store.remember(address.uri, address);
+  await store.persist(address, edited());
+  secrets.clear();
+  const damaged = { ...address, key: "damaged" };
+  await store.persist(damaged, edited(damaged));
+  const [damagedKey] = secrets.keys();
+  secrets.set(damagedKey, "private broken snapshot");
+  const legacy = { ...address, key: "legacy" };
+  state.set(
+    "spook.recovery." +
+      (await identity(legacy.home, legacy.ref.kind, legacy.key)),
+    legacy,
+  );
+  const restarted = storage(undefined, secrets, state).store;
+  const missing: LocalDraft[] = [];
+  assert.deepEqual(await restarted.list([], new Map(), address.home, missing), {
+    found: [],
+    unreadable: 2,
+  });
+  assert.equal(missing.length, 1);
+  const [entry] = missing;
+  assert.equal(entry.id, id);
+  assert.equal(entry.home, address.home);
+  assert.equal(entry.key, address.key);
+  assert.deepEqual(entry.ref, address.ref);
+  assert.equal(await restarted.forgetMissing(entry), true);
+  assert.equal(await restarted.forgetMissing(entry), false);
+  assert.equal(await restarted.read(id), undefined);
+  const remaining: LocalDraft[] = [];
+  assert.equal(
+    (await restarted.list([], new Map(), undefined, remaining)).unreadable,
+    2,
+  );
+  assert.deepEqual(
+    remaining.map((item) => item.home),
+    [other.home],
+  );
+  assert.equal(secrets.get(damagedKey), "private broken snapshot");
+});
+
+test("a recovered secret cancels stale cleanup without losing the draft", async () => {
+  const { store, secrets } = storage();
+  await store.persist(address, edited());
+  const [[key, raw]] = secrets;
+  secrets.delete(key);
+  const missing: LocalDraft[] = [];
+  await store.list([], new Map(), address.home, missing);
+  assert.equal(missing.length, 1);
+  secrets.set(key, raw);
+  assert.equal(await store.forgetMissing(missing[0]), false);
+  assert.deepEqual(await store.read(id), snapshot);
+  const result = await store.list([]);
+  assert.deepEqual(
+    result.found.map((item) => item.id),
+    [id],
+  );
+  assert.equal(result.unreadable, 0);
+});
+
+test("clean historical tabs and legacy locators need no recovery secret after restart", async () => {
+  const { store, secrets, state } = storage();
+  await store.remember(address.uri, address);
+  await store.persist(address, edited());
+  await store.remove(id);
+  for (const records of [
+    state,
+    new Map([["spook.tab." + address.uri, address]]),
+    new Map([["spook.recovery." + id, address]]),
+  ]) {
+    const restarted = storage(undefined, secrets, records).store;
+    assert.equal(await restarted.read(id), undefined);
+    assert.deepEqual(await restarted.list([]), { found: [], unreadable: 0 });
+    assert.equal(await restarted.hasDrafts(address.home), false);
+  }
 });
 
 test("one damaged record never exposes its YAML or hides the other drafts", async () => {

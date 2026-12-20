@@ -40,13 +40,18 @@ export function draftRecovery(
   files: DraftFiles,
   stopInspection: (doc: TextDocument) => void,
 ) {
-  async function pick(home?: string) {
-    const { found, unreadable } = await files.localChanges(new Map(), home);
-    if (unreadable)
+  async function pick(home?: string): Promise<void> {
+    const missing: LocalDraft[] = [];
+    const { found, unreadable } = await files.localChanges(
+      new Map(),
+      home,
+      missing,
+    );
+    if (unreadable > missing.length)
       void window.showWarningMessage(
         "Some local drafts could not be read. Their recovery copies were left untouched.",
       );
-    if (!found.length) {
+    if (!found.length && !missing.length) {
       if (!unreadable)
         void window.showInformationMessage(
           "No local drafts in this workspace.",
@@ -54,13 +59,17 @@ export function draftRecovery(
       return;
     }
     const selected = await window.showQuickPick(
-      found.map((entry) => ({
+      [...found, ...missing].map((entry) => ({
         label: draftLabel(entry, files),
         description: homeHost(entry.home),
         detail: [
           (entry.key.startsWith("new:") ? "New " : "") + entry.ref.kind,
           entry.name && !entry.key.startsWith("new:") && entry.ref.id,
-          entry.dirty ? "Unsaved changes" : "Saved locally",
+          missing.includes(entry)
+            ? "Missing recovery copy"
+            : entry.dirty
+              ? "Unsaved changes"
+              : "Saved locally",
           entry.creationPending &&
             "Creation unconfirmed. Check Home Assistant before creating another copy.",
         ]
@@ -78,6 +87,32 @@ export function draftRecovery(
       },
     );
     if (!selected) return;
+    if (missing.includes(selected.entry)) {
+      const { entry, label } = selected;
+      const forget = "Forget Recovery Entry";
+      const choice = await window.showWarningMessage(
+        `Missing recovery copy for “${label}” on ${homeHost(entry.home)}.`,
+        {
+          modal: true,
+          detail: [
+            "VS Code could not find this draft in secure storage. Retry to check again.",
+            entry.key.startsWith("new:") &&
+              "Creation is unconfirmed. Check Home Assistant before creating another copy.",
+            "Forgetting this entry removes the local recovery link permanently. Nothing changes in Home Assistant.",
+          ]
+            .filter(Boolean)
+            .join("\n\n"),
+        },
+        "Retry",
+        forget,
+      );
+      if (choice === "Retry") return pick(home);
+      if (choice === forget && !(await files.forgetMissing(entry)))
+        void window.showWarningMessage(
+          "The recovery entry changed. Open Local Drafts again to review it.",
+        );
+      return;
+    }
     const doc = await files.reopenLocal(selected.entry);
     await window.showTextDocument(doc, { preview: false });
   }

@@ -3,6 +3,7 @@
 const { appendFileSync, existsSync, readFileSync } = require("node:fs");
 const traffic = process.env.SPOOK_TEST_TRAFFIC;
 const journal = process.env.SPOOK_TEST_SAVE_JOURNAL;
+const observer = journal && journal + ".observer";
 const pairLog = process.env.SPOOK_TEST_PAIR_LOG;
 function lateJournal() {
   try {
@@ -48,6 +49,8 @@ globalThis.WebSocket = class extends WebSocket {
     if ((!journal && !pairLog) || url !== "ws://supervisor/core/websocket")
       return;
     this.#observe = true;
+    if (observer && existsSync(observer))
+      appendFileSync(observer, "reconnect\n");
     this.addEventListener("message", (event) => {
       if (!this.#pair && this.#drop === undefined && this.#late === undefined)
         return;
@@ -112,11 +115,48 @@ globalThis.WebSocket = class extends WebSocket {
     });
   }
 
+  #reject(id) {
+    const reply = JSON.stringify({
+      id,
+      type: "result",
+      success: false,
+      error: { code: "unauthorized", message: "Unauthorized" },
+    });
+    queueMicrotask(() =>
+      this.dispatchEvent(new MessageEvent("message", { data: reply })),
+    );
+  }
+
   send(data) {
     // Keep only the negotiated versions and the journal's operation names.
     const recording = this.#observe && journal && existsSync(journal);
-    if (recording || (this.#observe && pairLog)) {
+    const testing = this.#observe && observer && existsSync(observer);
+    if (testing || recording || (this.#observe && pairLog)) {
       const request = frame(data);
+      if (testing) {
+        if (
+          request?.type === "subscribe_condition" &&
+          request.condition?.condition === "time" &&
+          request.condition.after === "21:30:00" &&
+          request.condition.before === "07:30:00" &&
+          !readFileSync(observer, "utf8").includes("denied\n")
+        ) {
+          appendFileSync(observer, "denied\n");
+          this.addEventListener(
+            "close",
+            () => {
+              if (existsSync(observer)) appendFileSync(observer, "closed\n");
+            },
+            { once: true },
+          );
+          return this.#reject(request.id);
+        }
+        if (
+          request?.type === "spook/editor/save_automation" &&
+          request.key === "1234567890123"
+        )
+          appendFileSync(observer, "save\n");
+      }
       if (
         request?.type === "spook/editor/compatibility" &&
         Number.isSafeInteger(request.id) &&
@@ -145,16 +185,7 @@ globalThis.WebSocket = class extends WebSocket {
               { once: true },
             );
           }
-          const reply = JSON.stringify({
-            id: request.id,
-            type: "result",
-            success: false,
-            error: { code: "unauthorized", message: "Unauthorized" },
-          });
-          queueMicrotask(() =>
-            this.dispatchEvent(new MessageEvent("message", { data: reply })),
-          );
-          return;
+          return this.#reject(request.id);
         } else {
           appendFileSync(journal, "save\n");
           this.#drop = request.id;

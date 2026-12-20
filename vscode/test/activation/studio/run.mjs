@@ -37,7 +37,7 @@ import {
 } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
-import { setTimeout as delay } from "node:timers/promises";
+import { checkOptionalObserver } from "./optional-observer.mjs";
 import { chromium } from "playwright";
 import { assistant } from "../web/home/assistant.mjs";
 import { offline } from "./offline.mjs";
@@ -106,28 +106,17 @@ async function managed(page, home, rollback = false) {
   await picker.locator("input").first().fill(">Spook: Open Automation");
   const rows = picker.locator(".monaco-list-row:visible");
   await rows.filter({ hasText: "Open Automation" }).first().click();
-  await rows.filter({ hasText: "Browser smoke" }).first().click();
-  const lines = page.locator(".monaco-editor .view-line:visible");
+  const open = () => rows.filter({ hasText: "Browser smoke" }).first().click();
   if (rollback) {
-    await lines
+    await open();
+    await page
+      .locator(".monaco-editor .view-line:visible")
       .filter({ hasText: "From Home Assistant after reconnect" })
       .first()
       .waitFor();
     return;
   }
-  await lines.filter({ hasText: "Original" }).first().click();
-  await page.keyboard.press("End");
-  for (let i = 0; i < "Original".length; i++)
-    await page.keyboard.press("Shift+ArrowLeft");
-  await page.keyboard.insertText("Studio update");
-  await page.keyboard.press("ControlOrMeta+s");
-  for (
-    let i = 0;
-    i < 60 && (await home.read("Automation")) !== "Studio update";
-    i++
-  )
-    await delay(200);
-  assert.equal(await home.read("Automation"), "Studio update");
+  await checkOptionalObserver(page, home, journal, open);
   await checkCompeting(page, home);
   await checkRuns(page, home);
   await checkComparedInputs(page, home);
