@@ -1,8 +1,15 @@
+import { themeColorOffsets } from "./theme-colors.ts";
+import { themeRgb } from "./theme-rgb.ts";
 import { isNode, isScalar, isSeq, parseDocument, visit } from "yaml";
 
 export type RGB = [number, number, number];
 type Span = { start: number; end: number };
-export type ColorValue = Span & { rgb: RGB; channels?: Span[] };
+export type ColorValue = Span & {
+  rgb: RGB;
+  channels?: Span[];
+  alpha?: number;
+  alphaChannel?: Span;
+};
 
 const nonHex = new Set([
   "rgb_color",
@@ -13,17 +20,27 @@ const nonHex = new Set([
   "state_color",
 ]);
 
-function hexColor(text: string, value: unknown): ColorValue | undefined {
+function hexColor(
+  text: string,
+  value: unknown,
+  theme: boolean,
+): ColorValue | undefined {
   if (!isScalar(value) || !value.range) return;
   const [start, end] = value.range;
-  const match = /^(["'])#([\da-f]{3}|[\da-f]{6})\1$/i.exec(
+  const match = /^(["'])#([\da-f]{3,4}|[\da-f]{6}|[\da-f]{8})\1$/i.exec(
     text.slice(start, end),
   );
   if (!match) return;
   const digits = match[2];
-  const full = digits.length === 3 ? digits.replace(/./g, "$&$&") : digits;
-  const n = parseInt(full, 16);
-  return { start, end, rgb: [n >> 16, (n >> 8) & 255, n & 255] };
+  const full = digits.length <= 4 ? digits.replace(/./g, "$&$&") : digits;
+  if (full.length === 8 && !theme) return;
+  const n = parseInt(full.slice(0, 6), 16);
+  return {
+    start,
+    end,
+    rgb: [n >> 16, (n >> 8) & 255, n & 255],
+    ...(full.length === 8 && { alpha: parseInt(full.slice(6), 16) / 255 }),
+  };
 }
 
 function rgbColor(text: string, value: unknown): ColorValue | undefined {
@@ -48,10 +65,11 @@ function rgbColor(text: string, value: unknown): ColorValue | undefined {
   return { start: channels[0].start, end: channels[2].end, channels, rgb };
 }
 
-export function colorValues(text: string): ColorValue[] {
+export function colorValues(text: string, area?: string): ColorValue[] {
   const doc = parseDocument(text, { stringKeys: true });
   if (doc.errors.length) return [];
   const colors: ColorValue[] = [];
+  const themes = area && themeColorOffsets(doc.contents, area);
   visit(doc, {
     // A tagged value can be a secret key. Editing an anchor also changes
     // every alias using it, including aliases in unrelated mappings.
@@ -70,12 +88,17 @@ export function colorValues(text: string): ColorValue[] {
         return visit.SKIP;
       const name = key.value;
       let color: ColorValue | undefined;
-      if (name === "rgb_color") color = rgbColor(text, value);
+      if (value.range && themes && themes.has(value.range[0])) {
+        color =
+          hexColor(text, value, true) ??
+          themeRgb(text, value.range[0], value.range[1]);
+        if (color?.alphaChannel) color.end = color.alphaChannel.end;
+      } else if (name === "rgb_color") color = rgbColor(text, value);
       else if (
         name === "color" ||
         (name.endsWith("_color") && !nonHex.has(name))
       )
-        color = hexColor(text, value);
+        color = hexColor(text, value, false);
       if (color) colors.push(color);
       if (colors.length >= 500) return visit.BREAK;
     },
@@ -83,11 +106,26 @@ export function colorValues(text: string): ColorValue[] {
   return colors;
 }
 
-export function colorText(text: string, value: ColorValue, rgb: RGB) {
+export function colorText(
+  text: string,
+  value: ColorValue,
+  rgb: RGB,
+  alpha = value.alpha,
+) {
   const { start, end, channels } = value;
   let result = text.slice(start, end);
+  if (
+    rgb.every((byte, index) => byte === value.rgb[index]) &&
+    (value.alpha === undefined || alpha === value.alpha)
+  )
+    return result;
   if (channels) {
     // Replace from the right so comments and separators keep their offsets.
+    if (value.alphaChannel && alpha !== undefined && alpha !== value.alpha) {
+      result =
+        result.slice(0, value.alphaChannel.start - start) +
+        Number(alpha.toFixed(4));
+    }
     for (let i = 2; i >= 0; i--) {
       const part = channels[i];
       result =
@@ -97,9 +135,13 @@ export function colorText(text: string, value: ColorValue, rgb: RGB) {
     }
     return result;
   }
-  let hex = rgb.map((n) => n.toString(16).padStart(2, "0")).join("");
-  if (result.length === 6 && rgb.every((n) => n % 17 === 0))
-    hex = hex[0] + hex[2] + hex[4];
+  const bytes =
+    value.alpha === undefined
+      ? rgb
+      : [...rgb, Math.round((alpha ?? value.alpha) * 255)];
+  let hex = bytes.map((n) => n.toString(16).padStart(2, "0")).join("");
+  if (result.length === 3 + bytes.length && bytes.every((n) => n % 17 === 0))
+    hex = hex.replace(/(.)\1/g, "$1");
   if (/[A-F]/.test(result)) hex = hex.toUpperCase();
   return result[0] + "#" + hex + result[0];
 }

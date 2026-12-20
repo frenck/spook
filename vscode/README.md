@@ -495,6 +495,11 @@ helper’s own options. Spook keeps quoted choices such as `"on"` as strings.
 It also suggests numeric and text input modes, boolean settings and time
 units inside a timer’s `duration` mapping. These suggestions work offline.
 
+In Home Assistant theme files, hover over a color swatch to edit a quoted
+hex value, `rgb()` or `rgba()`. The picker recognizes light and dark mode
+overrides and supports transparency in `rgba()`, `#RGBA` and `#RRGGBBAA`.
+Spook leaves CSS expressions, tagged references and shared anchors alone.
+
 These checks cover common mistakes such as a minimum
 above a maximum or a scene without entities.
 

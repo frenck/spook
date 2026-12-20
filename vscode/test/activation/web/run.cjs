@@ -48,6 +48,38 @@ exports.run = async function () {
       (location) => location.uri?.toString() === target.toString(),
     );
   });
+  for (const [source, expected, alpha] of [
+    ["'#ABC8'", "'#0FAF'", 136 / 255],
+    ["10,  20, 30, .35", "0,  255, 170, 1", 0.35],
+  ]) {
+    const swatch = await eventually(
+      "Missing theme swatch for " + source,
+      async () => {
+        const colors = await commands.executeCommand(
+          "vscode.executeDocumentColorProvider",
+          root.uri,
+        );
+        return colors.find((item) => root.getText(item.range) === source);
+      },
+    );
+    check(
+      Math.abs(swatch.color.alpha - alpha) < 0.00001,
+      "Wrong theme transparency",
+    );
+    const options = await commands.executeCommand(
+      "vscode.executeColorPresentationProvider",
+      new vscode.Color(0, 1, 170 / 255, 1),
+      { uri: root.uri, range: swatch.range },
+    );
+    check(
+      options.some(
+        (item) =>
+          item.textEdit?.newText === expected &&
+          item.textEdit.range.isEqual(swatch.range),
+      ),
+      "Theme picker lost formatting for " + source,
+    );
+  }
   async function expectHelp(document, word) {
     const position = document.positionAt(document.getText().indexOf(word) + 1);
     await eventually("Missing documentation hover for " + word, async () => {

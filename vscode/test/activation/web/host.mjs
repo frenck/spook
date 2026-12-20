@@ -91,7 +91,7 @@ variables:
   copyFileSync(new URL("./run.cjs", import.meta.url), join(tests, "run.cjs"));
   writeFileSync(
     join(folder, "configuration.yaml"),
-    "homeassistant:\n  name: !secret home_name\n  packages: !include_dir_named packages\nautomation: !include automations.yaml\nscript: !include scripts.yaml\nlovelace:\n  dashboards:\n    test-dashboard:\n      mode: yaml\n      filename: dashboard.yaml\n",
+    "homeassistant:\n  name: !secret home_name\n  packages: !include_dir_named packages\nautomation: !include automations.yaml\nscript: !include scripts.yaml\nfrontend:\n  themes:\n    Test:\n      modes:\n        dark:\n          ha-color-primary-50: '#ABC8'\n          primary-color: rgba(10,  20, 30, .35) # keep\nlovelace:\n  dashboards:\n    test-dashboard:\n      mode: yaml\n      filename: dashboard.yaml\n",
   );
   writeFileSync(
     join(folder, "dashboard.yaml"),

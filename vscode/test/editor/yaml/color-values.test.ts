@@ -88,3 +88,28 @@ test("package colors skip tagged references and anchors, retaining literal sibli
     ["12, 34, 56", "'#456'"],
   );
 });
+
+test("theme hex edits preserve transparency, case and shorthand when representable", () => {
+  for (const [hex, output] of [
+    ["#ABC8", "#0FA8"],
+    ["#AAbbCC88", "#00FFAA88"],
+    ["#abc8", "#0fa8"],
+    ["#aabbcc88", "#00ffaa88"],
+  ]) {
+    const text = "  primary-color: '" + hex + "'";
+    const [value] = colorValues(text, "themes:named");
+    assert.equal(value.alpha, 136 / 255);
+    assert.equal(colorText(text, value, value.rgb), "'" + hex + "'");
+    assert.equal(colorText(text, value, [0, 255, 170]), "'" + output + "'");
+    assert.equal(colorText(text, value, [1, 2, 3], 0.5), "'#01020380'");
+  }
+});
+
+test("adjust alpha only when the source includes it", () => {
+  const text = "Night:\r\n  primary-color: rgba(1,  2, 3, .50) # note";
+  const [value] = colorValues(text, "themes");
+  assert.equal(colorText(text, value, [3, 2, 1]), "3,  2, 1, .50");
+  assert.equal(colorText(text, value, [1, 2, 3], 0.125), "1,  2, 3, 0.125");
+  assert.deepEqual(colorValues("color: '#abcd'"), []);
+  assert.deepEqual(colorValues(text, "script"), []);
+});

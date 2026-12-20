@@ -21,18 +21,25 @@ export function registerColors(local?: ConfigurationFile): Disposable {
   // VS Code asks for presentations repeatedly as the picker moves.
   const cache = new WeakMap<
     TextDocument,
-    { version: number; colors: ColorValue[] }
+    { version: number; area?: string; colors: ColorValue[] }
   >();
   async function colors(doc: TextDocument, token: CancellationToken) {
     if (token.isCancellationRequested || doc.isClosed) return [];
-    if (local) {
-      if (!(await local.source(doc)) || token.isCancellationRequested)
-        return [];
-    }
+    const version = doc.version;
+    const source = await local?.source(doc);
+    if (
+      (local && !source?.current()) ||
+      doc.version !== version ||
+      doc.isClosed ||
+      token.isCancellationRequested
+    )
+      return [];
+    const area = source?.data.area(source.path);
     const cached = cache.get(doc);
-    if (cached?.version === doc.version) return cached.colors;
-    const values = colorValues(doc.getText());
-    cache.set(doc, { version: doc.version, colors: values });
+    if (cached?.version === version && cached.area === area)
+      return cached.colors;
+    const values = colorValues(doc.getText(), area);
+    cache.set(doc, { version, area, colors: values });
     return values;
   }
   return languages.registerColorProvider(
@@ -40,10 +47,10 @@ export function registerColors(local?: ConfigurationFile): Disposable {
     {
       async provideDocumentColors(doc, token) {
         return (await colors(doc, token)).map(
-          ({ start, end, rgb: [r, g, b] }) =>
+          ({ start, end, rgb: [r, g, b], alpha = 1 }) =>
             new ColorInformation(
               new Range(doc.positionAt(start), doc.positionAt(end)),
-              new Color(r / 255, g / 255, b / 255, 1),
+              new Color(r / 255, g / 255, b / 255, alpha),
             ),
         );
       },
@@ -59,9 +66,13 @@ export function registerColors(local?: ConfigurationFile): Disposable {
           Math.round(color.green * 255),
           Math.round(color.blue * 255),
         ];
-        const text = colorText(document.getText(), value, rgb);
+        const text = colorText(document.getText(), value, rgb, color.alpha);
         const presentation = new ColorPresentation(
-          value.channels ? `rgb(${rgb.join(", ")})` : text.slice(1, -1),
+          value.alphaChannel
+            ? `rgba(${text})`
+            : value.channels
+              ? `rgb(${rgb.join(", ")})`
+              : text.slice(1, -1),
         );
         presentation.textEdit = TextEdit.replace(range, text);
         return [presentation];
