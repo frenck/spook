@@ -1,3 +1,4 @@
+import { registerConfigurationFolder } from "./add-folder.ts";
 import { responseProblems } from "../validation/response-values.ts";
 import { durationProblems } from "../validation/duration.ts";
 import { registerDashboardLinks } from "../dashboards/route-references.ts";
@@ -279,6 +280,7 @@ export function registerConfiguration(
   registerSecretCommands(context, selector, projects);
   registerBlueprints(context, selector, projects, options.live);
   context.subscriptions.push(
+    registerConfigurationFolder(),
     commands.registerCommand("spook.includingFile", async () => {
       const doc = window.activeTextEditor?.document;
       if (!doc) return;

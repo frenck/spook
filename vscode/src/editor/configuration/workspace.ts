@@ -14,7 +14,7 @@ import {
   type Link,
 } from "./project.ts";
 
-import type { Entry } from "./paths.ts";
+import { configuration, type Entry } from "./paths.ts";
 
 export function folderOf(uri: Uri) {
   if (
@@ -42,12 +42,30 @@ export function projectUri(folder: WorkspaceFolder, path: string) {
   return Uri.joinPath(folder.uri, ...path.split("/"));
 }
 
-async function readYaml(uri: Uri, signal: AbortSignal) {
+// VS Code gives the deepest workspace folder ownership, even if the
+// parent includes that folder and links to a different home.
+function owns(folder: WorkspaceFolder, uri: Uri) {
+  return (
+    workspace.isTrusted &&
+    workspace.getWorkspaceFolder(uri)?.uri.toString() === folder.uri.toString()
+  );
+}
+
+function check(folder: WorkspaceFolder, uri: Uri, signal: AbortSignal) {
   signal.throwIfAborted();
+  if (!owns(folder, uri)) throw new Error("Outside this configuration folder.");
+}
+
+async function readYaml(
+  folder: WorkspaceFolder,
+  uri: Uri,
+  signal: AbortSignal,
+) {
+  check(folder, uri, signal);
   const stat = await workspace.fs.stat(uri);
   if (stat.type !== FileType.File || stat.size > 1_000_000)
     throw new Error("Cannot inspect this YAML file.");
-  signal.throwIfAborted();
+  check(folder, uri, signal);
   const doc = workspace.textDocuments.find(
     (open) => open.uri.toString() === uri.toString(),
   );
@@ -57,7 +75,7 @@ async function readYaml(uri: Uri, signal: AbortSignal) {
     return text;
   }
   const bytes = await workspace.fs.readFile(uri);
-  signal.throwIfAborted();
+  check(folder, uri, signal);
   return new TextDecoder("utf-8", { fatal: true }).decode(bytes);
 }
 
@@ -66,13 +84,20 @@ async function readYaml(uri: Uri, signal: AbortSignal) {
 function secretLookup(folder: WorkspaceFolder) {
   const controller = new AbortController();
   const catalogs = new Map<string, Promise<SecretCatalog>>();
-  function get(source: string) {
+  async function get(source: string): Promise<SecretCatalog> {
+    const uri = projectUri(folder, source);
+    const valid = () => !controller.signal.aborted && owns(folder, uri);
+    if (!valid()) return { keys: new Map(), incomplete: true };
     const directory = source.slice(0, source.lastIndexOf("/") + 1);
     let task = catalogs.get(directory);
     if (!task) {
       task = secretCatalog(source, async (path) => {
         try {
-          return await readYaml(projectUri(folder, path), controller.signal);
+          return await readYaml(
+            folder,
+            projectUri(folder, path),
+            controller.signal,
+          );
         } catch (error) {
           if (error instanceof FileSystemError && error.code === "FileNotFound")
             return;
@@ -81,7 +106,8 @@ function secretLookup(folder: WorkspaceFolder) {
       });
       catalogs.set(directory, task);
     }
-    return task;
+    const catalog = await task;
+    return valid() ? catalog : { keys: new Map(), incomplete: true };
   }
   return { get, dispose: () => controller.abort() };
 }
@@ -95,16 +121,18 @@ async function load(
   return project(
     {
       async list(path) {
-        signal.throwIfAborted();
+        const directory = path ? projectUri(folder, path) : folder.uri;
+        const owner = path ? directory : projectUri(folder, configuration);
+        check(folder, owner, signal);
         const previous = listings.get(path);
         if (previous) return previous;
-        const items = await workspace.fs.readDirectory(
-          path ? projectUri(folder, path) : folder.uri,
-        );
-        signal.throwIfAborted();
+        const items = await workspace.fs.readDirectory(directory);
+        check(folder, owner, signal);
         const entries = items
           .filter(
-            ([, type]) => type === FileType.Directory || type === FileType.File,
+            ([name, type]) =>
+              (type === FileType.Directory || type === FileType.File) &&
+              owns(folder, Uri.joinPath(directory, name)),
           )
           .map(([name, type]) => ({
             name,
@@ -113,7 +141,7 @@ async function load(
         if (listings.size < 256) listings.set(path, entries);
         return entries;
       },
-      read: (path) => readYaml(projectUri(folder, path), signal),
+      read: (path) => readYaml(folder, projectUri(folder, path), signal),
     },
     parsed,
   );
@@ -136,6 +164,7 @@ export function configurationProjects() {
     string,
     {
       controller: AbortController;
+      sameRoots: () => boolean;
       task: Promise<Project>;
       secrets: ReturnType<typeof secretLookup>;
       parsed: Map<string, ParsedFile>;
@@ -170,13 +199,29 @@ export function configurationProjects() {
     )
       return;
     const key = folder.uri.toString();
+    const marker = projectUri(folder, configuration);
+    if (!owns(folder, marker)) return;
     let record = cache.get(key);
+    if (record && !record.sameRoots()) {
+      invalidate(folder);
+      record = undefined;
+    }
     if (!record || record.controller.signal.aborted) {
       const controller = new AbortController();
       const parsed = new Map(record?.parsed);
       const listings = new Map(record?.listings);
+      const roots = (workspace.workspaceFolders ?? []).map((root) =>
+        root.uri.toString(),
+      );
       record = {
         controller,
+        sameRoots() {
+          const now = workspace.workspaceFolders ?? [];
+          return (
+            roots.length === now.length &&
+            now.every((root, index) => root.uri.toString() === roots[index])
+          );
+        },
         task: load(folder, controller.signal, parsed, listings),
         secrets: record?.secrets ?? secretLookup(folder),
         listings,
@@ -186,7 +231,9 @@ export function configurationProjects() {
     }
     const data = await record.task.catch(() => undefined);
     const current = () =>
-      workspace.isTrusted && !record.controller.signal.aborted;
+      !record.controller.signal.aborted &&
+      record.sameRoots() &&
+      owns(folder, marker);
     if (data && current()) return { data, current, secrets: record.secrets };
   }
 
@@ -202,7 +249,10 @@ export function configurationProjects() {
     if (!project) return;
     const { data } = project;
     const current = () =>
-      project.current() && !doc.isClosed && version === doc.version;
+      project.current() &&
+      owns(folder, doc.uri) &&
+      !doc.isClosed &&
+      version === doc.version;
     const path = projectPath(folder, doc.uri);
     const links =
       data.links.get(path) ??

@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { registerHooks } from "node:module";
 import test from "node:test";
+import type { Uri, WorkspaceFolder } from "vscode";
 import type { Remote } from "../../../../src/connection/session.ts";
 import { project } from "../../../../src/editor/configuration/project.ts";
 import { folder } from "../configuration-host.ts";
@@ -9,7 +10,10 @@ const api =
   "data:text/javascript," +
   encodeURIComponent(`
   export const workspace = {};
-  export const Uri = { joinPath: (uri, ...parts) => [uri.path, ...parts].join("/") };
+  export const Uri = { joinPath: (uri, ...parts) => {
+    const path = [uri.path, ...parts].join("/");
+    return { ...uri, path, toString: () => path };
+  } };
   export const FileType = {};
   export class FileSystemError extends Error {}
   export class Range { constructor(line, character) { this.start = {line, character}; } }
@@ -55,6 +59,10 @@ async function host(extra = "") {
     folder("other"),
     folder("mounted", "spook"),
   ];
+  workspace.getWorkspaceFolder = (uri: Uri) =>
+    workspace.workspaceFolders.find((root: WorkspaceFolder) =>
+      uri.path.startsWith(root.uri.path + "/"),
+    );
   const find = linkedSource(
     {
       async forFolder(root) {
@@ -118,4 +126,30 @@ test("open a declared dashboard in a remote workspace only when unique", async (
   );
   workspace.workspaceFolders.push(folder("copy"));
   assert.equal(await find(remote, dashboard), undefined);
+});
+
+test("a new owner during lookup blocks stale script and automation locations", async () => {
+  const { find } = await host();
+  const scriptHit = find(remote, script, "lights");
+  const automationHit = find(remote, automation, "0012");
+  workspace.getWorkspaceFolder = () => folder("other");
+  assert.equal(await scriptHit, undefined);
+  assert.equal(await automationHit, undefined);
+});
+
+test("recheck the remote root after resolving a dashboard declaration", async () => {
+  const { find, data } = await host(
+    "lovelace:\n  dashboards:\n    wall-panel:\n      mode: yaml\n      filename: wall.yaml\n",
+  );
+  workspace.workspaceFolders = [folder("remote", "vscode-remote")];
+  const resolve = data.dashboardSource;
+  data.dashboardSource = async (id) => {
+    const source = await resolve(id);
+    workspace.getWorkspaceFolder = () => undefined;
+    return source;
+  };
+  assert.equal(
+    await find(remote, { kind: "dashboard", id: "wall-panel" }),
+    undefined,
+  );
 });

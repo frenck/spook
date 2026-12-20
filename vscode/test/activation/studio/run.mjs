@@ -1,3 +1,4 @@
+import { checkNested, installNested } from "./nested.mjs";
 import { checkRestart } from "./recovery.mjs";
 import { server } from "./server.mjs";
 import { installBlueprint } from "../hallway/blueprint-home.mjs";
@@ -207,6 +208,9 @@ lovelace:
   console.log(
     "Verified the installed Spook listing, version, icon and getting started guide",
   );
+  const repository = join(root, "repository");
+  installNested(repository);
+  await run(browser, checkNested, undefined, repository);
   installMixed(project);
   await run(browser, offline);
   const formatted = source.replace("alias:   ", "alias: ");

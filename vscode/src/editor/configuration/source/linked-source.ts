@@ -1,7 +1,11 @@
 import { Location, Range, workspace, type WorkspaceFolder } from "vscode";
 import type { Remote } from "../../../connection/session.ts";
 import type { DocumentRef } from "../../drafts/draft.ts";
-import { projectUri, type configurationProjects } from "../workspace.ts";
+import {
+  folderOf,
+  projectUri,
+  type configurationProjects,
+} from "../workspace.ts";
 
 export function linkedSource(
   projects: Pick<ReturnType<typeof configurationProjects>, "forFolder">,
@@ -53,20 +57,18 @@ export function linkedSource(
         const source = dashboards[i];
         if (source?.problem === "not-declared") continue;
         if (!source?.path || result) return;
-        result = new Location(
-          projectUri(roots[i], source.path),
-          new Range(0, 0, 0, 0),
-        );
+        const uri = projectUri(roots[i], source.path);
+        if (folderOf(uri)?.uri.toString() !== roots[i].uri.toString()) return;
+        result = new Location(uri, new Range(0, 0, 0, 0));
         continue;
       }
       for (const symbol of project.data.symbols) {
         if (symbol.kind !== ref.kind || symbol.id !== id) continue;
         if (result) return;
         const { path, line, column } = symbol;
-        result = new Location(
-          projectUri(roots[i], path),
-          new Range(line, column, line, column),
-        );
+        const uri = projectUri(roots[i], path);
+        if (folderOf(uri)?.uri.toString() !== roots[i].uri.toString()) return;
+        result = new Location(uri, new Range(line, column, line, column));
       }
     }
     return result;

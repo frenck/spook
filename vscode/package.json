@@ -167,6 +167,12 @@
         "category": "Spook"
       },
       {
+        "command": "spook.addConfigurationFolder",
+        "title": "Add Configuration Folder to Workspace…",
+        "category": "Spook",
+        "icon": "$(folder-opened)"
+      },
+      {
         "command": "spook.linkConfiguration",
         "title": "Link Configuration to Home Assistant…",
         "category": "Spook"
@@ -1144,8 +1150,12 @@
           "when": "isWorkspaceTrusted && workspaceFolderCount > 0 && !spook.workspace"
         },
         {
+          "command": "spook.addConfigurationFolder",
+          "when": "isWorkspaceTrusted && spook.nestedConfiguration && !spook.workspace"
+        },
+        {
           "command": "spook.linkConfiguration",
-          "when": "workspaceFolderCount > 0 && !spook.workspace"
+          "when": "workspaceFolderCount > 0 && !spook.workspace && !spook.nestedConfiguration"
         },
         {
           "command": "spook.disconnect",
@@ -1754,6 +1764,11 @@
       ],
       "editor/title": [
         {
+          "command": "spook.addConfigurationFolder",
+          "when": "isWorkspaceTrusted && spook.nestedConfiguration && !spook.workspace && resourceFilename == configuration.yaml",
+          "group": "navigation@4"
+        },
+        {
           "command": "spook.compareDocument",
           "when": "!spook.newDraft && (resourceScheme == spook)",
           "group": "navigation@10"
@@ -1930,6 +1945,11 @@
         }
       ],
       "editor/context": [
+        {
+          "command": "spook.addConfigurationFolder",
+          "when": "isWorkspaceTrusted && spook.nestedConfiguration && !spook.workspace && resourceFilename == configuration.yaml",
+          "group": "navigation@4"
+        },
         {
           "command": "spook.replaceAcrossFiles",
           "when": "spook.connected && (resourceScheme == spook || spook.configurationFile)",
