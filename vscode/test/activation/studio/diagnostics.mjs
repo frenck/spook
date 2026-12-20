@@ -1,3 +1,4 @@
+import { menuAction } from "../keyboard.mjs";
 import { readFileSync, writeFileSync } from "node:fs";
 
 // A failed check logs the server's reported line. Keep the local copy valid.
@@ -29,13 +30,19 @@ export async function checkDiagnostics(page, serverConfig) {
         name: /^ERROR, The system cannot check_config.*\b\d+ occurrences?\b/,
       })
       .first();
-    await log.click({ button: "right" });
-    await page
-      .locator(".monaco-menu:visible")
-      .getByText("Open Reported YAML", { exact: true })
-      .first()
-      .hover();
-    await page.keyboard.press("Enter");
+    await log.waitFor();
+    const tree = page.getByRole("tree", { name: "Repairs and Logs" });
+    await tree.and(page.locator(":focus")).waitFor();
+    // Other errors can arrive while the tree opens. Navigate by the
+    // announced message instead of assuming the first log is the check.
+    const active = log.and(page.locator(".focused"));
+    if (!(await active.isVisible())) {
+      await page.keyboard.press("Home");
+      for (let i = 0; i < 30 && !(await active.isVisible()); i++)
+        await page.keyboard.press("ArrowDown");
+    }
+    await active.waitFor();
+    await menuAction(page, "Open Reported YAML");
     await page
       .locator(".tab.active")
       .filter({ hasText: "configuration.yaml" })

@@ -1,3 +1,4 @@
+import { menuAction } from "../keyboard.mjs";
 import { reviewFix } from "../review.mjs";
 import { checkCardReview } from "./card-review.mjs";
 import { checkSubscriptions } from "./subscriptions.mjs";
@@ -128,20 +129,7 @@ async function checkSidebarKeyboard(page, command, picker) {
   assert.ok(id);
   assert.equal(await home.getAttribute("aria-activedescendant"), id);
 
-  async function menuAction(name) {
-    await keyboard.press("Shift+F10");
-    const action = page.getByRole("menuitem", { name, exact: true });
-    await action.waitFor();
-    await keyboard.press("Home");
-    const active = action.and(page.locator(":focus"));
-    for (let i = 0; i < 12 && !(await active.isVisible()); i++)
-      await keyboard.press("ArrowDown");
-    await active.waitFor();
-    await keyboard.press("Enter");
-    await action.waitFor({ state: "hidden" });
-  }
-
-  await menuAction("Toggle Entity Watch");
+  await menuAction(page, "Toggle Entity Watch");
   const watch = page.getByRole("tree", { name: "Watch", exact: true });
   await page
     .locator(".sidebar .pane:focus-within .pane-header")
@@ -153,7 +141,7 @@ async function checkSidebarKeyboard(page, command, picker) {
   await pin.waitFor();
   await keyboard.press("Home");
   await pin.and(page.locator(".focused")).waitFor();
-  await menuAction("Remove from Watch");
+  await menuAction(page, "Remove from Watch");
   await pin.waitFor({ state: "hidden" });
   await page
     .locator(".sidebar .message:visible")

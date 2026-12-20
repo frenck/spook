@@ -129,6 +129,18 @@ export async function checkAccessibleChecks(page) {
   await save.waitFor();
   const tab = page.locator(".tab.active");
   await tab.and(page.locator(".dirty")).waitFor();
+  await command("Focus on Local Drafts View");
+  await picker.waitFor({ state: "hidden" });
+  const draft = page.getByRole("treeitem", {
+    name: "Hallway lighting, automation.hallway_lighting, Unsaved changes, Automation",
+    exact: true,
+  });
+  await draft.waitFor();
+  await keyboard.press("Home");
+  await keyboard.press("ArrowDown");
+  await waitForActiveOption(draft);
+  await keyboard.press("ControlOrMeta+1");
+  await page.locator(".monaco-editor.focused:visible").first().waitFor();
   await keyboard.press("ControlOrMeta+z");
   await tab.and(page.locator(".tab:not(.dirty)")).waitFor();
   await save.waitFor({ state: "hidden" });
