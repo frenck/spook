@@ -532,6 +532,21 @@ class TestTemperature:
             _temperature("below", upper=0), forecast, {"period": "today"}, NOW
         ).expected
 
+    def test_one_day_without_its_low(self) -> None:
+        """Test a day without its low, among days with one, says the low is missing."""
+        forecast = _forecast(
+            {"temperature": 12, "templow": 5},
+            {"temperature": 12},
+            start=_local(2026, 6, 17),
+            forecast_type="daily",
+            step=DAY,
+        )
+
+        with pytest.raises(ForecastNotKnownError) as err:
+            ask(_temperature("below", upper=0), forecast, _next(30), NOW)
+
+        assert _reason(err) == "forecast_no_low"
+
     def test_below_daily_without_a_low(self) -> None:
         """Test a daily forecast without a low cannot say how cold it gets."""
         forecast = _forecast(

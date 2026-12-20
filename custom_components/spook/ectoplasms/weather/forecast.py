@@ -524,7 +524,9 @@ def _some_slot(
 
 
 def _every_slot(
-    part: InWindow, verdict: Callable[[Slot], bool | None], missing: str
+    part: InWindow,
+    verdict: Callable[[Slot], bool | None],
+    missing: str | Callable[[], str],
 ) -> Answer:
     """Return whether every slot in the window says yes, or why that is not known.
 
@@ -535,7 +537,7 @@ def _every_slot(
     if False in verdicts:
         return NOT_EXPECTED
     if None in verdicts:
-        raise field_missing(missing)
+        raise field_missing(missing() if callable(missing) else missing)
     if not part.covered:
         raise past_the_forecast()
 
@@ -808,18 +810,25 @@ class ThresholdQuestion(Question):
         self.required(part.slots, forecast.forecast_type)
         unit = forecast.units.get(self.unit) if self.unit else None
 
+        # What a slot could not tell, for the error when it is not known.
+        unknown: list[str] = []
+
         def verdict(slot: Slot) -> bool | None:
             verdicts = [
                 self.meets.value(value, unit)
                 for value in self.values(slot, forecast.forecast_type)
             ]
-            if self.meets.whole_window:
-                return _all_of(verdicts)
-            return _any_of(verdicts)
+            said = _all_of(verdicts) if self.meets.whole_window else _any_of(verdicts)
+            if said is None:
+                unknown.append(self.missing(slot, forecast.forecast_type))
+            return said
+
+        def missing() -> str:
+            return unknown[0] if unknown else self.field
 
         if self.meets.whole_window:
-            return _every_slot(part, verdict, self.field)
-        return _some_slot(part, verdict, self.field)
+            return _every_slot(part, verdict, missing)
+        return _some_slot(part, verdict, missing)
 
 
 @dataclass(frozen=True, slots=True)
