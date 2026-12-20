@@ -39,6 +39,21 @@ export async function checkLayout(page) {
     }
   }
 
+  // A tree refresh can clear focusedView while the palette opens. Retry
+  // only if the command has not yet been selected.
+  async function focusedCommand(container, name) {
+    await focus(container);
+    try {
+      await pick(name, true, 1500);
+    } catch (error) {
+      if (error.name !== "TimeoutError") throw error;
+      await keyboard.press("Escape");
+      await picker.waitFor({ state: "hidden" });
+      await focus(container);
+      await pick(name, true);
+    }
+  }
+
   // The disposable profile starts with no watched entities. Let Studio
   // replace the loading tree before requesting a focus-dependent action.
   await pick("Spook: Focus on Watch View", true);
@@ -46,25 +61,12 @@ export async function checkLayout(page) {
     .locator(".sidebar .message:visible")
     .filter({ hasText: "Right-click an automation or script" });
   await welcome.waitFor();
-  await focus("Spook");
-  await pick("View: Move Focused View", true);
+  await focusedCommand("Spook", "View: Move Focused View");
   await pick("Explorer");
   await sidebarTitle.filter({ hasText: "Explorer" }).waitFor();
   await welcome.waitFor();
-  await focus("Explorer");
+  await focusedCommand("Explorer", "View: Reset Focused View Location");
   console.log("Moved the Watch view to Explorer and focused it by command");
-
-  // Studio may refresh the newly moved tree just as the palette opens.
-  // If the focused-view command is absent, re-focus Watch and try once more.
-  try {
-    await pick("View: Reset Focused View Location", true, 1500);
-  } catch (error) {
-    if (error.name !== "TimeoutError") throw error;
-    await keyboard.press("Escape");
-    await picker.waitFor({ state: "hidden" });
-    await focus("Explorer");
-    await pick("View: Reset Focused View Location", true);
-  }
   await sidebarTitle.filter({ hasText: "Spook" }).waitFor();
   await welcome.waitFor();
   await focus("Spook");
