@@ -119,9 +119,10 @@ test("only literal links to named views trigger a lookup", () => {
     "/rooms/1.0",
     "/rooms/hal//",
     "/rooms/hal/further",
-    "/rooms/%68all",
-    "/rooms/caf%C3%A9",
     "/rooms/%2Fhall",
+    "/rooms/%2E%2E",
+    "/rooms/%2e%2e/hall",
+    "/rooms/caf%C3",
     "/rooms/%ZZ",
     "/rooms/hal?q=%zz",
     "/rooms/../hall",
@@ -161,4 +162,33 @@ test("escaped query data stays intact while the named view is corrected", () => 
   assert.equal(problem.replacement, "/rooms/kitchen");
   assert.equal(text.slice(problem.start, problem.end), "/rooms/kitchne");
   assert.deepEqual(navigationProblems(text, "/rooms"), []);
+});
+
+test("resolve percent-encoded view segments against literal declarations", () => {
+  for (const path of ["/rooms/%68all", "/rooms/caf%C3%A9"]) {
+    const text = `views: [{subview: true, back_path: '${path}'}]`;
+    const calls: string[] = [];
+    assert.deepEqual(
+      navigationProblems(text, "source", (id) => {
+        calls.push(id);
+        return "views: [{path: hall}, {path: café}]";
+      }),
+      [],
+    );
+    assert.deepEqual(calls, ["rooms"]);
+  }
+});
+
+test("correct an encoded typo over the original URL span and preserve the suffix", () => {
+  const text =
+    "views: [{path: café, subview: true, back_path: '/rooms/caf%C3%A8/?a=1#test'}]";
+  const problems = navigationProblems(text, "rooms");
+  assert.equal(problems.length, 1);
+  const [{ code, start, end, replacement }] = problems;
+  assert.equal(code, "dashboard.missing_view");
+  assert.equal(text.slice(start, end), "/rooms/caf%C3%A8");
+  assert.equal(replacement, "/rooms/caf%C3%A9");
+  const fixed = text.slice(0, start) + replacement + text.slice(end);
+  assert.equal(fixed, text.replace("%A8", "%A9"));
+  assert.deepEqual(navigationProblems(fixed, "rooms"), []);
 });

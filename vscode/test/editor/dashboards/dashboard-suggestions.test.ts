@@ -98,6 +98,10 @@ test("navigation matches unsaved views first, and ignores malformed dashboard pa
   assert.equal(items[0].displayName, "Kitchen");
   const entry = await describe(data, context, "/home/cook?foo=1");
   assert.equal(entry?.detail, "Kitchen");
+  assert.equal(
+    (await describe(data, context, "/home/%63ook/?q=1"))?.detail,
+    "Kitchen",
+  );
   const offline = homeData({
     async request() {
       throw Error("offline");

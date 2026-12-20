@@ -22,7 +22,12 @@ export async function savedLinks(
   try {
     // savedFiles checks unique identities and matching dashboard keys before
     // we interpret any result. Text matches alone may be titles or payloads.
-    const saved = await savedFiles(remote, path);
+    // A copied view URL can percent-encode any letter in its final segment.
+    const slash = path.indexOf("/", 1);
+    const saved = await savedFiles(
+      remote,
+      slash < 0 ? path : path.slice(0, slash + 1),
+    );
     if (!current()) return { files: [], truncated: false };
     const files = saved.files.filter(
       ({ ref, text }) =>

@@ -17,6 +17,7 @@ function insert(
   const path = launch ? ["data", "variables"] : ["data"];
   let owner = step;
   let start = step.range![1];
+  let empty: [number, number] | undefined;
   let indent = column(text, step.range![0]);
   let width = 2;
   const lines: string[] = [];
@@ -31,8 +32,24 @@ function insert(
       // An unfinished key with no value can accept its first child.
       start = child.range[0];
       indent += width;
-      owner.set(key, new YAMLMap());
-      break;
+      const blank = new YAMLMap(owner.schema);
+      owner.set(key, blank);
+      owner = blank;
+      continue;
+    }
+    if (isMap(child) && child.flow && child.range && !child.items.length) {
+      // Home Assistant often saves an empty data mapping as {}. Expand
+      // only a plain inline placeholder, preserving the header comment.
+      const [from, to] = child.range;
+      if (!/^\{[ \t]*\}$/.test(text.slice(from, to))) return;
+      let left = from;
+      while (left && /[ \t]/.test(text[left - 1])) left--;
+      if (text[left - 1] !== ":") return;
+      owner = child;
+      empty = [left, to];
+      start = to;
+      indent += width;
+      continue;
     }
     if (!isMap(child) || child.flow || !child.range) return;
     const next = column(text, child.range[0]);
@@ -58,7 +75,14 @@ function insert(
   }
   const newline = text.includes("\r\n") ? "\r\n" : "\n";
   const addition = newline + lines.join(newline);
-  return { start, addition, path };
+  if (empty)
+    return {
+      start: empty[0],
+      end: start,
+      addition: text.slice(empty[1], start) + addition,
+      path,
+    };
+  return { start, end: start, addition, path };
 }
 
 export function scriptInputEdit(
@@ -120,10 +144,10 @@ export function scriptInputEdit(
     if (step.flow) return;
     const edit = insert(text, step, !!site.entity, missing);
     if (!edit) return;
-    const { start, addition, path } = edit;
+    const { start, end, addition, path } = edit;
     // Keep block scalar values and all surrounding steps intact.
     const updated = parseDocument(
-      text.slice(0, start) + addition + text.slice(start),
+      text.slice(0, start) + addition + text.slice(end),
       options,
     );
     for (const key of missing) step.setIn([...path, key], null);
@@ -133,7 +157,10 @@ export function scriptInputEdit(
       JSON.stringify(updated.contents) !== JSON.stringify(root)
     )
       return;
-    const at = section.start + start;
-    return { start: at, end: at, text: addition };
+    return {
+      start: section.start + start,
+      end: section.start + end,
+      text: addition,
+    };
   }
 }

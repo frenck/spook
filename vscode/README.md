@@ -1351,7 +1351,10 @@ in common card layouts, including sections, stacks, badges and entity lists.
   Managed searches check open dashboards and local drafts for the same
   home, including closed drafts in this workspace. When connected, Spook
   also searches saved dashboards for the path. Unsaved edits take precedence.
-  The search skips dynamic paths and custom card settings.
+  Spook recognizes percent-encoded view names in copied links, so
+  `/my-home/caf%C3%A9` leads to the view named `café`. It searches for
+  the dashboard prefix and checks each matching link locally. The search
+  skips dynamic paths and custom card settings.
 
 Spook warns about duplicate view paths and broken named view links.
 A Quick Fix suggests a close match when only one view fits. These checks

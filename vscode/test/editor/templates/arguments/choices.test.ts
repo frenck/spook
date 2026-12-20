@@ -219,3 +219,30 @@ test("is_state_attr offers only advertised literal comparison values in function
   ])
     assert.deepEqual(await choices(raw), [], raw);
 });
+
+test("complete quoted states in is_state lists without advancing the call signature", async () => {
+  const { choices, source } = fixture();
+  for (const raw of [
+    "{{ is_state('select.mode', ['⌖', 'other']) }}",
+    "{{ is_state('select.mode', state=['other', '⌖']) }}",
+    "{{ is_state(entity_id='select.mode', state=[other, '⌖']) }}",
+    "{{ 'select.mode' is not is_state(['other', '⌖']) }}",
+  ]) {
+    const values = await choices(raw);
+    assert.ok(
+      values.some((item) => item.insert === "Jo\\'s day"),
+      raw,
+    );
+  }
+  const section = source("{{ is_state('select.mode', ['other', 'Ni⌖ght']) }}");
+  assert.equal(
+    (await templateHover(section, section.offset))?.card.title,
+    "Night",
+  );
+  assert.deepEqual(
+    await choices(
+      "{% set is_state = false %}{{ is_state('select.mode', ['⌖']) }}",
+    ),
+    [],
+  );
+});

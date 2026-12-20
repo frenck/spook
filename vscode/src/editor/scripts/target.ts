@@ -34,6 +34,16 @@ export function scriptTarget(step: YAMLMap): string | undefined {
   for (const key of ["target", "data"]) {
     if (!step.has(key)) continue;
     const owner = step.get(key, true);
+    // A blank data header during editing cannot introduce a second target.
+    if (
+      key === "data" &&
+      isScalar(owner) &&
+      !owner.tag &&
+      !owner.anchor &&
+      owner.range &&
+      owner.range[0] === owner.range[1]
+    )
+      continue;
     if (!literalMap(owner)) return;
     if (
       key === "target" &&

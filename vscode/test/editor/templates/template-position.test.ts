@@ -185,3 +185,21 @@ test("attribute comparisons retain both literals and the quoted YAML value range
   assert.equal(result?.call?.attribute, "effect");
   assert.equal(result?.replaced, "rainbow");
 });
+
+test("state lists keep YAML quote offsets and exclude nested expressions and subscripts", () => {
+  const position = inspect(
+    "value: '{{ is_state(''light.room'', [''on'', ''of⌖f'']) }}'",
+  );
+  assert.equal(position?.replaced, "off");
+  assert.equal(position?.call?.index, 1);
+  for (const raw of [
+    "is_state('light.room', states['⌖'])",
+    "is_state('light.room', [['⌖']])",
+    "is_state('light.room', [key ~ '⌖'])",
+    "is_state('light.room', other=['⌖'])",
+    "is_state(entity, ['⌖'])",
+    "state_attr('light.room', ['⌖'])",
+    "'light.room' | is_state(['⌖'])",
+  ])
+    assert.equal(inspect(`value: "{{ ${raw} }}"`), undefined, raw);
+});

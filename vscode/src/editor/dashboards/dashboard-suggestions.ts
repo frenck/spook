@@ -1,6 +1,6 @@
 import { optionItem, type Suggestion } from "../completion/completion-items.ts";
 import type { HomeData } from "../home/home-data.ts";
-import type { Route } from "./dashboard-routes.ts";
+import { navigationPath, type Route } from "./dashboard-routes.ts";
 import type { TargetKind } from "../targets/target-registry.ts";
 import { targetItems } from "../targets/target-suggestions.ts";
 
@@ -42,7 +42,8 @@ export async function dashboardSuggestions(
   }
 
   const items = new Map<string, Suggestion>();
-  const match = hover?.split(/[?#]/, 1)[0].replace(/\/$/, "");
+  const match = hover && navigationPath(hover)?.path;
+  if (hover && !match) return [];
   function add(path: string, title: string) {
     if ((hover && path !== match) || items.has(path)) return;
     items.set(path, {

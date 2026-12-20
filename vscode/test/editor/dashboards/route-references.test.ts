@@ -205,7 +205,7 @@ test("managed references overlay closed and open edits without opening tabs", as
       result: { capabilities: ["editor.search"] },
       async request(type: string, args: unknown) {
         assert.equal(type, "spook/editor/search");
-        assert.deepEqual(args, { query: "/my-home/night" });
+        assert.deepEqual(args, { query: "/my-home/" });
         return {
           truncated: false,
           files: ["saved", "changed", "deleted", "broken"].map((id) => ({

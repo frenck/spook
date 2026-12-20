@@ -103,10 +103,10 @@ function changes(
     throw new Error(
       "Use a view path with letters, numbers, underscores or hyphens.",
     );
-  const links = new Set(
+  const links = new Map(
     data.links
       .filter((link) => link.path === oldPath)
-      .map((link) => link.start),
+      .map((link) => [link.start, link]),
   );
   const edits: Change[] = [];
   visit(data.doc, {
@@ -120,16 +120,19 @@ function changes(
         node.value = field.text;
         edits.push(quoted ? field : { ...field, text: plainName(field.text) });
       } else if (links.has(from)) {
-        const end = start + oldPath.length;
+        const encoded = links.get(from)?.encoded;
+        const original = encoded ?? oldPath;
+        const replacement = encoded ? encodeURI(newPath) : newPath;
+        const end = start + original.length;
         if (
-          text.slice(start, end) !== oldPath ||
+          text.slice(start, end) !== original ||
           /\{[{%#]|\[\[|\r|\n/.test(node.value)
         )
           throw new Error(
             "Use literal navigation paths before renaming this view.",
           );
-        node.value = newPath + node.value.slice(oldPath.length);
-        edits.push({ start, end, text: newPath });
+        node.value = replacement + node.value.slice(original.length);
+        edits.push({ start, end, text: replacement });
       }
     },
   });

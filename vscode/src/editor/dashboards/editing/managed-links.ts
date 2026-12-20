@@ -87,7 +87,10 @@ export async function managedLinks(
     if (text === undefined || !/^[a-z0-9_-]+$/.test(id))
       throw new Error("Could not read a local dashboard draft.");
     const index = dashboardIndex(text, id);
-    if (!index && (text.includes(path) || candidates.has(id)))
+    if (
+      !index &&
+      (text.includes("/" + destination + "/") || candidates.has(id))
+    )
       throw new Error("Could not check links in a local dashboard draft.");
     if (index?.links.some((link) => link.path === path))
       candidates.set(id, text);

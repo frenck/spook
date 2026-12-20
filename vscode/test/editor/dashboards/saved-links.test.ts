@@ -36,6 +36,7 @@ function fixture(files: unknown[], truncated = false) {
 test("only exact navigation references in saved dashboards survive text search", async () => {
   const { calls, remote } = fixture([
     dashboard("first-wall", path + "#popup"),
+    dashboard("encoded", "/my-home/caf%c3%a9#popup"),
     dashboard("other-wall", path + "-extra"),
     { ...dashboard("script"), kind: "script", id: "script.other" },
     { ...dashboard("generated"), config: { strategy: {}, title: path } },
@@ -61,11 +62,11 @@ test("only exact navigation references in saved dashboards survive text search",
     },
   ]);
   const result = await savedLinks(remote, path, current);
-  assert.deepEqual(calls, [["spook/editor/search", { query: path }]]);
+  assert.deepEqual(calls, [["spook/editor/search", { query: "/my-home/" }]]);
   assert.equal(result.truncated, false);
   assert.deepEqual(
     result.files.map((file) => file.ref.id),
-    ["first-wall", "second-wall"],
+    ["first-wall", "encoded", "second-wall"],
   );
   assert.match(result.files[0].text, /back_path:/);
 });

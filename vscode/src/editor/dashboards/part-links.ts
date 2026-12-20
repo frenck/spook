@@ -1,4 +1,5 @@
 import { isMap, isScalar, isSeq } from "yaml";
+import { navigationPath } from "./dashboard-routes.ts";
 import { referenceSource } from "./reference-source.ts";
 import { dashboardCalls } from "./dashboard-calls.ts";
 import { dashboardActions, dashboardCards } from "./dashboard-position.ts";
@@ -39,12 +40,14 @@ export function partLinks(
     let end = start + raw.length;
     if (kind === "navigation") {
       value = value.split(/[?#]/, 1)[0].replace(/\/$/, "");
+      const original = value;
+      if (value.includes("%")) value = navigationPath(node.value)?.path ?? "";
       if (
         !/^\/[a-z0-9_-]+(?:\/[\p{L}\p{M}\p{N}_-]+)*$/u.test(value) ||
-        !raw.startsWith(value)
+        !raw.startsWith(original)
       )
         return;
-      end = start + value.length;
+      end = start + original.length;
     }
     if (
       !value.trim() ||

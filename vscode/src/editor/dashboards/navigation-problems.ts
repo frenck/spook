@@ -125,8 +125,9 @@ export function navigationProblems(
     const raw = text.slice(link.start, link.end);
     if (/\{[{%#]|\[\[|[\p{Cc}\\]|%(?![0-9a-f]{2})/iu.test(raw)) continue;
     const start = link.start + Number(/^['"]/.test(raw));
-    const end = start + link.path.length;
-    if (text.slice(start, end) !== link.path) continue;
+    const original = link.encoded ?? link.path;
+    const end = start + original.length;
+    if (text.slice(start, end) !== original) continue;
     if (!known.has(dashboard)) {
       const other = lookup?.(dashboard);
       known.set(
@@ -137,7 +138,12 @@ export function navigationProblems(
     const views = known.get(dashboard);
     if (!views || views.has(name)) continue;
     const nearby = suggestion(views, name);
-    const replacement = nearby && "/" + dashboard + "/" + nearby;
+    const replacement =
+      nearby &&
+      "/" +
+        dashboard +
+        "/" +
+        (link.encoded ? encodeURIComponent(nearby) : nearby);
     problems.push({
       start,
       end,

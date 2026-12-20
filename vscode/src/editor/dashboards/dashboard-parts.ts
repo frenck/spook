@@ -1,5 +1,6 @@
 import type { FoldingRange } from "vscode";
 import { isMap, isScalar, isSeq, parseDocument, type YAMLMap } from "yaml";
+import { navigationPath } from "./dashboard-routes.ts";
 import { dashboardOutline } from "../navigation/dashboard-outline.ts";
 import { trimOutline } from "../navigation/outline.ts";
 import type { OutlineItem } from "../navigation/outline-item.ts";
@@ -28,9 +29,10 @@ function searchTerms(root: YAMLMap, parts: DashboardPart[]) {
       typeof node.value !== "string"
     )
       return;
-    const value = path
+    let value = path
       ? node.value.split(/[?#]/, 1)[0]
       : node.value.trim().replace(/\s+/gu, " ");
+    if (path && value.includes("%")) value = navigationPath(value)?.path ?? "";
     if (value && value.length <= 255 && pattern.test(value))
       terms.push([node.range[0], value]);
   }

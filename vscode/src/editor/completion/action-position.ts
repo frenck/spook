@@ -204,14 +204,19 @@ function tokenAt(text: string, cursor: number) {
 
   // Keep the surrounding quotes out of the replacement, but include them
   // when matching the scalar's source offset in the YAML tree.
-  const inline = /(?:\[|,)[ \t]*(["']?)([\p{L}\p{M}\p{N}_.+-]*)$/u.exec(before);
+  // Flow mappings can put the owner and several fields on one line. The
+  // YAML tree below still decides whether the scalar is a supported slot.
+  const inline =
+    /(?:\[|,|[,{][ \t]*\w+:)[ \t]*(["']?)([\p{L}\p{M}\p{N}_.+-]*)$/u.exec(
+      before,
+    );
   const value =
     inline ??
     /^[ \t]*(?:-[ \t]+)*(?:\w+:[ \t]+|-[ \t]+)(["']?)([\p{L}\p{M}\p{N}_.+-]*)$/u.exec(
       before,
     );
   const suffix = inline
-    ? /^([\p{L}\p{M}\p{N}_.+-]*)(["']?)(?=[ \t]*(?:,|\]|$))/u.exec(after)
+    ? /^([\p{L}\p{M}\p{N}_.+-]*)(["']?)(?=[ \t]*(?:,|\]|\}|\r?$))/u.exec(after)
     : /^([\p{L}\p{M}\p{N}_.+-]*)(["']?)(?:[ \t]+#.*)?\s*$/u.exec(after);
   if (!value || !suffix || value[1] !== suffix[2]) return;
   const start = cursor - value[2].length;

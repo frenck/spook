@@ -106,3 +106,31 @@ test("ignore arbitrary mappings, unknown target keys and indirect owners", () =>
   ])
     assert.equal(cursor(source), undefined, source);
 });
+
+test("flow target values respect action scope, quoting and nested exclusions", () => {
+  for (const [suffix, field, exclude, replaced] of [
+    ["{area_id: ⌖, entity_id: light.desk}", "area_id", false, ""],
+    ["{area_id: hall, device_id: '0⌖01'}", "device_id", false, "001"],
+    [
+      '{area_id: hall, exclude: {entity_id: "light.de⌖sk"}}',
+      "entity_id",
+      true,
+      "light.desk",
+    ],
+  ] as const) {
+    assert.deepEqual(
+      cursor(
+        "actions: [{action: light.turn_on, target: " + suffix + "}] # keep",
+      ),
+      {
+        scope: "action",
+        name: "light.turn_on",
+        kind: "option",
+        field,
+        exclude,
+        existing: [],
+        replaced,
+      },
+    );
+  }
+});

@@ -64,6 +64,21 @@ function home(state = "on") {
   return { data, requests };
 }
 
+test("flow target completion preserves a quoted device ID and neighboring fields", async () => {
+  const { data } = home();
+  const source =
+    "actions: [{action: light.turn_on, target: {device_id: '0|1', area_id: work}}]";
+  const span = cursor(source);
+  const [device] = await suggestions(data, span, "'");
+  const text = source.replace("|", "");
+  const result =
+    text.slice(0, span.start) + device.insertText + text.slice(span.end);
+  assert.deepEqual(parse(result).actions[0].target, {
+    device_id: "001",
+    area_id: "work",
+  });
+});
+
 test("complete named targets, exclusions and selector fields using canonical IDs", async () => {
   const { data } = home();
   const values = async (source: string, quote = "") =>

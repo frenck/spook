@@ -85,7 +85,7 @@ function kindAfter(prefix: string): Kind {
   return "function";
 }
 
-type Frame = { close: string; argument: number; call?: Call };
+type Frame = { close: string; argument: number; call?: Call; stateList?: Call };
 
 function keyword(argument: string) {
   return /^\s*([a-zA-Z_]\w*)\s*=(?!=)/.exec(argument)?.[1];
@@ -93,7 +93,10 @@ function keyword(argument: string) {
 
 function nextArgument(frame: Frame, source: string, comma: number) {
   const { call, argument } = frame;
-  if (!call) return;
+  if (!call) {
+    frame.argument = comma + 1;
+    return;
+  }
   const value = source.slice(argument, comma).trim();
   const key = keyword(value);
   if (key) call.used.push(key);
@@ -172,9 +175,13 @@ export function jinjaPosition(
     if (char === "'" || char === '"') {
       const end = stringEnd(source, i);
       if (end >= at) {
-        if (!frame?.call) return;
+        if (!frame) return;
         const argument = source.slice(frame.argument, i);
-        if (!/^\s*(?:\w+\s*=\s*)?$/.test(argument)) return;
+        const call = frame.call
+          ? { ...frame.call, keyword: keyword(argument) }
+          : frame.stateList;
+        if (!call || !/^\s*(?:\w+\s*=\s*)?$/.test(argument)) return;
+        if (frame.stateList && argument.trim()) return;
         // An unfinished quote can run through the rest of a block scalar.
         // Never replace trailing template code or a different line.
         let limit = end;
@@ -190,7 +197,7 @@ export function jinjaPosition(
           yamlQuote: scalar.yamlQuote,
           locals: bindings.names(),
           kind: "function",
-          call: { ...frame.call, keyword: keyword(argument) },
+          call,
         };
       }
       i = end;
@@ -199,6 +206,19 @@ export function jinjaPosition(
         close: char === "(" ? ")" : char === "[" ? "]" : "}",
         argument: i + 1,
       };
+      // is_state accepts a list of comparison values. Keep its signature
+      // for direct list elements without treating commas as new parameters.
+      if (
+        char === "[" &&
+        frame?.call?.name === "is_state" &&
+        frame.call.firstArgument &&
+        frame.call.kind !== "filter" &&
+        frame.call.index === (frame.call.kind === "function" ? 1 : 0)
+      ) {
+        const argument = source.slice(frame.argument, i);
+        if (/^\s*(?:state\s*=\s*)?$/.test(argument))
+          next.stateList = { ...frame.call, keyword: keyword(argument) };
+      }
       if (char === "(") {
         const prefix = source.slice(expression, i);
         const match = /\b([a-zA-Z_]\w*)\s*$/.exec(prefix);

@@ -252,3 +252,24 @@ test("configured view links leave ambiguous and generated destinations at the da
       text,
     );
 });
+
+test("decode view names once and preserve the original quoted link range", () => {
+  const link = "'/rooms/caf%c3%a9/?q=hidden#popup'";
+  const text = "views: [{subview: true, back_path: " + link + "}]";
+  const [item] = dashboardLinks(text);
+  assert.equal(text.slice(item.start, item.end), link);
+  assert.equal(dashboardLinkAt(text, text.indexOf("%a9")), "/rooms/café");
+  for (const bad of [
+    "%2F",
+    "%252F",
+    "%00",
+    "%23",
+    "%3F",
+    "%c3",
+    "%zz",
+    "%2e%2e",
+    "%5c",
+  ]) {
+    assert.deepEqual(dashboardLinks(text.replace("caf%c3%a9", bad)), [], bad);
+  }
+});

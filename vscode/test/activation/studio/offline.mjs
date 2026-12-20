@@ -239,8 +239,12 @@ export async function offline(page) {
   await lines.filter({ hasText: "/rooms-board/kitchen" }).first().waitFor();
   await link.click();
   await page.keyboard.press("End");
-  await page.keyboard.press("ArrowLeft");
   console.log("Corrected a missing view link using a dashboard quick fix");
+  // A URL copied from the browser may encode individual view characters.
+  await page.keyboard.press("Shift+ArrowLeft");
+  await page.keyboard.insertText("%6E");
+  await lines.filter({ hasText: "/rooms-board/kitche%6E" }).first().waitFor();
+  await page.keyboard.press("ArrowLeft");
   await page.keyboard.press("F12");
   await page.locator(".tab.active").filter({ hasText: "rooms.yaml" }).waitFor();
   await lines.filter({ hasText: "Kitchen lights" }).first().waitFor();

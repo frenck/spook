@@ -297,3 +297,33 @@ test("actions in bare parallel branches keep their own field context", () => {
     undefined,
   );
 });
+
+test("complete action IDs and selector values in flow mappings without consuming delimiters", () => {
+  for (const draft of [
+    "actions: [{action: |, target: {area_id: hall}}]",
+    "sequence: [{alias: Test, service: 'scene.tu|rn_on'}] # keep",
+    'actions: {action: "spook.b|oo"}',
+  ])
+    assert.equal(
+      complete(draft),
+      draft.replace(/[a-z_.]*\|[a-z_.]*/, "spook.boo"),
+    );
+  assert.deepEqual(
+    inspect(
+      "actions: [{action: light.turn_on, data: {brightness: 100, color_name: 're|d'}}]",
+    ),
+    {
+      kind: "option",
+      action,
+      field: "color_name",
+      replaced: "red",
+    },
+  );
+  for (const draft of [
+    "actions: [{variables: {action: ligh|t}}]",
+    "actions: [{action: light.turn_on}] # {action: ligh|t}",
+    "actions: [{action: light.turn_on, data: {message: 'Use {action: ligh|t}'}}]",
+    "actions: [{action: '{{ var|iable }}'}]",
+  ])
+    assert.equal(complete(draft), undefined, draft);
+});

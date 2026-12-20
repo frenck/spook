@@ -9,7 +9,7 @@ import {
 } from "yaml";
 import { dashboardActions, dashboardCards } from "./dashboard-position.ts";
 
-type Link = { path: string; start: number; end: number };
+type Link = { path: string; encoded?: string; start: number; end: number };
 export type Route = Link & { title: string; fallback?: boolean };
 
 const dashboard = /^[a-z0-9_-]+$/;
@@ -208,6 +208,26 @@ export function dashboardLinkAt(
   )?.path;
 }
 
+// Keep the original URL spelling for edits. Decode only a single view
+// segment, once. Reserved separators and malformed escapes stay unsupported.
+export function navigationPath(value: string) {
+  const raw = value.split(/[?#]/, 1)[0].replace(/\/$/, "");
+  const [base, id, view, rest] = raw.split("/");
+  if (base || !dashboard.test(id ?? "") || rest !== undefined) return;
+  if (view === undefined) return { path: raw };
+  let name: string;
+  try {
+    name = decodeURI(view);
+  } catch {
+    return;
+  }
+  if (!segment.test(name)) return;
+  return {
+    path: "/" + id + "/" + name,
+    ...(view !== name && { encoded: raw }),
+  };
+}
+
 function navigationLinks(root: YAMLMap) {
   const links: Link[] = [];
   for (const value of navigation(root)) {
@@ -220,19 +240,10 @@ function navigationLinks(root: YAMLMap) {
       continue;
     if (!["PLAIN", "QUOTE_SINGLE", "QUOTE_DOUBLE"].includes(value.type ?? ""))
       continue;
-    // Lovelace takes the first segment after the dashboard ID as the view.
-    // Normalize one trailing slash, keeping extra or empty segments invalid.
-    const path = value.value.split(/[?#]/, 1)[0].replace(/\/$/, "");
-    const [base, id, view, rest] = path.split("/");
-    if (
-      base ||
-      !dashboard.test(id ?? "") ||
-      rest !== undefined ||
-      (view !== undefined && !segment.test(view))
-    )
-      continue;
+    const link = navigationPath(value.value);
+    if (!link) continue;
     const [start, end] = value.range;
-    links.push({ path, start, end });
+    links.push({ ...link, start, end });
   }
   return links.sort((a, b) => a.start - b.start);
 }

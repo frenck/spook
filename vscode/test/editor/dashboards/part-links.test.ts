@@ -83,3 +83,11 @@ test("ignore generated, custom and payload options, tags and unsafe destinations
   assert.deepEqual(partLinks("strategy: {type: demo}\n" + text), []);
   assert.deepEqual(partLinks(text + "\n  - ["), []);
 });
+
+test("display decoded view names while selecting only the URL path in YAML", () => {
+  const text =
+    "views: [{subview: true, back_path: '/main/caf%C3%A9/?private=yes#fragment'}]";
+  const [link] = partLinks(text);
+  assert.equal(link.value, "/main/café");
+  assert.equal(text.slice(link.start, link.end), "/main/caf%C3%A9");
+});

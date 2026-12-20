@@ -137,3 +137,23 @@ test("reject edits through YAML aliases, escaped paths and templated suffixes", 
     assert.throws(() => renameLinks(source, "/main/old", "/main/new"));
   }
 });
+
+test("rename an encoded link while keeping the declaration literal and the URL suffix intact", () => {
+  const links = `views:
+  - subview: true
+    back_path: '/rooms/caf%C3%A9/?a=1#test'
+    cards:
+      - type: area
+        navigation_path: "/rooms/caf%C3%A9#panel"
+`;
+  const updated = links.replaceAll("caf%C3%A9", "%C3%A9t%C3%A9");
+  assert.equal(
+    apply(links, renameLinks(links, "/rooms/café", "/rooms/été")),
+    updated,
+  );
+  const text = links + "  - path: café\n";
+  assert.equal(
+    apply(text, renameView(text, "rooms", text.indexOf("café"), "été")),
+    updated + "  - path: été\n",
+  );
+});

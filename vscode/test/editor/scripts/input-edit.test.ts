@@ -77,10 +77,10 @@ test("refuse uncertain owners, flow edits, unsafe keys and existing inputs", () 
     "{action: script.wake}",
     "action: script.turn_on",
     "action: script.turn_on\n    target: {entity_id: [script.a,script.b]}",
-    "action: script.turn_on\n    entity_id: script.wake\n    data:\n      variables: {}",
+    "action: script.turn_on\n    entity_id: script.wake\n    data:\n      variables: {mode: slow}",
     "action: script.turn_on\n    entity_id: script.wake\n    data:\n      variables:\n        room: 1",
     "action: script.reload",
-    "action: script.wake\n    data: {}",
+    "action: script.wake\n    data: {mode: slow}",
     "action: script.wake\n    data:\n      room: 2",
     "action: script.wake\n    data: &args\n      duration: 1",
     "action: script.wake\n    data:\n      duration: !secret seconds",
@@ -124,6 +124,52 @@ test("preserve input case and quote YAML keywords in both call styles", () => {
           .map((key) => "\n" + indent + key)
           .join(""),
       ),
+    );
+  }
+});
+
+test("expand empty input maps without losing comments or sibling actions", () => {
+  for (const [action, header, added] of [
+    ["script.wake", "data: {}", "      room:"],
+    [
+      "script.turn_on\n    target: {entity_id: script.wake}",
+      "data: { }",
+      "      variables:\n        room:",
+    ],
+    [
+      "script.turn_on\n    entity_id: script.wake",
+      "data:",
+      "      variables:\n        room:",
+    ],
+    [
+      "script.turn_on\n    entity_id: script.wake",
+      "data:\n      variables: {}",
+      "        room:",
+    ],
+  ]) {
+    const text = `sequence:
+  - action: ${action}
+    ${header} # keep
+  - delay: 1`.replaceAll("\n", "\r\n");
+    const edit = plan(text);
+    assert.ok(edit, header);
+    assert.equal(
+      text.slice(0, edit.start) + edit.text + text.slice(edit.end),
+      text
+        .replace(/ \{ *\}/, "")
+        .replace("# keep", "# keep\r\n" + added.replaceAll("\n", "\r\n")),
+    );
+  }
+});
+
+test("do not expand multiline maps with comments or explicit null inputs", () => {
+  for (const value of ["{\n      # keep\n    }", "null", "~", "!input args"]) {
+    assert.equal(
+      plan(
+        "sequence:\n  - action: script.turn_on\n    entity_id: script.wake\n    data: " +
+          value,
+      ),
+      undefined,
     );
   }
 });
