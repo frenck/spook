@@ -363,7 +363,7 @@ class TestReadingTheRecorder:
         never = hass.loop.create_future()
 
         with (
-            patch.object(get_instance(hass), "stop_requested", new=True, create=True),
+            patch.object(history, "recorder_stopped", return_value=True),
             patch.object(history, "async_queue_barrier", return_value=never),
         ):
             answers, _, _ = await async_answer_from_recorder(

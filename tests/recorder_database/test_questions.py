@@ -30,6 +30,7 @@ from sqlalchemy.exc import OperationalError
 
 from homeassistant.components.climate import ClimateEntity
 from homeassistant.components.light import LightEntity
+from homeassistant.core import CoreState
 
 from custom_components.spook.references import attribute_checking
 from custom_components.spook.references import attribute_value_checking
@@ -853,3 +854,20 @@ async def test_a_database_that_never_answers_does_not_stop_the_other_repairs(
     held_back.let_go.set()
     await _async_until_answered(hass)
     await manager.async_on_unload()
+
+
+@pytest.mark.usefixtures("recorder_mock")
+async def test_the_recorder_stops_from_the_final_write_on(hass: HomeAssistant) -> None:
+    """Test the recorder counts as stopped from the final write on.
+
+    It queues its stop then, before it worked it, and nothing queued behind
+    that is worked anymore. Before it started, it does not count as stopped.
+    """
+    assert not recorder_questions.recorder_stopped(hass)
+
+    before = hass.state
+    hass.set_state(CoreState.final_write)
+    try:
+        assert recorder_questions.recorder_stopped(hass)
+    finally:
+        hass.set_state(before)

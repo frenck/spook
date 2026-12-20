@@ -18,7 +18,7 @@ import asyncio
 from typing import TYPE_CHECKING, Any, Final
 
 from homeassistant.components.recorder.tasks import SynchronizeTask
-from homeassistant.core import callback
+from homeassistant.core import CoreState, callback
 from homeassistant.helpers.recorder import (
     DATA_INSTANCE,
     async_migration_in_progress,
@@ -78,10 +78,14 @@ def async_queue_barrier(hass: HomeAssistant) -> asyncio.Future[None]:
 
 
 def recorder_stopped(hass: HomeAssistant) -> bool:
-    """Return whether the recorder stopped working its queue, at shutdown.
+    """Return whether the recorder stops working its queue, at shutdown.
 
-    Not whether it runs: before it started, what is queued still gets done.
+    From the final write on: the recorder queues its stop then, and works
+    nothing queued behind it. Not whether it runs: before it started, what
+    is queued still gets done.
     """
+    if hass.state in (CoreState.final_write, CoreState.stopped):
+        return True
     return getattr(get_instance(hass), "stop_requested", False)
 
 
