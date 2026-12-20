@@ -243,3 +243,19 @@ test("strategy dashboards and views never provide static field contexts", () => 
     "entity: light.generated\n  - title: Hall\n    theme: Dark|";
   assert.deepEqual(inspect(adjacent), { kind: "theme", replaced: "Dark" });
 });
+
+test("theme completions stay in literal, unshared built-in slots", () => {
+  for (const sample of [
+    card.replace("button", "custom:private") + "theme: Blue|",
+    card + "theme: !secret Blue|",
+    card + "theme: &shared Blue|",
+    card + 'theme: "{% if x %}Blue|{% endif %}"',
+    card.replace("type: button", "<<: {type: button}") + "theme: Blue|",
+    card + "theme: |# note",
+  ])
+    assert.equal(inspect(sample), undefined, sample);
+  assert.deepEqual(inspect('views: [{theme: "Night |Sky"}]'), {
+    kind: "theme",
+    replaced: "Night Sky",
+  });
+});

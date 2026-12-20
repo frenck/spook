@@ -1,3 +1,4 @@
+import { referenceSource } from "./reference-source.ts";
 import {
   isMap,
   isScalar,
@@ -19,7 +20,6 @@ export type DashboardContext =
   | Context
   | TargetContext
   | { kind: "navigation" }
-  | { kind: "theme" }
   | { kind: "registry"; target: "area" | "device" | "floor" | "label" };
 
 const gestures = [
@@ -132,13 +132,11 @@ function dashboardContext(
   if (root.has("strategy")) return;
   for (const view of rows(root.get("views", true))) {
     if (opaque(view, builtIn)) continue;
-    if (at(view.get("theme", true), offset)) return { kind: "theme" };
     if (view.get("subview") === true && at(view.get("back_path", true), offset))
       return { kind: "navigation" };
     if (scalarList(view.get("badges", true), offset)) return { kind: "entity" };
   }
   for (const card of dashboardCards(root, builtIn)) {
-    if (at(card.get("theme", true), offset)) return { kind: "theme" };
     if (
       card.get("type") === "area" &&
       !card.get("tap_action") &&
@@ -183,14 +181,64 @@ function dashboardContext(
   }
 }
 
-// A theme can contain spaces or emoji and a route can include slashes.
+// A theme can contain spaces, emoji and escaped quotes. Keep the range
+// inside the original quotes and only accept literal values in layout slots.
+function themeCursor(text: string, cursor: number) {
+  const before = text.slice(text.lastIndexOf("\n", cursor - 1) + 1, cursor);
+  const blank =
+    /(?:^|\s)theme: +$/.test(before) &&
+    /^(?: +#.*| *)\r?(?:\n|$)/.test(text.slice(cursor));
+  const source = referenceSource(
+    blank ? text.slice(0, cursor) + "probe" + text.slice(cursor) : text,
+  );
+  if (!source) return;
+  const { root, safe } = source;
+  for (const row of [
+    ...rows(root.get("views", true)),
+    ...dashboardCards(root, true),
+  ]) {
+    if (!safe.has(row)) continue;
+    const node = row.get("theme", true);
+    if (
+      !isScalar(node) ||
+      !node.range ||
+      node.tag ||
+      node.anchor ||
+      node.type?.startsWith("BLOCK_")
+    )
+      continue;
+    const quote =
+      node.type === "QUOTE_SINGLE" || node.type === "QUOTE_DOUBLE" ? 1 : 0;
+    const start = node.range[0] + quote;
+    const end = node.range[1] - quote;
+    if (!quote && start === end) continue;
+    if (start > cursor || cursor > end) continue;
+    if (blank && start === cursor && node.value === "probe")
+      return { kind: "theme" as const, start, end: start };
+    const raw = text.slice(start, end);
+    if (/[\r\n]|\{[{%#]|\[\[/.test(raw)) return;
+    return {
+      kind: "theme" as const,
+      start,
+      end,
+      ...(typeof node.value === "string" && raw !== node.value
+        ? { decoded: node.value }
+        : {}),
+    };
+  }
+}
+
+// A route can include slashes.
 // Let YAML identify the whole scalar, excluding comments and outer quotes.
 export function dashboardCursor(text: string, cursor: number) {
   const line = text.lastIndexOf("\n", cursor - 1) + 1;
-  const match =
-    /^[ \t]*(?:-[ \t]+)*(theme|navigation_path|back_path):[ \t]+/.exec(
-      text.slice(line, cursor),
-    );
+  if (text.slice(line, cursor).includes("theme")) {
+    const theme = themeCursor(text, cursor);
+    if (theme) return theme;
+  }
+  const match = /^[ \t]*(?:-[ \t]+)*(navigation_path|back_path):[ \t]+/.exec(
+    text.slice(line, cursor),
+  );
   if (!match) return positionAt(text, cursor, dashboardContext);
 
   const root = parseDocument(text, {
@@ -199,9 +247,9 @@ export function dashboardCursor(text: string, cursor: number) {
   }).contents;
   if (!isMap(root)) return;
   const offset = line + match[0].length;
-  const builtIn = match[1] !== "theme";
+  const builtIn = true;
   const context = dashboardContext(root, offset, builtIn);
-  if (context?.kind !== "theme" && context?.kind !== "navigation")
+  if (context?.kind !== "navigation")
     return positionAt(text, cursor, (root, offset) =>
       dashboardContext(root, offset, builtIn),
     );

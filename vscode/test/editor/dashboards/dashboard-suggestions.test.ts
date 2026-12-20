@@ -68,6 +68,72 @@ test("theme suggestions preserve YAML quoting and cache only within a connection
   assert.deepEqual(themes({ themes: null }), []);
 });
 
+test("local YAML themes keep their colors, quoting and provenance offline or after a failed lookup", async () => {
+  const context = {
+    kind: "theme",
+    themes: themes({ themes: { "Sam's sky": { "primary-color": "#123" } } }),
+  } as const;
+  const offline = await dashboardSuggestions(undefined, context, "'");
+  assert.equal(offline[0].insertText, "Sam''s sky");
+  assert.equal(offline[0].detail, "Local YAML");
+  assert.equal(offline[0].card?.value, "Local YAML");
+  assert.match(offline[0].card?.description ?? "", /different version loaded/);
+  assert.deepEqual(offline[0].card?.colors, [
+    { label: "Primary", color: "#123" },
+  ]);
+  const unavailable = homeData({
+    async request() {
+      throw new Error("offline");
+    },
+  });
+  assert.deepEqual(
+    await dashboardSuggestions(unavailable, context, "'"),
+    offline,
+  );
+  assert.deepEqual(
+    await dashboardSuggestions(unavailable, context, "", "Unknown"),
+    [],
+  );
+});
+
+test("local themes override only exact names and a matching hover needs no remote lookup", async () => {
+  const context = {
+    kind: "theme",
+    themes: themes({
+      themes: { Sky: { modes: { dark: { "primary-color": "#abc" } } } },
+    }),
+  } as const;
+  const calls: string[] = [];
+  const data = homeData({
+    async request<T>(type: string) {
+      calls.push(type);
+      return {
+        themes: {
+          Sky: { "primary-color": "#fff" },
+          sky: { "primary-color": "#def" },
+        },
+      } as T;
+    },
+  });
+  const local = await describe(data, context, "Sky");
+  assert.deepEqual(calls, []);
+  assert.equal(local?.card?.value, "Local YAML · dark");
+  assert.deepEqual(local?.card?.colors, [{ label: "Dark", color: "#abc" }]);
+  const items = await suggestions(data, context, "");
+  assert.deepEqual(
+    items.map((item) => [item.label, item.detail]),
+    [
+      ["Sky", "Local YAML · dark"],
+      ["sky", "Loaded in Home Assistant"],
+    ],
+  );
+  assert.deepEqual(items[0].card, local?.card);
+  const loaded = await describe(data, context, "sky");
+  assert.equal(loaded?.card?.value, "Loaded in Home Assistant");
+  assert.deepEqual(loaded?.card?.colors, [{ label: "Primary", color: "#def" }]);
+  assert.deepEqual(calls, ["frontend/get_themes"]);
+});
+
 test("navigation matches unsaved views first, and ignores malformed dashboard paths", async () => {
   const roots = [
     { url_path: "map", mode: "storage", title: "Map" },

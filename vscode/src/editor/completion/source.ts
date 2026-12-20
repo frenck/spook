@@ -1,3 +1,4 @@
+import type { Theme } from "../dashboards/dashboard-data.ts";
 import type { TextDocument } from "vscode";
 import type { Route } from "../dashboards/dashboard-routes.ts";
 import type { DocumentKind } from "../drafts/draft.ts";
@@ -15,6 +16,7 @@ export type CompletionSource = {
   templateFlow?: boolean;
   blueprintInput?: boolean;
   data?: HomeData;
+  dashboardThemes?: readonly Theme[];
   dashboardRoutes?: () => Route[];
   dashboardOverrides?: ReadonlySet<string>;
   readBlueprint?: (path: string) => Promise<string | undefined>;

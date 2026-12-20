@@ -256,6 +256,7 @@ exports.run = async function () {
       (action) => action.command?.command === "spook.moveDashboardCardTo",
     );
   });
+  await checkLocalTheme(dashboard, await open("configuration.yaml"));
   const unrelated = await open("ordinary.yaml");
   await window.showTextDocument(unrelated);
   check(
@@ -274,6 +275,72 @@ exports.run = async function () {
     extension.packageJSON.version,
   );
 };
+
+async function checkLocalTheme(dashboard, config) {
+  const { commands } = vscode;
+  const name = "AuroraMist";
+  const use = dashboard.positionAt(dashboard.getText().indexOf(name) + 3);
+  const declaration = config.positionAt(config.getText().indexOf(name) + 3);
+  await eventually("Missing local theme completion in dashboard", async () => {
+    const choices = await commands.executeCommand(
+      "vscode.executeCompletionItemProvider",
+      dashboard.uri,
+      use,
+    );
+    return choices?.items.some(
+      (item) =>
+        (item.label.label ?? item.label) === name &&
+        item.detail?.includes("Local YAML"),
+    );
+  });
+  await eventually("Missing Local YAML hover on dashboard theme", async () => {
+    const hovers = await commands.executeCommand(
+      "vscode.executeHoverProvider",
+      dashboard.uri,
+      use,
+    );
+    return hovers.some(
+      (card) =>
+        card.range &&
+        dashboard.getText(card.range) === name &&
+        card.contents.some((content) =>
+          content.value?.replaceAll("&nbsp;", " ").includes("Local YAML"),
+        ),
+    );
+  });
+  await eventually(
+    "Dashboard theme did not resolve to configuration.yaml",
+    async () => {
+      const definitions = await commands.executeCommand(
+        "vscode.executeDefinitionProvider",
+        dashboard.uri,
+        use,
+      );
+      return definitions.some(
+        (location) =>
+          location.uri?.toString() === config.uri.toString() &&
+          location.range.contains(declaration) &&
+          config.getText(location.range) === name,
+      );
+    },
+  );
+  await eventually(
+    "Theme references did not include the dashboard view",
+    async () => {
+      const locations = await commands.executeCommand(
+        "vscode.executeReferenceProvider",
+        config.uri,
+        declaration,
+      );
+      return locations.some(
+        (location) =>
+          location.uri?.toString() === dashboard.uri.toString() &&
+          location.range.contains(use) &&
+          dashboard.getText(location.range) === name,
+      );
+    },
+  );
+}
 
 async function checkAnchors(doc) {
   const { commands, window, languages } = vscode;

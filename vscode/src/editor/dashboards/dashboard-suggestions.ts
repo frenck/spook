@@ -1,12 +1,13 @@
 import { optionItem, type Suggestion } from "../completion/completion-items.ts";
 import type { HomeData } from "../home/home-data.ts";
+import type { Theme } from "./dashboard-data.ts";
 import { navigationPath, type Route } from "./dashboard-routes.ts";
 import type { TargetKind } from "../targets/target-registry.ts";
 import { targetItems } from "../targets/target-suggestions.ts";
 
 export type DashboardReference =
   | { kind: "navigation"; routes: Route[]; overrides?: ReadonlySet<string> }
-  | { kind: "theme" }
+  | { kind: "theme"; themes?: readonly Theme[] }
   | { kind: "registry"; target: TargetKind };
 
 export async function dashboardSuggestions(
@@ -22,23 +23,31 @@ export async function dashboardSuggestions(
       : [];
 
   if (context.kind === "theme") {
-    if (!data) return [];
-    const themes = await data.dashboard.themes();
-    return themes
-      .filter(({ name }) => !hover || name === hover)
-      .map(({ name, colors, modes }) => {
-        const detail = modes.length ? modes.join(" · ") : "Dashboard theme";
-        return {
-          ...optionItem({ value: name }, quote),
-          detail,
-          card: {
-            kind: "theme",
-            title: name,
-            value: colors.length ? undefined : detail,
-            colors,
-          },
-        };
+    const items = new Map<string, Suggestion>();
+    function add({ name, colors, modes }: Theme, local: boolean) {
+      if ((hover && name !== hover) || items.has(name)) return;
+      const source = local ? "Local YAML" : "Loaded in Home Assistant";
+      const detail = [source, ...modes].join(" · ");
+      items.set(name, {
+        ...optionItem({ value: name }, quote),
+        detail,
+        card: {
+          kind: "theme",
+          title: name,
+          value: detail,
+          colors,
+          description: local
+            ? "This preview uses the local definition. Home Assistant may have a different version loaded."
+            : undefined,
+        },
       });
+    }
+    for (const theme of context.themes ?? []) add(theme, true);
+    if (data && (!hover || !items.size)) {
+      const loaded = await data.dashboard.themes().catch(() => []);
+      for (const theme of loaded) add(theme, false);
+    }
+    return [...items.values()];
   }
 
   const items = new Map<string, Suggestion>();

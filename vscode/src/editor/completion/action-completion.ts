@@ -70,6 +70,8 @@ export function registerActionCompletion(
         : kind
           ? automationPosition(text, offset)
           : undefined;
+    if (span?.kind === "theme")
+      return { ...span, themes: source.dashboardThemes };
     if (span?.kind === "navigation") {
       if (source.dashboardRoutes)
         return {
@@ -167,7 +169,7 @@ export function registerActionCompletion(
           ? await suggestions(data, span, quote, { text, offset }).catch(
               () => [],
             )
-          : span.kind === "navigation"
+          : span.kind === "navigation" || span.kind === "theme"
             ? await dashboardSuggestions(undefined, span, quote)
             : "triggerIds" in span && span.triggerIds
               ? triggerOptions(span.triggerIds, quote)
@@ -322,8 +324,11 @@ export function registerActionCompletion(
       if (!data && kind !== "dashboard") return;
       const span = await positionFor(doc, source, offset);
       if (!span || stale()) return;
-      if (span.kind === "navigation") {
-        const path = text.slice(span.start, span.end);
+      if (span.kind === "navigation" || span.kind === "theme") {
+        const path =
+          "decoded" in span && typeof span.decoded === "string"
+            ? span.decoded
+            : text.slice(span.start, span.end);
         const [item] = await dashboardSuggestions(data, span, "", path);
         if (!item?.card || stale()) return;
         return new Hover(
@@ -336,11 +341,7 @@ export function registerActionCompletion(
       }
       if (!data) return;
       const scalar =
-        span.kind === "theme"
-          ? span
-          : span.kind === "option"
-            ? numberRange(text, offset)
-            : undefined;
+        span.kind === "option" ? numberRange(text, offset) : undefined;
       const range = scalar
         ? new Range(
             doc.positionAt(start + scalar.start),

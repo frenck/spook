@@ -1410,6 +1410,12 @@ in common card layouts, including sections, stacks, badges and entity lists.
   Legacy `call-service` gestures are supported too.
 - Search area and device references by name. Pick an installed `theme`
   and hover to see its light and dark primary colors when supplied as hex.
+  In a YAML dashboard, **Ctrl+Space** also lists themes from the same
+  configuration, including packages and theme includes. These work offline.
+  **Local YAML** previews the file even when Home Assistant has an older
+  version loaded. Press **F12** on a theme to open its definition, or use
+  **Find All References** there to locate dashboard views and cards that
+  use it. Spook skips ambiguous local names.
 - In a navigate action, type a view title or path in `navigation_path`.
   Spook suggests dashboard roots and views, including views in unopened
   storage dashboards. Home Assistant supplies up to 500 saved view paths

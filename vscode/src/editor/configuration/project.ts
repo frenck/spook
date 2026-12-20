@@ -1,3 +1,4 @@
+import { fileThemes, projectThemes } from "./dashboard-source/theme-index.ts";
 import { blueprintEntities } from "./blueprints/entity-references.ts";
 import { inputFiles } from "./blueprints/input-files.ts";
 import { viewDeclarations } from "../dashboards/navigation-problems.ts";
@@ -34,6 +35,7 @@ export type Link = Include & { targets: string[]; problem?: string };
 export { configuration };
 
 export type ParsedFile = {
+  themes?: ReturnType<typeof fileThemes>;
   shape: Shape;
   length: number;
   area?: string;
@@ -173,6 +175,8 @@ export function project(
     const structure = shape(text);
     const file = {
       shape: structure,
+      themes:
+        structure.kind === "mapping" ? fileThemes(text, area, path) : undefined,
       viewNames:
         area === "dashboard" && structure.kind === "mapping"
           ? viewDeclarations(text)
@@ -471,6 +475,7 @@ export function project(
           return files.read(path);
       },
     };
+    const themes = projectThemes();
     const symbols: Flow[] = [];
     const definitions: (ParsedFile["definitions"][number] & {
       path: string;
@@ -486,6 +491,7 @@ export function project(
       )
         continue;
 
+      if (file.themes && owners.length <= 1) themes.add(path, file.themes);
       if (owners.length <= 1)
         for (const definition of file.definitions)
           definitions.push({ ...definition, path });
@@ -557,6 +563,7 @@ export function project(
       },
       dashboards: [...dashboards],
       ...navigation,
+      dashboardThemes: themes.finish(),
       dashboardId(file: string) {
         if (area(file) !== "dashboard" || !links.has(file)) return;
         const matches = declarations.filter((row) => row.file === file);

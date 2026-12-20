@@ -61,14 +61,18 @@ export function registerDashboardLinks(
     )
       return;
     const { path, data, folder } = source;
-    if (data.area(path) !== "dashboard") return;
-    const sites = matches(
-      data.dashboardRoutes(),
-      data.dashboardLinks(),
-      path,
-      doc.offsetAt(position),
-      mode,
-    );
+    const offset = doc.offsetAt(position);
+    const themes = data.dashboardThemes.locations(path, offset, mode);
+    if (!themes.length && data.area(path) !== "dashboard") return;
+    const sites = themes.length
+      ? themes
+      : matches(
+          data.dashboardRoutes(),
+          data.dashboardLinks(),
+          path,
+          offset,
+          mode,
+        );
     return sites.flatMap(({ file, start, end }) => {
       const from = data.linePos(file, start);
       const to = data.linePos(file, end);
