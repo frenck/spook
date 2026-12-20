@@ -7,14 +7,14 @@ const stub =
   "data:text/javascript," +
   encodeURIComponent(`
  export const commands={registerCommand(name,handler){this[name]=handler}};
- export const languages={registerReferenceProvider(){}};
+ export const languages={registerReferenceProvider(_,provider){this.provider=provider}};
  export class Range {}
  export class Location {}
  export const ProgressLocation={Window:1},QuickPickItemKind={Separator:-1};
  export const window={withProgress:(_,run)=>run()};
  export const workspace={textDocuments:[],isTrusted:true};
 `);
-const { commands, window, workspace } = await import(stub);
+const { commands, languages, window, workspace } = await import(stub);
 const hooks = registerHooks({
   resolve(name, ctx, next) {
     return name === "vscode"
@@ -38,6 +38,10 @@ function host() {
     linked: true,
     text: id,
     managedFailure: false,
+    extra: [] as unknown[],
+    blueprintCalls: [] as string[],
+    afterBlueprints: () => {},
+    rows: [] as QuickPickItem[],
     choice: "scripts.yaml",
     afterRead: () => {},
     afterPick: () => {},
@@ -79,6 +83,7 @@ function host() {
           throw new Error("offline");
         return {
           files: [
+            ...state.extra,
             {
               kind: "script",
               id: "script.wake",
@@ -120,12 +125,52 @@ function host() {
     items: QuickPickItem[],
     options: QuickPickOptions,
   ) => {
+    state.rows = items;
     titles.push(options.title!);
     labels.push(...items.map((item) => item.label));
     state.afterPick();
     return items.find((item) => item.label === state.choice);
   };
+  const managedDoc = {
+    uri: { scheme: "spook" },
+    version: 1,
+    getText: () =>
+      "use_blueprint:\n  path: test/demo.yaml\n  input:\n    entity_id: " +
+      id +
+      "\n",
+    offsetAt: (offset: number) => offset,
+  };
+  const draft = { home: remote.home, kind: "automation" };
+  const input = {
+    id: undefined as string | undefined,
+    current: true,
+    onResolve: () => {},
+    onInput: () => {},
+    cancelled: false,
+  };
   const sources = {
+    async blueprints(kind: string) {
+      state.blueprintCalls.push(kind);
+      state.afterBlueprints();
+      return [
+        {
+          path: "test/demo.yaml",
+          inputs: [
+            { id: "lamp", selector: { entity: {} } },
+            { id: "room", selector: { target: {} } },
+            { id: "entity_id", selector: { text: {} } },
+          ],
+        },
+      ];
+    },
+    async resolve() {
+      input.onResolve();
+      return { data: {}, current: () => input.current };
+    },
+    async inputEntity() {
+      input.onInput();
+      return input.id;
+    },
     files: { copies: async () => [] },
     linked: {
       async at() {
@@ -158,13 +203,13 @@ function host() {
   const args = [
     { subscriptions: [] },
     () => current,
-    () => undefined,
+    (uri: unknown) => (uri === managedDoc.uri ? draft : undefined),
     async () => {
       state.afterCatalog();
       if (state.catalogFailure) throw new Error("Offline");
       return state.catalog.map((id) => ({ id, state: "on" }));
     },
-    () => assert.fail("Unexpected managed selection"),
+    async () => managedDoc.uri,
     sources,
   ] as unknown as Parameters<typeof registerSearch>;
   registerSearch(...args);
@@ -181,6 +226,24 @@ function host() {
     doc,
     local,
     requests,
+    input,
+    managedDoc,
+    runManaged: (provider: boolean) => {
+      const active = managedDoc.getText().indexOf(id) + 2;
+      window.activeTextEditor = { document: managedDoc, selection: { active } };
+      return provider
+        ? languages.provider.provideReferences(
+            managedDoc,
+            active,
+            {},
+            {
+              get isCancellationRequested() {
+                return input.cancelled;
+              },
+            },
+          )
+        : commands["spook.entityReferences"]();
+    },
     runFromEditor: () => {
       window.activeTextEditor = {
         document: { uri: location.uri, offsetAt: (offset: number) => offset },
@@ -285,4 +348,115 @@ test("a late catalog cannot search from an obsolete linked selection", async () 
     assert.deepEqual(h.requests, [], change);
     assert.deepEqual(h.titles, [], change);
   }
+});
+
+test("managed searches trust the blueprint selector even for an input named entity_id", async () => {
+  for (const provider of [true, false]) {
+    const text = host();
+    await text.runManaged(provider);
+    assert.deepEqual(text.requests, []);
+    if (!provider) assert.match(text.titles[0], /Find entity references/);
+
+    const entity = host();
+    entity.input.id = id;
+    await entity.runManaged(provider);
+    assert.ok(entity.requests.includes("spook/editor/search"));
+
+    const ordinary = host();
+    ordinary.managedDoc.getText = () => "entity_id: " + id;
+    ordinary.input.onInput = () => assert.fail("unexpected blueprint lookup");
+    await ordinary.runManaged(provider);
+    assert.ok(ordinary.requests.includes("spook/editor/search"));
+  }
+});
+
+test("stale managed inputs never reach search or the entity picker", async () => {
+  for (const provider of [true, false]) {
+    for (const change of ["home", "source", "document", "trust", "cursor"]) {
+      const h = host();
+      h.input.id = id;
+      h.input.onInput = () => {
+        if (change === "home") h.switchHome();
+        if (change === "source") h.input.current = false;
+        if (change === "document") h.managedDoc.version++;
+        if (change === "trust") workspace.isTrusted = false;
+        if (change === "cursor") {
+          if (provider) h.input.cancelled = true;
+          else window.activeTextEditor.selection.active = 0;
+        }
+      };
+      await h.runManaged(provider);
+      assert.deepEqual(h.requests, [], change);
+      assert.deepEqual(h.titles, [], change);
+    }
+    const h = host();
+    h.input.onResolve = h.switchHome;
+    let called = false;
+    h.input.onInput = () => {
+      called = true;
+    };
+    await h.runManaged(provider);
+    assert.equal(called, false);
+    assert.deepEqual(h.requests, []);
+  }
+});
+
+function blueprintFile(kind: string, key: string) {
+  return {
+    kind,
+    key,
+    id: kind + "." + key,
+    revision: "one",
+    config: {
+      use_blueprint: {
+        path: "test/demo.yaml",
+        input: { lamp: id, room: { entity_id: [id] }, entity_id: id },
+      },
+    },
+  };
+}
+
+test("reference labels distinguish managed blueprint entity and target inputs from text, loading each kind once", async () => {
+  const ordinary = host();
+  await ordinary.run();
+  assert.deepEqual(ordinary.state.blueprintCalls, []);
+
+  const h = host();
+  h.state.extra = [
+    blueprintFile("automation", "first"),
+    blueprintFile("automation", "second"),
+    blueprintFile("script", "third"),
+  ];
+  await h.run();
+  assert.deepEqual(h.state.blueprintCalls.sort(), ["automation", "script"]);
+  for (const label of [
+    "automation.first",
+    "automation.second",
+    "script.third",
+  ]) {
+    assert.deepEqual(
+      h.state.rows
+        .filter((row) => row.label === label)
+        .map((row) => row.description?.split(" · ")[0]),
+      ["Blueprint input", "Blueprint input", "Mention"],
+    );
+  }
+});
+
+test("failed blueprint metadata keeps mentions and stale metadata never opens a picker", async () => {
+  const h = host();
+  h.state.extra = [blueprintFile("script", "other")];
+  h.state.afterBlueprints = () => {
+    throw new Error("offline");
+  };
+  await h.run();
+  const rows = h.state.rows.filter((row) => row.label === "script.other");
+  assert.equal(rows.length, 3);
+  assert.ok(rows.every((row) => row.description?.startsWith("Mention")));
+
+  const stale = host();
+  stale.state.extra = h.state.extra;
+  stale.state.afterBlueprints = stale.switchHome;
+  await stale.run();
+  assert.deepEqual(stale.titles, []);
 });

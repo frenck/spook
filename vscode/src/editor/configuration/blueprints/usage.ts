@@ -17,14 +17,22 @@ import {
   type BlueprintProblem,
 } from "./inputs.ts";
 
+export type BlueprintReader = {
+  domain(path: string): string | undefined;
+  readBlueprint(path: string): Promise<string | undefined>;
+};
+type DefinitionSource = { data: BlueprintReader; path: string };
 type Source = { data: Project; path: string };
 type Definition = { path: string; model?: Blueprint; problem?: string };
 
 // Edits to any contributing buffer produce a new project. Share one read
 // across all instances of the same blueprint for that project revision.
-const definitions = new WeakMap<Project, Map<string, Promise<Definition>>>();
+const definitions = new WeakMap<
+  BlueprintReader["readBlueprint"],
+  Map<string, Promise<Definition>>
+>();
 
-function definitionPath(source: Source, item: BlueprintInstance) {
+function definitionPath(source: DefinitionSource, item: BlueprintInstance) {
   const domain = item.domain ?? source.data.domain(source.path);
   if (domain) return "blueprints/" + domain + "/" + item.path;
 }
@@ -61,14 +69,17 @@ export function instanceReferences(
   return hits;
 }
 
-export function resolveBlueprint(source: Source, item: BlueprintInstance) {
+export function resolveBlueprint(
+  source: DefinitionSource,
+  item: BlueprintInstance,
+) {
   const path = definitionPath(source, item);
   const domain = path && blueprintDomain(path);
   if (!path || !domain) return;
-  let cache = definitions.get(source.data);
+  let cache = definitions.get(source.data.readBlueprint);
   if (!cache) {
     cache = new Map();
-    definitions.set(source.data, cache);
+    definitions.set(source.data.readBlueprint, cache);
   }
   const found = cache.get(path);
   if (found) return found;
@@ -79,7 +90,7 @@ export function resolveBlueprint(source: Source, item: BlueprintInstance) {
 }
 
 async function load(
-  data: Project,
+  data: BlueprintReader,
   path: string,
   domain: string,
 ): Promise<Definition> {

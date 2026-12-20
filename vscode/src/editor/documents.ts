@@ -58,7 +58,7 @@ import { registerBlueprintPreview } from "./blueprints/preview/command.ts";
 import { sharedBlueprint } from "./blueprints/preview/source.ts";
 import { registerBlueprintEditing } from "./blueprints/edit.ts";
 import { renderInputTarget } from "./blueprints/input-hover.ts";
-import { localInputTarget } from "./configuration/blueprints/input-hover.ts";
+import { sourceEntity } from "./explore/entity-at.ts";
 import {
   managedInputTarget,
   registerBlueprintAuthoring,
@@ -402,6 +402,14 @@ export function registerDocuments(
     beforeWrite: competing.beforeWrite,
   });
   const navigation = draftRoutes(files);
+  const inputEntity: ResolveInput = async (doc, position, source, valid) => {
+    if (doc.uri.scheme === "spook") {
+      const target = await managedInputTarget(doc, position, source, valid);
+      return target?.kind === "entity" ? target.id : undefined;
+    }
+    if (source.blueprintInput && valid())
+      return sourceEntity(source, doc.offsetAt(position) - source.start);
+  };
   const search = registerSearch(
     context,
     current,
@@ -411,6 +419,9 @@ export function registerDocuments(
     {
       files,
       linked,
+      resolve: resolveSource,
+      inputEntity,
+      blueprints: async (kind) => data?.blueprints(kind) ?? [],
       selected: (node) => entities.selected(node),
       async inspect(remote, id, kind) {
         if (kind === "dashboard") await openReference(remote, { kind, id });
@@ -488,22 +499,6 @@ export function registerDocuments(
   const summary = registerEntitySummary(context, current, (remote, id) =>
     entities.inspectReference(remote, id),
   );
-  const inputEntity: ResolveInput = async (doc, position, source, valid) => {
-    if (doc.uri.scheme === "spook") {
-      const target = await managedInputTarget(doc, position, source, valid);
-      return target?.kind === "entity" ? target.id : undefined;
-    }
-    if (!source.blueprintInput) return;
-    const project = await projects.get(doc);
-    if (!project || !valid() || !project.current()) return;
-    const target = await localInputTarget(
-      doc,
-      position,
-      project,
-      () => valid() && project.current(),
-    );
-    return target?.kind === "entity" ? target.id : undefined;
-  };
   const definitions = entityNavigation(
     projects,
     linked.linked,

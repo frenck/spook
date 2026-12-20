@@ -107,6 +107,12 @@ async function rolesForFile(
   id: string,
   valid: Current,
 ) {
+  const roles = new Map<string, string>();
+  for (const ref of data.blueprintEntities?.(path) ?? []) {
+    if (ref.id !== id) continue;
+    const pos = data.linePos(path, ref.start);
+    if (pos) roles.set(pos.line + ":" + pos.col, "Blueprint input");
+  }
   const dashboard = data.area(path) === "dashboard";
   const domain = flowContext({ data, path });
   if (
@@ -115,13 +121,12 @@ async function rolesForFile(
       domain &&
       !["script", "automation", "packages", "homeassistant"].includes(domain))
   )
-    return;
+    return roles;
   const text = await data.readSource(path).catch(() => undefined);
   if (!text || !valid()) return;
   const sources = dashboard
     ? [{ kind: "dashboard" as const, text, start: 0 }]
     : sections(text, domain);
-  const roles = new Map<string, string>();
   for (const source of sources) {
     if (!source.text.includes(id)) continue;
     for (const [offset, role] of referenceRoles(source.text, source.kind, id)) {

@@ -1028,6 +1028,7 @@ test("F12 resolves exact managed selector IDs without rendering a hover", async 
       "binary_sensor.hallway",
     ],
     ["light_target:\n      area_id:\n        - up|stairs", "area", "upstairs"],
+    ["light_target: {entity_id: [light.ha|ll]}", "entity", "light.hall"],
     ["destination: 'caf|é'", "label", "café"],
   ] as const) {
     const source = header + "  input:\n    " + line;

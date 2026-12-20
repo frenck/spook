@@ -21,8 +21,13 @@ type Choice = QuickPickItem & {
   xray?: Impact["hits"][number];
 };
 
-function roleLookup(file: SearchFile, id: string) {
+function roleLookup(
+  file: SearchFile,
+  id: string,
+  inputs?: ReadonlySet<number>,
+) {
   const roles = referenceRoles(file.text, file.ref.kind, id);
+  if (inputs) for (const start of inputs) roles.set(start, "Blueprint input");
   const starts = [0];
   for (
     let i = file.text.indexOf("\n");
@@ -39,6 +44,7 @@ export async function pickReference(
   managed: SearchResults,
   linked: { hits: LinkedHit[]; truncated: boolean },
   xray: Impact,
+  inputs?: ReadonlyMap<SearchFile, ReadonlySet<number>>,
 ) {
   const rows: Choice[] = [];
   function group(label: string, items: Choice[]) {
@@ -68,7 +74,7 @@ export async function pickReference(
       const { file, match } = hit;
       if (previous !== file) {
         previous = file;
-        lookup = roleLookup(file, id);
+        lookup = roleLookup(file, id, inputs?.get(file));
       }
       return {
         label: file.ref.id,

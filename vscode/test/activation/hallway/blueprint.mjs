@@ -79,7 +79,21 @@ export async function checkBlueprint(page, home) {
   await line("input_boolean.hallway_motion").waitFor();
   await line("State at lookup").waitFor();
   await command("Close Editor", "View");
-  await filled.waitFor();
+  await filled.click();
+  await page.keyboard.press("End");
+  await page.keyboard.press("ArrowLeft");
+  await command("Find Entity References…");
+  const managed = rows.filter({ hasText: "Line " });
+  await managed
+    .filter({ hasText: "automation.porch_motion" })
+    .filter({ hasText: "Blueprint input" })
+    .waitFor();
+  await managed
+    .filter({ hasText: "automation.hallway_lighting" })
+    .filter({ hasText: "Trigger" })
+    .waitFor();
+  await page.keyboard.press("Escape");
+  await picker.waitFor({ state: "hidden" });
   await line("alias: Porch motion").click();
   await page.keyboard.press("End");
   await page.keyboard.press("Enter");

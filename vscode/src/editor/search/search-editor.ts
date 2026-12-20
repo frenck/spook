@@ -1,7 +1,12 @@
+import type { ResolveSource } from "../completion/source.ts";
+import { instance } from "../configuration/blueprints/inputs.ts";
+import type { ResolveInput } from "../navigation/entities/navigation.ts";
 import type { DraftFiles } from "../workspace/draft-files.ts";
 import type { registerLinkedEditor } from "../configuration/linked-editor.ts";
 import { xrayReferences } from "../explore/xray/references.ts";
 import { sourceEntity } from "../explore/entity-at.ts";
+import type { HomeData } from "../home/home-data.ts";
+import { blueprintRoles } from "./blueprint-roles.ts";
 import { pickReference } from "./reference-picker.ts";
 import { recoveredFiles } from "./recovered.ts";
 import {
@@ -14,6 +19,8 @@ import {
   window,
   workspace,
   type ExtensionContext,
+  type Position,
+  type TextDocument,
   type QuickPickItem,
   type Uri,
 } from "vscode";
@@ -66,6 +73,9 @@ export function registerSearch(
   referenceUri: DraftFiles["referenceUri"],
   sources: {
     files: DraftFiles;
+    resolve?: ResolveSource;
+    inputEntity?: ResolveInput;
+    blueprints?: HomeData["blueprints"];
     linked: Pick<
       ReturnType<typeof registerLinkedEditor>,
       "at" | "collectReferences" | "references"
@@ -175,6 +185,40 @@ export function registerSearch(
     if (result) await show(remote, query, result);
   }
 
+  async function managedCursor(
+    doc: TextDocument,
+    position: Position,
+    active: () => boolean,
+  ) {
+    const text = doc.getText();
+    const offset = doc.offsetAt(position);
+    if (text.includes("use_blueprint")) {
+      const use = instance(text);
+      // An unfinished instance cannot safely distinguish text from entities.
+      if (!use && /["']?use_blueprint["']?\s*:/.test(text)) return;
+      if (
+        use?.inputStart !== undefined &&
+        use.inputEnd !== undefined &&
+        offset >= use.inputStart &&
+        offset <= use.inputEnd
+      ) {
+        if (!sources.resolve || !sources.inputEntity || !workspace.isTrusted)
+          return;
+        const source = await sources
+          .resolve(doc, offset)
+          .catch(() => undefined);
+        if (!source?.data) return;
+        const valid = () => active() && workspace.isTrusted && source.current();
+        if (!valid()) return;
+        const id = await sources
+          .inputEntity(doc, position, source, valid)
+          .catch(() => undefined);
+        return { id, valid };
+      }
+    }
+    return { id: entityAt(text, offset), valid: active };
+  }
+
   async function findEntity(node?: unknown) {
     const remote = current();
     if (!remote) return;
@@ -185,13 +229,25 @@ export function registerSearch(
     const draft = editor && lookup(editor.document.uri);
     if (draft && draft.home !== remote.home)
       throw new Error("Connect to the home that owns this draft first.");
-    let id =
-      editor && draft
-        ? entityAt(
-            editor.document.getText(),
-            editor.document.offsetAt(editor.selection.active),
-          )
-        : undefined;
+    let id: string | undefined;
+    if (editor && draft) {
+      const doc = editor.document;
+      const version = doc.version;
+      const position = editor.selection.active;
+      const offset = doc.offsetAt(position);
+      const cursor = await managedCursor(
+        doc,
+        position,
+        () =>
+          current() === remote &&
+          window.activeTextEditor === editor &&
+          !doc.isClosed &&
+          doc.version === version &&
+          doc.offsetAt(editor.selection.active) === offset,
+      );
+      if (!cursor?.valid()) return;
+      id = cursor.id;
+    }
     if (!draft && editor && workspace.isTrusted) {
       const offset = editor.document.offsetAt(editor.selection.active);
       const active = () =>
@@ -238,14 +294,20 @@ export function registerSearch(
   async function references(remote: Remote, id: string) {
     if (remote !== current()) return;
     const valid = () => current() === remote;
-    const [result, linked, xray] = await window.withProgress(
+    const [{ result, roles }, linked, xray] = await window.withProgress(
       {
         location: ProgressLocation.Window,
         title: "Finding references to " + id,
       },
       () =>
         Promise.all([
-          managed(remote, id, "reference", valid),
+          managed(remote, id, "reference", valid).then(async (result) => {
+            const roles =
+              result && valid() && sources.blueprints
+                ? await blueprintRoles(result, id, sources.blueprints, valid)
+                : undefined;
+            return { result, roles };
+          }),
           sources.linked
             .collectReferences(remote, id, true)
             .catch(() => ({ hits: [], truncated: true, current: valid })),
@@ -262,6 +324,7 @@ export function registerSearch(
       result,
       linked.current() ? linked : { hits: [], truncated: true },
       xray,
+      roles,
     );
     if (!valid() || !pick) return;
     if (pick.managed)
@@ -337,14 +400,15 @@ export function registerSearch(
           )
             return;
           const version = doc.version;
-          const id = entityAt(doc.getText(), doc.offsetAt(position));
-          if (!id) return;
           const stale = () =>
             token.isCancellationRequested ||
             current() !== remote ||
             doc.isClosed ||
             doc.version !== version;
           try {
+            const cursor = await managedCursor(doc, position, () => !stale());
+            if (!cursor?.valid() || !cursor.id) return;
+            const { id } = cursor;
             const [managedHits, linked] = await Promise.all([
               managed(remote, id, "reference", () => !stale()),
               sources.linked.collectReferences(remote, id).catch(() => ({

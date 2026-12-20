@@ -746,7 +746,9 @@ also select text in a draft and right-click to search for it.
 
 Run **Spook: Find Entity References…** from the Command Palette, an editor
 or an entity’s context menu in **Home**. Choose an entity by name or ID
-if the cursor is elsewhere. The picker groups results by source.
+if the cursor is elsewhere. **Blueprint input** marks entity and target
+values confirmed by a blueprint selector, including inputs in separate
+YAML files. The picker groups results by source.
 
 - **Linked YAML** shows matching files in trusted folders linked to this
   home. From a linked editor, Spook checks the ID against the connected

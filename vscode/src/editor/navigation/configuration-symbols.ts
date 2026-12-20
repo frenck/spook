@@ -175,7 +175,7 @@ export function configurationIndex(
   return result;
 }
 
-type EntityLink = { id: string; start: number };
+type EntityLink = { id: string; start: number; template?: boolean };
 
 // Keep raw offsets through block strings and escaped YAML quotes. A missing
 // delimiter ends the scan rather than repeatedly searching the same suffix.
@@ -231,7 +231,8 @@ function collectEntities(
       const raw = text.slice(start, end);
       if (!raw.includes(".")) return;
       if (key !== "key" && /\{[\{%]/.test(raw)) {
-        for (const ref of templateEntities(raw, start)) entities.push(ref);
+        for (const ref of templateEntities(raw, start))
+          entities.push({ ...ref, template: true });
         return;
       }
       const parent = parents.at(-1);

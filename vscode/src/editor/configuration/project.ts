@@ -1,3 +1,4 @@
+import { blueprintEntities } from "./blueprints/entity-references.ts";
 import { inputFiles } from "./blueprints/input-files.ts";
 import { viewDeclarations } from "../dashboards/navigation-problems.ts";
 import { entityDefinitions } from "../navigation/entities/definitions.ts";
@@ -323,11 +324,18 @@ export function project(
   }
 
   const scripts = scriptNavigation();
+  const overlays = new Map<
+    string,
+    NonNullable<Awaited<ReturnType<typeof blueprintEntities>>>
+  >();
+  function entities(path: string, file: ParsedFile) {
+    return overlays.get(path)?.entities ?? file.entities;
+  }
   function entityReferences(id: string) {
     if (id.startsWith("script.")) return scripts.references(id);
     const hits = [];
     for (const [path, file] of parsed) {
-      for (const ref of file.entities) {
+      for (const ref of entities(path, file)) {
         if (ref.id !== id) continue;
         hits.push({
           path,
@@ -342,7 +350,7 @@ export function project(
   function entityLocations(path: string, offset: number) {
     const file = parsed.get(path);
     if (!file) return [];
-    const ref = file.entities.find(
+    const ref = entities(path, file).find(
       ({ start, id }) => start <= offset && offset <= start + id.length,
     );
     // The script provider also handles declarations and calls.
@@ -450,6 +458,19 @@ export function project(
     const findings = audit(links, resolvedShape, () => {
       limited = true;
     });
+    const blueprintInputs = inputFiles(
+      parsed,
+      parents,
+      area,
+      incomplete || limited || paths.limited,
+    );
+    const reader = {
+      domain,
+      async readBlueprint(path: string) {
+        if (links.has(configuration) && (await paths.isBlueprint(path)))
+          return files.read(path);
+      },
+    };
     const symbols: Flow[] = [];
     const definitions: (ParsedFile["definitions"][number] & {
       path: string;
@@ -468,7 +489,18 @@ export function project(
       if (owners.length <= 1)
         for (const definition of file.definitions)
           definitions.push({ ...definition, path });
-      scripts.add(path, file.scripts, file.entities, file.lines);
+      if (file.blueprints?.items.length || blueprintInputs.files.has(path)) {
+        const overlay = await blueprintEntities(
+          reader,
+          path,
+          file,
+          blueprintInputs.files,
+          async () =>
+            buffers.get(path) ?? files.read(path).catch(() => undefined),
+        );
+        if (overlay) overlays.set(path, overlay);
+      }
+      scripts.add(path, file.scripts, entities(path, file), file.lines);
       if (file.named) scripts.named(path);
       for (const symbol of file.symbols)
         symbols.push({
@@ -510,12 +542,10 @@ export function project(
       domain,
       area,
       sentenceFiles: sentenceIndex(files, area),
-      blueprintInputs: inputFiles(
-        parsed,
-        parents,
-        area,
-        incomplete || limited || paths.limited,
-      ),
+      blueprintInputs,
+      blueprintEntities(path: string) {
+        return overlays.get(path)?.inputs ?? [];
+      },
       async standalone(path: string) {
         const owner = area(path);
         if (
@@ -549,10 +579,7 @@ export function project(
       isBlueprint: async (path: string) =>
         links.has(configuration) && paths.isBlueprint(path),
       blueprints: paths.blueprints,
-      async readBlueprint(path: string) {
-        if (links.has(configuration) && (await paths.isBlueprint(path)))
-          return files.read(path);
-      },
+      readBlueprint: reader.readBlueprint,
       suggestions,
       definitions,
       symbols,
@@ -564,7 +591,9 @@ export function project(
       documentEntities(path: string) {
         const file = parsed.get(path);
         if (!file) return [];
-        const uses = new Map(file.entities.map(({ start, id }) => [start, id]));
+        const uses = new Map(
+          entities(path, file).map(({ start, id }) => [start, id]),
+        );
         for (const link of file.scripts)
           if (!link.definition) uses.set(link.start, link.id);
         return Array.from(uses, ([start, id]) => ({ start, id }));

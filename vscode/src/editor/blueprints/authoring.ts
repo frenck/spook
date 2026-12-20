@@ -1,3 +1,4 @@
+import { managedInputEntities } from "./entity-inputs.ts";
 import {
   CompletionItem,
   CompletionItemKind,
@@ -745,18 +746,26 @@ function inputTarget(
     source.text,
     doc.offsetAt(range.end) - source.start,
   );
+  const id = doc.getText(range);
+  const start = doc.offsetAt(range.start) - source.start;
+  if (spot?.kind !== "value" && id.includes(".")) {
+    const use = instance(source.text);
+    const definition = use && index.get(use.path);
+    if (
+      use &&
+      definition &&
+      managedInputEntities(source.text, use, definition).some(
+        (hit) => hit.start === start && hit.id === id,
+      )
+    )
+      return { id, kind: "entity" as const, range };
+  }
   if (spot?.kind !== "value") return;
   const field = index
     .get(spot.path)
     ?.inputs.find((input) => input.id === spot.input);
   if (!field) return;
-  const id = doc.getText(range);
-  const kind = inputTargetKind(
-    spot,
-    field,
-    id,
-    doc.offsetAt(range.start) - source.start,
-  );
+  const kind = inputTargetKind(spot, field, id, start);
   if (kind) return { id, kind, range };
 }
 
