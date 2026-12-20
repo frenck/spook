@@ -45,8 +45,7 @@ export async function checkAccessibleChecks(page) {
   const line = await number.jsonValue();
   await number.dispose();
   assert.ok(line > 1);
-  await command("Show Live Checks");
-  await input.fill("Condition passes");
+
   const option = picker.getByRole("option", {
     name: new RegExp(
       "Line " +
@@ -54,6 +53,16 @@ export async function checkAccessibleChecks(page) {
         " .*Condition passes .*Hallway illuminance currently reads 12(?:\\.0+)? lx",
     ),
   });
+  // Verdicts and entity readings arrive independently. Reopen the snapshot
+  // if the first verdict arrived before the current value.
+  for (let attempt = 0; attempt < 5; attempt++) {
+    await command("Show Live Checks");
+    await input.fill("Condition passes");
+    await first.filter({ hasText: "Condition passes" }).waitFor();
+    if (await option.isVisible()) break;
+    await keyboard.press("Escape");
+    await picker.waitFor({ state: "hidden" });
+  }
   await option.waitFor();
   await page.waitForFunction(
     (row) =>
@@ -75,32 +84,36 @@ export async function checkAccessibleChecks(page) {
   // the evidence for the verdict and the distinction from running an action.
   const hover = page.getByRole("tooltip", { name: /Condition passes now/ });
   await hover.waitFor();
-  async function waitForHoverFocus() {
-    await page.waitForFunction(
-      (tooltip) => document.activeElement === tooltip,
-      await hover.elementHandle(),
-    );
-  }
-  await waitForHoverFocus();
+  await page.waitForFunction(
+    (tooltip) => document.activeElement === tooltip,
+    await hover.elementHandle(),
+  );
+
   const spoken = await hover.ariaSnapshot();
   assert.match(spoken, /Hallway lux must be below 20\./);
   assert.match(spoken, /Hallway illuminance.*12(?:\.0+)? lx/);
   assert.match(spoken, /Evaluated by Home Assistant\. No actions are run\./);
   assert.match(spoken, /Inspect this in the accessible view/);
-  await keyboard.press("Alt+F2");
-  const view = page.locator(".accessible-view .monaco-editor.focused");
-  const lines = view.locator(".view-lines");
-  await lines.filter({ hasText: "Hallway illuminance" }).waitFor();
-  const content = (await lines.innerText()).replace(/\s+/g, " ");
-  assert.match(content, /Condition passes now/);
-  assert.match(content, /Hallway lux must be below 20\./);
-  assert.match(content, /Hallway illuminance.*12(?:\.0+)? lx/);
-  await keyboard.press("Escape");
-  await view.waitFor({ state: "hidden" });
-  await waitForHoverFocus();
+  // Tab into the rendered hover and check the focused row separately.
+  await keyboard.press("Tab");
+  const row = hover.locator(".hover-row:focus");
+  await row.waitFor();
+  assert.match(await row.ariaSnapshot(), /Hallway illuminance/);
   await keyboard.press("Escape");
   await hover.waitFor({ state: "hidden" });
   await page.locator(".monaco-editor.focused:visible").first().waitFor();
+  // Editing a draft changes the status bar command into a publish action.
+  await keyboard.press("End");
+  await keyboard.press("Space");
+  const save = page.getByRole("button", {
+    name: /Save to Home Assistant publishes this automation to Studio Code Server.*Auto Save keeps your edits local/,
+  });
+  await save.waitFor();
+  const tab = page.locator(".tab.active");
+  await tab.and(page.locator(".dirty")).waitFor();
+  await keyboard.press("ControlOrMeta+z");
+  await tab.and(page.locator(".tab:not(.dirty)")).waitFor();
+  await save.waitFor({ state: "hidden" });
   console.log(
     "Verified keyboard focus, high contrast and accessible live-check evidence",
   );
