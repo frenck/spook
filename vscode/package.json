@@ -2972,7 +2972,7 @@
           "type": "boolean",
           "default": true,
           "scope": "application",
-          "description": "Show errors for unsupported fields and conflicting action inputs, and warnings for unknown actions, incompatible entities and device options in managed drafts and linked configuration files. Also check direct script calls for missing or misspelled required inputs in offline configuration files."
+          "description": "Show errors for unsupported fields and conflicting action inputs, and warnings for unknown actions, incompatible entities, misspelled condition states and device options in managed drafts and linked configuration files. Also check direct script calls for missing or misspelled required inputs in offline configuration files."
         },
         "spook.references.includeManaged": {
           "type": "boolean",

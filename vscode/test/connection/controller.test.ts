@@ -283,8 +283,29 @@ test("Studio startup offers setup once and waits for explicit setup and retry", 
   assert.equal(notices.length, 2);
 });
 
-for (const outcome of ["re-enable", "restart", "cancel"] as const) {
-  test("a linked script waits for " + outcome, async () => {
+const linkedCases = [
+  {
+    name: "a disabled entry waits for retry after Check Integration",
+    issue: "disabled",
+    message: /Spook is disabled/,
+    choice: "Retry Connection",
+  },
+  {
+    name: "an inactive entry waits for retry after Check Integration",
+    issue: "inactive",
+    message: /Spook isn’t running/,
+    choice: "Retry Connection",
+  },
+  {
+    name: "a dismissed retry prompt keeps the linked script closed",
+    issue: "inactive",
+    message: /Spook isn’t running/,
+    choice: undefined,
+  },
+] as const;
+
+for (const { name, issue, message, choice } of linkedCases) {
+  test(name, async () => {
     const links: string[] = [];
     workspace.getConfiguration = () => ({
       get: () => "https://home.example/ha/",
@@ -293,30 +314,22 @@ for (const outcome of ["re-enable", "restart", "cancel"] as const) {
       links.push(url);
       return true;
     };
-    let answer!: (choice?: string) => void;
-    window.showInformationMessage = async (
-      _message: string,
-      action: string,
-    ) => {
+    let respond!: (answer?: string) => void;
+    window.showInformationMessage = async (notice: string, action: string) => {
       if (action === "Check Integration") {
-        if (outcome === "re-enable")
-          assert.match(_message, /Spook is disabled/);
+        assert.match(notice, message);
         return action;
       }
       assert.equal(action, "Retry Connection");
       return new Promise<string | undefined>((resolve) => {
-        answer = resolve;
+        respond = resolve;
       });
     };
     const requests: unknown[] = [];
     const controller = start({
       saved: "",
       async studio() {
-        if (controller.calls.length === 1)
-          throw new SetupRequired(
-            outcome === "re-enable" ? "disabled" : "inactive",
-            outcome === "restart",
-          );
+        if (controller.calls.length === 1) throw new SetupRequired(issue);
         return {
           home: studioHome,
           client: {
@@ -343,9 +356,9 @@ for (const outcome of ["re-enable", "restart", "cancel"] as const) {
     ]);
     assert.deepEqual(controller.calls, [studioHome]);
     assert.deepEqual(requests, []);
-    answer(outcome === "cancel" ? undefined : "Retry Connection");
+    respond(choice);
     await opening;
-    if (outcome === "cancel") {
+    if (choice === undefined) {
       assert.deepEqual(controller.calls, [studioHome]);
       assert.deepEqual(requests, []);
     } else {

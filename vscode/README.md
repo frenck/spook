@@ -1159,6 +1159,9 @@ With an explicit `entity_id`, Spook checks whether the selected entities
 match the action. Use **Quick Fix → Choose a compatible entity…** to
 replace just that target. For a typo in a device option, such as a fan
 preset, Quick Fix suggests values shared by all selected entities.
+For a state condition with one entity, Spook can also suggest a correction
+such as `"on"` for `onn`. It checks binary states and complete option lists
+for selects and climate modes. Choose **Review** to see the edit first.
 Device capabilities can change, so these warnings never block a save.
 Spook watches up to 100 known targets across visible editors and skips
 these checks for templates, indirect targets and incomplete evidence.

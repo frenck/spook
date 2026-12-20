@@ -7,12 +7,18 @@ import { actionMetadata } from "../../home/action-catalog.ts";
 import type { Entity } from "../../home/entities.ts";
 import type { HomeData } from "../../home/home-data.ts";
 import { entityMatch, fieldMatch } from "../../targets/entity-filter.ts";
-import { calls, type Call } from "./calls.ts";
+import { collectCalls, type Call, type Comparison } from "./calls.ts";
+import { stateProblems } from "./states.ts";
 import { optionProblem } from "./options.ts";
 import { targetMismatch } from "./target.ts";
 
 type Issue = {
-  code: "action.target" | "action.feature" | "action.option" | "action.range";
+  code:
+    | "condition.state"
+    | "action.target"
+    | "action.feature"
+    | "action.option"
+    | "action.range";
   start: number;
   end: number;
   message: string;
@@ -84,14 +90,17 @@ export async function checkCapabilities(
   observe?: (entities: Entity[]) => void,
 ): Promise<Issue[]> {
   if (cancelled()) return [];
+  const comparisons: Comparison[] = [];
   const steps = sections
     .filter((section) => section.text.includes("entity_id"))
-    .flatMap(calls);
-  if (!steps.length) return [];
-  const catalog = await data.actions().catch(() => undefined);
-  if (!catalog || cancelled()) return [];
+    .flatMap((section) => collectCalls(section, comparisons));
+  if (!steps.length && !comparisons.length) return [];
+  const catalog = steps.length
+    ? await data.actions().catch(() => undefined)
+    : undefined;
+  if (cancelled()) return [];
   const selected = steps.filter(({ action }) => {
-    const target = actionMetadata(catalog.services, action)?.target;
+    const target = actionMetadata(catalog?.services, action)?.target;
     return (
       mapping(target) &&
       target.entity &&
@@ -99,7 +108,7 @@ export async function checkCapabilities(
       !action.startsWith("homeassistant.")
     );
   });
-  if (!selected.length) return [];
+  if (!selected.length && !comparisons.length) return [];
   const [states, registry] = await Promise.all([
     data.entities(),
     data.targets(),
@@ -110,8 +119,14 @@ export async function checkCapabilities(
     byId.set(state.id, byId.has(state.id) ? undefined : state);
   const watched = new Set<Entity>();
   const issues: Issue[] = [];
+  for (const comparison of comparisons) {
+    const entity = byId.get(comparison.id);
+    if (!entity || registry?.lookup("entity", entity.id)?.disabled) continue;
+    watched.add(entity);
+    issues.push(...stateProblems(comparison, entity));
+  }
   for (const call of selected) {
-    const selector = actionMetadata(catalog.services, call.action)?.target;
+    const selector = actionMetadata(catalog?.services, call.action)?.target;
     const entities = new Set<Entity>();
     let complete = true;
     for (const target of call.targets) {
@@ -146,7 +161,7 @@ export async function checkCapabilities(
       entities.add(state);
     }
     if (complete && entities.size)
-      checkFields(call, catalog.services, [...entities], issues);
+      checkFields(call, catalog?.services, [...entities], issues);
   }
   observe?.([...watched]);
   return issues;

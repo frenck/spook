@@ -1,4 +1,5 @@
-import { isMap, isScalar, parseDocument } from "yaml";
+import { platformRows } from "../../automations/automation-rows.ts";
+import { isMap, isScalar, isSeq, parseDocument } from "yaml";
 import {
   actionCalls,
   targetEntities,
@@ -80,7 +81,15 @@ function numberValue(
   if (Number.isFinite(number)) return { ...input, number };
 }
 
-export function calls(section: ValidationSection): Call[] {
+export type Comparison = { id: string; values: Value[] };
+
+export function calls(section: ValidationSection) {
+  return collectCalls(section);
+}
+export function collectCalls(
+  section: ValidationSection,
+  comparisons?: Comparison[],
+): Call[] {
   const root = parseTargetDocument(section.text);
   if (
     !root ||
@@ -89,6 +98,25 @@ export function calls(section: ValidationSection): Call[] {
     root.has("sequence") !== (section.kind === "script")
   )
     return [];
+  if (comparisons && section.kind !== "dashboard") {
+    for (const { scope, platform, row } of platformRows(root)) {
+      if (
+        scope !== "condition" ||
+        platform !== "state" ||
+        row.has("attribute") ||
+        row.has("options")
+      )
+        continue;
+      const id = literal(section, row.get("entity_id", true))?.text;
+      if (!id || !/^[a-z0-9_]+\.[a-z0-9_]+$/.test(id)) continue;
+      const state = row.get("state", true);
+      const values = (isSeq(state) ? state.items : [state]).map((item) =>
+        literal(section, item),
+      );
+      if (values.length && values.every((v): v is Value => !!v))
+        comparisons.push({ id, values });
+    }
+  }
   const result: Call[] = [];
   for (const { row, name, data } of actionCalls(root)) {
     if (!name || (data !== undefined && !isMap(data))) continue;

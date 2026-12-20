@@ -275,19 +275,21 @@ actions:
     window.visibleTextEditors = editors;
     for (const listener of visible) listener(editors);
   }
+  let home = "home";
   const live = registerLiveEditor(
     { subscriptions: [] } as unknown as ExtensionContext,
-    () => ({ home: "home", kind: "automation" }) as Draft,
+    () => ({ home, kind: "automation" }) as Draft,
     async () => undefined,
   );
-  function connect() {
+  function connect(nextHome = "home") {
+    home = nextHome;
     const calls: {
       type: string;
       emit: (event: unknown) => void;
       stops: number;
     }[] = [];
     live.changeHome({
-      home: "home",
+      home: nextHome,
       client: {
         async subscribe(
           type: string,
@@ -334,6 +336,40 @@ test("two splits of one automation share observers until the last split closes",
   live.changeHome();
   assert.equal(calls.length, observers.length);
   assert.ok(calls.every((call) => call.stops === 1));
+});
+
+test("moving two splits to another home restores one observer set and detaches the previous one", async (t) => {
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  const { left, right, show, live, connect } = splitAutomation();
+  show(left, right);
+  const previous = connect("home");
+  await Promise.resolve();
+  assert.deepEqual(previous.map((call) => call.type).sort(), observers);
+
+  const next = connect("other");
+  await Promise.resolve();
+  assert.ok(previous.every((call) => call.stops === 1));
+  assert.deepEqual(next.map((call) => call.type).sort(), observers);
+  assert.ok(next.every((call) => !call.stops));
+
+  left.marks = right.marks = 0;
+  for (const call of previous)
+    call.emit(
+      call.type === "subscribe_entities"
+        ? { a: { "sensor.lux": { s: "12" } } }
+        : { result: true },
+    );
+  t.mock.timers.tick(2000);
+  assert.equal(left.marks, 0);
+  assert.equal(right.marks, 0);
+
+  next
+    .find((call) => call.type === "subscribe_condition")!
+    .emit({ result: true });
+  assert.ok(left.marks > 0);
+  assert.equal(left.marks, right.marks);
+  live.changeHome();
+  assert.ok([...previous, ...next].every((call) => call.stops === 1));
 });
 
 test("same-home reconnect restores one observer set across splits and ignores retired callbacks", async (t) => {

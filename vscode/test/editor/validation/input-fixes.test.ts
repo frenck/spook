@@ -304,6 +304,50 @@ test("replace only a misspelled device choice, preserving quotes in managed and 
   }
 });
 
+test("replace a misspelled condition state with a quoted value in managed YAML", async () => {
+  const data = homeData({
+    async request<T>() {
+      return [{ entity_id: "light.hall", state: "on", attributes: {} }] as T;
+    },
+  });
+  const text =
+    "conditions:\n  - condition: state\n    entity_id: light.hall\n    state: onn # keep this\n";
+  const { actions, start } = await fixesAt(
+    data,
+    "automation",
+    text,
+    "",
+    "onn",
+    "condition.state",
+  );
+  assertReview(actions, "onn", '"on"');
+  assert.equal(actions[0].edit.value, '"on"');
+  assert.equal(actions[0].edit.range.start, start);
+  assert.equal(actions[0].edit.range.end, start + "onn".length);
+});
+
+test("replace a misspelled condition state with a quoted value in linked YAML", async () => {
+  const data = homeData({
+    async request<T>() {
+      return [{ entity_id: "light.hall", state: "on", attributes: {} }] as T;
+    },
+  });
+  const text =
+    "conditions:\n  - condition: state\n    entity_id: light.hall\n    state: onn # keep this\n";
+  const { actions, start } = await fixesAt(
+    data,
+    "automation",
+    text,
+    "# local file\n",
+    "onn",
+    "condition.state",
+  );
+  assertReview(actions, "onn", '"on"');
+  assert.equal(actions[0].edit.value, '"on"');
+  assert.equal(actions[0].edit.range.start, start);
+  assert.equal(actions[0].edit.range.end, start + "onn".length);
+});
+
 test("a mismatched target opens a picker bound to the exact document version and offset", async () => {
   const data = homeData({
     async request<T>(): Promise<T> {

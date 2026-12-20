@@ -346,7 +346,8 @@ export function registerInputFixes(resolve: ResolveSource) {
         const option = context.diagnostics.some(
           (issue) =>
             issue.source === "Spook" &&
-            issue.code === "action.option" &&
+            (issue.code === "action.option" ||
+              issue.code === "condition.state") &&
             issue.range.contains(range.start),
         );
         const [plans, problems, unknown, support] = await Promise.all([
@@ -366,7 +367,8 @@ export function registerInputFixes(resolve: ResolveSource) {
           ...unknown,
           ...support.filter(
             (issue) =>
-              issue.code === "action.option" &&
+              (issue.code === "action.option" ||
+                issue.code === "condition.state") &&
               !problems.some((problem) => problem.start === issue.start),
           ),
         ].filter(({ start, end }) => start <= offset && offset <= end);

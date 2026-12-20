@@ -117,6 +117,19 @@ test("setup requires a separate confirmation and retries once", async (t) => {
   assert.equal(requests.length, 0);
 });
 
+test("a disabled entry stays manual without a prompt or install", async () => {
+  const { run, entries, calls } = session();
+  let asked = false;
+  entries.push({ disabled_by: "user" });
+  window.showWarningMessage = async () => {
+    asked = true;
+    return undefined;
+  };
+  assert.equal(await run(), "manual");
+  assert.ok(!asked);
+  assert.deepEqual(calls, ["config_entries/get"]);
+});
+
 test("an entry appearing during approval blocks installation", async () => {
   const { run, entries, calls } = session();
   window.showWarningMessage = async () => {

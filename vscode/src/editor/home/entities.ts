@@ -278,10 +278,14 @@ export function stateList(entity: Entity) {
   };
 }
 
+export function binaryState(entity: Entity) {
+  return binary.has(entity.id.split(".")[0]);
+}
+
 export function stateChoices(entity: Entity) {
   const { options } = stateList(entity);
   const choices = new Set([entity.state, ...options]);
-  if (!options.length && binary.has(entity.id.split(".")[0])) {
+  if (!options.length && binaryState(entity)) {
     choices.add("on");
     choices.add("off");
   }
