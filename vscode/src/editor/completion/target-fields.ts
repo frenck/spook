@@ -1,9 +1,10 @@
+import { numberTarget } from "./number-target.ts";
 import type { Entity } from "../home/entities.ts";
 import type { HomeData } from "../home/home-data.ts";
 import { fieldMatch } from "../targets/entity-filter.ts";
 import { actionTargets } from "./action-targets.ts";
 import { entityOptions, hasEntityOptions } from "./entity-options.ts";
-import type { Field } from "./action-fields.ts";
+import { fieldsOf, numberValue, type Field } from "./action-fields.ts";
 import { fieldItem, type Suggestion } from "./completion-items.ts";
 
 export type Source = { text: string; offset: number };
@@ -19,7 +20,40 @@ export async function selectedEntities(
   const entities = (await data.entities().catch(() => [])).filter(({ id }) =>
     ids.has(id),
   );
-  return ids.size === entities.length ? entities : [];
+  return ids.size === entities.length &&
+    new Set(entities.map((entity) => entity.id)).size === ids.size
+    ? entities
+    : [];
+}
+
+// The form selector for input_number starts at zero and number.set_value
+// uses a text box. Neither describes what the selected entity accepts.
+export async function targetMetadata(
+  data: HomeData,
+  services: unknown,
+  action: string,
+  source: Source | undefined,
+  key: boolean,
+  field = "value",
+) {
+  const metadata = fieldsOf(services, action);
+  if (!numberValue(action, field)) return metadata;
+  const value = metadata.get(field);
+  if (!value) return metadata;
+  const entities = source
+    ? await selectedEntities(data, source, action, key)
+    : [];
+  const bounds = numberTarget(action, field, entities);
+  const number = bounds
+    ? {
+        min: bounds.min,
+        max: bounds.max,
+        step: bounds.step,
+        unit_of_measurement: bounds.unit,
+      }
+    : {};
+  metadata.set(field, { ...value, selector: { number } });
+  return metadata;
 }
 
 export function sharedOptions(

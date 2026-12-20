@@ -1,6 +1,7 @@
 import { mapping } from "../../../protocol/values.ts";
 import { fieldsOf } from "../../completion/action-fields.ts";
 import { hasEntityOptions } from "../../completion/entity-options.ts";
+import { numberTarget } from "../../completion/number-target.ts";
 import type { ValidationSection } from "../../configuration/sections.ts";
 import { actionMetadata } from "../../home/action-catalog.ts";
 import type { Entity } from "../../home/entities.ts";
@@ -11,7 +12,7 @@ import { optionProblem } from "./options.ts";
 import { targetMismatch } from "./target.ts";
 
 type Issue = {
-  code: "action.target" | "action.feature" | "action.option";
+  code: "action.target" | "action.feature" | "action.option" | "action.range";
   start: number;
   end: number;
   message: string;
@@ -46,6 +47,22 @@ function checkFields(
           ? `${who} does not advertise support for “${name}” in ${call.action}.`
           : `None of the selected entities advertise support for “${name}” in ${call.action}.`,
       });
+      continue;
+    }
+    if (value?.number !== undefined) {
+      const range = numberTarget(call.action, name, entities);
+      if (range && (value.number < range.min || value.number > range.max)) {
+        const subject =
+          entities.length === 1 ? entities[0].id : "all selected entities";
+        const unit = range.unit ? " " + range.unit : "";
+        issues.push({
+          code: "action.range",
+          start: value.start,
+          end: value.end,
+          message: `Choose a value from ${range.min} to ${range.max}${unit} for ${subject}.`,
+          replacements: [],
+        });
+      }
       continue;
     }
     if (!value || !hasEntityOptions(call.action, name)) continue;
@@ -88,7 +105,9 @@ export async function checkCapabilities(
     data.targets(),
   ]);
   if (cancelled()) return [];
-  const byId = new Map(states.map((state) => [state.id, state]));
+  const byId = new Map<string, Entity | undefined>();
+  for (const state of states)
+    byId.set(state.id, byId.has(state.id) ? undefined : state);
   const watched = new Set<Entity>();
   const issues: Issue[] = [];
   for (const call of selected) {

@@ -168,3 +168,147 @@ test("skip indirect targets, avoid stale results and do not send local IDs", asy
   );
   assert.ok(stale);
 });
+
+function numbers(onRead?: () => void) {
+  const reading = (
+    id: string,
+    min: number,
+    max: number,
+    unit = "°C",
+    state = "2",
+  ) => ({
+    entity_id: id,
+    state,
+    attributes: { min, max, step: 0.5, unit_of_measurement: unit },
+  });
+  return homeData({
+    async request<T>(type: string) {
+      if (type === "get_services")
+        return {
+          number: {
+            set_value: {
+              target: { entity: { domain: "number" } },
+              fields: { value: { selector: { text: null } } },
+            },
+          },
+          input_number: {
+            set_value: {
+              target: { entity: { domain: "input_number" } },
+              fields: {
+                value: {
+                  selector: { number: { min: 0, max: 9223372036854775807 } },
+                },
+              },
+            },
+          },
+        } as T;
+      assert.equal(type, "get_states");
+      onRead?.();
+      return [
+        reading("number.room", -10, 10),
+        reading("input_number.room", -10, 10),
+        reading("input_number.other", 0, 5),
+        reading("input_number.far", 20, 40),
+        reading("input_number.units", 0, 5, "°F"),
+        reading("input_number.off", 0, 5, "°C", "unavailable"),
+        reading("input_number.duplicate", 0, 5),
+        reading("input_number.duplicate", 0, 90),
+        {
+          entity_id: "input_number.missing",
+          state: "0",
+          attributes: { min: 0 },
+        },
+      ] as T;
+    },
+  });
+}
+
+test("set_value warns at literal ranges using the selected entities' inclusive bounds", async () => {
+  const data = numbers();
+  for (const [id, action, raw, bounds] of [
+    ["number.room", "number.set_value", "-10.1", "-10 to 10 °C"],
+    ["input_number.room", "input_number.set_value", "'10.5'", "-10 to 10 °C"],
+    [
+      "[input_number.room, input_number.other]",
+      "input_number.set_value",
+      "6",
+      "0 to 5 °C",
+    ],
+  ]) {
+    const part = section(id, "value: " + raw, action, 17);
+    const issues = await checkCapabilities([part], data, () => false);
+    assert.equal(issues.length, 1, raw);
+    const [issue] = issues;
+    assert.equal(issue.code, "action.range");
+    assert.ok(issue.message.includes(bounds));
+    assert.deepEqual(issue.replacements, []);
+    assert.equal(
+      part.text.slice(issue.start - part.start, issue.end - part.start),
+      raw,
+    );
+  }
+});
+
+test("omit ranges for unverified targets, ambiguous YAML and valid values between steps", async () => {
+  const data = numbers();
+  const part = (id: string, raw: string) =>
+    section(id, "value: " + raw, "input_number.set_value");
+  for (const raw of [
+    "-10",
+    "10",
+    "0.1",
+    "-1.25",
+    "'{{ 50 }}'",
+    "!secret high",
+    "true",
+    "null",
+    "[999]",
+    "0123",
+    "0xff",
+    "12:30",
+    "'50 °C'",
+    ".inf",
+    "1e999",
+    "&anchor 999",
+  ]) {
+    assert.deepEqual(
+      await checkCapabilities(
+        [part("input_number.room", raw)],
+        data,
+        () => false,
+      ),
+      [],
+      raw,
+    );
+  }
+  for (const other of [
+    "far",
+    "units",
+    "off",
+    "duplicate",
+    "missing",
+    "absent",
+  ]) {
+    assert.deepEqual(
+      await checkCapabilities(
+        [part("[input_number.room, input_number." + other + "]", "999")],
+        data,
+        () => false,
+      ),
+      [],
+      other,
+    );
+  }
+  let stale = false;
+  assert.deepEqual(
+    await checkCapabilities(
+      [part("input_number.room", "999")],
+      numbers(() => {
+        stale = true;
+      }),
+      () => stale,
+      () => assert.fail(),
+    ),
+    [],
+  );
+});

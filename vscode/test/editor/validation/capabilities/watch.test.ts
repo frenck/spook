@@ -156,3 +156,27 @@ test("discard stale events, pending notifications and late subscriptions", async
   assert.equal(subscriptions.length, 3);
   assert.equal(changes(), 0);
 });
+
+test("number range and unit changes refresh capabilities without following the reading", (t) => {
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  const { remote, watch, subscriptions, changes } = host();
+  const id = "number.offset";
+  const bounds = { min: 0, max: 10, step: 0.5 };
+  watch.follow(remote, [{ id, state: "1", bounds, unit: "°C" }]);
+  const [{ send }] = subscriptions;
+  send({
+    a: { [id]: { s: "2", a: { ...bounds, unit_of_measurement: "°C" } } },
+  });
+  t.mock.timers.tick(100);
+  assert.equal(changes(), 0);
+  for (const a of [{ min: -1 }, { max: 20 }, { unit_of_measurement: "°F" }]) {
+    const before = changes();
+    send({ c: { [id]: { "+": { a } } } });
+    t.mock.timers.tick(100);
+    assert.equal(changes(), before + 1);
+  }
+  send({ c: { [id]: { "-": { a: ["max"] } } } });
+  t.mock.timers.tick(100);
+  assert.equal(changes(), 4);
+  watch.dispose();
+});

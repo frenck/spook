@@ -11,6 +11,8 @@ function capabilities(entity?: Entity) {
     entity?.actionOptions,
     entity?.incompleteOptions,
     entity?.options,
+    entity?.bounds,
+    entity?.bounds && entity.unit,
   ]);
 }
 

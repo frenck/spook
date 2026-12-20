@@ -61,7 +61,9 @@ export function connectionController(
       if (!disposed) display(remote);
     },
     (home) => {
-      if (!disposed && !pending) void resume(home, false);
+      if (disposed) return;
+      if (pending) deferredDrop = home;
+      else void resume(home, false);
     },
     guard,
   );
@@ -77,6 +79,7 @@ export function connectionController(
   let interactive: AbortController | undefined;
   let selectedHome: string | undefined;
   let pending: Promise<Remote | undefined> | undefined;
+  let deferredDrop: string | undefined;
   function rememberHome(home?: string) {
     // A connection or disconnect in this window supersedes saved startup state.
     awaitingTrust = false;
@@ -294,6 +297,12 @@ export function connectionController(
       selectedHome = undefined;
       interactive = undefined;
       pending = undefined;
+      // The old socket can drop while the picker or sign-in is open.
+      // Only retry if the selection left that home active but offline.
+      const dropped = deferredDrop;
+      deferredDrop = undefined;
+      if (dropped && !disposed && !session.current && target === dropped)
+        void resume(dropped, false);
     });
     return pending;
   }

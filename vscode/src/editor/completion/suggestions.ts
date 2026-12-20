@@ -17,6 +17,7 @@ import {
   selectedEntities,
   sharedOptions,
   targetFields,
+  targetMetadata,
   type Source,
 } from "./target-fields.ts";
 import { hasEntityOptions } from "./entity-options.ts";
@@ -138,7 +139,15 @@ export async function describe(
   if (context.kind === "field" || context.kind === "option") {
     const { draftScripts, services } = await data.actions();
     const key = context.kind === "field" ? id : context.field;
-    const metadata = fieldsOf(services, context.action).get(key);
+    const fields = await targetMetadata(
+      data,
+      services,
+      context.action,
+      source,
+      context.kind === "field",
+      key,
+    );
+    const metadata = fields.get(key);
     if (context.kind === "option") {
       const kind = selectorKind(metadata?.selector);
       if (kind) return (await targetItems(data, kind, "", undefined, id))[0];
@@ -146,9 +155,13 @@ export async function describe(
     const schema = await data.schema(context.action);
     if (context.kind === "option")
       return inputValue("action", key, metadata, schema.get(key), id);
-    const field = fieldSuggestions(services, context.action, [], schema).find(
-      (field) => field.id === key,
-    );
+    const field = fieldSuggestions(
+      services,
+      context.action,
+      [],
+      schema,
+      fields,
+    ).find((field) => field.id === key);
     if (!field) return;
     const card = inputCard("action", key, metadata, schema.get(key));
     const example = fieldExample(
@@ -223,18 +236,26 @@ export async function suggestions(
   ]);
   const services = catalog?.services;
   if (context.kind === "field") {
+    const metadata = await targetMetadata(
+      data,
+      services,
+      context.action,
+      context.existing.includes("value") ? undefined : source,
+      true,
+    );
     const fields = fieldSuggestions(
       services,
       context.action,
       context.existing,
       schema,
+      metadata,
     );
     const items = await targetFields(
       data,
       source,
       context.action,
       fields,
-      fieldsOf(services, context.action),
+      metadata,
     );
     return unsavedScript(catalog?.draftScripts, context.action)
       ? items.map(unsavedField)

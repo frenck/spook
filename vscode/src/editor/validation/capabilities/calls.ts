@@ -7,7 +7,7 @@ import type { ValidationSection } from "../../configuration/sections.ts";
 import { parseTargetDocument } from "../../explore/targets/target-explanation.ts";
 
 type Span = { start: number; end: number };
-type Value = Span & { text: string; quote: string };
+type Value = Span & { text: string; quote: string; number?: number };
 export type Call = {
   action: string;
   targets: (Span & { id: string })[];
@@ -53,6 +53,33 @@ function literal(section: ValidationSection, node: unknown): Value | undefined {
   };
 }
 
+function numberValue(
+  section: ValidationSection,
+  node: unknown,
+): Value | undefined {
+  if (!isScalar(node) || !node.range) return;
+  const [start, end] = node.range;
+  const input =
+    typeof node.value === "number"
+      ? {
+          text: section.text.slice(start, end),
+          quote: "",
+          start: section.start + start,
+          end: section.start + end,
+        }
+      : literal(section, node);
+  // Avoid YAML 1.1 octal, sexagesimal and other ambiguous plain scalars.
+  if (
+    !input ||
+    !/^[+-]?(?:(?:0|[1-9]\d*)(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?$/.test(
+      input.text,
+    )
+  )
+    return;
+  const number = Number(input.text);
+  if (Number.isFinite(number)) return { ...input, number };
+}
+
 export function calls(section: ValidationSection): Call[] {
   const root = parseTargetDocument(section.text);
   if (
@@ -82,8 +109,12 @@ export function calls(section: ValidationSection): Call[] {
         !/^[a-zA-Z_][a-zA-Z0-9_-]*$/.test(field.text)
       )
         continue;
-      const input = literal(section, value);
       const { text: fieldName, start, end } = field;
+      const input =
+        fieldName === "value" &&
+        (name === "number.set_value" || name === "input_number.set_value")
+          ? numberValue(section, value)
+          : literal(section, value);
       fields.push({
         name: fieldName,
         start,

@@ -623,6 +623,11 @@ Offline editing continues to work.
   describes several complete alternatives, choose the set you want. Spook
   leaves existing values alone and skips alternatives that conflict with
   keys you already entered.
+- For `input_number.set_value` and `number.set_value`, select an entity
+  and hover over `value` or its number to see the range, unit and step.
+  When multiple entities use the same unit, Spook shows their shared range
+  and warns about literal values outside it. A step guides entry. Spook
+  leaves the number you typed unchanged.
 - Preview supported icons next to their names. Click a color swatch to
   edit a literal RGB or hex color. Color editing also works offline.
 - Check **Problems** for broken targets in visible automations and scripts.

@@ -310,6 +310,26 @@ jobs:
           python3 -m script.editor_publish "$RELEASE_TAG" \
             --release-id "$RELEASE_ID" --expected "$SIGNED"
 
+      - name: Summarize the verified GitHub release
+        continue-on-error: true
+        working-directory: vscode/dist
+        env:
+          RELEASE_TAG: ${{ github.event.release.tag_name }}
+          PUBLISH_EDITORS: ${{ vars.SPOOK_PUBLISH_EDITORS == 'true' }}
+        run: |
+          {
+            printf '### GitHub release `%s` verified\n\n' "$RELEASE_TAG"
+            echo 'Signed packages (SHA-256)'
+            echo '```'
+            sha256sum spook.zip spook.vsix
+            echo '```'
+            if [ "$PUBLISH_EDITORS" = true ]; then
+              echo 'Separate jobs publish to the VS Code Marketplace and Open VSX. Check each job for its result.'
+            else
+              echo 'Registry publication is disabled for this release.'
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"
+
   # Each registry gets its own runner and token. Retry a failed upload
   # independently, without rebuilding the pair or signing it again.
   registries:
@@ -368,6 +388,14 @@ jobs:
         run: |
           test -n "$OVSX_PAT" || { echo "Missing OVSX_PAT"; exit 1; }
           vscode/node_modules/.bin/ovsx publish --packagePath vscode/dist/spook.vsix
+
+      - name: Summarize this registry upload
+        continue-on-error: true
+        env:
+          RELEASE_TAG: ${{ github.event.release.tag_name }}
+          REGISTRY: ${{ matrix.registry == 'marketplace' && 'VS Code Marketplace' || 'Open VSX' }}
+        run: |
+          printf 'Published `spook.vsix` for `%s` to %s.\n' "$RELEASE_TAG" "$REGISTRY" >> "$GITHUB_STEP_SUMMARY"
 
   # /whats-new is built from the releases on GitHub, so the site has to be
   # rebuilt the moment one ships, not with the next push. The site only

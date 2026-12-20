@@ -538,3 +538,65 @@ test("unsaved direct scripts say which fields Home Assistant uses, and nothing e
     await describe(saved, action, "custom.set_mode"),
   );
 });
+
+test("number field completion and both hovers use the selected entity's limits", async () => {
+  for (const domain of ["input_number", "number"]) {
+    const action = domain + ".set_value";
+    const entity = domain + ".office";
+    const data = homeData({
+      async request<T>(type: string) {
+        if (type === "get_services")
+          return {
+            [domain]: {
+              set_value: {
+                fields: {
+                  value: {
+                    name: "Reading",
+                    required: true,
+                    selector:
+                      domain === "number"
+                        ? { text: {} }
+                        : { number: { min: 0, step: 0.001 } },
+                    example: 42,
+                  },
+                },
+              },
+            },
+          } as T;
+        return [
+          {
+            entity_id: entity,
+            state: "2",
+            attributes: {
+              min: -10,
+              max: 10,
+              unit_of_measurement: "°C",
+              step: 0.5,
+            },
+          },
+        ] as T;
+      },
+    });
+    const base = `actions:\n  - action: ${action}\n    target: {entity_id: ${entity}}\n    data:\n      `;
+    const text = base + "value: -3.25";
+    const field = completionPosition(base, base.length)!;
+    const [item] = await suggestions(data, field, "", {
+      text: base,
+      offset: base.length,
+    });
+    assert.match(item.detail!, /Reading · number -10–10 °C · step 0.5/);
+    assert.doesNotMatch(item.description ?? "", /42/);
+    for (const id of ["value", "-3.25"]) {
+      const offset = text.lastIndexOf(id);
+      const context = completionPosition(text, offset + 1)!;
+      const hit = await describe(data, context, id, { text, offset });
+      assert.equal(hit?.card?.facts?.[0].value, "number -10–10 °C · step 0.5");
+    }
+    const unknown = base.replace(entity, "{{ target }}");
+    const [generic] = await suggestions(data, field, "", {
+      text: unknown,
+      offset: unknown.length,
+    });
+    assert.equal(generic.detail, "Required · Reading · number");
+  }
+});

@@ -128,8 +128,8 @@ export function fieldSuggestions(
   action: string,
   existing: string[],
   schema: InputFields = new Map(),
+  metadata = fieldsOf(services, action),
 ): Field[] {
-  const metadata = fieldsOf(services, action);
   const fields = inputSuggestions(
     metadata,
     existing,
@@ -154,6 +154,13 @@ export function fieldSuggestions(
   return fields;
 }
 
+export function numberValue(action: string, field: string) {
+  return (
+    field === "value" &&
+    (action === "number.set_value" || action === "input_number.set_value")
+  );
+}
+
 export function fieldExample(
   action: string,
   id: string,
@@ -161,6 +168,8 @@ export function fieldExample(
   input?: InputField,
 ) {
   if (!field || hasEntityOptions(action, id) || id === "entity_id") return;
+  // The generic number.set_value example may exceed the device's limits.
+  if (numberValue(action, id)) return;
   return safeActionExample(id, field, input);
 }
 

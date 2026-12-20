@@ -4,7 +4,7 @@ import test from "node:test";
 import type { ExtensionContext, StatusBarItem, Uri } from "vscode";
 import { SetupRequired } from "../../src/protocol/setup.ts";
 import { studioHome } from "../../src/connection/home.ts";
-import type { Remote } from "../../src/connection/session.ts";
+import type { Remote, StudioConnection } from "../../src/connection/session.ts";
 
 const api =
   "data:text/javascript," +
@@ -37,6 +37,7 @@ function start({
   stat = async (path) => ({ type: path.endsWith(".HA_VERSION") ? 0 : 1 }),
   read = async () => "default_config:",
   studio,
+  pick = async () => undefined,
 }: {
   saved?: string;
   mounted?: string;
@@ -44,7 +45,8 @@ function start({
   roots?: string[];
   read?: () => Promise<string>;
   stat?: (path: string) => Promise<{ type: number }>;
-  studio?: () => Promise<Remote>;
+  studio?: StudioConnection;
+  pick?: () => Promise<{ home: string } | undefined>;
 } = {}) {
   const calls: string[] = [];
   let grant: () => void;
@@ -75,9 +77,7 @@ function start({
     context,
     {
       desktop: true,
-      async pick() {
-        return undefined;
-      },
+      pick,
       async signIn() {
         return undefined;
       },
@@ -85,9 +85,9 @@ function start({
         calls.push(home);
         return undefined;
       },
-      async studio() {
+      async studio(...args) {
         calls.push(studioHome);
-        if (studio) return studio();
+        if (studio) return studio(...args);
         return { home: studioHome, client: { close() {} } } as Remote;
       },
     },
@@ -352,3 +352,49 @@ test("discard the result when a workspace is removed during recognition", async 
   await controller.startup();
   assert.deepEqual(controller.calls, ["/0/configuration.yaml"]);
 });
+
+for (const outcome of ["cancel", "success", "disconnect", "dispose"] as const) {
+  test(
+    "a connection dropped during Switch Home handles " + outcome,
+    async (t) => {
+      t.mock.timers.enable({ apis: ["setTimeout"] });
+      let drop!: (reason?: string) => void;
+      let choose!: (selection?: { home: string }) => void;
+      const controller = start({
+        saved: studioHome,
+        pick: () =>
+          new Promise((resolve) => {
+            choose = resolve;
+          }),
+        async studio(_version, _contract, closed) {
+          drop = closed;
+          return { home: studioHome, client: { close() {} } } as Remote;
+        },
+      });
+      const first = await controller.startup();
+      assert.ok(first);
+      const selection = controller.select();
+      drop("disconnected");
+      assert.equal(controller.session.current, undefined);
+      t.mock.timers.tick(1000);
+      await new Promise((resolve) => setImmediate(resolve));
+      assert.deepEqual(controller.calls, [studioHome]);
+      if (outcome === "disconnect" || outcome === "dispose")
+        controller[outcome]();
+      choose(outcome === "success" ? { home: studioHome } : undefined);
+      const replacement = await selection;
+      t.mock.timers.tick(1000);
+      await controller.startup();
+      if (outcome === "cancel" || outcome === "success") {
+        assert.deepEqual(controller.calls, [studioHome, studioHome]);
+        assert.ok(controller.session.current);
+        assert.notEqual(controller.session.current, first);
+        if (outcome === "success")
+          assert.equal(controller.session.current, replacement);
+      } else {
+        assert.deepEqual(controller.calls, [studioHome]);
+        assert.equal(controller.session.current, undefined);
+      }
+    },
+  );
+}
