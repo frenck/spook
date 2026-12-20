@@ -70,7 +70,7 @@ from ..search.word_search import KeptIndex
 from .links import SIGNAL_XRAY_LINKS_CHANGED
 from .links.link import same_connection
 from .links.zigbee2mqtt_routes import SIGNAL_XRAY_ZIGBEE2MQTT_ROUTES_CHANGED
-from .parts import is_part_of
+from .parts import async_whole_of, is_part_of
 from .unreachable import SIGNAL_XRAY_UNREACHABLE_NOTED, async_unreachable_since
 
 if TYPE_CHECKING:
@@ -1576,6 +1576,13 @@ def _async_device_areas(
         areas.add(dr.async_get_effective_area_id(hass, now))
 
     areas.update(_areas_drawn(model, device_id))
+
+    # A part is drawn in the room of the device it is in, so taking a room of
+    # its own, or losing it, moves the part into or out of that device's room.
+    if (whole_id := async_whole_of(hass, device_id)) is not None and (
+        whole := registry.async_get(whole_id)
+    ) is not None:
+        areas.add(dr.async_get_effective_area_id(hass, whole))
 
     # A device that came, went, or got another connection may have joined
     # a twin it was not one with yet.

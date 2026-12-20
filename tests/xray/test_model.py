@@ -307,6 +307,53 @@ async def test_a_device_registered_behind_its_own_product_is_a_part(  # pylint: 
     assert rows[sockets.id]["state"] == STATE_DEVICE_UNAVAILABLE
 
 
+async def test_a_part_losing_its_room_ticks_for_the_room_of_its_device(
+    hass: HomeAssistant,
+    freezer: FrozenDateTimeFactory,
+    ticks: list[tuple[list[str], set[str | None]]],
+) -> None:
+    """Test a part that loses a room of its own ticks for the room it lands in.
+
+    The part moves into the room of the device it is in, and that room has to
+    hear of it: a room's Problems are read again only for the rooms a tick
+    names.
+    """
+    registry = dr.async_get(hass)
+    areas = ar.async_get(hass)
+    kitchen = areas.async_create("Kitchen")
+    hall = areas.async_create("Hall")
+    entry = _entry(hass, "lightwave_smart")
+
+    def device(key: str, model: str, **kwargs: Any) -> dr.DeviceEntry:
+        return registry.async_get_or_create(
+            config_entry_id=entry.entry_id,
+            identifiers={("lightwave_smart", key)},
+            name=key,
+            manufacturer="LightwaveRF",
+            model=model,
+            **kwargs,
+        )
+
+    link = device("link", "L2")
+    strip = device("Strip", "L42", via_device_id=link.id)
+    registry.async_update_device(strip.id, area_id=kitchen.id)
+    outlet = device("Outlet", "L42", via_device_id=strip.id)
+    registry.async_update_device(outlet.id, area_id=hall.id)
+
+    xray = async_get_xray(hass)
+    await xray.async_index()
+
+    registry.async_update_device(outlet.id, area_id=None)
+    await hass.async_block_till_done()
+    assert ticks == []
+
+    await _pass(hass, freezer)
+
+    assert ticks == [(["devices"], {kitchen.id, hall.id, None})]
+    model = await xray.async_index()
+    assert model.devices[outlet.id].area_id == kitchen.id
+
+
 async def test_a_part_is_where_the_device_it_is_in_is(hass: HomeAssistant) -> None:
     """Test a part with no room of its own is in the room of its device.
 
