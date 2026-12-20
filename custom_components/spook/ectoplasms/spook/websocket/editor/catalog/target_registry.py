@@ -15,6 +15,7 @@ from homeassistant.helpers import (
 
 from ......base.core_compat import async_get_child_devices, async_get_device_entries
 from ......base.websocket import AbstractSpookWebSocketCommand
+from ......references.entity_renames import async_get_entity_renames
 from ....editor.session import TARGET_REGISTRY, editor_request
 
 if TYPE_CHECKING:
@@ -56,10 +57,12 @@ def _device_filters(device: dr.BaseDeviceEntry) -> dict[str, str | None]:
     }
 
 
-def _snapshot(hass: HomeAssistant) -> dict[str, list[dict[str, Any]]]:
+def _snapshot(hass: HomeAssistant) -> dict[str, Any]:
     """Keep only the fields used for suggestions and resolving target IDs."""
     devices = dr.async_get(hass)
+    renames = async_get_entity_renames(hass).async_replacements(limit=256)
     return {
+        **({"entity_renames": renames} if renames else {}),
         "entities": [
             _target(
                 entry.entity_id,

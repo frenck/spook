@@ -36,11 +36,16 @@ export function registerTargetFixes(
   resolve: (doc: TextDocument) => Promise<TargetSource | undefined>,
   renames: () => EntityRenames,
 ) {
+  const sessions = new WeakMap<HomeData, number>();
+  let nextSession = 0;
+  type Rename = { id: string; session: number };
+
   async function replace(
     uri: Uri,
     version: number,
     ref: TargetReference,
     all: boolean,
+    rename?: Rename,
   ) {
     const doc = window.activeTextEditor?.document;
     if (
@@ -52,6 +57,18 @@ export function registerTargetFixes(
     const source = await resolve(doc);
     if (!source || !source.current() || doc.version !== version) return;
     const { data, kind } = source;
+    if (
+      rename &&
+      (sessions.get(data) !== rename.session ||
+        !source.refs.some(
+          (item) =>
+            item.start === ref.start &&
+            item.end === ref.end &&
+            item.kind === ref.kind &&
+            item.id === ref.id,
+        ))
+    )
+      return;
     const text = doc.getText();
     const refs = all
       ? source.refs.filter(
@@ -59,7 +76,12 @@ export function registerTargetFixes(
         )
       : [ref];
     const check = () => {
-      if (!source.current() || source.busy?.())
+      if (
+        !source.current() ||
+        source.busy?.() ||
+        doc.version !== version ||
+        window.activeTextEditor?.document !== doc
+      )
         throw new Error(
           "The document or connection changed. Choose the target again.",
         );
@@ -68,17 +90,20 @@ export function registerTargetFixes(
     const inventory = await data.inventory();
     check();
     if (!inventory) throw new Error("Could not verify the current targets.");
-    if (!targetIssues([ref], inventory).some(needsRepair))
+    const original = targetIssues([ref], inventory, renames())[0];
+    if (!original || !needsRepair(original))
       throw new Error("This target is now available. No repair is needed.");
-    const renamed = renames().lookup(ref);
-    const picked = await pickReplacement(
-      inventory,
-      ref,
-      refs.length === 1
-        ? "This occurrence"
-        : refs.length + " occurrences in this file",
-      renamed,
-    );
+    const renamed = original.renamedTo;
+    const picked =
+      rename ??
+      (await pickReplacement(
+        inventory,
+        ref,
+        refs.length === 1
+          ? "This occurrence"
+          : refs.length + " occurrences in this file",
+        renamed,
+      ));
     if (!picked) return;
     check();
     // The picker can outlive a registry update.
@@ -92,7 +117,12 @@ export function registerTargetFixes(
       throw new Error(
         "The selected target is no longer available. Choose again.",
       );
-    if (!targetIssues([ref], latest).some(needsRepair))
+    const issue = targetIssues([ref], latest, renames())[0];
+    if (rename && issue?.renamedTo !== rename.id)
+      throw new Error(
+        "The rename changed. Check the current entity ID and try again.",
+      );
+    if (!issue || !needsRepair(issue))
       throw new Error("This target is now available. No repair is needed.");
     const edits = repairEdits(text, kind, refs, picked.id);
     const edit = new WorkspaceEdit();
@@ -109,9 +139,15 @@ export function registerTargetFixes(
   return Disposable.from(
     commands.registerCommand(
       "spook.replaceTarget",
-      async (uri: Uri, version: number, ref: TargetReference, all: boolean) => {
+      async (
+        uri: Uri,
+        version: number,
+        ref: TargetReference,
+        all: boolean,
+        rename?: Rename,
+      ) => {
         try {
-          await replace(uri, version, ref, all);
+          await replace(uri, version, ref, all, rename);
         } catch (error) {
           void window.showWarningMessage(
             error instanceof Error
@@ -160,21 +196,34 @@ export function registerTargetFixes(
             !source.current()
           )
             return;
-          const issue = targetIssues([ref], inventory)[0];
+          const issue = targetIssues([ref], inventory, renames())[0];
           if (!issue || !needsRepair(issue)) return;
           const count = refs.filter(
             (item) => item.kind === ref.kind && item.id === ref.id,
           ).length;
-          function fix(title: string, all: boolean) {
+          function fix(title: string, all: boolean, rename?: Rename) {
             const action = new CodeAction(title, CodeActionKind.QuickFix);
             action.command = {
               title,
               command: "spook.replaceTarget",
-              arguments: [doc.uri, version, ref, all],
+              arguments: [doc.uri, version, ref, all, rename],
             };
             return action;
           }
           const actions = [fix("Replace " + ref.id + "…", false)];
+          if (
+            issue.renamedTo &&
+            !inventory.registry.lookup("entity", issue.renamedTo)?.disabled
+          ) {
+            const session = sessions.get(data) ?? ++nextSession;
+            sessions.set(data, session);
+            const direct = fix("Use " + issue.renamedTo, false, {
+              id: issue.renamedTo,
+              session,
+            });
+            direct.isPreferred = true;
+            actions.unshift(direct);
+          }
           if (count > 1)
             actions.push(
               fix(

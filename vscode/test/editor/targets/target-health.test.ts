@@ -120,3 +120,40 @@ test("device availability requires every enabled member to report unavailable", 
     "disabled",
   );
 });
+
+test("confirmed rename history distinguishes missing entities from reused IDs and guesses", () => {
+  const snapshot = targetRegistry({
+    entities: [{ id: "sensor.current" }, { id: "sensor.reused" }],
+    areas: [],
+    devices: [],
+    labels: [],
+    floors: [],
+    entity_renames: {
+      "sensor.previous": "sensor.current",
+      "sensor.reused": "sensor.current",
+      "sensor.on": "sensor.current",
+      "sensor.deleted": "sensor.gone",
+      "light.previous": "sensor.current",
+      "sensor.bad": 12,
+    },
+  });
+  const found = targetIssues(
+    [
+      "sensor.previous",
+      "sensor.reused",
+      "sensor.on",
+      "sensor.deleted",
+      "light.previous",
+      "sensor.bad",
+    ].map(ref),
+    { registry: snapshot, states },
+  ).filter(needsRepair);
+  assert.deepEqual(
+    found.map((item) => item.renamedTo),
+    ["sensor.current", undefined, undefined, undefined],
+  );
+  assert.match(
+    found[0].message,
+    /sensor\.previous.*renamed to.*sensor\.current/,
+  );
+});

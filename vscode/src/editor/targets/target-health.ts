@@ -8,6 +8,7 @@ export type TargetIssue = {
   ref: TargetReference;
   status: "missing" | "disabled" | "unavailable" | "inactive" | "unknown";
   message: string;
+  renamedTo?: string;
 };
 
 // Entity states describe the device's members, not its connectivity.
@@ -27,6 +28,7 @@ export function deviceAdvisory({ registry, states }: Inventory, id: string) {
 export function targetIssues(
   refs: TargetReference[],
   inventory: Inventory,
+  observed?: EntityRenames,
 ): TargetIssue[] {
   const { registry, states } = inventory;
   const issues: TargetIssue[] = [];
@@ -34,13 +36,28 @@ export function targetIssues(
     const { kind, id } = ref;
     const target = registry.lookup(kind, id);
     const state = kind === "entity" ? states.get(id) : undefined;
-    if (!target && !state)
+    if (!target && !state) {
+      const renamed =
+        kind === "entity" &&
+        (registry.renamedEntity?.(id) ?? observed?.lookup(ref));
+      const destination = renamed && registry.lookup("entity", renamed);
+      if (destination) {
+        issues.push({
+          ref,
+          status: "missing",
+          renamedTo: destination.id,
+          message:
+            `“${id}” was renamed to “${destination.id}” in Home Assistant.` +
+            (destination.disabled ? " The new entity ID is disabled." : ""),
+        });
+        continue;
+      }
       issues.push({
         ref,
         status: "missing",
         message: `Home Assistant could not find ${kind} “${id}” on this home.`,
       });
-    else if (target?.disabled)
+    } else if (target?.disabled)
       issues.push({
         ref,
         status: "disabled",

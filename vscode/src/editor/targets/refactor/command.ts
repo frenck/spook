@@ -79,7 +79,9 @@ export function registerReplacement(
       inventory,
       ref,
       scope + " · " + remote.name,
-      sources.targets.renamed(ref),
+      (ref.kind === "entity"
+        ? inventory.registry.renamedEntity?.(ref.id)
+        : undefined) ?? sources.targets.renamed(ref),
     );
     if (!pick || !current()) return;
     const result = await window.withProgress(

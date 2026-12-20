@@ -853,8 +853,14 @@ with no current state. These notes stay out of Problems.
 
 In an open draft, use **Quick Fix** (⌘. or Ctrl+.) on a missing or disabled
 target. Choose one occurrence or all matching targets in this draft.
-The picker offers replacements from this home. If Spook saw Home Assistant
-rename the entity during this connection, it suggests the new ID first.
+When Spook knows an entity was renamed, the warning shows both IDs.
+Choose **Use …** to update just that reference, or open the replacement
+picker to review alternatives. Spook checks the rename again before
+editing and skips disabled replacements. This also works in linked YAML.
+The home includes confirmed replacements from its 256 most recent rename
+records (up to 180 days old) with the registry. No local YAML or missing
+IDs are sent for this check. Older versions can only report renames seen
+during the current connection.
 The edit is undoable. Save to publish it. Turn off
 `spook.targets.checkOnEdit` to hide automatic target warnings.
 

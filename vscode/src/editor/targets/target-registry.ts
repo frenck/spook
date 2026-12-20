@@ -74,8 +74,9 @@ function entries(value: unknown, kind?: TargetKind) {
 
 type Registry = Omit<
   ReturnType<typeof buildRegistry>,
-  "members" | "contextFields"
+  "members" | "contextFields" | "renamedEntity"
 > & {
+  renamedEntity?(id: string): string | undefined;
   contextFields?(entityId: string): string[];
   members?(kind: TargetKind, id: string): string[] | undefined;
 };
@@ -153,8 +154,19 @@ function buildRegistry(raw: unknown) {
     [source.floors, registry.floor.size],
     [source.labels, registry.label.size],
   ].every(([rows, count]) => Array.isArray(rows) && rows.length === count);
+  const renames = mapping(source.entity_renames) ? source.entity_renames : {};
   return {
     complete,
+    renamedEntity(id: string) {
+      const replacement = renames[id];
+      if (
+        typeof replacement === "string" &&
+        registry.entity.has(replacement) &&
+        !registry.entity.has(id) &&
+        replacement.split(".")[0] === id.split(".")[0]
+      )
+        return replacement;
+    },
     contextFields(entityId: string) {
       const entry = registry.entity.get(entityId);
       if (!entry) return [];

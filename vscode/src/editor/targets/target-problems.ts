@@ -93,23 +93,18 @@ export function registerTargetProblems(
     const inventory = await data.inventory().catch(() => undefined);
     if (!inventory || requests.get(doc) !== request || !source.current())
       return;
-    const found = targetIssues(refs, inventory).filter(needsRepair);
+    const found = targetIssues(refs, inventory, renames).filter(needsRepair);
     issues.set(doc, found);
     problems.set(
       doc.uri,
-      found.map(({ ref, message, status }) => {
-        const renamed = status === "missing" && renames.lookup(ref);
-        const hint =
-          renamed && inventory.registry.lookup("entity", renamed)
-            ? " Renamed to " + renamed + "."
-            : "";
+      found.map(({ ref, message, status, renamedTo }) => {
         const item = new Diagnostic(
           new Range(doc.positionAt(ref.start), doc.positionAt(ref.end)),
-          message + hint,
+          message,
           DiagnosticSeverity.Warning,
         );
         item.source = "Spook";
-        item.code = "target." + status;
+        item.code = renamedTo ? "target.renamed" : "target." + status;
         return item;
       }),
     );
@@ -161,9 +156,12 @@ export function registerTargetProblems(
           cardMarkdown({
             kind: ref.kind,
             title: ref.id,
-            value: "Not found",
-            description:
-              "Use Quick Fix to choose a replacement from the connected home.",
+            value: issue.renamedTo
+              ? "Renamed to " + issue.renamedTo
+              : "Not found",
+            description: issue.renamedTo
+              ? issue.message
+              : "Use Quick Fix to choose a replacement from the connected home.",
           }),
           new Range(doc.positionAt(ref.start), doc.positionAt(ref.end)),
         );

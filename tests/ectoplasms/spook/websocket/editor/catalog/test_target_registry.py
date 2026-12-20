@@ -139,3 +139,42 @@ async def test_device_filters_are_optional(
     registry.async_update_device(parent.id, disabled_by=dr.DeviceEntryDisabler.USER)
     refreshed = (await ask(client, TARGET_REGISTRY))["result"]["devices"]
     assert next(item for item in refreshed if item["id"] == parent.id)["disabled"]
+
+
+async def test_entity_renames(
+    hass: HomeAssistant, hass_ws_client: WebSocketGenerator, editor_home: ConfigEntry
+) -> None:
+    """Expose just confirmed IDs, following a rename chain without guessing."""
+    client = await hass_ws_client(hass)
+    await ask(client, CHECK)
+    registry = er.async_get(hass)
+    light = registry.async_get_or_create(
+        "light",
+        "spook",
+        "private",
+        config_entry=editor_home,
+        suggested_object_id="desk",
+    )
+    assert "entity_renames" not in (await ask(client, TARGET_REGISTRY))["result"]
+    registry.async_update_entity(light.entity_id, new_entity_id="light.reading")
+    await hass.async_block_till_done()
+    registry.async_update_entity("light.reading", new_entity_id="light.library")
+    await hass.async_block_till_done()
+    assert (await ask(client, TARGET_REGISTRY))["result"]["entity_renames"] == {
+        "light.desk": "light.library",
+        "light.reading": "light.library",
+    }
+
+    hass.states.async_set("light.desk", "off")
+    assert (await ask(client, TARGET_REGISTRY))["result"]["entity_renames"] == {
+        "light.reading": "light.library",
+    }
+    registry.async_remove("light.library")
+    registry.async_get_or_create(
+        "light",
+        "spook",
+        "stranger",
+        config_entry=editor_home,
+        suggested_object_id="library",
+    )
+    assert "entity_renames" not in (await ask(client, TARGET_REGISTRY))["result"]
