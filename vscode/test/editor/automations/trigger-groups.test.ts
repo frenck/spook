@@ -175,3 +175,39 @@ actions:
   assert.equal(inactive.disabled, true);
   assert.deepEqual(triggerAlternatives(groups, inactive), []);
 });
+
+test("do not suggest secret names or include paths as literal trigger IDs", () => {
+  for (const value of ["!secret door", "!include id.yaml"]) {
+    const text = source.replace("id: motion", "id: " + value);
+    const position = platformPosition(text, text.length);
+    assert.ok(position?.kind === "option");
+    assert.deepEqual(position.triggerIds, []);
+  }
+});
+
+test("resolve shared and automatic IDs inside bare parallel sequences", () => {
+  const text =
+    source.slice(0, source.indexOf("conditions:")) +
+    `actions:
+  - parallel:
+      - - if:
+            - condition: trigger
+              id: [motion, lost]
+          then: []
+      - sequence:
+          - condition: trigger
+            id: 2
+`;
+  const entries = triggerIds(text);
+  assert.ok(entries);
+  const groups = triggerGroups(entries);
+  assert.equal(groups.get("motion")?.references.length, 1);
+  assert.equal(groups.get("2")?.references.length, 1);
+  assert.match(triggerProblem(groups.get("lost")!)!, /No trigger/);
+  const position = platformPosition(text, text.indexOf("lost"));
+  assert.ok(position?.kind === "option" && position.triggerIds);
+  assert.deepEqual(
+    position.triggerIds.map((item) => item.id),
+    ["2", "parked"],
+  );
+});

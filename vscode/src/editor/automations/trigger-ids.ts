@@ -49,6 +49,7 @@ function flattened(root: YAMLMap) {
 function literal(value: unknown) {
   if (
     isScalar(value) &&
+    !value.tag &&
     value.range &&
     (value.type === "PLAIN" ||
       value.type === "QUOTE_SINGLE" ||

@@ -34,17 +34,41 @@ const icons = {
   condition: "symbol-boolean",
 } satisfies Record<OutlineItem["kind"], string>;
 
-function structureNode(item: OutlineItem, path: string): Node {
-  return {
-    id: "structure/" + path,
-    label: item.name,
-    description: item.detail,
-    icon: icons[item.kind],
-    target: { start: item.selectionStart, end: item.selectionEnd },
-    children: item.children.map((child, index) =>
-      structureNode(child, path + "/" + index),
-    ),
-  };
+function structureNodes(items: OutlineItem[], prefix = "structure"): Node[] {
+  const rows = items.map((item, index) => {
+    const id = prefix + "/" + index;
+    return {
+      id,
+      label: item.name,
+      description: item.detail,
+      icon: icons[item.kind],
+      target: { start: item.selectionStart, end: item.selectionEnd },
+      children: structureNodes(item.children, id),
+    };
+  });
+
+  // Identical steps can even share a line in flow YAML. Number only
+  // indistinguishable siblings, keeping the alias and action visible.
+  if (rows.length > 1) {
+    const siblings = new Map<string, Node[]>();
+    for (const [index, row] of rows.entries()) {
+      const { kind } = items[index];
+      if (!["step", "condition", "trigger", "group"].includes(kind)) continue;
+      const key = JSON.stringify([kind, row.label, row.description]);
+      const matches = siblings.get(key);
+      if (matches) matches.push(row);
+      else siblings.set(key, [row]);
+    }
+    for (const matches of siblings.values()) {
+      if (matches.length < 2) continue;
+      matches.forEach((row, index) => {
+        row.description = [row.description, `${index + 1} of ${matches.length}`]
+          .filter(Boolean)
+          .join(" · ");
+      });
+    }
+  }
+  return rows;
 }
 
 // Where in the structure an offset sits, from the outside in. Dashboard
@@ -162,9 +186,7 @@ export function outlineNodes(
   { structure, uses, blueprint }: Content,
   lineOf: LineOf = () => undefined,
 ): Node[] {
-  const nodes = structure.map((item, index) =>
-    structureNode(item, String(index)),
-  );
+  const nodes = structureNodes(structure);
   const entities = entityNodes(
     (uses ?? []).filter((use) => !isDependency(use)),
     "entity",

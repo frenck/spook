@@ -1,3 +1,4 @@
+import { scriptInputsAt } from "./action-position.ts";
 import { durationStart } from "./duration-start.ts";
 import { durationHover } from "../hover/duration.ts";
 import { numberRange } from "../hover/number-range.ts";
@@ -111,7 +112,11 @@ export function registerActionCompletion(
               return item;
             });
         }
-        const span = await positionFor(doc, source, offset);
+        const inputs =
+          data && (kind === "script" || kind === "automation")
+            ? scriptInputsAt(text, offset)
+            : undefined;
+        const span = inputs ?? (await positionFor(doc, source, offset));
         if (stale()) return;
         if (!span) {
           if (kind === "dashboard")
@@ -172,6 +177,10 @@ export function registerActionCompletion(
                   doc.positionAt(start + span.end + 1),
                 )
               : range;
+            if (inputs) {
+              item.keepWhitespace = true;
+              item.insertText = "\n" + inputs.indent + item.insertText;
+            }
             if (required || ("exclude" in span && label === "entity_id"))
               item.sortText = "!" + label;
             if (

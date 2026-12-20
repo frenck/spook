@@ -119,3 +119,42 @@ test("completions and hover resolve renamed script entities to their registered 
   );
   assert.equal((await describe(data, field, "mode"))?.card?.title, "Fan mode");
 });
+
+for (const declared of [false, true]) {
+  test(`script.turn_on offers one variables mapping ${declared ? "with" : "without"} service metadata`, async () => {
+    const metadata = {
+      name: "Script inputs",
+      description: "Values for this run.",
+    };
+    const data = homeData({
+      async request<T>(type: string) {
+        assert.equal(type, "get_services");
+        return {
+          script: {
+            turn_on: { fields: declared ? { variables: metadata } : {} },
+            original: { fields: { mode: {} } },
+          },
+          light: { turn_on: { fields: { brightness: {} } } },
+        } as T;
+      },
+    });
+    async function variables(action: string, existing: string[] = []) {
+      const items = await suggestions(
+        data,
+        { kind: "field", action, existing },
+        "",
+      );
+      return items.filter((item) => item.label === "variables");
+    }
+    const items = await variables(action);
+    assert.equal(items.length, 1);
+    assert.equal(items[0].opensMapping, true);
+    if (declared) {
+      assert.equal(items[0].detail, metadata.name);
+      assert.equal(items[0].description, metadata.description);
+    }
+    assert.deepEqual(await variables(action, ["variables"]), []);
+    assert.deepEqual(await variables("script.original"), []);
+    assert.deepEqual(await variables("light.turn_on"), []);
+  });
+}

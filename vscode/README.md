@@ -1534,8 +1534,10 @@ Hover over the action to see whether the caller waits. A direct call such as
 `script.turn_on`, later actions continue while the script runs. Use a direct
 call to capture the result with `response_variable`.
 
-For a single script target, completion under `data.variables` uses that
-script’s fields. Spook checks the script key and entity ID separately so
+For `script.turn_on`, select **variables** under `data` to start an indented
+mapping. With a single script target, Spook immediately suggests the script’s
+inputs. You can also press **Ctrl+Space** after an empty `variables:` key.
+Spook checks the script key and entity ID separately so
 renaming an entity keeps the original action name working.
 
 Press **F12** on an input key to open its declaration in the called script.

@@ -54,6 +54,11 @@ export async function checkDraftPair(page, home) {
   const caller = await stored(home, "porch_caller");
   const picker = page.locator(".quick-input-widget");
   const rows = picker.locator(".monaco-list-row:visible");
+  const suggestion = (hasText) =>
+    page
+      .locator(".suggest-widget .monaco-list-row:visible")
+      .filter({ hasText })
+      .first();
   const line = (hasText) =>
     page
       .locator(".monaco-editor .view-line:visible")
@@ -96,30 +101,56 @@ export async function checkDraftPair(page, home) {
   await page.keyboard.press("ControlOrMeta+Home");
   await edit("caller", "new_");
   await page.keyboard.press("Control+Space");
-  await page
-    .locator(".suggest-widget .monaco-list-row:visible")
-    .filter({ hasText: "new_room" })
-    .first()
-    .click();
+  await suggestion("new_room").click();
   // A plain editor word suggestion would not insert the YAML separator.
   await page.keyboard.insertText("kitchen");
   await line("new_room: kitchen").waitFor();
-  await page.keyboard.press("Escape");
-  await page.keyboard.press("Home");
-  await page.keyboard.press("ArrowRight");
-  await page.keyboard.press("F12");
-  await tab("receiver").and(page.locator(".active.dirty")).waitFor();
-  await line("new_room:").waitFor();
-  await page
-    .locator(".statusbar-item:visible")
-    .filter({ hasText: /Ln 3, Col 3\b/ })
-    .first()
-    .waitFor();
+  async function followInput() {
+    await page.keyboard.press("Escape");
+    await page.keyboard.press("Home");
+    await page.keyboard.press("ArrowRight");
+    await page.keyboard.press("F12");
+    await tab("receiver").and(page.locator(".active.dirty")).waitFor();
+    await line("new_room:").waitFor();
+    await page
+      .locator(".statusbar-item:visible")
+      .filter({ hasText: /Ln 3, Col 3\b/ })
+      .first()
+      .waitFor();
+    await page.keyboard.press("ControlOrMeta+Home");
+    await tab("caller").click();
+    await tab("caller").and(page.locator(".active.dirty")).waitFor();
+  }
+  await followInput();
+
+  // Launching the same script takes inputs inside data.variables. Accepting
+  // the mapping must indent and trigger suggestions without another Ctrl+Space.
+  await line("response_variable: porch_reply").click();
+  await page.keyboard.press("End");
+  await page.keyboard.insertText(`
+  - action: script.turn_on
+    target:
+      entity_id: script.porch_receiver
+    data:
+      var`);
+  await page.keyboard.press("Control+Space");
+  await suggestion("variables").click();
+  await suggestion("new_room").click();
+  await page.keyboard.insertText("patio");
+  await line("new_room: patio").waitFor();
+  await followInput();
   assert.deepEqual(await stored(home, "porch_receiver"), receiver);
   assert.deepEqual(await stored(home, "porch_caller"), caller);
 
-  await tab("caller").click();
-  await tab("caller").and(page.locator(".active.dirty")).waitFor();
+  // Undo the temporary launch step before validating the original call.
+  const launch = line("script.turn_on");
+  await launch.click();
+  for (let i = 0; i < 6 && (await launch.isVisible()); i++) {
+    await page.keyboard.press("ControlOrMeta+z");
+    await launch.waitFor({ state: "hidden", timeout: 300 }).catch(() => {});
+  }
+  await launch.waitFor({ state: "hidden" });
+  await line("new_room: kitchen").waitFor();
   await line("script.porch_receiver").click();
   await command("Spook", "Validate Draft");
   await page

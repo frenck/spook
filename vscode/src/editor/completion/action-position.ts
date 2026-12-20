@@ -19,8 +19,13 @@ export function* rows(section: unknown): Generator<YAMLMap> {
 function* steps(section: unknown): Generator<YAMLMap> {
   for (const row of rows(section)) {
     yield row;
-    for (const key of ["then", "else", "default", "parallel", "sequence"])
+    for (const key of ["then", "else", "default", "sequence"])
       yield* steps(row.get(key, true));
+    // A parallel branch can itself be a list of actions.
+    const parallel = row.get("parallel", true);
+    if (isSeq(parallel)) {
+      for (const branch of parallel.items) yield* steps(branch);
+    } else yield* steps(parallel);
     for (const key of ["repeat", "choose"]) {
       for (const branch of rows(row.get(key, true)))
         yield* steps(branch.get("sequence", true));
@@ -252,4 +257,25 @@ export function documentReference(
     return id;
   if (span.kind === "action" && /^script\.[a-z0-9_]+$/.test(id)) return id;
   return;
+}
+
+// A blank variables value starts a new mapping only for a single script launch.
+export function scriptInputsAt(text: string, cursor: number) {
+  const line = text.lastIndexOf("\n", cursor - 1) + 1;
+  const match = /^( *)variables: *$/.exec(text.slice(line, cursor));
+  if (!match) return;
+  const trailing = /^ *(?=\r?\n|$)/.exec(text.slice(cursor));
+  if (!trailing) return;
+  const start = line + match[1].length + "variables:".length;
+  const end = cursor + trailing[0].length;
+  const indent = match[1] + "  ";
+  const prefix = text.slice(0, start) + "\n" + indent;
+  const doc = parseDocument(prefix + "input: ''" + text.slice(end), {
+    stringKeys: true,
+  });
+  if (doc.errors.length || !isMap(doc.contents)) return;
+  const field = actionContext(doc.contents, prefix.length);
+  if (field?.kind !== "field" || !field.scriptEntity || field.existing.length)
+    return;
+  return { start, end, indent, ...field };
 }

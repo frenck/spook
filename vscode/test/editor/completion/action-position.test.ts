@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import {
   completionPosition,
+  scriptInputsAt,
   actionTarget,
   documentReference,
 } from "../../../src/editor/completion/action-position.ts";
@@ -252,4 +253,47 @@ test("action hovers select a single literal target of the exact step", () => {
       target,
     );
   }
+});
+
+test("start script inputs only on an empty mapping with a single target", () => {
+  const script =
+    "sequence:\n  - action: script.turn_on\n    target: {entity_id: script.lamp}\n    data:\n      variables: ";
+  const at = (text: string, suffix = "") =>
+    scriptInputsAt(text + suffix, text.length);
+  assert.deepEqual(at(script, "  \r\n    enabled: true"), {
+    start: script.length - 1,
+    end: script.length + 2,
+    indent: "        ",
+    kind: "field",
+    action: "script.turn_on",
+    existing: [],
+    scriptEntity: "script.lamp",
+  });
+  for (const suffix of [
+    "# note",
+    "{}",
+    "x",
+    "\n        mode: slow",
+    "\n        - 1",
+    "\n        {{ value }}",
+  ])
+    assert.equal(at(script, suffix), undefined, suffix);
+  for (const id of [
+    "[script.lamp, script.other]",
+    "!secret script.lamp",
+    "light.lamp",
+    "'{{ script }}'",
+  ])
+    assert.equal(at(script.replace("script.lamp", id)), undefined);
+  assert.equal(at(script.replace("script.turn_on", "script.lamp")), undefined);
+});
+
+test("actions in bare parallel branches keep their own field context", () => {
+  const text =
+    "actions:\n  - parallel:\n      - - action: light.turn_on\n          data:\n            bri";
+  assert.equal(completionPosition(text, text.length)?.kind, "field");
+  assert.equal(
+    completionPosition(text.replace("parallel", "metadata"), text.length),
+    undefined,
+  );
 });

@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { outline } from "../../../src/editor/navigation/outline.ts";
 import { indexNodes, outlineNodes } from "../../../src/editor/outline/nodes.ts";
 import type { OutlineItem } from "../../../src/editor/navigation/outline-item.ts";
 
@@ -291,5 +292,41 @@ test("an instance without inputs shows no empty group", () => {
   assert.deepEqual(
     nodes.map(({ id }) => id),
     ["dependencies"],
+  );
+});
+
+test("identical nested actions have distinct descriptions and exact targets even on one line", () => {
+  const step = "{alias: Pulse, action: light.toggle}";
+  const text = `actions:
+  - parallel:
+      - choose:
+          - alias: Welcome
+            conditions: []
+            sequence: [${step}, {delay: 1}, ${step}]
+      - repeat:
+          count: 2
+          sequence: [${step}]
+`;
+  const nodes = outlineNodes({
+    structure: outline(text, "automation"),
+    uses: [],
+  });
+  const [choose, repeat] = nodes[0].children[0].children;
+  const branch = choose.children[0];
+  assert.equal(branch.label, "Welcome");
+  const [first, delay, second] = branch.children[1].children;
+  assert.equal(first.label, "Pulse");
+  assert.equal(first.description, "light.toggle · 1 of 2");
+  assert.equal(second.description, "light.toggle · 2 of 2");
+  assert.equal(delay.description, undefined);
+  const third = repeat.children[0].children[0];
+  assert.equal(third.description, "light.toggle");
+  const { places } = indexNodes(nodes);
+  assert.deepEqual(
+    [first, second, third].map((node) => places.get(node.id)),
+    Array.from(text.matchAll(/Pulse/g), (match) => ({
+      start: match.index,
+      end: match.index + 5,
+    })),
   );
 });

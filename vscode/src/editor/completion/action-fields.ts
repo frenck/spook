@@ -32,7 +32,15 @@ function text(value: unknown) {
 export function fieldsOf(services: unknown, action: string) {
   const fields = new Map<string, Record<string, unknown>>();
   const metadata = actionMetadata(services, action);
-  if (!metadata || !mapping(metadata.fields)) return fields;
+  if (!metadata) return fields;
+  // Home Assistant accepts this mapping even when get_services omits it.
+  if (action === "script.turn_on")
+    fields.set("variables", {
+      name: "Script inputs",
+      description:
+        "Pass values to the script without waiting for it to finish. Select one script to see its input names.",
+    });
+  if (!mapping(metadata.fields)) return fields;
 
   // Home Assistant groups some fields visually. They remain peers in data.
   function add(group: Record<string, unknown>, grouped: boolean) {

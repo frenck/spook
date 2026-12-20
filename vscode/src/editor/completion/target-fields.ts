@@ -75,6 +75,8 @@ export async function targetFields(
     const support = fieldSupport(metadata.get(field.id)?.filter, entities);
     if (support?.matches === 0 && !field.required) continue;
     const item = fieldItem(field);
+    if (action === "script.turn_on" && field.id === "variables")
+      item.opensMapping = true;
     if (hasEntityOptions(action, field.id)) item.suggestValues = true;
     if (support && support.matches < entities.length)
       item.detail = [support.label, item.detail].filter(Boolean).join(" · ");

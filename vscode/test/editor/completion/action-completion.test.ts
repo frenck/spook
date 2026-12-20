@@ -131,7 +131,7 @@ test("dashboard gestures complete offline and explain quoted actions without mov
   assert.equal(await complete(text.indexOf("navigate") + 2), undefined);
 });
 
-function durationProvider(source: Omit<CompletionSource, "current">) {
+function completionProvider(source: Omit<CompletionSource, "current">) {
   const doc = { positionAt: (i: number) => i, offsetAt: (i: number) => i };
   languages.completion = undefined;
   registerActionCompletion(
@@ -166,7 +166,7 @@ function checkSeconds(
 test("offline delay completion replaces just the partial unit in a linked script", async () => {
   const text = "sequence:\n  - delay:\n      minutes: 5\n      se";
   const start = 87;
-  const complete = durationProvider({ text, start, kind: "script" });
+  const complete = completionProvider({ text, start, kind: "script" });
   const items = await complete();
   const end = start + text.length;
   checkSeconds(items, end - 2, end);
@@ -175,7 +175,7 @@ test("offline delay completion replaces just the partial unit in a linked script
 
 test("offline blank delay offers a seconds value mapping", async () => {
   const text = "sequence:\n  - delay: ";
-  const items = await durationProvider({ text, start: 0, kind: "script" })();
+  const items = await completionProvider({ text, start: 0, kind: "script" })();
   const seconds = items?.find(
     (item: { label: string }) => item.label === "seconds",
   );
@@ -189,7 +189,7 @@ test("offline blank delay offers a seconds value mapping", async () => {
   );
 
   const unrelated = "sequence:\n  - action: light.turn_on\n    data: ";
-  const unrelatedItems = await durationProvider({
+  const unrelatedItems = await completionProvider({
     text: unrelated,
     start: 0,
     kind: "script",
@@ -226,7 +226,7 @@ test("action duration completions use the registered selector for that field", a
     kind: "automation" as const,
     data,
   };
-  const complete = durationProvider(source);
+  const complete = completionProvider(source);
   const items = await complete();
   checkSeconds(items, source.text.length, source.text.length);
   assert.ok(
@@ -234,4 +234,54 @@ test("action duration completions use the registered selector for that field", a
   );
   source.text = source.text.replace("duration:", "message:");
   assert.ok(!(await complete())?.length);
+});
+
+test("a blank script launch mapping starts an input from the renamed target at the file offset", async () => {
+  const { homeData } = await import("../../../src/editor/home/home-data.ts");
+  const data = homeData(
+    {
+      async request<T>(type: string) {
+        if (type === "spook/editor/ownership")
+          return [
+            {
+              entity_id: "script.lamp",
+              script_key: "original",
+              ownership: "managed",
+            },
+          ] as T;
+        assert.equal(type, "get_services");
+        return {
+          script: {
+            turn_on: {},
+            original: {
+              fields: {
+                room: {
+                  name: "Room",
+                  selector: { select: { options: ["hall", "porch"] } },
+                },
+              },
+            },
+          },
+        } as T;
+      },
+    },
+    ["editor.ownership"],
+  );
+  const text =
+    "actions:\n  - action: script.turn_on\n    target: {entity_id: script.lamp}\n    data:\n      variables: ";
+  const start = 48;
+  const [field] = await completionProvider({
+    text,
+    start,
+    kind: "automation",
+    data,
+  })();
+  assert.equal(field.label, "room");
+  assert.equal(field.insertText, "\n        room: ");
+  assert.equal(field.keepWhitespace, true);
+  assert.equal(field.command.command, "editor.action.triggerSuggest");
+  assert.deepEqual(
+    [field.range.start, field.range.end],
+    [start + text.length - 1, start + text.length],
+  );
 });
