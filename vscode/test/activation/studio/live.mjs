@@ -156,7 +156,7 @@ export async function checkLive(page) {
   await order("Hallway illuminance", "Hallway motion");
   // Check the names exposed to assistive technology and the active row,
   // independent of the visible text and the ordering of recycled DOM nodes.
-  const tree = page.getByRole("tree").filter({ has: watchRows });
+  const tree = watchRows.locator("xpath=ancestor::*[@role='tree'][1]");
   async function focusedWatch(name) {
     const row = tree.getByRole("treeitem", { name });
     await row.waitFor();

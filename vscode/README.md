@@ -256,6 +256,10 @@ Home Assistant, even if the device has no visible entities. On older homes, **Fi
   home. Spook remembers the IDs and subscribes to their states while the
   **Watch** view is visible. Signing out or forgetting the home clears its
   watched entity IDs. Use **Refresh Entities** for a fresh snapshot of the rest.
+- With focus in **Watch**, use the arrow keys to move between rows.
+  Screen reader labels include the entity name, literal ID and reading.
+  Temporary template watches are numbered so their source stays out of
+  the spoken label.
 - Right-click a pin in **Watch** and choose **Move Watch Up** or **Move Watch Down**.
   Each home remembers separate orders for entities and saved templates.
   Moving a template keeps its current result or paused state. Unsaved
@@ -1864,7 +1868,8 @@ draft. Following a reference never runs the script or automation.
 
 Use **Spook: Show Live Checks…** to review trigger and condition results
 from the keyboard. Type `does not pass` to find failing conditions, then
-press Enter to jump to the YAML. Reopen the list for updated readings.
+press Enter to jump to the YAML. To find a state or numeric state trigger,
+type its entity ID. Reopen the list for updated readings.
 
 Managed automations and scripts show live feedback automatically. In a
 linked file such as `automations.yaml`, place your cursor inside an automation
