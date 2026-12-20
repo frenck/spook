@@ -23,9 +23,9 @@ export async function checkStateFix(page) {
       .filter({ hasText })
       .first();
   await line("Input example").click();
-  await keyboard.press("ControlOrMeta+a");
-  await page.evaluate(
-    (text) => {
+  async function paste(value) {
+    await keyboard.press("ControlOrMeta+a");
+    await page.evaluate((text) => {
       const clipboardData = new DataTransfer();
       clipboardData.setData("text/plain", text);
       document.activeElement.dispatchEvent(
@@ -35,35 +35,15 @@ export async function checkStateFix(page) {
           cancelable: true,
         }),
       );
-    },
-    `alias: Input example
-sequence:
-  - condition: state
-    entity_id: input_boolean.sleep_mode
-    state: onn
-  - condition: template
-    value_template: "{{ is_state('input_boolean.sleep_mode', 'On') }}"`,
-  );
+    }, value);
+  }
+  await paste(`alias: Input example
+sequence: [{condition: template, value_template: "{{ is_state('input_boolean.sleep_mode', 'On') }}"}]`);
   await page
     .locator(".statusbar-item:visible")
     .filter({ hasText: "Save to Home Assistant" })
     .first()
     .waitFor();
-  const typo = line(/state:\s+onn/);
-  await typo.click();
-  await keyboard.press("End");
-  await keyboard.press("ArrowLeft");
-  await page
-    .locator(".monaco-editor .squiggly-warning:visible")
-    .first()
-    .waitFor();
-  await keyboard.press("ControlOrMeta+.");
-  const fixes = page.locator(".action-widget .monaco-list-row:visible");
-  await fixes.filter({ hasText: 'Review “onn” → “"on"”…' }).waitFor();
-  await fixes.filter({ hasText: 'Replace “onn” with “"on"”' }).click();
-  await line(/state:\s+"on"/).click();
-  await keyboard.press("ControlOrMeta+z");
-  await typo.waitFor();
   const original = line(/sleep_mode',\s*'On'/);
   const corrected = line(/sleep_mode',\s*'on'/);
   const finding = page
@@ -75,7 +55,7 @@ sequence:
     if (review) await finding.waitFor({ state: "hidden" });
     await original.click();
     await keyboard.press("End");
-    for (let i = 0; i < 7; i++) await keyboard.press("ArrowLeft");
+    for (let i = 0; i < 9; i++) await keyboard.press("ArrowLeft");
     await command("Check Templates");
     await finding.waitFor();
     await keyboard.press("ControlOrMeta+.");
@@ -99,6 +79,37 @@ sequence:
     await keyboard.press("ControlOrMeta+z");
     await original.waitFor();
   }
+  await keyboard.press("ControlOrMeta+z");
+  await page
+    .locator(".tab.active:not(.dirty)")
+    .filter({ hasText: "input_example.yaml" })
+    .waitFor();
+  await line("Input example").click();
+  await paste(`alias: Input example
+sequence:
+  - condition: state
+    entity_id: input_boolean.sleep_mode
+    state: onn`);
+  await page
+    .locator(".statusbar-item:visible")
+    .filter({ hasText: "Save to Home Assistant" })
+    .first()
+    .waitFor();
+  const typo = line(/state:\s+onn/);
+  await typo.click();
+  await keyboard.press("End");
+  await keyboard.press("ArrowLeft");
+  await page
+    .locator(".monaco-editor .squiggly-warning:visible")
+    .first()
+    .waitFor();
+  await keyboard.press("ControlOrMeta+.");
+  const fixes = page.locator(".action-widget .monaco-list-row:visible");
+  await fixes.filter({ hasText: 'Review “onn” → “"on"”…' }).waitFor();
+  await fixes.filter({ hasText: 'Replace “onn” with “"on"”' }).click();
+  await line(/state:\s+"on"/).click();
+  await keyboard.press("ControlOrMeta+z");
+  await typo.waitFor();
   await keyboard.press("ControlOrMeta+z");
   await page
     .locator(".tab.active:not(.dirty)")
