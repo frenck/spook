@@ -1451,7 +1451,7 @@
         },
         {
           "command": "spook.explainTarget",
-          "when": "spook.connected && resourceScheme == spook && !(resourcePath =~ /\\/dashboards\\/[^\\/]+[.]yaml$/)"
+          "when": "spook.connected && ((isWorkspaceTrusted && spook.linkedFlows) || (resourceScheme == spook && !(resourcePath =~ /\\/dashboards\\/[^\\/]+[.]yaml$/)))"
         },
         {
           "command": "spook.compareTarget",
@@ -2082,7 +2082,7 @@
         },
         {
           "command": "spook.explainTarget",
-          "when": "spook.connected && resourceScheme == spook && !(resourcePath =~ /\\/dashboards\\/[^\\/]+[.]yaml$/)",
+          "when": "spook.connected && ((isWorkspaceTrusted && spook.linkedFlows) || (resourceScheme == spook && !(resourcePath =~ /\\/dashboards\\/[^\\/]+[.]yaml$/)))",
           "group": "spook@4"
         },
         {

@@ -13,10 +13,11 @@ const api =
   export const env = {}, window = {}, workspace = {};
   export const FileType = { File: 1 };
   export const Uri = {
+    parse: value => value,
     joinPath: (uri, name) => ({ ...uri, path: uri.path + "/" + name })
   };
 `);
-const { workspace, window } = await import(api);
+const { workspace, window, env } = await import(api);
 const hooks = registerHooks({
   resolve(specifier, context, next) {
     return specifier === "vscode"
@@ -232,6 +233,53 @@ test("inactive Studio integration offers a check without blocking startup or ope
   answer("Check Integration");
   await new Promise((resolve) => setImmediate(resolve));
   assert.deepEqual(controller.calls, [studioHome]);
+});
+
+test("Studio startup offers setup once and waits for explicit setup and retry", async () => {
+  const links: string[] = [];
+  workspace.getConfiguration = () => ({
+    get: () => "https://home.example/ha/",
+  });
+  env.openExternal = async (url: string) => {
+    links.push(url);
+    return true;
+  };
+  const notices: { message: string; actions: string[] }[] = [];
+  let choose!: (action: string) => void;
+  window.showInformationMessage = (message: string, ...actions: string[]) => {
+    notices.push({ message, actions });
+    return new Promise<string>((resolve) => {
+      choose = resolve;
+    });
+  };
+  let attempts = 0;
+  const controller = start({
+    async studio() {
+      if (++attempts === 1) throw new SetupRequired("unconfigured");
+      return { home: studioHome, client: { close() {} } } as Remote;
+    },
+  });
+  await controller.startup();
+  assert.equal(notices.length, 1);
+  assert.match(
+    notices[0].message,
+    /Studio Code Server.*installed.*Finish setup/,
+  );
+  assert.deepEqual(notices[0].actions, ["Set Up Spook", "Retry Connection"]);
+  assert.deepEqual(links, []);
+  choose("Set Up Spook");
+  await new Promise((resolve) => setImmediate(resolve));
+  assert.deepEqual(links, [
+    "https://home.example/ha/config/integrations/dashboard/add?domain=spook",
+  ]);
+  assert.equal(attempts, 1);
+  assert.equal(notices.length, 2);
+  assert.deepEqual(notices[1].actions, ["Retry Connection"]);
+  choose("Retry Connection");
+  await new Promise((resolve) => setImmediate(resolve));
+  assert.equal(attempts, 2);
+  assert.equal(controller.session.current?.home, studioHome);
+  assert.equal(notices.length, 2);
 });
 
 test("an unrelated configuration.yaml cannot start a Studio session", async () => {

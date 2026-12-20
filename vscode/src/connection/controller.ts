@@ -102,6 +102,8 @@ export function connectionController(
       const current = () =>
         !signal.aborted && !disposed && target === home && !session.current;
       if (error instanceof SetupRequired) {
+        if (error.issue === "unconfigured" && (!startup || home !== studioHome))
+          return;
         if (current())
           void offerSetup(home, error.issue, current)
             .then((retry) => {

@@ -157,3 +157,38 @@ test("changing only a directory tag recomputes findings from cached target shape
     );
   }
 });
+
+test("forward only compatible directory shapes and drop stale ownership on conflicting parents", async () => {
+  for (const [area, tag, expected] of [
+    ["scene", "list", "scene"],
+    ["scene", "merge_named", undefined],
+    ["input_boolean", "merge_named", "input_boolean"],
+    ["input_boolean", "merge_list", undefined],
+    ["group", "named", "group:named"],
+    ["homeassistant:\n  customize", "merge_named", "customize"],
+    ["frontend:\n  themes", "list", undefined],
+  ]) {
+    const owner = area + ": !include relay.yaml";
+    const other = "sensor: !include relay.yaml";
+    const home = workspace({
+      [configuration]: owner,
+      "relay.yaml": "!include source.yaml",
+      "source.yaml": "!include_dir_" + tag + " entries",
+      "entries/room.yaml": "name: Room",
+    });
+    for (const text of [
+      owner,
+      owner + "\n" + other,
+      other + "\n" + owner,
+      owner,
+    ]) {
+      home.edit(configuration, text);
+      const data = await home.load();
+      assert.equal(
+        data.area("entries/room.yaml"),
+        text === owner ? expected : undefined,
+        text + " " + tag,
+      );
+    }
+  }
+});

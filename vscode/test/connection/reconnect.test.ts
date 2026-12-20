@@ -379,10 +379,11 @@ for (const reason of ["closed", "aborted", "superseded", "disconnect"]) {
   });
 }
 
-test("report inactive or outdated installations once and give a starting integration time to load", async () => {
+test("report installed integrations needing attention once and give a starting integration time to load", async () => {
   for (const failure of [
     new SetupRequired("inactive"),
     new SetupRequired("outdated"),
+    new SetupRequired("unconfigured"),
     new SetupRequired("inactive", true),
     new SetupRequired("missing"),
   ]) {

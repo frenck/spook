@@ -134,3 +134,32 @@ test("only recognize declared dashboards and custom sentence files under this ho
     false,
   );
 });
+
+test("forward directory ownership to scene, theme and helper diagnostics", async () => {
+  const files = {
+    "configuration.yaml":
+      "scene: !include scenes.yaml\nfrontend: !include frontend.yaml\ninput_number: !include helpers.yaml",
+    "scenes.yaml": "!include_dir_merge_list scenes",
+    "scenes/room.yaml": "- !include ../scene.yaml",
+    "scene.yaml": "name: Room\nentities: []",
+    "frontend.yaml": "themes: !include themes.yaml",
+    "themes.yaml": "!include_dir_merge_named themes",
+    "themes/room.yaml": "Room:\n  modes:\n    night: {}",
+    "helpers.yaml": "!include_dir_named numbers",
+    "numbers/lux.yaml": "min: 40\nmax: 10",
+  };
+  const data = await fixture(files);
+  for (const [path, area] of [
+    ["scene.yaml", "scene"],
+    ["themes/room.yaml", "themes"],
+    ["numbers/lux.yaml", "input_number:named"],
+  ] as const) {
+    assert.equal(data.area(path), area);
+    const [result] = authoring(
+      { version: 1, getText: () => files[path] },
+      data.area(path),
+      path,
+    );
+    assert.ok(result.issues.length, path);
+  }
+});

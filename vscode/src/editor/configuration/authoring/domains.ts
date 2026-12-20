@@ -15,6 +15,18 @@ const direct = new Set([
 ]);
 const customize = new Set(["customize", "customize_domain", "customize_glob"]);
 
+// A file containing only a directory tag can forward a complete section.
+// Named entries are already a single definition, not another dictionary.
+export function forwardsSection(area: string, tag: string) {
+  if (area === "scene")
+    return tag === "!include_dir_list" || tag === "!include_dir_merge_list";
+  if (area === "frontend") return tag === "!include_dir_merge_named";
+  return (
+    (direct.has(area) || customize.has(area) || area === "themes") &&
+    (tag === "!include_dir_named" || tag === "!include_dir_merge_named")
+  );
+}
+
 // The same key inside an action or a template is unrelated to a root section.
 export function configurationSections(
   root: unknown,

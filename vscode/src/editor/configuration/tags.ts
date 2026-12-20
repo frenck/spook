@@ -1,4 +1,4 @@
-import { configurationSections } from "./authoring/domains.ts";
+import { configurationSections, forwardsSection } from "./authoring/domains.ts";
 import {
   parseDocument,
   visit,
@@ -89,7 +89,10 @@ export function readTags(text: string, cursor?: number, container?: string) {
       if (
         container === "packages" ||
         container === "package" ||
-        container === "homeassistant"
+        container === "homeassistant" ||
+        (!doc.errors.length &&
+          !root.anchor &&
+          forwardsSection(container, root.tag))
       )
         areas.set(root, container);
       if (

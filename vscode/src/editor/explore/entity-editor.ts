@@ -272,11 +272,22 @@ export function registerEntities(
       );
     const { source, offset } = selected;
     const { text, kind } = selected.source;
-    const valid = () => current() === remote && source.current();
-    if (mode !== "list" && (kind === "dashboard" || !selected.managed))
+    const valid = () =>
+      current() === remote &&
+      source.current() &&
+      (mode === "list" ||
+        (window.activeTextEditor === selected.editor &&
+          (selected.managed || workspace.isTrusted)));
+    if (
+      mode !== "list" &&
+      (source.templateFlow || (kind !== "automation" && kind !== "script"))
+    )
+      throw new Error("Place the cursor in an automation or script.");
+    if (mode === "compare" && !selected.managed)
       throw new Error(
-        "Open a managed automation or script to explain its target.",
+        "Open a managed automation or script to compare its target with the saved version.",
       );
+    if (!valid()) return;
     const catalog = await tree.load();
     if (!catalog || !valid()) return;
     let id: string | undefined;
@@ -310,6 +321,9 @@ export function registerEntities(
           );
           editor.revealRange(editor.selection);
         },
+        source.start
+          ? selected.editor.document.positionAt(source.start).line
+          : 0,
       );
     } else if (source.documentEntities) {
       id = await pickEntityUse(

@@ -278,3 +278,31 @@ test("a custom card never falls back to references in sibling cards", async () =
   await commands["spook.showDashboardReferences"]();
   assert.match(messages[0], /this card/);
 });
+
+test("empty and strategy dashboards explain missing parts and still offer to unfold", async () => {
+  for (const command of [
+    "spook.navigateDashboard",
+    "spook.focusDashboardCard",
+  ]) {
+    for (const yaml of [
+      "strategy: {type: original-states}",
+      "views: [{strategy: {type: custom:rooms}}]",
+      "views: []",
+    ]) {
+      const { calls } = fixture("spook", undefined, yaml);
+      window.showQuickPick = (items: { label: string; detail: string }[]) => {
+        assert.equal(items.length, 1);
+        assert.match(items[0].label, /Show entire dashboard/);
+        if (yaml.includes("strategy")) {
+          assert.match(items[0].detail, /Home Assistant generates.*strategy/);
+        } else {
+          assert.match(items[0].detail, /views list/);
+          assert.doesNotMatch(items[0].detail, /strategy/);
+        }
+        return items[0];
+      };
+      await commands[command]();
+      assert.deepEqual(calls, ["editor.unfoldAll "]);
+    }
+  }
+});

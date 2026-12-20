@@ -1,7 +1,9 @@
 import assert from "node:assert/strict";
 import { registerHooks } from "node:module";
 import test from "node:test";
-import type { ExtensionContext } from "vscode";
+import { sections } from "../../../src/editor/configuration/sections.ts";
+import type { HomeData } from "../../../src/editor/home/home-data.ts";
+import type { ExtensionContext, QuickPickItem } from "vscode";
 import { studioHome } from "../../../src/connection/home.ts";
 import type { Remote } from "../../../src/connection/session.ts";
 
@@ -9,7 +11,11 @@ const api =
   "data:text/javascript," +
   encodeURIComponent(`
   export const commands = {}, window = {}, env = {}, workspace = {};
-  export const Uri = { parse: value => value }, Selection = class {};
+  export const Uri = { parse: value => value };
+  export const QuickPickItemKind = { Separator: -1 };
+  export class Selection {
+    constructor(start,end){this.start=start; this.end=end;}
+  }
   export const tree = {};
   export const entityTree = () => tree;
   export const registerGraph = () => ({});
@@ -17,16 +23,17 @@ const api =
   export {
     idle as firmwareNavigation, idle as devices, idle as registerWatch,
     idle as browseXray, idle as sourceEntity, idle as registerEntityDrop,
-    idle as pickEntity, idle as inspectEntity, idle as compareTarget,
-    idle as explainTarget, idle as pickDocumentEntity, idle as pickEntityUse
+    idle as pickEntity, idle as inspectEntity,
+    idle as pickDocumentEntity, idle as pickEntityUse
   };
 `);
-const { commands, env, workspace, tree } = await import(api);
+const { commands, env, workspace, tree, window } = await import(api);
 const hooks = registerHooks({
   resolve(name, context, next) {
     return name === "vscode" ||
       (context.parentURL?.endsWith("/explore/entity-editor.ts") &&
         !name.startsWith("../../connection/") &&
+        name !== "./targets/explain.ts" &&
         name !== "../drafts/draft.ts")
       ? { shortCircuit: true, url: api }
       : next(name, context);
@@ -82,3 +89,147 @@ test("open device registry pages only for current selections on the same home", 
   await open(devices[0]);
   assert.equal(links.length, 2);
 });
+
+function linked(kind: "automation" | "script", stale = false) {
+  const text = [
+    ...(kind === "automation"
+      ? ["- alias: Before", "  actions: []", "- alias: Evening", "  actions:"]
+      : [
+          "before:",
+          "  sequence: []",
+          "evening:",
+          "  alias: Evening",
+          "  sequence:",
+        ]),
+    "    - action: light.turn_on",
+    "      target:",
+    "        area_id: [hall, '{{ private_area }}']",
+    "        exclude:",
+    "          entity_id: '{{ private_entity }}'",
+  ].join("\r\n");
+  const section = sections(text, kind)[1];
+  const calls = new Map<string, () => Promise<void>>();
+  commands.registerCommand = (id: string, run: () => Promise<void>) =>
+    calls.set(id, run);
+  const requests: unknown[] = [];
+  const remote = {
+    name: "Home",
+    client: {
+      async request(type: string, fields: unknown) {
+        requests.push({ type, fields });
+        return {
+          includes: [{ type: "area", id: "hall", entities: ["light.desk"] }],
+          excludes: [],
+        };
+      },
+    },
+  } as unknown as Remote;
+  const messages: string[] = [];
+  const rows: QuickPickItem[] = [];
+  const revealed: string[] = [];
+  const document = {
+    uri: { scheme: "file", path: "/home/" + kind + "s.yaml" },
+    getText: () => text,
+    offsetAt: (p: { offset: number }) => p.offset,
+    positionAt: (offset: number) => ({
+      offset,
+      line: text.slice(0, offset).split("\n").length - 1,
+    }),
+  };
+  workspace.isTrusted = true;
+  window.activeTextEditor = {
+    document,
+    selection: { active: document.positionAt(text.indexOf("hall")) },
+    revealRange({
+      start,
+      end,
+    }: {
+      start: { offset: number };
+      end: { offset: number };
+    }) {
+      revealed.push(text.slice(start.offset, end.offset));
+    },
+  };
+  window.showErrorMessage = (message: string) => messages.push(message);
+  window.showQuickPick = (items: QuickPickItem[]) => {
+    rows.push(...items);
+    return items.find((item) => item.label === "Exclude entity");
+  };
+  let current = true;
+  tree.load = async () => {
+    if (stale) current = false;
+    return { entities: new Map() };
+  };
+  registerEntities(
+    { subscriptions: [] } as unknown as ExtensionContext,
+    () => remote,
+    async () => ({
+      ...section,
+      current: () => current,
+      documentEntities: () => [],
+      data: { inventory: async () => undefined } as unknown as HomeData,
+    }),
+    {} as Parameters<typeof registerEntities>[3],
+  );
+  return {
+    messages,
+    requests,
+    rows,
+    revealed,
+    explain: calls.get("spook.explainTarget")!,
+    compare: calls.get("spook.compareTarget")!,
+  };
+}
+
+for (const kind of ["automation", "script"] as const) {
+  test(
+    "Explain Target in a linked " +
+      kind +
+      " sends only static IDs and reveals templates at file positions",
+    async () => {
+      const { explain, messages, requests, rows, revealed } = linked(kind);
+      await explain();
+      assert.deepEqual(messages, []);
+      assert.deepEqual(requests, [
+        { type: "explain_target", fields: { target: { area_id: ["hall"] } } },
+      ]);
+      assert.deepEqual(
+        rows
+          .filter((item) => item.description?.includes("Template"))
+          .map((item) => item.description),
+        kind === "automation"
+          ? ["Template · Line 7", "Template · Line 9"]
+          : ["Template · Line 8", "Template · Line 10"],
+      );
+      assert.doesNotMatch(JSON.stringify(rows), /private_area|private_entity/);
+      assert.deepEqual(revealed, ["'{{ private_entity }}'"]);
+    },
+  );
+
+  test(
+    "Compare Target rejects a linked " +
+      kind +
+      " without contacting Home Assistant",
+    async () => {
+      const h = linked(kind);
+      await h.compare();
+      assert.match(h.messages.join(" "), /managed/i);
+      assert.deepEqual(h.requests, []);
+      assert.deepEqual(h.rows, []);
+    },
+  );
+
+  test(
+    "Explain Target stops if the linked " +
+      kind +
+      " changes while loading entities",
+    async () => {
+      const h = linked(kind, true);
+      await h.explain();
+      assert.deepEqual(h.messages, []);
+      assert.deepEqual(h.requests, []);
+      assert.deepEqual(h.rows, []);
+      assert.deepEqual(h.revealed, []);
+    },
+  );
+}

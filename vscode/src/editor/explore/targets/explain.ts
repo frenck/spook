@@ -37,6 +37,7 @@ export async function explainTarget(
   current: () => boolean,
   data?: HomeData,
   reveal?: (start: number, end: number) => void,
+  lineOffset = 0,
 ): Promise<string | undefined> {
   if (!current()) return;
   const preview = targetPreview(text, offset);
@@ -54,7 +55,7 @@ export async function explainTarget(
     const field = location.field.replace("_id", "");
     return {
       label: (location.exclude ? "Exclude " : "Include ") + field,
-      description: "Template · Line " + (line + 1),
+      description: "Template · Line " + (lineOffset + line + 1),
       location,
     };
   });

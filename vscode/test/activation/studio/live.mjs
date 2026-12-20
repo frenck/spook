@@ -153,6 +153,26 @@ export async function checkLive(page) {
   await command("Stop Live Checks in File");
   await listening(null);
 
+  await page.keyboard.press("ControlOrMeta+End");
+  await lines.filter({ hasText: "extra_light" }).first().click();
+  await page.keyboard.press("End");
+  await page.keyboard.press("ArrowLeft");
+  await command("Explain Target");
+  await rows
+    .filter({ hasText: "light.hallway" })
+    .filter({ hasText: "Included by" })
+    .first()
+    .waitFor();
+  await rows.filter({ hasText: "Template · Line 20" }).first().click();
+  await page
+    .locator(".statusbar-item:visible")
+    .filter({ hasText: /Ln 20, Col \d+ \(19 selected\)/ })
+    .first()
+    .waitFor();
+  console.log(
+    "Explained a linked target and selected its unresolved template in the original file",
+  );
+
   // Automations can also lead the ordinary catalog. Check the suggestion
   // heading as well as the first entry before opening its confirmation.
   await morning.click();

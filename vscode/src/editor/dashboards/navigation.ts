@@ -9,7 +9,7 @@ import {
 } from "vscode";
 import type { ResolveSource } from "../completion/source.ts";
 import {
-  dashboardParts,
+  dashboardPartIndex,
   focusRanges,
   partAt,
   type DashboardPart,
@@ -84,7 +84,7 @@ export function registerDashboardNavigation(
       return;
     }
 
-    const parts = dashboardParts(text);
+    const { parts, generated } = dashboardPartIndex(text);
     let part = focus ? partAt(parts, text, offset) : undefined;
     const atCursor = !!part;
 
@@ -93,11 +93,21 @@ export function registerDashboardNavigation(
       const picked = await window.showQuickPick(
         [
           ...items,
-          { label: "$(unfold) Show entire dashboard", part: undefined },
+          {
+            label: "$(unfold) Show entire dashboard",
+            part: undefined,
+            detail: items.length
+              ? undefined
+              : generated
+                ? "Home Assistant generates the cards from a strategy at runtime."
+                : "No dashboard parts found. Check the views list in this YAML.",
+          },
         ],
         {
           title: focus ? "Focus Dashboard Part" : "Go to Dashboard Part",
-          placeHolder: "Search by title, entity ID, action or navigation path",
+          placeHolder: items.length
+            ? "Search by title, entity ID, action or navigation path"
+            : "No dashboard parts to navigate",
           matchOnDescription: true,
           matchOnDetail: true,
         },

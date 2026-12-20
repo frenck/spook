@@ -97,8 +97,7 @@ export class Reconnect {
         if (signal.aborted || !(error instanceof Error)) return;
         if (error instanceof SetupRequired) {
           if (error.starting && this.attempts.length < 6) continue;
-          if (error.issue === "inactive" || error.issue === "outdated")
-            await report?.(error, signal);
+          if (error.issue !== "missing") await report?.(error, signal);
           return;
         }
         const code = "code" in error ? error.code : undefined;

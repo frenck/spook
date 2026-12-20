@@ -255,14 +255,14 @@ The buttons depend on the connected home's capabilities and linked folders.
   the current automation, script or dashboard. Missing IDs appear first.
   In local configuration files, **Find All References** (Shift+F12) also
   works offline and includes unsaved edits.
-- In a managed automation or script, place the cursor on an action with a
-  static target and run **Spook: Explain Target…**. Spook sends the target
+- In a managed or linked automation or script, place the cursor on an action
+  or its target and run **Spook: Explain Target…**. Spook sends the target
   to Home Assistant to show which entities it includes or excludes before
   action-specific filtering. This does not execute the action. If part of
   the target is a template, Spook sends only literal IDs and marks the
   preview as partial. Select an **Unresolved** row to jump to the template
   in YAML. Its result can add or remove matches.
-- Use **Compare Target with Saved Version…** on the same step to see
+- In a managed draft, use **Compare Target with Saved Version…** to see
   which entities the draft adds or removes after exclusions. Both sides
   use today's home inventory. Spook skips templated targets and cannot
   compare steps it cannot match to the saved version.
@@ -587,7 +587,9 @@ Offline editing continues to work.
 
 Spook downloads catalogs and requests details for known actions, platforms
 and icons. Linking alone keeps your YAML, templates and secret values in
-the workspace. Live trigger and condition checks need a separate confirmation.
+the workspace. Running **Explain Target…** sends the selected target’s
+literal IDs, including unsaved edits, to the linked home. Templates stay
+local. Live trigger and condition checks need a separate confirmation.
 Saving still writes to the file. **Spook: Unlink Configuration from Home
 Assistant…** removes the folder link even when disconnected.
 

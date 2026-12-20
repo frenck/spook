@@ -237,7 +237,10 @@ lovelace:
   conditions:
     - condition: trigger
       id: sunset
-  actions: []
+  actions:
+    - action: light.turn_on
+      target:
+        entity_id: [light.hallway, "{{ extra_light }}"]
 `;
   writeFileSync(file, linked);
   home = await assistant(root, (config) => {
