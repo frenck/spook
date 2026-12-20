@@ -101,7 +101,19 @@ def _preview_extensions(text: str) -> str:
 
 
 def _preview_init(text: str, original: bytes) -> str:
-    """Include the pinned Studio defaults in the app's settings migration."""
+    """Preserve user extensions and migrate only unchanged app settings."""
+    # The upstream prefix glob also removes unrelated extensions with longer IDs.
+    cleanup = """# Clean up copies of extensions we deliver from the persistent storage
+while read -r ext; do
+    extension="${ext%%#*}"
+    # shellcheck disable=SC2086
+    rm -f -r /data/vscode/extensions/${extension,,}*
+done < /root/vscode.extensions
+"""
+    if text.count(cleanup) != 1:
+        msg = "Unexpected Studio extension cleanup"
+        raise ValueError(msg)
+    text = text.replace(cleanup, "# Keep user-installed extensions in the preview.\n")
     header = "readonly -a PREVIOUS_DEFAULT_CONFIG_HASHES=(\n"
     before, _, rest = text.partition(header)
     hashes, _, after = rest.partition(")\n")

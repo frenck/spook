@@ -27,6 +27,7 @@ import {
 import { checkPair } from "./pair.mjs";
 import { ingressAddress } from "./ingress.mjs";
 import { installProfileExtension } from "./profile-extension.mjs";
+import { checkStartup } from "./startup.mjs";
 import { server } from "./server.mjs";
 
 const source = resolve(process.env.SPOOK_CODE_SERVER_ROOT);
@@ -110,12 +111,8 @@ try {
     maxBuffer: 16 * 1024 * 1024,
   });
   assert.ok(readFileSync(join(bundled, manifest.main)).equals(pinned), entry);
+  await checkStartup(resolve(process.argv[2]), process.argv[3], profile);
   mkdirSync(extensions, { recursive: true });
-  mkdirSync(join(profile, "User"));
-  cpSync(
-    join(rootfs, "root/.code-server/settings.json"),
-    join(profile, "User/settings.json"),
-  );
   // Only the settings editor_preview.configure pins, not the upstream defaults.
   const generated = JSON.parse(
     readFileSync(join(rootfs, "root/.code-server/settings.json"), "utf8"),

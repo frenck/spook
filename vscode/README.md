@@ -2474,8 +2474,8 @@ bash vscode/test/activation/studio/preview.sh v6.1.1 "$PWD/studio-preview"
 ```
 
 The stable release workflow runs this check on the downloaded release
-pair before signing. It rejects duplicate Spook installations and a
-remaining Config Helper, including copies in renamed built-in folders.
+pair before signing. It rejects duplicate Spook installations and any
+remaining Config Helper in the staged app, even in renamed built-in folders.
 
 The script checks the pinned app source archive and both local packages
 against their expected hashes. It stages a Home Assistant app build context
@@ -2489,6 +2489,18 @@ On startup the staged app recognizes an unchanged copy of the pinned
 Studio settings and upgrades it to the preview defaults. It leaves edited
 settings intact. If your profile still maps YAML files to `home-assistant`,
 review **Files: Associations** before using the preview.
+
+Preview startup preserves extensions in your persistent profile, including
+user-installed copies of bundled extensions. A separate copy of Spook can
+override the bundled version. Home Assistant Config Helper can also compete
+with Spook for YAML files.
+
+1. In the preview, open **Extensions** and search for `@installed`. Check for
+   Spook (`frenck.spook`) and Config Helper (`keesschollaart.vscode-home-assistant`).
+2. To use the bundled version, uninstall only the user-installed copy of
+   Spook and disable Config Helper in the preview workspace.
+3. Run **Developer: Reload Window**, then **Spook: Connection Details**.
+   Check the extension version on the **Spook** row against the preview tag.
 
 To rehearse a built-in upgrade, set `SPOOK_PREVIOUS_APP` to the absolute
 path of a trusted earlier output directory from `preview.sh`. The test

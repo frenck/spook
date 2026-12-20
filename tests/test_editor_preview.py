@@ -14,6 +14,15 @@ from script import editor_package, editor_preview
 if TYPE_CHECKING:
     from pathlib import Path
 
+UPSTREAM_CLEANUP = """# Clean up copies of extensions we deliver from the persistent storage
+while read -r ext; do
+    extension="${ext%%#*}"
+    # shellcheck disable=SC2086
+    rm -f -r /data/vscode/extensions/${extension,,}*
+done < /root/vscode.extensions
+
+"""
+
 
 @pytest.fixture(name="app")
 def fixture_app(tmp_path: Path) -> Path:
@@ -39,7 +48,10 @@ def fixture_app(tmp_path: Path) -> Path:
         "readonly -a PREVIOUS_DEFAULT_CONFIG_HASHES=(\n"
         f"    {'a' * 128}\n"
         f"    {'b' * 128}\n"
-        ")\n"
+        ")\n\n"
+        f"{UPSTREAM_CLEANUP}"
+        "# Ensure user extensions folder exists\n"
+        "mkdir -p /data/vscode/extensions\n\n"
         'current=$(sha512sum /data/vscode/User/settings.json|cut -d " " -f 1)\n'
         'if [[ " ${PREVIOUS_DEFAULT_CONFIG_HASHES[*]} " == *" ${current} "* ]]; then\n'
         "    cp /root/.code-server/settings.json /data/vscode/User/settings.json\n"
@@ -103,10 +115,24 @@ def test_default_migration(app: Path) -> None:
     editor_preview.configure(app, "6.1.1")
     digest = hashlib.sha512(original).hexdigest()
     assert init.stat().st_mode == mode
-    assert init.read_text() == before.replace(")\n", f"    {digest}\n)\n", 1)
+    staged = init.read_text()
+    assert staged.partition(")\n")[0] == before.partition(")\n")[0] + f"    {digest}\n"
+    assert "while read -r ext" not in staged
+    assert "rm " not in staged
+    assert "mkdir -p /data/vscode/extensions" in staged
     edited = original.replace(b'"editor.tabSize": 2', b'"editor.tabSize": 4')
     assert hashlib.sha512(edited).hexdigest() not in init.read_text()
     assert hashlib.sha512(settings.read_bytes()).hexdigest() not in init.read_text()
+
+
+def test_extension_cleanup_drift(app: Path) -> None:
+    """Reject changed cleanup commands before staging the preview."""
+    init = app / editor_preview.INIT
+    changed = init.read_text().replace("rm -f -r", "rm -rf")
+    init.write_text(changed)
+    with pytest.raises(ValueError, match="Unexpected Studio extension cleanup"):
+        editor_preview.configure(app, "6.1.1")
+    assert init.read_text() == changed
 
 
 @pytest.mark.parametrize(
