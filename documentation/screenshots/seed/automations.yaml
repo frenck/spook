@@ -640,3 +640,46 @@
     - action: persistent_notification.create
       data:
         message: "${automation.warm_living_room.message}"
+
+- id: "1732000000046"
+  alias: "${automation.frost_tonight.name}"
+  description: "${automation.frost_tonight.description}"
+  triggers:
+    - trigger: spook.temperature_expected
+      target:
+        entity_id: weather.home
+      options:
+        behavior: each
+        window:
+          active_choice: period
+          period: tonight
+        threshold:
+          type: below
+          value:
+            number: 0
+            unit_of_measurement: "°C"
+  actions:
+    - action: persistent_notification.create
+      data:
+        message: "${automation.frost_tonight.message}"
+
+- id: "1732000000047"
+  alias: "${automation.skip_watering.name}"
+  description: "${automation.skip_watering.description}"
+  triggers:
+    - trigger: time
+      at: "07:00:00"
+  conditions:
+    - condition: spook.rain_expected
+      target:
+        entity_id: weather.home
+      options:
+        behavior: any
+        window:
+          active_choice: period
+          period: today
+        chance: 60
+  actions:
+    - action: persistent_notification.create
+      data:
+        message: "${automation.skip_watering.message}"

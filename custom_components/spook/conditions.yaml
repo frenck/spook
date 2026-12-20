@@ -400,3 +400,170 @@ value_history:
           mode: is
           number:
             mode: box
+rain_expected:
+  target: &forecast_target_c
+    entity:
+      domain: weather
+  fields:
+    behavior: &forecast_behavior_c
+      required: true
+      default: any
+      selector:
+        automation_behavior:
+          mode: condition
+    window: &forecast_window_c
+      required: true
+      example:
+        period: today
+      default:
+        active_choice: period
+        in_the_next:
+          hours: 3
+        period: today
+      selector:
+        choose:
+          translation_key: forecast_window
+          choices:
+            in_the_next:
+              selector:
+                duration:
+                  enable_day: true
+            period:
+              selector:
+                select:
+                  translation_key: forecast_period
+                  options:
+                    - today
+                    - tonight
+                    - tomorrow
+    amount:
+      required: false
+      example: 0.5
+      selector:
+        number:
+          min: 0
+          step: 0.1
+          mode: box
+          unit_of_measurement: mm
+    chance:
+      required: false
+      example: 60
+      selector:
+        number:
+          min: 0
+          max: 100
+          step: 1
+          mode: slider
+          unit_of_measurement: "%"
+snow_expected:
+  target: *forecast_target_c
+  fields:
+    behavior: *forecast_behavior_c
+    window: *forecast_window_c
+thunder_expected:
+  target: *forecast_target_c
+  fields:
+    behavior: *forecast_behavior_c
+    window: *forecast_window_c
+temperature_expected:
+  target: *forecast_target_c
+  fields:
+    behavior: *forecast_behavior_c
+    window: *forecast_window_c
+    threshold:
+      required: true
+      example:
+        type: below
+        value:
+          number: 0
+          unit_of_measurement: "°C"
+      selector:
+        numeric_threshold:
+          mode: is
+          number:
+            mode: box
+          unit_of_measurement: &forecast_temperature_units_c
+            - "°C"
+            - "°F"
+wind_expected:
+  target: *forecast_target_c
+  fields:
+    behavior: *forecast_behavior_c
+    window: *forecast_window_c
+    threshold:
+      required: true
+      example:
+        type: above
+        value:
+          number: 50
+          unit_of_measurement: km/h
+      selector:
+        numeric_threshold:
+          mode: is
+          number:
+            mode: box
+          unit_of_measurement: &forecast_wind_units_c
+            - km/h
+            - m/s
+            - mph
+            - kn
+            - Beaufort
+uv_expected:
+  target: *forecast_target_c
+  fields:
+    behavior: *forecast_behavior_c
+    window: *forecast_window_c
+    threshold:
+      required: true
+      example:
+        type: above
+        value:
+          number: 6
+      selector:
+        numeric_threshold:
+          mode: is
+          number:
+            mode: box
+dry_expected:
+  target: *forecast_target_c
+  fields:
+    behavior: *forecast_behavior_c
+    window: *forecast_window_c
+    dry_for:
+      required: true
+      example:
+        hours: 3
+      default:
+        hours: 3
+      selector:
+        duration:
+weather_expected:
+  target: *forecast_target_c
+  fields:
+    behavior: *forecast_behavior_c
+    window: *forecast_window_c
+    value:
+      required: true
+      example: cloud_coverage
+      selector:
+        select:
+          translation_key: forecast_value
+          mode: list
+          options:
+            - humidity
+            - cloud_coverage
+            - dew_point
+            - pressure
+            - apparent_temperature
+            - precipitation_probability
+    threshold:
+      required: true
+      example:
+        type: above
+        value:
+          number: 80
+      selector:
+        numeric_threshold:
+          mode: is
+          number:
+            mode: box

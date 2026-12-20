@@ -454,6 +454,36 @@ const actions: Shot[] = [
       await relabelChoices(page);
     },
   ),
+  // The forecast of the seed has a shower now and one six hours on, so the
+  // next 12 hours have a dry stretch whenever the run is.
+  actionWithResponse(
+    "spook.find_weather_window",
+    {
+      target: { entity_id: "weather.home" },
+      data: {
+        window: { active_choice: "in_the_next", in_the_next: { hours: 12 } },
+        dry_for: { hours: 3 },
+        // The seed never goes above 10 °C, so this holds at any hour.
+        temperature: {
+          type: "below",
+          value: { number: 25, unit_of_measurement: "°C" },
+        },
+        wind: {
+          type: "below",
+          value: { number: 40, unit_of_measurement: "km/h" },
+        },
+      },
+    },
+    async (page) => {
+      // The action page does not load the names of the choices of a list.
+      await page.evaluate(() =>
+        (
+          document.querySelector("home-assistant") as any
+        ).hass.loadBackendTranslation("selector", "spook"),
+      );
+      await relabelChoices(page);
+    },
+  ),
   action("repairs.ignore_all"),
   action("repairs.unignore_all"),
   action("recorder.import_statistics", (name) => ({
@@ -1569,6 +1599,7 @@ const triggers: Shot[] = [
   automationPart("trigger", "watchdog", "1732000000029"),
   automationPart("trigger", "flapping", "1732000000030"),
   automationPart("trigger", "condition_met", "1732000000031"),
+  automationPart("trigger", "temperature_expected", "1732000000046", 0, TALL),
 ];
 
 const conditions: Shot[] = [
@@ -1587,6 +1618,7 @@ const conditions: Shot[] = [
   automationPart("condition", "how_often", "1732000000043", 0, TALL),
   automationPart("condition", "last_time", "1732000000044", 0, TALL),
   automationPart("condition", "value_history", "1732000000045", 0, TALLER),
+  automationPart("condition", "rain_expected", "1732000000047", 0, TALL),
 ];
 
 // Spook's helpers that set up in one step, filled in.

@@ -2745,6 +2745,16 @@
       "date": "2026-12-19"
     },
     {
+      "id": "find-a-weather-window",
+      "hash": "2f4963054a6fdf8d",
+      "source": "7410b2679b91e649",
+      "glossary": {
+        "action": "actie"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-20"
+    },
+    {
       "id": "statistics-set-sampling",
       "hash": "2a55c35f2a286228",
       "source": "5301d184281e0004",

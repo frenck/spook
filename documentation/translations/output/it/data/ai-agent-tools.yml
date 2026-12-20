@@ -90,6 +90,8 @@ tools:
     description: 'Guarda indietro nella cronologia delle entità, o di tutto quello che sta in un''area, su un piano o ha un''etichetta, per uno stato: se ognuna ci era, per quanto tempo, quante volte ci è entrata, e quando ci è stata l''ultima volta. Come "quante volte si è aperta la porta d''ingresso oggi" o "c''era una finestra aperta in camera da letto". Lo dice quando il registratore non tiene la cronologia così indietro.'
   spook__value_history:
     description: 'Guarda indietro nei numeri dei sensori, o di tutto quello che sta in un''area, su un piano o ha un''etichetta: il massimo, il minimo, la media e il consumo in una finestra, e il confronto con un giorno, una settimana o un anno prima. Come "quanta energia abbiamo usato ieri" o "fa più caldo di ieri". Lo dice quando un sensore non ha statistiche così indietro.'
+  spook__weather_forecast:
+    description: 'Cosa dice la previsione delle tue entità meteo, fascia per fascia: la pioggia e la sua probabilità, la temperatura, il vento, l''UV e altro, per le prossime ore, oggi, stanotte o domani. Come "mi serve l''ombrello" o "stanotte gela". Lo dice quando la previsione non arriva così lontano.'
   spook__why:
     description: 'Perché un''entità è cambiata, come "perché si è accesa la luce del corridoio": seguito all''indietro attraverso le automazioni e gli script fino a dove è iniziato. Quando è iniziato con l''avvio di Home Assistant, o con un ricaricamento, lo dice.'
   spook__why_not:

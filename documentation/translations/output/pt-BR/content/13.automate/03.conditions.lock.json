@@ -175,11 +175,92 @@
     },
     {
       "id": "value-history",
-      "hash": "24d497be7d1f911c",
-      "source": "65feed2c04760d31",
+      "hash": "c5cb8f23fdcbab55",
+      "source": "223127908ee43384",
       "glossary": {},
       "model": "claude-opus-5-5",
-      "date": "2026-12-19"
+      "date": "2026-12-20"
+    },
+    {
+      "id": "rain-expected",
+      "hash": "3940588f51a0d190",
+      "source": "f8681be747678d9b",
+      "glossary": {
+        "entity": "entidade"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-20"
+    },
+    {
+      "id": "snow-expected",
+      "hash": "121e29c25120f6d6",
+      "source": "85aee4bb2981b137",
+      "glossary": {
+        "entity": "entidade"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-20"
+    },
+    {
+      "id": "thunder-expected",
+      "hash": "247ee986581bda87",
+      "source": "ab6f53dd960c77a9",
+      "glossary": {
+        "entity": "entidade"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-20"
+    },
+    {
+      "id": "temperature-expected",
+      "hash": "95e464076a66e127",
+      "source": "01ddcce67e8e5454",
+      "glossary": {
+        "entity": "entidade"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-20"
+    },
+    {
+      "id": "wind-expected",
+      "hash": "e704705af6a250b0",
+      "source": "439f3808c8c784b4",
+      "glossary": {
+        "entity": "entidade"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-20"
+    },
+    {
+      "id": "uv-expected",
+      "hash": "c60e5128792e0728",
+      "source": "629941eb64736003",
+      "glossary": {
+        "entity": "entidade"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-20"
+    },
+    {
+      "id": "dry-stretch-expected",
+      "hash": "6c5a45b42cad6a4f",
+      "source": "f446bcc02b0df5cf",
+      "glossary": {
+        "entity": "entidade"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-20"
+    },
+    {
+      "id": "weather-expected",
+      "hash": "2d4996adf8d67376",
+      "source": "f5f7791ba263ec97",
+      "glossary": {
+        "cover": "cobertura",
+        "entity": "entidade"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-20"
     }
   ]
 }

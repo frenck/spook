@@ -90,6 +90,8 @@ tools:
     description: 'Regarde l''historique d''entités, ou de tout ce qui est dans une pièce, sur un étage ou porte une étiquette, pour un état : chacune y a-t-elle été, combien de temps, combien de fois y est-elle entrée, et quand pour la dernière fois. Comme « combien de fois la porte d''entrée s''est-elle ouverte aujourd''hui » ou « une fenêtre de la chambre a-t-elle été ouverte ». Il le dit quand le recorder ne garde pas l''historique aussi loin.'
   spook__value_history:
     description: 'Regarde les nombres de capteurs, ou de tout ce qui est dans une pièce, sur un étage ou porte une étiquette : le plus haut, le plus bas, la moyenne et la consommation sur une fenêtre, et la comparaison avec un jour, une semaine ou une année plus tôt. Comme « combien d''énergie avons-nous consommé hier » ou « fait-il plus chaud qu''hier ». Il le dit quand un capteur n''a pas de statistiques aussi loin en arrière.'
+  spook__weather_forecast:
+    description: 'Ce que disent les prévisions de vos entités météo, créneau par créneau : la pluie et sa probabilité, la température, le vent, les UV et plus encore, pour les prochaines heures, aujourd''hui, cette nuit ou demain. Comme « ai-je besoin d''un parapluie » ou « va-t-il geler cette nuit ». Il le dit quand les prévisions ne vont pas aussi loin.'
   spook__why:
     description: 'Pourquoi une entité a changé, comme « pourquoi la lumière du couloir s''est allumée » : remonté à travers les automatisations et les scripts jusqu''à l''origine. Quand tout a commencé au démarrage de Home Assistant, ou avec un rechargement, il le dit.'
   spook__why_not:

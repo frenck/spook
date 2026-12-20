@@ -6157,6 +6157,93 @@ value_history:
             - year_before
             - period_before
 
+find_weather_window:
+  name: Find a weather window 👻
+  description: >-
+    Finds the first stretch in the window that stays dry for long enough,
+    within the temperature and wind you give. Returns its start and end,
+    for each weather entity.
+  target:
+    entity:
+      domain: weather
+  fields:
+    window:
+      name: When
+      description: >-
+        Where to look in the forecast. Today is the rest of today. Tonight is
+        from now, or from 18:00, until 09:00. Tomorrow is the whole day.
+      required: true
+      example:
+        period: tomorrow
+      default:
+        active_choice: period
+        in_the_next:
+          hours: 3
+        period: today
+      selector:
+        choose:
+          translation_key: forecast_window
+          choices:
+            in_the_next:
+              selector:
+                duration:
+                  enable_day: true
+            period:
+              selector:
+                select:
+                  translation_key: forecast_period
+                  options:
+                    - today
+                    - tonight
+                    - tomorrow
+    dry_for:
+      name: Dry for at least
+      description: How long the stretch has to stay dry.
+      required: true
+      example:
+        hours: 3
+      default:
+        hours: 3
+      selector:
+        duration:
+    temperature:
+      name: Temperature
+      description: The temperature the whole stretch has to meet.
+      required: false
+      example:
+        type: above
+        value:
+          number: 10
+          unit_of_measurement: "°C"
+      selector:
+        numeric_threshold:
+          mode: is
+          number:
+            mode: box
+          unit_of_measurement:
+            - "°C"
+            - "°F"
+    wind:
+      name: Wind
+      description: The wind the whole stretch has to stay within. Gusts when the forecast has them, else the wind speed.
+      required: false
+      example:
+        type: below
+        value:
+          number: 30
+          unit_of_measurement: km/h
+      selector:
+        numeric_threshold:
+          mode: is
+          number:
+            mode: box
+          unit_of_measurement:
+            - km/h
+            - m/s
+            - mph
+            - kn
+            - Beaufort
+
 group_add_members:
   name: Add members to a group 👻
   description: >-

@@ -89,6 +89,16 @@
       "date": "2026-11-25"
     },
     {
+      "id": "dry-stretch-expected",
+      "hash": "e59911eb950727dc",
+      "source": "4936c5cf594df536",
+      "glossary": {
+        "entity": "实体"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-20"
+    },
+    {
       "id": "entity-came-back",
       "hash": "0dddfa5af4a1b76d",
       "source": "6a37f3ad7542c818",
@@ -162,6 +172,17 @@
       "date": "2026-11-25"
     },
     {
+      "id": "rain-expected",
+      "hash": "bd30c09e9e068d8f",
+      "source": "4328434ba4c35416",
+      "glossary": {
+        "entity": "实体",
+        "optional": "可选"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-20"
+    },
+    {
       "id": "repair-issue-created",
       "hash": "762ea1c7ce68efd8",
       "source": "a0376b4702a42a1c",
@@ -194,6 +215,16 @@
       },
       "model": "manual",
       "date": "2026-11-25"
+    },
+    {
+      "id": "snow-expected",
+      "hash": "6b33fecec82cb1af",
+      "source": "08a5039b87a82de3",
+      "glossary": {
+        "entity": "实体"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-20"
     },
     {
       "id": "somebody-signed-in",
@@ -231,6 +262,26 @@
       "date": "2026-11-25"
     },
     {
+      "id": "temperature-expected",
+      "hash": "465a991bea18b181",
+      "source": "acb84baec56d2aad",
+      "glossary": {
+        "entity": "实体"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-20"
+    },
+    {
+      "id": "thunder-expected",
+      "hash": "9afa7bbee6d516a8",
+      "source": "0168ec9a1bbda7e4",
+      "glossary": {
+        "entity": "实体"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-20"
+    },
+    {
       "id": "triggers-in-order",
       "hash": "49bd1dce0769063c",
       "source": "6d399ed9f394be96",
@@ -263,6 +314,16 @@
       "date": "2026-11-25"
     },
     {
+      "id": "uv-expected",
+      "hash": "ad30e94095f68110",
+      "source": "440db9971ebc6aad",
+      "glossary": {
+        "entity": "实体"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-20"
+    },
+    {
       "id": "watchdog",
       "hash": "e223ae969458fb75",
       "source": "1d1f8e39cc2a2d18",
@@ -274,15 +335,36 @@
       "date": "2026-11-25"
     },
     {
+      "id": "weather-expected",
+      "hash": "fbaad4b2d9e325e0",
+      "source": "1d67618f419a908f",
+      "glossary": {
+        "cover": "卷帘",
+        "entity": "实体"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-20"
+    },
+    {
       "id": "while-a-condition-holds",
-      "hash": "322eb70ce2e2fd42",
-      "source": "72f25492f5e5aefc",
+      "hash": "9ebccf4124f5ad9b",
+      "source": "08936c39a422701a",
       "glossary": {
         "condition": "条件",
         "script": "脚本"
       },
-      "model": "manual",
-      "date": "2026-11-25"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-20"
+    },
+    {
+      "id": "wind-expected",
+      "hash": "f19a08bc0d3e2d4a",
+      "source": "3029c31a9e66be20",
+      "glossary": {
+        "entity": "实体"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-20"
     }
   ]
 }

@@ -130,6 +130,39 @@ template:
         state: "off"
         device_class: door
 
+  # A forecast for the Weather expected triggers, conditions and action:
+  # two days of hours from now on, a shower now and one in the afternoon,
+  # dry in between, and a night that freezes.
+  - weather:
+      - name: "${weather.home}"
+        unique_id: home_weather
+        default_entity_id: weather.home
+        condition: "partlycloudy"
+        temperature: "9"
+        humidity: "70"
+        temperature_unit: "°C"
+        wind_speed_unit: "km/h"
+        precipitation_unit: "mm"
+        forecast_hourly: >-
+          {% set start = now().replace(minute=0, second=0, microsecond=0) %}
+          {% set ns = namespace(slots=[]) %}
+          {% for hour in range(48) %}
+            {% set at = start + timedelta(hours=hour) %}
+            {% set rain = hour in [0, 1, 6, 7] %}
+            {% set warmth = ((at.hour - 15) / 24 * 2 * pi) | cos %}
+            {% set ns.slots = ns.slots + [{
+              "datetime": at.isoformat(),
+              "condition": "rainy" if rain else "partlycloudy",
+              "temperature": (4 + 6 * warmth) | round(1),
+              "precipitation": 1.4 if rain else 0,
+              "precipitation_probability": 80 if rain else 10,
+              "wind_speed": 14,
+              "wind_gust_speed": 30,
+              "uv_index": 2,
+            }] %}
+          {% endfor %}
+          {{ ns.slots }}
+
   # A thermostat that keeps its target in the bedroom temperature above.
   - climate:
       - name: "${climate.bedroom_thermostat}"

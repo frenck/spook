@@ -176,11 +176,93 @@
     },
     {
       "id": "value-history",
-      "hash": "24d497be7d1f911c",
-      "source": "65feed2c04760d31",
+      "hash": "c5cb8f23fdcbab55",
+      "source": "223127908ee43384",
       "glossary": {},
       "model": "claude-opus-5-5",
-      "date": "2026-12-19"
+      "date": "2026-12-20"
+    },
+    {
+      "id": "rain-expected",
+      "hash": "b128f8adadf054ab",
+      "source": "f8681be747678d9b",
+      "glossary": {
+        "entity": "实体",
+        "optional": "可选"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-20"
+    },
+    {
+      "id": "snow-expected",
+      "hash": "69c4546871e031a0",
+      "source": "85aee4bb2981b137",
+      "glossary": {
+        "entity": "实体"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-20"
+    },
+    {
+      "id": "thunder-expected",
+      "hash": "ce529a6b12471d0f",
+      "source": "ab6f53dd960c77a9",
+      "glossary": {
+        "entity": "实体"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-20"
+    },
+    {
+      "id": "temperature-expected",
+      "hash": "bd13c0b5551a3999",
+      "source": "01ddcce67e8e5454",
+      "glossary": {
+        "entity": "实体"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-20"
+    },
+    {
+      "id": "wind-expected",
+      "hash": "bc51fbd41a2f0f5b",
+      "source": "439f3808c8c784b4",
+      "glossary": {
+        "entity": "实体"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-20"
+    },
+    {
+      "id": "uv-expected",
+      "hash": "f61f4736e3d9620c",
+      "source": "629941eb64736003",
+      "glossary": {
+        "entity": "实体"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-20"
+    },
+    {
+      "id": "dry-stretch-expected",
+      "hash": "5ffc57dfbb1a0a8c",
+      "source": "f446bcc02b0df5cf",
+      "glossary": {
+        "entity": "实体"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-20"
+    },
+    {
+      "id": "weather-expected",
+      "hash": "afbbf6556a92b009",
+      "source": "f5f7791ba263ec97",
+      "glossary": {
+        "cover": "卷帘",
+        "entity": "实体"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-20"
     }
   ]
 }
