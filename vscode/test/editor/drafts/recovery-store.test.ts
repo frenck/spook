@@ -402,3 +402,80 @@ test("the account guard stops at the first unreadable legacy tab for the selecte
     assert.deepEqual(reads, [key]);
   }
 });
+
+function confirmed(loaded: boolean) {
+  const draft = edited();
+  draft.text = "alias: Lights\n";
+  const expected = draft.recovery!;
+  const saved = new Draft(address.home, address.ref, {
+    key: address.key,
+    snapshot: {
+      text: draft.text,
+      base: draft.text,
+      revision: "revision-b",
+      previous: loaded
+        ? undefined
+        : { text: snapshot.base, revision: snapshot.revision },
+    },
+  });
+  return { draft, expected, saved };
+}
+
+test("late confirmation clears only the submitted recovery or keeps a reviewed restore after reload failure", async () => {
+  for (const loaded of [true, false]) {
+    const { store } = storage();
+    const { draft, expected, saved } = confirmed(loaded);
+    const staging = store.persist(address, draft);
+    const result = store.persistIfUnchanged(
+      address,
+      saved,
+      expected,
+      () => true,
+    );
+    await staging;
+    assert.equal(await result, true);
+    assert.deepEqual(await store.read(id), saved.recovery);
+    assert.equal((await store.list([])).found.length, 0);
+    assert.equal(await store.hasDrafts(address.home), !loaded);
+  }
+});
+
+test("a late save never overwrites newer edits or reinstates a discarded recovery", async () => {
+  for (const change of ["text", "revision", "remove"]) {
+    const { store } = storage();
+    const { draft, expected, saved } = confirmed(false);
+    await store.persist(address, draft);
+    if (change === "text") draft.text += "mode: single\n";
+    if (change === "revision") draft.revision = "newer";
+    const update =
+      change === "remove" ? store.remove(id) : store.persist(address, draft);
+    const result = store.persistIfUnchanged(
+      address,
+      saved,
+      expected,
+      () => true,
+    );
+    await update;
+    assert.equal(await result, false);
+    assert.deepEqual(
+      await store.read(id),
+      change === "remove" ? undefined : draft.recovery,
+    );
+  }
+});
+
+test("recheck the live tab after the secret read before updating recovery", async () => {
+  for (const loaded of [true, false]) {
+    let current = true;
+    const { store } = storage(() => {
+      current = false;
+    });
+    const { draft, expected, saved } = confirmed(loaded);
+    await store.persist(address, draft);
+    assert.equal(
+      await store.persistIfUnchanged(address, saved, expected, () => current),
+      false,
+    );
+    assert.deepEqual(await store.read(id), expected);
+  }
+});

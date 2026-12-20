@@ -824,6 +824,8 @@ when connected.
 If a save succeeds but reloading fails, use **Spook: Review Previous
 Revision After Reload Failure**. Compare the stored version with the
 previous one, then choose **Restore Locally** to bring it back as a draft.
+If you closed the tab while saving, reopen the document first. Spook keeps
+the previous revision only if the local draft still matches what you submitted.
 Spook rechecks the revision before restoring. Save separately to publish it.
 
 Spook marks comments, anchors and directives in managed drafts as you type.

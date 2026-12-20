@@ -320,3 +320,46 @@ test("the account guard includes clean attached files only until closed", async 
   workspace.close(doc);
   assert.equal(await files.hasDrafts(home), false);
 });
+
+test("a confirmed write after tab closure retires the submitted copy or retains the previous revision", async () => {
+  for (const loaded of [true, false]) {
+    const { files, api, reload } = fixture();
+    const uri = await files.attach(home, ref, item);
+    const doc = await workspace.openTextDocument(uri);
+    await write(uri, edited);
+    const draft = files.lookup(uri)!;
+    const tracking = files.trackSave(uri, draft);
+    api.save = async () => ({ revision: "r2", loaded, load_error: null });
+    await draft.publish(api, edited, () => workspace.close(doc));
+    assert.equal(await tracking.persistClosed(), true);
+    tracking.dispose();
+    const restarted = reload();
+    assert.deepEqual((await restarted.localChanges()).found, []);
+    const next = await restarted.attach(home, ref, {
+      ...item,
+      revision: "r2",
+      config: { ...item.config, alias: "Evening" },
+    });
+    const restored = restarted.lookup(next)!;
+    assert.equal(restored.snapshot, undefined);
+    assert.equal(
+      restored.recovery?.previous?.text,
+      loaded ? undefined : render(item.config),
+    );
+  }
+});
+
+test("reopening and closing a replacement draft invalidates a late reply even at identical text", async () => {
+  const { files, api } = fixture();
+  const uri = await files.attach(home, ref, item);
+  const doc = await workspace.openTextDocument(uri);
+  await write(uri, edited);
+  const draft = files.lookup(uri)!;
+  const tracking = files.trackSave(uri, draft);
+  await draft.publish(api, edited, () => workspace.close(doc));
+  const reopened = await workspace.openTextDocument(uri);
+  workspace.close(reopened);
+  assert.equal(await tracking.persistClosed(), false);
+  tracking.dispose();
+  assert.equal((await files.localChanges()).found.length, 1);
+});

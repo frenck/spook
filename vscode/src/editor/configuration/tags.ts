@@ -168,6 +168,14 @@ export function readTags(text: string, cursor?: number, container?: string) {
       else {
         const domain = domains.get(node);
         let area = areas.get(node) ?? domain;
+        const parent = parents.at(-1);
+        if (
+          tag === "!include" &&
+          isSeq(parent) &&
+          !parent.tag &&
+          areas.get(parent) === "scene"
+        )
+          area = "scene";
         // A packages map needs names, supplied by a directory or in each file.
         if (
           (area === "packages" ||

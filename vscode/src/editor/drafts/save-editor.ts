@@ -24,7 +24,12 @@ type Options = {
   api: EditorAPI;
   files: Pick<
     DraftFiles,
-    "adopt" | "persist" | "comparison" | "originalComparison" | "lookup"
+    | "adopt"
+    | "trackSave"
+    | "persist"
+    | "comparison"
+    | "originalComparison"
+    | "lookup"
   >;
   current: () => Remote | undefined;
   dataFor?: (doc: TextDocument) => HomeData | undefined;
@@ -335,67 +340,76 @@ export function draftEdits({
       );
       return;
     }
-    let result;
+    const tracking = files.trackSave(doc.uri, draft);
     try {
-      result = await draft.publish(api, submitted, (_, config, saved) => {
-        check();
-        if (draft.kind !== "dashboard")
-          preserveBlueprintDefaults(
-            config.use_blueprint,
-            saved.config.use_blueprint,
-            draft.original,
-            submitted,
-          );
-        beforeWrite?.(draft);
-      });
-    } catch (error) {
-      // Only a definitive rejection warrants a read-only follow-up. Never retry
-      // the write or diagnose a newer buffer as the rejected draft.
-      if (!(
-        error instanceof Error &&
-        "code" in error &&
-        error.code === "invalid_config" &&
-        remote &&
-        remote === current() &&
-        remote.client.result.capabilities.includes("editor.validate") &&
-        !doc.isClosed &&
-        version === doc.version &&
-        lookup(doc.uri) === draft
-      ))
-        throw error;
+      let result;
       try {
-        await rejected(doc, draft);
-      } catch {
-        throw error;
+        result = await draft.publish(api, submitted, (_, config, saved) => {
+          check();
+          if (draft.kind !== "dashboard")
+            preserveBlueprintDefaults(
+              config.use_blueprint,
+              saved.config.use_blueprint,
+              draft.original,
+              submitted,
+            );
+          beforeWrite?.(draft);
+        });
+      } catch (error) {
+        // Only a definitive rejection warrants a read-only follow-up. Never retry
+        // the write or diagnose a newer buffer as the rejected draft.
+        if (!(
+          error instanceof Error &&
+          "code" in error &&
+          error.code === "invalid_config" &&
+          remote &&
+          remote === current() &&
+          remote.client.result.capabilities.includes("editor.validate") &&
+          !doc.isClosed &&
+          version === doc.version &&
+          lookup(doc.uri) === draft
+        ))
+          throw error;
+        try {
+          await rejected(doc, draft);
+        } catch {
+          throw error;
+        }
+        return;
       }
-      return;
-    }
-    refreshExplorer(draft.kind === "script" && current() === remote);
-    stopInspection(doc);
-    // A closed editor may already have been reopened with a newer local draft.
-    if (!doc.isClosed) {
-      paint(doc);
+      refreshExplorer(draft.kind === "script" && current() === remote);
+      stopInspection(doc);
+      const closed = doc.isClosed || lookup(doc.uri) !== draft;
+      let recovered = false;
       try {
-        await persist(doc.uri, draft);
+        if (closed) recovered = await tracking.persistClosed();
+        else {
+          paint(doc);
+          await persist(doc.uri, draft);
+          recovered = true;
+        }
       } catch {
         void window.showWarningMessage(
           "Saved to Home Assistant, but the local recovery copy could not be updated.",
         );
       }
+      if (!result.loaded) {
+        const guidance =
+          (!closed || recovered) && draft.recovery?.previous
+            ? (closed ? " Reopen the document and run " : " Run ") +
+              "Spook: Review Previous Revision After Reload Failure to compare and restore locally."
+            : "";
+        void window.showWarningMessage(
+          `Saved ${draft.ref.id}, but reload was not confirmed. ${result.load_error ?? ""}${guidance}`,
+        );
+      } else
+        window.setStatusBarMessage(
+          `$(check) Saved ${draft.ref.id} on ${new URL(draft.home).host}${draft.text !== submitted || (!closed && doc.getText() !== submitted) ? " · Newer edits remain local" : ""}`,
+          4000,
+        );
+    } finally {
+      tracking.dispose();
     }
-    if (!result.loaded) {
-      const guidance =
-        !doc.isClosed && draft.recovery?.previous
-          ? " Run Spook: Review Previous Revision After Reload Failure to compare and restore locally."
-          : "";
-      void window.showWarningMessage(
-        `Saved ${draft.ref.id}, but reload was not confirmed. ${result.load_error ?? ""}${guidance}`,
-      );
-    } else
-      window.setStatusBarMessage(
-        `$(check) Saved ${draft.ref.id} on ${new URL(draft.home).host}${draft.text !== submitted || doc.getText() !== submitted ? " · Newer edits remain local" : ""}`,
-        4000,
-      );
   }
 
   return { compare, reload, save, restorePrevious };

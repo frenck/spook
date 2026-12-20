@@ -12,6 +12,7 @@ import { checkMixed, installMixed } from "../adoption/mixed.mjs";
 import { checkDraftPair, installDraftPair } from "../adoption/two-drafts.mjs";
 import { checkIntegration } from "../adoption/actions.mjs";
 import { installIntegration } from "../adoption/integration.mjs";
+import { checkLateReply } from "./late-reply.mjs";
 import { checkLostReply } from "./lost-reply.mjs";
 import { checkEditors } from "./two-editors.mjs";
 import { checkAutoSave } from "./auto-save.mjs";
@@ -255,6 +256,7 @@ lovelace:
         .waitFor();
       await checkAutoSave(page, home);
       await checkEditors(page, home);
+      await checkLateReply(page, home, journal);
       await checkLostReply(page, home, journal);
     },
     home,

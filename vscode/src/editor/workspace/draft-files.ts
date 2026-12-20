@@ -78,6 +78,49 @@ export function registerFiles(
     decorations.fire(uri);
     return storage.persist(address(uri, draft), draft);
   }
+  // Invalidate a late reply as soon as another tab starts reading the same
+  // recovery copy, even if it uses a different URI or has already closed again.
+  const publishing = new Set<Draft>();
+  function readRecovery(
+    id: string,
+    home: string,
+    ref: DocumentRef,
+    key: string,
+  ) {
+    for (const draft of publishing)
+      if (
+        draft.home === home &&
+        draft.kind === ref.kind &&
+        draft.key === key &&
+        !Array.from(files.values()).some((entry) => entry.draft === draft)
+      )
+        publishing.delete(draft);
+    return storage.read(id);
+  }
+
+  function trackSave(uri: Uri, draft: Draft) {
+    const expected = draft.recovery;
+    publishing.add(draft);
+    return {
+      async persistClosed() {
+        const current = () =>
+          publishing.has(draft) && !files.has(uri.toString());
+        if (!expected || !current()) return false;
+        const updated = await storage.persistIfUnchanged(
+          address(uri, draft),
+          draft,
+          expected,
+          current,
+        );
+        if (updated) decorations.fire(uri);
+        return updated;
+      },
+      dispose() {
+        publishing.delete(draft);
+      },
+    };
+  }
+
   // References can point at unopened tabs. Keep their addresses in memory
   // and read the actual draft only when VS Code requests a file.
   const addresses = new Map<string, TabAddress>();
@@ -131,7 +174,12 @@ export function registerFiles(
         mounted.source(address.home, address.ref)?.toString() !== key)
     )
       throw FileSystemError.FileNotFound(uri);
-    const saved = await storage.read(id);
+    const saved = await readRecovery(
+      id,
+      address.home,
+      address.ref,
+      address.key,
+    );
     const draft = await restoreDraft(address, id, saved, api, startup).catch(
       (error) => {
         throw FileSystemError.Unavailable(
@@ -266,7 +314,7 @@ export function registerFiles(
       });
     const active = live();
     if (active) return active;
-    const snapshot = await storage.read(id);
+    const snapshot = await readRecovery(id, home, ref, key);
     const opened = live();
     if (opened) return opened;
     if (!snapshot || snapshot.text === snapshot.base)
@@ -376,7 +424,7 @@ export function registerFiles(
     const id = await identity(home, ref.kind, item.key);
     paths.set(id, uri);
     const key = uri.toString();
-    const saved = await storage.read(id);
+    const saved = await readRecovery(id, home, ref, item.key);
     const existing = files.get(key);
     if (existing && existing.draft.key !== item.key)
       throw new Error(
@@ -470,6 +518,7 @@ export function registerFiles(
     referenceUri,
     file,
     persist,
+    trackSave,
     comparison,
     lookup,
     mounted,

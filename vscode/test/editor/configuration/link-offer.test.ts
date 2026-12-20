@@ -190,3 +190,68 @@ test("a create event during the initial stat survives a stale negative result", 
   offer.dispose();
   h.choose();
 });
+
+test("re-adding a dismissed folder offers linking again while Keep Offline persists", async () => {
+  const offline = folder("offline");
+  const dismissed = folder("dismissed");
+  const h = host(offline, dismissed);
+  const offer = h.start();
+  await tick();
+  h.choose("Keep Offline");
+  await tick();
+  h.choose();
+  await tick();
+  workspace.workspaceFolders = [];
+  offer.refresh();
+  workspace.workspaceFolders = [offline, dismissed];
+  offer.refresh();
+  await tick();
+  assert.equal(h.prompts.length, 3);
+  assert.match(h.prompts[2], /dismissed/);
+  offer.dispose();
+  h.choose();
+});
+
+test("replacing a root at the same URI invalidates pending decisions even before a debounced refresh", async () => {
+  for (const choice of ["Link Folder…", "Keep Offline"]) {
+    const h = host(folder("home"));
+    const offer = h.start();
+    await tick();
+    workspace.workspaceFolders = [folder("home")];
+    h.choose(choice);
+    await tick();
+    offer.refresh();
+    await tick();
+    assert.deepEqual(h.opened, []);
+    assert.equal(h.prompts.length, 2);
+    h.choose("Link Folder…");
+    await tick();
+    assert.deepEqual(h.opened, ["home"]);
+    offer.dispose();
+  }
+});
+
+test("a late file check cannot mark a re-added root as scanned", async () => {
+  const root = folder("home");
+  const h = host(root);
+  let resolve!: (stat: { type: number }) => void;
+  workspace.fs.stat = () =>
+    new Promise((done) => {
+      resolve = done;
+    });
+  const offer = h.start();
+  workspace.workspaceFolders = [];
+  offer.refresh();
+  workspace.workspaceFolders = [root];
+  workspace.fs.stat = async () => ({ type: 2 });
+  offer.refresh();
+  resolve({ type: 1 });
+  await tick();
+  assert.equal(h.prompts.length, 0);
+  workspace.fs.stat = async () => ({ type: 1 });
+  offer.refresh(root);
+  await tick();
+  assert.equal(h.prompts.length, 1);
+  offer.dispose();
+  h.choose();
+});

@@ -40,7 +40,9 @@ export function linkOffer(
   configure: (folder: WorkspaceFolder) => Promise<void>,
 ) {
   const state = context.workspaceState;
-  const scanned = new Map<string, "retryable" | "seen">();
+  // A re-added folder can have the same URI as a removed root. Keep scan
+  // decisions on the folder instance, and only explicit offline choices by URI.
+  const scanned = new Map<WorkspaceFolder, "retryable" | "seen">();
   let pending: WorkspaceFolder | undefined;
   let disposed = false;
   let running = false;
@@ -51,15 +53,16 @@ export function linkOffer(
     const eligible = () =>
       !disposed &&
       pending === folder &&
+      workspace.workspaceFolders?.includes(folder) &&
       current(folder) &&
       !linked(folder) &&
       !state.get(key);
     if (!eligible()) return;
     // A create event may arrive while the first stat is still in flight.
-    scanned.set(id, "retryable");
+    scanned.set(folder, "retryable");
     if (!(await isConfigurationFolder(folder))) return;
-    scanned.set(id, "seen");
     if (!eligible()) return;
+    scanned.set(folder, "seen");
 
     const link = "Link Folder…";
     const offline = "Keep Offline";
@@ -85,10 +88,10 @@ export function linkOffer(
     try {
       while (!disposed && workspace.isTrusted) {
         const folder = workspace.workspaceFolders?.find(
-          (item) => !scanned.has(item.uri.toString()),
+          (item) => !scanned.has(item),
         );
         if (!folder) return;
-        scanned.set(folder.uri.toString(), "seen");
+        scanned.set(folder, "seen");
         pending = folder;
         try {
           await offer(folder);
@@ -110,18 +113,19 @@ export function linkOffer(
   return {
     refresh(created?: WorkspaceFolder) {
       if (disposed || !workspace.isTrusted) return;
-      if (created) {
-        const id = created.uri.toString();
-        if (scanned.get(id) === "retryable") scanned.delete(id);
-      }
+      const roots = new Set(workspace.workspaceFolders);
+      for (const root of scanned.keys())
+        if (!roots.has(root)) scanned.delete(root);
+      if (pending && !roots.has(pending)) pending = undefined;
+      if (created && scanned.get(created) === "retryable")
+        scanned.delete(created);
       if (running) return;
       running = true;
       void scan();
     },
     suppress(folder: WorkspaceFolder) {
-      const key = folder.uri.toString();
-      scanned.set(key, "seen");
-      if (pending?.uri.toString() === key) pending = undefined;
+      scanned.set(folder, "seen");
+      if (pending === folder) pending = undefined;
     },
     dispose() {
       disposed = true;

@@ -70,7 +70,9 @@ export async function inferOwnership(
     const forwarding = shape?.kind === "include" && refs.length === 1;
     const list =
       shape?.kind === "list" &&
-      (owner.domain === "automation" || owner.domain === "template");
+      (owner.domain === "automation" ||
+        owner.domain === "template" ||
+        owner.area === "scene");
     if (!forwarding && !list) continue;
     for (const link of refs) {
       if (

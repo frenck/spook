@@ -4,6 +4,14 @@ const { appendFileSync, existsSync, readFileSync } = require("node:fs");
 const traffic = process.env.SPOOK_TEST_TRAFFIC;
 const journal = process.env.SPOOK_TEST_SAVE_JOURNAL;
 const pairLog = process.env.SPOOK_TEST_PAIR_LOG;
+function lateJournal() {
+  try {
+    const text = readFileSync(journal, "utf8");
+    if (text.startsWith("late\n")) return text;
+  } catch (error) {
+    if (error.code !== "ENOENT") throw error;
+  }
+}
 function denying() {
   return (
     journal &&
@@ -26,6 +34,7 @@ if (home.protocol !== "http:" || home.hostname !== "127.0.0.1")
 
 globalThis.WebSocket = class extends WebSocket {
   #drop;
+  #late;
   #denied = false;
   #pair;
   #observe = false;
@@ -40,9 +49,37 @@ globalThis.WebSocket = class extends WebSocket {
       return;
     this.#observe = true;
     this.addEventListener("message", (event) => {
-      if (!this.#pair && this.#drop === undefined) return;
+      if (!this.#pair && this.#drop === undefined && this.#late === undefined)
+        return;
       const reply = frame(event.data);
       if (reply?.type !== "result") return;
+      if (this.#late !== undefined && reply.id === this.#late) {
+        this.#late = undefined;
+        if (reply.success !== true || !lateJournal()) return;
+        event.stopImmediatePropagation();
+        appendFileSync(journal, "held\n");
+        const deadline = Date.now() + 30000;
+        const timer = setInterval(() => {
+          const log = lateJournal();
+          if (
+            log &&
+            !log.includes("release\n") &&
+            Date.now() < deadline &&
+            this.readyState === WebSocket.OPEN
+          )
+            return;
+          clearInterval(timer);
+          if (!log?.includes("release\n") || this.readyState !== WebSocket.OPEN)
+            return;
+          reply.result.loaded = false;
+          reply.result.load_error = "Simulated reload failure.";
+          this.dispatchEvent(
+            new MessageEvent("message", { data: JSON.stringify(reply) }),
+          );
+        }, 25);
+        timer.unref();
+        return;
+      }
       if (this.#pair && reply.id === this.#pair.id) {
         const { extension } = this.#pair;
         this.#pair = undefined;
@@ -91,7 +128,12 @@ globalThis.WebSocket = class extends WebSocket {
         recording &&
         request?.type === "spook/editor/save_automation"
       ) {
-        if (denying()) {
+        const late = lateJournal();
+        if (late) {
+          if (request.key === "1234567890123" && !late.includes("save\n"))
+            this.#late = request.id;
+          appendFileSync(journal, "save\n");
+        } else if (denying()) {
           appendFileSync(journal, "denied\n");
           if (!this.#denied) {
             this.#denied = true;
@@ -113,9 +155,10 @@ globalThis.WebSocket = class extends WebSocket {
             this.dispatchEvent(new MessageEvent("message", { data: reply })),
           );
           return;
+        } else {
+          appendFileSync(journal, "save\n");
+          this.#drop = request.id;
         }
-        appendFileSync(journal, "save\n");
-        this.#drop = request.id;
       } else if (
         request?.type === "spook/editor/open_automation" &&
         recording &&

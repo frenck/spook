@@ -47,6 +47,48 @@ test("trace named helpers, themes and scenes through package files", async () =>
   assert.ok(analyze("themes/sky.yaml")[0].issues.length);
   assert.equal(analyze("scenes.yaml")[0].symbols[0].label, "Film");
 });
+test("scene lists retain diagnostics in inline and nested include targets", async () => {
+  for (const root of [
+    "scene:\n  - !include hall.yaml",
+    "scene: !include scenes.yaml",
+    "homeassistant:\n  packages:\n    lights:\n      scene hall:\n        - !include hall.yaml",
+  ]) {
+    const text = "name: Hall\nentities: []";
+    const data = await fixture({
+      "configuration.yaml": root,
+      "scenes.yaml": "- !include relay.yaml",
+      "relay.yaml": "!include hall.yaml",
+      "hall.yaml": text,
+    });
+    const area = data.area("hall.yaml");
+    assert.equal(area, "scene");
+    const [scene] = authoring(
+      { version: 1, getText: () => text },
+      area,
+      "hall.yaml",
+    );
+    assert.equal(scene.symbols[0].label, "Hall");
+    assert.match(scene.issues[0].message, /entities mapping/);
+    assert.equal(
+      text.slice(scene.issues[0].start, scene.issues[0].end),
+      "entities",
+    );
+  }
+});
+
+test("scene list ownership stops at nested values and conflicting includes", async () => {
+  const data = await fixture({
+    "configuration.yaml":
+      "scene: !include scenes.yaml\ngroup: !include shared.yaml",
+    "scenes.yaml":
+      "- !include shared.yaml\n- name: Hall\n  entities: !include entities.yaml",
+    "shared.yaml": "name: Shared",
+    "entities.yaml": "light.desk: on",
+  });
+  assert.equal(data.area("shared.yaml"), undefined);
+  assert.equal(data.area("entities.yaml"), undefined);
+});
+
 test("editing a package invalidates checks and skips scene keys in action data", () => {
   let text =
     "homeassistant:\n  packages:\n    hall:\n      timer:\n        tea:\n          duration: '00:03:00'\nscript:\n  fake:\n    sequence:\n      - data:\n          scene: {name: not_a_scene}";

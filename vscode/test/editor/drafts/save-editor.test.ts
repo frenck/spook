@@ -120,6 +120,13 @@ function fixture(
     current: () => remote,
     files: {
       lookup: () => attached,
+      trackSave: () => ({
+        async persistClosed() {
+          calls.push("closed");
+          return true;
+        },
+        dispose() {},
+      }),
       comparison: () => {
         calls.push("comparison");
         return {};
@@ -153,6 +160,7 @@ function fixture(
       attached = undefined;
     },
     api: options.api,
+    files: options.files,
     doc,
     draft,
     calls,
@@ -492,6 +500,7 @@ for (const confirmed of [true, false]) {
       current: () => remote,
       files: {
         lookup: () => draft,
+        trackSave: () => ({ dispose() {} }),
         persist: async () => {},
         async adopt(
           uri: unknown,
@@ -622,4 +631,32 @@ test("an alias edit after blueprint creation keeps omitted defaults without anot
   assert.deepEqual(f.calls, ["stage", "open", "write", "persist"]);
   assert.equal(f.draft.original, text);
   assert.equal(f.draft.snapshot, undefined);
+});
+
+test("late reload failure directs the user to reopen only when recovery survived", async () => {
+  for (const updated of [true, false]) {
+    const f = fixture("script", false, "alias: Changed\nsequence: []\n");
+    const warnings: string[] = [];
+    window.showWarningMessage = (message: string) => warnings.push(message);
+    f.api.save = async () => {
+      f.doc.isClosed = true;
+      f.detach();
+      f.doc.getText = () => assert.fail("Cannot read the closed buffer");
+      return { loaded: false, revision: "new" };
+    };
+    f.files.trackSave = () => ({
+      async persistClosed() {
+        f.calls.push("closed");
+        return updated;
+      },
+      dispose() {
+        f.calls.push("disposed");
+      },
+    });
+    await f.save();
+    assert.deepEqual(f.calls, ["stage", "closed", "disposed"]);
+    assert.equal(warnings.length, 1);
+    assert.equal(warnings[0].includes("Reopen the document"), updated);
+    assert.equal(warnings[0].includes("Review Previous Revision"), updated);
+  }
 });

@@ -1,5 +1,5 @@
 import type { ExtensionContext } from "vscode";
-import { identity, type Draft } from "./draft.ts";
+import { identity, type Draft, type Snapshot } from "./draft.ts";
 import {
   localDrafts,
   readSnapshot,
@@ -19,6 +19,18 @@ const tabPrefix = "spook.tab.";
 const recoveryPrefix = "spook.recovery.";
 const namespaceKey = "spook.draftNamespace";
 type Locator = TabAddress & { scoped?: true };
+
+function sameSnapshot(stored: Snapshot, expected: Snapshot) {
+  return (
+    stored.text === expected.text &&
+    stored.base === expected.base &&
+    stored.revision === expected.revision &&
+    stored.previous?.revision === expected.previous?.revision &&
+    stored.previous?.text === expected.previous?.text &&
+    stored.pendingCategory?.id === expected.pendingCategory?.id &&
+    stored.pendingCategory?.name === expected.pendingCategory?.name
+  );
+}
 
 export function recoveryStore({ workspaceState: state, secrets }: Storage) {
   // SecretStorage is shared by workspaces. Only pre-upgrade locators in
@@ -82,36 +94,75 @@ export function recoveryStore({ workspaceState: state, secrets }: Storage) {
 
   // Another workspace may still rely on a legacy copy. Retire only our
   // locators, including tab-only records that could resurrect it on reload.
-  async function clear(id: string, home?: string) {
-    for (const key of await legacyTabs(id, home)) {
+  async function clear(id: string, home?: string, current?: () => boolean) {
+    const keys = await legacyTabs(id, home);
+    if (current && !current()) return false;
+    for (const key of keys) {
       const entry = tab(key);
       if (entry)
         await state.update(tabPrefix + key, { ...entry, scoped: true });
     }
     if (namespace) await secrets.delete(secretKey(id));
     await state.update(recoveryPrefix + id, undefined);
+    return true;
   }
 
   // Serialize writes so slow storage cannot restore an older draft after a save.
-  let pending = Promise.resolve();
-  function enqueue(operation: () => Promise<void>) {
+  let pending: Promise<unknown> = Promise.resolve();
+  function enqueue<T>(operation: () => Promise<T>) {
     const write = pending.then(operation);
     pending = write.catch(() => {});
     return write;
+  }
+
+  async function write(
+    id: string,
+    address: TabAddress,
+    snapshot: Snapshot | undefined,
+    current?: () => boolean,
+  ) {
+    if (!snapshot) return clear(id, address.home, current);
+    if (!namespace) {
+      const value = crypto.randomUUID();
+      await state.update(namespaceKey, value);
+      namespace = value;
+    }
+    if (current && !current()) return false;
+    await secrets.store(secretKey(id), JSON.stringify(snapshot));
+    await state.update(recoveryPrefix + id, { ...address, scoped: true });
+    return true;
   }
 
   function persist(address: TabAddress, draft: Draft) {
     const snapshot = draft.recovery;
     return enqueue(async () => {
       const id = await identity(address.home, address.ref.kind, address.key);
-      if (!snapshot) return clear(id, address.home);
-      if (!namespace) {
-        const value = crypto.randomUUID();
-        await state.update(namespaceKey, value);
-        namespace = value;
-      }
-      await secrets.store(secretKey(id), JSON.stringify(snapshot));
-      await state.update(recoveryPrefix + id, { ...address, scoped: true });
+      await write(id, address, snapshot);
+    });
+  }
+
+  // A tab can close and reopen while a save is in flight. Compare inside
+  // the write queue so a later edit or discard always wins.
+  function persistIfUnchanged(
+    address: TabAddress,
+    draft: Draft,
+    expected: NonNullable<Draft["recovery"]>,
+    current: () => boolean,
+  ): Promise<boolean> {
+    const snapshot = draft.recovery;
+    return enqueue(async () => {
+      if (
+        draft.home !== address.home ||
+        draft.kind !== address.ref.kind ||
+        draft.key !== address.key ||
+        !current()
+      )
+        return false;
+      const id = await identity(address.home, address.ref.kind, address.key);
+      const stored = readSnapshot(await raw(id, address.home));
+      if (!stored || !sameSnapshot(stored, expected) || !current())
+        return false;
+      return write(id, address, snapshot, current);
     });
   }
 
@@ -258,11 +309,14 @@ export function recoveryStore({ workspaceState: state, secrets }: Storage) {
     );
   }
   function remove(id: string) {
-    return enqueue(() => clear(id));
+    return enqueue(async () => {
+      await clear(id);
+    });
   }
 
   return {
     persist,
+    persistIfUnchanged,
     read,
     tab,
     remember,
