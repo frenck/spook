@@ -19,6 +19,8 @@ export type CompletionSource = {
   dashboardThemes?: readonly Theme[];
   dashboardRoutes?: () => Route[];
   dashboardOverrides?: ReadonlySet<string>;
+  localScripts?: () => string[];
+  readScript?: (action: string) => Promise<Record<string, unknown> | undefined>;
   readBlueprint?: (path: string) => Promise<string | undefined>;
   // Linked files can contain several sections. The index uses file offsets.
   documentEntities?: () => { start: number; id: string }[];

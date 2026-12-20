@@ -36,9 +36,30 @@ export async function scriptSelectorItems(
         start,
       );
   }
-  if (!data) return;
+  if (!data && !source.readScript) return;
   const call = scriptCallSelector(text, offset);
   if (!call) return;
+  if (!data) {
+    if (call.scriptEntity || !directScript(call.action)) return;
+    const fields = await source.readScript?.(call.action);
+    const id = call.position.input;
+    if (!current() || !fields || !Object.hasOwn(fields, id)) return;
+    const field = fields[id];
+    if (!mapping(field) || !mapping(field.selector)) return;
+    return valueCompletions(
+      doc,
+      call.position,
+      {
+        id,
+        name: typeof field.name === "string" ? field.name : id,
+        required: field.required === true,
+        selector: field.selector,
+      },
+      undefined,
+      current,
+      start,
+    );
+  }
   const action = call.scriptEntity
     ? (await data.scripts()).action(call.scriptEntity)
     : call.action;

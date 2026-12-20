@@ -4,7 +4,10 @@ import {
   configuration,
   project,
 } from "../../../src/editor/configuration/project.ts";
-import { scriptFieldDefinition } from "../../../src/editor/configuration/script-field.ts";
+import {
+  localScriptFields,
+  scriptFieldDefinition,
+} from "../../../src/editor/configuration/script-field.ts";
 
 const caller = `automation:
   - alias: 🌙
@@ -15,7 +18,7 @@ const caller = `automation:
 const body = "# Header\r\nfields:\r\n  'message': {name: Text}\r\nsequence: []";
 const dictionary = "welcome:\n  fields:\n    'message': {}\n  sequence: []";
 
-async function find(
+async function fixture(
   root: string,
   files: Record<string, string> = {},
   source = configuration,
@@ -36,12 +39,17 @@ async function find(
       return [...entries].map(([name, directory]) => ({ name, directory }));
     },
   });
-  return scriptFieldDefinition(
-    data,
-    source,
-    all[source],
-    all[source].indexOf("message") + 2,
-  );
+  return { data, source, text: all[source] };
+}
+
+async function find(...args: Parameters<typeof fixture>) {
+  const { data, source, text } = await fixture(...args);
+  return scriptFieldDefinition(data, source, text, text.indexOf("message") + 2);
+}
+
+async function fields(...args: Parameters<typeof fixture>) {
+  const { data, source, text } = await fixture(...args);
+  return localScriptFields(data, source, text, "script.welcome");
 }
 
 test("jump from a direct field to its declaration in a script dictionary or named directory", async () => {
@@ -109,4 +117,87 @@ test("skip indirect calls, missing fields, multiple definitions and shared inclu
   ]) {
     assert.equal(await find(caller + include + "\n" + extra, files), undefined);
   }
+});
+
+test("read only safe script input metadata from named and individual includes", async () => {
+  for (const link of [
+    "script: !include_dir_named scripts",
+    "script:\n  welcome: !include scripts/welcome.yaml",
+  ]) {
+    assert.deepEqual(
+      await fields(caller + "\n" + link, { "scripts/welcome.yaml": body }),
+      { message: { name: "Text", required: false } },
+      link,
+    );
+  }
+  assert.deepEqual(
+    await fields(caller + "\nscript: !include scripts.yaml", {
+      "scripts.yaml": dictionary,
+    }),
+    { message: { required: false } },
+  );
+});
+
+test("use the current package text for the matching script and omit private values", async () => {
+  const path = "packages/room.yaml";
+  const pkg =
+    caller +
+    `
+script:
+  other:
+    sequence: []
+  welcome:
+    fields:
+      message:
+        name: Saved
+        required: true
+        default: private
+        selector: {select: {options: [Home, Away]}}
+    sequence: []`;
+  const { data } = await fixture(
+    "homeassistant:\n  packages: !include_dir_named packages",
+    { [path]: pkg },
+    path,
+  );
+  assert.deepEqual(
+    await localScriptFields(
+      data,
+      path,
+      pkg.replace("Saved", "Draft"),
+      "script.welcome",
+    ),
+    {
+      message: {
+        name: "Draft",
+        required: true,
+        selector: { select: { options: ["Home", "Away"] } },
+      },
+    },
+  );
+});
+
+test("reject indirect, ambiguous and unsafe local script metadata", async () => {
+  const root = caller + "\nscript: !include scripts.yaml";
+  const files = { "scripts.yaml": dictionary };
+  for (const extra of [
+    "script extra: !include scripts.yaml",
+    "script extra:\n  welcome:\n    sequence: []",
+  ]) {
+    assert.equal(await fields(root + "\n" + extra, files), undefined);
+  }
+  for (const name of ["!secret label", "'{{ name }}'"]) {
+    assert.equal(
+      await fields(root, {
+        "scripts.yaml": dictionary.replace("{}", "{name: " + name + "}"),
+      }),
+      undefined,
+    );
+  }
+  const { data, source, text } = await fixture(root, {
+    "scripts.yaml": dictionary.replace("welcome", "turn_on"),
+  });
+  assert.equal(
+    await localScriptFields(data, source, text, "script.turn_on"),
+    undefined,
+  );
 });

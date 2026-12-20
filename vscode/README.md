@@ -1725,6 +1725,13 @@ devices, areas, floors and labels in local scripts. Managed drafts use their
 own home. When calling a script directly or through `script.turn_on`, you can
 also complete list items and nested targets. Spook skips IDs already listed.
 
+When working offline, type `script.` after `action:` to see scripts from this
+configuration project. In a direct call, press **Ctrl+Space** under `data:` for
+input names, then again for boolean values, select options or target keys.
+Hover over an input name to read its local description. Spook skips ambiguous
+definitions. Calls through `script.turn_on` need a connected home to resolve
+renamed entities.
+
 Hover over the action to see whether the caller waits. A direct call such as
 `script.welcome` waits for completion and receives errors. With
 `script.turn_on`, later actions continue while the script runs. Use a direct

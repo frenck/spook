@@ -886,3 +886,78 @@ test("script selector choices are discarded if the linked section changes during
     assert.equal(items, undefined);
   }
 });
+
+test("offline calls complete project scripts, their keys and selector values and explain the declaration", async () => {
+  const start = 75;
+  const root = "actions:\n  - action: script.";
+  const base = root + "welcome\n    data:\n      ";
+  const readScript = async (action: string) =>
+    action === "script.welcome"
+      ? {
+          first: {},
+          roomName: {
+            name: "Greeting location",
+            description: "Pick a room.",
+            required: true,
+            selector: { select: { options: ["on", "porch"] } },
+          },
+          enabled: { selector: { boolean: {} } },
+        }
+      : undefined;
+  const complete = (text: string) =>
+    completionProvider({
+      text,
+      start,
+      kind: "automation",
+      readScript,
+      localScripts: () => ["script.welcome"],
+    })();
+  const [action] = await complete(root + "we");
+  assert.equal(action.insertText, "script.welcome");
+  assert.equal(action.range.start, start + root.length - 7);
+  const fields = await complete(base + "first: yes\n      roo");
+  assert.deepEqual(fields.map((f: { label: string }) => f.label).sort(), [
+    "enabled",
+    "roomName",
+  ]);
+  const field = fields.find((f: { label: string }) => f.label === "roomName");
+  assert.equal(field.insertText, "roomName: ");
+  assert.match(field.detail, /Required/);
+  const choices = await complete(base + "roomName: o");
+  assert.equal(choices[0].insertText, '"on"');
+  assert.equal(choices[0].range.start, start + base.length + 10);
+  const hover = await languages.hover.provideHover(
+    { positionAt: (i: number) => i, offsetAt: (i: number) => i },
+    start + base.length + 1,
+    {},
+  );
+  assert.match(hover.contents.value, /Pick a room/);
+  assert.match(hover.contents.value, /Local script/);
+  assert.equal(hover.range.start, start + base.length);
+  assert.equal(hover.range.end, start + base.length + 8);
+  assert.deepEqual(
+    (await complete(base + "enabled: ")).map(
+      (item: { insertText: string }) => item.insertText,
+    ),
+    ["true", "false"],
+  );
+});
+
+test("offline calls never infer script identity from a launch target or prose", async () => {
+  let reads = 0;
+  for (const text of [
+    "sequence:\n  - action: script.turn_on\n    target: {entity_id: script.welcome}\n    data:\n      variables:\n        room: ",
+    "sequence:\n  - variables:\n      action: script.welcome\n      data:\n        ro",
+  ]) {
+    await completionProvider({
+      text,
+      start: 0,
+      kind: "script",
+      readScript: async () => {
+        reads++;
+        return {};
+      },
+    })();
+  }
+  assert.equal(reads, 0);
+});

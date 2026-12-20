@@ -161,7 +161,7 @@ sequence: []
   );
   writeFileSync(
     join(project, "scripts", "welcome.yaml"),
-    "fields:\n  room:\n    name: Greeting location\n    selector:\n      number:\n        min: 0\n        max: 100\n        mode: box\nsequence: []\n",
+    "fields:\n  room:\n    name: Greeting location\n    selector:\n      number:\n        min: 0\n        max: 100\n        mode: box\n  greeting:\n    name: Greeting style\n    selector:\n      select:\n        options: [casual, formal]\nsequence: []\n",
   );
   writeFileSync(
     join(project, "scripts", "arrival.yaml"),

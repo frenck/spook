@@ -220,6 +220,39 @@ export async function offline(page) {
   await lines.filter({ hasText: "room: kitchen" }).first().click();
   await page.keyboard.press("Home");
   await page.keyboard.press("ArrowRight");
+  await page.keyboard.press("ControlOrMeta+k");
+  await page.keyboard.press("ControlOrMeta+i");
+  await page
+    .locator(".monaco-hover:visible")
+    .filter({ hasText: "Local script" })
+    .first()
+    .waitFor();
+  await page.keyboard.press("Escape");
+  await page.keyboard.press("Home");
+  const option = (name) =>
+    page
+      .locator(".suggest-widget .monaco-list-row:visible")
+      .getByText(name, { exact: true })
+      .first();
+  const greeting = option("greeting");
+  await requestSuggestions(page, greeting);
+  await greeting.click();
+  const changed = lines.filter({ hasText: "greeting: kitchen" }).first();
+  await changed.waitFor();
+  await page.keyboard.press("End");
+  await page.keyboard.press("Shift+Home");
+  await page.keyboard.insertText("greeting: ca");
+  const casual = option("casual");
+  await requestSuggestions(page, casual);
+  await casual.click();
+  await lines.filter({ hasText: "greeting: casual" }).first().waitFor();
+  for (let i = 0; i < 3; i++) await page.keyboard.press("ControlOrMeta+z");
+  await lines.filter({ hasText: "room: kitchen" }).first().click();
+  await page.keyboard.press("Home");
+  await page.keyboard.press("ArrowRight");
+  console.log(
+    "Completed and explained inputs from a separate script file offline",
+  );
   await page.keyboard.press("F12");
   await page
     .locator(".tab.active")

@@ -1,3 +1,4 @@
+import { localScriptFields, localScriptNames } from "./script-field.ts";
 import { inBlueprintInput } from "./blueprints/input-hover.ts";
 import { templateFlows } from "./template-flows.ts";
 import { templateSource } from "../variables/template-scope.ts";
@@ -43,6 +44,7 @@ export function registerLinkedEditor(
     return {
       data: home,
       inInput: (offset: number) => inBlueprintInput(source, offset),
+      project: source,
       readBlueprint: source.data.readBlueprint,
       domain,
       dashboard: source.data.area(source.path) === "dashboard",
@@ -97,6 +99,12 @@ export function registerLinkedEditor(
       )
     )
       return;
+    const project = result.project;
+    const offline =
+      section &&
+      !data &&
+      !project.data.limited &&
+      project.data.parents(project.path).length <= 1;
     // Jinja is also useful outside automation and script sections.
     return {
       data,
@@ -105,6 +113,11 @@ export function registerLinkedEditor(
       blueprintEntities: result.blueprintEntities,
       blueprintInput: result.inInput(offset),
       readBlueprint: result.readBlueprint,
+      ...(offline && {
+        localScripts: () => localScriptNames(project.data),
+        readScript: (action: string) =>
+          localScriptFields(project.data, project.path, doc.getText(), action),
+      }),
       ...(section ?? templateSource(doc, result.authoringArea, offset)),
     };
   };

@@ -1,3 +1,5 @@
+import { localInputHover } from "../scripts/local-hover.ts";
+import { localInputItems } from "../scripts/local-inputs.ts";
 import { cardAttributeHover } from "../dashboards/card-options/live.ts";
 import { cardItems } from "../dashboards/card-completion.ts";
 import {
@@ -8,7 +10,7 @@ import { selectorPosition } from "../configuration/blueprints/selector-position.
 import { selectorHelp } from "../configuration/blueprints/selector-help.ts";
 import { scriptSelectorItems } from "../scripts/selector-completion.ts";
 import { scriptFieldValues } from "../scripts/field-values.ts";
-import { scriptInputsAt } from "./action-position.ts";
+import { completionPosition, scriptInputsAt } from "./action-position.ts";
 import { durationStart } from "./duration-start.ts";
 import { durationHover } from "../hover/duration.ts";
 import { numberRange } from "../hover/number-range.ts";
@@ -123,6 +125,41 @@ export function registerActionCompletion(
             });
         }
         if (kind === "script" || kind === "automation") {
+          if (
+            !data &&
+            source.localScripts &&
+            /(?:action|service):/.test(
+              text.slice(text.lastIndexOf("\n", offset - 1) + 1, offset),
+            )
+          ) {
+            const span = completionPosition(text, offset);
+            if (span?.kind === "action") {
+              const range = new Range(
+                doc.positionAt(start + span.start),
+                doc.positionAt(start + span.end),
+              );
+              return source.localScripts().map((id) => {
+                const item = new CompletionItem(
+                  id,
+                  CompletionItemKind.Function,
+                );
+                item.range = range;
+                item.insertText = id;
+                item.detail = "Local script";
+                return item;
+              });
+            }
+          }
+          if (!data && source.readScript && text.includes("script.")) {
+            const keys = await localInputItems(
+              doc,
+              source,
+              offset,
+              () => !stale(),
+            ).catch(() => undefined);
+            if (stale()) return;
+            if (keys) return keys;
+          }
           const items = await scriptSelectorItems(
             doc,
             source,
@@ -296,6 +333,16 @@ export function registerActionCompletion(
         }
       }
       if (kind && kind !== "dashboard") {
+        if (!data && source.readScript && text.includes("script.")) {
+          const input = await localInputHover(
+            doc,
+            source,
+            offset,
+            () => !stale(),
+          ).catch(() => undefined);
+          if (stale()) return;
+          if (input) return input;
+        }
         const unit = await durationHover(text, offset, kind, data).catch(
           () => undefined,
         );
