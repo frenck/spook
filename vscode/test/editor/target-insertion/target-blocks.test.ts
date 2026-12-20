@@ -5,6 +5,7 @@ import { homeData } from "../../../src/editor/home/home-data.ts";
 import { targetSlot } from "../../../src/editor/target-insertion/target-slot.ts";
 import {
   applicableBlocks,
+  blockChoices,
   targetChoices,
   targetSnippet,
 } from "../../../src/editor/target-insertion/target-blocks.ts";
@@ -67,8 +68,10 @@ test("offer only enabled targets with current entity states and registry names",
       ["entity_id", "light.desk"],
     ],
   );
-  assert.match(choices[0].detail!, /Office/);
-  assert.match(choices[2].detail!, /Lamp/);
+  assert.equal(choices[0].label, "Office");
+  assert.match(choices[0].description, /Area · on/);
+  assert.equal(choices[2].label, "Lamp");
+  assert.equal(choices[2].detail, "on");
 });
 
 test("ask the matching Home Assistant endpoint and preserve each target and required tab stops", async () => {
@@ -147,4 +150,55 @@ test("ask the matching Home Assistant endpoint and preserve each target and requ
     ]);
     data.platforms.dispose();
   }
+});
+
+test("label targets keep their IDs through translated platform choices and insertion", async () => {
+  const data = homeData(
+    {
+      async request<T>(type: string, fields?: Record<string, unknown>) {
+        if (type === "spook/editor/target_registry")
+          return { labels: [{ id: "on", name: "Evening" }] } as T;
+        if (type === "get_states") return [] as T;
+        if (type === "frontend/get_translations")
+          return {
+            resources:
+              fields?.category === "title"
+                ? { "component.light.title": "Verlichting" }
+                : { "component.light.conditions.is_on.name": "Is aan" },
+          } as T;
+        throw new Error(type);
+      },
+      async subscribe(_type, _fields, listener) {
+        listener({ "light.is_on": { name: "Is on", target: { entity: {} } } });
+        return () => {};
+      },
+    },
+    ["target.registry"],
+    "nl",
+  );
+  const [label] = await targetChoices(data);
+  assert.equal(label.field, "label_id");
+  assert.equal(label.label, "Evening");
+  assert.equal(label.description, "Label · on");
+  const [choice] = await blockChoices(data, "condition", ["light.is_on"]);
+  assert.equal(choice.label, "Verlichting · Is aan");
+  assert.equal(choice.description, "light.is_on");
+  const position = slot("conditions: []|")!;
+  const snippet = await targetSnippet(data, position, label, choice.id);
+  assert.equal(
+    snippet,
+    '\n  - condition: light.is_on\n    target:\n      label_id: "on"',
+  );
+  data.platforms.dispose();
+});
+
+test("operation names remain readable without catalog metadata", async () => {
+  const data = homeData({
+    async request() {
+      throw Error("offline");
+    },
+  });
+  const [item] = await blockChoices(data, "action", ["media_player.volume_up"]);
+  assert.equal(item.label, "Media player · Volume up");
+  assert.equal(item.id, "media_player.volume_up");
 });

@@ -30,9 +30,9 @@ export async function watchScript({ url, token }) {
     if (
       event_type === "call_service" &&
       event.domain === "light" &&
-      event.service === "turn_on"
+      (event.service === "turn_on" || event.service === "turn_off")
     )
-      calls.add("light.turn_on");
+      calls.add("light." + event.service);
   });
 
   async function reply(request) {

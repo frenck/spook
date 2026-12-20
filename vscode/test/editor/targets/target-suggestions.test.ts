@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { parse } from "yaml";
 import { homeData, watchHome } from "../../../src/editor/home/home-data.ts";
+import { targetItems } from "../../../src/editor/targets/target-suggestions.ts";
 import { automationPosition } from "../../../src/editor/completion/platform-position.ts";
 import {
   describe,
@@ -122,6 +123,7 @@ test("entity search includes aliases, friendly names and inherited locations, wi
     items.map((item) => item.label),
     ["light.desk"],
   );
+  assert.equal(items[0].displayName, "Reading light");
   for (const word of ["Night lamp", "Reading light", "Office", "Upstairs"])
     assert.ok(items[0].filterText?.includes(word));
   assert.match(
@@ -174,4 +176,80 @@ test("device suggestions and hover distinguish unavailable entities from compati
     hover?.card?.value ?? "",
     /enabled entities on this device are unavailable/,
   );
+});
+
+test("renamed devices stay searchable while unavailable readings and disabled entities show no misleading units", async () => {
+  const data = homeData(
+    {
+      async request<T>(type: string) {
+        if (type === "get_states")
+          return ["unavailable", "unknown", "21", "22"].map((state, index) => ({
+            entity_id: "sensor.room_" + index,
+            state,
+            attributes: {
+              friendly_name: "Temperature",
+              unit_of_measurement: "°C",
+            },
+          })) as T;
+        assert.equal(type, "spook/editor/target_registry");
+        return {
+          entities: [0, 1, 2, 3].map((index) => ({
+            id: "sensor.room_" + index,
+            device_id: "abc",
+            disabled: index === 3,
+            aliases: ["West wing"],
+          })),
+          devices: [{ id: "abc", name: "Library thermostat" }],
+        } as T;
+      },
+    },
+    ["target.registry"],
+  );
+  const items = await targetItems(data, "entity", "");
+  assert.deepEqual(
+    items.map((item) => item.label),
+    ["sensor.room_0", "sensor.room_1", "sensor.room_2"],
+  );
+  for (const [index, reading] of [
+    "unavailable",
+    "unknown",
+    "21 °C",
+    "Disabled",
+  ].entries()) {
+    const [hover] = await targetItems(
+      data,
+      "entity",
+      "",
+      undefined,
+      "sensor.room_" + index,
+    );
+    assert.equal(hover.card?.value, reading);
+    assert.equal(
+      hover.detail,
+      "Temperature · " + reading + " · Library thermostat",
+    );
+    if (index < items.length) {
+      assert.equal(items[index].detail, hover.detail);
+      assert.match(items[index].filterText!, /Library thermostat/);
+      assert.match(items[index].filterText!, /West wing/);
+    }
+  }
+});
+
+test("a climate mode does not take the temperature unit", async () => {
+  const data = homeData({
+    async request<T>(type: string) {
+      assert.equal(type, "get_states");
+      return [
+        {
+          entity_id: "climate.room",
+          state: "heat",
+          attributes: { unit_of_measurement: "°C" },
+        },
+      ] as T;
+    },
+  });
+  const [item] = await targetItems(data, "entity", "");
+  assert.equal(item.detail, "heat");
+  assert.equal(item.displayName, undefined);
 });

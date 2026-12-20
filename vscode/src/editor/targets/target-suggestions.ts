@@ -127,17 +127,27 @@ export async function targetItems(
     )
       continue;
     const name = state.name ?? target?.name;
+    // Keep availability and HVAC modes consistent with the hover card.
+    // A cached measurement can outlive a registry disable event.
+    const reading = target?.disabled ? "Disabled" : state.state || "(empty)";
+    const unit =
+      target?.disabled ||
+      state.state === "unavailable" ||
+      state.state === "unknown" ||
+      state.reading?.domain === "climate"
+        ? undefined
+        : state.unit;
     items.push({
       kind: "entity",
       label: state.id,
+      displayName: name && name !== state.id ? name : undefined,
       card: hover
         ? targetCard(kind, target ?? { id: state.id }, state)
         : undefined,
       filterText: [target?.search ?? state.id, name].filter(Boolean).join(" "),
       detail: [
-        entityDetail({ ...state, name }),
+        entityDetail({ id: state.id, name, state: reading, unit }),
         target?.detail,
-        target?.disabled && "Disabled",
       ]
         .filter(Boolean)
         .join(" · "),

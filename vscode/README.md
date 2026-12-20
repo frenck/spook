@@ -268,9 +268,11 @@ The buttons depend on the connected home's capabilities and linked folders.
   use today's home inventory. Spook skips templated targets and cannot
   compare steps it cannot match to the saved version.
 - On a blank list row or an empty list such as `triggers: []`, run
-  **Insert for Target…**. Pick an area, device or entity first. Home
-  Assistant lists applicable triggers, conditions or actions for that
-  position. The snippet keeps the target and adds required placeholders.
+  **Insert for Target…**. Search for a floor, area, label, device or
+  entity by name or ID. Home Assistant lists applicable triggers, conditions
+  or actions for that position. For a group, at least one member must match.
+  Spook checks again before inserting the original target and placeholders
+  for required fields. The command only edits YAML.
 
 Use **Explore Dependencies with X-ray…** from an entity to see what
 uses it and which devices it depends on. Follow an automation or script

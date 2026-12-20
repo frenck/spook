@@ -10,6 +10,7 @@ import { checkSectionEdit } from "../configuration/sections.ts";
 import type { ResolveSource } from "../completion/source.ts";
 import {
   targetChoices,
+  blockChoices,
   applicableBlocks,
   targetSnippet,
 } from "./target-blocks.ts";
@@ -82,6 +83,8 @@ export function registerTargetInsertion(
       }
       const target = await window.showQuickPick(choices, {
         title: "Choose a target for the " + slot.kind,
+        placeHolder:
+          "Search floors, areas, labels, devices and entities by name or ID",
         matchOnDetail: true,
         matchOnDescription: true,
       });
@@ -100,24 +103,57 @@ export function registerTargetInsertion(
       }
       if (!blocks.length) {
         void window.showInformationMessage(
-          "No applicable " + slot.kind + "s for " + target.id + ".",
+          "No applicable " + slot.kind + "s for " + target.label + ".",
         );
         return;
       }
-      const id = await window.showQuickPick(blocks, {
-        title: "Insert " + slot.kind + " for " + target.id,
-      });
-      if (!id || !ready()) return;
-      const snippet = await targetSnippet(data, slot, target, id).catch(
-        () => undefined,
-      );
+      const operations = await blockChoices(data, slot.kind, blocks);
       if (!ready()) return;
+      const operation = await window.showQuickPick(operations, {
+        title: "Insert " + slot.kind + " for " + target.label,
+        placeHolder: "Search by name, integration or ID",
+        matchOnDescription: true,
+        matchOnDetail: true,
+      });
+      if (!operation || !ready()) return;
+      const snippet = await targetSnippet(
+        data,
+        slot,
+        target,
+        operation.id,
+      ).catch(() => undefined);
+      if (!ready()) return;
+      if (!snippet) {
+        void window.showWarningMessage(
+          "Could not prepare the selected " + slot.kind + ".",
+        );
+        return;
+      }
+      // Membership can change while the user is choosing an operation.
+      const latest = await applicableBlocks(
+        remote.client,
+        slot.kind,
+        target,
+      ).catch(() => undefined);
+      if (!ready()) return;
+      if (!latest?.includes(operation.id)) {
+        void window.showWarningMessage(
+          latest
+            ? operation.label +
+                " is no longer available for " +
+                target.label +
+                ". Choose a target again."
+            : "Home Assistant could not verify the selected " +
+                slot.kind +
+                ". Try again.",
+        );
+        return;
+      }
       const range = new Range(
         document.positionAt(slot.start),
         document.positionAt(slot.end),
       );
       if (
-        !snippet ||
         !(await editor.insertSnippet(new SnippetString(snippet), range, {
           undoStopBefore: true,
           undoStopAfter: true,

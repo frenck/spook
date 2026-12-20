@@ -45,6 +45,30 @@ export async function checkMovieNight(page, home) {
     const before = await stored();
     assert.equal(before.sequence[0].target.entity_id, "light.hallway");
     await open("light.hallway");
+    // Insert a blank row as one edit so it can be undone separately.
+    await lines.filter({ hasText: "sequence:" }).first().click();
+    await page.keyboard.press("End");
+    await page.keyboard.insertText("\n  ");
+    await command("Insert for Target…");
+    await picker
+      .getByText("Choose a target for the action", { exact: true })
+      .waitFor();
+    await picker.locator("input").first().fill("light.hallway");
+    await rows.filter({ hasText: "light.hallway" }).first().click();
+    await rows.filter({ hasText: "light.turn_off" }).first().click();
+    const inserted = lines
+      .filter({ hasText: "- action: light.turn_off" })
+      .first();
+    await inserted.waitFor();
+    await target(JSON.stringify("light.hallway")).waitFor();
+    await page.keyboard.press("ControlOrMeta+z");
+    await inserted.waitFor({ state: "hidden" });
+    await page.keyboard.press("ControlOrMeta+z");
+    await page.locator(".tab.active:not(.dirty)").first().waitFor();
+    await target("light.hallway").waitFor();
+    assert.deepEqual(await stored(), before);
+    console.log("Inserted and undid a targeted light action without saving");
+
     // Light actions have no response. Correct the draft before publishing
     // and verify the full saved object below, including the original data.
     await target("light.hallway").click();

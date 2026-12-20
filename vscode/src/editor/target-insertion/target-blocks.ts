@@ -7,8 +7,16 @@ import { optionItem } from "../completion/completion-items.ts";
 import type { HomeData } from "../home/home-data.ts";
 import { targetItems } from "../targets/target-suggestions.ts";
 import type { TargetSlot } from "./target-slot.ts";
+import { displayName } from "../../connection/home.ts";
+import { domainName, readableKey } from "../home/domain-names.ts";
+import { actionMetadata } from "../home/action-catalog.ts";
 
-type Target = { field: "entity_id" | "device_id" | "area_id"; id: string };
+const kinds = ["floor", "area", "label", "device", "entity"] as const;
+type Target = { field: `${(typeof kinds)[number]}_id`; id: string };
+const sort = new Intl.Collator(undefined, {
+  numeric: true,
+  sensitivity: "base",
+});
 const requests = {
   action: "get_services_for_target",
   trigger: "get_triggers_for_target",
@@ -17,15 +25,28 @@ const requests = {
 
 export async function targetChoices(data: HomeData) {
   const groups = await Promise.all(
-    (["area", "device", "entity"] as const).map(async (kind) => {
+    kinds.map(async (kind) => {
       const items = await targetItems(data, kind, "");
-      return items.map((item) => ({
-        label: item.label,
-        description: kind,
-        detail: item.detail,
-        field: `${kind}_id` as const,
-        id: item.label,
-      }));
+      return items
+        .map(({ label: id, displayName: name, detail }) => {
+          const label = displayName(name, id) || id;
+          const info =
+            name && detail?.startsWith(name)
+              ? detail.slice(name.length).replace(/^ · /, "")
+              : detail;
+          return {
+            label,
+            description: [readableKey(kind), label !== id && id]
+              .filter(Boolean)
+              .join(" · "),
+            detail: displayName(info, "") || undefined,
+            field: `${kind}_id` as const,
+            id,
+          };
+        })
+        .sort(
+          (a, b) => sort.compare(a.label, b.label) || a.id.localeCompare(b.id),
+        );
     }),
   );
   return groups.flat();
@@ -46,6 +67,41 @@ export async function applicableBlocks(
     if (typeof id === "string" && /^[a-z0-9_]+\.[a-z0-9_]+$/.test(id))
       ids.add(id);
   return [...ids].sort();
+}
+
+async function operationMetadata(data: HomeData, kind: TargetSlot["kind"]) {
+  if (kind === "action") {
+    const { services } = await data.actions();
+    return (id: string) => actionMetadata(services, id);
+  }
+  const catalog = await data.platforms.catalog(kind);
+  return (id: string) => catalog.get(id);
+}
+
+// Use the home's operation names, but keep the target lookup authoritative
+// even when translations or platform descriptions are unavailable.
+export async function blockChoices(
+  data: HomeData,
+  kind: TargetSlot["kind"],
+  ids: string[],
+) {
+  const [titles, metadata] = await Promise.all([
+    data.domainTitles().catch(() => undefined),
+    operationMetadata(data, kind).catch(() => undefined),
+  ]);
+  return ids
+    .map((id) => {
+      const [domain, key] = id.split(".");
+      const meta = metadata?.(id);
+      const name = displayName(meta?.name, "") || readableKey(key);
+      return {
+        id,
+        label: domainName(domain, titles) + " · " + name,
+        description: id,
+        detail: displayName(meta?.description, "") || undefined,
+      };
+    })
+    .sort((a, b) => sort.compare(a.label, b.label) || a.id.localeCompare(b.id));
 }
 
 export async function targetSnippet(

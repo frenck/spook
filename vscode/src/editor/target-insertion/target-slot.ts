@@ -16,12 +16,14 @@ export function targetSlot(
   const line = text
     .slice(lineStart, next < 0 ? undefined : next)
     .replace(/\r$/, "");
+  // A parallel branch can start its action list on the same line.
+  // Keep the branch dash outside the replaced range in "- - action:".
   const empty =
-    /^( *)(?:- *(?:(action|service|trigger|platform|condition): *)?)?$/.exec(
+    /^( *(?:- +(?=-))?)(?:- *(?:(action|service|trigger|platform|condition): *)?)?$/.exec(
       line,
     );
   const list =
-    /^( *(?:- +)?(?:triggers?|conditions?|wait_for_trigger|if|while|until|and|or|not|actions?|sequence|then|else|default|parallel):) *\[ *\] *$/.exec(
+    /^( *(?:- +){0,2}(?:triggers?|conditions?|wait_for_trigger|if|while|until|and|or|not|actions?|sequence|then|else|default|parallel):) *\[ *\] *$/.exec(
       line,
     );
   if (!empty && !list) return;
