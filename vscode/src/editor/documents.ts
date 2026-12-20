@@ -54,6 +54,7 @@ import { registerConfiguration } from "./configuration/configuration-editor.ts";
 import { registerBlueprintPreview } from "./blueprints/preview/command.ts";
 import { sharedBlueprint } from "./blueprints/preview/source.ts";
 import { registerBlueprintEditing } from "./blueprints/edit.ts";
+import { renderInputTarget } from "./blueprints/input-hover.ts";
 import { registerBlueprintAuthoring } from "./blueprints/authoring.ts";
 import { registerActionCompletion } from "./completion/action-completion.ts";
 import { showYamlDashboard } from "./dashboards/yaml-browser.ts";
@@ -549,7 +550,7 @@ export function registerDocuments(
     registerDraftLinks(files, current, api),
     definitions.provider,
     registerAudit(current, () => data, search),
-    registerBlueprintAuthoring(resolveSource),
+    registerBlueprintAuthoring(resolveSource, renderInputTarget),
     registerBlueprintEditing(resolveSource),
     navigation,
     registerActionCompletion(lookup, resolveSource, navigation),

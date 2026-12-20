@@ -9,9 +9,14 @@ import {
   SnippetString,
   type CancellationToken,
   type TextDocument,
+  type Position,
 } from "vscode";
 import { selectorKind, selectorOptions } from "../completion/action-fields.ts";
-import { selectorCandidates, type Candidate } from "./candidates.ts";
+import {
+  selectorCandidates,
+  targetKinds,
+  type Candidate,
+} from "./candidates.ts";
 import {
   fieldKeySpot,
   fieldValueSpot,
@@ -20,6 +25,7 @@ import {
 } from "./input-position.ts";
 import { lineAround, pathPosition, type PathPosition } from "./paths.ts";
 import { instanceCatalog } from "./instance.ts";
+import type { renderInputTarget } from "./input-hover.ts";
 import type { ResolveSource } from "../completion/source.ts";
 import { instance } from "../configuration/blueprints/inputs.ts";
 import { inputKey } from "../configuration/blueprints/usage.ts";
@@ -543,9 +549,13 @@ function targetSuggestions(
 }
 
 // Which of the home's data the suggestions at this position need.
-function inventoryKind(position: BlueprintPosition, input: BlueprintInput) {
+export function inventoryKind(
+  position: BlueprintPosition,
+  input: BlueprintInput,
+) {
   if (position.kind !== "value") return;
-  if (selectorType(input) === "target") return position.field?.slice(0, -3);
+  if (selectorType(input) === "target")
+    return targetKinds.find((kind) => position.field === kind + "_id");
   if (!position.field) return selectorKind(input.selector);
 }
 
@@ -693,7 +703,32 @@ function kindOf(source: { kind?: string }): BlueprintKind | undefined {
     return source.kind;
 }
 
-export function registerBlueprintAuthoring(resolve: ResolveSource) {
+export function inputWord(doc: TextDocument, position: Position) {
+  return doc.getWordRangeAtPosition(position, /[\p{L}\p{M}\p{N}_.-]+/u);
+}
+
+// A completion probe can also match a prefix. A hover needs the entire ID.
+export function inputTargetKind(
+  spot: BlueprintPosition,
+  input: BlueprintInput,
+  id: string,
+  start: number,
+) {
+  if (
+    spot.kind !== "value" ||
+    spot.start + spot.quote.length !== start ||
+    spot.end - spot.quote.length !== start + id.length
+  )
+    return;
+  const kind = inventoryKind(spot, input);
+  if (kind === "entity" && !/^[a-z_][a-z0-9_]*\.[a-z0-9_]+$/.test(id)) return;
+  return kind;
+}
+
+export function registerBlueprintAuthoring(
+  resolve: ResolveSource,
+  renderTarget?: typeof renderInputTarget,
+) {
   async function context(
     doc: TextDocument,
     offset: number,
@@ -765,7 +800,31 @@ export function registerBlueprintAuthoring(resolve: ResolveSource) {
         const index = await installed(data, kind, source.text);
         if (!index || stale()) return;
         const hit = blueprintHover(source.text, cursor - source.start, index);
-        if (!hit) return;
+        if (!hit) {
+          if (!renderTarget) return;
+          const range = inputWord(doc, position);
+          if (!range) return;
+          const spot = blueprintPosition(
+            source.text,
+            doc.offsetAt(range.end) - source.start,
+          );
+          if (spot?.kind !== "value") return;
+          const field = index
+            .get(spot.path)
+            ?.inputs.find((input) => input.id === spot.input);
+          if (!field) return;
+          const id = doc.getText(range);
+          const target = inputTargetKind(
+            spot,
+            field,
+            id,
+            doc.offsetAt(range.start) - source.start,
+          );
+          if (!target) return;
+          return renderTarget(data, target, id, range, () => !stale()).catch(
+            () => undefined,
+          );
+        }
         return new Hover(
           markdown(hit.card),
           new Range(

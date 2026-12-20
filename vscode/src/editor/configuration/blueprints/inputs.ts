@@ -160,18 +160,18 @@ export function blueprint(text: string): Blueprint | undefined {
 
   let complete = true;
   visit(doc, {
-    Node(_, node) {
+    Node(position, node) {
       if (isAlias(node) || node.tag?.startsWith("!include")) complete = false;
-      if (!isScalar(node) || !node.range) return;
-      const name = node.source ?? "";
+      // Home Assistant substitutes !input values before rendering templates.
+      // Mapping keys and Jinja variable names do not bind blueprint inputs.
+      if (position === "key" || !isScalar(node) || !node.range) return;
       if (node.tag === "!input") {
+        const name = node.source ?? "";
         const [start, end] = node.range;
         refs.push({ name, start, end });
         used.add(name);
         if (name && !inputs.has(name))
           problems.push({ start, end, message: "Unknown blueprint input." });
-      } else if (/\{[{%]/.test(name)) {
-        for (const word of name.match(/[\w-]+/g) ?? []) used.add(word);
       }
     },
   });

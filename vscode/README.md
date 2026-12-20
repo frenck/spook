@@ -144,7 +144,8 @@ automation’s startup state unless you override it in YAML.
 In a managed instance, complete the blueprint path, input names and supported
 values with **Trigger Suggest**. If the draft starts with `input: {}`, place
 the cursor between the braces and press Ctrl+Space to add an input. Hover over an input for its description and
-default. To edit the definition, follow `use_blueprint.path` to open the
+default. Hover over a selected entity to see its current state, or over a
+device, area, floor or label ID to see its name. To edit the definition, follow `use_blueprint.path` to open the
 blueprint in a linked folder. Editing the instance changes its inputs.
 Editing the blueprint can affect every instance that uses it.
 
@@ -679,15 +680,19 @@ such as `automation: !include automations.yaml` or a package section.
 
 After an input name, use **Ctrl+Space** for boolean and select choices,
 lists and target fields. Select choices show their labels and insert the
-stored value. Link the folder to a home for matching entities and target
-IDs. The selector comes from your local blueprint, including unsaved edits.
+stored value. Link the folder to a home to complete entity, device, area,
+floor and label IDs. Hover over an ID to check its name or an entity’s
+current state. The selector comes from your local blueprint, including
+unsaved edits.
 
 **Problems** checks literal values against supported selectors, including
 number bounds and list shapes. These are authoring hints. Home Assistant
 can accept inputs outside a selector’s choices. Spook skips dynamic values.
 
 **Problems** also reports unknown, duplicate and unused inputs, missing files
-and missing unconditional inputs. The **Insert required blueprint inputs**
+and missing unconditional inputs. To use an input in a template, first assign
+its `!input` value to a variable. Mentioning its name in Jinja alone leaves
+the input unused. The **Insert required blueprint inputs**
 Quick Fix adds empty fields to a block mapping. Use Tab to fill them in.
 It leaves existing values alone. Home Assistant performs final validation.
 

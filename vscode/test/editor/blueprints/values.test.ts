@@ -12,6 +12,10 @@ const selectors: Record<string, Record<string, unknown>> = {
   sensor: { entity: { domain: "sensor" } },
   lights: { entity: { multiple: true } },
   name: { text: {} },
+  room: { area: {} },
+  tags: { label: { multiple: true } },
+  levels: { floor: { multiple: true } },
+  controller: { device: {} },
 };
 const installed: InstalledBlueprint[] = [
   {
@@ -144,5 +148,38 @@ test("blank required keys receive the warning, including before a sibling or com
   assert.deepEqual(
     found.map((issue) => text.slice(issue.start, issue.end)),
     ["motion", "lamp"],
+  );
+});
+
+test("registry selectors check list shape and string IDs without guessing membership", () => {
+  const text = instance(
+    "room: [kitchen]",
+    "tags: upstairs",
+    "levels: [loft, 123]",
+    "controller: 42",
+  );
+  assert.deepEqual(
+    blueprintValueIssues(text, installed).map(({ start, end, code }) => [
+      text.slice(start, end),
+      code,
+    ]),
+    [
+      ["[kitchen]", "blueprint.input.area"],
+      ["upstairs", "blueprint.input.label"],
+      ["123", "blueprint.input.floor"],
+      ["42", "blueprint.input.device"],
+    ],
+  );
+  assert.deepEqual(
+    blueprintValueIssues(
+      instance(
+        "room: kitchen",
+        "tags: [upstairs]",
+        "levels: ['123']",
+        "controller: '{{ device }}'",
+      ),
+      installed,
+    ),
+    [],
   );
 });

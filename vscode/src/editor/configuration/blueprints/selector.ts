@@ -42,7 +42,16 @@ function choices(value: unknown) {
   );
 }
 
+// Group candidates can be narrowed by member domains. Skip constraints
+// the registry cannot apply, such as a device model or manufacturer.
+const group = { entity: filters({ domain: names }), multiple: flag };
+const deviceFilter = filters({ integration: string });
+
 const selectors: Record<string, Fields> = {
+  area: { ...group, reorder: flag },
+  floor: group,
+  label: { multiple: flag },
+  device: { ...group, integration: string, filter: deviceFilter },
   boolean: {},
   entity: {
     ...entity,
@@ -54,7 +63,7 @@ const selectors: Record<string, Fields> = {
   },
   target: {
     entity: filters(entity),
-    device: filters({ integration: string }),
+    device: deviceFilter,
     primary_entities_only: flag,
   },
   select: {
@@ -134,6 +143,7 @@ export function selectorConfig(
   if (doc.errors.length || doc.warnings.length || !isMap(doc.contents)) return;
   const config = doc.toJS({ maxAliasCount: 0 })[kind] ?? {};
   if (!fields(config, { ...selectors[kind], read_only: flag })) return;
+  if (kind === "area" && config.reorder && !config.multiple) return;
   if (kind === "select" && !config.options) return;
   if (
     kind === "number" &&

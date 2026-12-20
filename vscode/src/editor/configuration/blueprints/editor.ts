@@ -1,4 +1,4 @@
-import { entityHover } from "./entity-hover.ts";
+import { inputHover } from "./input-hover.ts";
 import {
   CodeAction,
   CodeActionKind,
@@ -27,6 +27,7 @@ import {
   type configurationProjects,
 } from "../workspace.ts";
 import {
+  inventoryKind,
   valueCompletions,
   localPathCompletions,
 } from "../../blueprints/authoring.ts";
@@ -185,16 +186,14 @@ async function suggestions(
       return;
     const input = target.model.inputs.get(position.input);
     if (!input?.selectorConfig) return;
-    const linked =
-      position.kind === "value" &&
-      (input.selector === "entity" ||
-        (input.selector === "target" && position.field))
-        ? await live?.(doc)
-        : undefined;
+    const field = selectorField(position.input, input);
+    const linked = inventoryKind(position, field)
+      ? await live?.(doc)
+      : undefined;
     return valueCompletions(
       doc,
       position,
-      selectorField(position.input, input),
+      field,
       linked?.data,
       () => current() && (!linked || linked.current()),
     );
@@ -359,7 +358,7 @@ export function registerBlueprints(
         if (!current()) return;
         if (!hit)
           return live
-            ? entityHover(doc, position, source, live, current).catch(
+            ? inputHover(doc, position, source, live, current).catch(
                 () => undefined,
               )
             : undefined;

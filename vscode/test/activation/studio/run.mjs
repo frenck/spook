@@ -1,3 +1,7 @@
+import {
+  installBlueprintInputs,
+  checkBlueprintInputs,
+} from "./blueprint-inputs.mjs";
 import { installSentences, checkSentences } from "./sentences.mjs";
 import { checkUpgrade } from "../adoption/upgrade.mjs";
 import { checkUnrelated } from "./unrelated.mjs";
@@ -221,11 +225,13 @@ lovelace:
   await run(browser, checkNested, undefined, repository);
   installMixed(project);
   installSentences(project);
+  installBlueprintInputs(project);
   await run(browser, async (page) => {
     await page
       .getByRole("button", { name: "Keep Offline", exact: true })
       .click();
     await checkSentences(page);
+    await checkBlueprintInputs(page);
     await offline(page);
   });
   assert.equal(

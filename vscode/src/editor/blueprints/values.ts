@@ -62,6 +62,8 @@ function checkNumber(value: unknown, settings: Record<string, unknown>) {
     return "The number is above the maximum for this input.";
 }
 
+const registrySelectors = new Set(["device", "area", "floor", "label"]);
+
 function check(
   type: string,
   settings: Record<string, unknown>,
@@ -82,6 +84,8 @@ function check(
       return;
     return "Home Assistant converts this value to a boolean. Use true or false to make the intent clear.";
   }
+  if (registrySelectors.has(type) && typeof value !== "string")
+    return "Use text for the " + type + " ID.";
   if (type === "entity") {
     if (
       typeof value === "string" &&
@@ -189,7 +193,8 @@ function inputIssues(use: YAMLMap, fields: BlueprintInput[]): Issue[] {
       continue;
     if (isScalar(value) && value.value === null) continue;
     const multiple =
-      (type === "entity" || type === "select") && settings.multiple === true;
+      (type === "entity" || type === "select" || registrySelectors.has(type)) &&
+      settings.multiple === true;
     function report(node: Node, message: string) {
       if (!node.range) return;
       const [start, end] = node.range;

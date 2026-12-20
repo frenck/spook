@@ -356,7 +356,11 @@ test("hover explains the blueprint and its inputs", () => {
 // Run the registered providers against a fake document and home.
 function harness(
   source: string,
-  options: { kind?: string; scheme?: string } = {},
+  options: {
+    kind?: string;
+    scheme?: string;
+    renderTarget?: Parameters<typeof registerBlueprintAuthoring>[1];
+  } = {},
 ) {
   const { text, offset } = at(source);
   let current = true;
@@ -364,7 +368,16 @@ function harness(
   const requests: string[] = [];
   const doc = {
     uri: { scheme: options.scheme ?? "spook" },
-    getText: () => text,
+    getText: (range?: { start: number; end: number }) =>
+      range ? text.slice(range.start, range.end) : text,
+    getWordRangeAtPosition(position: number, pattern: RegExp) {
+      for (const match of text.matchAll(new RegExp(pattern.source, "gu"))) {
+        const start = match.index;
+        const end = start + match[0].length;
+        if (start <= position && position < end)
+          return new vscode.Range(start, end);
+      }
+    },
     offsetAt: (value: number) => value,
     positionAt: (value: number) => value,
   } as unknown as TextDocument;
@@ -389,7 +402,10 @@ function harness(
     data,
     current: () => current,
   } as unknown as CompletionSource;
-  const disposable = registerBlueprintAuthoring(async () => resolved);
+  const disposable = registerBlueprintAuthoring(
+    async () => resolved,
+    options.renderTarget,
+  );
   const token = {
     get isCancellationRequested() {
       return cancelled;
@@ -909,5 +925,89 @@ test("complete standalone registry selectors without fetching entity states", as
     } finally {
       run.disposable.dispose();
     }
+  }
+});
+
+test("managed blueprint target hovers pass only the exact registry ID to the renderer", async () => {
+  for (const [line, expected, identifier] of [
+    [
+      "motion_entity: binary_sensor.hall|way",
+      "entity",
+      "binary_sensor.hallway",
+    ],
+    ["light_target:\n      area_id: 'up|stairs' # keep", "area", "upstairs"],
+  ] as const) {
+    const source = header + "  input:\n    " + line;
+    const calls: unknown[] = [];
+    const run = harness(source, {
+      async renderTarget(data, kind, id, range, current) {
+        calls.push([data, kind, id, current()]);
+        return new vscode.Hover("Target", range);
+      },
+    });
+    const hover = await run.hover();
+    const start = at(source).text.indexOf(identifier);
+    assert.deepEqual(calls, [[run.data, expected, identifier, true]]);
+    assert.equal(hover.contents, "Target");
+    assert.deepEqual(
+      { ...hover.range },
+      { start, end: start + identifier.length },
+    );
+    run.disposable.dispose();
+  }
+});
+
+test("managed blueprint hovers ignore text, comments and partial IDs", async () => {
+  for (const line of [
+    "message: binary_sensor.hall|way",
+    "motion_entity: binary_sensor.door # binary_sensor.hall|way",
+    "motion_entity: 'kitchen binary_sensor.hall|way'",
+    "light_target:\n      area_id: 'up|stairs office'",
+  ]) {
+    const calls: string[] = [];
+    const run = harness(header + "  input:\n    " + line, {
+      async renderTarget(_data, _kind, id) {
+        calls.push(id);
+        return new vscode.Hover("Unexpected");
+      },
+    });
+    run.data.blueprints = async () => [
+      {
+        ...motion,
+        inputs: [
+          ...motion.inputs,
+          {
+            id: "message",
+            name: "Message",
+            required: false,
+            selector: { text: {} },
+          },
+        ],
+      },
+    ];
+    assert.equal(await run.hover(), undefined, line);
+    assert.deepEqual(calls, [], line);
+    run.disposable.dispose();
+  }
+});
+
+test("managed blueprint hover freshness follows edits and cancellation during rendering", async () => {
+  for (const reason of ["stale", "cancel"] as const) {
+    const checks: boolean[] = [];
+    const run = harness(
+      header + "  input:\n    motion_entity: binary_sensor.hall|way",
+      {
+        async renderTarget(_data, _kind, _id, _range, current) {
+          checks.push(current());
+          await Promise.resolve();
+          run[reason]();
+          checks.push(current());
+          return undefined;
+        },
+      },
+    );
+    assert.equal(await run.hover(), undefined);
+    assert.deepEqual(checks, [true, false]);
+    run.disposable.dispose();
   }
 });

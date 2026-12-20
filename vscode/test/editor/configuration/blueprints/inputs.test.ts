@@ -71,7 +71,7 @@ test("flatten sections and retain the exact ranges of references and declaration
   );
 });
 
-test("visibility conditions, templates and unresolved includes avoid misleading warnings", () => {
+test("visibility conditions use inputs but Jinja variable names alone do not", () => {
   const text = `blueprint:
   domain: script
   input:
@@ -88,7 +88,7 @@ sequence:
   const result = blueprint(text)!;
   assert.deepEqual(
     result.problems.map((problem) => text.slice(problem.start, problem.end)),
-    ["extra"],
+    ["title", "extra"],
   );
   assert.deepEqual(
     [...result.inputs.values()].map((i) => i.required),
@@ -97,6 +97,33 @@ sequence:
   assert.deepEqual(
     blueprint(text + "  - !include actions.yaml\n")?.problems,
     [],
+  );
+});
+
+test("only explicit input values bind variables used by templates", () => {
+  const text = `blueprint:
+  domain: automation
+  input:
+    selected:
+    unrelated:
+    states:
+    lamp:
+    key_only:
+variables:
+  lamp: !input selected
+  lookup:
+    !input key_only: example
+actions:
+  - stop: "{{ states(lamp) ~ 'unrelated' }}"
+`;
+  const result = blueprint(text)!;
+  assert.deepEqual(
+    result.refs.map(({ name }) => name),
+    ["selected"],
+  );
+  assert.deepEqual(
+    result.problems.map(({ start, end }) => text.slice(start, end)),
+    ["unrelated", "states", "lamp", "key_only"],
   );
 });
 

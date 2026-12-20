@@ -33,6 +33,18 @@ export async function checkBlueprint(page, home) {
   await filled.waitFor();
   await filled.click();
   await page.keyboard.press("End");
+  await page.keyboard.press("ArrowLeft");
+  await page.keyboard.press("ControlOrMeta+k");
+  await page.keyboard.press("ControlOrMeta+i");
+  await page
+    .locator(".monaco-hover:visible")
+    .filter({ hasText: "input_boolean.hallway_motion" })
+    .filter({ hasText: /Hallway\s+motion/ })
+    .first()
+    .waitFor();
+  await page.keyboard.press("Escape");
+  await filled.click();
+  await page.keyboard.press("End");
   await page.keyboard.press("Shift+ArrowUp");
   await page.keyboard.press("Shift+Home");
   await page.keyboard.insertText("input: {}");

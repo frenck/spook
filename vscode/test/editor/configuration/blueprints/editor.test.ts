@@ -3,6 +3,7 @@ import { registerHooks } from "node:module";
 import test from "node:test";
 import type { ExtensionContext } from "vscode";
 import type { HomeData } from "../../../../src/editor/home/home-data.ts";
+import { targetRegistry } from "../../../../src/editor/targets/target-registry.ts";
 import { project } from "../../../../src/editor/configuration/project.ts";
 import { instances } from "../../../../src/editor/configuration/blueprints/inputs.ts";
 import {
@@ -63,9 +64,14 @@ const body = `template:
       input:
         reference_entity: binary_sensor.front`;
 
-async function fixture(merged: boolean, blueprintText = model) {
+async function fixture(
+  merged: boolean,
+  blueprintText = model,
+  live?: Parameters<typeof registerBlueprints>[3],
+  instance = body,
+) {
   const file = "packages/entry.yaml";
-  const text = merged ? "door:\n" + body.replace(/^/gm, "  ") : body;
+  const text = merged ? "door:\n" + instance.replace(/^/gm, "  ") : instance;
   const config =
     "homeassistant:\n  packages: !include_dir_" +
     (merged ? "merge_named" : "named") +
@@ -100,10 +106,14 @@ async function fixture(merged: boolean, blueprintText = model) {
       uri,
       getText: (range?: { start: number; end: number }) =>
         range ? text.slice(range.start, range.end) : text,
-      getWordRangeAtPosition: () => ({
-        start: text.indexOf("binary_sensor.front"),
-        end: text.length,
-      }),
+      getWordRangeAtPosition(offset: number, pattern: RegExp) {
+        const words = new RegExp(pattern.source, "gu");
+        for (const match of text.matchAll(words)) {
+          const start = match.index;
+          const end = start + match[0].length;
+          if (start <= offset && offset < end) return { start, end };
+        }
+      },
       offsetAt: (n: number) => n,
       positionAt: (n: number) => n,
       lineAt: (n: number) => ({ text: text.slice(0, n).split("\n").at(-1) }),
@@ -130,16 +140,17 @@ async function fixture(merged: boolean, blueprintText = model) {
     { get: async () => source } as unknown as Parameters<
       typeof registerBlueprints
     >[2],
-    async () => ({
-      current: () => true,
-      data: {
-        entities: async () => [
-          { id: "binary_sensor.front", state: "off" },
-          { id: "light.hall", state: "on" },
-        ],
-        targets: async () => undefined,
-      } as unknown as HomeData,
-    }),
+    live ??
+      (async () => ({
+        current: () => true,
+        data: {
+          entities: async () => [
+            { id: "binary_sensor.front", state: "off" },
+            { id: "light.hall", state: "on" },
+          ],
+          targets: async () => undefined,
+        } as unknown as HomeData,
+      })),
   );
   const complete = (prefix: string) =>
     providers.CompletionItem.provideCompletionItems(
@@ -297,4 +308,134 @@ variables:
   assert.equal(substitution.insertText, "reference_entity");
   const local = await providers.Hover.provideHover(draft, ref + 2);
   assert.equal(local.contents.value, hover.contents.value);
+});
+
+const registryInputs = `blueprint:
+  name: Location
+  domain: template
+  input:
+    controller:
+      selector: {device: {filter: {integration: hue}}}
+    room:
+      selector: {area: {}}
+    level:
+      selector: {floor: {}}
+    tags:
+      selector: {label: {multiple: true}}
+    destination:
+      selector: {target: {}}
+    message:
+      selector: {text: {}}
+`;
+
+function linkedRegistry(calls: string[]) {
+  const registry = targetRegistry({
+    devices: [
+      { id: "bridge", name: "Lighting bridge", integrations: ["hue"] },
+      { id: "plug", name: "Smart plug", integrations: ["mqtt"] },
+      { id: "old", integrations: ["hue"], disabled: true },
+    ],
+    areas: [{ id: "work", name: "Office" }],
+    floors: [{ id: "upper", name: "Upstairs" }],
+    labels: [
+      { id: "reading", name: "Reading" },
+      { id: "night", name: "Night light" },
+    ],
+  });
+  return async () => ({
+    current: () => true,
+    data: {
+      targets: async () => {
+        calls.push("registry");
+        return registry;
+      },
+      entities: async () => {
+        calls.push("states");
+        return [];
+      },
+    } as unknown as HomeData,
+  });
+}
+
+test("linked package selectors use registry IDs and respect device integration and existing labels", async () => {
+  const calls: string[] = [];
+  const { complete, text } = await fixture(
+    true,
+    registryInputs,
+    linkedRegistry(calls),
+  );
+  const prefix = text.slice(0, text.indexOf("reference_entity"));
+  for (const [suffix, expected, name] of [
+    ["controller: br", "bridge", "Lighting bridge"],
+    ["room: wo", "work", "Office"],
+    ["level: up", "upper", "Upstairs"],
+    ["tags:\n            - reading\n            - ni", "night", "Night light"],
+  ] as const) {
+    const draft = prefix + suffix;
+    const items = await complete(draft);
+    assert.deepEqual(
+      items?.map((item: { insertText: string }) => item.insertText),
+      [expected],
+      suffix,
+    );
+    assert.equal(items[0].detail, name);
+    assert.equal(
+      draft.slice(items[0].range.start, items[0].range.end),
+      suffix.slice(-2),
+    );
+  }
+  assert.deepEqual(calls, Array(4).fill("registry"));
+});
+
+test("unlinked packages offer local input keys without suggesting registry IDs", async () => {
+  const { complete, text } = await fixture(
+    false,
+    registryInputs,
+    async () => undefined,
+  );
+  const prefix = text.slice(0, text.indexOf("reference_entity"));
+  assert.ok(
+    (await complete(prefix + "con")).some(
+      (item: { insertText: string }) => item.insertText === "controller: ",
+    ),
+  );
+  for (const suffix of [
+    "controller: br",
+    "room: wo",
+    "level: up",
+    "tags:\n          - ni",
+  ])
+    assert.equal((await complete(prefix + suffix))?.length ?? 0, 0, suffix);
+});
+
+test("linked package hovers resolve only registry selectors and nested target IDs", async () => {
+  const calls: string[] = [];
+  const instance = body.replace(
+    "reference_entity: binary_sensor.front",
+    `controller: bridge
+        destination:
+          area_id: work
+        message: bridge`,
+  );
+  const { providers, doc, text } = await fixture(
+    true,
+    registryInputs,
+    linkedRegistry(calls),
+    instance,
+  );
+  const hover = (offset: number) =>
+    providers.Hover.provideHover(doc, offset + 2);
+  assert.equal(await hover(text.lastIndexOf("bridge")), undefined);
+  assert.deepEqual(calls, []);
+  for (const [id, name] of [
+    ["bridge", "Lighting bridge"],
+    ["work", "Office"],
+  ]) {
+    const start = text.indexOf(id);
+    const item = await hover(start);
+    assert.ok(item?.contents.value.includes(name), id);
+    assert.equal(item.range.start, start);
+    assert.equal(item.range.end, start + id.length);
+  }
+  assert.deepEqual(calls, ["registry", "registry"]);
 });
