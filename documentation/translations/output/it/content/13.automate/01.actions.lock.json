@@ -3041,6 +3041,20 @@
       "date": "2026-12-19"
     },
     {
+      "id": "value-history",
+      "hash": "94f86c15dfce4cbe",
+      "source": "6a17cfea361c5b6a",
+      "glossary": {
+        "action": "azione",
+        "area": "area",
+        "label": "etichetta",
+        "number": "numero",
+        "try this action": "prova questa azione"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-19"
+    },
+    {
       "id": "statistics-set-sampling",
       "hash": "d1dcd4789ceb07d4",
       "source": "5301d184281e0004",

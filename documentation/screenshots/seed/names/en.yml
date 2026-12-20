@@ -244,6 +244,10 @@ automation:
     name: Dehumidifier check
     description: Says so when the dehumidifier has not run for two days.
     message: "The dehumidifier has not run for two days. Is the tank full?"
+  warm_living_room:
+    name: "Warm living room"
+    description: "Says so in the evening when the living room got warmer than 25 °C today."
+    message: "The living room got warmer than 25 °C today. Close the blinds earlier tomorrow?"
 
 script:
   goodnight: Goodnight

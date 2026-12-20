@@ -83,6 +83,8 @@ tools:
     description: What happened between two moments, for one entity, one area or the whole home, with what caused each change.
   spook__history:
     description: 'Looks back at the history of entities, or of everything in an area, on a floor or with a label, for one state: was each in it, how long, how often did it go into it, and when was it last. Like "how many times did the front door open today" or "was any window in the bedroom open". Says so when the recorder does not keep that far back.'
+  spook__value_history:
+    description: 'Looks back at the numbers of sensors, or of everything in an area, on a floor or with a label: the highest, the lowest, the average and the usage in a window, and compared to a day, a week or a year earlier. Like "how much energy did we use yesterday" or "is it warmer than yesterday". Says so when a sensor has no statistics that far back.'
   spook__why:
     description: 'Why an entity changed, like "why did the hallway light turn on": followed back through the automations and scripts to where it started. When it started with Home Assistant starting, or with a reload, it says so.'
   spook__why_not:

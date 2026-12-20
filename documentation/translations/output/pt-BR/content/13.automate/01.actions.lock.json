@@ -2736,6 +2736,18 @@
       "date": "2026-12-19"
     },
     {
+      "id": "value-history",
+      "hash": "2e1a92a732b0e14b",
+      "source": "6a17cfea361c5b6a",
+      "glossary": {
+        "action": "ação",
+        "area": "área",
+        "label": "etiqueta"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-19"
+    },
+    {
       "id": "statistics-set-sampling",
       "hash": "95782f40dbc2a3f2",
       "source": "5301d184281e0004",

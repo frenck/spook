@@ -3176,6 +3176,21 @@ Fails at random. For trying out what your automation does when a step goes wrong
 
 Documentation: https://spook.boo/other-features#random-fail
 
+### `spook.value_history`: Value history
+
+Looks back at the values of sensors and answers for each: the highest, the lowest, the average and the usage in the window. With Compared to, the same for the earlier window, and the differences.
+
+Response: always. Call it asking for the response, or it fails.
+
+Target: `sensor` entities, or the devices, areas, floors and labels holding them.
+
+Data:
+
+- `window` (required, choose): How far back to look. Recent statistics come in steps of 5 minutes, older ones by the hour. Default: `{'active_choice': 'in_the_last', 'in_the_last': {'hours': 1}, 'period': 'today'}`. Example: `{'period': 'today'}`.
+- `compared_to` (optional, one of `day_before`, `week_before`, `year_before`, `period_before`): Compare with an earlier window: the same one a day, a week or a year earlier, or the one right before it. A period still running, like today, is compared with the same part of the earlier one. Example: `day_before`.
+
+Documentation: https://spook.boo/other-features#value-history-of-a-sensor
+
 ### `spook.wait_for_condition`: Wait for a condition
 
 Wait until a condition is true. Returns straight away if it already is.

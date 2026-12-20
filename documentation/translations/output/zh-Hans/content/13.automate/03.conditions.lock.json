@@ -165,12 +165,20 @@
     },
     {
       "id": "last-time",
-      "hash": "0a996a5d8468c313",
-      "source": "c60be62f31c3f8ef",
+      "hash": "41818b845d350f78",
+      "source": "fb29f5d87a8684d6",
       "glossary": {
         "entity": "实体",
         "state": "状态"
       },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-19"
+    },
+    {
+      "id": "value-history",
+      "hash": "24d497be7d1f911c",
+      "source": "65feed2c04760d31",
+      "glossary": {},
       "model": "claude-opus-5-5",
       "date": "2026-12-19"
     }

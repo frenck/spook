@@ -226,6 +226,10 @@ automation:
     name: Controllo del deumidificatore
     description: Avvisa quando il deumidificatore non funziona da due giorni.
     message: "Il deumidificatore non funziona da due giorni. Il serbatoio è pieno?"
+  warm_living_room:
+    name: "Soggiorno caldo"
+    description: "Avvisa la sera quando oggi il soggiorno ha superato i 25 °C."
+    message: "Oggi il soggiorno ha superato i 25 °C. Abbassare le tapparelle prima domani?"
 
 script:
   goodnight: Buonanotte

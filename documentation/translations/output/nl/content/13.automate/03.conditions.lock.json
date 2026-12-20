@@ -163,12 +163,20 @@
     },
     {
       "id": "last-time",
-      "hash": "4fab38be227b2ae8",
-      "source": "c60be62f31c3f8ef",
+      "hash": "cbc5dab81ca61fae",
+      "source": "fb29f5d87a8684d6",
       "glossary": {
         "entity": "entiteit",
         "state": "status"
       },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-19"
+    },
+    {
+      "id": "value-history",
+      "hash": "24d497be7d1f911c",
+      "source": "65feed2c04760d31",
+      "glossary": {},
       "model": "claude-opus-5-5",
       "date": "2026-12-19"
     }

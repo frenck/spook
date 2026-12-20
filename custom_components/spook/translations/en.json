@@ -488,6 +488,22 @@
         "in_the_last": "In the last",
         "period": "Period"
       }
+    },
+    "value_history_statistic": {
+      "options": {
+        "highest": "Highest",
+        "lowest": "Lowest",
+        "average": "Average",
+        "usage": "Usage"
+      }
+    },
+    "value_history_compared_to": {
+      "options": {
+        "day_before": "A day earlier",
+        "week_before": "A week earlier",
+        "year_before": "A year earlier",
+        "period_before": "Right before"
+      }
     }
   },
   "conditions": {
@@ -690,6 +706,32 @@
         "how_long_ago": {
           "name": "How long ago",
           "description": "The time ago to compare with. History is kept 10 days by default."
+        }
+      }
+    },
+    "value_history": {
+      "name": "Value history",
+      "description": "Passes when a number from the history of a sensor is above or below a threshold. Highest temperature today, rain this week, warmer than yesterday. For things that are on or off, use the History conditions.",
+      "fields": {
+        "behavior": {
+          "name": "Behavior",
+          "description": "Whether any of the entities passing is enough, or all of them have to."
+        },
+        "statistic": {
+          "name": "What",
+          "description": "Which number to take from the window. Usage is for meters that count up, like energy or rain."
+        },
+        "window": {
+          "name": "Window",
+          "description": "How far back to look. Recent statistics come in steps of 5 minutes, older ones by the hour."
+        },
+        "compared_to": {
+          "name": "Compared to",
+          "description": "Compare with an earlier window: the same one a day, a week or a year earlier, or the one right before it. A period still running, like today, is compared with the same part of the earlier one."
+        },
+        "threshold": {
+          "name": "Threshold",
+          "description": "Without Compared to, the value itself is checked. With Compared to, the difference is: now minus then. Above 2 with A day earlier means 2 more than a day earlier."
         }
       }
     }
@@ -1956,6 +1998,30 @@
     },
     "history_state_before_kept": {
       "message": "History is not known: the entity was unavailable or unknown since before the oldest history the recorder keeps, so the state it was in then is not known."
+    },
+    "value_history_not_yet": {
+      "message": "Value history is not known yet: it is still being worked out from the statistics."
+    },
+    "value_history_no_statistics": {
+      "message": "Value history is not known: {entity_id} has no long-term statistics. A sensor gets them with a state class, like measurement or total."
+    },
+    "value_history_no_usage": {
+      "message": "Value history is not known: {entity_id} measures, it does not count up, so it has no usage. Use Highest, Lowest or Average for it."
+    },
+    "value_history_no_highest_lowest_average": {
+      "message": "Value history is not known: {entity_id} counts up, so it has no highest, lowest or average. Use Usage for it."
+    },
+    "value_history_before_statistics": {
+      "message": "Value history is not known that far back: the statistics of {entity_id} start at {known_from}."
+    },
+    "value_history_no_data": {
+      "message": "Value history is not known: {entity_id} has no statistics from {start} to {end}."
+    },
+    "value_history_not_a_sensor": {
+      "message": "Value history only looks at sensors, which keep statistics. {entity_id} is not a sensor."
+    },
+    "value_history_threshold_not_a_number": {
+      "message": "Value history is not known: the threshold {entity_id} has no number for a state."
     }
   },
   "issues": {
@@ -7076,6 +7142,20 @@
           "description": "How far back to look. History is kept 10 days by default."
         }
       }
+    },
+    "value_history": {
+      "name": "Value history",
+      "description": "Looks back at the values of sensors and answers for each: the highest, the lowest, the average and the usage in the window. With Compared to, the same for the earlier window, and the differences.",
+      "fields": {
+        "window": {
+          "name": "Window",
+          "description": "How far back to look. Recent statistics come in steps of 5 minutes, older ones by the hour."
+        },
+        "compared_to": {
+          "name": "Compared to",
+          "description": "Compare with an earlier window: the same one a day, a week or a year earlier, or the one right before it. A period still running, like today, is compared with the same part of the earlier one."
+        }
+      }
     }
   },
   "config_panel": {
@@ -8650,6 +8730,7 @@
         "get_states": "Read what things are doing now",
         "timeline": "Tell what happened between two moments",
         "history": "Answer was it, how long, how often and when last, for one state",
+        "value_history": "Answer the highest, lowest, average and usage of sensors, and compared to before",
         "why": "Explain why something changed",
         "why_not": "Explain why something did not change",
         "camera_look": "Look through a camera",

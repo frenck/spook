@@ -6098,6 +6098,65 @@ history:
                     - last_month
                     - this_year
 
+value_history:
+  name: Value history 👻
+  description: >-
+    Looks back at the values of sensors and answers for each: the highest,
+    the lowest, the average and the usage in the window. With Compared to,
+    the same for the earlier window, and the differences.
+  target:
+    entity:
+      domain: sensor
+  fields:
+    window:
+      name: Window
+      description: How far back to look. Recent statistics come in steps of 5 minutes, older ones by the hour.
+      required: true
+      example:
+        period: today
+      default:
+        active_choice: in_the_last
+        in_the_last:
+          hours: 1
+        period: today
+      selector:
+        choose:
+          translation_key: history_window
+          choices:
+            in_the_last:
+              selector:
+                duration:
+                  enable_day: true
+            period:
+              selector:
+                select:
+                  translation_key: history_period
+                  mode: dropdown
+                  options:
+                    - today
+                    - yesterday
+                    - this_week
+                    - last_week
+                    - this_month
+                    - last_month
+                    - this_year
+    compared_to:
+      name: Compared to
+      description: >-
+        Compare with an earlier window: the same one a day, a week or a year
+        earlier, or the one right before it. A period still running, like
+        today, is compared with the same part of the earlier one.
+      required: false
+      example: day_before
+      selector:
+        select:
+          translation_key: value_history_compared_to
+          options:
+            - day_before
+            - week_before
+            - year_before
+            - period_before
+
 group_add_members:
   name: Add members to a group 👻
   description: >-

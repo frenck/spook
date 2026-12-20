@@ -1366,6 +1366,13 @@
       "needs": null
     },
     {
+      "name": "spook__value_history",
+      "group": "home_at_a_glance",
+      "kind": "looks",
+      "asks_first": false,
+      "needs": null
+    },
+    {
       "name": "spook__whoami",
       "group": "people_and_access",
       "kind": "looks",
@@ -3203,6 +3210,7 @@
         "spook__get_states": "Read what things are doing now",
         "spook__timeline": "Tell what happened between two moments",
         "spook__history": "Answer was it, how long, how often and when last, for one state",
+        "spook__value_history": "Answer the highest, lowest, average and usage of sensors, and compared to before",
         "spook__why": "Explain why something changed",
         "spook__why_not": "Explain why something did not change",
         "spook__camera_look": "Look through a camera",

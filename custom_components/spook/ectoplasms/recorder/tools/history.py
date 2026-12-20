@@ -129,25 +129,11 @@ class SpookTool(AbstractSpookTool):
         self, hass: HomeAssistant, args: dict[str, Any], llm_context: LLMContext
     ) -> ToolResult:
         """Read the history."""
-        if (WINDOW_IN_THE_LAST in args) == (WINDOW_PERIOD in args):
-            return error("Give a window: either 'in_the_last' or 'period', not both.")
+        window = tool_window(args)
+        if isinstance(window, str):
+            return error(window)
 
-        window: dict[str, Any]
-        if WINDOW_PERIOD in args:
-            window = {WINDOW_PERIOD: args[WINDOW_PERIOD]}
-        else:
-            try:
-                in_the_last = cv.positive_time_period(args[WINDOW_IN_THE_LAST])
-            except vol.Invalid:
-                in_the_last = None
-            if not in_the_last:
-                return error(
-                    "'in_the_last' is not a time to look back, like '01:00:00' "
-                    "or '72:00:00'."
-                )
-            window = {WINDOW_IN_THE_LAST: in_the_last}
-
-        target = _target(hass, args)
+        target = tool_target(hass, args)
         if isinstance(target, str):
             return error(target)
 
@@ -178,7 +164,28 @@ class SpookTool(AbstractSpookTool):
         )
 
 
-def _target(hass: HomeAssistant, args: dict[str, Any]) -> dict[str, list[str]] | str:
+def tool_window(args: dict[str, Any]) -> dict[str, Any] | str:
+    """Return the window the tool was given, or what is wrong with it."""
+    if (WINDOW_IN_THE_LAST in args) == (WINDOW_PERIOD in args):
+        return "Give a window: either 'in_the_last' or 'period', not both."
+
+    if WINDOW_PERIOD in args:
+        return {WINDOW_PERIOD: args[WINDOW_PERIOD]}
+
+    try:
+        in_the_last = cv.positive_time_period(args[WINDOW_IN_THE_LAST])
+    except vol.Invalid:
+        in_the_last = None
+    if not in_the_last:
+        return (
+            "'in_the_last' is not a time to look back, like '01:00:00' or '72:00:00'."
+        )
+    return {WINDOW_IN_THE_LAST: in_the_last}
+
+
+def tool_target(
+    hass: HomeAssistant, args: dict[str, Any]
+) -> dict[str, list[str]] | str:
     """Return the target the tool was given, or why it names nothing there is."""
     target: dict[str, list[str]] = {}
 
