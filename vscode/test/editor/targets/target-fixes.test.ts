@@ -13,7 +13,7 @@ const stub =
  export const commands={registerCommand(id,callback){this[id]=callback}};
  export const languages={registerCodeActionsProvider(_,provider){this.provider=provider}};
  export const window={showWarningMessage(){}}, workspace={}, Disposable={from(){}};
- export const CodeActionKind={QuickFix:"quickfix"}, CodeActionTriggerKind={Automatic:2};
+ export const CodeActionKind={QuickFix:"quickfix"}, CodeActionTriggerKind={Invoke:1,Automatic:2};
  export class CodeAction {constructor(title,kind){this.title=title;this.kind=kind}}
  export class Range {constructor(start,end){this.start=start;this.end=end}}
  export class WorkspaceEdit {
@@ -21,7 +21,9 @@ const stub =
    replace(uri,{start,end},text,metadata){this.changes.push({uri,start,end,text,...(metadata&&{metadata})})}
  }
 `);
-const { commands, languages, window, workspace } = await import(stub);
+const { commands, languages, window, workspace, CodeActionTriggerKind } =
+  await import(stub);
+const { Invoke, Automatic } = CodeActionTriggerKind;
 const hooks = registerHooks({
   resolve(name, ctx, next) {
     return name === "vscode"
@@ -47,7 +49,12 @@ const template = `sequence:
 const managed = "spook:/lights.yaml";
 const linked = "file:///config/scripts/lights.yaml";
 
-async function offer(text = literal, uri = managed) {
+async function fixture(
+  text: string,
+  uri: string,
+  renamed: boolean,
+  triggerKind: number,
+) {
   const start = text.indexOf("light.old");
   const source = { current: true };
   let onRefresh: (() => void) | undefined;
@@ -59,6 +66,7 @@ async function offer(text = literal, uri = managed) {
     floors: [],
     labels: [],
   };
+  if (!renamed) delete registry.entity_renames["light.old"];
   let reads = 0;
   const data = homeData(
     {
@@ -99,14 +107,17 @@ async function offer(text = literal, uri = managed) {
   const diagnostic = {
     ...(text === template && uri === managed
       ? { source: "Spook templates", code: "template.renamed" }
-      : { source: "Spook", code: "target.renamed" }),
+      : {
+          source: "Spook",
+          code: renamed ? "target.renamed" : "target.missing",
+        }),
     range: { start, end: start + "light.old".length },
   };
   const actions: CodeAction[] = await languages.provider.provideCodeActions(
     doc,
     { start, end: start },
     {
-      triggerKind: 2,
+      triggerKind,
       diagnostics: [
         diagnostic,
         { ...diagnostic, source: "Other" },
@@ -118,6 +129,37 @@ async function offer(text = literal, uri = managed) {
     },
     { isCancellationRequested: false },
   );
+  assert.equal(reads, 1);
+  return {
+    registry,
+    diagnostic,
+    actions,
+    applied,
+    renames,
+    onRefresh(
+      callback: (
+        doc: { version: number },
+        source: { current: boolean },
+      ) => void,
+    ) {
+      onRefresh = () => callback(doc, source);
+    },
+    async execute(action: CodeAction) {
+      const command = action?.command;
+      assert.ok(command?.arguments);
+      await commands[command.command](...command.arguments);
+      assert.equal(
+        reads,
+        2,
+        "recheck the registry after invalidating the cache",
+      );
+    },
+  };
+}
+
+async function offer(text = literal, uri = managed) {
+  const host = await fixture(text, uri, true, Automatic);
+  const { actions, diagnostic, applied } = host;
   if (text === template)
     assert.deepEqual(
       actions.map((action) => action.title),
@@ -144,33 +186,52 @@ async function offer(text = literal, uri = managed) {
   assert.ok(!preview.isPreferred);
   assert.deepEqual(preview.diagnostics, [diagnostic]);
   assert.equal(preview.edit, undefined);
-  assert.equal(reads, 1);
-  return {
-    registry,
-    preview,
-    actions,
-    applied,
-    renames,
-    onRefresh(
-      callback: (
-        doc: { version: number },
-        source: { current: boolean },
-      ) => void,
-    ) {
-      onRefresh = () => callback(doc, source);
-    },
-    async execute(action = fix) {
-      const command = action?.command;
-      assert.ok(command?.arguments);
-      await commands[command.command](...command.arguments);
-      assert.equal(
-        reads,
-        2,
-        "recheck the registry after invalidating the cache",
-      );
-    },
-  };
+  return { ...host, preview, execute: (action = fix) => host.execute(action) };
 }
+
+test("explicit missing target fixes offer review of one picked occurrence alongside the direct choice", async () => {
+  const title = "Review a replacement for light.old…";
+  for (const [renamed, trigger] of [
+    [true, Invoke],
+    [false, Automatic],
+  ] as const) {
+    const { actions } = await fixture(literal, managed, renamed, trigger);
+    assert.ok(!actions.some((action) => action.title === title));
+  }
+  for (const review of [false, true]) {
+    const host = await fixture(literal, managed, false, Invoke);
+    const action = host.actions[review ? 1 : 0];
+    assert.equal(action.title, review ? title : "Replace light.old…");
+    assert.equal(action.edit, undefined);
+    window.showQuickPick = (items: { id: string }[]) =>
+      items.find(({ id }) => id === "light.other");
+    await host.execute(action);
+    const start = literal.indexOf("light.old");
+    assert.deepEqual(host.applied, [
+      {
+        uri: managed,
+        start,
+        end: start + "light.old".length,
+        text: "light.other",
+        ...(review && {
+          metadata: {
+            label: "light.old → light.other",
+            needsConfirmation: true,
+          },
+        }),
+      },
+    ]);
+  }
+});
+
+test("a target removed while the picker is open cannot enter preview", async () => {
+  const host = await fixture(literal, managed, false, Invoke);
+  window.showQuickPick = (items: { id: string }[]) =>
+    items.find(({ id }) => id === "light.other");
+  host.onRefresh(() => host.registry.entities.pop());
+  await host.execute(host.actions[1]);
+  assert.deepEqual(host.applied, []);
+});
 
 test("the preferred rename fix replaces only the selected literal", async () => {
   const start = literal.indexOf("light.old");

@@ -1213,7 +1213,9 @@ automations and scripts, their YAML files and trigger-based template
 blocks in configuration files, includes and packages. Cleanup leaves
 template entity attributes alone. **Quick Fix** (⌘. or Ctrl+.) changes
 one key or all supported keys in the file. It keeps comments, quotes and
-service payloads intact. **Update all** opens VS Code’s Refactor Preview.
+service payloads intact. Choose **Review…** to preview a single
+syntax change, state correction, dashboard link, input or entity replacement.
+**Update all** opens VS Code’s Refactor Preview.
 Select the changes you want and choose **Apply**. Review the result before
 saving. Replacing several occurrences of an entity ID in one file also
 opens this preview.
@@ -2171,6 +2173,9 @@ or unfinished upload stops publication for manual inspection. Rebuilding
 or signing again can produce different bytes.
 
 #### Publish the extension to both registries
+
+The **Changelog** tab in a stable extension package links to the GitHub
+release notes for the same version of Spook and the extension.
 
 The release workflow can publish the signed VSIX to the VS Code Marketplace
 and Open VSX after GitHub has verified the complete stable release. To enable

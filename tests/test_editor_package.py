@@ -97,8 +97,18 @@ VSIX_MANIFEST = """<?xml version="1.0" encoding="utf-8"?>
   <Assets>
     <Asset Type="Microsoft.VisualStudio.Services.Icons.Default"
            Path="extension/dist/spook.png" Addressable="true" />
+    <Asset Type="Microsoft.VisualStudio.Services.Content.Changelog"
+           Path="extension/changelog.md" Addressable="true" />
   </Assets>
 </PackageManifest>"""
+
+
+def write_changelog(extension: ZipFile, version: str, without: str | None) -> None:
+    """Add the expected release notes unless a test replaces them."""
+    if without != "changelog.md":
+        extension.writestr(
+            "extension/changelog.md", editor_package.changelog(f"v{version}")
+        )
 
 
 def write_extension(
@@ -151,6 +161,7 @@ def write_extension(
         ):
             if name != without:
                 extension.write(editor_package.EDITOR / name, "extension/" + name)
+        write_changelog(extension, version, without)
         extension.writestr(
             "extension/dist/contract.json",
             json.dumps({**editor_package.contract(), "protocol_max": protocol}),
@@ -308,6 +319,36 @@ def test_verify_icon(tmp_path: Path, before: str, after: str) -> None:
 
 
 @pytest.mark.parametrize(
+    ("before", "after"),
+    [
+        ('Path="extension/changelog.md"', 'Path="other/changelog.md"'),
+        (
+            "</Assets>",
+            (
+                '<Asset Type="Microsoft.VisualStudio.Services.Content.Changelog"'
+                ' Path="extension/changelog.md" Addressable="true" /></Assets>'
+            ),
+        ),
+        (
+            (
+                '<Asset Type="Microsoft.VisualStudio.Services.Content.Changelog"\n'
+                '           Path="extension/changelog.md" Addressable="true" />'
+            ),
+            "",
+        ),
+    ],
+)
+def test_verify_changelog_asset(tmp_path: Path, before: str, after: str) -> None:
+    """Reject missing, conflicting or misplaced Changelog asset references."""
+    write_extension(tmp_path, "1.2.3", without="extension.vsixmanifest")
+    xml = VSIX_MANIFEST.format(version="1.2.3").replace(before, after)
+    with ZipFile(tmp_path / "spook.vsix", "a") as archive:
+        archive.writestr("extension.vsixmanifest", xml)
+        with pytest.raises(ValueError, match="Invalid VSIX changelog asset"):
+            editor_package.verify_extension(archive, "1.2.3")
+
+
+@pytest.mark.parametrize(
     "field",
     [
         "publisher",
@@ -348,6 +389,7 @@ def test_verify_extension_manifest(tmp_path: Path, field: str) -> None:
         ("dist/themes/spook-light.json", "{}", "Incorrect VSIX theme"),
         ("media/spook.svg", "other", "Unexpected contents"),
         ("syntaxes/jinja.tmLanguage.json", "{}", "Unexpected contents"),
+        ("changelog.md", "stale", "Incorrect VSIX changelog"),
     ],
 )
 def test_verify_extension_assets(
@@ -481,3 +523,31 @@ def test_verify_record_mismatch(
         (tmp_path / "spook.vsix").write_bytes(b"changed")
     with pytest.raises(ValueError, match=error):
         editor_package.verify_record(tag)
+
+
+@pytest.mark.parametrize("tag", ["v6.1.0", "V6.1.0", "6.1.0"])
+def test_changelog_tag(tag: str) -> None:
+    """GitHub tags are case-sensitive even when the editor version is identical."""
+    assert (
+        f"https://github.com/frenck/spook/releases/tag/{tag}?"
+        in editor_package.changelog(tag)
+    )
+
+
+@pytest.mark.parametrize(
+    "tag",
+    [
+        "v5.0.0.beta1",
+        "v6.1.0-rc1",
+        "v6.1",
+        "v6.1.0.0",
+        "v6.01.0",
+        "v٦.1.0",
+        "latest",
+        "",
+    ],
+)
+def test_rejects_non_stable_tag(tag: str) -> None:
+    """Prereleases and malformed tags have no release notes to link to."""
+    with pytest.raises(ValueError, match="stable"):
+        editor_package.changelog(tag)

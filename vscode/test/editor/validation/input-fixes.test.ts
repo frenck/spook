@@ -13,7 +13,7 @@ const stub =
   export class CodeAction { constructor(title) { this.title = title } }
   export class Range { constructor(start, end) { this.start = start; this.end = end } }
   export class WorkspaceEdit {
-    replace(uri, range, value) { this.range = range; this.value = value }
+    replace(uri, range, value, metadata) { Object.assign(this, {uri, range, value, metadata}) }
     set(uri, [edit]) { this.edit = edit }
   }
   export const languages = {
@@ -109,13 +109,33 @@ async function fixesAt(
   return { actions, start };
 }
 
+function assertReview(
+  actions: Awaited<ReturnType<typeof fixesAt>>["actions"],
+  before: string,
+  after: string,
+) {
+  assert.equal(actions.length, 2);
+  const [direct, review] = actions;
+  assert.equal(direct.title, `Replace “${before}” with “${after}”`);
+  assert.equal(direct.edit.metadata, undefined);
+  assert.equal(review.title, `Review “${before}” → “${after}”…`);
+  assert.deepEqual(review.diagnostics, direct.diagnostics);
+  assert.deepEqual(
+    { ...review.edit },
+    {
+      ...direct.edit,
+      metadata: { label: `${before} → ${after}`, needsConfirmation: true },
+    },
+  );
+}
+
 test("automatic platform fixes preserve quoting and linked file offsets", async () => {
   for (const scope of ["trigger", "condition"] as const) {
     const { actions, start } = await fixes(
       scope,
       scope === "trigger" ? "" : "# Hall\n",
     );
-    assert.equal(actions.length, 1);
+    assertReview(actions, "'entit_id'", "'entity_id'");
     const { edit } = actions[0];
     assert.equal(edit.value, "'entity_id'");
     assert.equal(edit.range.start, start);
@@ -170,17 +190,32 @@ test("managed and linked dashboard fixes target only the selected action token",
         target,
         code,
       );
-      assert.equal(actions.length, 1, code);
-      assert.equal(
-        actions[0].title,
-        `Replace “${target}” with “${replacement}”`,
-      );
+      assertReview(actions, target, replacement);
       const { edit } = actions[0];
       assert.equal(edit.value, replacement);
       assert.equal(edit.range.start, start);
       assert.equal(edit.range.end, start + target.length);
     }
   }
+});
+
+test("keep all direct action suggestions ahead of their previews", async () => {
+  const data = homeData({
+    async request<T>() {
+      return { demo: { b: {}, c: {} } } as T;
+    },
+  });
+  const { actions } = await fixesAt(
+    data,
+    "automation",
+    "actions:\n  - action: demo.a",
+    "",
+    "demo.a",
+    "action.unknown",
+  );
+  assert.equal(actions.length, 4);
+  assertReview([actions[0], actions[2]], "demo.a", "demo.b");
+  assertReview([actions[1], actions[3]], "demo.a", "demo.c");
 });
 
 test("linked dashboard bounds fixes skip shared YAML", async () => {
@@ -262,7 +297,7 @@ test("replace only a misspelled device choice, preserving quotes in managed and 
       "'Nigt'",
       "action.option",
     );
-    assert.equal(actions.length, 1);
+    assertReview(actions, "'Nigt'", "'Night'");
     assert.equal(actions[0].edit.value, "'Night'");
     assert.equal(actions[0].edit.range.start, start);
     assert.equal(actions[0].edit.range.end, start + 6);
@@ -331,7 +366,7 @@ test("script quick fixes recheck ownership and only edit the caller", async () =
     "rom",
     "script.input_typo",
   );
-  assert.equal(typo.actions[0].title, "Replace “rom” with “room”");
+  assertReview(typo.actions, "rom", "room");
   assert.equal(typo.actions[0].edit.value, "room");
   assert.equal(typo.actions[0].edit.range.start, typo.start);
 });
@@ -346,8 +381,7 @@ test("fix only the duration key in a managed or offline YAML section", async () 
       "second",
       "duration.unit",
     );
-    assert.equal(actions.length, 1);
-    assert.equal(actions[0].title, "Replace “second” with “seconds”");
+    assertReview(actions, "second", "seconds");
     assert.equal(actions[0].edit.value, "seconds");
     assert.equal(actions[0].edit.range.start, start);
     assert.equal(actions[0].edit.range.end, start + 6);
@@ -474,8 +508,7 @@ test("script selector fixes check the diagnostic and edit only its setting", asy
     const { actions, start } = await fix(
       "Unknown option for the number selector.",
     );
-    assert.equal(actions.length, 1);
-    assert.equal(actions[0].title, "Replace “mde” with “mode”");
+    assertReview(actions, "mde", "mode");
     assert.equal(actions[0].edit.value, "mode");
     assert.equal(actions[0].edit.range.start, start);
     assert.equal(actions[0].edit.range.end, start + 3);
@@ -521,7 +554,7 @@ test("offline script fixes use local fields and preserve caller offsets, quotes 
     undefined,
     local,
   );
-  assert.equal(typo.actions[0].title, "Replace “rom” with “room”");
+  assertReview(typo.actions, "rom", "room");
   const edit = typo.actions[0].edit;
   assert.equal(edit.value, "room");
   assert.equal(edit.range.start, typo.start);
@@ -581,7 +614,7 @@ test("linked template fixes show the keyword at the document offset", async () =
     "roundde",
     "template.call.keyword",
   );
-  assert.equal(actions[0].title, "Replace “roundde” with “rounded”");
+  assertReview(actions, "roundde", "rounded");
   assert.equal(actions[0].edit.range.start, start);
   assert.equal(actions[0].edit.value, "rounded");
 });

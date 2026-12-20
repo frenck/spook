@@ -223,14 +223,29 @@ export function registerTemplateChecks(
               finding,
             );
             if (!edit || !finding.stateFix) return;
-            const fix = new CodeAction(
-              `Change “${finding.stateFix.state}” to “${edit.text}”`,
-              CodeActionKind.QuickFix,
-            );
-            fix.diagnostics = [issue];
-            fix.edit = new WorkspaceEdit();
-            fix.edit.replace(doc.uri, issue.range, edit.text);
-            return [fix];
+            const { state } = finding.stateFix;
+            return [false, true].map((review) => {
+              const fix = new CodeAction(
+                review
+                  ? `Review “${state}” → “${edit.text}”…`
+                  : `Change “${state}” to “${edit.text}”`,
+                CodeActionKind.QuickFix,
+              );
+              fix.diagnostics = [issue];
+              fix.edit = new WorkspaceEdit();
+              fix.edit.replace(
+                doc.uri,
+                issue.range,
+                edit.text,
+                review
+                  ? {
+                      label: `${state} → ${edit.text}`,
+                      needsConfirmation: true,
+                    }
+                  : undefined,
+              );
+              return fix;
+            });
           }
           return;
         },

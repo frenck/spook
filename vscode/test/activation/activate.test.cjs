@@ -1,6 +1,6 @@
 const assert = require("node:assert/strict");
 const { execFileSync } = require("node:child_process");
-const { mkdtempSync, rmSync } = require("node:fs");
+const { mkdtempSync, readFileSync, rmSync } = require("node:fs");
 const { tmpdir } = require("node:os");
 const { join } = require("node:path");
 const { registerHooks } = require("node:module");
@@ -82,4 +82,19 @@ function unpack(t) {
 
 test("a saved desktop connection follows a rename and closes on replacement", async (t) => {
   await activate(t, "main", unpack(t), false, require("./saved-login.cjs"));
+});
+
+test("a stable package links its changelog to the release tag", (t) => {
+  const root = unpack(t);
+  const { version } = require(join(root, "package.json"));
+  // Dev builds carry the placeholder 0.0.0 and have no release tag.
+  if (version === "0.0.0") return t.skip("dev build");
+  const link = "https://github.com/frenck/spook/releases/tag/";
+  const changelog = readFileSync(join(root, "changelog.md"), "utf8");
+  assert(
+    ["v", "V", ""].some((prefix) =>
+      changelog.includes(link + prefix + version + "?"),
+    ),
+    link,
+  );
 });

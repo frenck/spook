@@ -316,10 +316,11 @@ jobs:
         working-directory: vscode/dist
         env:
           RELEASE_TAG: ${{ github.event.release.tag_name }}
+          RELEASE_URL: ${{ github.event.release.html_url }}
           PUBLISH_EDITORS: ${{ vars.SPOOK_PUBLISH_EDITORS == 'true' }}
         run: |
           {
-            printf '### GitHub release `%s` verified\n\n' "$RELEASE_TAG"
+            printf '### [GitHub release `%s`](%s) verified\n\n' "$RELEASE_TAG" "$RELEASE_URL"
             echo 'Signed packages (SHA-256)'
             echo '```'
             sha256sum spook.zip spook.vsix

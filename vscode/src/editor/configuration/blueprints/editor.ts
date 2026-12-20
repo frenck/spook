@@ -8,6 +8,7 @@ import { inputHover } from "./input-hover.ts";
 import {
   CodeAction,
   CodeActionKind,
+  CodeActionTriggerKind,
   SnippetTextEdit,
   SnippetString,
   WorkspaceEdit,
@@ -342,6 +343,7 @@ export function registerBlueprints(
             )
               return;
             const fixes: CodeAction[] = [];
+            const reviews: CodeAction[] = [];
             for (const problem of selectorProblems(doc.getText())) {
               if (!problem.replacements?.length) continue;
               const span = range(doc, problem);
@@ -349,22 +351,33 @@ export function registerBlueprints(
                 item.range.isEqual(span),
               );
               if (!diagnostic) continue;
+              const before = display(doc.getText(span));
               for (const replacement of problem.replacements) {
                 const fix = new CodeAction(
-                  "Replace “" +
-                    display(doc.getText(span)) +
-                    "” with “" +
-                    replacement +
-                    "”",
+                  `Replace “${before}” with “${replacement}”`,
                   CodeActionKind.QuickFix,
                 );
                 fix.diagnostics = [diagnostic];
                 fix.edit = new WorkspaceEdit();
                 fix.edit.replace(doc.uri, span, replacement);
                 fixes.push(fix);
+
+                if (request.triggerKind !== CodeActionTriggerKind.Invoke)
+                  continue;
+                const review = new CodeAction(
+                  `Review “${before}” → “${replacement}”…`,
+                  CodeActionKind.QuickFix,
+                );
+                review.diagnostics = [diagnostic];
+                review.edit = new WorkspaceEdit();
+                review.edit.replace(doc.uri, span, replacement, {
+                  label: `${before} → ${replacement}`,
+                  needsConfirmation: true,
+                });
+                reviews.push(review);
               }
             }
-            return fixes;
+            return [...fixes, ...reviews];
           }
           const issues = request.diagnostics.filter(
             (d) => d.source === "Spook" && d.code === "missing-blueprint-input",

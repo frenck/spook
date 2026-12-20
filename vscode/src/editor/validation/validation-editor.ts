@@ -39,8 +39,9 @@ function range(doc: TextDocument, span: Span) {
   return new Range(doc.positionAt(span.start), doc.positionAt(span.end));
 }
 
-function fixAction(doc: TextDocument, title: string, fixes: SyntaxFix[]) {
-  const edit = new WorkspaceEdit();
+function fixActions(doc: TextDocument, title: string, fixes: SyntaxFix[]) {
+  const direct = fixes.length === 1 ? new WorkspaceEdit() : undefined;
+  const review = new WorkspaceEdit();
   let count = 0;
   const labels = new Map<string, number>();
   for (const fix of fixes) {
@@ -49,27 +50,36 @@ function fixAction(doc: TextDocument, title: string, fixes: SyntaxFix[]) {
       const span = range(doc, change);
       const label = doc.getText(span) + " → " + change.text;
       labels.set(label, (labels.get(label) ?? 0) + 1);
-      edit.replace(doc.uri, span, change.text, {
+      direct?.replace(doc.uri, span, change.text, {
         label,
-        needsConfirmation: fixes.length > 1,
+        needsConfirmation: false,
+      });
+      review.replace(doc.uri, span, change.text, {
+        label,
+        needsConfirmation: true,
       });
     }
   }
   // Individual key fixes already name both tokens. A dashboard gesture
   // can require several coordinated changes even for a single fix.
-  if (
-    fixes.length > 1 ||
-    fixes[0].findings[0].code === "dashboard_call_service"
-  ) {
-    if (count > fixes.length) title += ` (${count} edits)`;
-    const summary = [...labels].map(([label, count]) =>
+  const summary = [...labels]
+    .map(([label, count]) =>
       count === 1 ? label : label + " (×" + count + ")",
-    );
-    title += " · " + summary.join(", ");
-  }
+    )
+    .join(", ");
+  const edits = count > fixes.length ? ` (${count} edits)` : "";
+  if (!direct || fixes[0].findings[0].code === "dashboard_call_service")
+    title += edits + " · " + summary;
+  const preview = new CodeAction(
+    direct ? `Review ${summary}${edits}…` : title,
+    CodeActionKind.QuickFix,
+  );
+  preview.edit = review;
+  if (!direct) return [preview];
   const action = new CodeAction(title, CodeActionKind.QuickFix);
-  action.edit = edit;
-  return action;
+  action.edit = direct;
+  action.isPreferred = true;
+  return [action, preview];
 }
 
 export function syntaxActions(
@@ -84,10 +94,10 @@ export function syntaxActions(
         range(doc, finding.span).intersection(selection),
       ),
     )
-    .map((fix) => fixAction(doc, fix.title, [fix]));
+    .flatMap((fix) => fixActions(doc, fix.title, [fix]));
   if (actions.length && fixes.length > 1)
     actions.push(
-      fixAction(
+      ...fixActions(
         doc,
         `Update all ${fixes.length} legacy syntax uses in this ${target}`,
         fixes,

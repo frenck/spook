@@ -18,9 +18,10 @@ const api =
   "data:text/javascript," +
   encodeURIComponent(`
 export const CompletionItemKind={}, Disposable={}, FileType={}, FileSystemError={}, Diagnostic={}, DiagnosticSeverity={}, CodeActionKind={QuickFix:{}}, SnippetString={}, SnippetTextEdit={};
+export const CodeActionTriggerKind={Invoke:1,Automatic:2};
 export class CodeAction { constructor(title,kind){Object.assign(this,{title,kind})} }
 export class WorkspaceEdit extends Map {
-  replace(uri,range,newText){this.set(uri,[...(this.get(uri)??[]),{range,newText}])}
+  replace(uri,range,newText,metadata){this.set(uri,[...(this.get(uri)??[]),{range,newText,metadata}])}
 }
 export const ColorThemeKind={},window={},commands={},env={},languages = {}, workspace = {}, Uri = {joinPath: (_, ...parts) => parts.join("/")};
 export class CompletionItem { constructor(label) {this.label=label} }
@@ -37,7 +38,9 @@ export class MarkdownString {
 }
 export class Hover { constructor(contents, range){Object.assign(this,{contents,range})} }
 `);
-const { languages, workspace, Range } = await import(api);
+const { languages, workspace, Range, CodeActionTriggerKind } = await import(
+  api
+);
 const hooks = registerHooks({
   resolve(name, context, next) {
     return name === "vscode"
@@ -652,22 +655,42 @@ test("selector quick fixes replace only a current Spook diagnostic on a blueprin
     issue = diagnostic,
     file = definition,
     content = text,
+    triggerKind = CodeActionTriggerKind.Invoke,
   ) {
     return (
       (await providers.CodeActions.provideCodeActions(
         document(content, file),
         issue.range,
-        { diagnostics: [issue] },
+        { diagnostics: [issue], triggerKind },
         {},
       )) ?? []
     );
   }
   const fixes = await actions();
-  assert.equal(fixes.length, 1);
+  assert.equal(fixes.length, 2);
   assert.equal(fixes[0].title, "Replace “mutiple” with “multiple”");
   const { edit } = fixes[0];
   assert.deepEqual([...edit.keys()], [definition]);
-  assert.deepEqual(edit.get(definition), [{ range, newText: "multiple" }]);
+  const change = { range, newText: "multiple" };
+  assert.deepEqual(edit.get(definition), [{ ...change, metadata: undefined }]);
+  assert.equal(fixes[1].title, "Review “mutiple” → “multiple”…");
+  assert.deepEqual(fixes[1].diagnostics, [diagnostic]);
+  assert.deepEqual([...fixes[1].edit.keys()], [definition]);
+  assert.deepEqual(fixes[1].edit.get(definition), [
+    {
+      ...change,
+      metadata: { label: "mutiple → multiple", needsConfirmation: true },
+    },
+  ]);
+  assert.deepEqual(
+    await actions(
+      diagnostic,
+      definition,
+      text,
+      CodeActionTriggerKind.Automatic,
+    ),
+    [fixes[0]],
+  );
   for (const issue of [
     { ...diagnostic, source: "YAML" },
     { ...diagnostic, code: "other" },

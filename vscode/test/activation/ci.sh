@@ -18,5 +18,6 @@ curl -fsSL --retry 3 -o "$archive" \
 echo "cf7e82ca5fe1df664d43a43d900c3c9710f8f3403a5e8d0e18f6a12d10d7401b  $archive" | sha256sum --check
 mkdir -p "$SPOOK_CODE_SERVER_ROOT"
 tar -xzf "$archive" --strip-components=1 -C "$SPOOK_CODE_SERVER_ROOT"
+node test/activation/studio/mcp.mjs
 npm run test:debug
 npm run test:studio

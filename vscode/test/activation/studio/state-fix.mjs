@@ -35,30 +35,47 @@ export async function checkStateFix(page) {
     `alias: Input example
 sequence: [{condition: template, value_template: "{{ is_state('input_boolean.sleep_mode', 'On') }}"}]`,
   );
-  await line(/sleep_mode',\s*'On'/).click();
-  await keyboard.press("End");
-  for (let i = 0; i < 9; i++) await keyboard.press("ArrowLeft");
-  await command("Check Templates");
-  await page
+  const original = line(/sleep_mode',\s*'On'/);
+  const corrected = line(/sleep_mode',\s*'on'/);
+  const finding = page
     .locator(".statusbar-item:visible")
     .filter({ hasText: "1 template finding" })
-    .first()
-    .waitFor();
-  await keyboard.press("ControlOrMeta+.");
-  await page
-    .locator(".action-widget .monaco-list-row:visible")
-    .filter({ hasText: "Change “On” to “on”" })
-    .first()
-    .click();
-  await line(/sleep_mode',\s*'on'/).waitFor();
-  await keyboard.press("ControlOrMeta+z");
-  await line(/sleep_mode',\s*'On'/).waitFor();
+    .first();
+  for (const review of [false, true]) {
+    // Undo clears the diagnostic before the previous status message expires.
+    if (review) await finding.waitFor({ state: "hidden" });
+    await original.click();
+    await keyboard.press("End");
+    for (let i = 0; i < 9; i++) await keyboard.press("ArrowLeft");
+    await command("Check Templates");
+    await finding.waitFor();
+    await keyboard.press("ControlOrMeta+.");
+    await page
+      .locator(".action-widget .monaco-list-row:visible")
+      .filter({
+        hasText: review ? "Review “On” → “on”…" : "Change “On” to “on”",
+      })
+      .click();
+    if (review) {
+      const preview = page.locator(".panel:visible");
+      const accept = preview
+        .locator('[role="checkbox"][aria-checked=false]:visible')
+        .first();
+      await accept.waitFor();
+      await original.waitFor();
+      await accept.click();
+      await preview.getByText("Apply", { exact: true }).first().click();
+    }
+    await corrected.click();
+    await keyboard.press("ControlOrMeta+z");
+    await original.waitFor();
+  }
   await keyboard.press("ControlOrMeta+z");
   await page
     .locator(".tab.active:not(.dirty)")
     .filter({ hasText: "input_example.yaml" })
     .waitFor();
   console.log(
-    "Corrected a literal Jinja state comparison and undid both draft edits",
+    "Verified direct and reviewed Jinja state fixes and undid all draft edits",
   );
 }

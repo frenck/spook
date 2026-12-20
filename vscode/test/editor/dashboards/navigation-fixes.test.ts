@@ -7,11 +7,14 @@ const stub =
   "data:text/javascript," +
   encodeURIComponent(`
   export const CodeActionKind = { QuickFix: "quickfix" };
+  export const CodeActionTriggerKind = { Invoke: 1, Automatic: 2 };
   export class CodeAction {
     constructor(title, kind) { this.title = title; this.kind = kind; }
   }
   export class WorkspaceEdit {
-    replace(uri, range, value) { this.uri = uri; this.range = range; this.value = value; }
+    replace(uri, range, value, metadata) {
+      this.uri = uri; this.range = range; this.value = value; this.metadata = metadata;
+    }
   }
   export const languages = {
     registerCodeActionsProvider(selector, provider) {
@@ -21,7 +24,7 @@ const stub =
     }
   };
 `);
-const { languages } = await import(stub);
+const { CodeActionTriggerKind, languages } = await import(stub);
 const hooks = registerHooks({
   resolve(name, ctx, next) {
     return name === "vscode"
@@ -140,4 +143,31 @@ test("visibility fixes require the current text and a matching diagnostic", asyn
       undefined,
     );
   }
+});
+
+test("offers a confirmed review beside the direct fix on an explicit request", async () => {
+  const issue = diagnostic("dashboard.missing_view", {
+    replacement: "new",
+    original: "old",
+  });
+  registerNavigationFixes({
+    get: () => [issue],
+  } as unknown as DiagnosticCollection);
+
+  const actions = await languages.provider.provideCodeActions(document, range, {
+    diagnostics: [issue],
+    triggerKind: CodeActionTriggerKind.Invoke,
+  });
+
+  assert.equal(actions.length, 2);
+  assert.equal(actions[0].title, "Change view link from “old” to “new”");
+  assert.equal(actions[0].edit.metadata, undefined);
+  assert.equal(actions[1].title, "Review “old” → “new”…");
+  assert.equal(actions[1].kind, "quickfix");
+  assert.deepEqual(actions[1].diagnostics, [issue]);
+  assert.equal(actions[1].edit.value, "new");
+  assert.deepEqual(actions[1].edit.metadata, {
+    label: "old → new",
+    needsConfirmation: true,
+  });
 });

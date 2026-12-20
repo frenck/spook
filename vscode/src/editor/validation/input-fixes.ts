@@ -17,6 +17,7 @@ import {
   SnippetString,
   SnippetTextEdit,
   WorkspaceEdit,
+  type Diagnostic,
   type TextDocument,
 } from "vscode";
 import { yamlSelector, type ResolveSource } from "../completion/source.ts";
@@ -31,14 +32,36 @@ import { checkActions, responseEdit } from "./action-issues.ts";
 import { checkSectionEdit } from "../configuration/sections.ts";
 import { requiredInputs } from "./required-inputs.ts";
 
-function replacementFix(doc: TextDocument, span: Range, replacement: string) {
-  const fix = new CodeAction(
-    `Replace “${display(doc.getText(span))}” with “${display(replacement)}”`,
-    CodeActionKind.QuickFix,
+function replacementFixes(
+  doc: TextDocument,
+  span: Range,
+  replacements: string[],
+  diagnostic?: Diagnostic,
+) {
+  const before = display(doc.getText(span));
+  // Keep the direct choices together and in their original order.
+  return [false, true].flatMap((review) =>
+    replacements.map((replacement) => {
+      const after = display(replacement);
+      const fix = new CodeAction(
+        review
+          ? `Review “${before}” → “${after}”…`
+          : `Replace “${before}” with “${after}”`,
+        CodeActionKind.QuickFix,
+      );
+      if (diagnostic) fix.diagnostics = [diagnostic];
+      fix.edit = new WorkspaceEdit();
+      fix.edit.replace(
+        doc.uri,
+        span,
+        replacement,
+        review
+          ? { label: `${before} → ${after}`, needsConfirmation: true }
+          : undefined,
+      );
+      return fix;
+    }),
   );
-  fix.edit = new WorkspaceEdit();
-  fix.edit.replace(doc.uri, span, replacement);
-  return fix;
 }
 
 export function registerInputFixes(resolve: ResolveSource) {
@@ -88,11 +111,7 @@ export function registerInputFixes(resolve: ResolveSource) {
                 return;
               }
             }
-            return issue.replacements.map((replacement) => {
-              const fix = replacementFix(doc, span, replacement);
-              fix.diagnostics = [diagnostic];
-              return fix;
-            });
+            return replacementFixes(doc, span, issue.replacements, diagnostic);
           }
         }
         const unit = context.diagnostics.find(
@@ -117,9 +136,7 @@ export function registerInputFixes(resolve: ResolveSource) {
             doc.positionAt(base + problem.start),
             doc.positionAt(base + problem.end),
           );
-          const action = replacementFix(doc, span, problem.replacement);
-          action.diagnostics = [unit];
-          return [action];
+          return replacementFixes(doc, span, [problem.replacement], unit);
         }
         if (
           data &&
@@ -144,8 +161,7 @@ export function registerInputFixes(resolve: ResolveSource) {
             doc.positionAt(problem.start),
             doc.positionAt(problem.end),
           );
-          const action = replacementFix(doc, span, problem.replacement);
-          return [action];
+          return replacementFixes(doc, span, [problem.replacement]);
         }
         const incompatible = context.diagnostics.find(
           (issue) =>
@@ -244,11 +260,8 @@ export function registerInputFixes(resolve: ResolveSource) {
             doc.positionAt(edit.start),
             doc.positionAt(edit.end),
           );
-          if (!issue.missing) {
-            const fix = replacementFix(doc, span, edit.text);
-            fix.diagnostics = [scriptIssue];
-            return [fix];
-          }
+          if (!issue.missing)
+            return replacementFixes(doc, span, [edit.text], scriptIssue);
           const fix = new CodeAction(
             "Add script inputs — " + issue.missing.join(", "),
             CodeActionKind.QuickFix,
@@ -361,15 +374,13 @@ export function registerInputFixes(resolve: ResolveSource) {
         }
         const actions = [...problems, ...matches].flatMap(
           ({ start, end, replacements }) =>
-            replacements.map((value) =>
-              replacementFix(
-                doc,
-                new Range(
-                  doc.positionAt(base + start),
-                  doc.positionAt(base + end),
-                ),
-                value,
+            replacementFixes(
+              doc,
+              new Range(
+                doc.positionAt(base + start),
+                doc.positionAt(base + end),
               ),
+              replacements,
             ),
         );
         for (const plan of plans ?? []) {

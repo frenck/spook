@@ -1,6 +1,7 @@
 import {
   CodeAction,
   CodeActionKind,
+  CodeActionTriggerKind,
   languages,
   WorkspaceEdit,
   type Diagnostic,
@@ -46,19 +47,32 @@ export function registerNavigationFixes(problems: DiagnosticCollection) {
             doc.getText(issue.range) !== issue.original
           )
             continue;
+          const from = display(issue.original);
+          const to = display(issue.replacement);
           const fix = new CodeAction(
-            title +
-              " from “" +
-              display(issue.original) +
-              "” to “" +
-              display(issue.replacement) +
-              "”",
+            title + " from “" + from + "” to “" + to + "”",
             CodeActionKind.QuickFix,
           );
           fix.diagnostics = [issue];
           fix.edit = new WorkspaceEdit();
           fix.edit.replace(doc.uri, issue.range, issue.replacement);
           actions.push(fix);
+
+          // The review companion is only for an explicit lightbulb request.
+          // Automatic requests keep the one-click fix as the only action.
+          if (context.triggerKind !== CodeActionTriggerKind.Invoke) continue;
+
+          const review = new CodeAction(
+            "Review “" + from + "” → “" + to + "”…",
+            CodeActionKind.QuickFix,
+          );
+          review.diagnostics = [issue];
+          review.edit = new WorkspaceEdit();
+          review.edit.replace(doc.uri, issue.range, issue.replacement, {
+            label: issue.original + " → " + issue.replacement,
+            needsConfirmation: true,
+          });
+          actions.push(review);
         }
         return actions.length ? actions : undefined;
       },

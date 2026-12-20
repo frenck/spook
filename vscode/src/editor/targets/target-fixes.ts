@@ -46,13 +46,16 @@ export function registerTargetFixes(
     review?: boolean;
   };
 
+  type Replacement = Rename | { review: true };
+
   async function replace(
     uri: Uri,
     version: number,
     ref: TargetReference,
     all: boolean,
-    rename?: Rename,
+    choice?: Replacement,
   ) {
+    const rename = choice && "id" in choice ? choice : undefined;
     const doc = window.activeTextEditor?.document;
     if (
       !doc ||
@@ -139,7 +142,7 @@ export function registerTargetFixes(
       : repairEdits(text, kind, refs, picked.id);
     const edit = new WorkspaceEdit();
     const review =
-      edits.length > 1 || rename?.review
+      edits.length > 1 || choice?.review
         ? {
             label:
               `${ref.id} → ${picked.id}` +
@@ -167,10 +170,10 @@ export function registerTargetFixes(
         version: number,
         ref: TargetReference,
         all: boolean,
-        rename?: Rename,
+        choice?: Replacement,
       ) => {
         try {
-          await replace(uri, version, ref, all, rename);
+          await replace(uri, version, ref, all, choice);
         } catch (error) {
           void window.showWarningMessage(
             error instanceof Error
@@ -227,12 +230,12 @@ export function registerTargetFixes(
           const count = refs.filter(
             (item) => item.kind === ref.kind && item.id === ref.id,
           ).length;
-          function fix(title: string, all: boolean, rename?: Rename) {
+          function fix(title: string, all: boolean, choice?: Replacement) {
             const action = new CodeAction(title, CodeActionKind.QuickFix);
             action.command = {
               title,
               command: "spook.replaceTarget",
-              arguments: [doc.uri, version, ref, all, rename],
+              arguments: [doc.uri, version, ref, all, choice],
             };
             return action;
           }
@@ -275,6 +278,15 @@ export function registerTargetFixes(
             direct.isPreferred = true;
             preview.diagnostics = direct.diagnostics;
             actions.unshift(direct, preview);
+          } else if (
+            !template &&
+            context.triggerKind === CodeActionTriggerKind.Invoke
+          ) {
+            actions.push(
+              fix(`Review a replacement for ${ref.id}…`, false, {
+                review: true,
+              }),
+            );
           }
           if (template) return actions;
           if (count > 1)

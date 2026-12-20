@@ -96,18 +96,47 @@ def digest(path: Path) -> str:
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
-def build_extension(version: str) -> None:
+def changelog(tag: str) -> str:
+    """Point the editor's Changelog tab at the shared GitHub release."""
+    version = stable_version(tag)
+    if version is None:
+        msg = "Expected a stable release tag"
+        raise ValueError(msg)
+    return (
+        f"# Spook {version}\n\n"
+        f"[Release notes for the Home Assistant integration and VS Code extension]"
+        f"(https://github.com/frenck/spook/releases/tag/{tag}"
+        "?utm_source=spook&utm_medium=referral&utm_campaign=spook_vscode)\n"
+    )
+
+
+def build_extension(version: str, tag: str) -> None:
     """Build the VSIX with the version of this release."""
     npm = shutil.which("npm")
     if not npm:
         msg = "npm is required"
         raise RuntimeError(msg)
     subprocess.run([npm, "run", "build"], cwd=EDITOR, check=True)  # noqa: S603
-    subprocess.run(  # noqa: S603
-        [npm, "run", "package", "--", version, "--out", str(DIST / EXTENSION)],
-        cwd=EDITOR,
-        check=True,
-    )
+    notes = DIST / "CHANGELOG.md"
+    notes.write_text(changelog(tag), encoding="utf-8")
+    try:
+        subprocess.run(  # noqa: S603
+            [
+                npm,
+                "run",
+                "package",
+                "--",
+                version,
+                "--changelog-path",
+                "dist/CHANGELOG.md",
+                "--out",
+                str(DIST / EXTENSION),
+            ],
+            cwd=EDITOR,
+            check=True,
+        )
+    finally:
+        notes.unlink(missing_ok=True)
 
 
 def stage_integration(stage: Path, version: str, *exclude: str) -> None:
@@ -141,7 +170,7 @@ def package(tag: str) -> None:
         msg = "Run npm run build:release in frontend first"
         raise ValueError(msg)
 
-    build_extension(version)
+    build_extension(version, tag)
     build_integration(version)
     verify(tag)
 
@@ -304,9 +333,27 @@ def verify_identity(extension: ZipFile, expected: dict[str, str]) -> None:
     if attributes != expected:
         raise ValueError(msg)
     verify_icon(root, ns)
+    kind = "Microsoft.VisualStudio.Services.Content.Changelog"
+    assets = root.findall(f"{ns}Assets/{ns}Asset[@Type='{kind}']")
+    if (
+        len(assets) != 1
+        or assets[0].get("Path") != "extension/changelog.md"
+        or assets[0].get("Addressable") != "true"
+    ):
+        msg = "Invalid VSIX changelog asset"
+        raise ValueError(msg)
 
 
-def verify_extension(extension: ZipFile, version: str) -> None:
+def verify_changelog(extension: ZipFile, tag: str) -> None:
+    """Check that the Changelog tab points to this exact tag."""
+    if extension_file(extension, "changelog.md") != changelog(tag).encode():
+        msg = "Incorrect VSIX changelog"
+        raise ValueError(msg)
+
+
+def verify_extension(
+    extension: ZipFile, version: str, *, tag: str | None = None
+) -> None:
     """Check the stamped manifest and every asset the editor depends on."""
     verify_extension_paths(extension)
 
@@ -323,6 +370,7 @@ def verify_extension(extension: ZipFile, version: str) -> None:
         extension,
         {"Id": source["name"], "Publisher": source["publisher"], "Version": version},
     )
+    verify_changelog(extension, tag or f"v{version}")
     brand = ROOT / "custom_components/spook/brand/icon.png"
     if (
         source.get("icon") != ICON
@@ -376,7 +424,7 @@ def verify(tag: str) -> None:
     ):
         verify_sources(integration, version)
         verify_frontends(integration)
-        verify_extension(extension, version)
+        verify_extension(extension, version, tag=tag)
         server = json.loads(integration.read("ectoplasms/spook/editor/contract.json"))
         client = json.loads(extension.read("extension/dist/contract.json"))
         expected = contract()

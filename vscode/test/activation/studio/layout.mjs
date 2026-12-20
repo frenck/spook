@@ -96,6 +96,15 @@ export async function checkLayout(page) {
   await picker.waitFor({ state: "hidden" });
   await pick("Spook: Refresh Local Drafts", true);
   await picker.waitFor({ state: "hidden" });
+
+  // Focusing Home by command must move keyboard focus into its pane, not only show it.
+  await pick("Spook: Focus on Home View", true);
+  await picker.waitFor({ state: "hidden" });
+  await page
+    .locator(".sidebar .pane:focus-within .pane-header")
+    .filter({ hasText: /^Home/ })
+    .waitFor();
+
   assert.equal(await header.isVisible(), false);
   await focus("Spook");
   console.log(

@@ -6,6 +6,7 @@ const filename = "rename_check.yaml";
 const original = "script.trace_example";
 const replacement = "script.relocated";
 const target = (id) => "entity_id: " + id;
+const quoted = (id) => `entity_id: '${id}'`;
 const template = (id) => `previous: "{{ states('${id}') }}"`;
 
 export async function seedRename(home, project) {
@@ -19,6 +20,10 @@ sequence:
       ${target(original)}
   - variables:
       ${template(original)}
+  - action: script.turn_off
+    target:
+      ${quoted(original)}
+  - action: ${original} # ${original}
 `,
     { flag: "wx" },
   );
@@ -46,15 +51,23 @@ export async function checkRename(page) {
   await clean.waitFor();
   const line = (hasText) =>
     page.locator(".monaco-editor .view-line:visible").filter({ hasText });
-  for (const [row, format, other] of [
-    [5, target, template],
-    [7, template, target],
-  ]) {
-    await line(format(original)).waitFor();
-    // Both the YAML and Jinja references are checked asynchronously after undo.
+  const unchanged = async () => {
+    await clean.waitFor();
+    for (const format of [target, template, quoted])
+      await line(format(original)).waitFor();
+    await line(`action: ${original} # ${original}`).waitFor();
+  };
+  const actions = page.locator(".action-widget .monaco-list-row:visible");
+  const preview = page.locator(".panel:visible");
+  const accept = preview
+    .locator('[role="checkbox"][aria-checked=false]:visible')
+    .first();
+  async function openFixes(row, format) {
+    await unchanged();
+    // Both YAML literals and the Jinja reference are checked after undo.
     await page
       .locator(".monaco-editor .squiggly-warning:visible")
-      .nth(1)
+      .nth(2)
       .waitFor();
     await line(format(original)).first().click();
     await keyboard.press("End");
@@ -67,17 +80,18 @@ export async function checkRename(page) {
       .first()
       .waitFor();
     await keyboard.press("ControlOrMeta+.");
-    const actions = page.locator(".action-widget .monaco-list-row:visible");
+  }
+  for (const [row, format, other] of [
+    [5, target, template],
+    [7, template, target],
+  ]) {
+    await openFixes(row, format);
     if (format === template) {
       await actions
         .filter({
           hasText: "Review replacing " + original + " with " + replacement,
         })
         .click();
-      const preview = page.locator(".panel:visible");
-      const accept = preview
-        .locator('[role="checkbox"][aria-checked=false]:visible')
-        .first();
       await accept.waitFor();
       await clean.waitFor();
       await line(format(original)).waitFor();
@@ -91,13 +105,42 @@ export async function checkRename(page) {
     }
     await line(format(replacement)).waitFor();
     await line(other(original)).waitFor();
+    await line(quoted(original)).waitFor();
     await keyboard.press("ControlOrMeta+z");
     await line(format(original)).waitFor();
     await clean.waitFor();
   }
+  // Dismissing a bulk review must leave the file clean. Reopen it and
+  // apply to verify exactly which literals the preview offered to change.
+  for (const apply of [false, true]) {
+    await openFixes(5, target);
+    await actions
+      .filter({ hasText: `Review replacing all 2 occurrences of ${original}` })
+      .click();
+    await picker
+      .locator(".monaco-list-row:visible")
+      .filter({ hasText: `${original} → ${replacement}` })
+      .click();
+    await accept.waitFor();
+    await unchanged();
+    await accept.click();
+    if (!apply) {
+      const discard = preview.getByText(/^(Discard|Cancel)$/).first();
+      await discard.click();
+      await discard.waitFor({ state: "hidden" });
+    } else {
+      await preview.getByText("Apply", { exact: true }).first().click();
+      await line(target(replacement)).waitFor();
+      await line(quoted(replacement)).waitFor();
+      await line(template(original)).waitFor();
+      await line(`action: ${original} # ${original}`).waitFor();
+      await keyboard.press("ControlOrMeta+z");
+    }
+    await unchanged();
+  }
   await keyboard.press("ControlOrMeta+w");
   await clean.waitFor({ state: "hidden" });
   console.log(
-    "Verified pre-connection entity rename fixes and undo for YAML and Jinja",
+    "Verified direct and reviewed renames, bulk cancellation and undo",
   );
 }

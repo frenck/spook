@@ -1,7 +1,12 @@
 import assert from "node:assert/strict";
 import { registerHooks } from "node:module";
 import test from "node:test";
-import type { Diagnostic, ExtensionContext, TextDocument } from "vscode";
+import type {
+  CodeAction,
+  Diagnostic,
+  ExtensionContext,
+  TextDocument,
+} from "vscode";
 import type { Remote } from "../../../src/connection/session.ts";
 import type { Draft } from "../../../src/editor/drafts/draft.ts";
 import type { HomeData } from "../../../src/editor/home/home-data.ts";
@@ -198,6 +203,48 @@ test("manual and batch checks note changed script fields only at resolved call s
   assert.doesNotMatch(JSON.stringify(h.payloads), /privateField|draftScripts/);
 });
 
+test("batch validation leaves an open secrets file and a draft with !secret out of remote requests", async () => {
+  const h = fixture();
+  const sentinel = "PRIVATE_ALARM_CODE_SENTINEL";
+  let reads = 0;
+  const secrets = {
+    uri: { scheme: "file", toString: () => "file:///config/secrets.yaml" },
+    getText() {
+      reads++;
+      return `alarm_code: ${sentinel}`;
+    },
+  };
+  workspace.textDocuments.push(secrets);
+  window.tabGroups.all[0].tabs.push(
+    { input: new TabInputText(secrets.uri) },
+    { input: new TabInputText(h.greet.source.uri) },
+  );
+  Object.assign(h.greet.owner, { ref: { kind: "script", id: "script.greet" } });
+  h.greet.source.getText = () =>
+    "sequence:\n  - action: alarm_control_panel.alarm_disarm\n    data: {code: !secret alarm_code}";
+
+  await h.batch();
+
+  assert.equal(reads, 0);
+  assert.deepEqual(h.payloads, [
+    {
+      kind: "automation",
+      key: "test",
+      config: {
+        actions: [
+          { action: "script.greet" },
+          { action: "script.turn_on", target: { entity_id: "script.renamed" } },
+          { action: "script.turn_on", target: { entity_id: "script.greet" } },
+          { action: "script.other" },
+        ],
+      },
+    },
+  ]);
+  assert.ok(
+    !JSON.stringify([h.payloads, h.published, h.messages]).includes(sentinel),
+  );
+});
+
 test("missing ownership still permits direct-call notes and stale checks publish nothing", async () => {
   const h = fixture();
   h.data.scripts = async () => {
@@ -386,6 +433,19 @@ function cleanupDocument(text: string) {
   } as unknown as TextDocument;
 }
 
+function labels(action: CodeAction, review: boolean) {
+  return (
+    action.edit as unknown as {
+      changes: {
+        metadata: { label: string; needsConfirmation: boolean };
+      }[];
+    }
+  ).changes.map(({ metadata }) => {
+    assert.equal(metadata.needsConfirmation, review);
+    return metadata.label;
+  });
+}
+
 test("individual and bulk cleanup previews name each exact rename and never change a device trigger", () => {
   const text = `trigger:
   - 'platform': device
@@ -405,24 +465,19 @@ action:
         scope,
       );
     assert.deepEqual(select("device"), []);
-    const [one, all] = select("platform");
+    const actions = select("platform");
+    assert.equal(actions.length, 3);
+    const [one, preview, all] = actions;
+    assert.ok(one.isPreferred);
+    assert.ok(!preview.isPreferred && !all.isPreferred);
+    assert.equal(preview.title, "Review platform → trigger…");
     assert.equal(one.title, "Rename “platform” to “trigger”");
     assert.equal(
       all.title,
       `Update all 5 legacy syntax uses in this ${scope} · trigger → triggers, action → actions, platform → trigger, service → action (×2)`,
     );
-    const labels = (action: typeof one, review: boolean) =>
-      (
-        action.edit as unknown as {
-          changes: {
-            metadata: { label: string; needsConfirmation: boolean };
-          }[];
-        }
-      ).changes.map(({ metadata }) => {
-        assert.equal(metadata.needsConfirmation, review);
-        return metadata.label;
-      });
     assert.deepEqual(labels(one, false), ["platform → trigger"]);
+    assert.deepEqual(labels(preview, true), ["platform → trigger"]);
     assert.deepEqual(labels(all, true), [
       "trigger → triggers",
       "action → actions",
@@ -448,7 +503,7 @@ test("one dashboard migration previews all coordinated replacements", () => {
       text: replacement,
     };
   });
-  const [action] = syntaxActions(
+  const actions = syntaxActions(
     cleanupDocument(text),
     new Range(0, 0),
     [
@@ -465,6 +520,13 @@ test("one dashboard migration previews all coordinated replacements", () => {
     ],
     "draft",
   );
+  assert.equal(actions.length, 2);
+  const [action, preview] = actions;
+  assert.equal(
+    preview.title,
+    "Review call-service → perform-action, service → perform_action, service_data → data (3 edits)…",
+  );
+  assert.deepEqual(labels(preview, true), labels(action, false));
   assert.equal(
     action.title,
     "Use modern dashboard action syntax (3 edits) · call-service → perform-action, service → perform_action, service_data → data",

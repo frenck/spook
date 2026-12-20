@@ -23,7 +23,7 @@ export const CodeActionKind={QuickFix:"quickfix"},CodeActionTriggerKind={Automat
 export class CodeAction {constructor(title,kind){Object.assign(this,{title,kind})}}
 export class WorkspaceEdit {
   changes=[];
-  replace(uri,range,text){this.changes.push({uri,range,text})}
+  replace(uri,range,text,metadata){this.changes.push({uri,range,text,metadata})}
 }
 export const DiagnosticSeverity={Error:0,Warning:1,Information:2};
 export class Diagnostic {constructor(range,message,severity){Object.assign(this,{range,message,severity})}}
@@ -143,7 +143,7 @@ function fixture(issue: unknown = finding, yaml = text) {
   };
 }
 
-test("explicit managed template checks offer the confirmed state correction only inside the quotes", async () => {
+test("direct and reviewed state fixes share the diagnostic and edit only inside the quotes", async () => {
   const h = fixture();
   await h.check();
   const [diagnostic] = h.published();
@@ -151,10 +151,19 @@ test("explicit managed template checks offer the confirmed state correction only
   assert.equal(diagnostic.code, "template.state");
   assert.deepEqual(diagnostic.range, new Range(from, to));
   const actions = await h.fixes();
-  assert.equal(actions.length, 1);
+  assert.equal(actions.length, 2);
   assert.equal(actions[0].title, "Change “On” to “on”");
+  assert.equal(actions[1].title, "Review “On” → “on”…");
+  for (const action of actions) {
+    assert.equal(action.kind, "quickfix");
+    assert.deepEqual(action.diagnostics, [diagnostic]);
+  }
+  const change = { uri: h.doc.uri, range: new Range(from, to), text: "on" };
   assert.deepEqual(actions[0].edit.changes, [
-    { uri: h.doc.uri, range: new Range(from, to), text: "on" },
+    { ...change, metadata: undefined },
+  ]);
+  assert.deepEqual(actions[1].edit.changes, [
+    { ...change, metadata: { label: "On → on", needsConfirmation: true } },
   ]);
 });
 
@@ -247,7 +256,7 @@ test("managed YAML keeps local action and target fixes regardless of provider or
       h.published().map((item) => item.code),
       ["template.state"],
     );
-    assert.equal((await h.fixes()).length, 1);
+    assert.equal((await h.fixes()).length, 2);
     h.local([local[0]]);
     assert.equal(h.published().length, 2);
     h.local([
@@ -290,7 +299,7 @@ test("failed rechecks keep same-version fixes and reconcile local warnings until
   ]);
   await assert.rejects(retry, /invalid template check result/);
   assert.deepEqual(h.published(), [previous[0]]);
-  assert.equal((await h.fixes()).length, 1);
+  assert.equal((await h.fixes()).length, 2);
   h.local([]);
   assert.deepEqual(h.published(), previous);
   h.reply([]);

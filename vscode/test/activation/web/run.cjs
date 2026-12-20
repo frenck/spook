@@ -437,6 +437,28 @@ async function checkCleanup(doc) {
         );
       });
     });
+    await eventually("Missing optional platform review", async () => {
+      const actions = await commands.executeCommand(
+        "vscode.executeCodeActionProvider",
+        doc.uri,
+        warning.range,
+        "quickfix",
+      );
+      return actions?.some((action) => {
+        if (
+          action.title !== "Review platform → trigger…" ||
+          action.isPreferred ||
+          action.edit?.size !== 1
+        )
+          return false;
+        const edits = action.edit.get(doc.uri);
+        return (
+          edits.length === 1 &&
+          edits[0].range.isEqual(warning.range) &&
+          edits[0].newText === "trigger"
+        );
+      });
+    });
   }
   await checkFix();
   const settings = workspace.getConfiguration("spook.cleanup", doc.uri);

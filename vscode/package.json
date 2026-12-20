@@ -3272,7 +3272,7 @@
     "dist/contract.json",
     "dist/spook.png",
     "dist/themes/*.json",
-    "dist/LICENSE.md",
+    "dist/*.md",
     "dist/desktop.cjs",
     "syntaxes/*.tmLanguage.json",
     "media/icons.css",

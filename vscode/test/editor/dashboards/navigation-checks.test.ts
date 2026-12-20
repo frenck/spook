@@ -13,6 +13,7 @@ const stub =
  export class FileSystemError {}
  export class WorkspaceEdit {}
  export class CodeAction {}
+ export const CodeActionTriggerKind = {Invoke:1,Automatic:2};
  export const CodeActionKind = {QuickFix:"quickfix"}, FileType={}, DiagnosticSeverity={Warning:1};
  export const issues=new Map();
  const disposable={dispose(){}};
