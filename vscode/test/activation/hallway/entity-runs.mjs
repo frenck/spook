@@ -1,6 +1,3 @@
-import assert from "node:assert/strict";
-import { parse } from "yaml";
-
 export async function checkEntityRuns(page) {
   const picker = page.locator(".quick-input-widget");
   const rows = picker.locator(".monaco-list-row:visible");
@@ -49,48 +46,6 @@ export async function checkEntityRuns(page) {
     .filter({ hasText: /brightness_pct:.*\b10\s+if\b/ })
     .first()
     .waitFor();
-  await command("Spook: Make Scenario Draft…");
-  await rows.filter({ hasText: "light.turn_on" }).first().click();
-  const draft = page.locator('.monaco-editor[data-uri^="untitled:"]:visible');
-  await draft
-    .locator(".view-line")
-    .filter({ hasText: "action: light.turn_on" })
-    .click();
-  await page.keyboard.press("ControlOrMeta+a");
-  // Read the full buffer, including off-screen lines, without touching the
-  // system clipboard. Only the chosen identifiers belong in the scenario.
-  const text = await page.evaluate(() => {
-    const clipboardData = new DataTransfer();
-    document.activeElement.dispatchEvent(
-      new ClipboardEvent("copy", {
-        clipboardData,
-        bubbles: true,
-        cancelable: true,
-      }),
-    );
-    return clipboardData.getData("text/plain");
-  });
-  assert.doesNotMatch(
-    text,
-    /brightness|\{\{|sleep_mode|hallway_motion|hallway_lux|light\.hallway|run_id|context_id/,
-  );
-  assert.deepEqual(parse(text), {
-    name: "Check automation.hallway_lighting",
-    automation: "automation.hallway_lighting",
-    given: {},
-    when: { trigger: "0" },
-    then: [{ action: "light.turn_on" }],
-  });
-  await command("View: Close Editor");
-  await page
-    .locator(".monaco-dialog-box:visible")
-    .getByRole("button", { name: "Don't Save", exact: true })
-    .click();
-  await draft.waitFor({ state: "hidden" });
-  await recorded.waitFor();
-  console.log(
-    "Discarded an untitled hallway scenario containing only identifiers",
-  );
   await command("View: Close Editor");
   await recorded.waitFor({ state: "hidden" });
   await target.waitFor();

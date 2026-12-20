@@ -493,12 +493,6 @@
         "icon": "$(arrow-right)"
       },
       {
-        "command": "spook.makeScenario",
-        "title": "Make Scenario Draft…",
-        "category": "Spook",
-        "icon": "$(beaker)"
-      },
-      {
         "command": "spook.traceVariables",
         "title": "Inspect Recorded Variables",
         "category": "Spook",
@@ -1406,10 +1400,6 @@
           "when": "resourceScheme == spook-trace"
         },
         {
-          "command": "spook.makeScenario",
-          "when": "resourceScheme == spook-trace"
-        },
-        {
           "command": "spook.traceVariables",
           "when": "resourceScheme == spook-trace"
         },
@@ -2047,11 +2037,6 @@
           "command": "spook.nextTraceStep",
           "when": "resourceScheme == spook-trace",
           "group": "navigation@3"
-        },
-        {
-          "command": "spook.makeScenario",
-          "when": "resourceScheme == spook-trace",
-          "group": "1_history@3"
         },
         {
           "command": "spook.traceVariables",

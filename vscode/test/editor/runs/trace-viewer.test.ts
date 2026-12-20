@@ -39,7 +39,6 @@ const stub =
  }
 `);
 const { commands, languages, window, workspace } = await import(stub);
-const openDocument = workspace.openTextDocument;
 const hooks = registerHooks({
   resolve(name, ctx, next) {
     return name === "vscode"
@@ -57,27 +56,18 @@ async function viewer(
     import("../../../src/connection/session.ts").Remote | undefined,
   visit?: RecordedVisit,
   choose?: Parameters<typeof registerTraceViewer>[2],
-  overrides: Record<string, unknown> = {},
 ) {
   const messages: string[] = [];
   const lines: number[] = [];
-  const opened: unknown[] = [];
-  const shown: unknown[] = [];
   window.showInformationMessage = (message: string) => messages.push(message);
-  workspace.openTextDocument = (target: unknown) => {
-    opened.push(target);
-    return openDocument(target);
-  };
-  window.showTextDocument = (document: unknown) => {
-    shown.push(document);
-    return (window.activeTextEditor = {
+  window.showTextDocument = (document: unknown) =>
+    (window.activeTextEditor = {
       document,
       setDecorations() {},
       revealRange(range: { start: { line: number } }) {
         lines.push(range.start.line);
       },
     });
-  };
   const unexpected = async () =>
     assert.fail("Navigation must stay in the recorded snapshot");
   const show = registerTraceViewer(
@@ -101,15 +91,12 @@ async function viewer(
       ["condition/0", { start: 1, end: 2 }],
       ["action/0", { start: 3, end: 4 }],
     ]),
-    ...overrides,
   } as unknown as Recording;
   await show(recording, visit);
   return {
     recording,
     lines,
     messages,
-    opened,
-    shown,
     next: commands["spook.nextRunIssue"],
     previous: commands["spook.previousRunIssue"],
   };
@@ -393,88 +380,4 @@ test("step both ways through repeated visits without wrapping or calling Home As
   assert.match(window.status.text, /1\/4 · Passed/);
   assert.deepEqual(h.lines, [1, 1, 3, 3, 3, 3, 1]);
   assert.deepEqual(requests, []);
-});
-
-const motion = {
-  id: "automation.motion",
-  domain: "automation",
-  key: "motion",
-  text: [
-    "alias: Hallway motion",
-    "triggers:",
-    "  - trigger: state",
-    "    id: motion",
-    "    entity_id: binary_sensor.hallway_motion",
-    '    to: "on"',
-    "actions:",
-    "  - action: light.turn_on",
-    "    target:",
-    "      entity_id: light.hallway",
-  ].join("\n"),
-  ranges: new Map([
-    ["trigger/0", { start: 2, end: 5 }],
-    ["action/0", { start: 7, end: 9 }],
-  ]),
-};
-const motionSteps: Step[] = [
-  { time: 1, path: "trigger/0", failed: false, outcome: "Triggered" },
-  { time: 2, path: "action/0", failed: false, outcome: "Recorded" },
-];
-
-for (const change of ["cancel", "editor"]) {
-  test(
-    "make a scenario from an automation run without opening an untitled document · " +
-      change,
-    async () => {
-      let picks = 0;
-      window.showQuickPick = async (items: unknown[]) => {
-        picks++;
-        if (change === "cancel") return undefined;
-        window.activeTextEditor = {
-          document: { uri: { toString: () => "file:///other.yaml" } },
-        };
-        return items[0];
-      };
-      const h = await viewer(
-        motionSteps,
-        undefined,
-        undefined,
-        undefined,
-        motion,
-      );
-      const editor = window.activeTextEditor;
-      // The viewer opens its own snapshot first; only the command's side effects count.
-      h.opened.length = 0;
-      h.shown.length = 0;
-      await commands["spook.makeScenario"]();
-      assert.equal(picks, 1);
-      assert.deepEqual(h.opened, []);
-      assert.deepEqual(h.shown, []);
-      assert.equal(window.activeTextEditor === editor, change === "cancel");
-    },
-  );
-}
-
-test("turn a recorded failure into an untitled YAML expectation", async () => {
-  const h = await viewer(
-    [motionSteps[0], { ...motionSteps[1], outcome: "Failed", failed: true }],
-    undefined,
-    undefined,
-    undefined,
-    {
-      ...motion,
-      run: { id: "run", outcome: "Failed", failed: true, start: 0 },
-    },
-  );
-  window.showQuickPick = async (items: { action: string | null }[]) =>
-    items.find((item) => item.action === "light.turn_on");
-  await commands["spook.makeScenario"]();
-  assert.equal(h.opened.length, 2);
-  assert.equal(h.shown.length, 2);
-  const draft = h.opened[1] as { language: string; content: string };
-  assert.equal(draft.language, "yaml");
-  assert.match(draft.content, /automation: automation\.motion/);
-  assert.match(draft.content, /trigger: motion/);
-  assert.match(draft.content, /action: light\.turn_on/);
-  assert.doesNotMatch(draft.content, /light\.hallway/);
 });
