@@ -61,10 +61,11 @@ export async function checkHallway(page, home) {
       .locator(".statusbar-item")
       .filter({ hasText: "Local draft" })
       .waitFor({ state: "hidden" });
+    // Each observed motion must land in a distinct displayed second.
+    await delay(1050);
     await hallway.motion(12, 10);
     await checkTriggered(page);
     console.log("After saving, motion requested 10% at 12 lx");
-    // The trigger decoration reports wall time to the second.
     await delay(1050);
     await hallway.motion(30, null);
     await checkTriggered(page);
