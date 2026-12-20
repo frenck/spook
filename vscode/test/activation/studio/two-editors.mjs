@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { expect } from "playwright/test";
 import { openHomeEditor } from "../home-editor.mjs";
 import { changeHomeDescription } from "../home-description.mjs";
 
@@ -29,7 +30,23 @@ export async function checkEditors(page, home) {
       .filter({ hasText: "Browser smoke" })
       .first()
       .click();
-    const original = await home.read("Automation");
+    const initial = await home.read("Automation");
+    await line(initial).click();
+    await page.keyboard.press("End");
+    await page.keyboard.insertText(" from Studio");
+    const original = initial + " from Studio";
+    await line(original).waitFor();
+    await status("Local draft").waitFor();
+    assert.equal(await home.read("Automation"), initial);
+    await editor.locator("manual-automation-editor").waitFor();
+    await page.keyboard.press("ControlOrMeta+s");
+    await expect
+      .poll(() => home.read("Automation"), { timeout: 15000 })
+      .toBe(original);
+    await status("Local draft").waitFor({ state: "hidden" });
+    // Read the saved description in Home Assistant's own editor, then
+    // change it there while Studio holds a second, unsaved edit.
+    await editor.reload();
     await line(original).click();
     await page.keyboard.press("End");
     await page.keyboard.insertText(" local edit");
@@ -39,8 +56,9 @@ export async function checkEditors(page, home) {
     assert.equal(await home.read("Automation"), original);
 
     const remote = "From Home Assistant";
-    await changeHomeDescription(editor, id, remote);
+    await changeHomeDescription(editor, id, original, remote);
     await status("Changed in Home Assistant").waitFor();
+    await editor.locator("manual-automation-editor").waitFor();
     await local.click();
     await page.keyboard.press("ControlOrMeta+s");
     await page

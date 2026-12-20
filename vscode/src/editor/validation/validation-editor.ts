@@ -9,7 +9,6 @@ import {
   window,
   workspace,
   WorkspaceEdit,
-  type CancellationToken,
   type ExtensionContext,
   type TextDocument,
   type Uri,
@@ -215,7 +214,7 @@ export function registerValidation(
     doc: TextDocument,
     draft: Draft,
     reason: Reason,
-    cancellation?: CancellationToken,
+    cancelled?: () => boolean,
   ) {
     const remote = current();
     if (!remote || remote.home !== draft.home)
@@ -225,7 +224,7 @@ export function registerValidation(
     const token = {};
     requests.set(doc, token);
     const active = () =>
-      !cancellation?.isCancellationRequested &&
+      !cancelled?.() &&
       requests.get(doc) === token &&
       !doc.isClosed &&
       version === doc.version &&
@@ -366,8 +365,8 @@ export function registerValidation(
 
   context.subscriptions.push(
     diagnostics,
-    registerValidateOpen(current, lookup, (doc, draft, token) =>
-      check(doc, draft, "batch", token),
+    registerValidateOpen(current, lookup, (doc, draft, cancelled) =>
+      check(doc, draft, "batch", cancelled),
     ),
     languages.registerCodeActionsProvider(
       { scheme: "spook" },

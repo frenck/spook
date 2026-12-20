@@ -146,6 +146,7 @@ function fixture(legacySyntax = true) {
   };
   commands.executeCommand = () => {};
   window.activeTextEditor = undefined;
+  window.showWarningMessage = (message: string) => messages.push(message);
   window.tabGroups = {
     all: [{ tabs: [{ input: new TabInputText(doc.uri) }] }],
   };
@@ -587,4 +588,33 @@ test("remote recommendations use the path key and keep server errors plain", asy
     blog + "2020/09/17/release-115/" + campaign,
   );
   assert.equal(error.code, "template_keys");
+});
+
+test("batch validation skips a queued tab closed while the first draft is checked", async () => {
+  const h = fixture();
+  const tabs = window.tabGroups.all[0].tabs;
+  Object.assign(h.greet.owner, { ref: { kind: "script", id: "script.greet" } });
+  tabs.push({ input: new TabInputText(h.greet.source.uri) });
+  const pending = h.batch();
+  assert.equal(h.payloads.length, 1);
+  tabs.pop();
+  await pending;
+  assert.equal(h.payloads.length, 1);
+  assert.match(h.messages[0], /1 of 2 drafts checked/);
+});
+
+test("closing the final split suppresses in-flight batch findings for a cached document", async () => {
+  const h = fixture();
+  const tabs = window.tabGroups.all[0].tabs;
+  tabs.push({ input: new TabInputText(h.doc.uri) });
+  const pending = h.batch();
+  tabs.pop();
+  await pending;
+  assert.equal(h.published.length, 1);
+  const retry = h.batch();
+  tabs.pop();
+  await retry;
+  assert.equal(h.payloads.length, 2);
+  assert.equal(h.published.length, 1);
+  assert.match(h.messages.at(-1)!, /0 of 1 drafts checked/);
 });

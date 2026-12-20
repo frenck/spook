@@ -397,7 +397,7 @@
       },
       {
         "command": "spook.checkTemplates",
-        "title": "Check Templates",
+        "title": "Check Templates in Home Assistant",
         "category": "Spook",
         "icon": "$(checklist)"
       },
@@ -632,13 +632,13 @@
       },
       {
         "command": "spook.validateDraft",
-        "title": "Validate Draft",
+        "title": "Validate Draft in Home Assistant",
         "category": "Spook",
         "icon": "$(checklist)"
       },
       {
         "command": "spook.validateOpen",
-        "title": "Validate Open Drafts",
+        "title": "Validate Open Drafts in Home Assistant",
         "category": "Spook",
         "icon": "$(checklist)"
       },
@@ -2954,7 +2954,7 @@
           "type": "boolean",
           "default": false,
           "scope": "application",
-          "description": "Send managed YAML drafts with templates to their connected home for automatic checks in trusted workspaces."
+          "description": "Send the full YAML of managed drafts containing templates, including comments, to the connected Home Assistant instance when opening or editing them in trusted workspaces."
         },
         "spook.templates.format": {
           "type": "boolean",
@@ -3052,7 +3052,7 @@
           "type": "boolean",
           "default": false,
           "scope": "application",
-          "description": "Send edited Spook drafts to their own Home Assistant instance for validation after a pause in typing. Requires a trusted workspace."
+          "description": "Send the parsed configuration of each edited managed draft to its own Home Assistant instance after a one-second pause in typing. Requires a trusted workspace."
         },
         "spook.mcp.enabled": {
           "type": "boolean",

@@ -1199,8 +1199,8 @@ may change after reopening. Automations in hand-written packages are read-only.
 
 ## Validate before saving
 
-Select the checklist in the editor toolbar or run **Spook: Validate Draft**.
-Spook sends the current configuration to its own Home Assistant instance
+Select the checklist in the editor toolbar or run **Spook: Validate Draft in Home Assistant**.
+Spook sends the parsed configuration, including unsaved values, to its own Home Assistant instance
 without saving, reloading or running it. Automations and scripts go through
 Home Assistant’s editor validators. Dashboard validation checks the
 structure accepted by Spook’s storage editor. Custom card settings may
@@ -1252,7 +1252,7 @@ Search Settings for `@ext:frenck.spook` to adjust the feedback.
 Dashboard gesture cleanup is available after validation. The action
 name and associated fields change together.
 
-**Spook: Validate Open Drafts** checks open tabs for the connected home
+**Spook: Validate Open Drafts in Home Assistant** checks open tabs for the connected home
 one at a time. It skips busy or changed drafts. Closing a tab, editing it
 or switching homes invalidates pending findings. To automatically check
 edits after a one-second pause in a trusted workspace, enable
@@ -1365,8 +1365,7 @@ home. Try `{{ state_attr('light.kitchen', '') }}` with your own entity.
 Between the last two quotes you can pick an attribute. For `is_state`,
 suggestions include the current state and available options.
 
-**Spook: Check Templates** sends the managed YAML draft to its own Home
-Assistant instance for analysis. Results appear in Problems and clear when
+**Spook: Check Templates in Home Assistant** sends the full YAML of a managed draft containing templates, including comments, to its own Home Assistant instance for analysis. Results appear in Problems and clear when
 you edit or disconnect. When Spook suggests a state for a literal comparison,
 **Quick Fix** shows both values, for example **Change “On” to “on”**.
 Review the suggestion before applying it. Spook changes only the quoted

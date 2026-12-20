@@ -5,7 +5,6 @@ import {
   TabInputTextDiff,
   window,
   workspace,
-  type CancellationToken,
   type TextDocument,
   type Uri,
 } from "vscode";
@@ -14,7 +13,7 @@ import type { Draft } from "../drafts/draft.ts";
 
 // VS Code also keeps documents around for previews and reference searches.
 // Only check tabs that the user actually has open.
-function openDrafts(home: string, lookup: (uri: Uri) => Draft | undefined) {
+function tabUris() {
   const tabs = new Set<string>();
   for (const group of window.tabGroups.all) {
     for (const { input } of group.tabs) {
@@ -23,6 +22,11 @@ function openDrafts(home: string, lookup: (uri: Uri) => Draft | undefined) {
         tabs.add(input.modified.toString());
     }
   }
+  return tabs;
+}
+
+function openDrafts(home: string, lookup: (uri: Uri) => Draft | undefined) {
+  const tabs = tabUris();
   return workspace.textDocuments.flatMap((doc) => {
     if (!tabs.has(doc.uri.toString())) return [];
     const draft = lookup(doc.uri);
@@ -36,7 +40,7 @@ export function registerValidateOpen(
   check: (
     doc: TextDocument,
     draft: Draft,
-    token: CancellationToken,
+    cancelled: () => boolean,
   ) => Promise<{ count: number; truncated: boolean } | undefined>,
 ) {
   return commands.registerCommand("spook.validateOpen", async () => {
@@ -71,7 +75,11 @@ export function registerValidateOpen(
             message: draft.ref.id,
             increment: 100 / tabs.length,
           });
+          // A closed tab may leave its document cached by VS Code.
+          const cancelled = () =>
+            stopped() || !tabUris().has(doc.uri.toString());
           if (
+            cancelled() ||
             doc.isClosed ||
             doc.version !== version ||
             lookup(doc.uri) !== draft ||
@@ -80,7 +88,9 @@ export function registerValidateOpen(
             skipped++;
             continue;
           }
-          const result = await check(doc, draft, token).catch(() => undefined);
+          const result = await check(doc, draft, cancelled).catch(
+            () => undefined,
+          );
           if (!result) {
             skipped++;
             continue;
@@ -92,7 +102,9 @@ export function registerValidateOpen(
         const summary = [
           `${tabs.length - skipped} of ${tabs.length} drafts checked`,
           `${count}${truncated ? "+" : ""} validation ${count === 1 ? "finding" : "findings"}`,
-          skipped ? "Some drafts changed or could not be checked" : undefined,
+          skipped
+            ? "Some drafts closed, changed or could not be checked"
+            : undefined,
         ]
           .filter(Boolean)
           .join(" · ");

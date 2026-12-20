@@ -56,7 +56,7 @@ sequence: [{condition: template, value_template: "{{ is_state('input_boolean.sle
     await original.click();
     await keyboard.press("End");
     for (let i = 0; i < 9; i++) await keyboard.press("ArrowLeft");
-    await command("Check Templates");
+    await command("Check Templates in Home Assistant");
     await finding.waitFor();
     await keyboard.press("ControlOrMeta+.");
     await page

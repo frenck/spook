@@ -49,3 +49,30 @@ test("local draft inline actions also appear in the same rows' context menus", (
     );
   }
 });
+
+test("automatic check settings stay off by default and application scoped", () => {
+  const { properties } = manifest.contributes.configuration;
+  for (const name of [
+    "spook.validation.checkOnEdit",
+    "spook.templates.checkOnEdit",
+  ] as const) {
+    const setting = properties[name];
+    assert.ok(setting, name);
+    assert.equal(setting.default, false, name);
+    assert.equal(setting.scope, "application", name);
+  }
+});
+
+test("Home Assistant checks say so in their titles", () => {
+  for (const command of [
+    "spook.validateDraft",
+    "spook.validateOpen",
+    "spook.checkTemplates",
+  ]) {
+    const entry = manifest.contributes.commands.find(
+      (item) => item.command === command,
+    );
+    assert.ok(entry, command);
+    assert.ok(entry.title.includes("in Home Assistant"), command);
+  }
+});

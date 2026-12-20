@@ -169,7 +169,7 @@ export async function checkDraftPair(page, home) {
   await launch.waitFor({ state: "hidden" });
   await line("roomName: kitchen").waitFor();
   await line("script.porch_receiver").click();
-  await command("Spook", "Validate Draft");
+  await command("Spook", "Validate Draft in Home Assistant");
   await page
     .locator(".statusbar-item:visible")
     .filter({ hasText: "validation finding" })

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 
-export async function changeHomeDescription(page, id, description) {
+export async function changeHomeDescription(page, id, expected, description) {
   const editor = page.locator("ha-automation-editor");
   const manual = editor.locator("manual-automation-editor");
   await manual.waitFor();
@@ -18,6 +18,10 @@ export async function changeHomeDescription(page, id, description) {
   const field = dialog.locator('ha-textarea[name="description"] textarea');
   await add.or(field).waitFor();
   if (await add.isVisible()) await add.click();
+  assert.equal(await field.inputValue(), expected);
+  console.log(
+    "Verified the Studio save in the Home Assistant automation editor",
+  );
   await field.selectText();
   await field.pressSequentially(description);
   await field.press("Tab");
