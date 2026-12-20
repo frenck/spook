@@ -873,9 +873,20 @@ async def test_plural_condition_entity_is_reported_unknown(
     }
 
 
-@pytest.mark.parametrize("still_written", [False, True])
+@pytest.mark.parametrize(
+    "also_written",
+    [
+        None,
+        {"action": "button.press", "entity_id": "button.old"},
+        {"action": "scene.turn_on", "target": {"entity_id": "button.old"}},
+        {"scene": "button.old"},
+    ],
+)
 async def test_a_device_action_on_a_renamed_entity_is_not_reported(
-    hass: HomeAssistant, entity_registry: er.EntityRegistry, *, still_written: bool
+    hass: HomeAssistant,
+    entity_registry: er.EntityRegistry,
+    *,
+    also_written: dict[str, Any] | None,
 ) -> None:
     """A device action naming its entity by registry ID survives a rename.
 
@@ -899,8 +910,8 @@ async def test_a_device_action_on_a_renamed_entity_is_not_reported(
             "type": "press",
         }
     ]
-    if still_written:
-        actions.append({"action": "button.press", "entity_id": "button.old"})
+    if also_written:
+        actions.append(also_written)
     entity = MockAutomationEntity(
         raw_config={"actions": actions},
         referenced_entities={"button.old"},
@@ -910,7 +921,7 @@ async def test_a_device_action_on_a_renamed_entity_is_not_reported(
     repair._known_services = async_get_all_services(hass)
 
     assert await repair._async_compute_unknown_references(entity) == (
-        {"button.old"} if still_written else set()
+        {"button.old"} if also_written else set()
     )
 
 

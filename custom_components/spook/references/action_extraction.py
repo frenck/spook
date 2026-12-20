@@ -913,14 +913,16 @@ async def async_unknown_entities_named(  # noqa: PLR0913 # pylint: disable=too-m
 
         # A device trigger, condition or action names its entity by registry
         # ID, and Home Assistant's list holds the entity ID that stood for when
-        # it loaded. Renamed since, the step still names that same entity.
+        # it loaded. Renamed since, the step still names that same entity,
+        # unless the old ID is written out somewhere too, which stays stale.
         written: set[str] = set()
         collect_mentioned_strings(raw_config, written)
         renames = async_get_entity_renames(hass)
         entity_ids -= {
             entity_id
             for entity_id in entity_ids - named
-            if (rename := renames.async_renamed_to(entity_id)) is not None
+            if entity_id not in written
+            and (rename := renames.async_renamed_to(entity_id)) is not None
             and rename.registry_id in written
         }
 
