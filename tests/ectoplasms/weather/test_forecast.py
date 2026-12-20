@@ -728,6 +728,26 @@ class TestWeatherWindow:
 
         assert not answer.expected
 
+    def test_outside_on_a_daily_forecast(self) -> None:
+        """Test outside reads a day the way the condition does: one of high or low."""
+        day = {**SUNNY, "temperature": 30, "templow": 20}
+        forecast = _forecast(day, day, forecast_type="daily", step=DAY)
+        question = WeatherWindowQuestion(
+            timedelta(hours=12), temperature=_temperature("outside", 10, 25)
+        )
+
+        assert ask(question, forecast, _next(24), NOW).expected
+
+    def test_says_which_value_is_missing(self) -> None:
+        """Test a stretch the wind cannot settle names the wind, not the rain."""
+        forecast = _forecast({**SUNNY, "wind_speed": 10}, SUNNY)
+        question = WeatherWindowQuestion(2 * HOUR, wind=_wind("below", 20))
+
+        with pytest.raises(ForecastNotKnownError) as err:
+            ask(question, forecast, _next(2), NOW)
+
+        assert err.value.translation_placeholders == {"field": "wind_speed"}
+
     def test_runs_until_the_window_ends(self) -> None:
         """Test a stretch that lasts to the end of the window ends there."""
         forecast = _forecast(SUNNY, SUNNY, SUNNY, SUNNY)

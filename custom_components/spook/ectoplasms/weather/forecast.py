@@ -529,7 +529,7 @@ def find_stretch(
     part: InWindow,
     verdict: Callable[[Slot], bool | None],
     at_least: timedelta,
-    missing: str = PRECIPITATION,
+    missing: str | Callable[[], str] = PRECIPITATION,
 ) -> Answer:
     """Return the first stretch in the window of slots that say yes, at least this long.
 
@@ -569,7 +569,7 @@ def find_stretch(
             end=part.end_of(part.slots[-1]),
         )
     if unsure:
-        raise field_missing(missing)
+        raise field_missing(missing() if callable(missing) else missing)
     if not part.covered:
         raise past_the_forecast()
     return NOT_EXPECTED
@@ -877,17 +877,34 @@ class WeatherWindowQuestion(Question):
         for check in checks:
             check.required(part.slots, forecast.forecast_type)
 
+        # What a slot could not tell, for the error when there is no stretch.
+        unknown: list[str] = []
+
         def verdict(slot: Slot) -> bool | None:
             verdicts = [is_dry(slot)]
+            if verdicts[0] is None:
+                unknown.append(PRECIPITATION)
+
             for check in checks:
                 unit = forecast.units.get(check.unit) if check.unit else None
-                verdicts += [
+                values = [
                     check.meets.value(value, unit)
                     for value in check.values(slot, forecast.forecast_type)
                 ]
+                # A slot meets a check the way the condition reads it: in
+                # range needs the high and the low, the others one of them.
+                met = _all_of(values) if check.meets.whole_window else _any_of(values)
+                if met is None:
+                    unknown.append(check.field)
+                verdicts.append(met)
             return _all_of(verdicts)
 
-        return find_stretch(part, verdict, self.dry_for)
+        return find_stretch(
+            part,
+            verdict,
+            self.dry_for,
+            missing=lambda: unknown[0] if unknown else PRECIPITATION,
+        )
 
     @property
     def stretch(self) -> timedelta | None:

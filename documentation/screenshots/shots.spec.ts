@@ -463,10 +463,10 @@ const actions: Shot[] = [
       data: {
         window: { active_choice: "in_the_next", in_the_next: { hours: 12 } },
         dry_for: { hours: 3 },
-        // The seed stays between 4 and 10 °C, so this holds at any hour.
+        // The seed never goes above 10 °C, so this holds at any hour.
         temperature: {
-          type: "above",
-          value: { number: 0, unit_of_measurement: "°C" },
+          type: "below",
+          value: { number: 25, unit_of_measurement: "°C" },
         },
         wind: {
           type: "below",
