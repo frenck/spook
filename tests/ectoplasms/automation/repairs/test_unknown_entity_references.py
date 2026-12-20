@@ -880,6 +880,8 @@ async def test_plural_condition_entity_is_reported_unknown(
         {"action": "button.press", "entity_id": "button.old"},
         {"action": "scene.turn_on", "target": {"entity_id": "button.old"}},
         {"scene": "button.old"},
+        {"scene": "Button.Old"},
+        {"action": "button.press", "entity_id": "light.other, Button.Old"},
     ],
 )
 async def test_a_device_action_on_a_renamed_entity_is_not_reported(

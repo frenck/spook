@@ -917,11 +917,17 @@ async def async_unknown_entities_named(  # noqa: PLR0913 # pylint: disable=too-m
         # unless the old ID is written out somewhere too, which stays stale.
         written: set[str] = set()
         collect_mentioned_strings(raw_config, written)
+        # Spelled the way Home Assistant reads it: `Scene.Old` is `scene.old`.
+        written_ids = {
+            entity_id.lower()
+            for text in written
+            for entity_id in split_comma_separated_entity_ids(text)
+        }
         renames = async_get_entity_renames(hass)
         entity_ids -= {
             entity_id
             for entity_id in entity_ids - named
-            if entity_id not in written
+            if entity_id not in written_ids
             and (rename := renames.async_renamed_to(entity_id)) is not None
             and rename.registry_id in written
         }
