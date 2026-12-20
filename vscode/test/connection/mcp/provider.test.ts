@@ -318,6 +318,15 @@ test("do not offer an endpoint when this home has no MCP server", async () => {
   assert.equal((await mcp.definitions()).length, 1);
 });
 
+test("Studio never offers a saved ingress address to an agent", async () => {
+  const mcp = host({
+    browserUrl: "https://studio.example.org/home/api/hassio_ingress/private/",
+  });
+  mcp.connect(remote("https://studio-code-server.invalid/"));
+  assert.equal(await mcp.status(), "internal");
+  assert.deepEqual(await mcp.definitions(), []);
+});
+
 test("Studio can offer the configured public address without passing proxy credentials", async () => {
   const mcp = host({ browserUrl: "https://studio.example.org/home/" });
   mcp.connect(remote("https://studio-code-server.invalid/"));

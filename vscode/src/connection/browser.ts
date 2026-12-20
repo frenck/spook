@@ -1,5 +1,5 @@
 import { env, Uri, workspace } from "vscode";
-import { homeURL, studioHome } from "./home.ts";
+import { homeURL, IngressAddressError, studioHome } from "./home.ts";
 import { manualAddress } from "./address.ts";
 
 // Browser navigation and Supervisor authentication have separate destinations.
@@ -16,11 +16,18 @@ export async function browserHome(home: string) {
       "Enter the Home Assistant address you use in your browser. Spook saves it in your user settings for Studio Code Server links.",
     ));
   if (!address) return;
-  const url = homeURL(address);
-  if (
-    new URL(url).hostname === "supervisor" ||
-    new URL(url).hostname.endsWith(".invalid")
-  )
+  let url: string;
+  try {
+    url = homeURL(address);
+  } catch (error) {
+    if (saved && error instanceof IngressAddressError)
+      throw new Error(
+        "Replace the ingress link in spook.studio.browserUrl with your Home Assistant base address.",
+      );
+    throw error;
+  }
+  const host = new URL(url).hostname.replace(/\.$/, "");
+  if (host === "supervisor" || host.endsWith(".invalid"))
     throw new Error(
       "Use the Home Assistant address you visit in your browser.",
     );

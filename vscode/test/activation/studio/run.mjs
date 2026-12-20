@@ -255,8 +255,6 @@ lovelace:
     installIntegration(config);
     installDraftPair(config);
   });
-  preferences["spook.studio.browserUrl"] = home.url;
-  writeFileSync(settings, JSON.stringify(preferences));
   const unrelated = join(root, "unrelated");
   mkdirSync(unrelated);
   writeFileSync(join(unrelated, "configuration.yaml"), "services: {}\n");
@@ -277,7 +275,12 @@ lovelace:
     "Unrelated configuration.yaml triggered no Studio traffic or link prompt",
   );
   await run(browser, (page) => managed(page, home), home);
-  delete preferences["spook.studio.browserUrl"];
+  const saved = readFileSync(settings, "utf8");
+  assert.ok(!saved.includes("hassio_ingress"));
+  assert.equal(
+    JSON.parse(saved)["spook.studio.browserUrl"],
+    home.url + "/proxy/ha/",
+  );
   writeFileSync(
     settings,
     JSON.stringify({

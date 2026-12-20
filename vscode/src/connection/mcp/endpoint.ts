@@ -1,5 +1,5 @@
 import { meetsMin } from "../../protocol/compatibility.ts";
-import { homeURL } from "../home.ts";
+import { homeURL, IngressAddressError } from "../home.ts";
 
 // The first Home Assistant the documentation of Spook's MCP tools covers.
 export const mcpMinimum = "2026.12.1";
@@ -20,7 +20,8 @@ export function mcpAddress(
   let base: URL;
   try {
     base = new URL(homeURL(home));
-  } catch {
+  } catch (error) {
+    if (error instanceof IngressAddressError) return { skipped: "internal" };
     return { skipped: "address" };
   }
 
@@ -30,11 +31,7 @@ export function mcpAddress(
   if (host === "invalid" || host.endsWith(".invalid"))
     return { skipped: "synthetic" };
 
-  if (
-    internalHosts.has(host) ||
-    host.endsWith(".hass.io") ||
-    base.pathname.startsWith("/api/hassio_ingress/")
-  )
+  if (internalHosts.has(host) || host.endsWith(".hass.io"))
     return { skipped: "internal" };
 
   // Whatever the agent sends over a plain connection can be read on the way.

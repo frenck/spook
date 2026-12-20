@@ -17,16 +17,35 @@ export function plainLAN(url: URL) {
   );
 }
 
+export class IngressAddressError extends Error {
+  constructor() {
+    super(
+      "Enter the Home Assistant base address. An app ingress link contains a private session path.",
+    );
+  }
+}
+
 export function homeURL(address: string): string {
-  const url = new URL(address);
+  let url: URL;
+  let path: string;
+  try {
+    url = new URL(address);
+    path = decodeURIComponent(url.pathname);
+  } catch {
+    // URL parser exceptions can include the original input.
+    throw new Error("Invalid Home Assistant address");
+  }
+  // A reverse proxy can mount Home Assistant below an arbitrary prefix.
+  if (/\/api\/+hassio_ingress(?:\/|$)/i.test(path.replaceAll("\\", "/")))
+    throw new IngressAddressError();
   const local =
     ["localhost", "127.0.0.1", "[::1]"].includes(url.hostname) || plainLAN(url);
   if (
     (url.protocol !== "https:" && !(local && url.protocol === "http:")) ||
     url.username ||
     url.password ||
-    url.search ||
-    url.hash
+    url.href.includes("?") ||
+    url.href.includes("#")
   ) {
     throw new Error("Invalid Home Assistant address");
   }

@@ -20,3 +20,37 @@ test("construct the socket URL and reject unsafe public addresses", () => {
     assert.throws(() => endpoint(address));
   }
 });
+
+test("do not turn private ingress paths into connection endpoints", () => {
+  for (const path of [
+    "/api/hassio_ingress/private-value",
+    "/proxy/api//hassio_ingress/private-value/",
+    "/proxy/api%2Fhassio_ingress%2Fprivate-value",
+    "/proxy/%61pi/hassio%5fingress/private-value",
+    "/proxy/api/hassio_ingress/private-value?folder=/config",
+  ])
+    assert.throws(
+      () => endpoint("https://example.org" + path),
+      (error: Error) => {
+        assert.match(error.message, /ingress/);
+        assert.doesNotMatch(error.message, /private-value/);
+        return true;
+      },
+    );
+  assert.equal(
+    endpoint("https://example.org/app%20prefix/api/hassio_ingress_demo"),
+    "wss://example.org/app%20prefix/api/hassio_ingress_demo/api/websocket",
+  );
+});
+
+test("invalid addresses never escape in parser errors", () => {
+  for (const address of [
+    "https://[private-value",
+    "https://example.org/priv%ZZ",
+    "https://example.org/?",
+    "https://example.org/#",
+  ])
+    assert.throws(() => endpoint(address), {
+      message: "Invalid Home Assistant address",
+    });
+});

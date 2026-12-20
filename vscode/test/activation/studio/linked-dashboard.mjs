@@ -62,9 +62,20 @@ export async function checkLinkedDashboard(page, home) {
       }
     }
     await command.click();
+    await picker
+      .getByText(/Enter the Home Assistant address/)
+      .first()
+      .waitFor();
+    await input.fill(home.url + "/proxy/ha/api/hassio_ingress/example/");
+    await picker
+      .getByText(/private session path/)
+      .first()
+      .waitFor();
+    await input.fill(home.url + "/proxy/ha");
+    await page.keyboard.press("Enter");
     await page.waitForFunction(
       async (expected) => (await navigator.clipboard.readText()) === expected,
-      home.url + "/rooms-board/lounge",
+      home.url + "/proxy/ha/rooms-board/lounge",
       { polling: 100 },
     );
   } finally {
@@ -75,5 +86,7 @@ export async function checkLinkedDashboard(page, home) {
     .locator(".tab.active")
     .filter({ hasText: "rooms.yaml" })
     .waitFor({ state: "hidden" });
-  console.log("Copied the linked YAML dashboard view URL for Lounge");
+  console.log(
+    "Copied the Lounge dashboard view URL with the Studio browser path prefix",
+  );
 }

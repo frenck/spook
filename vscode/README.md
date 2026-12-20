@@ -1751,6 +1751,9 @@ takes precedence over automatic connection.
 
 The first time you open a browser link from the app, enter the Home Assistant
 address you use in your browser. You can change it in `spook.studio.browserUrl`.
+Include any reverse proxy prefix, such as `https://example.org/home/`.
+Spook rejects app ingress links because their paths can contain private
+session information. Replace any previously saved ingress link in that setting.
 This setting never changes where Spook sends the app credential.
 
 ## Copilot and MCP

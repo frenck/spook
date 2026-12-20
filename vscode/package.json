@@ -2837,7 +2837,7 @@
           "type": "string",
           "default": "",
           "scope": "machine",
-          "description": "Home Assistant URL to open in your browser from Studio Code Server. The app connects through its own internal WebSocket."
+          "description": "Home Assistant base URL for Studio Code Server browser links. Include any reverse proxy prefix. Omit the app ingress path. The app connects through its own internal WebSocket."
         },
         "spook.inlineDiagnostics": {
           "type": "string",

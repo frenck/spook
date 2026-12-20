@@ -40,6 +40,8 @@ test("leave unreachable, plain and synthetic addresses alone", () => {
     "https://homeassistant:8123",
     "https://homeassistant.local.hass.io",
     "https://example.org/api/hassio_ingress/token/",
+    "https://example.org/prefix/api/hassio_ingress/token/",
+    "https://example.org/ha/api%2Fhassio%5Fingress/token/",
   ])
     assert.deepEqual(skipped(home), { skipped: "internal" }, home);
   for (const home of [

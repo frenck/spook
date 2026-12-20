@@ -1,5 +1,5 @@
 import { window } from "vscode";
-import { homeURL, plainLAN } from "./home.ts";
+import { homeURL, IngressAddressError, plainLAN } from "./home.ts";
 
 function validateAddress(value: string, desktop: boolean) {
   try {
@@ -7,7 +7,8 @@ function validateAddress(value: string, desktop: boolean) {
     if (!desktop && plainLAN(new URL(value)))
       return "Use HTTPS or a loopback address in the web editor.";
     return undefined;
-  } catch {
+  } catch (error) {
+    if (error instanceof IngressAddressError) return error.message;
     return "Enter an HTTPS address or a local HTTP address without credentials, query or fragment.";
   }
 }
