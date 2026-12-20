@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import subprocess
 from typing import TYPE_CHECKING
 from zipfile import ZipFile
 
@@ -472,6 +473,30 @@ def test_build_integration(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> N
     assert json.loads((source / "manifest.json").read_text())["version"] == "0.0.0"
 
 
+def test_build_extension_removes_changelog_on_failure(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A failed package must not leave generated release notes behind."""
+    notes = tmp_path / "CHANGELOG.md"
+    commands: list[list[str]] = []
+
+    def run(command: list[str], **_: object) -> None:
+        commands.append(command)
+        if command[2] == "package":
+            assert notes.is_file()
+            raise subprocess.CalledProcessError(1, command)
+
+    monkeypatch.setattr(editor_package, "DIST", tmp_path)
+    monkeypatch.setattr(editor_package.shutil, "which", lambda name: f"/bin/{name}")
+    monkeypatch.setattr(editor_package.subprocess, "run", run)
+
+    with pytest.raises(subprocess.CalledProcessError):
+        editor_package.build_extension("1.2.3", "v1.2.3")
+
+    assert [command[2] for command in commands] == ["build", "package"]
+    assert not notes.exists()
+
+
 @pytest.fixture
 def recorded(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
     """Return a folder with a pair and the record of what built it."""
@@ -529,9 +554,9 @@ def test_verify_record_mismatch(
 def test_changelog_tag(tag: str) -> None:
     """GitHub tags are case-sensitive even when the editor version is identical."""
     assert (
-        f"https://github.com/frenck/spook/releases/tag/{tag}?"
-        in editor_package.changelog(tag)
-    )
+        "(https://github.com/frenck/spook/releases/tag/"
+        f"{tag}?utm_source=spook&utm_medium=referral&utm_campaign=spook_vscode)"
+    ) in editor_package.changelog(tag)
 
 
 @pytest.mark.parametrize(

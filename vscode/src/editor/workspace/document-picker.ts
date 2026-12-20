@@ -50,6 +50,9 @@ export type CatalogDocument = {
   traceKey?: string;
 };
 
+// Older Quick Pick hosts omit the prompt while searching.
+const managedSave = "Save to Home Assistant · Auto Save stays local";
+
 function sourceDetail(
   remote: Remote,
   { kind, ownership, dashboardSource }: CatalogDocument,
@@ -62,14 +65,14 @@ function sourceDetail(
   if (dashboardSource === "strategy")
     return (
       "Stored strategy · Generated views · " +
-      (editable ? "Edit settings" : "Read only")
+      (editable ? "Edit settings · " + managedSave : "Read only")
     );
   if (!ownership) return;
   return [
     ownership.source === "file"
-      ? "YAML file · Open in linked configuration"
+      ? "YAML file · Requires a linked source · Save writes to file"
       : editable
-        ? "Managed · Editable"
+        ? "Managed · " + managedSave
         : "Managed · Read only",
     ownership.labels?.length && "Labels · " + ownership.labels.join(", "),
     ownership.blueprint && "Blueprint · " + ownership.blueprint,
@@ -251,6 +254,8 @@ export async function documentChoices(
       items.push({
         label: `$(add) New ${names[kind]}…`,
         description: "",
+        detail:
+          "New draft · Save to create in Home Assistant · Auto Save stays local",
         documentKind: kind,
       });
   }

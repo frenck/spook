@@ -62,6 +62,10 @@ test("unified search reads states once, distinguishes duplicate names and sorts 
     ["alpha-view", "automation.hall", "script.hall", "yaml-view", undefined],
   );
   assert.equal(items.at(-1)?.documentKind, "automation");
+  assert.equal(
+    items.at(-1)?.detail,
+    "New draft · Save to create in Home Assistant · Auto Save stays local",
+  );
 });
 
 test("only request and offer supported kinds", async () => {
@@ -114,12 +118,41 @@ test("dashboard sources distinguish generated content, stored strategies and edi
     assert.equal(alpha.generated, source === "generated" ? true : undefined);
     assert.equal(alpha.file, undefined);
     if (source === "generated") assert.match(alpha.detail!, /Generated/);
-    if (source === "strategy") assert.match(alpha.detail!, /Stored strategy/);
-    if (source === "stored") assert.equal(alpha.detail, "Managed · Editable");
+    if (source === "strategy")
+      assert.equal(
+        alpha.detail,
+        "Stored strategy · Generated views · Edit settings · Save to Home Assistant · Auto Save stays local",
+      );
+    if (source === "stored")
+      assert.equal(
+        alpha.detail,
+        "Managed · Save to Home Assistant · Auto Save stays local",
+      );
     const yaml = items.find((item) => item.id === "yaml-view")!;
     assert.ok(yaml.file);
-    assert.match(yaml.detail!, /YAML file/);
+    assert.equal(
+      yaml.detail,
+      "YAML file · Requires a linked source · Save writes to file",
+    );
     assert.equal(yaml.generated, undefined);
+  }
+});
+
+test("read-only strategies and unverified dashboards never promise a save to Home Assistant", async () => {
+  for (const source of ["strategy", "unknown"]) {
+    const { remote } = dashboardFixture({ "alpha-view": source });
+    if (source === "strategy")
+      remote.client.result.capabilities = [
+        "dashboard.open",
+        "dashboard.sources",
+      ];
+    const { items } = await documentChoices(remote, "dashboard");
+    const row = items.find((item) => item.id === "alpha-view")!;
+    assert.match(
+      row.detail!,
+      source === "strategy" ? /Read only/ : /unverified/,
+    );
+    assert.doesNotMatch(row.detail!, /Save to Home Assistant/);
   }
 });
 
@@ -271,10 +304,14 @@ test("route YAML by original key and distinguish blueprint instances from their 
   const byId = (id: string) => items.find((i) => i.id === id)!;
   assert.equal(
     byId("automation.hall").detail,
-    "Managed · Editable · Blueprint · home/night.yaml",
+    "Managed · Save to Home Assistant · Auto Save stays local · Blueprint · home/night.yaml",
   );
   assert.equal(byId("automation.hall").file, undefined);
   assert.deepEqual(byId("script.hall").file, { key: "original" });
+  assert.equal(
+    byId("script.hall").detail,
+    "YAML file · Requires a linked source · Save writes to file",
+  );
   assert.ok(byId("yaml-view").file);
   assert.equal(byId("alpha-view").detail, "Managed · Read only");
   const { explorerFolders } =
@@ -298,7 +335,7 @@ test("incomplete or contradictory ownership never redirects to a guessed file", 
       : request<T>(type);
   assert.ok(
     (await documentChoices(remote, "automation")).items.every(
-      (item) => !item.file && !item.detail,
+      (item) => !item.id || (!item.file && !item.detail),
     ),
   );
   remote.client.request = async <T>(type: string) => {

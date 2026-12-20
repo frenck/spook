@@ -15,7 +15,7 @@ const stub =
     onDidChangeActiveTextEditor(){},onDidChangeVisibleTextEditors(){},onDidChangeWindowState(){},
   };
   export const workspace={
-    textDocuments:[],
+    textDocuments:[], fs:{isWritableFileSystem:()=>true},
     onDidCloseTextDocument(fn){this.close=fn},
     onDidSaveTextDocument(fn){this.save=fn},
     onDidChangeTextDocument(fn){this.change=fn}
@@ -32,6 +32,15 @@ const hooks = registerHooks({
 const { documentSync } =
   await import("../../../src/editor/drafts/document-sync.ts");
 hooks.deregister();
+
+function connected(
+  home: string,
+  capabilities = ["automation", "script", "dashboard"].flatMap((kind) =>
+    ["open", "save", "create"].map((action) => kind + "." + action),
+  ),
+) {
+  return { home, client: { result: { capabilities } } } as Remote;
+}
 
 test("a new draft offers creation only on its own home, even after a local save", () => {
   const home = "https://home.example/";
@@ -52,7 +61,7 @@ test("a new draft offers creation only on its own home, even after a local save"
   sync.changeHome({ home: "https://other.example/" } as Remote);
   assert.equal(status.command, "spook.connect");
   assert.match(status.tooltip, /home\.example/);
-  sync.changeHome({ home } as Remote);
+  sync.changeHome(connected(home));
   for (const dirty of [true, false]) {
     document.isDirty = dirty;
     sync.display();
@@ -60,6 +69,9 @@ test("a new draft offers creation only on its own home, even after a local save"
     assert.match(status.text, /Save to create automation/);
     assert.equal(status.command, "spook.saveDocument");
   }
+  sync.changeHome(connected(home, ["automation.open", "automation.save"]));
+  assert.equal(status.command, undefined);
+  assert.match(status.text, /Save unavailable/);
   draft.revision = "creating";
   sync.display();
   assert.equal(status.command, undefined);
@@ -102,7 +114,7 @@ test("new drafts show the selected category before creation, even while disconne
   assert.match(status.text, /Connect to create script · Hallway/);
   assert.match(status.tooltip, /“Hallway”/);
   assert.doesNotMatch(status.tooltip, /internal-id/);
-  sync.changeHome({ home } as Remote);
+  sync.changeHome(connected(home));
   assert.match(status.text, /Save to create script · Hallway/);
   assert.match(status.tooltip, /“Hallway”/);
   active = draft("Lighting around the kitchen island");
@@ -117,6 +129,68 @@ test("new drafts show the selected category before creation, even while disconne
   sync.display();
   assert.equal(status.text, "$(cloud-upload) Save to create script");
   assert.doesNotMatch(status.tooltip, /category/);
+  window.activeTextEditor = undefined;
+});
+
+test("dirty managed drafts offer publishing only on their own home", () => {
+  const home = "https://home.example:8123/";
+  const draft = new Draft(
+    home,
+    { kind: "script", id: "script.hall" },
+    {
+      key: "hall",
+      revision: "v1",
+      ownership: "managed",
+      config: { sequence: [] },
+    },
+  );
+  const document = { uri: {}, isDirty: true, getText: () => "sequence: []\n" };
+  window.activeTextEditor = { document };
+  const sync = documentSync(
+    { subscriptions: [] } as unknown as ExtensionContext,
+    {} as EditorAPI,
+    (uri) => (uri === document.uri ? draft : undefined),
+    () => {},
+    () => {},
+  );
+  for (const remote of [
+    undefined,
+    { home: "https://other.example/" } as Remote,
+  ]) {
+    sync.changeHome(remote);
+    assert.equal(status.command, "spook.connect");
+    assert.match(status.tooltip, /Connect to home\.example:8123/);
+    assert.match(status.tooltip, /Auto Save keeps your edits local/);
+  }
+  sync.changeHome(connected(home));
+  assert.equal(status.visible, true);
+  assert.equal(status.text, "$(cloud-upload) Save to Home Assistant");
+  assert.equal(status.command, "spook.saveDocument");
+  assert.match(status.tooltip, /publishes this script to home\.example:8123/);
+  assert.match(status.tooltip, /Auto Save keeps your edits local/);
+  for (const capabilities of [["script.open"], ["script.save"]]) {
+    sync.changeHome(connected(home, capabilities));
+    assert.equal(status.command, undefined);
+    assert.match(status.text, /Save unavailable/);
+    assert.match(status.tooltip, /Update Spook on home\.example:8123/);
+  }
+  workspace.fs.isWritableFileSystem = () => false;
+  try {
+    sync.changeHome(connected(home));
+    assert.equal(status.command, undefined);
+    assert.match(status.tooltip, /read-only/);
+  } finally {
+    workspace.fs.isWritableFileSystem = () => true;
+  }
+  sync.display();
+  assert.equal(status.command, "spook.saveDocument");
+  draft.busy = true;
+  sync.display();
+  assert.equal(status.visible, false);
+  draft.busy = false;
+  window.activeTextEditor = { document: { ...document, uri: {} } };
+  sync.display();
+  assert.equal(status.visible, false);
   window.activeTextEditor = undefined;
 });
 
@@ -166,15 +240,17 @@ test("only current access failures offer recovery, preserving local edits", asyn
     return pending.shift()!;
   }
   const settle = () => new Promise<void>((resolve) => setImmediate(resolve));
-  sync.changeHome({ home } as Remote);
+  sync.changeHome(connected(home));
   const late = read();
   read().reject({ code: "timeout" });
   late.reject({ code: "not_editable" });
   await settle();
   assert.equal(stopped, 0);
-  assert.equal(status.visible, false);
+  assert.equal(status.command, "spook.saveDocument");
   draft.receive({ ...item, revision: "v2" }, document.getText(), true);
   assert.ok(draft.conflict);
+  sync.display();
+  assert.equal(status.command, "spook.resolveChanges");
   read().reject({ code: "not_editable" });
   await settle();
   assert.equal(status.command, "spook.duplicateDocument");
@@ -188,7 +264,7 @@ test("only current access failures offer recovery, preserving local edits", asyn
   read().resolve(item);
   await settle();
   assert.equal(updates, 3);
-  assert.equal(status.visible, false);
+  assert.equal(status.command, "spook.saveDocument");
   const old = read();
   sync.changeHome();
   old.reject({ code: "not_found" });
@@ -231,7 +307,7 @@ test("offer the saved dashboard only while clean and connected to its own home",
   hidden();
   sync.changeHome({ home: "https://other.example/" } as Remote);
   hidden();
-  sync.changeHome({ home } as Remote);
+  sync.changeHome(connected(home));
   assert.equal(status.visible, true);
   assert.equal(status.text, "$(browser) View Saved Dashboard");
   assert.equal(status.command, "spook.viewDashboard");
@@ -239,7 +315,8 @@ test("offer the saved dashboard only while clean and connected to its own home",
 
   document.isDirty = true;
   workspace.change({ document, contentChanges: [{}] });
-  hidden();
+  assert.equal(status.command, "spook.saveDocument");
+  assert.match(status.tooltip, /publishes this dashboard/);
   draft.text = "views: [{title: Lounge}]\n";
   document.isDirty = false;
   workspace.save(document);

@@ -12,7 +12,11 @@ export async function checkStateFix(page) {
     await rows.filter({ hasText: name }).first().click();
   }
   await command("Open Script");
-  await rows.filter({ hasText: "Input example" }).first().click();
+  await rows
+    .filter({ hasText: "Input example" })
+    .filter({ hasText: "Save to Home Assistant · Auto Save stays local" })
+    .first()
+    .click();
   const line = (hasText) =>
     page
       .locator(".monaco-editor .view-line:visible")
@@ -35,6 +39,11 @@ export async function checkStateFix(page) {
     `alias: Input example
 sequence: [{condition: template, value_template: "{{ is_state('input_boolean.sleep_mode', 'On') }}"}]`,
   );
+  await page
+    .locator(".statusbar-item:visible")
+    .filter({ hasText: "Save to Home Assistant" })
+    .first()
+    .waitFor();
   const original = line(/sleep_mode',\s*'On'/);
   const corrected = line(/sleep_mode',\s*'on'/);
   const finding = page

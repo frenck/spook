@@ -1181,6 +1181,8 @@ choose **Review** to jump to the first field or **Save Anyway** to continue.
 The local draft is preserved in either case. An older integration may not
 provide enough schema information for this check.
 
+- Hover over **Save to Home Assistant** in the status bar of an edited draft
+  to check which home will receive the change.
 - Press **⌘S** or **Ctrl+S** with the Spook YAML editor focused to validate,
   save and reload in Home Assistant. The toolbar and **Spook: Save to Home Assistant**
   do the same. A concurrent change blocks the save.

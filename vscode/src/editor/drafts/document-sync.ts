@@ -8,6 +8,7 @@ import {
 } from "vscode";
 import { displayName, homeHost } from "../../connection/home.ts";
 import type { Remote } from "../../connection/session.ts";
+import { canCreate } from "./create.ts";
 import type { Draft, EditorAPI } from "./draft.ts";
 import { accessIssue, affectsDraft } from "./incoming.ts";
 
@@ -29,6 +30,31 @@ export function documentSync(
   );
   status.name = "Spook draft changes";
 
+  function showSave(draft: Draft, home: Remote, host: string) {
+    // Recovered drafts can outlive a change in the home's capabilities.
+    // Publishing an existing draft reads the stored revision before writing.
+    const { capabilities } = home.client.result;
+    const supported = draft.isNew
+      ? canCreate(home, draft.kind)
+      : capabilities.includes(`${draft.kind}.open`) &&
+        capabilities.includes(`${draft.kind}.save`);
+    if (!supported || workspace.fs.isWritableFileSystem("spook") === false) {
+      status.text = "$(lock) Save unavailable";
+      status.tooltip = supported
+        ? "This draft is read-only."
+        : `Update Spook on ${host} and reconnect to save this ${draft.kind}. Your edits stay local.`;
+      status.command = undefined;
+      return;
+    }
+    status.text = draft.isNew
+      ? "$(cloud-upload) Save to create " + draft.kind
+      : "$(cloud-upload) Save to Home Assistant";
+    status.tooltip = draft.isNew
+      ? `Save to Home Assistant to create this ${draft.kind} on ${host}. Auto Save keeps the draft local.`
+      : `Save to Home Assistant publishes this ${draft.kind} to ${host}. Auto Save keeps your edits local.`;
+    status.command = "spook.saveDocument";
+  }
+
   function display() {
     const doc = window.activeTextEditor?.document;
     const draft = doc && !doc.isClosed ? lookup(doc.uri) : undefined;
@@ -43,9 +69,7 @@ export function documentSync(
         status.tooltip = `Connect to ${host} to save this new ${draft.kind} to Home Assistant.`;
         status.command = "spook.connect";
       } else {
-        status.text = "$(cloud-upload) Save to create " + draft.kind;
-        status.tooltip = `Save to Home Assistant to create this ${draft.kind} on ${host}. Auto Save keeps the draft local.`;
-        status.command = "spook.saveDocument";
+        showSave(draft, remote, host);
       }
       const category = displayName(draft.pendingCategory?.name, "");
       if (category && draft.revision !== "creating") {
@@ -71,6 +95,15 @@ export function documentSync(
       status.tooltip =
         "Your edits are still local. Review and merge the changes.";
       status.command = "spook.resolveChanges";
+    } else if (draft && doc?.isDirty && !draft.busy) {
+      const host = homeHost(draft.home);
+      if (draft.home === remote?.home) {
+        showSave(draft, remote, host);
+      } else {
+        status.text = "$(plug) Connect to save";
+        status.tooltip = `Connect to ${host} to save this ${draft.kind} to Home Assistant. Auto Save keeps your edits local.`;
+        status.command = "spook.connect";
+      }
     } else if (draft?.snapshot && !doc?.isDirty) {
       status.text = "$(edit) Local draft";
       status.tooltip =
