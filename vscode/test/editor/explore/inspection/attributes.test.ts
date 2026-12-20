@@ -3,6 +3,7 @@ import test from "node:test";
 import {
   attributes,
   attributeTemplate,
+  display,
 } from "../../../../src/editor/explore/inspection/attributes.ts";
 
 const id = "light.hall";
@@ -57,4 +58,14 @@ test("do not preview credentials embedded in camera paths and stream URLs", () =
     rows.map((row) => row.description),
     ["Hidden", "Hidden", "Hidden"],
   );
+});
+
+test("display keeps joiners that shape text, strips bidi overrides and zero-width spaces, and keeps icons literal", () => {
+  // ZWNJ in Persian and ZWJ in emoji sequences change how text renders, so they stay.
+  assert.equal(display("می‌خواهم"), "می‌خواهم");
+  assert.equal(display("👨‍👩"), "👨‍👩");
+  // Right-to-left override and zero-width space can disguise text, so they go.
+  assert.equal(display("‮evil​"), "evil");
+  // A home-supplied "$(" must not become a VS Code icon in a Quick Pick label.
+  assert.equal(display("$(warning) on"), "＄(warning) on");
 });

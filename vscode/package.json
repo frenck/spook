@@ -2801,7 +2801,7 @@
         },
         {
           "command": "spook.removeWatch",
-          "when": "view == spook.watch && viewItem =~ /^spook\\.watch(Saved|Template|Paused|Pin(\\.(managed|yaml))?)$/",
+          "when": "view == spook.watch && isWorkspaceTrusted && viewItem =~ /^spook\\.watch(Saved|Template|Paused|Pin(\\.(managed|yaml))?)$/",
           "group": "inline"
         },
         {

@@ -71,14 +71,16 @@ function fixture(base?: string) {
   };
   let visible = false;
   window.activeTextEditor = undefined;
-  window.createStatusBarItem = () => ({
+  const status = {
+    accessibilityInformation: { label: "" },
     show() {
       visible = true;
     },
     hide() {
       visible = false;
     },
-  });
+  };
+  window.createStatusBarItem = () => status;
   window.onDidChangeActiveTextEditor = (listener: () => void) => {
     window.activate = listener;
   };
@@ -143,10 +145,21 @@ function fixture(base?: string) {
     },
     doc,
     draft,
+    status,
     calls,
     api,
   };
 }
+
+test("the merge action announces that publishing requires a separate save", async () => {
+  const f = fixture();
+  await f.resolve();
+  assert.equal(f.focusPreview(), true);
+  assert.equal(
+    f.status.accessibilityInformation.label,
+    "Apply to Draft, Update the local draft. Save separately to publish to Home Assistant.",
+  );
+});
 
 test("a stale read cannot enter a merge proposal or announce no changes", async () => {
   for (const revision of ["old", "new"]) {

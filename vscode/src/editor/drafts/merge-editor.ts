@@ -11,6 +11,7 @@ import {
   type Uri,
 } from "vscode";
 import type { Remote } from "../../connection/session.ts";
+import { accessible } from "../accessibility.ts";
 import {
   parseDraft,
   render,
@@ -110,6 +111,10 @@ export function registerMerge(
   status.text = "$(check) Apply to Draft";
   status.tooltip =
     "Update the local draft. Save separately to publish to Home Assistant.";
+  status.accessibilityInformation = accessible(
+    "Apply to Draft",
+    status.tooltip,
+  );
   status.command = "spook.applyMerge";
   function display() {
     const uri = window.activeTextEditor?.document.uri;

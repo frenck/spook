@@ -31,21 +31,19 @@ test("view actions keep their title conditions in the visible view's command pal
   }
 });
 
-test("local draft inline actions also appear in the same rows' context menus", () => {
-  for (const command of [
-    "spook.compareLocalDraft",
-    "spook.resolveLocalDraft",
-  ]) {
-    const items = menus["view/item/context"].filter(
-      (item) => item.command === command,
-    );
-    const inline = items.find((item) => item.group.startsWith("inline"));
-    assert.ok(inline, command);
-    const menu = items.filter((item) => !item.group.startsWith("inline"));
-    assert.deepEqual(
-      menu.map((item) => item.when),
-      [inline.when],
-      command,
+test("every inline tree action has a matching keyboard context menu entry", () => {
+  const items = menus["view/item/context"];
+  for (const inline of items.filter((item) =>
+    item.group.startsWith("inline"),
+  )) {
+    assert.ok(
+      items.some(
+        (item) =>
+          item.command === inline.command &&
+          item.when === inline.when &&
+          !item.group.startsWith("inline"),
+      ),
+      inline.command,
     );
   }
 });

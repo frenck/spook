@@ -269,12 +269,14 @@ exports.run = async function () {
   await checkDashboardFix(
     dashboard,
     "dashboard.visibility.condition",
+    "Change visibility condition",
     "numeric_stat",
     "numeric_state",
   );
   await checkDashboardFix(
     dashboard,
     "dashboard.card.field",
+    "Change card field",
     "hide_stat",
     "hide_state",
   );
@@ -721,7 +723,7 @@ async function checkVisibility(dashboard) {
   });
 }
 
-async function checkDashboardFix(dashboard, code, typo, correction) {
+async function checkDashboardFix(dashboard, code, title, typo, correction) {
   const before = dashboard.getText();
   const issue = await eventually("Missing dashboard warning for " + typo, () =>
     vscode.languages
@@ -734,7 +736,7 @@ async function checkDashboardFix(dashboard, code, typo, correction) {
           dashboard.getText(item.range) === typo,
       ),
   );
-  await eventually("Missing single-token fix for " + typo, async () => {
+  await eventually("Missing fix or matching review for " + typo, async () => {
     // Another YAML provider can cancel the request while diagnostics refresh.
     // Retry this read-only probe within the same deadline.
     const actions = await vscode.commands
@@ -747,15 +749,28 @@ async function checkDashboardFix(dashboard, code, typo, correction) {
       .then(undefined, (error) => {
         if (error?.name !== "Canceled") throw error;
       });
-    return actions?.some((action) => {
-      if (action.edit?.size !== 1) return false;
-      const edits = action.edit.get(dashboard.uri);
-      return (
-        edits?.length === 1 &&
-        edits[0].range.isEqual(issue.range) &&
-        edits[0].newText === correction
-      );
-    });
+    const direct = actions?.find(
+      (action) => action.title === `${title} from “${typo}” to “${correction}”`,
+    );
+    const review = actions?.find(
+      (action) => action.title === `Review “${typo}” → “${correction}”…`,
+    );
+    if (
+      direct?.edit?.size !== 1 ||
+      review?.edit?.size !== 1 ||
+      review.isPreferred
+    )
+      return false;
+    const edits = direct.edit.get(dashboard.uri);
+    const preview = review.edit.get(dashboard.uri);
+    return (
+      edits.length === 1 &&
+      edits[0].range.isEqual(issue.range) &&
+      edits[0].newText === correction &&
+      preview.length === 1 &&
+      preview[0].range.isEqual(edits[0].range) &&
+      preview[0].newText === edits[0].newText
+    );
   });
   check(
     dashboard.getText() === before,

@@ -106,21 +106,63 @@ async function checkSidebarKeyboard(page, command, picker) {
   await invoke("Focus on Home View");
   const home = page.getByRole("tree", { name: "Home", exact: true });
   await home.and(page.locator(":focus")).waitFor();
-  await home.getByRole("treeitem", { name: /^Unassigned,/ }).waitFor();
-  await page.keyboard.press("Home");
-  const focused = home.locator('[role="treeitem"].focused');
-  await focused.waitFor();
-  const id = await focused.getAttribute("id");
+  const { keyboard } = page;
+  const unassigned = home.getByRole("treeitem", { name: /^Unassigned,/ });
+  await unassigned.waitFor();
+  await keyboard.press("End");
+  await unassigned.and(page.locator(".focused")).waitFor();
+  await keyboard.press("ArrowRight");
+  await unassigned.and(page.locator('[aria-expanded="true"]')).waitFor();
+
+  // Device groups precede the loose entities. Follow the spoken ID instead
+  // of relying on the number of devices installed on the test home.
+  const entity = /input_number\.hallway_lux/;
+  const helper = home.getByRole("treeitem", { name: entity });
+  await home.locator('[aria-level="2"]').first().waitFor();
+  const selected = helper.and(page.locator(".focused"));
+  for (let i = 0; i < 30 && !(await selected.isVisible()); i++)
+    await keyboard.press("ArrowDown");
+  await selected.waitFor();
+  const id = await selected.getAttribute("id");
   assert.ok(id);
   assert.equal(await home.getAttribute("aria-activedescendant"), id);
-  await page.keyboard.press("ArrowDown");
-  const next = await focused.getAttribute("id");
-  assert.ok(next);
-  assert.notEqual(next, id);
-  assert.equal(await home.getAttribute("aria-activedescendant"), next);
+
+  async function menuAction(name) {
+    await keyboard.press("Shift+F10");
+    const action = page.getByRole("menuitem", { name, exact: true });
+    await action.waitFor();
+    await keyboard.press("Home");
+    const active = action.and(page.locator(":focus"));
+    for (let i = 0; i < 12 && !(await active.isVisible()); i++)
+      await keyboard.press("ArrowDown");
+    await active.waitFor();
+    await keyboard.press("Enter");
+    await action.waitFor({ state: "hidden" });
+  }
+
+  await menuAction("Toggle Entity Watch");
+  const watch = page.getByRole("tree", { name: "Watch", exact: true });
+  await page
+    .locator(".sidebar .pane:focus-within .pane-header")
+    .filter({ hasText: /^(?:Spook: )?Watch/ })
+    .waitFor();
+  const pin = watch.getByRole("treeitem", {
+    name: /input_number\.hallway_lux, .*Watched/,
+  });
+  await pin.waitFor();
+  await keyboard.press("Home");
+  await pin.and(page.locator(".focused")).waitFor();
+  await menuAction("Remove from Watch");
+  await pin.waitFor({ state: "hidden" });
+  await page
+    .locator(".sidebar .message:visible")
+    .filter({ hasText: "Right-click an automation or script" })
+    .waitFor();
+  await invoke("Focus on Home View");
+  await home.and(page.locator(":focus")).waitFor();
   await invoke("Refresh Entities");
   console.log(
-    "Focused Home, navigated its accessible tree and refreshed both sidebar views by keyboard",
+    "Used Shift+F10 to watch and remove the hallway helper and refreshed both sidebar views by keyboard",
   );
 }
 
@@ -351,7 +393,30 @@ await workbench(testHome, async ({ home, page, command, status, picker }) => {
         .first()
         .waitFor();
       await page.keyboard.press("Escape");
-      console.log("Verified live trigger and condition schedule hovers");
+      // The time condition's verdict depends on when this test runs.
+      await command("Show Live Checks");
+      const condition = picker.getByRole("option", {
+        name: /Line \d+ .*Condition (?:passes|does not pass)/,
+      });
+      await picker
+        .getByPlaceholder("Choose a trigger or condition to go to its YAML")
+        .fill("Condition");
+      await condition.waitFor();
+      await page.waitForFunction(
+        (row) =>
+          row.id &&
+          document.activeElement?.getAttribute("aria-activedescendant") ===
+            row.id,
+        await condition.elementHandle(),
+      );
+      const number = (await condition.textContent()).match(/Line\s+(\d+)/);
+      assert.ok(number);
+      await page.keyboard.press("Enter");
+      await picker.waitFor({ state: "hidden" });
+      await status("Ln " + number[1] + ", Col ");
+      console.log(
+        "Verified schedule hovers and followed the accessible live condition to its YAML line",
+      );
     }
     async function expectSuggestion(expression, suffix, expected) {
       await line.filter({ hasText: expression }).first().click();

@@ -3,7 +3,9 @@ import { compact } from "../../hover/hover-card.ts";
 
 // A Quick Pick label can contain VS Code icons. Keep home-supplied names literal.
 export function display(value: string, limit = 100) {
-  return compact(value.replace(/\p{Cf}/gu, "").replaceAll("$(", "＄("), limit);
+  // Joining controls carry spelling in Persian and connect emoji sequences.
+  const text = value.replace(/(?![\u200c\u200d])\p{Cf}/gu, "");
+  return compact(text.replaceAll("$(", "＄("), limit);
 }
 
 function preview(name: string, value: unknown): string {

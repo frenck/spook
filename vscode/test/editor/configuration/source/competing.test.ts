@@ -69,6 +69,7 @@ function fixture(path = "automations.yaml") {
   };
   const shown: unknown[] = [];
   const status = {
+    accessibilityInformation: { label: "" },
     visible: false,
     command: "",
     tooltip: "",
@@ -203,6 +204,10 @@ test("the linked file offers Local Drafts for unsaved and locally saved managed 
   h.refresh();
   assert.equal(h.status.visible, true);
   assert.equal(h.status.command, "spook.localDrafts");
+  assert.equal(
+    h.status.accessibilityInformation.label,
+    "Pending automation edit, Home Assistant rewrites this file when you publish a managed draft. Review local drafts before editing here.",
+  );
   assert.match(h.status.tooltip, /automation\.hall/);
   assert.doesNotMatch(h.status.tooltip, /private-key|Private YAML/);
   h.buffer.isDirty = false;
@@ -226,6 +231,10 @@ test("the managed draft offers the linked file for review only while it is dirty
   h.refresh();
   assert.equal(h.status.visible, true);
   assert.equal(h.status.command, "spook.reviewLinkedFile");
+  assert.equal(
+    h.status.accessibilityInformation.label,
+    "Unsaved automations.yaml, Review the linked file. Save or revert its edits before publishing this draft to Home Assistant.",
+  );
   await commands["spook.reviewLinkedFile"]();
   assert.deepEqual(h.shown, [h.file]);
   h.file.isDirty = false;

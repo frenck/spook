@@ -104,19 +104,14 @@ export function registerLiveEditor(
       .lines.filter((mark) => mark.endLine < doc.lineCount)
       .sort((a, b) => a.line - b.line)
       .map((mark) => ({
-        // Repeated checks can share both the verdict and the rule. Keep
-        // their locations in the primary label even when detail is hidden.
-        label: `Line ${mark.line + 1} · ${display(mark.description, 300)}`,
-        detail:
-          [
-            mark.rule,
-            ...conditionValues(mark.condition, values).map(
-              ({ label, value }) => label + " currently reads " + value,
-            ),
-          ]
-            .filter((part) => part !== undefined)
-            .map((part) => display(part, 300))
-            .join(" — ") || undefined,
+        // Keep the verdict and its evidence together when detail is hidden.
+        label: [
+          `Line ${mark.line + 1} · ${display(mark.description, 300)}`,
+          ...conditionValues(mark.condition, values).map(({ label, value }) =>
+            display(`${label} currently reads ${value}`, 300),
+          ),
+        ].join(" · "),
+        detail: mark.rule && display(mark.rule, 300),
         line: mark.line,
       }));
     if (!rows.length) {

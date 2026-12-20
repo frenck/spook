@@ -8,6 +8,7 @@ import {
   type WorkspaceFolder,
 } from "vscode";
 import type { Remote } from "../../../connection/session.ts";
+import { accessible } from "../../accessibility.ts";
 import type { Draft } from "../../drafts/draft.ts";
 import type { DraftFiles } from "../../workspace/draft-files.ts";
 import { managedEdits, managedFile } from "./managed-edits.ts";
@@ -90,9 +91,11 @@ export function registerCompetingEdits(
     if (!doc || !remote) return status.hide();
     const draft = files.lookup(doc.uri);
     if (draft && competing(draft)) {
-      status.text = "$(warning) Unsaved " + managedFile(draft.kind);
+      const warning = "Unsaved " + managedFile(draft.kind);
+      status.text = "$(warning) " + warning;
       status.tooltip =
-        "Review the linked file before saving this draft to Home Assistant.";
+        "Review the linked file. Save or revert its edits before publishing this draft to Home Assistant.";
+      status.accessibilityInformation = accessible(warning, status.tooltip);
       status.command = "spook.reviewLinkedFile";
       return status.show();
     }
@@ -110,15 +113,15 @@ export function registerCompetingEdits(
       }),
     );
     if (!edits.length) return status.hide();
-    status.text =
-      "$(warning) " +
-      (edits.length === 1
+    const warning =
+      edits.length === 1
         ? "Pending " + kind + " edit"
-        : edits.length + " pending " + kind + " edits");
-    status.tooltip = [
-      "Home Assistant rewrites this file when you publish a managed draft. Review local drafts before editing here.",
-      ...edits.slice(0, 5),
-    ].join("\n");
+        : edits.length + " pending " + kind + " edits";
+    const guidance =
+      "Home Assistant rewrites this file when you publish a managed draft. Review local drafts before editing here.";
+    status.text = "$(warning) " + warning;
+    status.tooltip = [guidance, ...edits.slice(0, 5)].join("\n");
+    status.accessibilityInformation = accessible(warning, guidance);
     status.command = "spook.localDrafts";
     status.show();
   }

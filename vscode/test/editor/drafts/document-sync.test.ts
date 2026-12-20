@@ -165,6 +165,10 @@ test("dirty managed drafts offer publishing only on their own home", () => {
   sync.changeHome(connected(home));
   assert.equal(status.visible, true);
   assert.equal(status.text, "$(cloud-upload) Save to Home Assistant");
+  assert.equal(
+    status.accessibilityInformation.label,
+    "Save to Home Assistant publishes this script to home.example:8123. Auto Save keeps your edits local.",
+  );
   assert.equal(status.command, "spook.saveDocument");
   assert.match(status.tooltip, /publishes this script to home\.example:8123/);
   assert.match(status.tooltip, /Auto Save keeps your edits local/);
@@ -251,6 +255,10 @@ test("only current access failures offer recovery, preserving local edits", asyn
   assert.ok(draft.conflict);
   sync.display();
   assert.equal(status.command, "spook.resolveChanges");
+  assert.match(
+    status.accessibilityInformation.label,
+    /^Changed in Home Assistant, Your edits are still local/,
+  );
   read().reject({ code: "not_editable" });
   await settle();
   assert.equal(status.command, "spook.duplicateDocument");

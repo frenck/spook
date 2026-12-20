@@ -8,6 +8,7 @@ import {
 } from "vscode";
 import { displayName, homeHost } from "../../connection/home.ts";
 import type { Remote } from "../../connection/session.ts";
+import { accessible } from "../accessibility.ts";
 import { canCreate } from "./create.ts";
 import type { Draft, EditorAPI } from "./draft.ts";
 import { accessIssue, affectsDraft } from "./incoming.ts";
@@ -107,7 +108,8 @@ export function documentSync(
     } else if (draft?.snapshot && !doc?.isDirty) {
       status.text = "$(edit) Local draft";
       status.tooltip =
-        "Saved locally only. Review changes before saving to " + draft.home;
+        "Saved locally only. Review changes before saving to " +
+        homeHost(draft.home);
       status.command =
         draft.original === undefined
           ? "spook.localDrafts"
@@ -129,6 +131,12 @@ export function documentSync(
       status.hide();
       return;
     }
+    // Keyboard focus should announce where a save goes, even without hover.
+    status.accessibilityInformation = accessible(
+      status.command !== "spook.saveDocument" &&
+        status.text.replace(/^\$\([a-z-]+\) /, ""),
+      typeof status.tooltip === "string" && status.tooltip,
+    );
     status.show();
   }
 

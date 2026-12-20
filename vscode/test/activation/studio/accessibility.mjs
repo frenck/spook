@@ -48,7 +48,11 @@ export async function checkAccessibleChecks(page) {
   await command("Show Live Checks");
   await input.fill("Condition passes");
   const option = picker.getByRole("option", {
-    name: new RegExp("Line " + line + " .*Condition passes"),
+    name: new RegExp(
+      "Line " +
+        line +
+        " .*Condition passes .*Hallway illuminance currently reads 12(?:\\.0+)? lx",
+    ),
   });
   await option.waitFor();
   await page.waitForFunction(
@@ -71,15 +75,29 @@ export async function checkAccessibleChecks(page) {
   // the evidence for the verdict and the distinction from running an action.
   const hover = page.getByRole("tooltip", { name: /Condition passes now/ });
   await hover.waitFor();
-  await page.waitForFunction(
-    (tooltip) => document.activeElement === tooltip,
-    await hover.elementHandle(),
-  );
+  async function waitForHoverFocus() {
+    await page.waitForFunction(
+      (tooltip) => document.activeElement === tooltip,
+      await hover.elementHandle(),
+    );
+  }
+  await waitForHoverFocus();
   const spoken = await hover.ariaSnapshot();
   assert.match(spoken, /Hallway lux must be below 20\./);
   assert.match(spoken, /Hallway illuminance.*12(?:\.0+)? lx/);
   assert.match(spoken, /Evaluated by Home Assistant\. No actions are run\./);
   assert.match(spoken, /Inspect this in the accessible view/);
+  await keyboard.press("Alt+F2");
+  const view = page.locator(".accessible-view .monaco-editor.focused");
+  const lines = view.locator(".view-lines");
+  await lines.filter({ hasText: "Hallway illuminance" }).waitFor();
+  const content = (await lines.innerText()).replace(/\s+/g, " ");
+  assert.match(content, /Condition passes now/);
+  assert.match(content, /Hallway lux must be below 20\./);
+  assert.match(content, /Hallway illuminance.*12(?:\.0+)? lx/);
+  await keyboard.press("Escape");
+  await view.waitFor({ state: "hidden" });
+  await waitForHoverFocus();
   await keyboard.press("Escape");
   await hover.waitFor({ state: "hidden" });
   await page.locator(".monaco-editor.focused:visible").first().waitFor();
