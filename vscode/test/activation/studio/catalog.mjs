@@ -10,7 +10,7 @@ export function installCatalog(project) {
       "rest_command:\n" +
       "  porch_status:\n" +
       "    urlx: http://127.0.0.1/status\n" +
-      "    method: \n",
+      "    method: 'put' # keep\n",
   );
 }
 
@@ -103,6 +103,8 @@ export async function checkCatalog(page) {
 
   await lines.filter({ hasText: "method:" }).click();
   await keyboard.press("End");
+  for (let i = 0; i < "put' # keep".length; i++)
+    await keyboard.press("ArrowLeft");
   await keyboard.press("Control+Space");
   const methods = page
     .locator(".suggest-widget .monaco-list-row:visible")
@@ -115,8 +117,20 @@ export async function checkCatalog(page) {
   await keyboard.press("Escape");
   await tab.and(page.locator(":not(.dirty)")).waitFor();
 
+  await keyboard.press("ArrowRight");
+  await keyboard.press("Control+Space");
+  await methods.filter({ hasText: /^post/ }).first().dblclick();
+  await lines.filter({ hasText: "method: 'post' # keep" }).waitFor();
+  await keyboard.press("ControlOrMeta+z");
+  await lines.filter({ hasText: "method: 'put' # keep" }).waitFor();
+  await tab.and(page.locator(":not(.dirty)")).waitFor();
+
   const typo = lines.filter({ hasText: "urlx: http://127.0.0.1/status" });
   const corrected = lines.filter({ hasText: "url: http://127.0.0.1/status" });
+  await page
+    .locator(".monaco-editor .squiggly-warning:visible")
+    .first()
+    .waitFor();
   await typo.click();
   await keyboard.press("Home");
   await keyboard.press("ArrowRight");
