@@ -154,3 +154,11 @@ test("recheck document, trust and project while waiting and at selection", async
     }
   }
 });
+
+test("a cancelled repeat resolution clears the previous edit", async () => {
+  const { provide, resolve, token } = fixture();
+  const actions = await provide();
+  for (const action of actions) assert.ok(resolve(action));
+  token.isCancellationRequested = true;
+  for (const action of actions) assert.equal(resolve(action), undefined);
+});

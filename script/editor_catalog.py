@@ -24,6 +24,7 @@ TYPES = {
     "cv.boolean": "boolean",
     "cv.string": "string",
     "cv.positive_int": "integer",
+    "probatio.Port()": "port",
     "int": "integer",
     "float": "float",
     "str": "string",
@@ -166,14 +167,14 @@ def describe(path: Path, node: ast.expr, depth: int = 0) -> Data:
         return mapping(path, node, depth)
     if isinstance(node, ast.List) and len(node.elts) == 1:
         return {**describe(path, node.elts[0], depth + 1), "list": True}
-    if not isinstance(node, ast.Call) or not node.args:
-        kind = (
-            TYPES.get(ast.unparse(node))
-            if isinstance(node, (ast.Name, ast.Attribute))
-            else None
-        )
-        return {"type": kind} if kind else {}
-    return _describe_call(path, node, depth + 1)
+    if isinstance(node, ast.Call) and node.args:
+        return _describe_call(path, node, depth + 1)
+    kind = (
+        TYPES.get(ast.unparse(node))
+        if isinstance(node, (ast.Name, ast.Attribute, ast.Call))
+        else None
+    )
+    return {"type": kind} if kind else {}
 
 
 def _options(path: Path, node: ast.expr) -> Data:

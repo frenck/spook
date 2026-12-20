@@ -46,6 +46,55 @@ test("allow boolean and integer coercions and leave dynamic values alone", () =>
     );
 });
 
+test("HTTP server ports accept both limits and quoted decimal digits", () => {
+  for (const port of [
+    "1",
+    "8123",
+    "65535",
+    "1.0",
+    "'8123'",
+    '"65535"',
+    "' +08123 '",
+  ])
+    assert.deepEqual(problems(`http:\n  server_port: ${port}`), [], port);
+});
+
+test("leave YAML-dependent and dynamic server ports to Home Assistant", () => {
+  for (const port of [
+    "0100000",
+    "8_123",
+    "'8_123'",
+    "1:30",
+    "0x1fbb",
+    "on",
+    "!secret http_port",
+    '"{{ port }}"',
+    "&shared private",
+  ])
+    assert.deepEqual(problems(`http:\n  server_port: ${port}`), [], port);
+});
+
+test("point at invalid server ports without exposing the supplied value", () => {
+  for (const port of [
+    "-1",
+    "0",
+    "65536",
+    "12.5",
+    "true",
+    "private",
+    "'65536'",
+    '"private"',
+  ]) {
+    const issues = problems(`http:\n  server_port: ${port} # keep`);
+    assert.deepEqual(
+      issues.map((issue) => issue.at),
+      [port],
+    );
+    assert.match(issues[0].message, /port number between 1 and 65535/);
+    assert.doesNotMatch(issues[0].message, /private/);
+  }
+});
+
 test("a missing URL belongs to one named command only", () => {
   const issues = problems(`rest_command:
   door:

@@ -23,6 +23,27 @@ function literalKeys(map: YAMLMap) {
 function invalid(node: unknown, type?: string, options?: readonly string[]) {
   if (!isScalar(node) || node.tag || node.anchor) return;
   const value = node.value;
+  if (type === "port") {
+    // Port accepts integral floats and int()-coercible strings. Inspect the
+    // spelling before trusting a number: 0123456 can be octal in YAML 1.1.
+    if (value === null) return "needs a value";
+    const plain = node.type === "PLAIN";
+    if (!plain && node.type !== "QUOTE_SINGLE" && node.type !== "QUOTE_DOUBLE")
+      return;
+    const text = plain ? (node.source ?? "") : String(value).trim();
+    if (plain && /^(?:yes|no|on|off|[+-]?0\d.*)$/i.test(text)) return;
+    if (/^[+-]?\d+(?:\.\d+)?$/.test(text)) {
+      const port = Number(text);
+      if (
+        (plain || !text.includes(".")) &&
+        Number.isInteger(port) &&
+        port >= 1 &&
+        port <= 65535
+      )
+        return;
+    } else if (!/^[a-zA-Z][\w-]*$/.test(text)) return;
+    return "must be a port number between 1 and 65535";
+  }
   if (value === null) {
     if (["string", "boolean", "integer", "float"].includes(type ?? ""))
       return "needs a value";

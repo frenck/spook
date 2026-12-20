@@ -314,7 +314,7 @@ const settings: Record<string, Fields> = {
   http: {
     server_port: [
       "Server port",
-      "Set the port on which Home Assistant listens for connections.",
+      "Set the port (1 to 65535) on which Home Assistant listens for connections.",
     ],
     server_host: [
       "Server addresses",

@@ -11,7 +11,8 @@
           "type": "string"
         },
         "port": {
-          "required": true
+          "required": true,
+          "type": "port"
         }
       },
       "name": "ADS"
@@ -80,7 +81,9 @@
               "type": "string"
             },
             "platform": {},
-            "port": {}
+            "port": {
+              "type": "port"
+            }
           }
         },
         "ifttt": {
@@ -207,7 +210,9 @@
               "type": "string"
             },
             "platform": {},
-            "port": {}
+            "port": {
+              "type": "port"
+            }
           }
         }
       }
@@ -293,7 +298,9 @@
           "required": true,
           "type": "string"
         },
-        "port": {},
+        "port": {
+          "type": "port"
+        },
         "resolution": {},
         "scan_interval": {},
         "sensors": {
@@ -358,7 +365,8 @@
           "type": "string"
         },
         "port": {
-          "required": true
+          "required": true,
+          "type": "port"
         },
         "security_protocol": {
           "options": [
@@ -393,7 +401,8 @@
           "type": "string"
         },
         "port": {
-          "required": true
+          "required": true,
+          "type": "port"
         }
       },
       "name": "AquaLogic"
@@ -627,7 +636,9 @@
               "type": "string"
             },
             "platform": {},
-            "port": {},
+            "port": {
+              "type": "port"
+            },
             "zone_types": {
               "fields": {}
             }
@@ -734,7 +745,9 @@
               ]
             },
             "platform": {},
-            "port": {},
+            "port": {
+              "type": "port"
+            },
             "timeout": {
               "type": "integer"
             }
@@ -807,7 +820,9 @@
               "type": "string"
             },
             "platform": {},
-            "port": {},
+            "port": {
+              "type": "port"
+            },
             "zone_types": {
               "fields": {}
             }
@@ -968,7 +983,8 @@
             },
             "platform": {},
             "port": {
-              "required": true
+              "required": true,
+              "type": "port"
             },
             "ssl": {
               "type": "boolean"
@@ -1345,7 +1361,9 @@
               "type": "string"
             },
             "platform": {},
-            "port": {},
+            "port": {
+              "type": "port"
+            },
             "ssl": {
               "type": "boolean"
             }
@@ -1408,7 +1426,9 @@
               "type": "string"
             },
             "platform": {},
-            "port": {},
+            "port": {
+              "type": "port"
+            },
             "username": {
               "type": "string"
             }
@@ -1435,7 +1455,9 @@
               "type": "string"
             },
             "platform": {},
-            "port": {},
+            "port": {
+              "type": "port"
+            },
             "username": {
               "type": "string"
             }
@@ -1584,7 +1606,9 @@
               "type": "string"
             },
             "platform": {},
-            "port": {},
+            "port": {
+              "type": "port"
+            },
             "username": {
               "type": "string"
             }
@@ -1652,7 +1676,9 @@
               "type": "string"
             },
             "platform": {},
-            "port": {}
+            "port": {
+              "type": "port"
+            }
           }
         }
       }
@@ -1996,7 +2022,9 @@
         "host": {
           "type": "string"
         },
-        "port": {},
+        "port": {
+          "type": "port"
+        },
         "start": {
           "type": "boolean"
         },
@@ -2080,7 +2108,9 @@
         "name": {
           "type": "string"
         },
-        "port": {}
+        "port": {
+          "type": "port"
+        }
       },
       "name": "ebusd"
     },
@@ -2130,7 +2160,9 @@
           "required": true,
           "type": "string"
         },
-        "port": {},
+        "port": {
+          "type": "port"
+        },
         "report_server_codes": {
           "closed": true,
           "fields": {
@@ -2159,7 +2191,9 @@
         "report_server_enabled": {
           "type": "boolean"
         },
-        "report_server_port": {},
+        "report_server_port": {
+          "type": "port"
+        },
         "username": {
           "required": true,
           "type": "string"
@@ -2361,7 +2395,9 @@
         "advertise_ip": {
           "type": "string"
         },
-        "advertise_port": {},
+        "advertise_port": {
+          "type": "port"
+        },
         "entities": {
           "fields": {}
         },
@@ -2375,7 +2411,9 @@
         "lights_all_dimmable": {
           "type": "boolean"
         },
-        "listen_port": {},
+        "listen_port": {
+          "type": "port"
+        },
         "off_maps_to_on_domains": {},
         "type": {},
         "upnp_bind_multicast": {
@@ -2403,12 +2441,15 @@
             "advertise_ip": {
               "type": "string"
             },
-            "advertise_port": {},
+            "advertise_port": {
+              "type": "port"
+            },
             "host_ip": {
               "type": "string"
             },
             "listen_port": {
-              "required": true
+              "required": true,
+              "type": "port"
             },
             "name": {
               "required": true,
@@ -2468,7 +2509,9 @@
           "required": true,
           "type": "string"
         },
-        "port": {},
+        "port": {
+          "type": "port"
+        },
         "timeout": {
           "type": "integer"
         },
@@ -2773,7 +2816,9 @@
           "required": true,
           "type": "string"
         },
-        "port": {}
+        "port": {
+          "type": "port"
+        }
       },
       "name": "Global Caché GC-100"
     },
@@ -3042,7 +3087,9 @@
         "host": {
           "type": "string"
         },
-        "port": {},
+        "port": {
+          "type": "port"
+        },
         "prefix": {
           "type": "string"
         },
@@ -3125,7 +3172,8 @@
           "required": true
         },
         "port": {
-          "required": true
+          "required": true,
+          "type": "port"
         }
       },
       "name": "GreenEye Monitor (GEM)"
@@ -3280,7 +3328,9 @@
         "name": {
           "type": "string"
         },
-        "port": {}
+        "port": {
+          "type": "port"
+        }
       },
       "list": true,
       "name": "HomeKit Bridge"
@@ -3297,7 +3347,9 @@
         "local_ip": {
           "type": "string"
         },
-        "local_port": {}
+        "local_port": {
+          "type": "port"
+        }
       },
       "name": "Homematic"
     },
@@ -3336,7 +3388,9 @@
           "list": true,
           "type": "string"
         },
-        "server_port": {},
+        "server_port": {
+          "type": "port"
+        },
         "ssl_certificate": {},
         "ssl_key": {},
         "ssl_peer_certificate": {},
@@ -3428,7 +3482,8 @@
           "type": "string"
         },
         "port": {
-          "required": true
+          "required": true,
+          "type": "port"
         }
       },
       "list": true,
@@ -4031,7 +4086,9 @@
               "type": "string"
             },
             "parallel": {},
-            "port": {},
+            "port": {
+              "type": "port"
+            },
             "protocol": {
               "options": [
                 "tcp",
@@ -4196,7 +4253,9 @@
             "name": {
               "type": "string"
             },
-            "port": {}
+            "port": {
+              "type": "port"
+            }
           },
           "list": true
         },
@@ -4209,7 +4268,9 @@
             "name": {
               "type": "string"
             },
-            "port": {}
+            "port": {
+              "type": "port"
+            }
           },
           "list": true
         }
@@ -4234,7 +4295,9 @@
             "broadcast": {
               "type": "string"
             },
-            "port": {},
+            "port": {
+              "type": "port"
+            },
             "server": {
               "type": "string"
             }
@@ -4321,7 +4384,8 @@
             },
             "platform": {},
             "port": {
-              "required": true
+              "required": true,
+              "type": "port"
             }
           }
         },
@@ -4352,7 +4416,9 @@
               "type": "string"
             },
             "platform": {},
-            "port": {}
+            "port": {
+              "type": "port"
+            }
           }
         },
         "limitlessled": {
@@ -4391,7 +4457,9 @@
                   "required": true,
                   "type": "string"
                 },
-                "port": {},
+                "port": {
+                  "type": "port"
+                },
                 "version": {
                   "type": "integer"
                 }
@@ -4412,7 +4480,9 @@
               "type": "string"
             },
             "platform": {},
-            "port": {}
+            "port": {
+              "type": "port"
+            }
           }
         },
         "mochad": {
@@ -4557,7 +4627,9 @@
             "proxy_ip": {
               "type": "string"
             },
-            "proxy_port": {},
+            "proxy_port": {
+              "type": "port"
+            },
             "trvs": {
               "fields": {}
             }
@@ -4828,7 +4900,9 @@
               "required": true,
               "type": "string"
             },
-            "port": {},
+            "port": {
+              "type": "port"
+            },
             "scan_interval": {}
           },
           "list": true
@@ -4860,7 +4934,9 @@
               "type": "string"
             },
             "platform": {},
-            "port": {},
+            "port": {
+              "type": "port"
+            },
             "power_on_enabled": {
               "type": "boolean"
             },
@@ -4904,7 +4980,9 @@
               "type": "string"
             },
             "platform": {},
-            "port": {}
+            "port": {
+              "type": "port"
+            }
           }
         },
         "cmus": {
@@ -4919,7 +4997,9 @@
               "type": "string"
             },
             "platform": {},
-            "port": {}
+            "port": {
+              "type": "port"
+            }
           }
         },
         "denon": {
@@ -4944,7 +5024,9 @@
               "type": "string"
             },
             "platform": {},
-            "port": {},
+            "port": {
+              "type": "port"
+            },
             "ssl": {
               "type": "boolean"
             }
@@ -4974,7 +5056,9 @@
               "type": "string"
             },
             "platform": {},
-            "port": {}
+            "port": {
+              "type": "port"
+            }
           }
         },
         "horizon": {
@@ -4987,7 +5071,9 @@
               "type": "string"
             },
             "platform": {},
-            "port": {}
+            "port": {
+              "type": "port"
+            }
           }
         },
         "itunes": {
@@ -5000,7 +5086,9 @@
               "type": "string"
             },
             "platform": {},
-            "port": {},
+            "port": {
+              "type": "port"
+            },
             "ssl": {
               "type": "boolean"
             }
@@ -5020,7 +5108,9 @@
               "type": "string"
             },
             "platform": {},
-            "port": {},
+            "port": {
+              "type": "port"
+            },
             "standby_time": {},
             "supports_on": {
               "type": "boolean"
@@ -5110,7 +5200,9 @@
               "type": "string"
             },
             "platform": {},
-            "port": {},
+            "port": {
+              "type": "port"
+            },
             "sources": {
               "fields": {}
             },
@@ -5129,7 +5221,8 @@
             },
             "platform": {},
             "port": {
-              "required": true
+              "required": true,
+              "type": "port"
             },
             "sources": {
               "closed": true,
@@ -5274,7 +5367,8 @@
           "list": true
         },
         "port": {
-          "required": true
+          "required": true,
+          "type": "port"
         },
         "secret_key": {
           "required": true,
@@ -5297,7 +5391,9 @@
         "host": {
           "type": "string"
         },
-        "port": {}
+        "port": {
+          "type": "port"
+        }
       },
       "name": "Mochad"
     },
@@ -10466,7 +10562,9 @@
           "type": "integer"
         },
         "path": {},
-        "port": {},
+        "port": {
+          "type": "port"
+        },
         "sensors": {
           "closed": true,
           "fields": {
@@ -10498,7 +10596,9 @@
         "password": {
           "type": "string"
         },
-        "port": {},
+        "port": {
+          "type": "port"
+        },
         "ssl": {
           "type": "boolean"
         },
@@ -10554,7 +10654,9 @@
         "name": {
           "type": "string"
         },
-        "port": {},
+        "port": {
+          "type": "port"
+        },
         "turn_on_action": {}
       },
       "list": true,
@@ -10629,7 +10731,9 @@
         "host": {
           "type": "string"
         },
-        "port": {},
+        "port": {
+          "type": "port"
+        },
         "send_delay": {
           "type": "float"
         },
@@ -10697,7 +10801,9 @@
           "required": true,
           "type": "string"
         },
-        "port": {},
+        "port": {
+          "type": "port"
+        },
         "username": {
           "required": true,
           "type": "string"
@@ -10887,7 +10993,9 @@
               "type": "string"
             },
             "platform": {},
-            "port": {}
+            "port": {
+              "type": "port"
+            }
           }
         },
         "xiaomi_miio": {
@@ -10947,7 +11055,9 @@
         "name": {
           "type": "string"
         },
-        "port": {},
+        "port": {
+          "type": "port"
+        },
         "sensors": {
           "closed": true,
           "fields": {
@@ -12011,7 +12121,9 @@
               "type": "string"
             },
             "platform": {},
-            "port": {}
+            "port": {
+              "type": "port"
+            }
           }
         },
         "history_stats": {
@@ -12083,7 +12195,9 @@
               "type": "string"
             },
             "platform": {},
-            "port": {},
+            "port": {
+              "type": "port"
+            },
             "username": {
               "required": true,
               "type": "string"
@@ -12100,7 +12214,9 @@
               "type": "string"
             },
             "platform": {},
-            "port": {}
+            "port": {
+              "type": "port"
+            }
           }
         },
         "influxdb": {
@@ -12127,7 +12243,9 @@
               "type": "string"
             },
             "platform": {},
-            "port": {},
+            "port": {
+              "type": "port"
+            },
             "precision": {
               "options": [
                 "ms",
@@ -12291,7 +12409,9 @@
               "type": "string"
             },
             "platform": {},
-            "port": {},
+            "port": {
+              "type": "port"
+            },
             "ssl": {
               "type": "boolean"
             },
@@ -12406,7 +12526,9 @@
               "type": "string"
             },
             "platform": {},
-            "port": {},
+            "port": {
+              "type": "port"
+            },
             "resources": {
               "fields": {},
               "required": true
@@ -12530,7 +12652,9 @@
               "type": "string"
             },
             "platform": {},
-            "port": {}
+            "port": {
+              "type": "port"
+            }
           }
         },
         "pilight": {
@@ -12919,7 +13043,9 @@
               "type": "template"
             },
             "platform": {},
-            "port": {},
+            "port": {
+              "type": "port"
+            },
             "priv_key": {
               "type": "string"
             },
@@ -13072,7 +13198,8 @@
             },
             "platform": {},
             "port": {
-              "required": true
+              "required": true,
+              "type": "port"
             },
             "ssl": {
               "type": "boolean"
@@ -13104,7 +13231,9 @@
               "type": "string"
             },
             "platform": {},
-            "port": {}
+            "port": {
+              "type": "port"
+            }
           }
         },
         "tellstick": {
@@ -13343,7 +13472,9 @@
               "type": "string"
             },
             "platform": {},
-            "port": {},
+            "port": {
+              "type": "port"
+            },
             "uuid": {
               "required": true,
               "type": "string"
@@ -13440,7 +13571,9 @@
     "shelly": {
       "closed": true,
       "fields": {
-        "coap_port": {}
+        "coap_port": {
+          "type": "port"
+        }
       },
       "name": "Shelly"
     },
@@ -13857,7 +13990,9 @@
         "log_attributes": {
           "type": "boolean"
         },
-        "port": {},
+        "port": {
+          "type": "port"
+        },
         "prefix": {
           "type": "string"
         },
@@ -13938,10 +14073,12 @@
             },
             "platform": {},
             "port_recv": {
-              "required": true
+              "required": true,
+              "type": "port"
             },
             "port_send": {
-              "required": true
+              "required": true,
+              "type": "port"
             },
             "username": {
               "required": true,
@@ -14114,7 +14251,9 @@
               "type": "string"
             },
             "platform": {},
-            "port": {},
+            "port": {
+              "type": "port"
+            },
             "username": {
               "type": "string"
             }
@@ -14139,7 +14278,9 @@
                 "path": {
                   "type": "string"
                 },
-                "port": {},
+                "port": {
+                  "type": "port"
+                },
                 "username": {
                   "type": "string"
                 }
@@ -14170,7 +14311,9 @@
               "type": "string"
             },
             "platform": {},
-            "port": {},
+            "port": {
+              "type": "port"
+            },
             "ssl": {
               "type": "boolean"
             },
@@ -14219,7 +14362,9 @@
               "type": "string"
             },
             "platform": {},
-            "port": {},
+            "port": {
+              "type": "port"
+            },
             "username": {
               "type": "string"
             }
@@ -14236,7 +14381,8 @@
             },
             "platform": {},
             "port": {
-              "required": true
+              "required": true,
+              "type": "port"
             },
             "relays": {
               "closed": true,
@@ -14276,7 +14422,9 @@
               "type": "string"
             },
             "platform": {},
-            "port": {},
+            "port": {
+              "type": "port"
+            },
             "sink_name": {
               "required": true,
               "type": "string"
@@ -14299,7 +14447,9 @@
               "type": "string"
             },
             "platform": {},
-            "port": {},
+            "port": {
+              "type": "port"
+            },
             "switches": {
               "closed": true,
               "fields": {
@@ -14450,7 +14600,9 @@
               "type": "string"
             },
             "platform": {},
-            "port": {},
+            "port": {
+              "type": "port"
+            },
             "priv_key": {
               "type": "string"
             },
@@ -14511,7 +14663,9 @@
                 "name": {
                   "type": "string"
                 },
-                "port": {},
+                "port": {
+                  "type": "port"
+                },
                 "resource": {
                   "required": true,
                   "type": "string"
@@ -14541,7 +14695,9 @@
             "broadcast_address": {
               "type": "string"
             },
-            "broadcast_port": {},
+            "broadcast_port": {
+              "type": "port"
+            },
             "host": {
               "type": "string"
             },
@@ -14606,7 +14762,8 @@
           "type": "string"
         },
         "port": {
-          "list": true
+          "list": true,
+          "type": "port"
         },
         "signal_repetitions": {
           "type": "integer"

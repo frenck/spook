@@ -2,9 +2,29 @@
 
 from __future__ import annotations
 
+import ast
 import json
 
-from script.editor_catalog import OUTPUT
+import pytest
+
+from script.editor_catalog import OUTPUT, describe
+
+
+def test_port_fields() -> None:
+    """Keep port constraints and required markers on domain and platform fields."""
+    domains = json.loads(OUTPUT.read_text(encoding="utf-8"))["domains"]
+    assert domains["http"]["fields"]["server_port"]["type"] == "port"
+    fields = domains["light"]["platforms"]["futurenow"]["fields"]
+    assert fields["port"] == {"required": True, "type": "port"}
+
+
+@pytest.mark.parametrize(
+    "expression",
+    ["probatio.Port", "other.Port()", "probatio.Port(1)", "probatio.Port(min=1)"],
+)
+def test_unknown_port_validators(expression: str) -> None:
+    """Only the unmodified probatio.Port() constructor is known."""
+    assert describe(OUTPUT, ast.parse(expression, mode="eval").body) == {}
 
 
 def test_mqtt_platform_schemas() -> None:

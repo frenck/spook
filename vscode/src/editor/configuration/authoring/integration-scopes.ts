@@ -179,7 +179,7 @@ export function integrationFields(
         const title = key.replaceAll("_", " ");
         const detail = [
           field.required ? "Required" : "",
-          field.type,
+          field.type === "port" ? "port (1 to 65535)" : field.type,
           field.list ? "list" : field.fields ? "mapping" : "",
           key !== "platform" && field.options?.join(", "),
         ]

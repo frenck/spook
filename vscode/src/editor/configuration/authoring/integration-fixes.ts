@@ -71,7 +71,9 @@ export function registerIntegrationFixes(local: ConfigurationFile) {
         return actions;
       },
       resolveCodeAction(action, token) {
-        if (!token.isCancellationRequested) action.edit = plans.get(action)?.();
+        action.edit = token.isCancellationRequested
+          ? undefined
+          : plans.get(action)?.();
         return action;
       },
     },

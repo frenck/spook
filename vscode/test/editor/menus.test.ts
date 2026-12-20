@@ -48,6 +48,29 @@ test("every inline tree action has a matching keyboard context menu entry", () =
   }
 });
 
+test("commands hidden from the palette keep a keyboard route", () => {
+  const { commands, keybindings } = manifest.contributes;
+  const reachable = new Set(
+    keybindings
+      .filter(({ key, when }) => key.trim() && when !== "false")
+      .map(({ command }) => command),
+  );
+  for (const [menu, items] of Object.entries(menus)) {
+    if (!menu.endsWith("/context")) continue;
+    for (const item of items) {
+      if (item.when === "false") continue;
+      if ("group" in item && item.group?.startsWith("inline")) continue;
+      reachable.add(item.command);
+    }
+  }
+  for (const { command } of commands) {
+    const hidden = menus.commandPalette.some(
+      (item) => item.command === command && item.when === "false",
+    );
+    if (hidden) assert.ok(reachable.has(command), command);
+  }
+});
+
 test("automatic check settings stay off by default and application scoped", () => {
   const { properties } = manifest.contributes.configuration;
   for (const name of [

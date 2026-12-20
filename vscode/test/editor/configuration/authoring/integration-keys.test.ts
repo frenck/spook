@@ -37,6 +37,17 @@ test("hover recorder keys with the Recorder documentation", () => {
   }
 });
 
+test("show port bounds in both HTTP and generated field descriptions", () => {
+  for (const text of [
+    "http:\n  server_port: 8123\n",
+    "debugpy:\n  port: 5678\n",
+  ]) {
+    const match = configurationKey(text, text.indexOf("port") + 1);
+    assert.ok(match?.card.description);
+    assert.match(match.card.description, /port \(1 to 65535\)/);
+  }
+});
+
 test("offer recorder settings under a labeled integration in a package", () => {
   const text = "recorder test:\n  auto_purge: true\n  purge_keep_days: 7\n";
 
