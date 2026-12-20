@@ -23,7 +23,7 @@ export function pickReplacement(
       const name = state?.name ?? target.name;
       return {
         label: name || target.id,
-        description: name ? target.id : undefined,
+        description: `${ref.id} → ${target.id}`,
         detail: [
           target.id === renamed ? "Renamed in Home Assistant" : undefined,
           target.detail,

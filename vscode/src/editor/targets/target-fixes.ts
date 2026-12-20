@@ -133,13 +133,22 @@ export function registerTargetFixes(
       ? [{ start: ref.start, end: ref.end, text: picked.id }]
       : repairEdits(text, kind, refs, picked.id);
     const edit = new WorkspaceEdit();
+    const review =
+      edits.length > 1
+        ? {
+            label: `${ref.id} → ${picked.id} · ${edits.length} occurrences`,
+            needsConfirmation: true,
+          }
+        : undefined;
     for (const change of edits)
       edit.replace(
         uri,
         new Range(doc.positionAt(change.start), doc.positionAt(change.end)),
         change.text,
+        review,
       );
-    if (!(await workspace.applyEdit(edit)))
+    // Dismissing the native bulk preview also returns false.
+    if (!(await workspace.applyEdit(edit)) && !review)
       throw new Error("Could not replace the target.");
   }
 
@@ -257,7 +266,7 @@ export function registerTargetFixes(
           if (count > 1)
             actions.push(
               fix(
-                `Replace all ${count} occurrences of ${ref.id} in this file…`,
+                `Review replacing all ${count} occurrences of ${ref.id} in this file…`,
                 true,
               ),
             );

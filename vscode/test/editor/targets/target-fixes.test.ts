@@ -18,7 +18,7 @@ const stub =
  export class Range {constructor(start,end){this.start=start;this.end=end}}
  export class WorkspaceEdit {
    changes=[];
-   replace(uri,{start,end},text){this.changes.push({uri,start,end,text})}
+   replace(uri,{start,end},text,metadata){this.changes.push({uri,start,end,text,...(metadata&&{metadata})})}
  }
 `);
 const { commands, languages, window, workspace } = await import(stub);
@@ -139,6 +139,7 @@ async function offer(text = literal, uri = managed) {
   assert.equal(reads, 1);
   return {
     registry,
+    actions,
     applied,
     renames,
     onRefresh(
@@ -222,4 +223,37 @@ test("a live observation cannot restore a redirect withdrawn by the registry", a
   delete host.registry.entity_renames["light.old"];
   await host.execute();
   assert.deepEqual(host.applied, []);
+});
+
+test("bulk replacement previews both IDs and requests review of each literal", async () => {
+  const { actions, applied } = await offer();
+  const command = actions.find((action) =>
+    action.title.includes("all 2 occurrences"),
+  )?.command;
+  assert.ok(command?.arguments);
+  const descriptions: string[] = [];
+  window.showQuickPick = (items: { description: string }[]) => {
+    descriptions.push(...items.map((item) => item.description));
+    return items[0];
+  };
+  await commands[command.command](...command.arguments);
+  assert.deepEqual(descriptions, [
+    "light.old → light.new",
+    "light.old → light.other",
+  ]);
+  assert.deepEqual(
+    applied,
+    [literal.indexOf("light.old"), literal.indexOf(", light.old") + 2].map(
+      (start) => ({
+        uri: managed,
+        start,
+        end: start + "light.old".length,
+        text: "light.new",
+        metadata: {
+          label: "light.old → light.new · 2 occurrences",
+          needsConfirmation: true,
+        },
+      }),
+    ),
+  );
 });

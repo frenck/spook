@@ -1,3 +1,4 @@
+import { display } from "../explore/inspection/attributes.ts";
 import {
   instance,
   instanceProblems,
@@ -33,6 +34,7 @@ function missingEdit(text: string, item: BlueprintInstance, model: Blueprint) {
     return {
       start,
       end: inputEnd + (plan.offset - start),
+      names: plan.names,
       text: block.slice(start, plan.offset) + plan.fields.join(""),
     };
   }
@@ -41,6 +43,7 @@ function missingEdit(text: string, item: BlueprintInstance, model: Blueprint) {
     return {
       start: plan.offset,
       end: plan.offset,
+      names: plan.names,
       text: plan.prefix + plan.fields.join(""),
     };
 }
@@ -86,7 +89,13 @@ export function blueprintIssues(
   );
   if (missing) {
     const edit = missingEdit(text, item, model);
-    if (edit) missing.fix = { ...edit, title: "Add missing blueprint inputs" };
+    if (edit) {
+      const { names, ...change } = edit;
+      missing.fix = {
+        ...change,
+        title: "Add missing blueprint inputs · " + display(names.join(", ")),
+      };
+    }
   }
   return issues;
 }

@@ -1204,7 +1204,10 @@ automations and scripts, their YAML files and trigger-based template
 blocks in configuration files, includes and packages. Cleanup leaves
 template entity attributes alone. **Quick Fix** (⌘. or Ctrl+.) changes
 one key or all supported keys in the file. It keeps comments, quotes and
-service payloads intact. Review the edits before saving.
+service payloads intact. **Update all** opens VS Code’s Refactor Preview.
+Select the changes you want and choose **Apply**. Review the result before
+saving. Replacing several occurrences of an entity ID in one file also
+opens this preview.
 
 - At the automation root, change `trigger`, `condition` and `action` to
   `triggers`, `conditions` and `actions`. Inside a trigger, change `platform`
@@ -1964,7 +1967,8 @@ draft. Following a reference never runs the script or automation.
 ## Live feedback
 
 Use **Spook: Show Live Checks…** to review trigger and condition results
-from the keyboard. Type `does not pass` to find failing conditions, then
+from the keyboard. Each result starts with its YAML line number so you
+can distinguish repeated checks. Type `does not pass` to find failing conditions, then
 press Enter to jump to the YAML. To find a state or numeric state trigger,
 type its entity ID. Reopen the list for updated readings.
 

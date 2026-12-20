@@ -47,7 +47,7 @@ export async function checkScriptSelector(page) {
   await page.keyboard.press("ControlOrMeta+.");
   await page
     .locator(".action-widget .monaco-list-row:visible")
-    .filter({ hasText: "Replace with “mode”" })
+    .filter({ hasText: "Replace “mde” with “mode”" })
     .click();
   await slider.waitFor();
 

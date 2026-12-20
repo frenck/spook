@@ -1,3 +1,4 @@
+import { display } from "../../explore/inspection/attributes.ts";
 import { selectorCard, selectorValueItems } from "./selector-items.ts";
 import { selectorHelp } from "./selector-help.ts";
 import { selectorValues } from "./selector-values.ts";
@@ -350,7 +351,11 @@ export function registerBlueprints(
               if (!diagnostic) continue;
               for (const replacement of problem.replacements) {
                 const fix = new CodeAction(
-                  "Replace with “" + replacement + "”",
+                  "Replace “" +
+                    display(doc.getText(span)) +
+                    "” with “" +
+                    replacement +
+                    "”",
                   CodeActionKind.QuickFix,
                 );
                 fix.diagnostics = [diagnostic];
@@ -365,8 +370,14 @@ export function registerBlueprints(
             (d) => d.source === "Spook" && d.code === "missing-blueprint-input",
           );
           if (!issues.length) return;
+          const version = doc.version;
           const source = await projects.get(doc);
-          if (!source) return;
+          const current = () =>
+            source?.current() &&
+            !token.isCancellationRequested &&
+            !doc.isClosed &&
+            version === doc.version;
+          if (!source || !current()) return;
           const item = source.data
             .instanceIndex(source.path)
             ?.items.find((i) =>
@@ -374,7 +385,7 @@ export function registerBlueprints(
             );
           if (!item || item.inputInclude !== undefined) return;
           const target = await resolveBlueprint(source, item);
-          if (!source.current() || !target?.model) return;
+          if (!current() || !target?.model) return;
           const plan = requiredInputs(
             doc.getText(),
             item,
@@ -391,7 +402,8 @@ export function registerBlueprints(
           );
           edit.keepWhitespace = true;
           const action = new CodeAction(
-            "Insert required blueprint inputs",
+            "Insert required blueprint inputs · " +
+              display(plan.names.join(", ")),
             CodeActionKind.QuickFix,
           );
           action.diagnostics = issues.filter((d) =>

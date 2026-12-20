@@ -664,6 +664,7 @@ test("selector quick fixes replace only a current Spook diagnostic on a blueprin
   }
   const fixes = await actions();
   assert.equal(fixes.length, 1);
+  assert.equal(fixes[0].title, "Replace “mutiple” with “multiple”");
   const { edit } = fixes[0];
   assert.deepEqual([...edit.keys()], [definition]);
   assert.deepEqual(edit.get(definition), [{ range, newText: "multiple" }]);

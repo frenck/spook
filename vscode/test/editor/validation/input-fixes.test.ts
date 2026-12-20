@@ -81,7 +81,8 @@ async function fixesAt(
   const doc = {
     uri: { scheme: prefix ? "file" : "spook" },
     version: 1,
-    getText: () => source,
+    getText: (range?: { start: number; end: number }) =>
+      range ? source.slice(range.start, range.end) : source,
     offsetAt: () => start + 1,
     positionAt: (offset: number) => offset,
   };
@@ -170,6 +171,10 @@ test("managed and linked dashboard fixes target only the selected action token",
         code,
       );
       assert.equal(actions.length, 1, code);
+      assert.equal(
+        actions[0].title,
+        `Replace “${target}” with “${replacement}”`,
+      );
       const { edit } = actions[0];
       assert.equal(edit.value, replacement);
       assert.equal(edit.range.start, start);
@@ -326,6 +331,7 @@ test("script quick fixes recheck ownership and only edit the caller", async () =
     "rom",
     "script.input_typo",
   );
+  assert.equal(typo.actions[0].title, "Replace “rom” with “room”");
   assert.equal(typo.actions[0].edit.value, "room");
   assert.equal(typo.actions[0].edit.range.start, typo.start);
 });
@@ -341,6 +347,7 @@ test("fix only the duration key in a managed or offline YAML section", async () 
       "duration.unit",
     );
     assert.equal(actions.length, 1);
+    assert.equal(actions[0].title, "Replace “second” with “seconds”");
     assert.equal(actions[0].edit.value, "seconds");
     assert.equal(actions[0].edit.range.start, start);
     assert.equal(actions[0].edit.range.end, start + 6);
@@ -445,7 +452,7 @@ test("managed blueprint fixes replace the empty map and preserve its comment", a
     "blueprint.missing_input",
   );
   assert.equal(actions.length, 1);
-  assert.equal(actions[0].title, "Add missing blueprint inputs");
+  assert.equal(actions[0].title, "Add missing blueprint inputs · lamp");
   const { range, value } = actions[0].edit;
   assert.equal(range.start, start + "input:".length);
   assert.equal(range.end, text.indexOf("\r\nmode:"));
@@ -468,6 +475,7 @@ test("script selector fixes check the diagnostic and edit only its setting", asy
       "Unknown option for the number selector.",
     );
     assert.equal(actions.length, 1);
+    assert.equal(actions[0].title, "Replace “mde” with “mode”");
     assert.equal(actions[0].edit.value, "mode");
     assert.equal(actions[0].edit.range.start, start);
     assert.equal(actions[0].edit.range.end, start + 3);
@@ -513,6 +521,7 @@ test("offline script fixes use local fields and preserve caller offsets, quotes 
     undefined,
     local,
   );
+  assert.equal(typo.actions[0].title, "Replace “rom” with “room”");
   const edit = typo.actions[0].edit;
   assert.equal(edit.value, "room");
   assert.equal(edit.range.start, typo.start);
@@ -545,4 +554,34 @@ test("offline script fixes skip stale sources, unavailable fields and anchored c
     assert.ok(!actions?.length, mode);
     if (mode === "stale") assert.equal(current, false);
   }
+});
+
+test("linked template fixes show the keyword at the document offset", async () => {
+  const data = homeData(
+    {
+      request: async <T>() =>
+        [
+          {
+            name: "states",
+            kind: "function",
+            parameters: [
+              { name: "entity_id", kind: "both", required: true },
+              { name: "rounded", kind: "both", required: false },
+            ],
+          },
+        ] as T,
+    },
+    ["template.functions"],
+  );
+  const { actions, start } = await fixesAt(
+    data,
+    "script",
+    `sequence:\n  - variables:\n      reading: "{{ states('sensor.room', roundde = true) }}"`,
+    "# Report 👻\r\n",
+    "roundde",
+    "template.call.keyword",
+  );
+  assert.equal(actions[0].title, "Replace “roundde” with “rounded”");
+  assert.equal(actions[0].edit.range.start, start);
+  assert.equal(actions[0].edit.value, "rounded");
 });

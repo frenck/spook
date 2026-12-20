@@ -119,7 +119,7 @@ export async function checkBlueprintInputs(page) {
   await page.keyboard.press("ControlOrMeta+.");
   await page
     .locator(".action-widget .monaco-list-row:visible")
-    .filter({ hasText: "Insert required blueprint inputs" })
+    .filter({ hasText: "Insert required blueprint inputs · motion_sensor" })
     .click();
   await sensor.waitFor();
   await page.keyboard.press("Escape");

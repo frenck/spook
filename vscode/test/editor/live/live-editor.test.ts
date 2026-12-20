@@ -13,7 +13,7 @@ const api =
   export class ThemeColor {}
   export class Selection {constructor(start,end){this.start=start;this.end=end}}
   export class Range {}
-  export function cardMarkdown() {}
+  export function cardMarkdown(card) {return card}
 `);
 const { commands, workspace, window } = await import(api);
 const hooks = registerHooks({
@@ -140,14 +140,18 @@ test("Show Live Checks distinguishes listening triggers and navigates to a spoke
 conditions:
   - condition: state
     entity_id: sensor.mode
+    state: "$(warning) day"
+  - condition: state
+    entity_id: sensor.mode
     state: "$(warning) day"`;
+  const hoverLocations = new Set<string>();
   const revealed: number[] = [];
   const editor = {
     document: {
       uri: { scheme: "spook" },
       version: 1,
       getText: () => text,
-      lineCount: 10,
+      lineCount: 13,
       lineAt: (line: number) => ({
         range: {
           start: line,
@@ -158,7 +162,13 @@ conditions:
         },
       }),
     },
-    setDecorations() {},
+    setDecorations(
+      _: unknown,
+      marks: { hoverMessage?: { location: string } }[],
+    ) {
+      for (const { hoverMessage } of marks)
+        if (hoverMessage) hoverLocations.add(hoverMessage.location);
+    },
     revealRange(range: { start: number }) {
       revealed.push(range.start);
     },
@@ -194,23 +204,32 @@ conditions:
   } as unknown as Remote);
   await Promise.resolve();
   window.showQuickPick = (
-    rows: { label: string; description: string; detail: string }[],
+    rows: { label: string; detail: string }[],
     options: { matchOnDetail: boolean },
   ) => {
     assert.equal(options.matchOnDetail, true);
     assert.deepEqual(
-      rows.map((row) => row.description),
-      ["Line 2", "Line 4", "Line 8"],
+      rows.map((row) => row.label),
+      [
+        "Line 2 · Trigger listening for changes",
+        "Line 4 · Trigger listening for changes",
+        "Line 8 · Condition does not pass",
+        "Line 11 · Condition does not pass",
+      ],
     );
     assert.match(rows[0].detail, /State trigger for binary_sensor.hall/);
     assert.match(rows[1].detail, /Numeric state trigger for sensor.lux/);
-    assert.equal(rows[2].label, "Condition does not pass");
+    assert.equal(rows[2].detail, rows[3].detail);
     assert.match(rows[2].detail, /Hall currently reads night/);
     assert.doesNotMatch(JSON.stringify(rows), /\$\(|\p{Cf}/u);
-    return rows[2];
+    return rows[3];
   };
   await commands["spook.showLiveChecks"]();
-  assert.deepEqual(revealed, [7]);
+  assert.deepEqual(revealed, [10]);
+  assert.deepEqual(
+    hoverLocations,
+    new Set(["Line 2", "Line 4", "Line 8", "Line 11"]),
+  );
   live.changeHome();
 });
 

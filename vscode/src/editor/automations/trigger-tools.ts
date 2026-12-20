@@ -1,3 +1,4 @@
+import { display } from "../explore/inspection/attributes.ts";
 import { flowContext } from "../configuration/package-scope.ts";
 import {
   CodeAction,
@@ -177,7 +178,12 @@ function providers(
             match.scope.groups,
             match.entry,
           )) {
-            const label = "Use trigger ID “" + group.id + "”";
+            const label =
+              "Change trigger ID from “" +
+              display(match.entry.id) +
+              "” to “" +
+              display(group.id) +
+              "”";
             const action = new CodeAction(
               [label, triggerSummary(group)].filter(Boolean).join(" · "),
               CodeActionKind.QuickFix,

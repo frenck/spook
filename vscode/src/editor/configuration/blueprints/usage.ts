@@ -280,5 +280,5 @@ export function requiredInputs(
     missing.some(([key]) => !updated.inputs.has(key))
   )
     return;
-  return { offset, prefix, fields };
+  return { offset, prefix, fields, names: missing.map(([key]) => key) };
 }

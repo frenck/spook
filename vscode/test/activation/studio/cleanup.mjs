@@ -52,6 +52,15 @@ action:
     .locator(".action-widget .monaco-list-row:visible")
     .filter({ hasText: "Update all 5 legacy syntax uses in this draft" })
     .click();
+  const preview = page.locator(".panel:visible");
+  const unchecked = preview.locator(
+    '[role="checkbox"][aria-checked=false]:visible',
+  );
+  await unchecked.first().waitFor();
+  await line("platform: device").waitFor();
+  await line("service: light.turn_on").waitFor();
+  await unchecked.first().click();
+  await preview.getByText("Apply", { exact: true }).first().click();
   for (const text of [
     "triggers:",
     "conditions: []",

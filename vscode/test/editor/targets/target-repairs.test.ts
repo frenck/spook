@@ -190,3 +190,28 @@ test("reject local edits if the include domain changes or another section is bro
     ),
   );
 });
+
+test("a script entity rename leaves direct action and service calls alone", () => {
+  const text = `sequence:
+  - action: script.old
+  - service: script.old
+  - action: script.turn_on
+    target: {entity_id: script.old}
+`;
+  const refs = targetReferences(text, "script");
+  const start = text.lastIndexOf("script.old");
+  assert.deepEqual(repairEdits(text, "script", refs, "script.new"), [
+    { start, end: start + "script.old".length, text: "script.new" },
+  ]);
+  const call = text.indexOf("script.old");
+  assert.throws(
+    () =>
+      repairEdits(
+        text,
+        "script",
+        [{ ...refs[0], start: call, end: call + "script.old".length }],
+        "script.new",
+      ),
+    /changed/,
+  );
+});

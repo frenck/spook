@@ -6,15 +6,16 @@ import {
   type Diagnostic,
   type DiagnosticCollection,
 } from "vscode";
+import { display } from "../explore/inspection/attributes.ts";
 import { yamlSelector } from "../completion/source.ts";
 
 const titles = new Map([
-  ["dashboard.card.field", "Change card field to "],
-  ["dashboard.missing_view", "Change view link to "],
-  ["dashboard.unknown_action", "Change gesture action to "],
-  ["dashboard.visibility.condition", "Change visibility condition to "],
-  ["dashboard.visibility.field", "Change visibility field to "],
-  ["dashboard.visibility.option", "Change visibility value to "],
+  ["dashboard.card.field", "Change card field"],
+  ["dashboard.missing_view", "Change view link"],
+  ["dashboard.unknown_action", "Change gesture action"],
+  ["dashboard.visibility.condition", "Change visibility condition"],
+  ["dashboard.visibility.field", "Change visibility field"],
+  ["dashboard.visibility.option", "Change visibility value"],
 ]);
 
 type ViewIssue = Diagnostic & { replacement?: string; original?: string };
@@ -33,6 +34,7 @@ export function registerNavigationFixes(problems: DiagnosticCollection) {
             issue.source !== "Spook" ||
             !title ||
             !issue.replacement ||
+            !issue.original ||
             !context.diagnostics.some(
               (item) =>
                 item === issue ||
@@ -45,7 +47,12 @@ export function registerNavigationFixes(problems: DiagnosticCollection) {
           )
             continue;
           const fix = new CodeAction(
-            title + issue.replacement,
+            title +
+              " from “" +
+              display(issue.original) +
+              "” to “" +
+              display(issue.replacement) +
+              "”",
             CodeActionKind.QuickFix,
           );
           fix.diagnostics = [issue];

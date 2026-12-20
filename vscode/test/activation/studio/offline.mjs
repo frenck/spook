@@ -342,7 +342,10 @@ export async function offline(page) {
   await page.keyboard.press("ControlOrMeta+.");
   const fix = page
     .locator(".action-widget .monaco-list-row:visible")
-    .filter({ hasText: "Change view link to /rooms-board/kitchen" })
+    .filter({
+      hasText:
+        "Change view link from “/rooms-board/kitche” to “/rooms-board/kitchen”",
+    })
     .first();
   await fix.click();
   await lines.filter({ hasText: "/rooms-board/kitchen" }).first().waitFor();

@@ -149,7 +149,7 @@ export function registerReplacement(
       skipped,
       (file) =>
         previews.show(
-          "Replace targets · " + file.label,
+          `${ref.id} → ${pick.id} · ${file.label}`,
           file.text,
           previewText(file),
         ),

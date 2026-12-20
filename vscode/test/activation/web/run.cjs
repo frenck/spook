@@ -358,10 +358,14 @@ async function checkTemplateCleanup(doc) {
   const all = actions.find((a) =>
     a.title.startsWith("Update all 4 legacy syntax uses in this file"),
   );
-  check(
-    all?.edit?.size === 1 && (await workspace.applyEdit(all.edit)),
-    "Template cleanup did not apply",
-  );
+  // Studio exercises interactive confirmation. Here check every proposed
+  // replacement against the fixture, then apply those text edits together.
+  check(all?.edit?.size === 1, "Missing template cleanup preview");
+  const changes = all.edit.get(doc.uri);
+  check(changes.length === 4, "Unexpected template cleanup count");
+  const reviewed = new vscode.WorkspaceEdit();
+  reviewed.set(doc.uri, changes);
+  check(await workspace.applyEdit(reviewed), "Template cleanup did not apply");
   check(
     doc.getText() ===
       text

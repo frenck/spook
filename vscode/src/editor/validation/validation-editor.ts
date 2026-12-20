@@ -40,15 +40,17 @@ function range(doc: TextDocument, span: Span) {
 
 function fixAction(doc: TextDocument, title: string, fixes: SyntaxFix[]) {
   const edit = new WorkspaceEdit();
+  let count = 0;
   const labels = new Map<string, number>();
   for (const fix of fixes) {
     for (const change of fix.changes) {
+      count++;
       const span = range(doc, change);
       const label = doc.getText(span) + " → " + change.text;
       labels.set(label, (labels.get(label) ?? 0) + 1);
       edit.replace(doc.uri, span, change.text, {
         label,
-        needsConfirmation: false,
+        needsConfirmation: fixes.length > 1,
       });
     }
   }
@@ -58,6 +60,7 @@ function fixAction(doc: TextDocument, title: string, fixes: SyntaxFix[]) {
     fixes.length > 1 ||
     fixes[0].findings[0].code === "dashboard_call_service"
   ) {
+    if (count > fixes.length) title += ` (${count} edits)`;
     const summary = [...labels].map(([label, count]) =>
       count === 1 ? label : label + " (×" + count + ")",
     );

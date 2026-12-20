@@ -104,8 +104,9 @@ export function registerLiveEditor(
       .lines.filter((mark) => mark.endLine < doc.lineCount)
       .sort((a, b) => a.line - b.line)
       .map((mark) => ({
-        label: display(mark.description, 300),
-        description: "Line " + (mark.line + 1),
+        // Repeated checks can share both the verdict and the rule. Keep
+        // their locations in the primary label even when detail is hidden.
+        label: `Line ${mark.line + 1} · ${display(mark.description, 300)}`,
         detail:
           [
             mark.rule,
@@ -127,7 +128,6 @@ export function registerLiveEditor(
     const selected = await window.showQuickPick(rows, {
       title: "Live checks · Snapshot",
       placeHolder: "Choose a trigger or condition to go to its YAML",
-      matchOnDescription: true,
       matchOnDetail: true,
     });
     if (
@@ -190,6 +190,7 @@ export function registerLiveEditor(
         kind: mark.icon ?? mark.kind,
         title: mark.icon ? mark.description + " now" : mark.description,
         description: mark.rule,
+        location: `Line ${mark.line + 1}`,
         facts: mark.icon
           ? [
               ...conditionValues(mark.condition, values),

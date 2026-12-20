@@ -1,3 +1,4 @@
+import { checkAccessibleChecks } from "./accessibility.mjs";
 import {
   installCatalog,
   checkCatalog,
@@ -347,6 +348,28 @@ lovelace:
     join(project, "packages", "customizations.yaml"),
     "homeassistant:\n  customize:\n    'light.hal':\n      friendly_name: Entry lamp\n",
   );
+  const accessibleProfile = join(root, "accessible-profile");
+  mkdirSync(join(accessibleProfile, "User"), { recursive: true });
+  writeFileSync(
+    join(accessibleProfile, "User/settings.json"),
+    JSON.stringify({
+      ...preferences,
+      "editor.accessibilitySupport": "on",
+      "workbench.colorTheme": "Default High Contrast",
+      "workbench.reduceMotion": "on",
+    }),
+  );
+  await server({
+    directory,
+    root,
+    profile: accessibleProfile,
+    extensions,
+    folder: project,
+    browser,
+    check: checkAccessibleChecks,
+    home,
+    installed,
+  });
   const referenceProfile = join(root, "reference-profile");
   mkdirSync(join(referenceProfile, "User"), { recursive: true });
   writeFileSync(

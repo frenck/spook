@@ -408,7 +408,7 @@ action:
       all.title,
       `Update all 5 legacy syntax uses in this ${scope} · trigger → triggers, action → actions, platform → trigger, service → action (×2)`,
     );
-    const labels = (action: typeof one) =>
+    const labels = (action: typeof one, review: boolean) =>
       (
         action.edit as unknown as {
           changes: {
@@ -416,11 +416,11 @@ action:
           }[];
         }
       ).changes.map(({ metadata }) => {
-        assert.equal(metadata.needsConfirmation, false);
+        assert.equal(metadata.needsConfirmation, review);
         return metadata.label;
       });
-    assert.deepEqual(labels(one), ["platform → trigger"]);
-    assert.deepEqual(labels(all), [
+    assert.deepEqual(labels(one, false), ["platform → trigger"]);
+    assert.deepEqual(labels(all, true), [
       "trigger → triggers",
       "action → actions",
       "platform → trigger",
@@ -464,6 +464,6 @@ test("one dashboard migration previews all coordinated replacements", () => {
   );
   assert.equal(
     action.title,
-    "Use modern dashboard action syntax · call-service → perform-action, service → perform_action, service_data → data",
+    "Use modern dashboard action syntax (3 edits) · call-service → perform-action, service → perform_action, service_data → data",
   );
 });

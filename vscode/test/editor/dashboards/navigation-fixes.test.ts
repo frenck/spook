@@ -69,6 +69,7 @@ test("offers a quick fix for an owned, current missing-view diagnostic", async (
   });
 
   assert.equal(actions.length, 1);
+  assert.equal(actions[0].title, "Change view link from “old” to “new”");
   assert.equal(actions[0].kind, "quickfix");
   assert.equal(actions[0].edit.uri, uri);
   assert.equal(actions[0].edit.range, range);
@@ -128,7 +129,9 @@ test("visibility fixes require the current text and a matching diagnostic", asyn
     const [fix] = await provide(document);
     assert.equal(
       fix.title,
-      "Change visibility " + (kind === "option" ? "value" : kind) + " to new",
+      "Change visibility " +
+        (kind === "option" ? "value" : kind) +
+        " from “old” to “new”",
     );
     assert.equal(fix.edit.range, range);
     assert.equal(fix.edit.value, "new");

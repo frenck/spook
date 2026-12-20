@@ -1,3 +1,4 @@
+import { display } from "../explore/inspection/attributes.ts";
 import { selectorProblems } from "../configuration/blueprints/selector-problems.ts";
 import { durationProblems } from "./duration.ts";
 import {
@@ -16,6 +17,7 @@ import {
   SnippetString,
   SnippetTextEdit,
   WorkspaceEdit,
+  type TextDocument,
 } from "vscode";
 import { yamlSelector, type ResolveSource } from "../completion/source.ts";
 import {
@@ -28,6 +30,16 @@ import { instanceCatalog } from "../blueprints/instance.ts";
 import { checkActions, responseEdit } from "./action-issues.ts";
 import { checkSectionEdit } from "../configuration/sections.ts";
 import { requiredInputs } from "./required-inputs.ts";
+
+function replacementFix(doc: TextDocument, span: Range, replacement: string) {
+  const fix = new CodeAction(
+    `Replace “${display(doc.getText(span))}” with “${display(replacement)}”`,
+    CodeActionKind.QuickFix,
+  );
+  fix.edit = new WorkspaceEdit();
+  fix.edit.replace(doc.uri, span, replacement);
+  return fix;
+}
 
 export function registerInputFixes(resolve: ResolveSource) {
   return languages.registerCodeActionsProvider(
@@ -77,13 +89,8 @@ export function registerInputFixes(resolve: ResolveSource) {
               }
             }
             return issue.replacements.map((replacement) => {
-              const fix = new CodeAction(
-                "Replace with “" + replacement + "”",
-                CodeActionKind.QuickFix,
-              );
+              const fix = replacementFix(doc, span, replacement);
               fix.diagnostics = [diagnostic];
-              fix.edit = new WorkspaceEdit();
-              fix.edit.replace(doc.uri, span, replacement);
               return fix;
             });
           }
@@ -106,20 +113,12 @@ export function registerInputFixes(resolve: ResolveSource) {
               return;
             }
           }
-          const action = new CodeAction(
-            "Change time unit to “" + problem.replacement + "”",
-            CodeActionKind.QuickFix,
+          const span = new Range(
+            doc.positionAt(base + problem.start),
+            doc.positionAt(base + problem.end),
           );
+          const action = replacementFix(doc, span, problem.replacement);
           action.diagnostics = [unit];
-          action.edit = new WorkspaceEdit();
-          action.edit.replace(
-            doc.uri,
-            new Range(
-              doc.positionAt(base + problem.start),
-              doc.positionAt(base + problem.end),
-            ),
-            problem.replacement,
-          );
           return [action];
         }
         if (
@@ -141,19 +140,11 @@ export function registerInputFixes(resolve: ResolveSource) {
             (p) => p.replacement && p.start <= cursor && cursor <= p.end,
           );
           if (!problem?.replacement) return;
-          const action = new CodeAction(
-            "Change keyword to “" + problem.replacement + "”",
-            CodeActionKind.QuickFix,
+          const span = new Range(
+            doc.positionAt(problem.start),
+            doc.positionAt(problem.end),
           );
-          action.edit = new WorkspaceEdit();
-          action.edit.replace(
-            doc.uri,
-            new Range(
-              doc.positionAt(problem.start),
-              doc.positionAt(problem.end),
-            ),
-            problem.replacement,
-          );
+          const action = replacementFix(doc, span, problem.replacement);
           return [action];
         }
         const incompatible = context.diagnostics.find(
@@ -249,19 +240,22 @@ export function registerInputFixes(resolve: ResolveSource) {
               ? { start: issue.start, end: issue.end, text: issue.replacement }
               : undefined;
           if (!edit) return;
+          const span = new Range(
+            doc.positionAt(edit.start),
+            doc.positionAt(edit.end),
+          );
+          if (!issue.missing) {
+            const fix = replacementFix(doc, span, edit.text);
+            fix.diagnostics = [scriptIssue];
+            return [fix];
+          }
           const fix = new CodeAction(
-            issue.missing
-              ? "Add script inputs — " + issue.missing.join(", ")
-              : "Rename input to “" + issue.replacement + "”",
+            "Add script inputs — " + issue.missing.join(", "),
             CodeActionKind.QuickFix,
           );
           fix.diagnostics = [scriptIssue];
           fix.edit = new WorkspaceEdit();
-          fix.edit.replace(
-            doc.uri,
-            new Range(doc.positionAt(edit.start), doc.positionAt(edit.end)),
-            edit.text,
-          );
+          fix.edit.replace(doc.uri, span, edit.text);
           return [fix];
         }
         if (!data) return;
@@ -367,22 +361,16 @@ export function registerInputFixes(resolve: ResolveSource) {
         }
         const actions = [...problems, ...matches].flatMap(
           ({ start, end, replacements }) =>
-            replacements.map((value) => {
-              const fix = new CodeAction(
-                "Replace with " + value,
-                CodeActionKind.QuickFix,
-              );
-              fix.edit = new WorkspaceEdit();
-              fix.edit.replace(
-                doc.uri,
+            replacements.map((value) =>
+              replacementFix(
+                doc,
                 new Range(
                   doc.positionAt(base + start),
                   doc.positionAt(base + end),
                 ),
                 value,
-              );
-              return fix;
-            }),
+              ),
+            ),
         );
         for (const plan of plans ?? []) {
           const action = new CodeAction(
