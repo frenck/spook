@@ -7,7 +7,7 @@ const { registerHooks } = require("node:module");
 const test = require("node:test");
 const { pathToFileURL } = require("node:url");
 
-async function activate(t, entry, root, legacy = false) {
+async function activate(t, entry, root, legacy = false, setup) {
   const manifest = require(join(root, "package.json"));
   const hostPath = require.resolve("./host.cjs");
   delete require.cache[hostPath];
@@ -33,8 +33,10 @@ async function activate(t, entry, root, legacy = false) {
     for (const item of host.extensionContext.subscriptions.reverse())
       item.dispose();
   });
+  const check = setup?.(t, host, root);
   const extension = require(join(root, manifest[entry]));
   await extension.activate(host.extensionContext);
+  await check?.();
   const { commands, views, mcpServerDefinitionProviders } =
     manifest.contributes;
   for (const { command } of commands) {
@@ -60,16 +62,24 @@ for (const entry of ["main", "browser"]) {
   for (const legacy of [false, true]) {
     const host = legacy ? "VS Code 1.100 without MCP" : "VS Code with MCP";
     test(`activate the packaged ${entry} extension on a ${host} host stub`, async (t) => {
-      const root = mkdtempSync(join(tmpdir(), "spook-activation-"));
-      t.after(() => rmSync(root, { recursive: true, force: true }));
-      execFileSync("unzip", [
-        "-q",
-        join(__dirname, "../../dist/spook.vsix"),
-        "extension/*",
-        "-d",
-        root,
-      ]);
-      await activate(t, entry, join(root, "extension"), legacy);
+      await activate(t, entry, unpack(t), legacy);
     });
   }
 }
+
+function unpack(t) {
+  const root = mkdtempSync(join(tmpdir(), "spook-activation-"));
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+  execFileSync("unzip", [
+    "-q",
+    join(__dirname, "../../dist/spook.vsix"),
+    "extension/*",
+    "-d",
+    root,
+  ]);
+  return join(root, "extension");
+}
+
+test("a saved desktop connection follows a rename and closes on replacement", async (t) => {
+  await activate(t, "main", unpack(t), false, require("./saved-login.cjs"));
+});
