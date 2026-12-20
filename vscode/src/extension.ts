@@ -103,6 +103,11 @@ export function register(context: ExtensionContext, host: ConnectionHost) {
     );
     void commands.executeCommand(
       "setContext",
+      "spook.canFindHome",
+      !!remote?.client.result.capabilities.includes("editor.find"),
+    );
+    void commands.executeCommand(
+      "setContext",
       "spook.canCategorize",
       !!remote?.client.result.capabilities.includes("editor.change_category"),
     );

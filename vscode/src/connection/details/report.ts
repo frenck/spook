@@ -78,7 +78,7 @@ const features = {
     "editor.validate",
     "editor.audit",
   ],
-  Navigation: ["editor.esphome", "editor.handoff"],
+  Navigation: ["editor.find", "editor.esphome", "editor.handoff"],
   Categories: [
     "automation.categories",
     "editor.categories",
@@ -108,6 +108,7 @@ const features = {
 const names: Record<string, string> = {
   "editor.files": "workspace files",
   "editor.shared_yaml": "browse shared YAML",
+  "editor.find": "search Home Assistant by synonym and location",
   "editor.esphome": "find ESPHome devices",
   "editor.handoff": "open items from Home Assistant",
   "automation.categories": "automation categories",

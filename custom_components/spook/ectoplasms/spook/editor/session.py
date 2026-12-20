@@ -59,6 +59,7 @@ RENAME_DASHBOARD: Final = "spook/editor/rename_dashboard"
 DELETE_DASHBOARD: Final = "spook/editor/delete_dashboard"
 LINKED_RUNS: Final = "spook/editor/linked_runs"
 ENTITY_RUNS: Final = "spook/editor/entity_runs"
+FIND_HOME: Final = "spook/editor/find"
 ESPHOME_NODES: Final = "spook/editor/esphome_nodes"
 TARGET_REGISTRY: Final = "spook/editor/target_registry"
 STRUCTURE: Final = "spook/editor/structure"
@@ -127,6 +128,7 @@ def negotiate(
             (STRUCTURE, "yaml.structure"),
             (ENTITY_RUNS, "entity.runs"),
             (LINKED_RUNS, "linked.runs"),
+            (FIND_HOME, "editor.find"),
             (ESPHOME_NODES, "editor.esphome"),
             (TARGET_REGISTRY, "target.registry"),
             (ICONS, "icons.catalog"),

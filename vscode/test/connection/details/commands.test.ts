@@ -230,14 +230,14 @@ test("details explain missing shared YAML and navigation support for the current
       items.find((i) => i.label === "Documents")!.description!;
     assert.match(documents(missing), /browse shared YAML/);
     const open = "open items from Home Assistant";
-    assert.equal(
-      navigation(missing),
-      desktop ? "find ESPHome devices" : "find ESPHome devices, " + open,
-    );
+    const tools =
+      "search Home Assistant by synonym and location, find ESPHome devices";
+    assert.equal(navigation(missing), desktop ? tools : tools + ", " + open);
     assert.equal(navigation(supported), desktop ? open : undefined);
 
     capabilities.push(
       "editor.shared_yaml",
+      "editor.find",
       "editor.esphome",
       "editor.web_handoff",
     );
@@ -245,6 +245,6 @@ test("details explain missing shared YAML and navigation support for the current
     assert.doesNotMatch(documents(missing), /browse shared YAML/);
     assert.match(documents(supported), /browse shared YAML/);
     assert.equal(navigation(missing), undefined);
-    assert.equal(navigation(supported), "find ESPHome devices, " + open);
+    assert.equal(navigation(supported), tools + ", " + open);
   }
 });

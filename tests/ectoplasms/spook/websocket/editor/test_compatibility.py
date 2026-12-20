@@ -114,6 +114,7 @@ async def test_compatibility(
             "yaml.structure",
             "entity.runs",
             "linked.runs",
+            "editor.find",
             "editor.esphome",
             "target.registry",
             "icons.catalog",

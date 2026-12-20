@@ -235,6 +235,14 @@ Press Enter to inspect the selected entity. Use the buttons on a result
 to open its definition, find references or look it up in Home Assistant.
 The buttons depend on the connected home's capabilities and linked folders.
 
+**Spook: Search Home Assistant…** also finds devices, areas, floors and
+labels. Type a phrase such as `hallway lamp` and press Enter to send it to
+Spook on the selected home. Spook searches names, aliases, locations and
+synonyms, and can match minor spelling mistakes. It returns up to 100 results
+in order of relevance and marks partial matches. Type again to filter the
+results locally. Select an entity to inspect it or a group to browse its
+entities. On older homes, **Find Entity…** still searches the local inventory.
+
 - Select an entity or run **Spook: Inspect Entity…** with the cursor on its
   ID. The inspector shows the owning integration when available. Search
   by integration name or ID in the entity picker. Inspect attributes, copy a state or template, find references or follow

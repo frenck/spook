@@ -1,0 +1,160 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import type { Remote } from "../../../src/connection/session.ts";
+import type { Leaf } from "../../../src/editor/explore/tree/inventory.ts";
+import { searchHome, window } from "./quick-pick-host.ts";
+
+const lamp: Leaf = {
+  kind: "entity",
+  id: "light.hall",
+  name: "Lamp",
+  area: "hall",
+  search: "",
+  labels: [],
+};
+const other: Leaf = { ...lamp, id: "light.other", area: "outside" };
+const response = {
+  matches: [
+    { kind: "area", id: "hall", name: "Hall", partial: false },
+    { kind: "entity", id: lamp.id, name: lamp.name, partial: true },
+    { kind: "entity", id: "light.removed", name: "Removed", partial: false },
+  ],
+  more: false,
+};
+
+type Button = { action: string };
+type Row = { leaf?: Leaf; buttons?: Button[]; description: string };
+class Picker {
+  value = "";
+  items: Row[] = [];
+  activeItems: Row[] = [];
+  busy = false;
+  disposed = false;
+  accept!: () => Promise<void> | void;
+  hide!: () => void;
+  click!: (event: { item: Row; button: Button }) => void;
+  change: (value: string) => void = () => {};
+  onDidChangeValue(fn: Picker["change"]) {
+    this.change = fn;
+  }
+  onDidHide(fn: Picker["hide"]) {
+    this.hide = fn;
+  }
+  onDidAccept(fn: Picker["accept"]) {
+    this.accept = fn;
+  }
+  onDidTriggerItemButton(fn: Picker["click"]) {
+    this.click = fn;
+  }
+  show() {}
+  dispose() {
+    this.disposed = true;
+  }
+  type(value: string) {
+    this.value = value;
+    this.change(value);
+  }
+}
+
+function open(capabilities = ["editor.find", "editor.search"]) {
+  const controller = new AbortController();
+  const pickers: Picker[] = [];
+  window.createQuickPick = () => {
+    const picker = new Picker();
+    pickers.push(picker);
+    return picker;
+  };
+  const requests: unknown[] = [];
+  let reply!: (value: unknown) => void;
+  const pending = new Promise((resolve) => {
+    reply = resolve;
+  });
+  const remote = {
+    name: "Home",
+    client: {
+      result: { capabilities },
+      request(type: string, fields: unknown) {
+        requests.push({ type, fields });
+        return pending;
+      },
+    },
+  } as unknown as Remote;
+  const result = searchHome(
+    remote,
+    new Map([lamp, other].map((leaf) => [leaf.id, leaf])),
+    false,
+    controller.signal,
+  );
+  return { pickers, picker: pickers[0], controller, result, requests, reply };
+}
+
+test("send only submitted phrases and use the clicked result for shortcuts", async () => {
+  const { picker, requests, result, reply } = open();
+  for (const value of [" ", "a".repeat(121)]) {
+    picker.type(value);
+    await picker.accept();
+  }
+  picker.type("h");
+  picker.type(" hall lamp ");
+  assert.deepEqual(requests, []);
+  const pending = picker.accept();
+  assert.ok(picker.busy);
+  await picker.accept();
+  reply(response);
+  await pending;
+  assert.equal(picker.value, "");
+  assert.equal(picker.items.length, 2);
+  const [area, item] = picker.items;
+  assert.equal(area.buttons, undefined);
+  assert.match(item.description, /Partial match/);
+  assert.deepEqual(
+    item.buttons?.map((button) => button.action),
+    ["references", "openEntity"],
+  );
+  picker.type("lamp");
+  picker.activeItems = [area];
+  picker.click({ item, button: item.buttons![0] });
+  assert.deepEqual(await result, { leaf: lamp, action: "references" });
+  assert.deepEqual(requests, [
+    { type: "spook/editor/find", fields: { query: "hall lamp" } },
+  ]);
+  assert.ok(picker.disposed);
+});
+
+test("browse a matched group locally without repeating the request", async () => {
+  const { picker, pickers, requests, result, reply } = open();
+  picker.type("hall");
+  reply(response);
+  await picker.accept();
+  picker.activeItems = [picker.items[0]];
+  await picker.accept();
+  const group = pickers[1];
+  assert.ok(picker.disposed);
+  assert.deepEqual(
+    group.items.map((row) => row.leaf),
+    [lamp],
+  );
+  group.activeItems = [group.items[0]];
+  await group.accept();
+  assert.deepEqual(await result, { leaf: lamp });
+  assert.equal(requests.length, 1);
+});
+
+test("closing the picker or switching homes discards pending responses", async () => {
+  for (const abort of [true, false]) {
+    const { picker, pickers, result, controller, reply } = open();
+    picker.type("hall");
+    const pending = picker.accept();
+    if (abort) controller.abort();
+    else picker.hide();
+    assert.equal(await result, undefined);
+    assert.ok(picker.disposed);
+    reply(response);
+    await pending;
+    assert.deepEqual(picker.items, []);
+    assert.equal(pickers.length, 1);
+  }
+  const unsupported = open([]);
+  assert.equal(await unsupported.result, undefined);
+  assert.deepEqual(unsupported.pickers, []);
+});

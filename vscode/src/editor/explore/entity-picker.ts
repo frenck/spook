@@ -15,12 +15,12 @@ import type { Leaf } from "./tree/inventory.ts";
 import { reading } from "../watch/reading.ts";
 
 type Action = "definition" | "references" | "localReferences" | "openEntity";
-type Button = QuickInputButton & { action: Action };
+export type Button = QuickInputButton & { action: Action };
 type Item = Omit<QuickPickItem, "buttons"> & { leaf: Leaf; buttons?: Button[] };
-type Choice = { leaf: Leaf; action?: Action };
+export type Choice = { leaf: Leaf; action?: Action };
 type Find = { remote: Remote; local: boolean };
 
-function shortcuts({ remote, local }: Find) {
+export function shortcuts({ remote, local }: Find) {
   const has = (name: string) =>
     remote.client.result.capabilities.includes(name);
   const button = (action: Action, icon: string, tooltip: string): Button => ({

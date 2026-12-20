@@ -20,4 +20,6 @@ export const { pickEntity } =
   await import("../../../src/editor/explore/entity-picker.ts");
 export const { browseXray } =
   await import("../../../src/editor/explore/xray/browser.ts");
+export const { searchHome } =
+  await import("../../../src/editor/explore/home-picker.ts");
 hooks.deregister();

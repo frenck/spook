@@ -23,7 +23,7 @@ const api =
   export {
     idle as firmwareNavigation, idle as devices, idle as registerWatch,
     idle as browseXray, idle as sourceEntity, idle as registerEntityDrop,
-    idle as pickEntity, idle as inspectEntity,
+    idle as pickEntity, idle as searchHome, idle as inspectEntity,
     idle as pickDocumentEntity, idle as pickEntityUse
   };
 `);

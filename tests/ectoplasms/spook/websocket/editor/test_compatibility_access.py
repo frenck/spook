@@ -98,6 +98,7 @@ if TYPE_CHECKING:
         STRUCTURE,
         ENTITY_RUNS,
         LINKED_RUNS,
+        {"type": "spook/editor/find", "query": "lamp"},
         {"type": "spook/editor/esphome_nodes"},
         TARGET_REGISTRY,
     ],

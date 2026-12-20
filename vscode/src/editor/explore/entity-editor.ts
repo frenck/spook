@@ -23,6 +23,7 @@ import { entityReference, type DocumentRef } from "../drafts/draft.ts";
 import { sourceEntity } from "./entity-at.ts";
 import type { Leaf } from "./tree/inventory.ts";
 import { entityTree } from "./tree/entity-tree.ts";
+import { searchHome } from "./home-picker.ts";
 import { pickEntity } from "./entity-picker.ts";
 import { inspectEntity } from "./inspection/inspector.ts";
 import { compareTarget, explainTarget } from "./targets/explain.ts";
@@ -213,9 +214,10 @@ export function registerEntities(
 
   async function choose(
     remote: Remote,
-    mode: "find" | "inspect" | "watch" | "xray" | "graph",
+    mode: "find" | "search" | "inspect" | "watch" | "xray" | "graph",
   ) {
-    const selected = mode !== "find" && (await selection());
+    const finding = mode === "find" || mode === "search";
+    const selected = !finding && (await selection());
     if (remote !== current()) return;
     const catalog = await tree.load();
     if (
@@ -231,12 +233,23 @@ export function registerEntities(
     if (!id) {
       picking?.abort();
       const controller = (picking = new AbortController());
-      const result = await pickEntity(
-        remote.name,
-        catalog.entities.values(),
-        mode === "watch" ? "Toggle watch" : "Find entity",
-        controller.signal,
-        mode === "find" ? { remote, local: actions.hasFolders() } : undefined,
+      const result = await (
+        mode === "search"
+          ? searchHome(
+              remote,
+              catalog.entities,
+              actions.hasFolders(),
+              controller.signal,
+            )
+          : pickEntity(
+              remote.name,
+              catalog.entities.values(),
+              mode === "watch" ? "Toggle watch" : "Find entity",
+              controller.signal,
+              mode === "find"
+                ? { remote, local: actions.hasFolders() }
+                : undefined,
+            )
       ).finally(() => {
         if (picking === controller) picking = undefined;
       });
@@ -253,7 +266,7 @@ export function registerEntities(
         case "openEntity":
           return openInHome(remote, "entity", id);
       }
-      if (mode === "find") return inspect(remote, id, result.leaf);
+      if (finding) return inspect(remote, id, result.leaf);
     }
     if (mode === "graph") return diagram(remote, id);
     if (mode === "xray") return xray(remote, id);
@@ -350,6 +363,7 @@ export function registerEntities(
     command("filterEntities", async () => tree.filter()),
     command("groupEntities", async () => tree.group()),
     command("refreshEntities", async () => tree.reload()),
+    command("findHome", (remote) => choose(remote, "search")),
     command("findEntity", (remote) => choose(remote, "find")),
     command("inspectEntity", (remote) => choose(remote, "inspect")),
     command("inspectTreeEntity", async (remote, generation, id) => {

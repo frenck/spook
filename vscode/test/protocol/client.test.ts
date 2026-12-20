@@ -416,6 +416,7 @@ test("slow lookups, searches and traces cannot interrupt a save", async (t) => {
     "spook/editor/validate",
     "spook/editor/audit",
     "spook/editor/files",
+    "spook/editor/find",
     "spook/editor/esphome_nodes",
     "spook/editor/shared_yaml",
     "spook/editor/redeem",

@@ -67,4 +67,23 @@ export async function checkFindEntity(page, home) {
   console.log(
     "Watched hallway illuminance change in Find Entity and opened its inspector",
   );
+  await page.keyboard.press("F1");
+  await input.fill(">Spook: Search Home Assistant…");
+  await rows.filter({ hasText: "Search Home Assistant…" }).first().click();
+  await picker
+    .getByText("Search Home Assistant · Test Home", { exact: true })
+    .waitFor();
+  await input.fill("hallway lamp");
+  await page.keyboard.press("Enter");
+  await rows
+    .filter({ hasText: /light\.hallway\b/ })
+    .first()
+    .click();
+  await rows
+    .filter({ hasText: "Copy entity ID" })
+    .filter({ hasText: "light.hallway" })
+    .waitFor();
+  await page.keyboard.press("Escape");
+  await picker.waitFor({ state: "hidden" });
+  console.log("Found light.hallway through the lamp synonym and inspected it");
 }

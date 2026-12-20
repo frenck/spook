@@ -627,6 +627,12 @@
         "icon": "$(refresh)"
       },
       {
+        "command": "spook.findHome",
+        "title": "Search Home Assistant…",
+        "category": "Spook",
+        "icon": "$(search-fuzzy)"
+      },
+      {
         "command": "spook.findEntity",
         "title": "Find Entity…",
         "category": "Spook",
@@ -1438,6 +1444,10 @@
           "when": "false"
         },
         {
+          "command": "spook.findHome",
+          "when": "spook.canFindHome"
+        },
+        {
           "command": "spook.findEntity",
           "when": "spook.connected"
         },
@@ -2201,6 +2211,11 @@
           "command": "spook.localDrafts",
           "when": "view == spook.home",
           "group": "navigation@3"
+        },
+        {
+          "command": "spook.findHome",
+          "when": "view == spook.entities && spook.canFindHome",
+          "group": "1_search"
         },
         {
           "command": "spook.findEntity",
