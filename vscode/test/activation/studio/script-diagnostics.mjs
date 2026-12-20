@@ -23,7 +23,9 @@ export async function checkScriptDiagnostics(page) {
   await pick("ControlOrMeta+p", "welcome.yaml", "welcome.yaml");
   await lines.filter({ hasText: "name: Greeting style" }).click();
   await page.keyboard.press("End");
-  await page.keyboard.insertText("\n    required: true");
+  await page.keyboard.press("Enter");
+  await page.keyboard.press("Shift+Home");
+  await page.keyboard.insertText("    required: true");
   const required = lines.filter({ hasText: "required: true" });
   await required.waitFor();
   const dirty = page.locator(".tab.dirty").filter({ hasText: "welcome.yaml" });
