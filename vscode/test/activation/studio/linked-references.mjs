@@ -21,13 +21,15 @@ export async function checkLinkedReferences(page) {
     .filter({ hasText: "automations.yaml" });
   await tab.waitFor();
   await page.keyboard.press("ControlOrMeta+End");
-  const target = page
+  // Token spans can still cover the whole line before highlighting finishes.
+  await page
     .locator(".monaco-editor .view-line:visible")
     .filter({ hasText: "extra_light" })
-    .locator("span")
-    .filter({ hasText: "light.hallway" })
-    .last();
-  await target.click();
+    .first()
+    .click();
+  await page.keyboard.press("Home");
+  for (const _ of "entity_id: [light.h")
+    await page.keyboard.press("ArrowRight");
 
   async function references(name) {
     await page.keyboard.press("F1");
