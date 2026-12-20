@@ -410,6 +410,7 @@ test("response fixes use current metadata, preserve comments and don't reuse nam
     "weather.get_forecasts",
     "action.response_required",
   );
+  assert.equal(actions.length, 1);
   const { edit } = actions[0].edit;
   assert.equal(
     edit.range.start,
@@ -429,7 +430,24 @@ test("response fixes use current metadata, preserve comments and don't reuse nam
     "response_variable",
     "action.response_unsupported",
   );
-  const { range, value } = removal.actions[0].edit;
+  assert.equal(removal.actions.length, 2);
+  const [direct, review] = removal.actions;
+  assert.equal(direct.title, "Remove unsupported response_variable");
+  assert.equal(direct.edit.metadata, undefined);
+  assert.equal(
+    review.title,
+    "Review removal of unsupported response_variable…",
+  );
+  assert.equal(review.diagnostics[0].code, "action.response_unsupported");
+  assert.deepEqual(review.diagnostics, direct.diagnostics);
+  assert.deepEqual(
+    { ...review.edit },
+    {
+      ...direct.edit,
+      metadata: { label: direct.title, needsConfirmation: true },
+    },
+  );
+  const { range, value } = direct.edit;
   assert.equal(
     (prefix + text).slice(range.start, range.end),
     "      response_variable: result\r\n",

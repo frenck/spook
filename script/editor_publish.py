@@ -8,6 +8,7 @@ import json
 import shutil
 import subprocess
 import sys
+import time
 from typing import TYPE_CHECKING
 
 from script import editor_package
@@ -116,16 +117,90 @@ def github_api(*arguments: str) -> bytes:
     ).stdout
 
 
+def _marketplace_version(entry: object, version: str) -> bool:
+    """Match a stable version in the public gallery response."""
+    if not isinstance(entry, dict) or entry.get("version") != version:
+        return False
+    properties = entry.get("properties", [])
+    return isinstance(properties, list) and all(
+        isinstance(prop, dict)
+        and (
+            prop.get("key") != "Microsoft.VisualStudio.Code.PreRelease"
+            or prop.get("value") == "false"
+        )
+        for prop in properties
+    )
+
+
+def registry_has_version(registry: str, version: str, metadata: object) -> bool:
+    """Verify the public listing for the exact stable extension version."""
+    if not isinstance(metadata, dict):
+        return False
+    if registry == "open-vsx":
+        return (
+            metadata.get("namespace") == "frenck"
+            and metadata.get("name") == "spook"
+            and metadata.get("version") == version
+            and metadata.get("preRelease", False) is False
+        )
+    publisher = metadata.get("publisher")
+    versions = metadata.get("versions")
+    return (
+        registry == "marketplace"
+        and isinstance(publisher, dict)
+        and publisher.get("publisherName") == "frenck"
+        and metadata.get("extensionName") == "spook"
+        and isinstance(versions, list)
+        and any(_marketplace_version(entry, version) for entry in versions)
+    )
+
+
+def verify_registry(registry: str, tag: str) -> None:
+    """Allow time for indexing after a successful upload. Never retry a write."""
+    version = editor_package.stable_version(tag)
+    if not version or registry not in {"marketplace", "open-vsx"}:
+        msg = "Expected a stable tag and a supported registry"
+        raise ValueError(msg)
+    client, extension = (
+        ("vsce", "frenck.spook")
+        if registry == "marketplace"
+        else ("ovsx", f"frenck.spook@{version}")
+    )
+    tool = editor_package.EDITOR / "node_modules" / ".bin" / client
+    for delay in (0, 5, 10, 20, 30, 45):
+        if delay:
+            time.sleep(delay)
+        try:
+            result = subprocess.run(  # noqa: S603
+                [str(tool), "show", extension, "--json"],
+                check=True,
+                capture_output=True,
+                timeout=20,
+            )
+            metadata = json.loads(result.stdout)
+        except subprocess.SubprocessError, json.JSONDecodeError, UnicodeDecodeError:
+            continue
+        if registry_has_version(registry, version, metadata):
+            return
+    msg = f"Could not confirm frenck.spook {version} on {registry}. Check the listing before retrying."
+    raise RuntimeError(msg)
+
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("tag")
     parser.add_argument("--release-id", type=int)
     parser.add_argument("--expected")
+    parser.add_argument("--verify-registry", choices=("marketplace", "open-vsx"))
     args = parser.parse_args()
     editor_package.verify(args.tag)
     editor_package.verify_record(args.tag)
     signed = fingerprint(args.tag, editor_package.DIST)
-    if args.release_id is None and args.expected is None:
+    if args.verify_registry:
+        if args.release_id is not None or args.expected is not None:
+            parser.error("Registry verification cannot publish a release")
+        verify_registry(args.verify_registry, args.tag)
+    elif args.release_id is None and args.expected is None:
         sys.stdout.write(signed + "\n")
     elif not args.release_id or signed != args.expected:
         parser.error("Expected the original release ID and signed files")

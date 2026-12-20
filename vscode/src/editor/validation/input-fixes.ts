@@ -310,8 +310,20 @@ export function registerInputFixes(resolve: ResolveSource) {
             );
             edit.keepWhitespace = true;
             fix.edit.set(doc.uri, [edit]);
-          } else fix.edit.replace(doc.uri, target, "");
-          return [fix];
+            return [fix];
+          }
+          fix.edit.replace(doc.uri, target, "");
+          const review = new CodeAction(
+            "Review removal of unsupported response_variable…",
+            CodeActionKind.QuickFix,
+          );
+          review.diagnostics = [response];
+          review.edit = new WorkspaceEdit();
+          review.edit.replace(doc.uri, target, "", {
+            label: plan.title,
+            needsConfirmation: true,
+          });
+          return [fix, review];
         }
         const schema = schemasFor(data);
         const checkValue =

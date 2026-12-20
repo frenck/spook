@@ -2204,7 +2204,10 @@ and set the repository variable `SPOOK_PUBLISH_EDITORS` to `true`.
 Leave the variable unset to keep distribution on GitHub alone.
 
 Each registry job checks the signed files again and passes the existing
-`spook.vsix` to its client. If one upload fails, retry only the failed job.
+`spook.vsix` to its client. After a successful upload, a separate step checks
+the public listing for the exact stable version without publishing credentials.
+It retries only the lookup while the registry indexes the upload.
+If one upload fails, retry only the failed job.
 If a registry already lists that version, inspect the publication before
 retrying. The workflow never treats an existing version as proof that the
 correct package reached the registry.

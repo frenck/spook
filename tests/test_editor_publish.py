@@ -4,11 +4,14 @@ from __future__ import annotations
 
 import itertools
 import json
+import subprocess
+from unittest.mock import Mock
 from pathlib import Path
 
 import pytest
 
-from script.editor_publish import fingerprint, publish
+from script import editor_publish
+from script.editor_publish import fingerprint, publish, registry_has_version
 
 TAG = "v6.1.1"
 RELEASE = "repos/{owner}/{repo}/releases/123"
@@ -25,6 +28,16 @@ FILES = {
     )
     for suffix in ("", ".sigstore.json")
 }
+
+
+VERSION = "6.1.1"
+MARKETPLACE = {
+    "publisher": {"publisherName": "frenck"},
+    "extensionName": "spook",
+    "versions": [{"version": "6.1.10"}, {"version": VERSION}],
+}
+OPEN_VSX = {"namespace": "frenck", "name": "spook", "version": VERSION}
+PREVIEW = {"key": "Microsoft.VisualStudio.Code.PreRelease", "value": "true"}
 
 
 class Release:
@@ -189,3 +202,110 @@ def test_fingerprint(tmp_path: Path, name: str) -> None:
     path.unlink()
     with pytest.raises(ValueError, match="Missing or empty"):
         fingerprint(TAG, tmp_path)
+
+
+def test_registry_has_version() -> None:
+    """Find the exact stable release even when Marketplace lists a newer one first."""
+    assert registry_has_version("marketplace", VERSION, MARKETPLACE)
+    assert registry_has_version("open-vsx", VERSION, OPEN_VSX)
+    assert registry_has_version(
+        "marketplace",
+        VERSION,
+        {
+            **MARKETPLACE,
+            "versions": [
+                {"version": "6.1.10", "properties": [PREVIEW]},
+                {"version": VERSION, "properties": []},
+            ],
+        },
+    )
+
+
+@pytest.mark.parametrize(
+    "change",
+    [
+        {"publisher": {"publisherName": "other"}},
+        {"publisher": None},
+        {"extensionName": "other"},
+        {"versions": [{"version": "6.1.10"}]},
+        {"versions": [{"version": TAG}]},
+        {"versions": [{"version": VERSION, "properties": [PREVIEW]}]},
+        {"versions": []},
+        {"versions": {"version": VERSION}},
+        {"versions": [None, {}, VERSION]},
+    ],
+)
+def test_marketplace_mismatch(change: dict[str, object]) -> None:
+    """A different extension, preview or malformed listing cannot confirm release."""
+    assert not registry_has_version("marketplace", VERSION, {**MARKETPLACE, **change})
+
+
+@pytest.mark.parametrize(
+    "change",
+    [
+        {"namespace": "other"},
+        {"name": "other"},
+        {"version": "6.1.10"},
+        {"version": TAG},
+        {"version": None},
+        {"version": [VERSION]},
+        {"preRelease": True},
+    ],
+)
+def test_open_vsx_mismatch(change: dict[str, object]) -> None:
+    """Open VSX must identify the stable release of frenck.spook itself."""
+    assert not registry_has_version("open-vsx", VERSION, {**OPEN_VSX, **change})
+
+
+@pytest.mark.parametrize("registry", ["marketplace", "open-vsx"])
+@pytest.mark.parametrize("metadata", [None, [], {}, "frenck.spook"])
+def test_malformed_registry_response(registry: str, metadata: object) -> None:
+    """Empty and non-object responses give no evidence of publication."""
+    assert not registry_has_version(registry, VERSION, metadata)
+
+
+@pytest.mark.parametrize(
+    ("registry", "client", "identifier", "response"),
+    [
+        ("open-vsx", "ovsx", "frenck.spook@6.1.1", OPEN_VSX),
+        ("marketplace", "vsce", "frenck.spook", MARKETPLACE),
+    ],
+)
+def test_registry_indexing(
+    monkeypatch: pytest.MonkeyPatch,
+    registry: str,
+    client: str,
+    identifier: str,
+    response: object,
+) -> None:
+    """Only anonymous metadata lookups repeat while publication propagates."""
+    wait = Mock()
+    run = Mock(
+        side_effect=[
+            subprocess.TimeoutExpired(client, 20),
+            Mock(stdout=b"undefined"),
+            Mock(stdout=b"{}"),
+            Mock(stdout=json.dumps(response).encode()),
+        ]
+    )
+    monkeypatch.setattr(editor_publish.time, "sleep", wait)
+    monkeypatch.setattr(editor_publish.subprocess, "run", run)
+    editor_publish.verify_registry(registry, TAG)
+    assert [item.args for item in wait.call_args_list] == [(5,), (10,), (20,)]
+    assert run.call_count == wait.call_count + 1
+    for call in run.call_args_list:
+        command = call.args[0]
+        assert Path(command[0]).name == client
+        assert command[1:] == ["show", identifier, "--json"]
+        assert call.kwargs["timeout"] > 0
+
+
+def test_registry_missing(monkeypatch: pytest.MonkeyPatch) -> None:
+    """An unavailable listing never turns into a successful verification."""
+    run = Mock(side_effect=subprocess.CalledProcessError(1, "show"))
+    monkeypatch.setattr(editor_publish.time, "sleep", Mock())
+    monkeypatch.setattr(editor_publish.subprocess, "run", run)
+    with pytest.raises(RuntimeError, match="Could not confirm"):
+        editor_publish.verify_registry("marketplace", TAG)
+    attempts = 6
+    assert run.call_count == attempts

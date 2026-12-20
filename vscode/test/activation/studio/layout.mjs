@@ -116,6 +116,13 @@ export async function checkLayout(page) {
     .waitFor();
 
   assert.equal(await header.isVisible(), false);
+  await focus("Spook");
+  console.log(
+    "Watch stayed hidden across sidebar changes until explicitly focused by keyboard",
+  );
+
+  await pick("Spook: Focus on Home View", true);
+  await picker.waitFor({ state: "hidden" });
   const home = page.getByRole("tree", { name: "Home", exact: true });
   const unassigned = home.getByRole("treeitem", { name: /^Unassigned,/ });
   await unassigned.waitFor();
@@ -133,6 +140,10 @@ export async function checkLayout(page) {
   for (let i = 0; i < 30 && !(await selected.isVisible()); i++)
     await keyboard.press("ArrowDown");
   await selected.waitFor();
+  assert.equal(
+    await home.getAttribute("aria-activedescendant"),
+    await selected.getAttribute("id"),
+  );
 
   async function menuAction(name) {
     await keyboard.press("Shift+F10");
@@ -157,7 +168,6 @@ export async function checkLayout(page) {
   await pin.and(page.locator(".focused")).waitFor();
   await menuAction("Remove from Watch");
   await welcome.waitFor();
-  await focus("Spook");
   console.log(
     "Used Shift+F10 to add and remove the selected entity in the restored Watch view",
   );

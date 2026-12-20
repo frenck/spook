@@ -391,6 +391,12 @@ jobs:
           test -n "$OVSX_PAT" || { echo "Missing OVSX_PAT"; exit 1; }
           vscode/node_modules/.bin/ovsx publish --packagePath vscode/dist/spook.vsix
 
+      - name: Confirm the stable version in the public listing
+        env:
+          RELEASE_TAG: ${{ github.event.release.tag_name }}
+          REGISTRY: ${{ matrix.registry }}
+        run: python3 -m script.editor_publish "$RELEASE_TAG" --verify-registry "$REGISTRY"
+
       - name: Summarize this registry upload
         if: always()
         continue-on-error: true
@@ -400,7 +406,7 @@ jobs:
           REGISTRY: ${{ matrix.registry == 'marketplace' && 'VS Code Marketplace' || 'Open VSX' }}
         run: |
           if [ "$RESULT" = success ]; then
-            printf 'Published `spook.vsix` for `%s` to %s.\n' "$RELEASE_TAG" "$REGISTRY"
+            printf 'Published `spook.vsix` for `%s` to %s and verified the version in the public listing.\n' "$RELEASE_TAG" "$REGISTRY"
           else
             printf 'Publication to %s for `%s` was not confirmed (%s). Check the registry before retrying.\n' "$REGISTRY" "$RELEASE_TAG" "$RESULT"
           fi >> "$GITHUB_STEP_SUMMARY"
