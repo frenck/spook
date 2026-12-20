@@ -480,7 +480,13 @@ above a maximum or a scene without entities.
 
 Spook also recognizes Assist sentence files under `custom_sentences/<language>/`
 and dashboards declared directly in `lovelace.dashboards`. It checks sentence
-structure within each file. Home Assistant combines the files for a language.
+structure within each file. Inside spoken phrases, type `{` for a slot list or
+`<` for an expansion rule. Hover over the name to see where it comes from.
+Press F12 to jump to its definition. A list or rule in the current intent
+group takes precedence. Spook checks up to 128 other files in the same
+language folder, including subfolders. Home Assistant supplies the built-in
+`name`, `area` and `floor` lists at runtime.
+
 File dashboards get the dashboard outline and key hovers. Link a home for
 suggestions based on its current dashboard data.
 

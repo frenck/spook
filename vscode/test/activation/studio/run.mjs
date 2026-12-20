@@ -1,3 +1,4 @@
+import { installSentences, checkSentences } from "./sentences.mjs";
 import { checkUpgrade } from "../adoption/upgrade.mjs";
 import { checkUnrelated } from "./unrelated.mjs";
 import { checkNested, installNested } from "./nested.mjs";
@@ -219,7 +220,11 @@ lovelace:
   installNested(repository);
   await run(browser, checkNested, undefined, repository);
   installMixed(project);
-  await run(browser, offline);
+  installSentences(project);
+  await run(browser, async (page) => {
+    await offline(page);
+    await checkSentences(page);
+  });
   assert.equal(
     readFileSync(join(project, "shared-steps.yaml"), "utf8").trim(),
     "- delay: 1",

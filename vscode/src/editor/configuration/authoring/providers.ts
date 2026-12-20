@@ -1,3 +1,4 @@
+import { registerPhrases } from "./phrase-providers.ts";
 import {
   CompletionItem,
   CompletionItemKind,
@@ -26,6 +27,7 @@ function context({ data, path }: ConfigurationSource) {
 
 export function registerAuthoring(local: ConfigurationFile) {
   return Disposable.from(
+    registerPhrases(local),
     languages.registerCompletionItemProvider(
       local.selector,
       {
