@@ -6,20 +6,8 @@ import { flowContext } from "./package-scope.ts";
 import type { Project } from "./project.ts";
 import { sectionMapping, sections } from "./sections.ts";
 
-export function localScriptNames(data: Project) {
-  const seen = new Set<string>();
-  const unique = new Set<string>();
-  for (const { kind, id, path } of data.symbols) {
-    if (kind !== "script" || !id || !directScript(id)) continue;
-    if (seen.has(id)) unique.delete(id);
-    else if (data.parents(path).length <= 1) unique.add(id);
-    seen.add(id);
-  }
-  return [...unique].sort();
-}
-
 // Resolve on demand. The project keeps symbol ranges, never script bodies.
-async function scriptBody(
+export async function scriptBody(
   data: Project,
   path: string,
   text: string,

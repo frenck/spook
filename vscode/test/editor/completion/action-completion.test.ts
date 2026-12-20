@@ -887,7 +887,7 @@ test("script selector choices are discarded if the linked section changes during
   }
 });
 
-test("offline calls complete project scripts, their keys and selector values and explain the declaration", async () => {
+test("offline calls complete input keys and selector values without duplicating local script names", async () => {
   const start = 75;
   const root = "actions:\n  - action: script.";
   const base = root + "welcome\n    data:\n      ";
@@ -910,15 +910,12 @@ test("offline calls complete project scripts, their keys and selector values and
       start,
       kind: "automation",
       readScript,
-      localScripts: () => ["script.welcome"],
     })();
   assert.equal(
     await complete("actions:\n  - action: input_number.set"),
     undefined,
   );
-  const [action] = await complete(root + "we");
-  assert.equal(action.insertText, "script.welcome");
-  assert.equal(action.range.start, start + root.length - 7);
+  assert.equal(await complete(root + "we"), undefined);
   const fields = await complete(base + "first: yes\n      roo");
   assert.deepEqual(fields.map((f: { label: string }) => f.label).sort(), [
     "enabled",

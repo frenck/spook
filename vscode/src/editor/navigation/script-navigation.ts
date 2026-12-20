@@ -1,3 +1,4 @@
+import { scriptFieldReferences } from "../configuration/script-references.ts";
 import { flowContext } from "../configuration/package-scope.ts";
 import {
   CompletionItem,
@@ -25,13 +26,32 @@ export function registerScriptNavigation(
     token: CancellationToken,
     mode: "definition" | "references" | "all",
   ) {
+    const version = doc.version;
     const source = await local.source(doc);
-    if (!source || token.isCancellationRequested) return;
+    if (!source) return;
+    const current = () =>
+      !token.isCancellationRequested &&
+      !doc.isClosed &&
+      version === doc.version &&
+      source.current();
+    if (!current()) return;
     const matches = source.data.scriptLocations(
       source.path,
       doc.offsetAt(position),
       mode,
     );
+    if (!matches.length && mode !== "definition") {
+      const fields = await scriptFieldReferences(
+        source.data,
+        source.path,
+        doc.getText(),
+        doc.offsetAt(position),
+        mode === "all",
+        current,
+      );
+      if (!fields || !current()) return;
+      matches.push(...fields);
+    }
     if (!matches.length) return;
     return matches.map(
       ({ path, start, end }) =>

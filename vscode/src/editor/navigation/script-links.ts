@@ -77,12 +77,11 @@ export function scriptPosition(
       return { kind, existing };
     }
   });
-  if (span)
-    return {
-      ...span,
-      start: span.start + part.start,
-      end: span.end + part.start,
-    };
+  if (!span) return;
+  const start = span.start + part.start;
+  const prefix = text.slice(start, cursor);
+  if (prefix.includes(".") && !prefix.startsWith("script.")) return;
+  return { ...span, start, end: span.end + part.start };
 }
 
 export function collectScriptLinks(text: string, lines: LineCounter) {

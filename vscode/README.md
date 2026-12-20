@@ -1731,14 +1731,17 @@ input names, then again for boolean values, select options or target keys.
 Hover over an input name to read its local description. Spook skips ambiguous
 definitions.
 
+Use **Find All References** on a local script input, its use in a template,
+or the matching key in a direct call. Spook follows that field across the
+configuration project, including packages and scripts in separate files.
+Calls through `script.turn_on` are excluded because the entity ID can change
+independently of the script key.
+
 A **Local script** warning flags a missing required input or a likely typo.
 Use **Quick Fix** to add the missing keys or correct the spelling. The check
 uses unsaved declarations in other files and refreshes visible callers as
 you edit. It checks up to 32 distinct scripts per document. Turn off
 `spook.actions.checkOnEdit` to disable these checks.
-
-Calls through `script.turn_on` need a connected home to resolve
-renamed entities.
 
 Hover over the action to see whether the caller waits. A direct call such as
 `script.welcome` waits for completion and receives errors. With

@@ -1,0 +1,109 @@
+import { scriptFieldRange } from "../scripts/field-range.ts";
+import { scriptFieldUses } from "../scripts/field-uses.ts";
+import { scriptCallSites } from "../scripts/input-sites.ts";
+import { flowContext } from "./package-scope.ts";
+import type { Project } from "./project.ts";
+import { scriptBody } from "./script-field.ts";
+import { sections } from "./sections.ts";
+
+type Span = { start: number; end: number };
+
+function owner(data: Project, path: string, offset: number) {
+  const parent = data.parents(path)[0];
+  const matches = data.symbols.filter(
+    (symbol) =>
+      symbol.kind === "script" &&
+      symbol.id &&
+      ((symbol.path === path &&
+        symbol.start <= offset &&
+        offset < symbol.end) ||
+        (parent?.link.tag === "!include" &&
+          parent.link.domain === "script" &&
+          symbol.path === parent.path &&
+          symbol.start <= parent.link.start &&
+          parent.link.end <= symbol.end)),
+  );
+  return matches.length === 1 ? matches[0].id : undefined;
+}
+
+export async function scriptFieldReferences(
+  data: Project,
+  path: string,
+  text: string,
+  offset: number,
+  includeDeclaration: boolean,
+  current: () => boolean,
+) {
+  if (
+    !current() ||
+    data.limited ||
+    data.parents(path).length > 1 ||
+    (!text.includes("fields") && !text.includes("script."))
+  )
+    return;
+  const parts = sections(text, flowContext({ data, path }));
+  const part = parts.find((row) => row.start <= offset && offset < row.end);
+  if (!part) return;
+  const binding =
+    part.kind === "script"
+      ? scriptFieldUses(part.text, offset - part.start)
+      : undefined;
+  let action: string | undefined;
+  let name: string | undefined;
+  if (binding) {
+    action = owner(data, path, part.start + binding.definition.start);
+    name = binding.name;
+  } else {
+    for (const call of scriptCallSites(part)) {
+      if (call.entity) continue;
+      const field = call.fields.find(
+        (field) => field.start <= offset && offset <= field.end,
+      );
+      if (!field) continue;
+      action = call.action;
+      name = field.id;
+      break;
+    }
+  }
+  if (!action || !name) return;
+  const resolved = await scriptBody(data, path, text, action);
+  if (!current() || !resolved) return;
+  const { body, target } = resolved;
+  const definition = scriptFieldRange(body.text, name);
+  if (!definition) return;
+  const hits: ReturnType<Project["entityReferences"]> = [];
+  function add(file: string, span: Span, base = 0) {
+    const start = data.linePos(file, base + span.start);
+    const end = data.linePos(file, base + span.end);
+    if (start && end) hits.push({ path: file, start, end });
+  }
+  // From a declaration or template the variable provider already returns
+  // the in-script locations. From a caller we need both sides of the link.
+  if (!binding) {
+    if (includeDeclaration) add(target, definition, body.start);
+    const uses = scriptFieldUses(body.text, definition.start);
+    for (const ref of uses?.references ?? []) add(target, ref, body.start);
+  } else if (
+    target !== path ||
+    body.start + definition.start !== part.start + binding.definition.start
+  )
+    return;
+
+  for (const file of data.scriptCallerPaths(action)) {
+    if (!current()) return;
+    if (data.parents(file).length > 1) continue;
+    const yaml =
+      file === path ? text : await data.readSource(file).catch(() => undefined);
+    if (!current()) return;
+    if (yaml === undefined) continue;
+    const callers =
+      file === path ? parts : sections(yaml, flowContext({ data, path: file }));
+    for (const section of callers)
+      for (const call of scriptCallSites(section)) {
+        if (call.entity || call.action !== action) continue;
+        for (const field of call.fields)
+          if (field.id === name) add(file, field);
+      }
+  }
+  return hits;
+}

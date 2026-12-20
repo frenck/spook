@@ -1,4 +1,4 @@
-import { localScriptFields, localScriptNames } from "./script-field.ts";
+import { localScriptFields } from "./script-field.ts";
 import { inBlueprintInput } from "./blueprints/input-hover.ts";
 import { templateFlows } from "./template-flows.ts";
 import { templateSource } from "../variables/template-scope.ts";
@@ -54,7 +54,6 @@ export function registerLinkedEditor(
             localScriptFields(source.data, source.path, doc.getText(), action)
         : undefined,
       inInput: (offset: number) => inBlueprintInput(source, offset),
-      project: source,
       readBlueprint: source.data.readBlueprint,
       domain,
       dashboard,
@@ -122,11 +121,7 @@ export function registerLinkedEditor(
       blueprintEntities: result.blueprintEntities,
       blueprintInput: result.inInput(offset),
       readBlueprint: result.readBlueprint,
-      ...(section &&
-        result.readScript && {
-          localScripts: () => localScriptNames(result.project.data),
-          readScript: result.readScript,
-        }),
+      ...(section && result.readScript && { readScript: result.readScript }),
       ...(section ?? templateSource(doc, result.authoringArea, offset)),
     };
   };

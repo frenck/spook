@@ -1,3 +1,4 @@
+import { checkScriptReferences } from "./script-references.mjs";
 import { checkScriptDiagnostics } from "./script-diagnostics.mjs";
 import { checkScriptDefault } from "./script-default.mjs";
 import {
@@ -263,6 +264,7 @@ lovelace:
     await checkBlueprintInputs(page);
     await checkScriptSelector(page);
     await checkScriptDiagnostics(page);
+    await checkScriptReferences(page);
     await offline(page);
   });
   assert.equal(

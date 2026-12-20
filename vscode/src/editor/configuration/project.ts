@@ -608,6 +608,13 @@ export function project(
       entityReferences,
       entityLocations,
       scriptLocations: scripts.locations,
+      scriptCallerPaths(action: string) {
+        const paths: string[] = [];
+        for (const [path, file] of parsed)
+          if (file.scripts.some((link) => link.invokes && link.id === action))
+            paths.push(path);
+        return paths;
+      },
       parents,
       linePos: (path: string, offset: number) =>
         parsed.get(path)?.lines.linePos(offset),
