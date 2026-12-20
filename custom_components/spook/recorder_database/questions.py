@@ -77,6 +77,14 @@ def async_queue_barrier(hass: HomeAssistant) -> asyncio.Future[None]:
     return passed
 
 
+def recorder_stopped(hass: HomeAssistant) -> bool:
+    """Return whether the recorder stopped working its queue, at shutdown.
+
+    Not whether it runs: before it started, what is queued still gets done.
+    """
+    return getattr(get_instance(hass), "stop_requested", False)
+
+
 def recorder_can_answer(hass: HomeAssistant) -> bool:
     """Return whether there is a recorder to ask, and it is not busy migrating."""
     return DATA_INSTANCE in hass.data and not async_migration_in_progress(hass)

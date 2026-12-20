@@ -354,6 +354,24 @@ class TestReadingTheRecorder:
 
         assert answers.was
 
+    async def test_a_stopped_recorder_is_not_waited_for(
+        self, hass: HomeAssistant, freezer: FrozenDateTimeFactory
+    ) -> None:
+        """Test a recorder that stopped at shutdown is not waited for."""
+        began = await self._record(hass, freezer, (1, "on"))
+        freezer.move_to(began + timedelta(minutes=10))
+        never = hass.loop.create_future()
+
+        with (
+            patch.object(get_instance(hass), "stop_requested", new=True, create=True),
+            patch.object(history, "async_queue_barrier", return_value=never),
+        ):
+            answers, _, _ = await async_answer_from_recorder(
+                hass, DOOR, "on", {"in_the_last": timedelta(minutes=5)}
+            )
+
+        assert answers.was
+
     async def test_a_stalled_flush_is_busy(
         self, hass: HomeAssistant, freezer: FrozenDateTimeFactory
     ) -> None:

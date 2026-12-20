@@ -32,6 +32,7 @@ from .questions import (
     async_ask_in_time,
     async_queue_barrier,
     recorder_can_answer,
+    recorder_stopped,
 )
 
 if TYPE_CHECKING:
@@ -477,6 +478,10 @@ async def async_flush(hass: HomeAssistant) -> None:
     is busy. The barrier is its own, so it is not cancelled when the wait
     gives up.
     """
+    # A recorder that stopped writes nothing more, and works no barrier.
+    if recorder_stopped(hass):
+        return
+
     commit = async_queue_barrier(hass)
     try:
         async with asyncio.timeout(RECORDER_ANSWERS_WITHIN):
