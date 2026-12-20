@@ -45,7 +45,6 @@ export async function checkMovieNight(page, home) {
     const before = await stored();
     assert.equal(before.sequence[0].target.entity_id, "light.hallway");
     await open("light.hallway");
-    // Insert a blank row as one edit so it can be undone separately.
     await lines.filter({ hasText: "sequence:" }).first().click();
     await page.keyboard.press("End");
     await page.keyboard.insertText("\n  ");
@@ -55,16 +54,28 @@ export async function checkMovieNight(page, home) {
       .waitFor();
     await picker.locator("input").first().fill("light.hallway");
     await rows.filter({ hasText: "light.hallway" }).first().click();
-    await rows.filter({ hasText: "light.turn_off" }).first().click();
-    const inserted = lines
-      .filter({ hasText: "- action: light.turn_off" })
-      .first();
+    // The operation list is virtualized. Filter before locating the row.
+    await picker
+      .getByText(/^Insert action for /)
+      .first()
+      .waitFor();
+    await picker.locator("input").first().fill("light.turn_off");
+    await rows
+      .filter({ hasText: /light\.turn_off(?![a-z0-9_])/ })
+      .first()
+      .click();
+    const inserted = lines.filter({ hasText: /light\.turn_off$/ }).first();
     await inserted.waitFor();
     await target(JSON.stringify("light.hallway")).waitFor();
     await page.keyboard.press("ControlOrMeta+z");
     await inserted.waitFor({ state: "hidden" });
-    await page.keyboard.press("ControlOrMeta+z");
-    await page.locator(".tab.active:not(.dirty)").first().waitFor();
+    // Auto-indentation and the newline can have separate undo stops.
+    const clean = page.locator(".tab.active:not(.dirty)").first();
+    for (let i = 0; i < 4 && !(await clean.isVisible()); i++) {
+      await page.keyboard.press("ControlOrMeta+z");
+      await clean.waitFor({ timeout: 250 }).catch(() => {});
+    }
+    await clean.waitFor();
     await target("light.hallway").waitFor();
     assert.deepEqual(await stored(), before);
     console.log("Inserted and undid a targeted light action without saving");
