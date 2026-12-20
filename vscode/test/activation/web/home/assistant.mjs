@@ -103,7 +103,8 @@ trace_example:
         - condition: template
           value_template: "{{ false }}"
       then: []
-    - if:
+    - alias: Second condition check
+      if:
         - condition: template
           value_template: "{{ false }}"
       then: []

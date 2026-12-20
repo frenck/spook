@@ -53,9 +53,16 @@ export async function checkRuns(page, home) {
   await picker.waitFor({ state: "hidden" });
   const issue = status.filter({ hasText: "Not passed" });
   const previous = "Previous Failed Step or Unmet Condition";
+  const cursor = page
+    .locator(".statusbar-item:visible")
+    .filter({ hasText: /Ln \d+, Col \d+/ })
+    .first();
+  const initialLine = (await cursor.innerText()).match(/Ln \d+,/)[0];
   await command(previous);
   await issue.waitFor();
+  await cursor.filter({ hasNotText: initialLine }).waitFor();
   const later = await issue.innerText();
+  const recordedLine = (await cursor.innerText()).match(/Ln \d+,/)[0];
   await command(previous);
   await page
     .locator(".statusbar-item:visible")
@@ -65,7 +72,14 @@ export async function checkRuns(page, home) {
     .waitFor();
   await command("Next Failed Step or Unmet Condition");
   await status.filter({ hasText: later }).waitFor();
+  await cursor.filter({ hasText: recordedLine }).waitFor();
+  await command("Open Recorded Step in Draft");
+  await page
+    .locator(".tab.active:not(.dirty)")
+    .filter({ hasText: "trace_example.yaml" })
+    .waitFor();
+  await cursor.filter({ hasText: recordedLine }).waitFor();
   console.log(
-    "Inspected a recorded variable and stepped between unmet conditions",
+    "Inspected a recorded variable and followed the second unmet condition to its draft line",
   );
 }

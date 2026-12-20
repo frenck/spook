@@ -18,7 +18,7 @@ import {
 } from "./trace-data.ts";
 import { chooseLinkedRun } from "./run-links.ts";
 import { calls, type RunMatch } from "./run-matches.ts";
-import type { ReopenDraft } from "./trace-navigation.ts";
+import type { MatchesDraft, ReopenDraft } from "./trace-navigation.ts";
 import { stepLabels } from "./step-labels.ts";
 import { recordedInputs } from "./recorded-inputs.ts";
 import { traceRanges } from "./trace-paths.ts";
@@ -61,6 +61,7 @@ export function registerHistory(
     ref: { kind: "automation" | "script"; id: string },
     key: string,
   ) => Promise<Uri>,
+  matches: MatchesDraft,
 ) {
   async function choose(
     doc: TextDocument,
@@ -169,6 +170,7 @@ export function registerHistory(
         throw new Error("The recorded call is no longer available.");
       await show(recording, link.relation === "caller" ? link.call : undefined);
     },
+    matches,
     current,
   );
   async function history(doc: TextDocument, draft: Draft) {

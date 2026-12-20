@@ -16,6 +16,7 @@ import {
 } from "vscode";
 import {
   registerTraceNavigation,
+  type MatchesDraft,
   type ReopenDraft,
 } from "./trace-navigation.ts";
 import type { Remote } from "../../connection/session.ts";
@@ -77,11 +78,12 @@ export function registerTraceViewer(
     step: Step | undefined,
     direct?: boolean,
   ) => Promise<void>,
+  matches: MatchesDraft,
   current: () => Remote | undefined = () => undefined,
 ) {
   const compare = registerRunDiff(context);
   const snapshots = new Map<string, Snapshot>();
-  const navigate = registerTraceNavigation(context, snapshots, reopen);
+  const navigate = registerTraceNavigation(context, snapshots, reopen, matches);
   const marks = window.createTextEditorDecorationType({});
   const focus = window.createTextEditorDecorationType({
     isWholeLine: true,
@@ -207,42 +209,45 @@ export function registerTraceViewer(
   // One lens per line and kind: a repeat can visit the same step many times.
   function lenses(doc: TextEditor["document"], snapshot: Snapshot) {
     const uri = doc.uri.toString();
-    const found = new Map<string, CodeLens>();
+    const titles = {
+      follow: "$(call-outgoing) Follow called run",
+      failure: "$(error) Failed here · Open in draft",
+      condition: "Condition not met · Open in draft",
+    };
+    type Kind = keyof typeof titles;
+    const found = new Map<
+      string,
+      { line: number; kind: Kind; index: number; visits: number }
+    >();
+    function record(line: number, kind: Kind, index: number) {
+      const key = line + "/" + kind;
+      const previous = found.get(key);
+      if (!previous) {
+        found.set(key, { line, kind, index, visits: 1 });
+        return;
+      }
+      previous.visits++;
+      // Open the first issue of each kind, but follow the latest call.
+      if (kind === "follow") previous.index = index;
+    }
     snapshot.steps.forEach((step, index) => {
+      if (!step.child && !step.failed && step.outcome !== "Not passed") return;
       const span = snapshot.ranges.get(step.path);
       if (!span) return;
-      const line = doc.lineAt(doc.positionAt(span.start).line).range;
-      const kinds = [
-        step.child && {
-          kind: "follow",
-          title: "$(call-outgoing) Follow called run",
-        },
-        step.failed && {
-          kind: "source",
-          title: "$(error) Failed here · Open in draft",
-        },
-      ];
-      for (const entry of kinds) {
-        if (!entry) continue;
-        const key = line.start.line + "/" + entry.kind;
-        const visits = snapshot.steps.filter(
-          (other) =>
-            other.path === step.path &&
-            (entry.kind === "follow" ? other.child : other.failed),
-        ).length;
-        // The first failure is where it went wrong. Calls follow the latest.
-        if (entry.kind === "source" && found.has(key)) continue;
-        found.set(
-          key,
-          new CodeLens(line, {
-            title: entry.title + (visits > 1 ? " ×" + visits : ""),
-            command: "spook.traceStepLens",
-            arguments: [uri, index, entry.kind],
-          }),
-        );
-      }
+      const line = doc.positionAt(span.start).line;
+      if (step.child) record(line, "follow", index);
+      if (step.failed) record(line, "failure", index);
+      else if (step.outcome === "Not passed") record(line, "condition", index);
     });
-    return [...found.values()];
+    return Array.from(
+      found.values(),
+      ({ line, kind, index, visits }) =>
+        new CodeLens(doc.lineAt(line).range, {
+          title: titles[kind] + (visits > 1 ? " ×" + visits : ""),
+          command: "spook.traceStepLens",
+          arguments: [uri, index, kind === "follow" ? "follow" : "source"],
+        }),
+    );
   }
 
   function activate(editor?: TextEditor) {
@@ -456,6 +461,10 @@ export function registerTraceViewer(
       return (
         saved &&
         saved.source.toString() === source.toString() &&
+        saved.home === recording.home &&
+        saved.domain === recording.domain &&
+        saved.key === recording.key &&
+        saved.id === recording.id &&
         saved.run.id === run.id &&
         saved.text === recording.text
       );

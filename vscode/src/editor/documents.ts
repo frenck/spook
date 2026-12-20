@@ -269,7 +269,24 @@ export function registerDocuments(
       scriptVersion++;
     },
   );
-  const recordings = registerHistory(context, current, reopenDraft, sourceUri);
+  const recordings = registerHistory(
+    context,
+    current,
+    reopenDraft,
+    sourceUri,
+    (doc, recording) => {
+      const draft = lookup(doc.uri);
+      return (
+        !!draft &&
+        !draft.isNew &&
+        !draft.accessIssue &&
+        draft.home === recording.home &&
+        draft.kind === recording.domain &&
+        draft.key === recording.key &&
+        draft.ref.id === recording.id
+      );
+    },
+  );
   const refreshOutline = registerOutline(context, resolveSource, current, {
     lookup,
     open: recordings.open,
@@ -352,9 +369,12 @@ export function registerDocuments(
           " is no longer available on this connection.",
       );
     const uri = await attach(home, ref, item);
-    if (uri.toString() !== source.toString())
+    if (remote !== connected || uri.toString() !== source.toString())
       throw new Error("Could not identify the original draft.");
-    return workspace.openTextDocument(uri);
+    const doc = await workspace.openTextDocument(uri);
+    if (remote !== connected)
+      throw new Error("The connection changed while opening the draft.");
+    return doc;
   }
 
   function dashboard(destination: "beside" | "external" | "copy") {

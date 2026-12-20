@@ -115,9 +115,13 @@ function status(run: Data) {
 function triggerLabel(value: unknown) {
   if (typeof value !== "string") return;
   if (
-    /^(?:(?:numeric )?state of [a-z0-9_]+\.[a-z0-9_]+|time pattern|Home Assistant (?:starting|stopping)|webhook|event '[a-z0-9_.-]+')$/.test(
+    /^(?:(?:numeric )?state of |time set in )[a-z0-9_]+\.[a-z0-9_]+$/.test(
       value,
-    )
+    ) ||
+    /^(?:time(?: pattern)?|Home Assistant (?:starting|stopping)|webhook|event '[a-z0-9_.-]+')$/.test(
+      value,
+    ) ||
+    /^sun event (?:sunrise|sunset|noon|midnight|dawn|dusk)$/.test(value)
   )
     return value;
 }

@@ -12,7 +12,7 @@ const stub =
   "data:text/javascript," +
   encodeURIComponent(`
  export const commands={registerCommand(id,handler){this[id]=handler}};
- export const languages={registerDefinitionProvider(){},registerCodeLensProvider(){}};
+ export const languages={registerDefinitionProvider(){},registerCodeLensProvider(_,provider){this.lenses=provider.provideCodeLenses}};
  export const window={
    createStatusBarItem(){return this.status={show(){},hide(){}}},
    createTextEditorDecorationType(){},
@@ -23,7 +23,7 @@ const stub =
    registerTextDocumentContentProvider(){},
    onDidCloseTextDocument(fn){this.close=fn},
    openTextDocument(uri){
-     return {uri,positionAt:line=>({line}),lineAt:()=>({range:{}})};
+     return {uri,positionAt:line=>({line}),lineAt:line=>({range:{start:{line}}})};
    },
  };
  export const Uri={from:parts=>({...parts,toString:()=>parts.authority})};
@@ -32,13 +32,13 @@ const stub =
  export class Selection extends Range {}
  export class ThemeColor {}
  export class Location {}
- export class CodeLens {}
+ export class CodeLens {constructor(range,command){this.range=range;this.command=command}}
  export class MarkdownString {
    appendText(){return this}
    appendMarkdown(){return this}
  }
 `);
-const { commands, window, workspace } = await import(stub);
+const { commands, languages, window, workspace } = await import(stub);
 const hooks = registerHooks({
   resolve(name, ctx, next) {
     return name === "vscode"
@@ -75,6 +75,7 @@ async function viewer(
     unexpected,
     choose ?? unexpected,
     unexpected,
+    () => false,
     current,
   );
   const recording = {
@@ -244,3 +245,70 @@ for (const change of ["none", "editor", "close", "connection"]) {
     assert.deepEqual(calls, change === "none" ? ["vscode.diff"] : []);
   });
 }
+
+test("repeat lenses count failures, unmet conditions and calls independently", async () => {
+  const child = { domain: "script" as const, key: "welcome", runId: "first" };
+  const step = { path: "action/0", failed: false, outcome: "Not passed" };
+  await viewer([
+    { ...step, time: 0 },
+    { ...step, time: 1, failed: true, outcome: "Failed", child },
+    { ...step, time: 2, outcome: "Passed" },
+    { ...step, time: 3 },
+    { ...step, time: 4, failed: true, outcome: "Template error" },
+    {
+      ...step,
+      time: 5,
+      outcome: "Action reached",
+      child: { ...child, runId: "latest" },
+    },
+    { ...step, time: 6 },
+    { ...step, time: 7, path: "condition/0" },
+    { ...step, time: 8, path: "condition/1" },
+  ]);
+  const doc = window.activeTextEditor.document;
+  const lenses = languages.lenses(doc);
+  const uri = doc.uri.toString();
+  assert.deepEqual(
+    lenses.map((lens: import("vscode").CodeLens) => [
+      lens.range.start.line,
+      lens.command?.title,
+      lens.command?.command,
+      lens.command?.arguments,
+    ]),
+    [
+      [
+        3,
+        "Condition not met · Open in draft ×3",
+        "spook.traceStepLens",
+        [uri, 0, "source"],
+      ],
+      [
+        3,
+        "$(call-outgoing) Follow called run ×2",
+        "spook.traceStepLens",
+        [uri, 5, "follow"],
+      ],
+      [
+        3,
+        "$(error) Failed here · Open in draft ×2",
+        "spook.traceStepLens",
+        [uri, 1, "source"],
+      ],
+      [
+        1,
+        "Condition not met · Open in draft",
+        "spook.traceStepLens",
+        [uri, 7, "source"],
+      ],
+    ],
+  );
+});
+
+test("lenses omit passing branches and steps without source ranges", async () => {
+  await viewer([
+    { path: "condition/0", time: 0, failed: false, outcome: "Passed" },
+    { path: "action/1", time: 1, failed: true, outcome: "Failed" },
+    { path: "condition/2", time: 2, failed: false, outcome: "Not passed" },
+  ]);
+  assert.deepEqual(languages.lenses(window.activeTextEditor.document), []);
+});

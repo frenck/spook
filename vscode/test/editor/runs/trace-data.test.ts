@@ -276,3 +276,31 @@ test("explain a matching state held too briefly without exposing helper or attri
   );
   assert.doesNotMatch(JSON.stringify(steps), /private|wanted_state|2026-/);
 });
+
+test("recent runs show clock and solar triggers without arbitrary descriptions", () => {
+  for (const trigger of [
+    "time",
+    "time pattern",
+    "time set in input_datetime.morning",
+    "time set in sensor.next_alarm",
+    "sun event sunrise",
+    "sun event sunset",
+    "sun event noon",
+    "sun event midnight",
+    "sun event dawn",
+    "sun event dusk",
+  ]) {
+    const [row] = runs([{ ...run, trigger }], "automation", "42");
+    assert.equal(row.trigger, trigger);
+  }
+  for (const trigger of [
+    "time set in private",
+    "time set in sensor.next_alarm at 06:00",
+    "time set in sensor.next_alarm\nprivate",
+    "sun event sunset private",
+    "sun event private",
+  ]) {
+    const [row] = runs([{ ...run, trigger }], "automation", "42");
+    assert.equal(row.trigger, undefined);
+  }
+});

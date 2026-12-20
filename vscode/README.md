@@ -1352,7 +1352,10 @@ Choose **Spook: Open Recorded Step in Draft** to jump from the selected
 step to the editable YAML, even if you closed the draft. If the step no
 longer matches, Spook opens a comparison so you can review the changes.
 With the draft open, use **Go to Definition** (F12) on a recorded step to
-jump straight to its matching source.
+jump straight to its matching source. Failed steps and unmet conditions
+also have an **Open in draft** link above the YAML. Spook checks the home
+and the saved item before jumping or comparing. A matching filename alone
+is insufficient.
 
 Choose **Spook: Compare Recorded Runs** from a recorded run and pick a
 second run of the same automation or script. The older run appears on the

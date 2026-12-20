@@ -12,6 +12,7 @@ import {
 import { draftStep } from "./trace-paths.ts";
 import type { Recording, RunSource } from "./trace-viewer.ts";
 
+export type MatchesDraft = (doc: TextDocument, source: RunSource) => boolean;
 export type ReopenDraft = (source: RunSource) => Promise<TextDocument>;
 
 function openDraft(recording: Recording) {
@@ -47,6 +48,7 @@ export function registerTraceNavigation(
   context: ExtensionContext,
   recordings: ReadonlyMap<string, Recording>,
   reopen: ReopenDraft,
+  matches: MatchesDraft,
 ) {
   // Definition requests also run on hover. Only explicit commands reopen a draft.
   context.subscriptions.push(
@@ -58,7 +60,8 @@ export function registerTraceNavigation(
           if (!recording) return;
           const draft = openDraft(recording);
           const path = pathAt(recording, doc.offsetAt(position));
-          if (!draft || !path) return;
+          if (!draft || draft.isClosed || !path || !matches(draft, recording))
+            return;
           const range = destination(recording, draft, path);
           if (range) return new Location(draft.uri, range.start);
         },
@@ -71,9 +74,19 @@ export function registerTraceNavigation(
     recording: Recording,
     path?: string,
   ) {
+    const current = () =>
+      editor === window.activeTextEditor &&
+      !editor.document.isClosed &&
+      recordings.get(editor.document.uri.toString()) === recording;
+    if (!current()) return;
     try {
       const draft = openDraft(recording) ?? (await reopen(recording));
-      if (editor !== window.activeTextEditor || draft.isClosed) return;
+      if (!current() || draft.isClosed) return;
+      if (
+        draft.uri.toString() !== recording.source.toString() ||
+        !matches(draft, recording)
+      )
+        throw new Error("Could not identify the original draft for this run.");
       const range = path && destination(recording, draft, path);
       if (range) {
         await window.showTextDocument(draft, {
@@ -94,6 +107,7 @@ export function registerTraceNavigation(
         "Recorded run ↔ Draft",
       );
     } catch (error) {
+      if (!current()) return;
       void window.showErrorMessage(
         error instanceof Error
           ? error.message
