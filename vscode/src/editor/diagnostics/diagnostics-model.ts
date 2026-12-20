@@ -358,6 +358,20 @@ export function visibleLogs(
   );
 }
 
+// Count the same entries the tree would show, using one clock reading and
+// applying text, severity and integration filters only once.
+export function logPeriodCounts(
+  logs: LogEntry[],
+  filters: Filters,
+  now = Date.now(),
+) {
+  const entries = visibleLogs(logs, { ...filters, period: undefined }, now);
+  return (period?: LogPeriod) =>
+    period
+      ? entries.filter((entry) => recent(entry, period, now)).length
+      : entries.length;
+}
+
 export function repairsSummary(
   repairs: Repair[],
   shown: number,
@@ -445,8 +459,8 @@ export function logTitle(entry: LogEntry) {
 
 export function logDescription(entry: LogEntry, now: number, spoken = false) {
   const parts = [entry.integration ?? entry.logger];
-  const when = clock(entry.last, now);
-  if (when) parts.push(when);
+  const when = clock(entry.last ?? entry.first, now);
+  if (when) parts.push(entry.last === undefined ? "First seen " + when : when);
   if (spoken)
     parts.push(
       entry.count === 1 ? "1 occurrence" : `${entry.count} occurrences`,

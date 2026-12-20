@@ -9,13 +9,20 @@ import {
   type ExtensionContext,
   type TextDocument,
 } from "vscode";
+import type { EntityFile } from "./entity-id.ts";
 import { generateId } from "./generate-id.ts";
 import { emptyRecipePosition, recipePosition } from "./recipes.ts";
 
 type DocumentKind = (
   doc: TextDocument,
+  forId?: boolean,
 ) => Promise<
-  { type: "automation" | "script" | "package"; single: boolean } | undefined
+  | {
+      type: "automation" | "script" | "package";
+      single: boolean;
+      file?: EntityFile;
+    }
+  | undefined
 >;
 
 export function registerRecipes(context: ExtensionContext, kind: DocumentKind) {
@@ -36,10 +43,14 @@ export function registerRecipes(context: ExtensionContext, kind: DocumentKind) {
       doc.version === version &&
       editor.selection.isEqual(selection) &&
       editor.selections.length === 1;
-    const scope = await kind(doc);
+    const scope = await kind(doc, action === "id");
     if (!current()) return;
     if (!scope) {
-      void window.showInformationMessage("Open an automation or script first.");
+      void window.showInformationMessage(
+        action === "id"
+          ? "Open an automation, script, scene or template entity first."
+          : "Open an automation or script first.",
+      );
       return;
     }
     const offset = doc.offsetAt(selection.active);
@@ -50,10 +61,12 @@ export function registerRecipes(context: ExtensionContext, kind: DocumentKind) {
         offset,
         scope.type,
         doc.uri.scheme === "spook",
+        undefined,
+        scope.file,
       );
       if (!target) {
         void window.showInformationMessage(
-          "Place the cursor on an empty id, a trigger, or a file-based automation alias without an ID.",
+          "Place the cursor on an empty ID, a trigger, an automation alias, or the name of a YAML scene or template entity.",
         );
         return;
       }

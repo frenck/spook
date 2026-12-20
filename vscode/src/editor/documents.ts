@@ -152,16 +152,26 @@ export function registerDocuments(
     dataFor,
     linked.resolve,
   );
-  registerRecipes(context, async (doc) => {
+  registerRecipes(context, async (doc, forId) => {
     const draft = lookup(doc.uri);
     const source = draft ? undefined : await projects.get(doc);
+    if (source && !source.current()) return;
     const kind = draft?.kind ?? source?.data.domain(source.path);
     if (kind === "automation" || kind === "script")
       return {
         type: kind,
         single: !!draft || source?.data.area(source.path) === "script:named",
       };
-    if (source && !kind) return { type: "package", single: false };
+    if (source && (!kind || (forId && kind === "template"))) {
+      const area = source.data.area(source.path);
+      if (kind === "template" && area !== "template") return;
+      if (!forId && area === "scene") return;
+      return {
+        type: "package",
+        single: false,
+        file: area ? { area, path: source.path } : undefined,
+      };
+    }
   });
   const moveFile = registerCategoryChange(context, current, lookup);
   const updateTree = registerExplorer(

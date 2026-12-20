@@ -226,3 +226,62 @@ test("skip unrelated mappings, values, malformed YAML and tagged subtrees", () =
     assert.deepEqual(suggestions(text), [], text);
   assert.deepEqual(suggestions("⌖", "scene"), []);
 });
+
+test("schedule helpers distinguish weekday keys, time blocks and custom data", () => {
+  const text = `schedule porch:
+  lights:
+    name: Porch
+    monday:
+      - from: '18:00'
+        to: '24:00'
+        data:
+          name: Evening
+    sunday:
+      from: '07:00'
+      to: '09:00'
+`;
+  for (const key of ["name", "monday", "from", "to", "data", "sunday"])
+    hover(text, key, "/integrations/schedule/");
+  assert.equal(configurationKey(text, text.lastIndexOf("name")), undefined);
+  const fields = suggestions(text + "    tu⌖");
+  assert.ok(fields.includes("tuesday") && fields.includes("icon"));
+  assert.ok(!fields.includes("monday") && !fields.includes("name"));
+  assert.deepEqual(suggestions(text + "      ⌖"), ["data"]);
+  const day = "schedule:\n  lights:\n    friday:\n";
+  assert.deepEqual(suggestions(day + "      - f⌖", "package"), [
+    "from",
+    "to",
+    "data",
+  ]);
+  assert.deepEqual(suggestions(day + "      - from: '10:00'\n        ⌖"), [
+    "to",
+    "data",
+  ]);
+  assert.deepEqual(suggestions(day + "      - data:\n          ⌖"), []);
+  assert.deepEqual(
+    suggestions(day.replace("friday", "unknown") + "      - ⌖"),
+    [],
+  );
+  assert.deepEqual(suggestions("schedule:\n  lights: !custom\n    ⌖"), []);
+});
+
+test("included schedules use the file name only for named directories", () => {
+  for (const [area, prefix, indent] of [
+    ["schedule", "porch:\n", "  "],
+    ["schedule:named", "", ""],
+  ]) {
+    const text = prefix + indent + "monday:\n" + indent + "  - from: '12:00'\n";
+    assert.equal(
+      configurationKey(text, text.indexOf("from"), area)?.card.title,
+      "Start time",
+    );
+    assert.deepEqual(suggestions(text + indent + "    ⌖", area), [
+      "to",
+      "data",
+    ]);
+    assert.ok(suggestions(prefix + indent + "⌖", area).includes("monday"));
+  }
+  assert.deepEqual(suggestions("⌖", "schedule"), []);
+  assert.deepEqual(suggestions("porch:\n  ⌖", "schedule:named"), []);
+  assert.deepEqual(suggestions("monday:\n  - ⌖", "fragment"), []);
+});

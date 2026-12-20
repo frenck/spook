@@ -26,6 +26,35 @@ export async function offline(page) {
   );
   await page.keyboard.press("Escape");
 
+  await page.keyboard.press("ControlOrMeta+p");
+  await input.fill("porch-template.yaml");
+  await rows.filter({ hasText: "porch-template.yaml" }).first().click();
+  const sensor = lines.filter({ hasText: "name: Porch temperature" }).first();
+  await sensor.click();
+  await command("Spook", "Generate ID");
+  const identifier = lines
+    .filter({ hasText: /unique_id:\s+[0-9a-f-]{36}/ })
+    .first();
+  await identifier.waitFor();
+  await sensor.click();
+  await command("Spook", "Generate ID");
+  await page
+    .getByText(/Place the cursor on an empty ID/)
+    .first()
+    .waitFor();
+  await sensor.click();
+  await page.keyboard.press("ControlOrMeta+z");
+  await identifier.waitFor({ state: "hidden" });
+  await page
+    .locator(".tab.active:not(.dirty)")
+    .filter({ hasText: "porch-template.yaml" })
+    .waitFor();
+  console.log("Generated a template entity ID once and undid the edit offline");
+  await page.keyboard.press("ControlOrMeta+p");
+  await input.fill("configuration.yaml");
+  await rows.filter({ hasText: "configuration.yaml" }).first().click();
+  await lines.filter({ hasText: "automations.yaml" }).first().click();
+
   // Go to Definition should follow !include without a connected home.
   await page.keyboard.press("End");
   await page.keyboard.press("ArrowLeft");

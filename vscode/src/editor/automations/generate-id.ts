@@ -1,3 +1,4 @@
+import { entityIdEdit, type EntityFile } from "./entity-id.ts";
 import { idPosition } from "./recipes.ts";
 
 export function generateId(
@@ -6,12 +7,19 @@ export function generateId(
   kind: Parameters<typeof idPosition>[2],
   managed: boolean,
   uuid: () => string = () => crypto.randomUUID(),
+  file?: EntityFile,
 ) {
   function fresh() {
     for (let attempt = 0; attempt < 4; attempt++) {
       const id = uuid();
       if (!text.includes(id)) return id;
     }
+  }
+
+  if (!managed && file) {
+    const entity = entityIdEdit(text, offset, file, fresh);
+    if (entity || file.area === "template" || file.area === "scene")
+      return entity;
   }
 
   const empty = idPosition(text, offset, kind, managed);

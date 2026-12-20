@@ -1,4 +1,4 @@
-import { isMap, isScalar, parseDocument, type YAMLMap } from "yaml";
+import { isMap, isScalar, isSeq, parseDocument, type YAMLMap } from "yaml";
 import type { HoverCard } from "../../hover/hover-card.ts";
 import { templateKeys } from "./template-keys.ts";
 
@@ -332,12 +332,86 @@ const packageSettings: Fields = {
 
 type Scope = { map: YAMLMap; fields: Fields; domain?: string };
 
+const weekdays = [
+  "Monday",
+  "Tuesday",
+  "Wednesday",
+  "Thursday",
+  "Friday",
+  "Saturday",
+  "Sunday",
+];
+const schedule: Fields = {
+  name: [
+    "Schedule name",
+    "Give the schedule a display name. This is required.",
+  ],
+  icon: [
+    "Schedule icon",
+    "Set an icon for this schedule, such as mdi:calendar.",
+  ],
+};
+for (const day of weekdays)
+  schedule[day.toLowerCase()] = [
+    day,
+    `List the time blocks when the schedule is on each ${day}. Blocks may touch but cannot overlap.`,
+  ];
+
+const timeBlock: Fields = {
+  from: [
+    "Start time",
+    "Set the required local start time, such as '08:00'. The block includes this time.",
+  ],
+  to: [
+    "End time",
+    "Set the required end time after the start. Use '24:00' for the end of the day. The block excludes this time.",
+  ],
+  data: [
+    "Additional data",
+    "Set extra attributes while this block is active. Use text, numbers or booleans as values.",
+  ],
+};
+
+function* scheduleKeys(node: unknown): Generator<Scope> {
+  if (!isMap(node) || node.tag) return;
+  for (const { key, value } of node.items) {
+    if (
+      !isScalar(key) ||
+      key.tag ||
+      key.value === "<<" ||
+      !isMap(value) ||
+      value.tag
+    )
+      continue;
+    yield* scheduleFields(value);
+  }
+}
+
+function* scheduleFields(value: YAMLMap): Generator<Scope> {
+  yield { map: value, domain: "schedule", fields: schedule };
+  // Home Assistant also accepts a single block without a list marker.
+  for (const { key: day, value: blocks } of value.items) {
+    if (
+      !isScalar(day) ||
+      day.tag ||
+      !weekdays.some((name) => name.toLowerCase() === day.value)
+    )
+      continue;
+    if (isSeq(blocks) && blocks.tag) continue;
+    for (const map of isSeq(blocks) ? blocks.items : [blocks])
+      if (isMap(map) && !map.tag)
+        yield { map, domain: "schedule", fields: timeBlock };
+  }
+}
+
 function* scopes(node: unknown, area: string): Generator<Scope> {
   if (area === "template") {
     yield* templateKeys(node);
     return;
   }
   if (!isMap(node) || node.tag) return;
+  if (area === "schedule") return yield* scheduleKeys(node);
+  if (area === "schedule:named") return yield* scheduleFields(node);
   if (area === "root" || area === "package") {
     yield { map: node, fields: sections };
   } else if (area === "homeassistant" || area === "frontend") {
@@ -361,6 +435,7 @@ function* scopes(node: unknown, area: string): Generator<Scope> {
     }
     const domain = key.value.split(" ")[0];
     if (domain === "template") yield* templateKeys(value);
+    else if (domain === "schedule") yield* scheduleKeys(value);
     else if (domain === "homeassistant" && area === "root")
       yield* scopes(value, domain);
     else if (Object.hasOwn(settings, domain) && isMap(value) && !value.tag)

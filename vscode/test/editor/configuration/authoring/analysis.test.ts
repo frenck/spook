@@ -163,3 +163,20 @@ test("forward directory ownership to scene, theme and helper diagnostics", async
     assert.ok(result.issues.length, path);
   }
 });
+
+test("only full schedule mappings and named definitions receive schedule ownership", async () => {
+  const data = await fixture({
+    "configuration.yaml":
+      "schedule: !include times.yaml\nschedule rooms: !include_dir_named rooms\nschedule outside: !include_dir_merge_named outdoor\nschedule common: !include shared.yaml\ngroup: !include shared.yaml",
+    "times.yaml": "office:\n  name: Office\n  monday: !include blocks.yaml",
+    "rooms/hall.yaml": "name: Hall",
+    "outdoor/garden.yaml": "garden:\n  name: Garden",
+    "blocks.yaml": "- from: '10:00'\n  to: '12:00'",
+    "shared.yaml": "common: {}",
+  });
+  assert.equal(data.area("times.yaml"), "schedule");
+  assert.equal(data.area("rooms/hall.yaml"), "schedule:named");
+  assert.equal(data.area("outdoor/garden.yaml"), "schedule");
+  assert.equal(data.area("blocks.yaml"), undefined);
+  assert.equal(data.area("shared.yaml"), undefined);
+});

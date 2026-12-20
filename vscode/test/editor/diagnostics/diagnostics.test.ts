@@ -1114,3 +1114,48 @@ test("repair grouping keeps severity order, leaf actions and filtered counts", a
   assert.deepEqual(labels(), original);
   assert.equal(h.requests.length, requests);
 });
+
+test("time picker previews matching log entries with other filters and no new requests", async (t) => {
+  t.mock.timers.enable({
+    apis: ["Date", "setTimeout"],
+    now: Date.parse("2025-12-19T10:30:00Z"),
+  });
+  const h = await nearExpiry();
+  const requests = h.requests.length;
+  const fallback = h.describe(h.rows(h.roots()[1])[1]);
+  assert.match(fallback.description!, /First seen /);
+  h.picks.push("Hide warnings");
+  await h.command("spook.filterDiagnostics")();
+  t.mock.timers.tick(2001);
+  vscode.window.showQuickPick = async (choices: { description?: string }[]) => {
+    assert.deepEqual(
+      choices.map((choice) => choice.description),
+      [
+        "1 log entry",
+        "0 log entries · Current",
+        "1 log entry",
+        "1 log entry",
+        "1 log entry",
+      ],
+    );
+    return choices[2];
+  };
+  await h.command("spook.filterDiagnosticsByTime")();
+  assert.equal(h.rows(h.roots()[1]).length, 1);
+  assert.equal(h.requests.length, requests);
+});
+
+test("an unavailable log list does not imply zero matches in the time picker", async () => {
+  const h = host();
+  h.answers.set("system_log/list", () => null);
+  h.update(h.remote("one"));
+  h.show(true);
+  await h.settle();
+  vscode.window.showQuickPick = async (choices: { description?: string }[]) => {
+    assert.deepEqual(
+      choices.map((choice) => choice.description),
+      ["Current", undefined, undefined, undefined, undefined],
+    );
+  };
+  await h.command("spook.filterDiagnosticsByTime")();
+});

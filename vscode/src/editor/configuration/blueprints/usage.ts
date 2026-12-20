@@ -92,6 +92,7 @@ export function selectorField(id: string, input: BlueprintInput): Field {
   return {
     id,
     name: input.name,
+    section: input.section,
     required: input.required,
     selector: input.selectorConfig,
   };

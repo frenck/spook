@@ -158,6 +158,7 @@ try {
   elevation: 0
 automation: !include automations.yaml
 script: !include_dir_named scripts
+template: !include porch-template.yaml
 lovelace:
   dashboards:
     entry-board:
@@ -169,6 +170,10 @@ lovelace:
       title: Rooms
       filename: rooms.yaml
 `,
+  );
+  writeFileSync(
+    join(project, "porch-template.yaml"),
+    '- sensor:\n    - name: Porch temperature\n      state: "{{ 18 }}"\n',
   );
   writeFileSync(
     join(project, "entry.yaml"),

@@ -699,6 +699,11 @@ or a file-based automation’s `alias:` to add a UUID. You can also fill an
 empty `id:` in place. Spook preserves existing IDs, quotes and comments.
 Home Assistant manages the root IDs of automations opened through Spook.
 
+For a YAML scene or template entity, run the command on its `name:` line.
+Spook inserts the scene’s `id:` or the entity’s `unique_id:`. You can also
+fill an empty ID or use the entity’s `default_entity_id:` line. The command
+leaves the enclosing template block’s identifier alone.
+
 ## Search a home
 
 Select the magnifying glass in the Home Assistant Explorer view or run

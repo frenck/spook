@@ -21,6 +21,7 @@ import {
   visibleLogs,
   visibleRepairs,
   logDetails,
+  logPeriodCounts,
   logPeriods,
   noFilters,
   repairDetails,
@@ -431,11 +432,22 @@ export function registerDiagnostics(
         period,
       })),
     ];
-    for (const choice of choices)
-      if (choice.period === filters.period) choice.description = "Current";
+    const counts =
+      snapshot?.logs.status === "ready"
+        ? logPeriodCounts(snapshot.logs.items, filters)
+        : undefined;
+    for (const choice of choices) {
+      const parts = [];
+      if (counts) {
+        const count = counts(choice.period);
+        parts.push(count === 1 ? "1 log entry" : count + " log entries");
+      }
+      if (choice.period === filters.period) parts.push("Current");
+      if (parts.length) choice.description = parts.join(" · ");
+    }
     const choice = await window.showQuickPick(choices, {
       title: "Show Logs From",
-      placeHolder: "Log entries that last happened within",
+      placeHolder: "Choose a time range for matching log entries",
     });
     if (!choice || expected !== generation) return;
     apply({ ...filters, period: choice.period });

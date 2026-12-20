@@ -8,6 +8,7 @@ import {
   visit,
   type YAMLMap,
 } from "yaml";
+import { displayName } from "../../../connection/home.ts";
 import { selectorConfig } from "./selector.ts";
 
 type Span = { start: number; end: number };
@@ -17,6 +18,7 @@ export type BlueprintProblem = Span & {
 };
 export type BlueprintInput = Span & {
   name: string;
+  section?: string;
   description?: string;
   selector?: string;
   selectorConfig?: Record<string, unknown>;
@@ -108,19 +110,23 @@ export function blueprint(text: string): Blueprint | undefined {
   const problems: BlueprintProblem[] = [];
   const used = new Set<string>();
 
-  function collect(group: YAMLMap, sectionVisible?: boolean): boolean {
+  function collect(
+    group: YAMLMap,
+    section?: { name: string; visible: boolean },
+  ): boolean {
     for (const { key, value } of group.items) {
       const entry = keyAt(key);
       if (!entry || (!isMap(value) && !empty(value))) return false;
       const { name: id, start, end } = entry;
       const options = isMap(value) ? value : undefined;
+      const name = displayName(literal(options?.get("name", true)), id) || id;
       const visible = options ? alwaysVisible(options, used) : true;
       const children = options?.get("input", true);
       if (children) {
         if (
-          sectionVisible !== undefined ||
+          section ||
           !isMap(children) ||
-          !collect(children, visible)
+          !collect(children, { name, visible })
         )
           return false;
         continue;
@@ -138,12 +144,13 @@ export function blueprint(text: string): Blueprint | undefined {
       inputs.set(id, {
         start,
         end,
-        name: literal(options?.get("name", true)) || id,
+        name,
+        ...(section && { section: section.name }),
         description: literal(options?.get("description", true)),
         selector: isMap(selector) ? literal(selector.items[0]?.key) : undefined,
         selectorConfig: selectorConfig(selector, text),
         required:
-          sectionVisible !== false && visible && !options?.has("default"),
+          section?.visible !== false && visible && !options?.has("default"),
       });
     }
     return true;

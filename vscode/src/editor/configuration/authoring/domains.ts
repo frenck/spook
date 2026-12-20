@@ -6,6 +6,7 @@ const direct = new Set([
   "group",
   "timer",
   "counter",
+  "schedule",
   "input_boolean",
   "input_button",
   "input_datetime",

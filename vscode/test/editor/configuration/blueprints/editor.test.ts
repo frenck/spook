@@ -63,7 +63,7 @@ const body = `template:
       input:
         reference_entity: binary_sensor.front`;
 
-async function fixture(merged: boolean) {
+async function fixture(merged: boolean, blueprintText = model) {
   const file = "packages/entry.yaml";
   const text = merged ? "door:\n" + body.replace(/^/gm, "  ") : body;
   const config =
@@ -73,7 +73,7 @@ async function fixture(merged: boolean) {
   const files = new Map([
     ["configuration.yaml", config],
     [file, text],
-    [definition, model],
+    [definition, blueprintText],
   ]);
   const data = await project({
     async read(name) {
@@ -109,7 +109,7 @@ async function fixture(merged: boolean) {
       lineAt: (n: number) => ({ text: text.slice(0, n).split("\n").at(-1) }),
     };
   }
-  workspace.openTextDocument = async () => document(model, definition);
+  workspace.openTextDocument = async () => document(blueprintText, definition);
   const providers: Record<string, any> = {};
   for (const kind of [
     "CodeActions",
@@ -147,7 +147,7 @@ async function fixture(merged: boolean) {
       prefix.length,
       {},
     );
-  return { source, providers, doc: document(text), text, complete };
+  return { source, providers, doc: document(text), text, complete, document };
 }
 
 for (const merged of [false, true])
@@ -256,4 +256,45 @@ test("keep unrelated fragments and script variables out of blueprint discovery",
     )[0].domain,
     "script",
   );
+});
+
+test("local input keys and substitutions retain searchable section and field labels", async () => {
+  const sectioned = `blueprint:
+  name: Invert
+  domain: template
+  input:
+    devices:
+      name: Door sensors
+      input:
+        reference_entity:
+          name: Contact to invert
+          selector: {entity: {domain: binary_sensor}}
+variables:
+  sensor: !input reference_entity`;
+  const { providers, doc, text, complete, source, document } = await fixture(
+    false,
+    sectioned,
+  );
+  const at = text.indexOf("reference_entity");
+  const [key] = await complete(text.slice(0, at) + "Con");
+  assert.equal(key.insertText, "reference_entity: ");
+  assert.equal(key.detail, "Required · Door sensors · Contact to invert");
+  assert.match(key.filterText, /Contact to invert/);
+  assert.match(key.filterText, /Door sensors/);
+  const hover = await providers.Hover.provideHover(doc, at + 1);
+  assert.match(hover.contents.value, /entity · Door sensors · Required/);
+
+  source.path = definition;
+  const draft = document(sectioned, definition);
+  const ref = sectioned.lastIndexOf("reference_entity");
+  const [substitution] = await providers.CompletionItem.provideCompletionItems(
+    draft,
+    ref + 2,
+    {},
+  );
+  assert.match(substitution.filterText, /Contact to invert/);
+  assert.match(substitution.filterText, /Door sensors/);
+  assert.equal(substitution.insertText, "reference_entity");
+  const local = await providers.Hover.provideHover(draft, ref + 2);
+  assert.equal(local.contents.value, hover.contents.value);
 });

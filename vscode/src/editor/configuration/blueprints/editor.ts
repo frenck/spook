@@ -53,6 +53,12 @@ function range(doc: TextDocument, span: Span) {
   return new Range(doc.positionAt(span.start), doc.positionAt(span.end));
 }
 
+function filterText(key: string, input: BlueprintInput) {
+  return [key, input.name !== key && input.name, input.section]
+    .filter(Boolean)
+    .join(" ");
+}
+
 function card(name: string, input: BlueprintInput) {
   const body = new MarkdownString(
     "$(symbol-parameter) **Blueprint input**\n\n",
@@ -61,7 +67,7 @@ function card(name: string, input: BlueprintInput) {
   body.appendText(input.name === name ? name : input.name + " · " + name);
   body.appendMarkdown("\n\n$(settings-gear) ");
   body.appendText(
-    [input.selector, input.required ? "Required" : "Optional"]
+    [input.selector, input.section, input.required ? "Required" : "Optional"]
       .filter(Boolean)
       .join(" · "),
   );
@@ -152,13 +158,13 @@ async function suggestions(
     return [...model.inputs].map(([name, input]) => {
       const item = new CompletionItem(name, CompletionItemKind.Variable);
       item.documentation = card(name, input);
-      item.detail = input.name;
+      item.detail = [input.section, input.name].filter(Boolean).join(" · ");
       item.range = range(doc, ref);
       const missingSpace =
         ref.start === ref.end && !/\s/.test(text[ref.start - 1]);
       item.insertText =
         (missingSpace ? " " : "") + scalarText(name, text[ref.start]);
-      item.filterText = item.insertText;
+      item.filterText = filterText(item.insertText, input);
       return item;
     });
   }
@@ -209,13 +215,20 @@ async function suggestions(
       const item = new CompletionItem(name, CompletionItemKind.Field);
       item.range = replace;
       item.insertText = inputKey(name) + ": ";
+      item.filterText = filterText(name, input);
       if (input.selectorConfig)
         item.command = {
           command: "editor.action.triggerSuggest",
           title: "Suggest blueprint input values",
         };
       item.documentation = card(name, input);
-      item.detail = input.required ? "Required" : "Optional";
+      item.detail = [
+        input.required ? "Required" : "Optional",
+        input.section,
+        input.name !== name && input.name,
+      ]
+        .filter(Boolean)
+        .join(" · ");
       item.sortText = (input.required ? "0" : "1") + name;
       return item;
     });
