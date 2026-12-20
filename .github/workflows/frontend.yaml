@@ -138,6 +138,11 @@ jobs:
       - name: Test the packaged editor and integration together
         run: bash vscode/test/activation/ci.sh
 
+      - name: Verify the separate Studio preview with its built-in extension
+        run: |
+          export SPOOK_CODE_SERVER_ROOT="$RUNNER_TEMP/code-server"
+          bash vscode/test/activation/studio/preview.sh v6.1.1 "$RUNNER_TEMP/spook-preview"
+
       - name: Measure Studio responsiveness and idle traffic
         run: SPOOK_CODE_SERVER_ROOT="$RUNNER_TEMP/code-server" npm run test:performance --prefix vscode
 

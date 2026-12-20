@@ -1950,12 +1950,31 @@ The separate `npm run test:sign-in` check simulates incompatible versions,
 insufficient permissions and a malformed reply in VS Code Web. It checks
 the notice for each failure and reconnects to a compatible home.
 
-For an app preview, pin the tested `spook.vsix` and its SHA-256 from the
-same verified release as `spook.zip`. Keep the prior pair available for
-rollback. In a separate preview profile, use `spook-yaml` for Home Assistant
-YAML and `frenck.spook` as its default formatter. Keep existing ESPHome
-associations and user settings. Verify a real ingress session and browser
-links before changing the app defaults.
+### Prepare a separate Studio app preview
+
+After packaging both sides from the current commit, run this from the
+repository root with the Studio prerequisites above. Substitute the tag
+used to build the pair and choose a new absolute output directory.
+
+```sh
+bash vscode/test/activation/studio/preview.sh v6.1.1 "$PWD/studio-preview"
+```
+
+The script checks the pinned app source archive and both local packages
+against their expected hashes. It stages a Home Assistant app build context
+with a separate slug, manual startup and its own profile. The verified VSIX
+goes into code-server's built-in extensions in place of Config Helper.
+The preview uses Spook for configuration, automations, scripts, scenes,
+packages and blueprints, preserves ESPHome associations and leaves other
+YAML with the ordinary YAML editor.
+
+The test copies those built-ins and settings into a temporary standalone
+server and saves an automation on disposable Home Assistant. It leaves the
+output directory for an image build. It does not install or start an app on
+your home. An installed preview still shares writable configuration files
+with the regular app. Test on a disposable instance, keep the prior release
+pair for rollback and verify Supervisor ingress and browser links before
+changing app defaults.
 
 ## Source layout
 
