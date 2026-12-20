@@ -162,11 +162,12 @@ export async function checkDraftPair(page, home) {
     .filter({ hasText: "validation finding" })
     .first()
     .waitFor();
-  await line("script.porch_receiver")
-    .locator("span")
-    .filter({ hasText: "script.porch_receiver" })
-    .last()
-    .hover();
+  // The token may span several syntax and diagnostic decorations.
+  await line("script.porch_receiver").click();
+  await page.keyboard.press("End");
+  await page.keyboard.press("ArrowLeft");
+  await page.keyboard.press("ControlOrMeta+k");
+  await page.keyboard.press("ControlOrMeta+i");
   await page
     .locator(".monaco-hover:visible")
     .filter({
