@@ -45,6 +45,7 @@ from ..recorder_database.questions import (
     RECORDER_ANSWERS_WITHIN,
     RecorderDidNotAnswer,
     async_ask_in_time,
+    async_queue_barrier,
     recorder_can_answer,
 )
 from .why import DEFAULT_WINDOW, as_time
@@ -438,9 +439,7 @@ async def _async_wait_for_commit(hass: HomeAssistant) -> None:
     waited on for longer than Spook waits for any answer of the recorder:
     then what is in the database already is read.
     """
-    if (commit := get_instance(hass).async_get_commit_future()) is None:
-        return
-
+    commit = async_queue_barrier(hass)
     try:
         async with asyncio.timeout(RECORDER_ANSWERS_WITHIN):
             await commit

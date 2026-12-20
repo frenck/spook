@@ -17,6 +17,8 @@ from __future__ import annotations
 import asyncio
 from typing import TYPE_CHECKING, Any, Final
 
+from homeassistant.components.recorder.tasks import SynchronizeTask
+from homeassistant.core import callback
 from homeassistant.helpers.recorder import (
     DATA_INSTANCE,
     async_migration_in_progress,
@@ -58,6 +60,21 @@ class RecorderDidNotAnswer(Exception):  # noqa: N818
     running, and Spook did not ask at all. The reason is Spook's own words
     and never names anything a person chose.
     """
+
+
+@callback
+def async_queue_barrier(hass: HomeAssistant) -> asyncio.Future[None]:
+    """Queue a barrier in the recorder; return what is done once it passed.
+
+    The recorder works its queue in order, one task at a time, so a barrier
+    passes once everything queued before it is done. Done also when that
+    is after anybody stopped waiting for it. Always queued: the recorder can
+    have taken a task off its queue already while it still works on it, and
+    an empty queue says nothing about that.
+    """
+    passed: asyncio.Future[None] = hass.loop.create_future()
+    get_instance(hass).queue_task(SynchronizeTask(passed))
+    return passed
 
 
 def recorder_can_answer(hass: HomeAssistant) -> bool:
