@@ -124,3 +124,48 @@ test("restore previous revision is only offered in the palette for spook documen
     palette[0].when,
   );
 });
+
+function expectPalette(command: string, when: string, enablement?: string) {
+  const entry = manifest.contributes.commands.find(
+    (item) => item.command === command,
+  );
+  assert.ok(entry, command);
+  assert.equal(
+    "enablement" in entry ? entry.enablement : undefined,
+    enablement,
+    command,
+  );
+  assert.deepEqual(
+    menus.commandPalette
+      .filter((item) => item.command === command)
+      .map((item) => item.when),
+    [when],
+    command,
+  );
+}
+
+test("desktop home commands stay available offline and hidden on the web", () => {
+  expectPalette("spook.manageHomes", "!isWeb");
+  expectPalette("spook.openWorkspace", "!isWeb && !spook.workspace", "!isWeb");
+});
+
+test("trusted folders retain formatting and link management without a connection", () => {
+  expectPalette(
+    "spook.formatConfiguration",
+    "isWorkspaceTrusted && !editorReadonly && (resourceScheme == spook || spook.configurationFile)",
+  );
+  for (const command of [
+    "spook.resumeConfiguration",
+    "spook.unlinkConfiguration",
+  ])
+    expectPalette(
+      command,
+      "isWorkspaceTrusted && workspaceFolderCount > 0 && !spook.workspace",
+    );
+});
+
+test("disconnected homes hide remote checks and Explorer actions", () => {
+  expectPalette("spook.validateOpen", "spook.connected");
+  expectPalette("spook.showExplorer", "spook.connected && !spook.workspace");
+  expectPalette("spook.disconnect", "spook.connected || spook.reconnecting");
+});

@@ -2227,6 +2227,14 @@ temporary VS Code desktop test window with the unpacked VSIX, a fresh
 profile and a disposable configuration folder. It downloads stable VS Code
 unless `SPOOK_CODE_EXECUTABLE` points to a desktop executable. On Linux
 without a display, use `xvfb-run -a npm run test:desktop` as in CI.
+CI also runs `npm run test:desktop -- --minimum` under Xvfb against the
+oldest VS Code version declared by the packaged extension. Both runs
+verify that temporary edits leave the YAML files unchanged on disk.
+
+For recent desktop builds that support hidden windows, use
+`npm run test:desktop -- --hidden`. This emulates editor focus over a
+private pipe so Undo still works. Older builds may ignore the window
+flag. Use a display or Xvfb for those builds.
 
 For the same offline authoring checks in a browser, run `npx playwright install chromium --only-shell` and
 `npm run test:web` from `vscode/`. The test starts stable VS Code Web in

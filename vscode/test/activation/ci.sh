@@ -5,6 +5,7 @@ set -euo pipefail
 cd "$(dirname "$0")/../.."
 node --test test/activation/activate.test.cjs
 timeout --kill-after=30s 5m xvfb-run -a npm run test:desktop
+timeout --kill-after=30s 5m xvfb-run -a npm run test:desktop -- --minimum
 npx --no-install playwright install chromium --only-shell
 
 # These tests share the local VS Code Web port.
