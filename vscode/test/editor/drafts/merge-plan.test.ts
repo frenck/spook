@@ -161,3 +161,65 @@ test("notice order changes in nested variable actions inside atomic sequences", 
     [["sequence"]],
   );
 });
+
+test("conflicting orders of a variable's mapping change which key a template sees first", () => {
+  for (const key of ["variables", "trigger_variables"]) {
+    const config = (rooms: object) => ({
+      [key]: { rooms, first: "{{ rooms | first }}" },
+    });
+    const base = config({ a: 1, b: 2, c: 3 });
+    const local = config({ b: 2, a: 1, c: 3 });
+    const remote = config({ c: 3, a: 1, b: 2 });
+    const plan = planMerge(base, local, remote);
+    const path = [key, "rooms"];
+    assert.deepEqual(
+      plan.conflicts.map((item) => item.path),
+      [path],
+    );
+    assert.deepEqual(editsBetween(local, plan.resolve(["local"])), []);
+    assert.deepEqual(editsBetween(local, plan.resolve(["remote"])), [
+      { path, order: ["c", "a", "b"] },
+    ]);
+    const result = planMerge(base, { ...base, alias: "New" }, remote).resolve(
+      [],
+    );
+    assert.equal(result.alias, "New");
+    assert.deepEqual(editsBetween(remote, result), [
+      { path: ["alias"], value: "New" },
+    ]);
+  }
+});
+
+test("notice competing variable value orders inside lists and nested branches", () => {
+  const branch = (rooms: object) => ({
+    sequence: [
+      {
+        choose: [
+          {
+            conditions: [],
+            sequence: [
+              {
+                variables: {
+                  floors: [rooms],
+                  first: "{{ floors[0] | first }}",
+                },
+              },
+            ],
+          },
+        ],
+      },
+    ],
+  });
+  const base = branch({ a: 1, b: 2, c: 3 });
+  const local = branch({ c: 3, b: 2, a: 1 });
+  const remote = branch({ b: 2, a: 1, c: 3 });
+  const plan = planMerge(base, local, remote);
+  assert.deepEqual(
+    plan.conflicts.map((item) => item.path),
+    [["sequence"]],
+  );
+  assert.deepEqual(editsBetween(local, plan.resolve(["remote"])), [
+    { path: ["sequence"], value: remote.sequence },
+  ]);
+  assert.deepEqual(planMerge(base, remote, remote).conflicts, []);
+});

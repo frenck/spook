@@ -152,16 +152,10 @@ export function draftEdits({
 
   async function restorePrevious(doc: TextDocument, draft: Draft) {
     const version = doc.version;
-    const remote = current();
+    const attached = readGuard(doc, draft);
     function check() {
-      if (
-        doc.isClosed ||
-        doc.isDirty ||
-        doc.version !== version ||
-        lookup(doc.uri) !== draft ||
-        current() !== remote ||
-        doc.getText() !== draft.text
-      )
+      attached();
+      if (doc.isDirty || doc.getText() !== draft.text)
         throw new Error("The draft or connection changed. Restore cancelled.");
     }
     check();
@@ -176,11 +170,12 @@ export function draftEdits({
       `${draft.ref.id} · ${draft.home} · Saved ↔ Previous`,
       { preview: false },
     );
+    check();
     const choice = await window.showInformationMessage(
       `Restore the previous revision of ${draft.ref.id} from ${draft.home} locally? Home Assistant will stay unchanged.`,
       "Restore Locally",
     );
-    if (!choice) return;
+    if (choice !== "Restore Locally") return;
     check();
     const reviewed = await draft.reviewPrevious(api);
     check();
@@ -189,27 +184,31 @@ export function draftEdits({
       reviewed.saved.revision !== saved.revision
     )
       throw new Error("The document changed. Restore cancelled.");
+    const before = doc.getText();
+    const restored = before.includes("\r\n")
+      ? previous.text.replace(/\r?\n/g, "\r\n")
+      : previous.text;
     const edit = new WorkspaceEdit();
     edit.replace(
       doc.uri,
-      new Range(doc.positionAt(0), doc.positionAt(doc.getText().length)),
-      previous.text,
+      new Range(doc.positionAt(0), doc.positionAt(before.length)),
+      restored,
     );
     if (!(await workspace.applyEdit(edit)))
       throw new Error("Could not restore the previous revision.");
+    attached(version + 1);
     stopInspection(doc);
-    if (
-      doc.isClosed ||
-      lookup(doc.uri) !== draft ||
-      doc.getText() !== previous.text ||
-      !(await doc.save()) ||
-      doc.getText() !== previous.text ||
-      draft.text !== previous.text
-    )
+    if (doc.getText() !== restored || !(await doc.save()))
+      throw new Error(
+        "Review the draft. The local restore could not be confirmed.",
+      );
+    attached(version + 1);
+    if (doc.isDirty || doc.getText() !== restored || draft.text !== restored)
       throw new Error(
         "Review the draft. The local restore could not be confirmed.",
       );
     await window.showTextDocument(doc, { preview: false });
+    attached(version + 1);
     window.setStatusBarMessage(
       "Spook: Restored locally. Review before saving to Home Assistant.",
       6000,
@@ -221,11 +220,18 @@ export function draftEdits({
       throw new Error(
         "The draft changed during rename. Review the local edits before saving.",
       );
+    // Local staging can outlive a reconnect, even to the same address.
+    const remote = current();
+    const { ref, revision } = draft;
     if (doc.isDirty && !(await doc.save()))
       throw new Error("Could not stage this draft locally.");
     if (
       doc.isClosed ||
       doc.isDirty ||
+      lookup(doc.uri) !== draft ||
+      current() !== remote ||
+      draft.ref !== ref ||
+      draft.revision !== revision ||
       doc.getText() !== draft.text ||
       (expected !== undefined && expected !== draft.text)
     )
@@ -237,7 +243,6 @@ export function draftEdits({
       return;
     }
     const submitted = doc.getText();
-    const remote = current();
     const version = doc.version;
     const data = dataFor?.(doc);
     const valid = () =>
@@ -247,6 +252,9 @@ export function draftEdits({
       lookup(doc.uri) === draft &&
       current() === remote &&
       dataFor?.(doc) === data &&
+      draft.ref === ref &&
+      (draft.revision === revision ||
+        (draft.isNew && draft.revision === "creating")) &&
       draft.text === submitted;
     function check() {
       if (!valid() || doc.getText() !== submitted)

@@ -193,17 +193,21 @@ export function recoveryStore({ workspaceState: state, secrets }: Storage) {
   }
 
   function remember(key: string, address: TabAddress) {
-    const prior = tab(key);
-    const legacy =
-      prior &&
-      !prior.scoped &&
-      prior.home === address.home &&
-      prior.ref.kind === address.ref.kind &&
-      prior.key === address.key;
-    return state.update(
-      tabPrefix + key,
-      legacy ? address : { ...address, scoped: true },
-    );
+    // A mounted filename can be reused before forget finishes migrating
+    // its old recovery address. Keep both tab updates in the same queue.
+    return enqueue(async () => {
+      const prior = tab(key);
+      const legacy =
+        prior &&
+        !prior.scoped &&
+        prior.home === address.home &&
+        prior.ref.kind === address.ref.kind &&
+        prior.key === address.key;
+      await state.update(
+        tabPrefix + key,
+        legacy ? address : { ...address, scoped: true },
+      );
+    });
   }
 
   function forget(key: string) {

@@ -69,8 +69,19 @@ function fixture(base?: string) {
   commands.executeCommand = async () => {
     calls.push("diff");
   };
-  window.createStatusBarItem = () => ({ show() {}, hide() {} });
-  window.onDidChangeActiveTextEditor = () => {};
+  let visible = false;
+  window.activeTextEditor = undefined;
+  window.createStatusBarItem = () => ({
+    show() {
+      visible = true;
+    },
+    hide() {
+      visible = false;
+    },
+  });
+  window.onDidChangeActiveTextEditor = (listener: () => void) => {
+    window.activate = listener;
+  };
   window.tabGroups = { all: [] };
   window.showQuickPick = async () => {
     calls.push("prompt");
@@ -118,6 +129,11 @@ function fixture(base?: string) {
     resolve: () => resolve(doc as unknown as TextDocument, draft),
     apply: () => commands.apply(uri),
     close: () => workspace.close({ uri }),
+    focusPreview: () => {
+      window.activeTextEditor = { document: { uri } };
+      window.activate();
+      return visible;
+    },
     preview: () => workspace.provider.provideTextDocumentContent(uri),
     reconnect: () => {
       remote = { home } as Remote;
@@ -181,6 +197,8 @@ test("recheck the review and editor after applyEdit and before rebasing", async 
     "version",
     "ref",
     "review",
+    "replaced",
+    "inaccessible",
     "none",
   ]) {
     const f = fixture();
@@ -197,6 +215,8 @@ test("recheck the review and editor after applyEdit and before rebasing", async 
       if (stale === "ref")
         f.draft.ref = { kind: "script", id: "script.replaced" };
       if (stale === "review") f.close();
+      if (stale === "replaced" || stale === "inaccessible")
+        f.draft.markUnavailable(stale);
       return true;
     };
     await f.apply();
@@ -214,6 +234,8 @@ test("recheck the review and editor after applyEdit and before rebasing", async 
         stale === "revision" ? "another" : "old",
         stale,
       );
+      if (stale === "replaced" || stale === "inaccessible")
+        assert.equal(f.draft.accessIssue, stale);
       assert.equal(f.draft.text, "alias: Draft\n");
       assert.ok(!f.calls.includes("persist") && !f.calls.includes("changed"));
     }
@@ -227,6 +249,7 @@ test("reject a newer saved revision before applying the proposed text", async ()
   f.api.open = async () => ({ ...(await open()), revision: "another" });
   await f.apply();
   assert.ok(f.calls.includes("error"));
+  assert.equal(f.preview(), undefined);
   assert.ok(!f.calls.includes("edit"));
   assert.equal(f.draft.revision, "old");
 });
@@ -239,4 +262,17 @@ test("do not serve a proposed document after a reconnect", async () => {
   await f.apply();
   assert.equal(f.calls.filter((call) => call === "read").length, 1);
   assert.equal(f.draft.revision, "old");
+});
+
+test("an inaccessible draft invalidates a pending review even at the same revision", async () => {
+  const f = fixture();
+  await f.resolve();
+  assert.equal(f.focusPreview(), true);
+  f.draft.markUnavailable("inaccessible");
+  assert.equal(f.focusPreview(), false);
+  assert.equal(f.preview(), undefined);
+  await f.apply();
+  assert.deepEqual(f.calls, ["read", "prompt", "show", "diff", "error"]);
+  f.draft.accessIssue = undefined;
+  assert.equal(f.preview(), undefined);
 });

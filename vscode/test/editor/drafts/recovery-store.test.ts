@@ -88,6 +88,26 @@ test("migrate an older tab-only recovery address before removing the tab", async
   assert.equal((await store.read(id))?.base, undefined);
 });
 
+test("reusing a mounted filename while forgetting its old tab preserves both addresses", async () => {
+  const state = new Map<string, unknown>([
+    ["spook.tab." + address.uri, address],
+  ]);
+  const secrets = new Map([["spook.draft." + id, JSON.stringify(snapshot)]]);
+  const { store } = storage(undefined, secrets, state);
+  const replacement = { ...address, key: "replacement" };
+  await Promise.all([
+    store.forget(address.uri),
+    store.remember(address.uri, replacement),
+  ]);
+  const restarted = storage(undefined, secrets, state).store;
+  assert.equal(restarted.tab(address.uri)?.key, replacement.key);
+  assert.deepEqual(await restarted.read(id), snapshot);
+  assert.deepEqual(
+    (await restarted.list([])).found.map((item) => item.id),
+    [id],
+  );
+});
+
 test("one live buffer wins over duplicate tab records and different homes stay separate", async () => {
   const { store } = storage();
   const second = { ...address, home: "https://two.example/" };

@@ -113,7 +113,8 @@ export function registerMerge(
   status.command = "spook.applyMerge";
   function display() {
     const uri = window.activeTextEditor?.document.uri;
-    if (uri && reviews.has(uri.toString())) status.show();
+    const review = uri && reviews.get(uri.toString());
+    if (review && valid(review)) status.show();
     else status.hide();
   }
 
@@ -129,6 +130,7 @@ export function registerMerge(
       current() === remote &&
       remote.home === draft.home &&
       lookup(doc.uri) === draft &&
+      !draft.accessIssue &&
       draft.ref === ref &&
       draft.revision === revision
     );
@@ -154,10 +156,12 @@ export function registerMerge(
       const latest = await draft.remote(api);
       check(review);
       if (reviews.get(key) !== review) return;
-      if (latest.revision !== saved.revision)
+      if (latest.revision !== saved.revision) {
+        reviews.delete(key);
         throw new Error(
           "Home Assistant changed again. Resolve changes again from the draft.",
         );
+      }
       let version = review.version;
       if (doc.getText() !== text) {
         const edit = new WorkspaceEdit();
@@ -201,6 +205,8 @@ export function registerMerge(
         4000,
       );
     } catch (error) {
+      if (reviews.get(key) === review && !valid(review)) reviews.delete(key);
+      display();
       void window.showErrorMessage(
         error instanceof Error ? error.message : "Could not merge changes.",
       );

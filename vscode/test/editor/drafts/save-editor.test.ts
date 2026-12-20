@@ -127,6 +127,7 @@ function fixture(
         },
         dispose() {},
       }),
+      originalComparison: () => ({}),
       comparison: () => {
         calls.push("comparison");
         return {};
@@ -151,6 +152,7 @@ function fixture(
   );
   return {
     save: () => edits.save(doc as unknown as TextDocument, draft),
+    restore: () => edits.restorePrevious(doc as unknown as TextDocument, draft),
     reload: () => edits.reload(doc as unknown as TextDocument, draft),
     compare: () => edits.compare(doc as unknown as TextDocument, draft),
     reconnect: () => {
@@ -658,5 +660,55 @@ test("late reload failure directs the user to reopen only when recovery survived
     assert.equal(warnings.length, 1);
     assert.equal(warnings[0].includes("Reopen the document"), updated);
     assert.equal(warnings[0].includes("Review Previous Revision"), updated);
+  }
+});
+
+test("a reconnect during local staging keeps existing and new drafts local", async () => {
+  for (const fresh of [false, true]) {
+    const f = fixture("script", fresh);
+    const stage = f.doc.save.bind(f.doc);
+    f.doc.save = async () => {
+      const result = await stage();
+      f.reconnect();
+      return result;
+    };
+    await assert.rejects(f.save(), /changed/);
+    assert.deepEqual(f.calls, ["stage"]);
+    assert.equal(f.draft.snapshot?.text, f.text);
+  }
+});
+
+test("restoring a prior revision preserves line endings and stops on a session change", async () => {
+  for (const when of ["edit", "save", "none"]) {
+    const f = fixture("script", false, "alias: New\r\nsequence: []\r\n");
+    f.data.supportsSchemas = false;
+    f.api.save = async () => ({ loaded: false, revision: "next" });
+    window.showWarningMessage = async () => undefined;
+    window.showInformationMessage = async () => "Restore Locally";
+    await f.save();
+    f.api.open = async () => ({
+      key: "hall",
+      revision: "next",
+      config: { alias: "New" },
+    });
+    f.calls.length = 0;
+    const apply = workspace.applyEdit;
+    workspace.applyEdit = async (edit: unknown) => {
+      const result = await apply(edit);
+      if (when === "edit") f.reconnect();
+      return result;
+    };
+    const stage = f.doc.save.bind(f.doc);
+    f.doc.save = async () => {
+      const result = await stage();
+      if (when === "save") f.reconnect();
+      return result;
+    };
+    if (when === "none") {
+      await f.restore();
+      assert.equal(f.draft.text, "alias: Hall\r\n");
+    } else await assert.rejects(f.restore(), /changed/);
+    assert.equal(f.calls.includes("stage"), when !== "edit");
+    assert.equal(f.draft.revision, "next");
   }
 });
