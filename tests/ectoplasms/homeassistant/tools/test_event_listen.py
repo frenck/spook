@@ -40,6 +40,10 @@ REDACTED = "**REDACTED**"
 CODE_SLOT = 3
 LONG_NOTE = "x" * 500
 
+# Context IDs and times are random or the clock: any four digits turn up in
+# them sooner or later. A secret leaks through what was heard, not those.
+RANDOM_PARTS = {"context", "time", "old_last_reported"}
+
 
 async def _listening(
     hass: HomeAssistant,
@@ -59,6 +63,17 @@ async def _listening(
     # Every listener it added is gone again.
     assert hass.bus.async_listeners() == listeners_before
     return result
+
+
+def _told(value: Any) -> str:
+    """Return the text of an answer, without its context IDs and times."""
+    if isinstance(value, dict):
+        return " ".join(
+            _told(item) for key, item in value.items() if key not in RANDOM_PARTS
+        )
+    if isinstance(value, list):
+        return " ".join(_told(item) for item in value)
+    return str(value)
 
 
 def test_read_only() -> None:
@@ -218,8 +233,8 @@ async def test_secrets_redacted_and_long_values_cut(
     assert service_data["password"] == REDACTED
     assert len(service_data["note"]) < len(LONG_NOTE) / 2
     assert service_data["note"].endswith(f"({len(LONG_NOTE)} characters)")
-    assert "1234" not in str(result.data)
-    assert "hunter2" not in str(result.data)
+    assert "1234" not in _told(result.data)
+    assert "hunter2" not in _told(result.data)
 
 
 async def test_lock_codes_redacted(
@@ -264,7 +279,7 @@ async def test_lock_codes_redacted(
     ):
         assert service_data[name] == REDACTED, name
     for code in ("1111", "2222", "3333", "4444", "5555", "6666", "7777"):
-        assert code not in str(result.data)
+        assert code not in _told(result.data)
 
 
 async def test_lock_codes_in_a_text_redacted(
@@ -352,7 +367,7 @@ async def test_password_text_redacted(
         *[REDACTED] * 6,
     ]
     for secret in ("old-secret", "new-secret", "1234", "4321", "9999", "4444"):
-        assert secret not in str(result.data)
+        assert secret not in _told(result.data)
 
 
 async def test_state_reported_needs_an_entity(
@@ -389,7 +404,7 @@ async def test_state_reported_needs_an_entity(
     assert power["state"] == "100"
     assert power["old_last_reported"]
     assert door["state"] == REDACTED
-    assert "1234" not in str(result.data)
+    assert "1234" not in _told(result.data)
 
 
 async def test_nothing_heard(
