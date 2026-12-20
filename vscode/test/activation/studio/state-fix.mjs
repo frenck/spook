@@ -20,8 +20,21 @@ export async function checkStateFix(page) {
       .first();
   await line("Input example").click();
   await keyboard.press("ControlOrMeta+a");
-  await keyboard.insertText(`alias: Input example
-sequence: [{condition: template, value_template: "{{ is_state('input_boolean.sleep_mode', 'On') }}"}]`);
+  await page.evaluate(
+    (text) => {
+      const clipboardData = new DataTransfer();
+      clipboardData.setData("text/plain", text);
+      document.activeElement.dispatchEvent(
+        new ClipboardEvent("paste", {
+          clipboardData,
+          bubbles: true,
+          cancelable: true,
+        }),
+      );
+    },
+    `alias: Input example
+sequence: [{condition: template, value_template: "{{ is_state('input_boolean.sleep_mode', 'On') }}"}]`,
+  );
   await line("sleep_mode', 'On'").click();
   await keyboard.press("End");
   for (let i = 0; i < 9; i++) await keyboard.press("ArrowLeft");
