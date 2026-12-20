@@ -76,3 +76,40 @@ export function conditionFields(
     ...(Object.hasOwn(fields, key) ? fields[key] : {}),
   };
 }
+
+const weekdays = {
+  mon: "Monday",
+  tue: "Tuesday",
+  wed: "Wednesday",
+  thu: "Thursday",
+  fri: "Friday",
+  sat: "Saturday",
+  sun: "Sunday",
+};
+
+export function visibilityChoices(slot: {
+  kind: string;
+  condition?: string;
+  field?: string;
+}): Record<string, string> {
+  if (slot.kind === "type") return conditionTypes;
+  if (slot.kind === "key") return conditionFields(slot.condition);
+  if (slot.kind !== "option") return {};
+  switch (slot.field) {
+    case "weekdays":
+      return weekdays;
+    case "match_mode":
+      return {
+        any_zone: "Match any selected zone that contains the person.",
+        active_zone:
+          "Match only the zone reported as the person’s current state.",
+      };
+    case "away":
+      return {
+        true: "Also match when the person is away (not_home).",
+        false: "Match only the selected zones.",
+      };
+    default:
+      return {};
+  }
+}

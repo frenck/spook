@@ -263,6 +263,13 @@ export async function suggestions(
       schema?.get(context.field),
     ).map((option) => optionItem(option, quote));
   }
-  const target = action ? actionMetadata(services, action)?.target : undefined;
-  return targetItems(data, "entity", quote, target);
+  const target = context.domain
+    ? { entity: { domain: context.domain } }
+    : action
+      ? actionMetadata(services, action)?.target
+      : undefined;
+  const items = await targetItems(data, "entity", quote, target);
+  return context.existing?.length
+    ? items.filter((item) => !context.existing?.includes(item.label))
+    : items;
 }

@@ -1,7 +1,7 @@
 import { dashboardCards, opaque } from "./layout.ts";
 export { dashboardCards } from "./layout.ts";
 import { visibilityRows } from "./visibility/rows.ts";
-import { referenceSource } from "./reference-source.ts";
+import { referenceSource, safeMaps } from "./reference-source.ts";
 import {
   isMap,
   isScalar,
@@ -67,6 +67,7 @@ function scalarList(value: unknown, offset: number) {
 }
 
 function dashboardContext(
+  text: string,
   root: YAMLMap,
   offset: number,
   builtIn = false,
@@ -115,14 +116,58 @@ function dashboardContext(
   }
   // Dashboard visibility uses its own condition language. Older state checks
   // omit "condition" and spell the entity key "entity".
-  for (const row of visibilityRows(root)) {
+  const safe = safeMaps(root);
+  for (const row of visibilityRows(root, safe)) {
     const type = row.get("condition");
+    if (type === "location" && !row.has("locations")) {
+      const target = row.get("target", true);
+      if (!isMap(target) || !safe.has(target)) continue;
+      const ids = target.get("entity_id", true);
+      if (isSeq(ids) && (ids.anchor || ids.tag)) continue;
+      const entries = isSeq(ids) ? ids.items : [ids];
+      if (
+        !entries.some(
+          (id) => isScalar(id) && !id.anchor && !id.tag && at(id, offset),
+        )
+      )
+        continue;
+      const existing = entries.flatMap((id) =>
+        isScalar(id) &&
+        !id.tag &&
+        !id.anchor &&
+        !at(id, offset) &&
+        typeof id.value === "string"
+          ? [id.value]
+          : [],
+      );
+      return { kind: "entity", domain: "zone", existing };
+    }
     if (
       type === "state" ||
       type === "numeric_state" ||
       (!row.has("condition") && (row.has("state") || row.has("state_not")))
     ) {
-      if (row.has("entity") === row.has("entity_id")) continue;
+      if (row.has("entity") && row.has("entity_id")) continue;
+      if (type === "numeric_state") {
+        for (const key of ["above", "below"]) {
+          const limit = row.get(key, true);
+          if (
+            !isScalar(limit) ||
+            limit.tag ||
+            limit.anchor ||
+            !at(limit, offset)
+          )
+            continue;
+          // positionAt substitutes a probe. Check the original spelling so
+          // literal thresholds such as 12.5 never become entity hovers.
+          if (
+            /^["']?(?:[a-z][a-z0-9_]*(?:\.[a-z0-9_]*)?)?["']?(?=[\s,\]}#]|$)/.test(
+              text.slice(offset),
+            )
+          )
+            return { kind: "entity" };
+        }
+      }
       const entity = row.get(row.has("entity") ? "entity" : "entity_id", true);
       if (
         isScalar(entity) &&
@@ -193,7 +238,10 @@ export function dashboardCursor(text: string, cursor: number) {
   const match = /^[ \t]*(?:-[ \t]+)*(navigation_path|back_path):[ \t]+/.exec(
     text.slice(line, cursor),
   );
-  if (!match) return positionAt(text, cursor, dashboardContext);
+  if (!match)
+    return positionAt(text, cursor, (root, offset) =>
+      dashboardContext(text, root, offset),
+    );
 
   const root = parseDocument(text, {
     stringKeys: true,
@@ -202,10 +250,10 @@ export function dashboardCursor(text: string, cursor: number) {
   if (!isMap(root)) return;
   const offset = line + match[0].length;
   const builtIn = true;
-  const context = dashboardContext(root, offset, builtIn);
+  const context = dashboardContext(text, root, offset, builtIn);
   if (context?.kind !== "navigation")
     return positionAt(text, cursor, (root, offset) =>
-      dashboardContext(root, offset, builtIn),
+      dashboardContext(text, root, offset, builtIn),
     );
   let span: { start: number; end: number } | undefined;
   visit(root, {

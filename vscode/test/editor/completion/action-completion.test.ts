@@ -421,3 +421,72 @@ test("visibility completion closes a started quote and skips states already list
     ["I''m away'"],
   );
 });
+
+test("dashboard location only suggests unselected zones and attributes use the condition entity", async () => {
+  const data = {
+    async targets() {
+      return undefined;
+    },
+    async entities() {
+      return [
+        { id: "zone.home", state: "0" },
+        { id: "zone.work", state: "1" },
+        {
+          id: "light.hall",
+          state: "off",
+          attributeNames: ["brightness", "on"],
+        },
+      ];
+    },
+  } as unknown as CompletionSource["data"];
+  for (const [condition, expected] of [
+    [
+      "location\n            target:\n              entity_id:\n                - zone.home\n                - z",
+      ["zone.work"],
+    ],
+    [
+      "numeric_state\n            entity: light.hall\n            attribute: ",
+      ["brightness", '"on"'],
+    ],
+    [
+      "state\n            entity: light.hall\n            attribute: ",
+      ["brightness", '"on"'],
+    ],
+  ] as const) {
+    const items = await completionProvider({
+      text: visibility + condition,
+      start: 0,
+      kind: "dashboard",
+      data,
+    })();
+    assert.deepEqual(
+      items?.map((item: { insertText: string }) => item.insertText),
+      expected,
+    );
+  }
+});
+
+test("dashboard visibility offers typed weekday and location options offline", async () => {
+  for (const [condition, label, insert] of [
+    ["time\n            weekdays: ", "mon", "[mon]"],
+    [
+      "time\n            weekdays:\n              - tue\n              - m",
+      "mon",
+      "mon",
+    ],
+    ["location\n            match_mode: a", "active_zone", "active_zone"],
+    ["location\n            away: 't", "true", "true"],
+  ]) {
+    const text = visibility + condition;
+    const items = await completionProvider({
+      text,
+      start: 0,
+      kind: "dashboard",
+    })();
+    const pick = items?.find((item: { label: string }) => item.label === label);
+    assert.equal(pick?.insertText, insert, condition);
+    if (condition.includes("tue"))
+      assert.ok(!items.some((item: { label: string }) => item.label === "tue"));
+    if (label === "true") assert.equal(pick.range.start, text.indexOf("'t"));
+  }
+});

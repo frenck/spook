@@ -121,3 +121,26 @@ test("nested visibility help describes the dashboard condition and exact field",
   }
   assert.equal(dashboardHover(text, text.indexOf("700px")), undefined);
 });
+
+test("visibility values explain location matching and weekdays without interpreting attributes", () => {
+  const text = `views:
+  - sections:
+      - visibility:
+          - condition: location
+            match_mode: active_zone
+          - condition: time
+            weekdays: [tue, wed]
+          - condition: state
+            entity: sensor.hall
+            attribute: screen`;
+  assert.match(
+    dashboardHover(text, text.indexOf("active_zone") + 1)?.card.description ??
+      "",
+    /current state/,
+  );
+  assert.equal(
+    dashboardHover(text, text.indexOf("wed") + 1)?.card.description,
+    "Wednesday",
+  );
+  assert.equal(dashboardHover(text, text.indexOf("screen") + 1), undefined);
+});

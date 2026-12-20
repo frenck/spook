@@ -301,6 +301,26 @@ async function checkVisibility(dashboard) {
       },
     );
   }
+  const weekday = dashboard.positionAt(text.indexOf("- fri") + 3);
+  const days = await eventually(
+    "Missing nested dashboard weekday completion",
+    async () => {
+      const choices = await vscode.commands.executeCommand(
+        "vscode.executeCompletionItemProvider",
+        dashboard.uri,
+        weekday,
+      );
+      // Other YAML providers can also suggest words already in the file.
+      const labels = choices?.items
+        .filter((item) => item.detail === "Dashboard visibility")
+        .map((item) => item.label.label ?? item.label);
+      return labels?.includes("mon") && labels;
+    },
+  );
+  check(
+    !days.includes("tue"),
+    "Dashboard visibility suggested a duplicate weekday",
+  );
   await eventually("Missing dashboard state condition hover", async () => {
     const hovers = await vscode.commands.executeCommand(
       "vscode.executeHoverProvider",

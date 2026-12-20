@@ -3,7 +3,8 @@ import { referenceSource } from "../reference-source.ts";
 import { visibilityRows } from "./rows.ts";
 
 type Position = {
-  kind: "key" | "type" | "state";
+  kind: "key" | "type" | "state" | "attribute" | "option";
+  field?: string;
   start: number;
   end: number;
   quote: "" | "'" | '"';
@@ -44,7 +45,7 @@ export function visibilityPosition(
     .slice(offset, newline < 0 ? undefined : newline)
     .replace(/\r$/, "");
   const prefix =
-    /(?:^ *(?:- +)?|[,{\[] *)(["']?(?:condition|state|state_not)["']? *: *)?(["']?)([\w.-]*)$/.exec(
+    /(?:^ *(?:- +)?|[,{\[] *)(["']?(?:condition|state|state_not|attribute|match_mode|away|weekdays)["']? *: *)?(["']?)([\w.-]*)$/.exec(
       before,
     );
   if (!prefix) return;
@@ -79,6 +80,18 @@ export function visibilityPosition(
       !node.anchor &&
       node.range?.[0] === probe &&
       node.range[1] === probe + token.length;
+    function otherValues(list: unknown) {
+      if (!isSeq(list) || list.tag || list.anchor || !list.items.some(here))
+        return;
+      const values: string[] = [];
+      for (const item of list.items) {
+        if (here(item)) continue;
+        const value = literal(item);
+        if (value === undefined) return;
+        values.push(value);
+      }
+      return values;
+    }
     for (const row of visibilityRows(source.root, source.safe)) {
       if (!row.range || row.range[0] > probe || row.range[1] < probe) continue;
       const condition = literal(row.get("condition", true));
@@ -108,25 +121,44 @@ export function visibilityPosition(
           ...(word && { condition: word }),
           ...(entity && { entity }),
         };
+      if (condition === "location") {
+        if (here(row.get("away", true)))
+          return { ...context, kind: "option", field: "away" };
+        if (!row.has("locations") && here(row.get("match_mode", true)))
+          return { ...context, kind: "option", field: "match_mode" };
+        continue;
+      }
+      if (condition === "time") {
+        const weekdays = row.get("weekdays", true);
+        if (here(weekdays))
+          return { ...context, kind: "option", field: "weekdays" };
+        const existingStates = otherValues(weekdays);
+        if (existingStates)
+          return {
+            ...context,
+            kind: "option",
+            field: "weekdays",
+            existingStates,
+          };
+        continue;
+      }
       if (
-        (condition && condition !== "state") ||
         !entity ||
+        (condition && condition !== "state" && condition !== "numeric_state")
+      )
+        continue;
+      if (here(row.get("attribute", true)))
+        return { ...context, kind: "attribute" };
+      if (
+        condition === "numeric_state" ||
         row.has("attribute") ||
         row.has("state") === row.has("state_not")
       )
         continue;
       const state = row.get(row.has("state") ? "state" : "state_not", true);
       if (here(state)) return { ...context, kind: "state" };
-      if (!isSeq(state) || state.tag || state.anchor || !state.items.some(here))
-        continue;
-      const existingStates: string[] = [];
-      for (const item of state.items) {
-        if (here(item)) continue;
-        const value = literal(item);
-        if (value === undefined) return;
-        existingStates.push(value);
-      }
-      return { ...context, kind: "state", existingStates };
+      const existingStates = otherValues(state);
+      if (existingStates) return { ...context, kind: "state", existingStates };
     }
   }
   if (colon) return find(true);

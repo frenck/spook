@@ -181,3 +181,105 @@ test("skip comments, tagged rows, opaque layouts and arbitrary lookalike keys", 
   ])
     assert.equal(inspect(source), undefined, source);
 });
+
+test("attribute values use the literal entity on their own state or numeric row", () => {
+  for (const condition of ["state", "numeric_state"]) {
+    assert.deepEqual(
+      inspect(
+        row +
+          `{condition: ${condition}, attribute: "bri¦ghtness", entity: light.hall}`,
+      ),
+      {
+        kind: "attribute",
+        entity: "light.hall",
+        existing: ["condition", "attribute", "entity"],
+        condition,
+        quote: '"',
+        word: "brightness",
+        colon: false,
+      },
+    );
+  }
+  assert.equal(
+    inspect(
+      row +
+        "entity_id: sensor.hall" +
+        next +
+        "state: off" +
+        next +
+        "attribute: ¦ # note",
+    )?.kind,
+    "attribute",
+  );
+});
+
+test("weekdays distinguish a new list from an item being edited inside a list", () => {
+  for (const value of ["¦", "mo¦"]) {
+    const position = inspect(
+      row + "condition: time" + next + "weekdays: " + value,
+    );
+    assert.equal(position?.kind, "option");
+    assert.equal(position?.field, "weekdays");
+    assert.equal(position?.existingStates, undefined);
+  }
+  for (const list of [
+    "[mon, 'w¦ed', fri]",
+    next + "  - mon" + next + "  - 'w¦ed'" + next + "  - fri",
+  ]) {
+    const result = inspect(
+      row + "condition: time" + next + "weekdays: " + list,
+    );
+    assert.deepEqual(result, {
+      kind: "option",
+      field: "weekdays",
+      condition: "time",
+      existing: ["condition", "weekdays"],
+      word: "wed",
+      quote: "'",
+      colon: false,
+      existingStates: ["mon", "fri"],
+    });
+  }
+  assert.deepEqual(
+    inspect(row + "{condition: time, weekdays: [¦]}")?.existingStates,
+    [],
+  );
+});
+
+test("location options distinguish match mode and away", () => {
+  for (const [field, word] of [
+    ["away", "tr"],
+    ["match_mode", "active_"],
+  ]) {
+    const result = inspect(
+      row + "condition: location" + next + field + ": " + word + "¦ # here",
+    );
+    assert.deepEqual(result, {
+      kind: "option",
+      field,
+      word,
+      condition: "location",
+      quote: "",
+      colon: false,
+      existing: ["condition", field],
+    });
+  }
+});
+
+test("attribute and option probes skip dynamic references, conflicting fields and incorrect shapes", () => {
+  for (const text of [
+    "condition: state, attribute: ¦",
+    "condition: state, entity: !secret id, attribute: ¦",
+    "condition: state, entity: light.one, entity_id: light.two, attribute: ¦",
+    "condition: state, entity: light.one, attribute: !secret a¦",
+    "condition: screen, entity: light.one, attribute: ¦",
+    "condition: location, weekdays: [¦]",
+    "condition: location, locations: [home], match_mode: ¦",
+    "condition: location, away: !include t¦",
+    "condition: time, weekday: [¦]",
+    "condition: time, weekdays: &days [mon, ¦]",
+    "condition: time, weekdays: [!secret day, ¦]",
+    "condition: time, away: ¦",
+  ])
+    assert.equal(inspect(row + "{" + text + "}"), undefined, text);
+});

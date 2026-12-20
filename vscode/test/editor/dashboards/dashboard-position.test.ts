@@ -281,3 +281,54 @@ test("visibility entity completion follows grid and sidebar sections only in sta
       assert.equal(inspect(view + unsafe), undefined, unsafe);
   }
 });
+
+test("numeric visibility thresholds accept scalar entity references and preserve quotes", () => {
+  const base =
+    card +
+    "visibility:\n          - condition: numeric_state\n            entity: sensor.hall\n            ";
+  for (const key of ["above", "below"]) {
+    for (const value of ["|", "'input_number.h|igh'", '"sensor.|"', "sen|"]) {
+      assert.deepEqual(inspect(base + key + ": " + value + " # keep"), {
+        kind: "entity",
+        replaced: value.replace(/[|"']/g, ""),
+      });
+    }
+  }
+  assert.deepEqual(
+    inspect(
+      view +
+        "sections:\n      - type: grid\n        visibility: [{condition: numeric_state, entity: sensor.level, below: sensor.l|ow}]",
+    ),
+    { kind: "entity", replaced: "sensor.low" },
+  );
+  for (const value of [
+    "1|2",
+    "'1.|5'",
+    "-1|e2",
+    ".|5",
+    "[sensor.|]",
+    "!secret sensor.|",
+    "&shared sensor.|",
+    "'{{ sensor.| }}'",
+  ])
+    assert.equal(inspect(base + "above: " + value), undefined, value);
+  for (const source of [
+    base.replace("numeric_state", "state"),
+    base.replace("button", "custom:tile"),
+    base.replace("visibility:", "visibility: &shared"),
+    "strategy: {}\n" + base,
+  ])
+    assert.equal(inspect(source + "below: sensor.|"), undefined);
+});
+
+test("zone suggestions stay inside explicit location targets", () => {
+  const row =
+    card + "visibility:\n          - condition: location\n            ";
+  for (const payload of [
+    "target: {entity_id: !secret z|}",
+    "target: &shared {entity_id: z|}",
+    "options: {entity_id: z|}",
+    "locations: [home]\n            target: {entity_id: z|}",
+  ])
+    assert.equal(inspect(row + payload), undefined, payload);
+});

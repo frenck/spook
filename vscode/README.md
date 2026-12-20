@@ -1402,8 +1402,10 @@ in common card layouts, including sections, stacks, badges and entity lists.
 
 - In card, badge and section `visibility` rules or a conditional card’s
   `conditions`, press **Ctrl+Space** to choose a condition and its fields.
-  Hover for help, even offline. With a connected home, select an entity
-  to get suggestions for `state` or `state_not`.
+  Hover for help and choose weekdays or location options even offline.
+  With a connected home, choose zones under `target.entity_id` in a location
+  condition. State checks suggest attributes and states for the selected
+  entity. Numeric limits accept numbers or another entity ID.
 - Under `tap_action`, `hold_action` or `double_tap_action`, use **Ctrl+Space**
   on `action:` to pick a behavior. Hover over the value for help. On the next
   line Spook suggests fields for that behavior, such as `navigation_path`

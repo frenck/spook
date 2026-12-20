@@ -7,7 +7,7 @@ import {
 import { optionItem } from "../../completion/completion-items.ts";
 import { stateChoices } from "../../home/entities.ts";
 import type { HomeData } from "../../home/home-data.ts";
-import { conditionFields, conditionTypes } from "./catalog.ts";
+import { visibilityChoices } from "./catalog.ts";
 import { visibilityPosition } from "./position.ts";
 
 export async function visibilityItems(
@@ -25,12 +25,16 @@ export async function visibilityItems(
   );
   const space = text[slot.start - 1] === ":" ? " " : "";
   const close = text[slot.end] === slot.quote ? "" : slot.quote;
-  if (slot.kind === "state") {
+  if (slot.kind === "state" || slot.kind === "attribute") {
     if (!data || !slot.entity) return;
     const entities = await data.entities().catch(() => []);
     const entity = entities.find((row) => row.id === slot.entity);
     if (!entity) return;
-    return stateChoices(entity)
+    const values =
+      slot.kind === "attribute"
+        ? (entity.attributeNames ?? [])
+        : stateChoices(entity);
+    return values
       .filter((value) => !slot.existingStates?.includes(value))
       .map((value) => {
         const item = new CompletionItem(value, CompletionItemKind.Value);
@@ -43,10 +47,21 @@ export async function visibilityItems(
   }
   const key = slot.kind === "key";
   const addColon = key && !slot.colon;
-  const choices = key ? conditionFields(slot.condition) : conditionTypes;
+  const choices = visibilityChoices(slot);
+  const list = slot.field === "weekdays" && !slot.existingStates;
+  // A list or boolean must replace any quotes surrounding the partial value.
+  const unquote = !!slot.quote && (list || slot.field === "away");
+  const replace = unquote
+    ? new Range(
+        doc.positionAt(start + slot.start - 1),
+        doc.positionAt(start + slot.end + (close ? 0 : 1)),
+      )
+    : range;
   return Object.entries(choices)
     .filter(([name]) => {
-      if (!key) return true;
+      if (!key) return !slot.existingStates?.includes(name);
+      if (name === "match_mode" && slot.existing.includes("locations"))
+        return false;
       if (slot.existing.includes(name)) return false;
       if (name === "entity" && slot.existing.includes("entity_id"))
         return false;
@@ -60,11 +75,24 @@ export async function visibilityItems(
         key ? CompletionItemKind.Property : CompletionItemKind.EnumMember,
       );
       item.documentation = description;
-      item.range = range;
-      item.insertText = space + name + close + (addColon ? ": " : "");
+      item.detail = "Dashboard visibility";
+      item.range = replace;
+      const value = list ? "[" + name + "]" : name;
+      item.insertText =
+        space + value + (unquote ? "" : close) + (addColon ? ": " : "");
+      if (unquote) item.filterText = slot.quote + name;
       if (
         addColon &&
-        ["condition", "entity", "state", "state_not"].includes(name)
+        [
+          "condition",
+          "entity",
+          "state",
+          "state_not",
+          "attribute",
+          "away",
+          "match_mode",
+          "weekdays",
+        ].includes(name)
       )
         item.command = {
           command: "editor.action.triggerSuggest",

@@ -3,7 +3,7 @@ import { scriptTarget } from "../scripts/target.ts";
 
 export type Context =
   | { kind: "action" }
-  | { kind: "entity"; action?: string }
+  | { kind: "entity"; action?: string; domain?: string; existing?: string[] }
   | { kind: "field"; action: string; existing: string[]; scriptEntity?: string }
   | { kind: "option"; action: string; field: string; scriptEntity?: string };
 
