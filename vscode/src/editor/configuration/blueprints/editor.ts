@@ -1,5 +1,10 @@
 import { selectorHelp } from "./selector-help.ts";
-import { selectorPosition } from "./selector-position.ts";
+import { selectorValues } from "./selector-values.ts";
+import { selectorProblems } from "./selector-problems.ts";
+import {
+  selectorPosition,
+  selectorValuePosition,
+} from "./selector-position.ts";
 import { inputHover } from "./input-hover.ts";
 import {
   CodeAction,
@@ -102,7 +107,7 @@ export async function blueprintDiagnostics(
 ) {
   const issues = await blueprintProblems(source, doc.getText());
   if (!source.current()) return [];
-  return issues.map((issue) => {
+  const diagnostics = issues.map((issue) => {
     const diagnostic = new Diagnostic(
       range(doc, issue),
       issue.message,
@@ -115,6 +120,17 @@ export async function blueprintDiagnostics(
       diagnostic.code = issue.code;
     return diagnostic;
   });
+  if (blueprintDomain(source.path))
+    for (const issue of selectorProblems(doc.getText())) {
+      const diagnostic = new Diagnostic(
+        range(doc, issue),
+        issue.message,
+        issue.uncertain ? DiagnosticSeverity.Warning : DiagnosticSeverity.Error,
+      );
+      diagnostic.code = issue.code;
+      diagnostics.push(diagnostic);
+    }
+  return diagnostics;
 }
 
 async function at(
@@ -168,6 +184,9 @@ function selectorCard(
     "**" + title + "**" + (item.required ? " · Required" : "") + "\n\n",
   );
   card.appendText(item.description);
+  const values = selector ? selectorValues(selector, item.name) : [];
+  if (values.length > 1)
+    card.appendMarkdown("\n\n" + values.map((v) => "`" + v + "`").join(" · "));
   return card.appendMarkdown(
     "\n\n[Home Assistant selectors](https://www.home-assistant.io/docs/blueprint/selectors/)",
   );
@@ -182,6 +201,29 @@ async function suggestions(
 ) {
   const text = doc.getText();
   if (blueprintDomain(source.path)) {
+    const value = selectorValuePosition(text, offset);
+    if (value) {
+      const values = selectorValues(value.selector, value.option);
+      const field = selectorHelp(value.selector).find(
+        (field) => field.name === value.option,
+      );
+      if (!field) return;
+      const boolean = values[0] === "true";
+      const strip = boolean ? value.quote.length : 0;
+      const replace = range(doc, {
+        start: value.start - strip,
+        end: value.end + strip,
+      });
+      return values.map((name) => {
+        const item = new CompletionItem(name, CompletionItemKind.Value);
+        item.insertText = name;
+        item.range = replace;
+        if (strip) item.filterText = value.quote + name + value.quote;
+        item.detail = field.description;
+        item.documentation = selectorCard(field, value.selector);
+        return item;
+      });
+    }
     const key = selectorPosition(text, offset);
     if (key) {
       if (!key.selector && key.existing.length) return [];
@@ -196,6 +238,15 @@ async function suggestions(
           item.detail =
             (field.required ? "Required · " : "") + field.description;
           item.sortText = (field.required ? "0" : "1") + field.name;
+          if (
+            !colon &&
+            key.selector &&
+            selectorValues(key.selector, field.name).length
+          )
+            item.command = {
+              command: "editor.action.triggerSuggest",
+              title: "Suggest selector values",
+            };
           item.documentation = selectorCard(field, key.selector);
           return item;
         });
@@ -315,7 +366,41 @@ export function registerBlueprints(
     languages.registerCodeActionsProvider(
       selector,
       {
-        async provideCodeActions(doc, _range, request) {
+        async provideCodeActions(doc, _range, request, token) {
+          const selectors = request.diagnostics.filter(
+            (d) => d.source === "Spook" && d.code === "blueprint.selector",
+          );
+          if (selectors.length) {
+            const version = doc.version;
+            const source = await projects.get(doc);
+            if (
+              !source?.current() ||
+              doc.version !== version ||
+              token.isCancellationRequested ||
+              !blueprintDomain(source.path)
+            )
+              return;
+            const fixes: CodeAction[] = [];
+            for (const problem of selectorProblems(doc.getText())) {
+              if (!problem.replacements?.length) continue;
+              const span = range(doc, problem);
+              const diagnostic = selectors.find((item) =>
+                item.range.isEqual(span),
+              );
+              if (!diagnostic) continue;
+              for (const replacement of problem.replacements) {
+                const fix = new CodeAction(
+                  "Replace with “" + replacement + "”",
+                  CodeActionKind.QuickFix,
+                );
+                fix.diagnostics = [diagnostic];
+                fix.edit = new WorkspaceEdit();
+                fix.edit.replace(doc.uri, span, replacement);
+                fixes.push(fix);
+              }
+            }
+            return fixes;
+          }
           const issues = request.diagnostics.filter(
             (d) => d.source === "Spook" && d.code === "missing-blueprint-input",
           );

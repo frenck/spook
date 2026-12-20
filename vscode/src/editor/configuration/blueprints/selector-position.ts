@@ -19,6 +19,33 @@ function* selectors(node: unknown, section = false): Generator<YAMLMap> {
   }
 }
 
+export function* selectorMaps(source: string) {
+  const doc = parseDocument(source, {
+    schema: "failsafe",
+    resolveKnownTags: false,
+    prettyErrors: false,
+    logLevel: "error",
+  });
+  if (doc.errors.length || !plainMap(doc.contents)) return;
+  const meta = doc.contents.get("blueprint", true);
+  if (!plainMap(meta)) return;
+
+  yield* selectors(meta.get("input", true));
+}
+
+function directOptions(map: YAMLMap) {
+  if (map.items.length !== 1) return;
+  const { key, value } = map.items[0];
+  if (
+    isScalar(key) &&
+    !key.tag &&
+    !key.anchor &&
+    typeof key.value === "string" &&
+    plainMap(value)
+  )
+    return { selector: key.value, fields: value };
+}
+
 export function selectorPosition(text: string, offset: number) {
   if (
     !Number.isInteger(offset) ||
@@ -47,16 +74,6 @@ export function selectorPosition(text: string, offset: number) {
   const source = existingKey
     ? text
     : text.slice(0, start) + "spook_probe: null " + text.slice(end);
-  const doc = parseDocument(source, {
-    schema: "failsafe",
-    resolveKnownTags: false,
-    prettyErrors: false,
-    logLevel: "error",
-  });
-  if (doc.errors.length || !plainMap(doc.contents)) return;
-  const meta = doc.contents.get("blueprint", true);
-  if (!plainMap(meta)) return;
-
   function match(map: YAMLMap, selector?: string) {
     if (!existingKey && map.flow) return;
     let found = false;
@@ -81,20 +98,58 @@ export function selectorPosition(text: string, offset: number) {
       return { start, end, word, existing, ...(selector && { selector }) };
   }
 
-  for (const map of selectors(meta.get("input", true))) {
+  for (const map of selectorMaps(source)) {
     const type = match(map);
     if (type) return type;
-    if (map.items.length !== 1) continue;
-    const { key, value } = map.items[0];
-    if (
-      !isScalar(key) ||
-      key.tag ||
-      key.anchor ||
-      typeof key.value !== "string" ||
-      !plainMap(value)
-    )
-      continue;
-    const option = match(value, key.value);
+    const options = directOptions(map);
+    if (!options) continue;
+    const option = match(options.fields, options.selector);
     if (option) return option;
+  }
+}
+
+export function selectorValuePosition(text: string, offset: number) {
+  if (
+    !Number.isInteger(offset) ||
+    offset < 0 ||
+    offset > text.length ||
+    !text.includes("selector")
+  )
+    return;
+  const line = text.lastIndexOf("\n", offset - 1) + 1;
+  const newline = text.indexOf("\n", offset);
+  const prefix = /^( +)([\w-]+) *: +(["']?)([\w.-]*)$/.exec(
+    text.slice(line, offset),
+  );
+  if (!prefix) return;
+  const [, indent, option, quote, left] = prefix;
+  const suffix = /^([\w.-]*)(["']?)(?: +#.*| *)\r?$/.exec(
+    text.slice(offset, newline < 0 ? undefined : newline),
+  );
+  if (!suffix || suffix[2] !== quote) return;
+  const start = offset - left.length;
+  const end = offset + suffix[1].length;
+  // A probe gives an empty value a real range and excludes block scalar
+  // content or a continued plain value extending onto the next line.
+  const source = text.slice(0, start) + "x" + text.slice(end);
+  for (const map of selectorMaps(source)) {
+    const options = directOptions(map);
+    if (!options || options.fields.flow) continue;
+    const pair = options.fields.items.find(
+      ({ key }) =>
+        isScalar(key) &&
+        !key.tag &&
+        !key.anchor &&
+        key.range?.[0] === line + indent.length,
+    );
+    const value = pair?.value;
+    if (
+      isScalar(value) &&
+      !value.tag &&
+      !value.anchor &&
+      value.range?.[0] === start - quote.length &&
+      value.range[1] === start + 1 + quote.length
+    )
+      return { start, end, quote, selector: options.selector, option };
   }
 }

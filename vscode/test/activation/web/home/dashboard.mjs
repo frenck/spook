@@ -29,7 +29,13 @@ export function browserDashboard(
   config.views.push({
     title: "Garden",
     path: "garden",
-    cards: [{ type: "markdown", content: "Keep this view" }],
+    cards: [
+      { type: "markdown", content: "Keep this view" },
+      {
+        type: "custom:solar-arc-card",
+        display: { show_labels: false, arc_width: 8 },
+      },
+    ],
   });
   return config;
 }

@@ -408,7 +408,9 @@ to recover them.
 - In a blueprint definition, press **Ctrl+Space** under an input’s
   `selector:` to choose a control, then again beneath the control to see
   its settings. Required settings come first. Hover over a key for help.
-  This works offline, including inside input sections.
+  Spook suggests values for switches and fixed choices such as a number
+  selector’s `mode`. Use **Quick Fix** on a misspelled setting to replace
+  just that key. These checks work offline, including inside input sections.
 - Type a path after `!include` or inside `use_blueprint.path`, or press
   **Ctrl+Space** for suggestions. Choose a folder to browse its contents.
 - Hover over a path to see how Home Assistant combines the files.

@@ -17,12 +17,19 @@ import {
 const api =
   "data:text/javascript," +
   encodeURIComponent(`
-export const CompletionItemKind={}, Disposable={}, FileType={}, FileSystemError={}, Diagnostic={}, DiagnosticSeverity={}, CodeAction={}, CodeActionKind={QuickFix:{}}, SnippetString={}, SnippetTextEdit={}, WorkspaceEdit={};
+export const CompletionItemKind={}, Disposable={}, FileType={}, FileSystemError={}, Diagnostic={}, DiagnosticSeverity={}, CodeActionKind={QuickFix:{}}, SnippetString={}, SnippetTextEdit={};
+export class CodeAction { constructor(title,kind){Object.assign(this,{title,kind})} }
+export class WorkspaceEdit extends Map {
+  replace(uri,range,newText){this.set(uri,[...(this.get(uri)??[]),{range,newText}])}
+}
 export const ColorThemeKind={},window={},commands={},env={},languages = {}, workspace = {}, Uri = {joinPath: (_, ...parts) => parts.join("/")};
 export class CompletionItem { constructor(label) {this.label=label} }
 export class Position { constructor(line,character){Object.assign(this,{line,character})} }
 export class Location { constructor(uri,range){Object.assign(this,{uri,range})} }
-export class Range { constructor(start,end) {Object.assign(this,{start,end})} }
+export class Range {
+  constructor(start,end) {Object.assign(this,{start,end})}
+  isEqual(other){return this.start===other.start && this.end===other.end}
+}
 export class MarkdownString {
   constructor(value){this.value=value}
   appendText(text){this.value+=text;return this}
@@ -30,7 +37,7 @@ export class MarkdownString {
 }
 export class Hover { constructor(contents, range){Object.assign(this,{contents,range})} }
 `);
-const { languages, workspace } = await import(api);
+const { languages, workspace, Range } = await import(api);
 const hooks = registerHooks({
   resolve(name, context, next) {
     return name === "vscode"
@@ -584,5 +591,96 @@ test("offline selector keys complete and explain section inputs without querying
   assert.match(
     select.find((x: { label: string }) => x.label === "options").detail,
     /^Required/,
+  );
+});
+
+test("offline selector option values follow the declared type and preserve surrounding YAML", async () => {
+  const { document, providers } = await fixture(false, model, async () =>
+    assert.fail("offline"),
+  );
+  const prefix =
+    "blueprint:\n  domain: template\n  input:\n    lamp:\n      selector:\n        ";
+  async function choices(raw: string) {
+    const text = prefix + raw.replace("¦", "");
+    const items = await providers.CompletionItem.provideCompletionItems(
+      document(text, definition),
+      prefix.length + raw.indexOf("¦"),
+      {},
+    );
+    const edited = new Map<string, string>();
+    for (const item of items ?? []) {
+      assert.equal(item.insertText, item.label, raw);
+      edited.set(
+        item.label,
+        text.slice(0, item.range.start) +
+          item.insertText +
+          text.slice(item.range.end),
+      );
+    }
+    return edited;
+  }
+  const number = await choices("number:\n          mode: 's¦' # keep");
+  assert.deepEqual([...number.keys()].sort(), ["box", "slider"]);
+  assert.equal(
+    number.get("slider"),
+    prefix + "number:\n          mode: 'slider' # keep",
+  );
+  const multiple = await choices('device:\n          multiple: "tr¦" # keep');
+  assert.deepEqual([...multiple.keys()].sort(), ["false", "true"]);
+  assert.equal(
+    multiple.get("true"),
+    prefix + "device:\n          multiple: true # keep",
+  );
+  const types = await choices("text:\n          type: em¦");
+  assert.equal(types.get("email"), prefix + "text:\n          type: email");
+  assert.ok(types.has("datetime-local"));
+  for (const raw of [
+    "unknown:\n          multiple: ¦",
+    "number:\n          unknown: ¦",
+    "entity:\n          filter:\n            multiple: ¦",
+  ])
+    assert.equal((await choices(raw)).size, 0, raw);
+});
+
+test("selector quick fixes replace only a current Spook diagnostic on a blueprint option", async () => {
+  const text = model.replace("domain: binary_sensor", "mutiple: true # keep");
+  const { providers, document } = await fixture(false, text);
+  const start = text.indexOf("mutiple");
+  const range = new Range(start, start + "mutiple".length);
+  const diagnostic = { source: "Spook", code: "blueprint.selector", range };
+  async function actions(
+    issue = diagnostic,
+    file = definition,
+    content = text,
+  ) {
+    return (
+      (await providers.CodeActions.provideCodeActions(
+        document(content, file),
+        issue.range,
+        { diagnostics: [issue] },
+        {},
+      )) ?? []
+    );
+  }
+  const fixes = await actions();
+  assert.equal(fixes.length, 1);
+  const { edit } = fixes[0];
+  assert.deepEqual([...edit.keys()], [definition]);
+  assert.deepEqual(edit.get(definition), [{ range, newText: "multiple" }]);
+  for (const issue of [
+    { ...diagnostic, source: "YAML" },
+    { ...diagnostic, code: "other" },
+    { ...diagnostic, range: new Range(start + 1, range.end) },
+    { ...diagnostic, range: new Range(start, range.end - 1) },
+  ])
+    assert.deepEqual(await actions(issue), []);
+  assert.deepEqual(await actions(diagnostic, "packages/entry.yaml"), []);
+  assert.deepEqual(
+    await actions(
+      diagnostic,
+      definition,
+      text.replace("# keep", "# keep\n          multiple: false"),
+    ),
+    [],
   );
 });

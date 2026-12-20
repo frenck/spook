@@ -74,7 +74,15 @@ export async function checkBlueprintInputs(page) {
         .first()
         .click();
       const multiple = lines.filter({ hasText: /^\s*multiple:/ });
-      await multiple.click();
+      await multiple.filter({ hasText: /multiple:\s*$/ }).click();
+      await page.keyboard.press("End");
+      await page.keyboard.press("Control+Space");
+      await page
+        .locator(".suggest-widget .monaco-list-row:visible")
+        .getByText("true", { exact: true })
+        .first()
+        .click();
+      await multiple.filter({ hasText: "multiple: true" }).click();
       await page.keyboard.press("Home");
       await page.keyboard.press("ArrowRight");
       await page.keyboard.press("ControlOrMeta+k");

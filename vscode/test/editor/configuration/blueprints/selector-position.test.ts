@@ -1,6 +1,9 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { selectorPosition } from "../../../../src/editor/configuration/blueprints/selector-position.ts";
+import {
+  selectorPosition,
+  selectorValuePosition,
+} from "../../../../src/editor/configuration/blueprints/selector-position.ts";
 
 const header = `# 👻
 blueprint:
@@ -78,4 +81,63 @@ test("skip unrelated mappings, deeper filters and ambiguous YAML", () => {
     "description: |\n  " + header.replaceAll("\n", "\n  ") + "en¦",
   ])
     assert.equal(lookup(raw), undefined, raw);
+});
+
+function value(raw: string) {
+  return selectorValuePosition(raw.replace("¦", ""), raw.indexOf("¦"));
+}
+
+test("selector values replace only the scalar contents, including empty inputs", () => {
+  for (const [selector, option, quote, token] of [
+    ["entity", "multiple", "", "tr¦"],
+    ["entity", "multiple", "", "¦"],
+    ["number", "mode", "'", "s¦lider"],
+    ["number", "mode", '"', "¦"],
+    ["number", "min", "", "-1.¦5"],
+  ]) {
+    const base = (
+      header +
+      selector +
+      ":\n          " +
+      option +
+      ":   "
+    ).replaceAll("\n", "\r\n");
+    const start = base.length + quote.length;
+    assert.deepEqual(value(base + quote + token + quote + " # keep\r\n"), {
+      start,
+      end: start + token.length - 1,
+      quote,
+      selector,
+      option,
+    });
+  }
+});
+
+test("only direct options of a single selector have value positions", () => {
+  const text = `blueprint:
+  domain: script
+  input:
+    options:
+      input:
+        lamp:
+          selector:
+            entity:
+              `;
+  assert.equal(value(text + "multiple: f¦")?.selector, "entity");
+  for (const raw of [
+    text + "filter:\n                domain: li¦",
+    text + "multiple: !secret tr¦",
+    text + "multiple: &shared tr¦",
+    text + "multiple: true # tr¦",
+    text + "multiple: tr¦ ue",
+    text + "multiple: tr¦\n                ue",
+    text + "multiple: [tr¦]",
+    text + "multiple: tr¦\n              multiple: false",
+    text + "multiple: tr¦\n            number: {}",
+    text + "multiple: |\n                multiple: tr¦",
+    text.replace("entity:", "entity: &shared") + "multiple: tr¦",
+    text.replace("blueprint:", "other:") + "multiple: tr¦",
+    "actions:\n  - selector:\n      entity:\n        multiple: tr¦",
+  ])
+    assert.equal(value(raw), undefined, raw);
 });
