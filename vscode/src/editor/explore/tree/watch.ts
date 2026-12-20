@@ -22,10 +22,11 @@ function key(home: string) {
 // Signing out must also wait for writes started before the tree disconnected.
 function enqueue(state: Storage, change: () => PromiseLike<void>) {
   const write = (writes.get(state) ?? Promise.resolve()).then(change);
-  writes.set(
-    state,
-    write.catch(() => {}),
-  );
+  function finish() {
+    if (writes.get(state) === pending) writes.delete(state);
+  }
+  const pending = write.then(finish, finish);
+  writes.set(state, pending);
   return write;
 }
 
@@ -91,7 +92,7 @@ export function watchList(state: Storage, changed: () => void) {
           `Watch up to ${limit} entities per home. Remove an entity first.`,
         );
       await state.update(key(selected.home), next);
-      if (remote?.home !== selected.home || disposed) return;
+      if (remote !== selected || disposed) return;
       ids = next;
       refresh();
     });
@@ -107,10 +108,19 @@ export function watchList(state: Storage, changed: () => void) {
     connect(value?: Remote) {
       if (disposed || remote === value) return;
       remote = value;
-      const saved = value && state.get(key(value.home));
-      ids = Array.isArray(saved)
-        ? [...new Set(saved.filter(valid))].slice(0, limit)
-        : [];
+      function restore() {
+        if (disposed || remote !== value) return;
+        const saved = value && state.get(key(value.home));
+        ids = Array.isArray(saved)
+          ? [...new Set(saved.filter(valid))].slice(0, limit)
+          : [];
+        refresh();
+      }
+      // A new session at this address can arrive while sign-out clears pins.
+      const pending = value && writes.get(state);
+      if (!pending) return restore();
+      ids = [];
+      void pending.then(restore);
       refresh();
     },
     visible(value: boolean) {

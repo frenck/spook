@@ -53,6 +53,19 @@ export class Homes {
     await writes.get(this.secrets);
     return (await this.all()).map(({ home, name }) => ({ home, name }));
   }
+  // Keep the session identity private while the user chooses a home and an
+  // action. Another window may sign in at the same address during either step.
+  async choices() {
+    await writes.get(this.secrets);
+    return (await this.all()).map(({ home, name, refreshToken }) => ({
+      entry: { home, name },
+      rename: (value: string) => this.rename(home, value, refreshToken),
+      current: async () => {
+        const saved = await this.get(home);
+        return saved?.refreshToken === refreshToken ? saved : undefined;
+      },
+    }));
+  }
   async get(home: string) {
     await writes.get(this.secrets);
     return (await this.all()).find((entry) => entry.home === home);
@@ -67,10 +80,15 @@ export class Homes {
 
   // Keeps the session and its place in the list. An empty name falls back to
   // the address. Returns false when the home is not remembered.
-  rename(home: string, name: string) {
+  rename(home: string, name: string, expectedRefreshToken?: string) {
     return this.change(async (entries) => {
       const entry = entries.find((item) => item.home === home);
-      if (!entry) return false;
+      if (
+        !entry ||
+        (expectedRefreshToken !== undefined &&
+          entry.refreshToken !== expectedRefreshToken)
+      )
+        return false;
 
       const cleaned = cleanName(name);
       if (cleaned) entry.name = cleaned;

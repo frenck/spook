@@ -112,3 +112,28 @@ test("failed storage writes surface to the caller without blocking later changes
   await homes.update(home, kitchen);
   assert.equal((await homes.get(home))?.refreshToken, kitchen.refreshToken);
 });
+
+test("picker choices use one read and track the chosen session independently of names and order", async () => {
+  const secrets = storage();
+  const homes = new Homes(secrets);
+  const a = "https://kitchen.example/";
+  const b = "https://garage.example/";
+  await homes.update(a, kitchen);
+  await homes.update(b, garage);
+  let reads = 0;
+  const get = secrets.get;
+  secrets.get = async (key) => {
+    reads++;
+    return get(key);
+  };
+  const [first, second] = await homes.choices();
+  assert.equal(reads, 1);
+  assert.deepEqual(first.entry, { home: b, name: undefined });
+  assert.deepEqual(second.entry, { home: a, name: undefined });
+  await homes.rename(b, "Workshop");
+  await homes.update(a, { ...kitchen, refreshToken: "new" });
+  assert.equal((await first.current())?.name, "Workshop");
+  assert.equal(await second.current(), undefined);
+  assert.equal(await second.rename("Stale"), false);
+  assert.equal((await homes.get(a))?.name, undefined);
+});

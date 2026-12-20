@@ -137,18 +137,21 @@ await workbench(testHome, async ({ home, page, command, status, picker }) => {
     });
   }
   const verifyRelease = watchRelease(page, home.url);
-  await command("Open…");
-  await page.getByPlaceholder("https://home.example.com").fill(home.url);
-  const [login] = await Promise.all([
-    page.context().waitForEvent("page", { timeout: 30000 }),
-    page.keyboard.press("Enter"),
-  ]);
-  login.setDefaultTimeout(12000);
-  await login.waitForURL(home.url + "/auth/authorize**");
-  await login.locator("input[type=password]").fill(home.password);
-  await login.locator("input[type=text]").first().fill(home.username);
-  await login.locator("input[type=password]").press("Enter");
-  await status("Test Home");
+  async function signIn() {
+    await command("Open…");
+    await page.getByPlaceholder("https://home.example.com").fill(home.url);
+    const [login] = await Promise.all([
+      page.context().waitForEvent("page", { timeout: 30000 }),
+      page.keyboard.press("Enter"),
+    ]);
+    login.setDefaultTimeout(12000);
+    await login.waitForURL(home.url + "/auth/authorize**");
+    await login.locator("input[type=password]").fill(home.password);
+    await login.locator("input[type=text]").first().fill(home.username);
+    await login.locator("input[type=password]").press("Enter");
+    await status("Test Home");
+  }
+  await signIn();
   const firstConnection = verifyRelease();
   // The first command must resume after browser sign-in, even in an empty window.
   await picker
@@ -742,6 +745,16 @@ await workbench(testHome, async ({ home, page, command, status, picker }) => {
   await edit.waitFor();
   await assert.rejects(home.read("Automation"), /404/);
   console.log("Verified local copy after external deletion");
+  await command("Open Script");
+  const movie = picker
+    .locator(".monaco-list-row:visible")
+    .filter({ hasText: "Movie night" })
+    .first();
+  await movie.click();
+  await lines.filter({ hasText: "alias: Movie night" }).first().waitFor();
+  await command("Pin Home File");
+  await command("Show Home in Explorer");
+  await pinned.waitFor();
   let revocations = 0;
   function countRevocations(request) {
     if (
@@ -782,11 +795,33 @@ await workbench(testHome, async ({ home, page, command, status, picker }) => {
   await page.keyboard.press("Escape");
   await picker.waitFor({ state: "hidden" });
   await status("Test Home");
+  await pinned.waitFor();
   await signOut();
   await Promise.all([responseFor("/auth/revoke"), button("Sign Out").click()]);
   await status("Spook: Disconnected");
-  page.context().off("request", countRevocations);
   assert.equal(revocations, 1);
+  await signIn();
+  await picker
+    .getByText(/Open Document · Test Home/)
+    .first()
+    .waitFor();
+  await picker.locator("input").first().fill("script.movie_night");
+  await movie.waitFor();
+  assert.ok(!(await movie.textContent()).includes("Pinned"));
+  await page.keyboard.press("Escape");
+  console.log(
+    "Review kept the script pin and signing out cleared it on the next login",
+  );
+  await command("Sign Out");
+  await picker
+    .locator(".monaco-list-row")
+    .filter({ hasText: home.url })
+    .first()
+    .click();
+  await Promise.all([responseFor("/auth/revoke"), button("Sign Out").click()]);
+  await status("Spook: Disconnected");
+  page.context().off("request", countRevocations);
+  assert.equal(revocations, 2);
   console.log(
     "Spook web Home Assistant login, edit, save, reopen and sign-out passed",
   );

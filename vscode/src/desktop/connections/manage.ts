@@ -23,7 +23,7 @@ export type ConnectionUI = {
 };
 
 export type ConnectionDeps = {
-  homes: Pick<Homes, "list" | "get" | "rename" | "forget">;
+  homes: Pick<Homes, "choices" | "forget">;
   ui: ConnectionUI;
   revoke(home: string, session: Session): Promise<void>;
   confirmNetwork(home: string): Promise<boolean>;
@@ -47,24 +47,31 @@ export function validateName(value: string) {
   return undefined;
 }
 
+type Choice = Awaited<ReturnType<Homes["choices"]>>[number];
+
 async function choose(deps: ConnectionDeps, title: string) {
-  const list = await deps.homes.list();
+  const list = await deps.homes.choices();
   if (!list.length) {
     deps.ui.info("No Home Assistant homes are remembered on this device.");
     return;
   }
-  return deps.ui.pickHome(list, title);
+  const selected = await deps.ui.pickHome(
+    list.map(({ entry }) => entry),
+    title,
+  );
+  return list.find(({ entry }) => entry.home === selected?.home);
 }
 
-export async function renameHome(deps: ConnectionDeps, home?: Home) {
-  home ??= await choose(deps, "Rename a Home Assistant home");
-  if (!home) return;
+export async function renameHome(deps: ConnectionDeps, choice?: Choice) {
+  choice ??= await choose(deps, "Rename a Home Assistant home");
+  if (!choice) return;
 
+  const { entry: home } = choice;
   const name = await deps.ui.askName(home, validateName);
   if (name === undefined) return;
 
-  if (!(await deps.homes.rename(home.home, name))) {
-    deps.ui.warn(`${home.home} is no longer remembered.`);
+  if (!(await choice.rename(name))) {
+    sessionChanged(deps, home.home);
     return;
   }
 
@@ -98,16 +105,16 @@ async function removeHome(deps: ConnectionDeps, saved: Home & Session) {
   return forgotten;
 }
 
-export async function signOutHome(deps: ConnectionDeps, home?: Home) {
-  home ??= await choose(deps, "Sign out of Home Assistant");
-  if (!home) return;
+export async function signOutHome(deps: ConnectionDeps, choice?: Choice) {
+  choice ??= await choose(deps, "Sign out of Home Assistant");
+  if (!choice) return;
 
-  const saved = await deps.homes.get(home.home);
-  if (!saved || !(await deps.confirmNetwork(saved.home))) return;
+  const saved = await choice.current();
+  if (!saved) return sessionChanged(deps, choice.entry.home);
+  if (!(await deps.confirmNetwork(saved.home))) return;
+  const { current } = choice;
   await deps.depart(saved.home, "signOut", async () => {
-    if (
-      (await deps.homes.get(saved.home))?.refreshToken !== saved.refreshToken
-    ) {
+    if (!(await current())) {
       sessionChanged(deps, saved.home);
       return;
     }
@@ -129,11 +136,11 @@ export async function signOutHome(deps: ConnectionDeps, home?: Home) {
   });
 }
 
-export async function forgetHome(deps: ConnectionDeps, home?: Home) {
-  home ??= await choose(deps, "Forget a Home Assistant home");
-  if (!home) return;
-  const saved = await deps.homes.get(home.home);
-  if (!saved) return;
+export async function forgetHome(deps: ConnectionDeps, choice?: Choice) {
+  choice ??= await choose(deps, "Forget a Home Assistant home");
+  if (!choice) return;
+  const saved = await choice.current();
+  if (!saved) return sessionChanged(deps, choice.entry.home);
   await deps.depart(saved.home, "forget", async () => {
     if (!(await removeHome(deps, saved))) return;
 
@@ -144,11 +151,11 @@ export async function forgetHome(deps: ConnectionDeps, home?: Home) {
 }
 
 export async function manageHomes(deps: ConnectionDeps) {
-  const home = await choose(deps, "Manage Home Assistant homes");
-  if (!home) return;
+  const choice = await choose(deps, "Manage Home Assistant homes");
+  if (!choice) return;
 
-  const action = await deps.ui.pickAction(home);
-  if (action === "rename") return renameHome(deps, home);
-  if (action === "signOut") return signOutHome(deps, home);
-  if (action === "forget") return forgetHome(deps, home);
+  const action = await deps.ui.pickAction(choice.entry);
+  if (action === "rename") return renameHome(deps, choice);
+  if (action === "signOut") return signOutHome(deps, choice);
+  if (action === "forget") return forgetHome(deps, choice);
 }

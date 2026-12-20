@@ -24,6 +24,7 @@ const other = "https://other.example/";
 function fixture(
   t: TestContext,
   depart: Parameters<typeof registerWebSignOut>[3],
+  duringCleanup?: () => void,
 ) {
   const sessions = new WebSessions();
   sessions.remember(home, { clientId: "editor", refreshToken: "private" });
@@ -50,8 +51,12 @@ function fixture(
       subscriptions: [],
       globalState: {
         async update(key: string, value: unknown) {
-          assert.equal(key, "spook.watch:" + home);
           assert.equal(value, undefined);
+          if (key === "spook.pinnedDocuments:" + home) {
+            events.push("clear pins");
+            return;
+          }
+          assert.equal(key, "spook.watch:" + home);
           events.push("clear entities");
         },
       },
@@ -59,6 +64,7 @@ function fixture(
         async delete(key: string) {
           assert.match(key, /^spook\.templatePins:/);
           events.push("clear watches");
+          duringCleanup?.();
         },
       },
     } as unknown as ExtensionContext,
@@ -78,20 +84,44 @@ test("sign-out checks drafts before disconnecting and revoking only the selected
     events.push("guard released");
   });
   await run();
-  assert.deepEqual(events.slice(2, 4).sort(), [
-    "clear entities",
-    "clear watches",
+  assert.deepEqual(events.slice(0, 2), [
+    "signOut " + home,
+    "disconnect " + home,
   ]);
-  assert.deepEqual(
-    [...events.slice(0, 2), ...events.slice(4)],
-    [
-      "signOut " + home,
-      "disconnect " + home,
-      "revoke private",
-      "guard released",
-    ],
-  );
+  assert.deepEqual(events.slice(2, -1).sort(), [
+    "clear entities",
+    "clear pins",
+    "clear watches",
+    "revoke private",
+  ]);
+  assert.equal(events.at(-1), "guard released");
   assert.deepEqual(sessions.homes(), [other]);
+});
+
+test("sign-out preserves a replacement session created during watch cleanup", async (t) => {
+  let replacement: AbortSignal | undefined;
+  const { run, events, sessions } = fixture(
+    t,
+    async (_, __, leave) => leave(),
+    () => {
+      sessions.remember(home, { clientId: "editor", refreshToken: "new" });
+      replacement = sessions.signal(home);
+    },
+  );
+  const original = sessions.signal(home);
+  await run();
+  assert.deepEqual(events.slice(0, 2), [
+    "signOut " + home,
+    "disconnect " + home,
+  ]);
+  assert.ok(original?.aborted);
+  assert.ok(replacement && !replacement.aborted);
+  assert.equal(sessions.signal(home), replacement);
+  assert.deepEqual(
+    events.filter((event) => event.startsWith("revoke ")),
+    ["revoke private"],
+  );
+  assert.ok(events.includes("clear pins"));
 });
 
 test("cancelled selection, refused departure and failed draft checks leave sign-ins alone", async (t) => {
@@ -99,6 +129,7 @@ test("cancelled selection, refused departure and failed draft checks leave sign-
   const { run, events, sessions, messages } = fixture(t, async () => {
     if (failed) throw Error("private");
   });
+  const original = sessions.signal(home);
   window.showQuickPick = () => undefined;
   await run();
   assert.deepEqual(events, []);
@@ -109,6 +140,8 @@ test("cancelled selection, refused departure and failed draft checks leave sign-
   await run();
   assert.deepEqual(events, ["signOut " + home, "signOut " + home]);
   assert.deepEqual(sessions.homes(), [home, other]);
+  assert.equal(sessions.signal(home), original);
+  assert.equal(original?.aborted, false);
   assert.deepEqual(messages, [
     "Could not check local drafts. Sign-out cancelled.",
   ]);

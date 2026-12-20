@@ -247,3 +247,56 @@ test("the departure guard covers revocation through local cleanup", async () => 
   };
   await signOutHome(deps);
 });
+
+for (const action of ["signOut", "forget"] as const) {
+  for (const prompt of ["home", "action"] as const) {
+    test(`${action} keeps a replacement login during the ${prompt} picker`, async () => {
+      const { deps, homes, revoked, cleared, disconnected, log } = await setup({
+        action,
+        forget: true,
+      });
+      const replace = () =>
+        homes.update(address, { ...session, refreshToken: "replacement" });
+      const entry = { home: address, name: "Home" };
+      deps.ui.pickHome = async (list) => {
+        assert.deepEqual(list, [entry]);
+        if (prompt === "home") await replace();
+        return list[0];
+      };
+      deps.ui.pickAction = async (selected) => {
+        assert.deepEqual(selected, entry);
+        await replace();
+        return action;
+      };
+      deps.depart = async () =>
+        assert.fail("stale selection reached confirmation");
+      deps.confirmNetwork = async () =>
+        assert.fail("stale selection reached network prompt");
+      if (prompt === "action") await manageHomes(deps);
+      else if (action === "signOut") await signOutHome(deps);
+      else await forgetHome(deps);
+      assert.equal((await homes.get(address))?.refreshToken, "replacement");
+      assert.deepEqual(revoked, []);
+      assert.deepEqual(disconnected, []);
+      assert.deepEqual(cleared, []);
+      assert.match(log[0], /session .*changed/);
+      assert.doesNotMatch(log.join(" "), /replacement|secret-token/);
+    });
+  }
+}
+
+test("a replacement login keeps its name when the rename prompt is open", async () => {
+  const { deps, homes, log } = await setup({ action: "rename" });
+  deps.ui.askName = async (entry) => {
+    assert.deepEqual(entry, { home: address, name: "Home" });
+    await homes.update(address, {
+      ...session,
+      refreshToken: "replacement",
+      name: "New",
+    });
+    return "Old";
+  };
+  await manageHomes(deps);
+  assert.equal((await homes.get(address))?.name, "New");
+  assert.match(log[0], /session .*changed/);
+});

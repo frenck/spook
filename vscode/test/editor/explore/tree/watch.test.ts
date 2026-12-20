@@ -227,6 +227,42 @@ test("forgetting a home clears its watches after the last in-flight write", asyn
   list.dispose();
 });
 
+test("reconnecting during sign-out never subscribes to old or pending watches", async () => {
+  const { list, state, remote, subscriptions } = host();
+  await list.add(lamp);
+  const update = state.update;
+  state.update = async (key, value) => {
+    await tick();
+    await update(key, value);
+  };
+  const adding = list.add(fan);
+  await Promise.resolve();
+  list.connect();
+  const clearing = clearEntityWatches(state, "house");
+  list.visible(true);
+  list.connect(remote("house"));
+  assert.deepEqual(list.ids(), []);
+  await Promise.all([adding, clearing]);
+  assert.deepEqual(list.ids(), []);
+  assert.deepEqual(subscriptions, []);
+  list.dispose();
+});
+
+test("ordinary reconnect restores pending watches before adding new ones", async () => {
+  const { list, remote, subscriptions } = host();
+  list.visible(true);
+  const adding = list.add(lamp);
+  await Promise.resolve();
+  list.connect(remote("house"));
+  assert.equal(subscriptions.length, 0);
+  await Promise.all([adding, list.add(fan)]);
+  assert.deepEqual(
+    subscriptions.map((sub) => sub.ids),
+    [[lamp], [lamp, fan]],
+  );
+  list.dispose();
+});
+
 test("a failed watch update does not block clearing on sign out", async () => {
   const { list, state, storage } = host();
   await list.add(lamp);

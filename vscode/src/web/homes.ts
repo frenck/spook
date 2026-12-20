@@ -1,5 +1,4 @@
-import { clearEntityWatches } from "../editor/explore/tree/watch.ts";
-import { templatePins } from "../editor/watch/storage.ts";
+import { clearHomePins } from "../editor/workspace/clear-pins.ts";
 import { commands, window, type ExtensionContext } from "vscode";
 import { manualAddress } from "../connection/address.ts";
 import type { WebSessions } from "./sessions.ts";
@@ -54,24 +53,22 @@ export function registerWebSignOut(
         await depart(home, "signOut", async () => {
           if (sessions.signal(home) !== session) return;
           disconnect(home);
-          try {
-            await Promise.all([
-              templatePins(context.secrets).clear(home),
-              clearEntityWatches(context.globalState, home),
-            ]);
-          } catch {
+          // Detach this session before yielding to storage. A new login
+          // at the same address must never be revoked by this command.
+          const [revoked, cleared] = await Promise.allSettled([
+            sessions.signOut(home),
+            clearHomePins(context, home),
+          ]);
+          if (cleared.status === "rejected")
             void window.showWarningMessage(
-              "Could not clear saved watches for this home.",
+              "Could not clear pinned documents or saved watches for this home.",
             );
-          }
-          try {
-            await sessions.signOut(home);
-            void window.showInformationMessage("Signed out of " + home);
-          } catch {
+          if (revoked.status === "rejected")
             void window.showWarningMessage(
               "Signed out locally. Revoke the session in your Home Assistant profile.",
             );
-          }
+          else if (!sessions.signal(home))
+            void window.showInformationMessage("Signed out of " + home);
         });
       } catch {
         void window.showWarningMessage(

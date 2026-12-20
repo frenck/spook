@@ -97,8 +97,9 @@ Right-click a file and choose **Pin Home File** to keep a shortcut in
 editing a saved Home Assistant document. Both locations open the same draft.
 Pins use the entity ID or dashboard path and stay on this device, up to 30
 per home. Renaming a title keeps the shortcut. If an ID changes outside
-Spook, use **Spook: Unpin Home File** to remove the old ID. On desktop,
-forgetting the home or signing out clears its pins.
+Spook, use **Spook: Unpin Home File** to remove the old ID. Signing out clears
+that home's pins and saved watches on this device. Forgetting the home on
+desktop does the same. Disconnecting keeps them for your next connection.
 
 Right-click **Automations** or **Scripts** and choose **New Folder…** to
 create a Home Assistant category, even before assigning a document. Each

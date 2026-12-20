@@ -1,6 +1,4 @@
 import type { PendingLogin } from "./connection/controller.ts";
-import { clearEntityWatches } from "./editor/explore/tree/watch.ts";
-import { templatePins } from "./editor/watch/storage.ts";
 import { registerHandoff } from "./desktop/handoff/receiver.ts";
 import { studioConnection } from "./desktop/studio.ts";
 import { Homes } from "./desktop/homes.ts";
@@ -20,7 +18,7 @@ import {
   type ExtensionContext,
 } from "vscode";
 import { register } from "./extension.ts";
-import { recentDocuments } from "./editor/workspace/recent.ts";
+import { clearHomePins } from "./editor/workspace/clear-pins.ts";
 import { authorize, refresh, refreshSaved, revoke } from "./desktop/oauth.ts";
 
 export function activate(context: ExtensionContext) {
@@ -127,7 +125,6 @@ export function activate(context: ExtensionContext) {
     refresh: (home, signal) => refreshSaved(homes, home, signal),
     studio,
   });
-  const { clearPins } = recentDocuments(context);
   const deps = {
     homes,
     ui: connectionUI,
@@ -135,13 +132,7 @@ export function activate(context: ExtensionContext) {
     confirmNetwork,
     disconnect,
     depart,
-    async clearPins(home: string) {
-      await Promise.all([
-        clearPins(home),
-        clearEntityWatches(context.globalState, home),
-        templatePins(context.secrets).clear(home),
-      ]);
-    },
+    clearPins: (home: string) => clearHomePins(context, home),
   };
   context.subscriptions.push(
     commands.registerCommand("spook.signOut", () => signOutHome(deps)),
