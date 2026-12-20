@@ -45,6 +45,17 @@ def _integrations(hass: HomeAssistant, device: dr.BaseDeviceEntry) -> list[str]:
     )
 
 
+def _device_filters(device: dr.BaseDeviceEntry) -> dict[str, str | None]:
+    """Expose device selector metadata only when the device owns it."""
+    if not isinstance(device, dr.DeviceEntry):
+        return {}
+    return {
+        "manufacturer": device.manufacturer,
+        "model": device.model,
+        "model_id": device.model_id,
+    }
+
+
 def _snapshot(hass: HomeAssistant) -> dict[str, list[dict[str, Any]]]:
     """Keep only the fields used for suggestions and resolving target IDs."""
     devices = dr.async_get(hass)
@@ -69,7 +80,9 @@ def _snapshot(hass: HomeAssistant) -> dict[str, list[dict[str, Any]]]:
                 name=device.name_by_user or device.name or device.id,
                 area_id=dr.async_get_effective_area_id(hass, device),
                 labels=sorted(device.labels),
+                disabled=device.disabled,
                 integrations=_integrations(hass, device),
+                **_device_filters(device),
             )
             for device in chain(
                 async_get_device_entries(devices), async_get_child_devices(devices)

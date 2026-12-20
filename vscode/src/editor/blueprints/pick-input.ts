@@ -9,7 +9,7 @@ import {
 } from "../completion/action-fields.ts";
 import type { HomeData } from "../home/home-data.ts";
 import type { TargetKind } from "../targets/target-registry.ts";
-import { selectorCandidates } from "./candidates.ts";
+import { needsStates, selectorCandidates } from "./candidates.ts";
 import type { BlueprintInput } from "./catalog.ts";
 
 type Choice = QuickPickItem & { value: unknown; targetKind?: TargetKind };
@@ -22,7 +22,7 @@ async function targets(
 ) {
   const [registry, states] = await Promise.all([
     data.targets(),
-    !kind || kind === "entity" ? data.entities() : [],
+    needsStates(kind, settings) ? data.entities().catch(() => []) : [],
   ]);
   return selectorCandidates(registry, states, settings, kind).map(
     (item): Choice => ({

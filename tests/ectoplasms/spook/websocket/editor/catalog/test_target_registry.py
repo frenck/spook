@@ -4,7 +4,6 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
-
 from homeassistant.helpers import (
     area_registry as ar,
     device_registry as dr,
@@ -38,6 +37,9 @@ async def test_target_registry(
         config_entry_id=editor_home.entry_id,
         identifiers={("spook", "private")},
         name="Lamp",
+        manufacturer="Example",
+        model="Desk lamp",
+        model_id="L-01",
         serial_number="private",
     )
     devices.async_update_device(
@@ -80,6 +82,9 @@ async def test_target_registry(
     assert {
         "id": device.id,
         "name": "Desk light",
+        "manufacturer": "Example",
+        "model": "Desk lamp",
+        "model_id": "L-01",
         "integrations": ["spook"],
         "area_id": area.id,
         "labels": [label.label_id],
@@ -102,3 +107,35 @@ async def test_target_registry(
     assert updated["area_id"] == area.id
     assert "disabled" not in updated
     assert "hidden" not in updated
+
+
+async def test_device_filters_are_optional(
+    hass: HomeAssistant, hass_ws_client: WebSocketGenerator, editor_home: ConfigEntry
+) -> None:
+    """Omit missing model information and do not infer it from a parent."""
+    client = await hass_ws_client(hass)
+    await ask(client, CHECK)
+    registry = dr.async_get(hass)
+    parent = registry.async_get_or_create(
+        config_entry_id=editor_home.entry_id,
+        identifiers={("spook", "private-parent")},
+        name="Switch",
+        manufacturer="Example",
+    )
+    child = registry.async_get_or_create_child(
+        config_entry_id=editor_home.entry_id,
+        identifiers={("spook", "private-child")},
+        parent_device_id=parent.id,
+        name="Channel",
+    )
+    devices = (await ask(client, TARGET_REGISTRY))["result"]["devices"]
+    assert {
+        "id": parent.id,
+        "name": "Switch",
+        "integrations": ["spook"],
+        "manufacturer": "Example",
+    } in devices
+    assert {"id": child.id, "name": "Channel", "integrations": ["spook"]} in devices
+    registry.async_update_device(parent.id, disabled_by=dr.DeviceEntryDisabler.USER)
+    refreshed = (await ask(client, TARGET_REGISTRY))["result"]["devices"]
+    assert next(item for item in refreshed if item["id"] == parent.id)["disabled"]

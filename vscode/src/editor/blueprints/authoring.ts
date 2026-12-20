@@ -14,6 +14,7 @@ import {
 } from "vscode";
 import { selectorKind, selectorOptions } from "../completion/action-fields.ts";
 import {
+  needsStates,
   selectorCandidates,
   targetKinds,
   type Candidate,
@@ -686,7 +687,9 @@ export async function valueCompletions(
   if (kind) {
     if (!data) return;
     [entities, registry] = await Promise.all([
-      kind === "entity" ? data.entities().catch(() => []) : [],
+      needsStates(kind, selectorConfig(input))
+        ? data.entities().catch(() => [])
+        : [],
       data.targets().catch(() => undefined),
     ]);
     if (!current()) return;

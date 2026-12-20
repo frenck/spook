@@ -7,9 +7,10 @@ const descriptions: Record<string, string> = {
   translation_key: "Choose the translation key for the selector’s labels.",
   name: "Specify the name of the app.",
   slug: "Specify the app identifier, such as core_mosquitto.",
-  entity: "Filter by matching entities, for example by domain or device class.",
+  entity:
+    "Filter by entity domain, device class or integration. A list gives alternatives.",
   device:
-    "Filter by matching devices, for example by integration or manufacturer.",
+    "Filter by device integration, manufacturer, model or model_id. A list gives alternatives.",
   entity_id: "Use this entity to populate the available choices.",
   hide_attributes:
     "List attribute names to hide in the picker. They can still be entered manually.",
@@ -33,8 +34,10 @@ const descriptions: Record<string, string> = {
   manufacturer:
     "Match a device manufacturer. Prefer filter for new configurations.",
   model: "Match a device model. Prefer filter for new configurations.",
+  "device.entity":
+    "Require a device with an entity matching the domain, device class or integration. A list gives alternatives.",
   "device.filter":
-    "Match devices by integration, manufacturer, model or model ID. A list gives alternatives.",
+    "Match devices by integration, manufacturer, model or model_id. A list gives alternatives.",
   "device.integration":
     "Match devices from this integration. Prefer filter for new configurations.",
   enable_day: "Show a days field in the duration picker.",
@@ -53,7 +56,7 @@ const descriptions: Record<string, string> = {
   exclude_entities: "List entity IDs to leave out of the picker.",
   include_entities: "List the only entity IDs to offer in the picker.",
   "entity.filter":
-    "Match entities by domain, device class, integration or device properties. A list gives alternatives.",
+    "Match entities by domain, device class or integration. Each alternative can also filter its device by integration, manufacturer, model or model_id.",
   "file.accept":
     "Specify accepted file types as a comma-separated string of extensions or MIME types.",
   placeholder: "Show this icon when no icon has been selected.",

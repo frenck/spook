@@ -9,6 +9,9 @@ export type Target = {
   disabled?: boolean;
   hidden?: boolean;
   integrations?: string[];
+  manufacturer?: string;
+  model?: string;
+  modelId?: string;
 };
 
 type Entry = {
@@ -31,7 +34,8 @@ function strings(value: unknown): string[] {
   return Array.isArray(value) ? value.flatMap((item) => text(item) ?? []) : [];
 }
 
-function entries(value: unknown, entity = false) {
+function entries(value: unknown, kind?: TargetKind) {
+  const entity = kind === "entity";
   const result = new Map<string, Entry>();
   const valid = entity ? /^[a-z0-9_]+\.[a-z0-9_]+$/ : /^[\p{L}\p{N}\p{M}_-]+$/u;
   if (!Array.isArray(value)) return result;
@@ -45,6 +49,14 @@ function entries(value: unknown, entity = false) {
       /^[a-z0-9_]+$/.test(id),
     );
     if (integrations.length) target.integrations = integrations;
+    if (kind === "device") {
+      const manufacturer = text(row.manufacturer);
+      const model = text(row.model);
+      const modelId = text(row.model_id);
+      if (manufacturer) target.manufacturer = manufacturer;
+      if (model) target.model = model;
+      if (modelId) target.modelId = modelId;
+    }
     if (row.disabled === true) target.disabled = true;
     if (entity && row.hidden === true) target.hidden = true;
     result.set(row.id, {
@@ -75,8 +87,8 @@ export function targetRegistry(raw: unknown): Registry {
 function buildRegistry(raw: unknown) {
   const source = mapping(raw) ? raw : {};
   const registry = {
-    entity: entries(source.entities, true),
-    device: entries(source.devices),
+    entity: entries(source.entities, "entity"),
+    device: entries(source.devices, "device"),
     area: entries(source.areas),
     floor: entries(source.floors),
     label: entries(source.labels),

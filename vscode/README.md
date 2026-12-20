@@ -725,6 +725,13 @@ floor and label IDs. Hover over an ID to check its name or an entity’s
 current state. The selector comes from your local blueprint, including
 unsaved edits.
 
+The blueprint picker and YAML suggestions use the same device, area and
+floor filters. For example, a device that has a door sensor alone won't
+appear for a motion sensor selector. Filters can also match manufacturer,
+model and model ID when the home reports them. Missing metadata can leave
+extra choices in the list. In a managed blueprint instance, the outline
+shows live states for entity IDs in entity and target inputs.
+
 If `use_blueprint.input` points to a mapping with `!include`, you can complete
 keys and values in that file and press F12 on a key to jump to the blueprint.
 **Find All References** includes keys reached through a chain of file includes.

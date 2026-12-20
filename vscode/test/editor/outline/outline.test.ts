@@ -1366,3 +1366,122 @@ test("a linked blueprint entity input shows its live state and opens its value",
   };
   assert.equal(text.slice(selection.start.offset, selection.end.offset), door);
 });
+
+function managedBlueprint(
+  h: ReturnType<typeof host>,
+  lookup: () => Promise<unknown[]>,
+) {
+  const doc = document(
+    "/scripts/arrival.yaml",
+    `alias: Arrival
+use_blueprint:
+  path: example/arrival.yaml
+  input:
+    lamp: 'light.hall'
+    destination: {entity_id: script.welcome}
+    entity_id: light.caption
+`,
+  );
+  doc.uri.scheme = "spook";
+  h.sources.set(doc, () => {
+    const version = doc.version;
+    return {
+      start: 0,
+      text: doc.text,
+      kind: "script",
+      current: () => !doc.isClosed && version === doc.version,
+      data: {
+        blueprints: async (kind: string) => {
+          assert.equal(kind, "script");
+          return lookup();
+        },
+        entities: async () => [],
+      } as unknown as CompletionSource["data"],
+    };
+  });
+  return doc;
+}
+
+const arrival = {
+  path: "example/arrival.yaml",
+  inputs: [
+    { id: "lamp", selector: { entity: {} } },
+    { id: "destination", selector: { target: {} } },
+    { id: "entity_id", selector: { text: {} } },
+  ],
+};
+
+test("managed blueprint entity and target inputs show live states and open their values", async (t) => {
+  const h = host(t);
+  const subs = live(h);
+  const doc = managedBlueprint(h, async () => [
+    arrival,
+    { ...arrival, path: "other/arrival.yaml" },
+  ]);
+  h.activate(doc);
+  await h.ready();
+  assert.ok(h.find("Inputs"));
+  assert.deepEqual([...subs[0].ids].sort(), ["light.hall", "script.welcome"]);
+  subs[0].send({ a: { "light.hall": { s: "on" } } });
+  subs[0].ack();
+  const lamp = h.find("light.hall")!;
+  assert.equal(h.item(lamp).description, "on");
+  assert.ok(h.find("script.welcome"));
+  assert.equal(h.find("light.caption"), undefined);
+  await h.click(lamp);
+  const selection = h.shown[0].options.selection as {
+    start: { offset: number };
+    end: { offset: number };
+  };
+  assert.equal(
+    doc.text.slice(selection.start.offset, selection.end.offset),
+    "light.hall",
+  );
+});
+
+test("missing, ambiguous or unavailable catalogs leave managed blueprint input keys usable", async (t) => {
+  const h = host(t);
+  const subs = live(h);
+  let lookup: () => Promise<unknown[]> = async () => [];
+  const doc = managedBlueprint(h, () => lookup());
+  for (lookup of [
+    async () => [],
+    async () => [arrival, arrival],
+    async () => {
+      throw Error("offline");
+    },
+  ]) {
+    h.activate(doc);
+    await h.registered.get("spook.refreshOutline")!();
+    assert.ok(h.find("Inputs"));
+    await h.click(h.find("lamp")!);
+    assert.equal(h.shown.at(-1)?.doc, doc);
+    assert.equal(subs.length, 0);
+  }
+});
+
+test("late managed blueprint catalogs cannot start subscriptions after edits or disconnection", async (t) => {
+  const h = host(t);
+  const subs = live(h);
+  for (const change of ["edit", "disconnect"]) {
+    let finish!: () => void;
+    const pending = new Promise<void>((resolve) => {
+      finish = resolve;
+    });
+    let requested = false;
+    const doc = managedBlueprint(h, async () => {
+      requested = true;
+      await pending;
+      return [arrival];
+    });
+    h.activate(doc);
+    await h.ready();
+    assert.equal(requested, true);
+    if (change === "edit") doc.version++;
+    else h.disconnect();
+    finish();
+    await h.ready();
+    assert.equal(subs.length, 0);
+    assert.deepEqual(h.roots(), []);
+  }
+});

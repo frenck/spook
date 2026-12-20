@@ -49,6 +49,8 @@ function fixture() {
             { id: "light.hall", integrations: ["hue"], device_id: "lamp" },
             { id: "light.other", integrations: ["demo"] },
             { id: "light.disabled", disabled: true },
+            { id: "binary_sensor.door", device_id: "lamp" },
+            { id: "binary_sensor.motion", device_id: "tv" },
           ],
           devices: [
             { id: "lamp", integrations: ["hue"] },
@@ -228,5 +230,15 @@ test("explain why a missing live choice falls back to YAML", async () => {
   assert.equal(
     await pick({ entity: { domain: "alarm_control_panel" } }),
     undefined,
+  );
+});
+
+test("a device input can require a sensor with a specific live class", async () => {
+  const { pick } = fixture();
+  assert.deepEqual(
+    await pick({
+      device: { entity: { domain: "binary_sensor", device_class: "motion" } },
+    }),
+    { value: "tv" },
   );
 });

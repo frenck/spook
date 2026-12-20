@@ -9,6 +9,8 @@ import {
   type Uri,
 } from "vscode";
 import type { Remote } from "../../connection/session.ts";
+import { managedInputEntities } from "../blueprints/entity-inputs.ts";
+import { instance } from "../configuration/blueprints/inputs.ts";
 import {
   yamlSelector,
   type CompletionSource,
@@ -256,6 +258,33 @@ export function registerOutline(
 
     // Read in one go while the source is current, so lines match the offsets.
     const content = readContent(source);
+    if (
+      remote &&
+      doc.uri.scheme === "spook" &&
+      (source.kind === "automation" || source.kind === "script") &&
+      source.data?.blueprints &&
+      content.blueprint?.inputs.length &&
+      content.uses
+    ) {
+      const path = content.blueprint.path;
+      const installed = await source.data
+        .blueprints(source.kind)
+        .catch(() => []);
+      if (run !== generation || current() !== remote || !source.current())
+        return;
+      // Only a unique installed definition can distinguish an entity input
+      // from ordinary text that happens to look like an entity ID.
+      const matches = installed.filter((item) => item.path === path);
+      if (matches.length === 1) {
+        const use = instance(source.text);
+        if (use) {
+          content.uses.push(
+            ...managedInputEntities(source.text, use, matches[0]),
+          );
+          content.uses.sort((a, b) => a.start - b.start);
+        }
+      }
+    }
     const nodes = outlineNodes(
       content,
       (offset) => doc.positionAt(offset).line + 1,

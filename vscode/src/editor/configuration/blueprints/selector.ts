@@ -42,20 +42,31 @@ function choices(value: unknown) {
   );
 }
 
-// Group candidates can be narrowed by member domains. Skip constraints
-// the registry cannot apply, such as a device model or manufacturer.
-const group = { entity: filters({ domain: names }), multiple: flag };
-const deviceFilter = filters({ integration: string });
+// Home Assistant still accepts these three legacy keys directly on device.
+// Only a filter can constrain the model ID.
+const legacyDevice = {
+  integration: string,
+  manufacturer: string,
+  model: string,
+};
+const device = { ...legacyDevice, model_id: string };
+const deviceFilter = filters(device);
+const group = { entity: filters(entity), device: deviceFilter, multiple: flag };
 
 const selectors: Record<string, Fields> = {
   area: { ...group, reorder: flag },
   floor: group,
   label: { multiple: flag },
-  device: { ...group, integration: string, filter: deviceFilter },
+  device: {
+    ...legacyDevice,
+    entity: filters(entity),
+    multiple: flag,
+    filter: deviceFilter,
+  },
   boolean: {},
   entity: {
     ...entity,
-    filter: filters(entity),
+    filter: filters({ ...entity, device: (value) => fields(value, device) }),
     multiple: flag,
     reorder: flag,
     include_entities: strings,
