@@ -12,6 +12,7 @@ const api =
   "data:text/javascript," +
   encodeURIComponent(`
   export const commands={}, languages={}, window={}, workspace={};
+  export const Uri={parse: value => new URL(value)};
   export const CodeActionKind={}, ProgressLocation={};
   export class CodeAction {constructor(title){this.title=title}}
   export class WorkspaceEdit {
@@ -39,6 +40,8 @@ const hooks = registerHooks({
 });
 const { registerValidation, syntaxActions } =
   await import("../../../src/editor/validation/validation-editor.ts");
+const { configurationSyntaxIssues } =
+  await import("../../../src/editor/validation/configuration-syntax.ts");
 hooks.deregister();
 
 const text = `actions:
@@ -466,4 +469,60 @@ test("one dashboard migration previews all coordinated replacements", () => {
     action.title,
     "Use modern dashboard action syntax (3 edits) · call-service → perform-action, service → perform_action, service_data → data",
   );
+});
+
+const blog = "https://www.home-assistant.io/blog/";
+const campaign =
+  "?utm_source=spook&utm_medium=referral&utm_campaign=spook_vscode";
+
+test("local cleanup links only syntax covered in the release notes", () => {
+  fixture();
+  const doc = cleanupDocument(`trigger:
+  - platform: state
+    entity_id: light.hall
+action:
+  - service: light.turn_on
+    'data_template': {}
+  - service_template: light.turn_on
+  - event: lights_changed
+    event_data_template: {}
+`);
+  const issues = configurationSyntaxIssues(doc, "automation");
+  const links = Object.fromEntries(
+    issues.map(({ range, code }) => [
+      doc.getText(range),
+      typeof code === "object" ? [code.value, code.target.toString()] : code,
+    ]),
+  );
+  const october = blog + "2024/10/02/release-202410/" + campaign;
+  const templates = blog + "2020/09/17/release-115/" + campaign;
+  assert.deepEqual(links, {
+    trigger: ["top_level_renamed", october],
+    platform: ["trigger_platform", october],
+    action: ["top_level_renamed", october],
+    service: ["service_renamed", blog + "2024/08/07/release-20248/" + campaign],
+    "'data_template'": ["template_keys", templates],
+    service_template: ["template_keys", templates],
+    event_data_template: "template_keys",
+  });
+});
+
+test("remote recommendations use the path key and keep server errors plain", async () => {
+  const h = fixture();
+  for (const severity of ["info", "error"])
+    h.issues.push({
+      code: "template_keys",
+      message: "Change data_template",
+      path: ["actions", 0, "data_template"],
+      severity,
+    });
+  await h.manual();
+  const [note, error] = h.published.at(-1)!;
+  assert.ok(typeof note.code === "object");
+  assert.equal(note.code.value, "template_keys");
+  assert.equal(
+    note.code.target.toString(),
+    blog + "2020/09/17/release-115/" + campaign,
+  );
+  assert.equal(error.code, "template_keys");
 });

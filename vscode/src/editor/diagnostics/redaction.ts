@@ -115,6 +115,9 @@ export function headline(text: string, limit = 120) {
   return clip(line ?? "", limit);
 }
 
+const repairPagePath = /^\/[a-z0-9]+(?:-[a-z0-9]+)*$/;
+const repairAnchor = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
+
 // A repair may link to a page that explains it. Only web links without
 // credentials are followed, and anything that looks like a secret in the
 // query string never leaves the page.
@@ -139,6 +142,17 @@ export function safeLink(value: unknown) {
   for (const [key, value] of [...url.searchParams])
     if (sensitiveQuery.test(key) || redact(value) !== value)
       url.searchParams.delete(key);
-  url.hash = "";
+
+  // Repair pages on spook.boo name the heading they explain in the fragment,
+  // like `alert#unknown-notifiers`. That anchor is the only fragment kept.
+  const anchor = url.hash.slice(1);
+  const onRepairPage =
+    url.protocol === "https:" &&
+    url.hostname === "spook.boo" &&
+    repairPagePath.test(url.pathname);
+  url.hash =
+    onRepairPage && repairAnchor.test(anchor) && redact(anchor) === anchor
+      ? anchor
+      : "";
   return url.href;
 }

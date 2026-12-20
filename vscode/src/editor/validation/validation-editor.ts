@@ -20,6 +20,7 @@ import type { HomeData } from "../home/home-data.ts";
 import { changedFields } from "../scripts/draft-catalog.ts";
 import { scriptCallSites } from "../scripts/input-sites.ts";
 import { suggestions as localFixes } from "../cleanup/analysis.ts";
+import { syntaxCode } from "./syntax-code.ts";
 import { legacyKey, type SyntaxFix } from "./modern-syntax.ts";
 import { registerValidateOpen } from "./validate-open.ts";
 import { diagnostics as localProblems } from "../yaml/diagnostics.ts";
@@ -255,7 +256,9 @@ export function registerValidation(
           severity[finding.severity],
         );
         item.source = error ? "Home Assistant" : "Spook";
-        item.code = finding.code;
+        item.code = error
+          ? finding.code
+          : syntaxCode(finding.code, finding.path.at(-1));
         issues.push(item);
         if (error || keys.get(finding.span.start) !== finding.code)
           published.push(item);

@@ -140,7 +140,7 @@ describe("counted and applying", () => {
 describe("lensDocumentation", () => {
   it("links each lens to its heading on the website", () => {
     expect(lensDocumentation("up_to_date")).toBe(
-      "https://spook.boo/happiness#up-to-date",
+      "https://spook.boo/happiness?utm_source=spook&utm_medium=referral&utm_campaign=spook_integration#up-to-date",
     );
   });
 });

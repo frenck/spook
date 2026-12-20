@@ -75,7 +75,7 @@ function when(date: string): string {
               :label="t('blueprints.import')"
             />
             <UButton
-              :to="blueprint.url"
+              :to="outboundLink(blueprint.url)"
               target="_blank"
               color="neutral"
               variant="outline"

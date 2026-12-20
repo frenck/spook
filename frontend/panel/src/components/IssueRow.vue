@@ -1,5 +1,6 @@
 <script setup lang="ts">
 /** One of Spook's issues: what it is, how bad, how old, and what to do. */
+import { referralLink } from "@spook/shared/referral";
 import { issueTitle, type RepairsIssue } from "@spook/shared/repairs";
 import { computed, useTemplateRef } from "vue";
 import { useIntoViewWhenCameBack } from "../composables/came-back";
@@ -98,7 +99,7 @@ useIntoViewWhenCameBack(row, () => props.cameBack);
     >
       <UButton
         v-if="issue.learn_more_url"
-        :href="issue.learn_more_url"
+        :href="referralLink(issue.learn_more_url)"
         target="_blank"
         rel="noreferrer"
         external

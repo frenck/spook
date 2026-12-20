@@ -13,6 +13,12 @@ async function eventually(reason, probe) {
   throw new Error(reason);
 }
 
+// Legacy syntax diagnostics carry {value, target}, where target links to the
+// release notes. Device triggers keep a plain code.
+function codeOf(item) {
+  return item.code?.value ?? item.code;
+}
+
 exports.run = async function () {
   const { workspace, window, languages, commands, Uri } = vscode;
   const extension = vscode.extensions.getExtension("frenck.spook");
@@ -342,7 +348,7 @@ async function checkTemplateCleanup(doc) {
         (item) =>
           item.source === "Spook" &&
           ["top_level_renamed", "trigger_platform", "service_renamed"].includes(
-            item.code,
+            codeOf(item),
           ),
       );
   await eventually(
@@ -394,7 +400,7 @@ async function checkCleanup(doc) {
   const issue = (code) =>
     languages
       .getDiagnostics(doc.uri)
-      .find((item) => item.source === "Spook" && item.code === code);
+      .find((item) => item.source === "Spook" && codeOf(item) === code);
   const device = () => issue("cleanup.deviceTrigger");
   const legacy = () => issue("trigger_platform");
   const warning = await eventually(
@@ -402,6 +408,13 @@ async function checkCleanup(doc) {
     () => device() && legacy(),
   );
   check(doc.getText(warning.range) === "platform", "Wrong legacy key range");
+  const releaseNotes =
+    "https://www.home-assistant.io/blog/2024/10/02/release-202410/" +
+    "?utm_source=spook&utm_medium=referral&utm_campaign=spook_vscode";
+  check(
+    warning.code?.target?.toString(true) === releaseNotes,
+    "Legacy trigger_platform does not link to the release notes",
+  );
   async function checkFix() {
     await eventually("Missing manual platform rename", async () => {
       const actions = await commands.executeCommand(

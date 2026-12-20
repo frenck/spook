@@ -1,3 +1,4 @@
+import { referral } from "../../referral.ts";
 import { domainName } from "../home/domain-names.ts";
 import {
   commands,
@@ -429,7 +430,7 @@ export function registerDiagnostics(
       valid(element) && element.row?.type === "repair"
         ? element.row.item.link
         : undefined;
-    if (link) await openExternal(link, "Could not open this link.");
+    if (link) await openExternal(referral(link), "Could not open this link.");
   }
 
   async function refreshCommand() {

@@ -160,7 +160,7 @@ const more = computed(() => [
         color="neutral"
         variant="ghost"
         icon="i-mdi-github"
-        to="https://github.com/frenck/spook"
+        :to="outboundLink('https://github.com/frenck/spook')"
         target="_blank"
         :aria-label="
           outside?.stars

@@ -28,6 +28,7 @@ from custom_components.spook.ectoplasms.template.repairs import (
 from custom_components.spook.ectoplasms.template.repairs.unknown_state_references import (
     SpookRepair,
 )
+from tests.documentation_helpers import REFERRAL
 from tests.ectoplasms.template.repairs.helpers import PICK_BLUEPRINT_START
 from tests.entity_objects import give_entity_objects
 from tests.repair_helpers import async_issue_about
@@ -223,7 +224,8 @@ async def test_state_based_entity_is_reported(
     assert issue.translation_key == f"{PREFIX}_yaml"
     assert issue.issue_domain == "template"
     assert (
-        issue.learn_more_url == "https://spook.boo/template#unknown-referenced-states"
+        issue.learn_more_url
+        == f"https://spook.boo/template{REFERRAL}#unknown-referenced-states"
     )
     assert issue.translation_placeholders == {
         "states": FOUND,

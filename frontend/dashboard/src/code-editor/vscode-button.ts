@@ -1,3 +1,4 @@
+import { referralLink } from "@spook/shared/referral";
 import type { HomeAssistant, LocalizeFunc } from "@spook/shared/hass";
 import type { FormattableEditor, ToolbarItem } from "./format-button";
 
@@ -191,7 +192,11 @@ export async function keepVSCodeButton(
         choices.append(hint);
         choice(web, () => {
           dialog.close();
-          window.open("https://vscode.dev/", "_blank", "noopener,noreferrer");
+          window.open(
+            referralLink("https://vscode.dev/"),
+            "_blank",
+            "noopener,noreferrer",
+          );
         });
         return;
       }

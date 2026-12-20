@@ -245,7 +245,7 @@ defineOgImage("Spook", {
           :title="link.title"
           :description="link.description"
           :icon="link.icon"
-          :to="localTo(link.to)"
+          :to="outboundLink(localTo(link.to))"
           spotlight
         />
       </UPageGrid>

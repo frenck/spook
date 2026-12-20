@@ -101,7 +101,7 @@ const columns = computed<FooterColumn[]>(() =>
     children: column.children.map(({ key, label, ...link }) => ({
       ...link,
       label: label ?? t(`footer.columns.${key}`),
-      to: localTo(link.to),
+      to: outboundLink(localTo(link.to)),
     })),
   })),
 );
@@ -136,7 +136,9 @@ const columns = computed<FooterColumn[]>(() =>
             </p>
             <p class="mt-2 text-sm text-muted">
               {{ t("footer.madeWith") }}
-              <ULink to="https://frenck.dev" class="text-highlighted"
+              <ULink
+                :to="outboundLink('https://frenck.dev')"
+                class="text-highlighted"
                 >Frenck</ULink
               >.
             </p>

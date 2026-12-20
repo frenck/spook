@@ -45,6 +45,8 @@ async function openCatalog(page, expected) {
     .filter({ hasText: "configuration.migrated" })
     .filter({ hasText: "2024.9" })
     .filter({ hasText: expected })
+    .locator("a")
+    .filter({ hasText: "Home Assistant 2024.9 release notes" })
     .first()
     .waitFor();
   await keyboard.press("Escape");
@@ -77,6 +79,7 @@ export async function checkLinkedCatalog(page, journal) {
 
 export async function checkCatalog(page) {
   const { tab, lines, keyboard } = await openCatalog(page, "Offline catalog");
+  // Hover before the removal below, because the key is gone once it is applied.
   await keyboard.press("ControlOrMeta+.");
   await page
     .locator(".action-widget .monaco-list-row:visible")

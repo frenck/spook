@@ -16,7 +16,9 @@ function hover(source: string, key: string, docs: string) {
   assert.equal(card.docs, docs);
   assert.equal(
     documentationUrl(card.docs),
-    "https://www.home-assistant.io" + docs,
+    "https://www.home-assistant.io" +
+      docs +
+      "?utm_source=spook&utm_medium=referral&utm_campaign=spook_vscode",
   );
   return card;
 }

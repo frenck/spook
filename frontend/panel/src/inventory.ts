@@ -9,13 +9,16 @@
  * as they are: a spreadsheet or script that reads them by name keeps
  * working. The website lists them.
  */
+import { referralLink } from "@spook/shared/referral";
 import type {
   Inventory,
   InventoryDevice,
   InventoryEntity,
 } from "@spook/shared/websocket/inventory-list";
 
-export const INVENTORY_DOCUMENTATION = "https://spook.boo/panel#export";
+export const INVENTORY_DOCUMENTATION = referralLink(
+  "https://spook.boo/panel#export",
+);
 
 /** The columns of the entities file, in this order. */
 export const ENTITY_COLUMNS = [

@@ -1,3 +1,4 @@
+import { documentationUrl } from "../../home/documentation.ts";
 import {
   CompletionItem,
   CompletionItemKind,
@@ -25,7 +26,9 @@ export function selectorCard(
   if (values.length > 1)
     card.appendMarkdown("\n\n" + values.map((v) => "`" + v + "`").join(" · "));
   return card.appendMarkdown(
-    "\n\n[Home Assistant selectors](https://www.home-assistant.io/docs/blueprint/selectors/)",
+    "\n\n[Home Assistant selectors](" +
+      documentationUrl("/docs/blueprint/selectors/") +
+      ")",
   );
 }
 

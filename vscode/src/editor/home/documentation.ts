@@ -1,10 +1,11 @@
+import { referral } from "../../referral.ts";
 import type { EditorClient } from "../../protocol/client.ts";
 import { cached } from "./cache.ts";
 
 // A hover link may be invoked from any editor. Only open known documentation
 // sites and paths. Never forward a URL supplied by a workspace or a manifest.
 export function documentationUrl(path: unknown) {
-  if (path === "spook") return "https://spook.boo/";
+  if (path === "spook") return referral("https://spook.boo/");
   if (
     typeof path !== "string" ||
     !/^\/(?:actions|building-blocks|conditions|dashboards|docs|integrations|template-functions|triggers)\/[a-z0-9_.-]+(?:\/[a-z0-9_.-]+)*\/?(?:#[a-z0-9_-]+)?$/.test(
@@ -13,7 +14,7 @@ export function documentationUrl(path: unknown) {
     path.split("/").some((part) => part === "." || part === "..")
   )
     return;
-  return "https://www.home-assistant.io" + path;
+  return referral("https://www.home-assistant.io" + path);
 }
 
 export function actionDocumentation(client: Pick<EditorClient, "request">) {

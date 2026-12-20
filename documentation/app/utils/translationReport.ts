@@ -12,5 +12,5 @@ export function translationReportUrl(language: string, path: string): string {
     page: `https://spook.boo${path}`,
   });
 
-  return `${FORM}?${query}`;
+  return outboundLink(`${FORM}?${query}`);
 }

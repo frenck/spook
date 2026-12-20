@@ -67,7 +67,8 @@ function fixture(text = "old:\n  token: !secret private\nscript: {}") {
   const token = { isCancellationRequested: false };
   const diagnostic = {
     source: "Spook",
-    code: "configuration.migrated",
+    code: "configuration.migrated" as
+      string | { value: string; target: string },
     range: new Range(0, 3),
   };
   async function provide() {
@@ -104,6 +105,27 @@ test("a confirmed migration offers only a preview of the exact old section", asy
     needsConfirmation: true,
   });
   assert.doesNotMatch(JSON.stringify(action), /private/);
+});
+
+test("accept the object form of a migration diagnostic code", async () => {
+  const { doc, diagnostic, provide, resolve } = fixture();
+  diagnostic.code = {
+    value: "configuration.migrated",
+    target: "https://spook.boo/migrations",
+  };
+  const action = await provide();
+  assert.match(action.title, /Remove obsolete old YAML/);
+  assert.deepEqual(action.diagnostics, [diagnostic]);
+  const edit = resolve(action);
+  assert.equal(edit.uri, doc.uri);
+  assert.deepEqual(edit.range, new Range(0, doc.getText().indexOf("script")));
+  assert.equal(edit.text, "");
+
+  diagnostic.code = {
+    value: "configuration.other",
+    target: "https://spook.boo",
+  };
+  assert.equal(await provide(), undefined);
 });
 
 test("reject unrelated, stale or unsafe migrations", async () => {

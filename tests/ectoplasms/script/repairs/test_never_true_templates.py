@@ -13,6 +13,7 @@ from custom_components.spook.writing import draft_checking
 from custom_components.spook.ectoplasms.script.repairs.never_true_templates import (
     SpookRepair,
 )
+from tests.documentation_helpers import REFERRAL
 from tests.repair_helpers import async_issue_about
 
 if TYPE_CHECKING:
@@ -69,7 +70,7 @@ async def test_a_quoted_condition_is_reported(
         "templates": f"- `{QUOTED}`",
     }
     assert issue.learn_more_url == (
-        "https://spook.boo/script#templates-that-can-never-pass"
+        f"https://spook.boo/script{REFERRAL}#templates-that-can-never-pass"
     )
 
 

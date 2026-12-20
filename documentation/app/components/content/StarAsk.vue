@@ -30,7 +30,7 @@ const { intlLocale } = useSiteLanguage();
 
     <div class="flex shrink-0 flex-wrap gap-2">
       <UButton
-        to="https://github.com/frenck/spook"
+        :to="outboundLink('https://github.com/frenck/spook')"
         target="_blank"
         icon="i-mdi-star-outline"
       >
@@ -40,7 +40,7 @@ const { intlLocale } = useSiteLanguage();
         </span>
       </UButton>
       <UButton
-        to="https://github.com/sponsors/frenck"
+        :to="outboundLink('https://github.com/sponsors/frenck')"
         target="_blank"
         color="neutral"
         variant="ghost"

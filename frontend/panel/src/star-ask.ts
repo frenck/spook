@@ -10,6 +10,7 @@
  *
  * Answered, with a star or a no thanks, it never asks again.
  */
+import { referralLink } from "@spook/shared/referral";
 import type { HappinessMove } from "@spook/shared/websocket/happiness-list-moves";
 import type { SpookStarAsk } from "@spook/shared/websocket/star-ask-get";
 
@@ -52,4 +53,4 @@ export const shouldAskForStar = (
   (fixedSomething(moves) || since(ask.installed, now) >= ASK_AFTER_INSTALLED);
 
 /** Where the star goes. */
-export const SPOOK_ON_GITHUB = "https://github.com/frenck/spook";
+export const SPOOK_ON_GITHUB = referralLink("https://github.com/frenck/spook");

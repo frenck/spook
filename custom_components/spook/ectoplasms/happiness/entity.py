@@ -9,6 +9,7 @@ from homeassistant.loader import async_get_loaded_integration
 
 from ...const import DOMAIN
 from ...entity import SpookEntity, SpookEntityDescription
+from ...issues.documentation import help_link
 
 # Not a Home Assistant domain, as the other devices are named after. The
 # unique IDs start with it, so it stays what it is.
@@ -36,6 +37,6 @@ class HappinessSpookEntity(SpookEntity):
             manufacturer="Spook 👻",
             name="Happiness",
             sw_version=str(version) if version else None,
-            configuration_url="https://spook.boo/happiness",
+            configuration_url=help_link("https://spook.boo/happiness"),
             entry_type=DeviceEntryType.SERVICE,
         )

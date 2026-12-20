@@ -13,6 +13,7 @@ from pytest_homeassistant.common import MockConfigEntry
 from custom_components.spook.ectoplasms.template.repairs.unknown_device_references import (
     SpookRepair,
 )
+from tests.documentation_helpers import REFERRAL
 from tests.ectoplasms.template.repairs.helpers import (
     add_sensor_helper,
     add_switch_helper,
@@ -75,7 +76,8 @@ async def test_template_helper_is_reported(
     assert issue.translation_key == SpookRepair.repair
     assert issue.issue_domain == "template"
     assert (
-        issue.learn_more_url == "https://spook.boo/template#unknown-referenced-devices"
+        issue.learn_more_url
+        == f"https://spook.boo/template{REFERRAL}#unknown-referenced-devices"
     )
     assert issue.translation_placeholders == {
         "devices": f"- `{GONE}`",

@@ -136,7 +136,11 @@ describe("Open in VS Code", () => {
     expect(open).not.toHaveBeenCalled();
     web.onclick!(trusted);
     expect(open.mock.calls).toEqual([
-      ["https://vscode.dev/", "_blank", "noopener,noreferrer"],
+      [
+        "https://vscode.dev/?utm_source=spook&utm_medium=referral&utm_campaign=spook_integration",
+        "_blank",
+        "noopener,noreferrer",
+      ],
     ]);
     expect(callWS).toHaveBeenCalledTimes(1);
     expect(assign).not.toHaveBeenCalled();

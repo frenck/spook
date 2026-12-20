@@ -159,7 +159,7 @@ onMounted(() => {
         <UPageCard
           v-for="(quote, row) in column"
           :key="quote.url"
-          :to="quote.url"
+          :to="outboundLink(quote.url)"
           target="_blank"
           variant="subtle"
           :class="card(quote, columnIndex, row).class"

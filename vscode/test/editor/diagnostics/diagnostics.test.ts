@@ -584,7 +584,7 @@ test("links open Home Assistant pages and safe repair links only", async () => {
   assert.deepEqual(h.external, [
     "https://one.test/config/logs",
     "https://one.test/config/repairs",
-    "https://www.home-assistant.io/integrations/zha",
+    "https://www.home-assistant.io/integrations/zha?utm_source=spook&utm_medium=referral&utm_campaign=spook_vscode",
   ]);
 
   h.update(undefined);

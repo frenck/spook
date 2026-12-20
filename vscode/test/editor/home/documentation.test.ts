@@ -10,9 +10,12 @@ import { homeData } from "../../../src/editor/home/home-data.ts";
 test("only fixed HTTPS documentation destinations are accepted", () => {
   assert.equal(
     documentationUrl("/docs/automation/yaml/#variables"),
-    "https://www.home-assistant.io/docs/automation/yaml/#variables",
+    "https://www.home-assistant.io/docs/automation/yaml/?utm_source=spook&utm_medium=referral&utm_campaign=spook_vscode#variables",
   );
-  assert.equal(documentationUrl("spook"), "https://spook.boo/");
+  assert.equal(
+    documentationUrl("spook"),
+    "https://spook.boo/?utm_source=spook&utm_medium=referral&utm_campaign=spook_vscode",
+  );
   for (const path of [
     null,
     1,

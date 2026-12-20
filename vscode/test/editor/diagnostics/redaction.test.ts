@@ -132,6 +132,55 @@ test("only web links without credentials are followed, and secrets are dropped",
   assert.equal(safeLink(42), undefined);
 });
 
+test("spook.boo repair pages keep their heading anchor, other fragments go", () => {
+  assert.equal(
+    safeLink(" https://spook.boo/alert#unknown-notifiers "),
+    "https://spook.boo/alert#unknown-notifiers",
+  );
+  assert.equal(
+    safeLink(
+      "https://spook.boo/alert?utm_source=spook&utm_medium=referral#unknown-notifiers",
+    ),
+    "https://spook.boo/alert?utm_source=spook&utm_medium=referral#unknown-notifiers",
+  );
+  assert.equal(
+    safeLink("https://spook.boo/alert?token=abc#unknown-notifiers"),
+    "https://spook.boo/alert#unknown-notifiers",
+  );
+  assert.equal(
+    safeLink("https://spook.boo/alert#Unknown-Notifiers"),
+    "https://spook.boo/alert",
+  );
+  assert.equal(
+    safeLink("https://spook.boo/alert#access_token=abc"),
+    "https://spook.boo/alert",
+  );
+  assert.equal(
+    safeLink("https://spook.boo/alert#" + "a".repeat(32)),
+    "https://spook.boo/alert",
+  );
+  assert.equal(
+    safeLink("https://spook.boo/blog/post#unknown-notifiers"),
+    "https://spook.boo/blog/post",
+  );
+  assert.equal(
+    safeLink("http://spook.boo/alert#unknown-notifiers"),
+    "http://spook.boo/alert",
+  );
+  assert.equal(
+    safeLink("https://www.spook.boo/alert#unknown-notifiers"),
+    "https://www.spook.boo/alert",
+  );
+  assert.equal(
+    safeLink("https://spook.boo.example/alert#unknown-notifiers"),
+    "https://spook.boo.example/alert",
+  );
+  assert.equal(
+    safeLink("https://u:p@spook.boo/alert#unknown-notifiers"),
+    undefined,
+  );
+});
+
 test("mask relative webhooks, encoded URL parameters and complete cookie headers", () => {
   assert.equal(
     redact("POST /api/webhook/short-value HTTP/1.1"),

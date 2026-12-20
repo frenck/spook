@@ -274,13 +274,15 @@ const links = computed(() => [
     : {
         icon: "i-mdi-pencil-outline",
         label: t("page.edit"),
-        to: `${github.edit}/${page.value?.stem}.${page.value?.extension}`,
+        to: outboundLink(
+          `${github.edit}/${page.value?.stem}.${page.value?.extension}`,
+        ),
         target: "_blank",
       },
   {
     icon: "i-mdi-forum-outline",
     label: t("page.ask"),
-    to: "https://github.com/frenck/spook/discussions",
+    to: outboundLink("https://github.com/frenck/spook/discussions"),
     target: "_blank",
   },
 ]);

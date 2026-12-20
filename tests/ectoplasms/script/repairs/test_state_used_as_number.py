@@ -17,6 +17,7 @@ from custom_components.spook.writing import draft_checking
 from custom_components.spook.ectoplasms.script.repairs.state_used_as_number import (
     SpookRepair,
 )
+from tests.documentation_helpers import REFERRAL
 from tests.repair_helpers import async_issue_about
 
 if TYPE_CHECKING:
@@ -100,7 +101,10 @@ async def test_a_state_used_as_a_number_is_reported(
             "- `states['sensor.level'].state >= 3`"
         ),
     }
-    assert issue.learn_more_url == "https://spook.boo/script#states-used-as-numbers"
+    assert (
+        issue.learn_more_url
+        == f"https://spook.boo/script{REFERRAL}#states-used-as-numbers"
+    )
 
 
 async def test_what_may_be_a_number_is_left_alone(

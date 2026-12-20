@@ -3,8 +3,12 @@
 from __future__ import annotations
 
 from typing import Final
+from urllib.parse import parse_qsl, urlsplit
 
 DOCUMENTATION_URL: Final = "https://spook.boo"
+REFERRAL_QUERY: Final = (
+    "utm_source=spook&utm_medium=referral&utm_campaign=spook_integration"
+)
 
 # Each repair, and the page and heading in the documentation that explain it.
 # Pages use the file name with hyphens, headings the way the documentation
@@ -134,9 +138,21 @@ REPAIR_DOCUMENTATION: Final = {
 }
 
 
+def help_link(url: str) -> str:
+    """Tag a public help link chosen by Spook, preserving its query and anchor."""
+    parts = urlsplit(url)
+    if any(
+        key.lower().startswith("utm_")
+        for key, _ in parse_qsl(parts.query, keep_blank_values=True)
+    ):
+        return url
+    query = f"{parts.query}&{REFERRAL_QUERY}" if parts.query else REFERRAL_QUERY
+    return parts._replace(query=query).geturl()
+
+
 def repair_documentation_url(repair: str) -> str | None:
     """Return the documentation that explains a repair, if it has any."""
     if (page := REPAIR_DOCUMENTATION.get(repair)) is None:
         return None
 
-    return f"{DOCUMENTATION_URL}/{page}"
+    return help_link(f"{DOCUMENTATION_URL}/{page}")

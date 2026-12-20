@@ -4,6 +4,7 @@
  * The model does all the arithmetic in Python and sends what it worked out.
  * Nothing here adds up a score: this only orders, groups and names.
  */
+import { referralLink } from "@spook/shared/referral";
 import type { HomeAssistant } from "@spook/shared/hass";
 import type { RepairsIssue } from "@spook/shared/repairs";
 import { dayNumber, timeOptionsOf } from "@spook/shared/time";
@@ -55,7 +56,9 @@ export const faceOf = (mood: HappinessMood | null): string =>
   (mood && FACES[mood]) ?? CALM_FACE;
 
 /** Where Spook's happiness is explained, on the website. */
-export const HAPPINESS_DOCUMENTATION = "https://spook.boo/happiness";
+export const HAPPINESS_DOCUMENTATION = referralLink(
+  "https://spook.boo/happiness",
+);
 
 /** The anchor of each lens on that page. Headings there are forever. */
 const LENS_ANCHORS: Record<HappinessLens, string> = {

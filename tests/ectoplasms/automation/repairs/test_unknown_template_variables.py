@@ -25,6 +25,7 @@ from custom_components.spook.templates.unknown_functions import (
 from custom_components.spook.templates.unknown_variables import (
     unknown_template_variables,
 )
+from tests.documentation_helpers import REFERRAL
 from tests.repair_helpers import async_issue_about
 
 from tests.ectoplasms.automation.repairs.haunted import (
@@ -138,7 +139,7 @@ async def test_a_name_nothing_gives_a_value_is_reported(
         "variables": "- `installed_version`\n- `off`\n- `on`\n- `sensor`",
     }
     assert issue.learn_more_url == (
-        "https://spook.boo/automation#unknown-template-variables"
+        f"https://spook.boo/automation{REFERRAL}#unknown-template-variables"
     )
 
 

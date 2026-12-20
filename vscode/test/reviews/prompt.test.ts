@@ -115,7 +115,7 @@ test("only Leave a Review opens the fixed Marketplace listing", async (t) => {
   await host.advance(30_000);
   assert.ok(host.prompts[0].includes("Leave a Review"));
   assert.deepEqual(host.links, [
-    "https://marketplace.visualstudio.com/items?itemName=frenck.spook&ssr=false#review-details",
+    "https://marketplace.visualstudio.com/items?itemName=frenck.spook&ssr=false&utm_source=spook&utm_medium=referral&utm_campaign=spook_vscode#review-details",
   ]);
 });
 

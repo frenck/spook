@@ -292,7 +292,7 @@ describe("Spook's happiness on the overview", () => {
       '<component.spook.config_panel.happiness.hero.capped {"total":93,"number":74,"check":"<component.spook.config_panel.happiness.checks.automatic_backup_works.name>"}>',
     );
     expect(cap.find("a").attributes("href")).toBe(
-      "https://spook.boo/happiness#caps",
+      "https://spook.boo/happiness?utm_source=spook&utm_medium=referral&utm_campaign=spook_integration#caps",
     );
   });
 
@@ -684,7 +684,11 @@ describe("the lenses on the overview", () => {
       "<component.spook.config_panel.happiness.checks.integration_setup_failed.failing.name>",
     );
     expect(
-      detail.find('a[href="https://spook.boo/happiness#reliable"]').exists(),
+      detail
+        .find(
+          'a[href="https://spook.boo/happiness?utm_source=spook&utm_medium=referral&utm_campaign=spook_integration#reliable"]',
+        )
+        .exists(),
     ).toBe(true);
 
     // Another lens takes its place, the same one again closes it.

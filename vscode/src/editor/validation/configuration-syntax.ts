@@ -11,6 +11,7 @@ import {
 } from "vscode";
 import type { ConfigurationFile } from "../configuration/file-providers.ts";
 import { cleanupProblems, suggestions } from "../cleanup/analysis.ts";
+import { syntaxCode } from "./syntax-code.ts";
 import { syntaxActions } from "./validation-editor.ts";
 
 export function configurationSyntaxIssues(
@@ -30,7 +31,10 @@ export function configurationSyntaxIssues(
       DiagnosticSeverity.Warning,
     );
     item.source = "Spook";
-    item.code = code;
+    item.code = syntaxCode(
+      code,
+      code === "template_keys" ? doc.getText(item.range) : undefined,
+    );
     return item;
   });
 }

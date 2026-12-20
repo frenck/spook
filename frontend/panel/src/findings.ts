@@ -8,6 +8,7 @@
  * broke. This only groups, orders and adds up. Plain functions, so the
  * tests need no Home Assistant.
  */
+import { referralLink } from "@spook/shared/referral";
 import {
   SEVERITIES,
   sortIssues,
@@ -229,7 +230,7 @@ export const issueMenu = (
         {
           label: labels.learnMore,
           icon: "i-mdi-book-open-variant",
-          to: issue.learn_more_url,
+          to: referralLink(issue.learn_more_url),
           target: "_blank",
         },
       ]

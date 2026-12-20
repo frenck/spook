@@ -1,3 +1,4 @@
+import { referral } from "../referral.ts";
 import {
   env,
   ExtensionMode,
@@ -10,8 +11,9 @@ import {
 import { advance, dismissed } from "./eligibility.ts";
 
 const key = "spook.marketplaceReview";
-const reviews =
-  "https://marketplace.visualstudio.com/items?itemName=frenck.spook&ssr=false#review-details";
+const reviews = referral(
+  "https://marketplace.visualstudio.com/items?itemName=frenck.spook&ssr=false#review-details",
+);
 
 export function registerReview(
   context: ExtensionContext,

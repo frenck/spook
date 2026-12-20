@@ -20,6 +20,7 @@ from custom_components.spook.ectoplasms.automation.repairs.never_true_templates 
     SpookRepair,
 )
 from custom_components.spook.templates.never_true import never_true_templates
+from tests.documentation_helpers import REFERRAL
 from tests.repair_helpers import async_issue_about
 
 if TYPE_CHECKING:
@@ -124,7 +125,7 @@ async def test_a_quoted_condition_is_reported(
         "templates": f"- `{QUOTED}`",
     }
     assert issue.learn_more_url == (
-        "https://spook.boo/automation#templates-that-can-never-pass"
+        f"https://spook.boo/automation{REFERRAL}#templates-that-can-never-pass"
     )
 
 

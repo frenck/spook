@@ -25,6 +25,8 @@ import custom_components
 from custom_components.spook.const import DOMAIN
 from custom_components.spook.discovery import DATA_DISCOVERY
 
+from tests.documentation_helpers import REFERRAL
+
 from .conftest import fake_install
 from .helpers import fixtures, zeroconf_info
 
@@ -150,10 +152,10 @@ async def test_two_integrations_give_one_card_with_a_choice(
         ("pick_sofabaton_x1s", "Sofabaton X"),
     ]
     assert result["description_placeholders"]["candidates"] == (
-        "- **[Sofabaton Hub](https://github.com/yomonpet/ha-sofabaton-hub)**"
+        f"- **[Sofabaton Hub](https://github.com/yomonpet/ha-sofabaton-hub{REFERRAL})**"
         " · yomonpet · v1.0.7 · ★ 31\n"
         "  Control your Sofabaton X2 over MQTT.\n"
-        "- **[Sofabaton X](https://github.com/m3tac0de/home-assistant-sofabaton-x1s)**"
+        f"- **[Sofabaton X](https://github.com/m3tac0de/home-assistant-sofabaton-x1s{REFERRAL})**"
         " · m3tac0de · 0.7.2 · ★ 76\n"
         "  Local control of Sofabaton X1, X1S and X2 hubs."
     )
@@ -167,9 +169,9 @@ async def test_without_the_marketplace_the_choice_has_names_and_links(
 
     assert result["step_id"] == "choose"
     assert result["description_placeholders"]["candidates"] == (
-        "- **[Sofabaton Hub](https://github.com/yomonpet/ha-sofabaton-hub)**"
+        f"- **[Sofabaton Hub](https://github.com/yomonpet/ha-sofabaton-hub{REFERRAL})**"
         " · yomonpet\n"
-        "- **[Sofabaton X](https://github.com/m3tac0de/home-assistant-sofabaton-x1s)**"
+        f"- **[Sofabaton X](https://github.com/m3tac0de/home-assistant-sofabaton-x1s{REFERRAL})**"
         " · m3tac0de"
     )
 
@@ -194,7 +196,7 @@ async def test_the_pick_decides_what_is_installed(
     assert result["step_id"] == "explain"
     assert result["description_placeholders"]["name"] == "Sofabaton X"
     assert result["description_placeholders"]["repository_url"] == (
-        f"https://github.com/{SOFABATON_X}"
+        f"https://github.com/{SOFABATON_X}{REFERRAL}"
     )
 
     flow_id = result["flow_id"]

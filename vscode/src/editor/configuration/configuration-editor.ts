@@ -1,3 +1,5 @@
+import { referral } from "../../referral.ts";
+import { documentationUrl } from "../home/documentation.ts";
 import type { HomeData } from "../home/home-data.ts";
 import { migrationsAt } from "./authoring/migration-check.ts";
 import { integrationProblems } from "./authoring/integration-problems.ts";
@@ -127,6 +129,10 @@ export function registerConfiguration(
   );
   let timer: ReturnType<typeof setTimeout> | undefined;
 
+  const notes = new WeakMap<
+    TextDocument,
+    { version: number; revision: number; links: Hover[] }
+  >();
   const watches = new Map<TextDocument, { data: HomeData; stop: () => void }>();
   const revisions = new WeakMap<TextDocument, number>();
   function release(doc: TextDocument) {
@@ -153,6 +159,7 @@ export function registerConfiguration(
     if (!current()) return;
     providers.update(doc, source);
     if (!source) return release(doc);
+    const links: Hover[] = [];
     const diagnostics = source.links.flatMap((link) =>
       link.problem
         ? [
@@ -246,8 +253,19 @@ export function registerConfiguration(
         );
         item.code = {
           value: "configuration.migrated",
-          target: Uri.parse(match.history.source),
+          target: Uri.parse(referral(match.history.source)),
         };
+        const { version, source: post, moved, movedSource } = match.history;
+        const note = (release: string, url: string) =>
+          "[Home Assistant " +
+          release +
+          " release notes](" +
+          referral(url) +
+          ")";
+        const markdown = new MarkdownString(note(version, post));
+        if (moved && movedSource && movedSource !== post)
+          markdown.appendMarkdown("\n\nUI setup · " + note(moved, movedSource));
+        links.push(new Hover(markdown, item.range));
         diagnostics.push(item);
       }
       for (const issue of configurationTemplateProblems(
@@ -327,6 +345,8 @@ export function registerConfiguration(
     if (!source.current() || !current()) return;
     if (!watching) release(doc);
     for (const item of diagnostics) item.source = "Spook";
+    if (links.length) notes.set(doc, { version, revision, links });
+    else notes.delete(doc);
     problems.set(doc.uri, diagnostics);
   }
 
@@ -441,6 +461,17 @@ export function registerConfiguration(
     languages.registerHoverProvider(selector, {
       async provideHover(doc, position) {
         const source = await projects.get(doc);
+        const entry = notes.get(doc);
+        if (
+          source?.current() &&
+          entry?.version === doc.version &&
+          entry.revision === revisions.get(doc)
+        ) {
+          const note = entry.links.find((hover) =>
+            hover.range?.contains(position),
+          );
+          if (note) return note;
+        }
         const link = source?.links.find((ref) =>
           range(doc, ref).contains(position),
         );
@@ -488,8 +519,8 @@ export function registerConfiguration(
                 item.documentation = new MarkdownString()
                   .appendText(description)
                   .appendMarkdown(
-                    "\n\n[Home Assistant documentation](https://www.home-assistant.io" +
-                      docs +
+                    "\n\n[Home Assistant documentation](" +
+                      documentationUrl(docs) +
                       ")",
                   );
                 if (addSpace && name !== "!env_var")

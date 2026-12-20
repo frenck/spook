@@ -352,7 +352,7 @@ const { data: example } = await useAsyncData("home-example", () =>
           <NuxtLink
             v-for="stat in stats"
             :key="stat.label"
-            :to="stat.to"
+            :to="outboundLink(stat.to)"
             :target="stat.to.startsWith('https:') ? '_blank' : undefined"
             class="group border-s border-default ps-5"
           >
@@ -948,7 +948,7 @@ const { data: example } = await useAsyncData("home-example", () =>
             {
               label: t('cta.star'),
               icon: 'i-mdi-github',
-              to: 'https://github.com/frenck/spook',
+              to: outboundLink('https://github.com/frenck/spook'),
               target: '_blank',
               size: 'lg',
               color: 'neutral',

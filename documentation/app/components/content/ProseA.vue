@@ -15,7 +15,12 @@ const props = defineProps<{
 
 const { localTo } = useSiteLanguage();
 
-const to = computed(() => (props.href ? localTo(props.href) : props.href));
+const attrs = useAttrs();
+const to = computed(() =>
+  props.href && !("download" in attrs)
+    ? outboundLink(localTo(props.href))
+    : props.href,
+);
 </script>
 
 <template>

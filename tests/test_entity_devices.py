@@ -18,7 +18,7 @@ from custom_components.spook.ectoplasms.homeassistant.entity import (
 from custom_components.spook.ectoplasms.repairs.entity import RepairsSpookEntity
 from custom_components.spook.entity import SpookEntityDescription
 
-from tests.documentation_helpers import page
+from tests.documentation_helpers import REFERRAL, page
 
 if TYPE_CHECKING:
     from homeassistant.core import HomeAssistant
@@ -64,7 +64,7 @@ async def test_device_is_spooks_and_runs_its_version(
     assert device_info["manufacturer"] == "Spook 👻"
     assert device_info["name"] == name
     assert device_info["sw_version"] == str(integration.version)
-    assert device_info["configuration_url"] == documentation_url
+    assert device_info["configuration_url"] == documentation_url + REFERRAL
     assert device_info["entry_type"] is DeviceEntryType.SERVICE
 
 

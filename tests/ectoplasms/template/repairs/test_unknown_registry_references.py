@@ -9,6 +9,7 @@ from __future__ import annotations
 from typing import TYPE_CHECKING
 
 
+from tests.documentation_helpers import REFERRAL
 from tests.ectoplasms.template.repairs.helpers import (
     add_sensor_helper,
     add_switch_helper,
@@ -46,7 +47,7 @@ async def test_template_helper_is_reported(
     assert issue.issue_domain == "template"
     assert (
         issue.learn_more_url
-        == f"https://spook.boo/template#unknown-referenced-{kind.kind}"
+        == f"https://spook.boo/template{REFERRAL}#unknown-referenced-{kind.kind}"
     )
     assert issue.translation_placeholders == {
         kind.kind: "- `gone`",

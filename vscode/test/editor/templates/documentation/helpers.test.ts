@@ -23,7 +23,9 @@ test("reference links distinguish functions, filters and tests with the same spe
     assert.ok(result?.card.description, word);
     assert.equal(
       documentationUrl(result.card.docs),
-      "https://www.home-assistant.io/template-functions/" + slug + "/",
+      "https://www.home-assistant.io/template-functions/" +
+        slug +
+        "/?utm_source=spook&utm_medium=referral&utm_campaign=spook_vscode",
     );
     assert.equal(result.end - result.start, word.length);
   }

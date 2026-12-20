@@ -55,6 +55,11 @@ invitation dismisses it permanently for that profile. Disable
 `spook.reviews.enabled` to skip it. The editing day count and dates stay
 local. Only **Leave a Review** opens the Marketplace.
 
+Public documentation and review links include fixed campaign tags. The
+destination can recognize visits from the Spook VS Code extension. These
+tags contain no user, workspace or home identifiers. Spook sends no click
+events to a separate analytics service.
+
 ## Color themes
 
 Open **Preferences: Color Theme** and type **Home Assistant** or **Spook**.
@@ -71,7 +76,7 @@ Connect Spook in VS Code to the same home with the same administrator account.
 - **Desktop** — Choose VS Code or VS Code Insiders. Your browser may ask to open the app.
 - **VS Code for the Web** — Choose the window code shown in the status bar of
   your connected browser tab. Switch to that tab to see the file. If no web
-  editor is connected, the button opens [vscode.dev](https://vscode.dev/).
+  editor is connected, the button opens [vscode.dev](https://vscode.dev/?utm_source=spook&utm_medium=referral&utm_campaign=spook_vscode).
   Load the Spook web extension there, connect to the home, then try again
   from Home Assistant. The browser must be able to reach the home directly.
 
@@ -533,7 +538,8 @@ skips missing-key checks when a section can be merged.
 
 Spook reports an error for a known integration section whose YAML support
 has ended. The message distinguishes the UI migration release, when known,
-from the release that removed YAML support. A linked folder uses the
+from the release that removed YAML support. Hover the error to open the
+Home Assistant release notes for each documented change. A linked folder uses the
 connected Home Assistant version. Offline checks name the catalog version
 they use. While a linked file with obsolete YAML is open, Spook watches
 configuration entries for loaded imports. Files share one subscription
@@ -668,7 +674,7 @@ Offline editing continues to work.
   **Ctrl+Space** on an indented blank line or type `if`, `ifelse`, `for`, `set`,
   `expr` or `comment`. Use Tab to move through the Jinja snippet.
 - Hover over functions, filters, tests and common methods in Jinja expressions
-  for descriptions and links to [Home Assistant’s template reference](https://www.home-assistant.io/template-functions/).
+  for descriptions and links to [Home Assistant’s template reference](https://www.home-assistant.io/template-functions/?utm_source=spook&utm_medium=referral&utm_campaign=spook_vscode).
   Spook checks explicit calls against available signatures from the connected
   home and offers a quick fix for unambiguous keyword typos.
 - Complete Home Assistant template functions and see parameter hints.

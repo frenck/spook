@@ -10,6 +10,8 @@ from typing import Any
 
 from homeassistant.generated.languages import LANGUAGES
 
+from tests.documentation_helpers import REFERRAL
+
 COMPONENT_PATH = Path("custom_components/spook")
 PLACEHOLDER_PATTERN = re.compile(r"\{[^{}]+\}")
 
@@ -190,3 +192,22 @@ def test_every_translation_file_is_named_after_a_language_that_is_loaded() -> No
     )
 
     assert not never_loaded
+
+
+def test_welcome_links_to_usage() -> None:
+    """Older translations append the usage path to the untagged site address."""
+    for path in (COMPONENT_PATH / "translations").glob("*.json"):
+        welcome = (
+            json.loads(path.read_text(encoding="utf-8"))
+            .get("config", {})
+            .get("create_entry", {})
+            .get("welcome")
+        )
+        if not welcome:
+            continue
+        rendered = welcome.format(
+            documentation_url="https://spook.boo", referral=REFERRAL
+        )
+        assert "(https://spook.boo/usage" in rendered, path
+        if path.stem == "en":
+            assert f"(https://spook.boo/usage{REFERRAL})" in rendered

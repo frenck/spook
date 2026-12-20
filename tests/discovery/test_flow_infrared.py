@@ -30,6 +30,8 @@ from custom_components.spook.discovery import DATA_DISCOVERY, DiscoveredDevice
 from custom_components.spook.discovery.entries import CatalogEntry, InfraredRule
 from custom_components.spook.discovery.infrared import InfraredServiceInfo
 
+from tests.documentation_helpers import REFERRAL
+
 if TYPE_CHECKING:
     from homeassistant.core import HomeAssistant
 
@@ -139,6 +141,10 @@ async def test_a_remote_control_gets_a_card(
     assert result["type"] is FlowResultType.FORM
     assert result["step_id"] == "explain_built_in"
     assert result["description_placeholders"]["receiver"] == "Test IR receiver"
+    assert (
+        result["description_placeholders"]["repository_url"]
+        == GREE.repository_url + REFERRAL
+    )
     assert "marketplace_url" not in result["description_placeholders"]
 
 

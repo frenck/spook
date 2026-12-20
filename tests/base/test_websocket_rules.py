@@ -48,6 +48,7 @@ from custom_components.spook.base.settings import (
     async_get_settings,
 )
 from custom_components.spook.base.websocket import ERR_NOT_LOADED
+from tests.documentation_helpers import REFERRAL
 from tests.dispatcher_helpers import listen
 
 if TYPE_CHECKING:
@@ -335,7 +336,7 @@ async def test_list_describes_every_real_rule(
         "open_issues": 0,
         "ignored_issues": 0,
         "documentation_url": (
-            "https://spook.boo/automation#unknown-referenced-entities"
+            f"https://spook.boo/automation{REFERRAL}#unknown-referenced-entities"
         ),
         "excludable": True,
         "excluded_by": ["entity", "device", "area", "floor"],
