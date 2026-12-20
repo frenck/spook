@@ -1734,8 +1734,10 @@ definitions.
 Use **Find All References** on a local script input, its use in a template,
 or the matching key in a direct call. Spook follows that field across the
 configuration project, including packages and scripts in separate files.
-Calls through `script.turn_on` are excluded because the entity ID can change
-independently of the script key.
+In a linked folder, this also finds keys under `data.variables` for a single
+`script.turn_on` target when Home Assistant confirms which script owns the
+entity ID. Spook checks the ID against an ownership list from the home.
+The YAML and the input names stay local. Offline, only direct calls qualify.
 
 A **Local script** warning flags a missing required input or a likely typo.
 Use **Quick Fix** to add the missing keys or correct the spelling. The check
@@ -1755,8 +1757,9 @@ Spook checks the script key and entity ID separately so
 renaming an entity keeps the original action name working.
 
 Press **F12** on an input key to open its declaration in the called script.
-This works for direct calls in local configuration files and for managed
-calls, including a single `script.turn_on` target confirmed by Home Assistant.
+Direct calls work offline in local configuration files. Linked files and
+managed drafts also support a single `script.turn_on` target confirmed by
+Home Assistant.
 
 When you edit a managed script’s fields, other managed drafts use the open
 script for completions, hovers and input warnings. **Unsaved script** marks

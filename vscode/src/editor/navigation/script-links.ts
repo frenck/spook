@@ -87,7 +87,12 @@ export function scriptPosition(
 export function collectScriptLinks(text: string, lines: LineCounter) {
   const links: IndexedLink[] = [];
 
-  function record(node: unknown, definition = false, invokes = false) {
+  function record(
+    node: unknown,
+    definition = false,
+    invokes = false,
+    launch = false,
+  ) {
     if (
       !isScalar(node) ||
       node.tag ||
@@ -106,6 +111,7 @@ export function collectScriptLinks(text: string, lines: LineCounter) {
         id,
         definition,
         invokes,
+        ...(launch && { launch: true }),
         start,
         end,
         from: lines.linePos(start),
@@ -114,10 +120,11 @@ export function collectScriptLinks(text: string, lines: LineCounter) {
   }
 
   function calls(root: YAMLMap) {
-    for (const { value, invokes } of scriptSlots(root)) {
+    for (const { value, invokes, kind } of scriptSlots(root)) {
       if (isSeq(value))
-        for (const item of value.items) record(item, false, invokes);
-      else record(value, false, invokes);
+        for (const item of value.items)
+          record(item, false, invokes, invokes && kind === "entity");
+      else record(value, false, invokes, invokes && kind === "entity");
     }
   }
 
@@ -128,6 +135,7 @@ export type IndexedLink = ScriptLink & {
   from: Position;
   to: Position;
   invokes: boolean;
+  launch?: boolean;
 };
 type Position = { line: number; col: number };
 type Hit = {

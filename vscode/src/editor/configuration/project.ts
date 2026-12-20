@@ -608,6 +608,11 @@ export function project(
       entityReferences,
       entityLocations,
       scriptLocations: scripts.locations,
+      hasScriptLaunches() {
+        for (const file of parsed.values())
+          if (file.scripts.some((link) => link.launch)) return true;
+        return false;
+      },
       scriptCallerPaths(action: string) {
         const paths: string[] = [];
         for (const [path, file] of parsed)

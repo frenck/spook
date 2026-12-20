@@ -1,5 +1,5 @@
 import { scriptDraftFields } from "../scripts/draft-fields.ts";
-import { directScript } from "../scripts/identities.ts";
+import { directScript, type scriptIdentities } from "../scripts/identities.ts";
 import { scriptFieldRange } from "../scripts/field-range.ts";
 import { scriptCallSites } from "../scripts/input-sites.ts";
 import { flowContext } from "./package-scope.ts";
@@ -71,6 +71,7 @@ export async function scriptFieldDefinition(
   path: string,
   text: string,
   offset: number,
+  scripts?: () => Promise<ReturnType<typeof scriptIdentities> | undefined>,
 ) {
   if (
     data.limited ||
@@ -83,13 +84,16 @@ export async function scriptFieldDefinition(
   );
   if (!source) return;
   for (const call of scriptCallSites(source)) {
-    // A turn_on target is an entity ID and may have been renamed independently.
-    if (call.entity) continue;
     const field = call.fields.find(
       ({ start, end }) => start <= offset && offset <= end,
     );
     if (!field) continue;
-    const resolved = await scriptBody(data, path, text, call.action);
+    // A launch uses the entity ID, which can differ from the script key.
+    const action = call.entity
+      ? (await scripts?.().catch(() => undefined))?.action(call.entity)
+      : call.action;
+    if (!action) return;
+    const resolved = await scriptBody(data, path, text, action);
     if (!resolved) return;
     const { target, body } = resolved;
     const span = scriptFieldRange(body.text, field.id);

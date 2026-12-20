@@ -1,3 +1,4 @@
+import { scriptLookup } from "../navigation/script-lookup.ts";
 import { selectorProblems } from "./blueprints/selector-problems.ts";
 import { registerConfigurationFolder } from "./add-folder.ts";
 import { responseProblems } from "../validation/response-values.ts";
@@ -342,14 +343,23 @@ export function registerConfiguration(
               new Location(projectUri(source.folder, path), new Position(0, 0)),
           );
         if (!source || token.isCancellationRequested) return;
+        const version = doc.version;
+        const lookup = scriptLookup(
+          async () => (await options.live?.(doc))?.data,
+          () =>
+            !token.isCancellationRequested &&
+            !doc.isClosed &&
+            version === doc.version &&
+            source.current(),
+        );
         const field = await scriptFieldDefinition(
           source.data,
           source.path,
           doc.getText(),
           doc.offsetAt(position),
+          lookup.read,
         );
-        if (!field || !source.current() || token.isCancellationRequested)
-          return;
+        if (!field || !(await lookup.valid())) return;
         return new Location(
           projectUri(source.folder, field.path),
           new Range(

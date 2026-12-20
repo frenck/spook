@@ -1,3 +1,4 @@
+import { scriptLookup } from "./script-lookup.ts";
 import { scriptFieldReferences } from "../configuration/script-references.ts";
 import { flowContext } from "../configuration/package-scope.ts";
 import {
@@ -41,6 +42,7 @@ export function registerScriptNavigation(
       mode,
     );
     if (!matches.length && mode !== "definition") {
+      const lookup = scriptLookup(async () => live?.(doc), current);
       const fields = await scriptFieldReferences(
         source.data,
         source.path,
@@ -48,8 +50,9 @@ export function registerScriptNavigation(
         doc.offsetAt(position),
         mode === "all",
         current,
+        lookup.read,
       );
-      if (!fields || !current()) return;
+      if (!fields || !(await lookup.valid())) return;
       matches.push(...fields);
     }
     if (!matches.length) return;

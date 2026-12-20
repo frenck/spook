@@ -1,3 +1,4 @@
+import type { scriptIdentities } from "../scripts/identities.ts";
 import { scriptFieldRange } from "../scripts/field-range.ts";
 import { scriptFieldUses } from "../scripts/field-uses.ts";
 import { scriptCallSites } from "../scripts/input-sites.ts";
@@ -33,6 +34,7 @@ export async function scriptFieldReferences(
   offset: number,
   includeDeclaration: boolean,
   current: () => boolean,
+  scripts?: () => Promise<ReturnType<typeof scriptIdentities> | undefined>,
 ) {
   if (
     !current() ||
@@ -48,6 +50,7 @@ export async function scriptFieldReferences(
     part.kind === "script"
       ? scriptFieldUses(part.text, offset - part.start)
       : undefined;
+  let identities: ReturnType<typeof scriptIdentities> | undefined;
   let action: string | undefined;
   let name: string | undefined;
   if (binding) {
@@ -55,12 +58,15 @@ export async function scriptFieldReferences(
     name = binding.name;
   } else {
     for (const call of scriptCallSites(part)) {
-      if (call.entity) continue;
       const field = call.fields.find(
         (field) => field.start <= offset && offset <= field.end,
       );
       if (!field) continue;
-      action = call.action;
+      if (call.entity) {
+        identities = await scripts?.().catch(() => undefined);
+        if (!current()) return;
+        action = identities?.action(call.entity);
+      } else action = call.action;
       name = field.id;
       break;
     }
@@ -89,7 +95,15 @@ export async function scriptFieldReferences(
   )
     return;
 
-  for (const file of data.scriptCallerPaths(action)) {
+  if (!identities && data.hasScriptLaunches()) {
+    identities = await scripts?.().catch(() => undefined);
+    if (!current()) return;
+  }
+  const entity = identities?.entity(action);
+  const files = new Set(data.scriptCallerPaths(action));
+  if (entity && entity !== action)
+    for (const file of data.scriptCallerPaths(entity)) files.add(file);
+  for (const file of files) {
     if (!current()) return;
     if (data.parents(file).length > 1) continue;
     const yaml =
@@ -100,7 +114,8 @@ export async function scriptFieldReferences(
       file === path ? parts : sections(yaml, flowContext({ data, path: file }));
     for (const section of callers)
       for (const call of scriptCallSites(section)) {
-        if (call.entity || call.action !== action) continue;
+        if (call.entity ? call.entity !== entity : call.action !== action)
+          continue;
         for (const field of call.fields)
           if (field.id === name) add(file, field);
       }

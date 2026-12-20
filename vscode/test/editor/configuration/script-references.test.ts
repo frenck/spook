@@ -5,6 +5,8 @@ import {
   project,
 } from "../../../src/editor/configuration/project.ts";
 import { scriptFieldReferences } from "../../../src/editor/configuration/script-references.ts";
+import { scriptIdentities } from "../../../src/editor/scripts/identities.ts";
+
 const caller = `automation:
   - alias: 🌙
     actions:
@@ -183,4 +185,184 @@ test("ambiguous definitions and cancelled reads yield no references", async () =
     undefined,
   );
   assert.equal(active, false);
+});
+
+const renamed = {
+  entity_id: "script.renamed",
+  script_key: "welcome",
+  ownership: "file",
+};
+const collision = {
+  entity_id: "script.welcome",
+  script_key: "other",
+  ownership: "file",
+};
+const mixed = `sequence:
+  - action: script.welcome
+    data: {message: direct}
+  - action: script.turn_on
+    target: {entity_id: script.renamed}
+    data: {variables: {'message': launched}}
+  - action: script.turn_on
+    target: {entity_id: script.welcome}
+    data: {variables: {message: other}}
+  - action: script.renamed
+    data: {message: unrelated}`;
+const legacy = `sequence:
+  - service: script.turn_on
+    data:
+      entity_id: script.renamed
+      variables:
+        message: legacy`;
+const mixedPath = "scripts/mixed.yaml";
+const legacyPath = "scripts/legacy.yaml";
+const linked = {
+  [path]: welcome,
+  [other]: welcome,
+  [mixedPath]: mixed,
+  [legacyPath]: legacy,
+};
+const identities = async () => scriptIdentities([renamed, collision]);
+
+test("renamed launches and direct callers share exact locations once, including legacy data targets", async () => {
+  const { data } = await fixture(root, linked);
+  for (const [file, text, offset] of [
+    [mixedPath, mixed, mixed.indexOf("'message'") + 2],
+    [legacyPath, legacy, legacy.indexOf("message")],
+    [configuration, root, root.indexOf("message")],
+    [path, welcome, welcome.indexOf("message")],
+  ] as const) {
+    const refs = await scriptFieldReferences(
+      data,
+      file,
+      text,
+      offset,
+      true,
+      () => true,
+      identities,
+    );
+    const expected = [
+      [configuration, 6, 12, 19],
+      [mixedPath, 3, 12, 19],
+      [mixedPath, 6, 25, 32],
+      [legacyPath, 6, 9, 16],
+    ];
+    if (file !== path) expected.push([path, 2, 3, 10], [path, 5, 15, 22]);
+    assert.deepEqual(
+      refs?.map((r) => [r.path, r.start.line, r.start.col, r.end.col]).sort(),
+      expected.sort(),
+      file,
+    );
+  }
+});
+
+test("a launch entity sharing a direct action name belongs only to its registered script", async () => {
+  const { data } = await fixture(root, linked);
+  const refs = await scriptFieldReferences(
+    data,
+    mixedPath,
+    mixed,
+    mixed.indexOf("message: other"),
+    true,
+    () => true,
+    identities,
+  );
+  assert.deepEqual(
+    refs?.map((r) => [r.path, r.start.line]),
+    [
+      [other, 2],
+      [other, 5],
+      [mixedPath, 9],
+    ],
+  );
+});
+
+test("missing and ambiguous identities suppress launches but retain direct calls", async () => {
+  const { data } = await fixture(root, linked);
+  for (const rows of [
+    undefined,
+    [renamed, { ...renamed, entity_id: "script.another" }],
+    [renamed, { ...renamed, script_key: "other" }],
+  ]) {
+    const lookup = async () => rows && scriptIdentities(rows);
+    assert.equal(
+      await scriptFieldReferences(
+        data,
+        legacyPath,
+        legacy,
+        legacy.indexOf("message"),
+        true,
+        () => true,
+        lookup,
+      ),
+      undefined,
+    );
+    const refs = await scriptFieldReferences(
+      data,
+      path,
+      welcome,
+      welcome.indexOf("message"),
+      false,
+      () => true,
+      lookup,
+    );
+    assert.deepEqual(
+      refs?.map((r) => [r.path, r.start.line]),
+      [
+        [configuration, 6],
+        [mixedPath, 3],
+      ],
+    );
+  }
+});
+
+test("discard references if the connection changes during identity lookup", async () => {
+  const { data } = await fixture(root, linked);
+  let current = true;
+  const refs = await scriptFieldReferences(
+    data,
+    legacyPath,
+    legacy,
+    legacy.indexOf("message"),
+    true,
+    () => current,
+    async () => {
+      current = false;
+      return identities();
+    },
+  );
+  assert.equal(current, false);
+  assert.equal(refs, undefined);
+});
+
+test("dynamic or multi-script targets cannot bind variables to one script", async () => {
+  for (const target of ['"{{ target }}"', "[script.renamed, script.welcome]"]) {
+    const text = legacy.replace("script.renamed", target);
+    const { data } = await fixture(root, { ...linked, [legacyPath]: text });
+    assert.equal(
+      await scriptFieldReferences(
+        data,
+        legacyPath,
+        text,
+        text.indexOf("message"),
+        true,
+        () => true,
+        identities,
+      ),
+      undefined,
+    );
+    const refs = await scriptFieldReferences(
+      data,
+      path,
+      welcome,
+      welcome.indexOf("message"),
+      false,
+      () => true,
+      identities,
+    );
+    assert.equal(
+      refs?.some((r) => r.path === legacyPath),
+      false,
+    );
+  }
 });

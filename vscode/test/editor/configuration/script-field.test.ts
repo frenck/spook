@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { scriptIdentities } from "../../../src/editor/scripts/identities.ts";
 import {
   configuration,
   project,
@@ -200,4 +201,94 @@ test("reject indirect, ambiguous and unsafe local script metadata", async () => 
     await localScriptFields(data, source, text, "script.turn_on"),
     undefined,
   );
+});
+
+const launch = caller
+  .replace(
+    "action: script.welcome",
+    "action: script.turn_on\n        target: {entity_id: script.arrival}",
+  )
+  .replace('"message": hello', 'variables: {"message": hello}');
+const renamed = {
+  entity_id: "script.arrival",
+  script_key: "welcome",
+  ownership: "file",
+};
+
+test("launch inputs resolve the verified script key even when the renamed ID matches a different file", async () => {
+  const { data, source, text } = await fixture(
+    launch + "\nscript: !include_dir_named scripts",
+    {
+      "scripts/welcome.yaml": body,
+      "scripts/arrival.yaml": body,
+    },
+  );
+  const offset = text.indexOf("message") + 2;
+  for (const scripts of [
+    async () => undefined,
+    async () => {
+      throw Error("offline");
+    },
+    async () => scriptIdentities([]),
+    async () =>
+      scriptIdentities([renamed, { ...renamed, entity_id: "script.second" }]),
+    async () =>
+      scriptIdentities([renamed, { ...renamed, script_key: "arrival" }]),
+  ]) {
+    assert.equal(
+      await scriptFieldDefinition(data, source, text, offset, scripts),
+      undefined,
+    );
+  }
+  assert.deepEqual(
+    await scriptFieldDefinition(data, source, text, offset, async () =>
+      scriptIdentities([renamed]),
+    ),
+    {
+      path: "scripts/welcome.yaml",
+      start: { line: 3, col: 4 },
+      end: { line: 3, col: 11 },
+    },
+  );
+});
+
+test("only consult script identities for a launch input key", async () => {
+  let reads = 0;
+  const scripts = async () => {
+    reads++;
+    return scriptIdentities([renamed]);
+  };
+  const { data, source, text } = await fixture(
+    launch +
+      "\n" +
+      caller.slice(caller.indexOf("  - alias:")) +
+      "\nscript: !include scripts.yaml",
+    { "scripts.yaml": dictionary },
+  );
+  for (const word of [
+    "script.turn_on",
+    "script.arrival",
+    "variables",
+    "hello",
+  ]) {
+    assert.equal(
+      await scriptFieldDefinition(
+        data,
+        source,
+        text,
+        text.indexOf(word) + 1,
+        scripts,
+      ),
+      undefined,
+    );
+  }
+  const direct = await scriptFieldDefinition(
+    data,
+    source,
+    text,
+    text.lastIndexOf("message") + 1,
+    scripts,
+  );
+  assert.equal(direct?.path, "scripts.yaml");
+  assert.equal(reads, 0);
 });

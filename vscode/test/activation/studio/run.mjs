@@ -1,3 +1,4 @@
+import { checkScriptLaunch, installScriptLaunch } from "./script-launch.mjs";
 import { checkScriptReferences } from "./script-references.mjs";
 import { checkScriptDiagnostics } from "./script-diagnostics.mjs";
 import { checkScriptDefault } from "./script-default.mjs";
@@ -108,6 +109,7 @@ async function managed(page, home, rollback = false) {
     await checkFindEntity(page, home);
     await checkLive(page);
     await checkScriptDefault(page);
+    await checkScriptLaunch(page);
     await checkLinkedDashboard(page, home);
     await checkIntegration(page, home);
     console.log("Linked file checks followed the cursor and stopped");
@@ -274,6 +276,7 @@ lovelace:
   const formatted = source.replace("alias:   ", "alias: ");
   assert.equal(readFileSync(file, "utf8"), formatted);
   console.log("Offline YAML navigation, formatting and save passed");
+  installScriptLaunch(project);
   const linked =
     formatted +
     `- alias: Morning check
