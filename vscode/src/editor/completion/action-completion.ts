@@ -134,6 +134,8 @@ export function registerActionCompletion(
           ) {
             const span = completionPosition(text, offset);
             if (span?.kind === "action") {
+              const prefix = text.slice(span.start, offset);
+              if (prefix.includes(".") && !prefix.startsWith("script.")) return;
               const range = new Range(
                 doc.positionAt(start + span.start),
                 doc.positionAt(start + span.end),

@@ -912,6 +912,10 @@ test("offline calls complete project scripts, their keys and selector values and
       readScript,
       localScripts: () => ["script.welcome"],
     })();
+  assert.equal(
+    await complete("actions:\n  - action: input_number.set"),
+    undefined,
+  );
   const [action] = await complete(root + "we");
   assert.equal(action.insertText, "script.welcome");
   assert.equal(action.range.start, start + root.length - 7);

@@ -246,7 +246,7 @@ export async function offline(page) {
   await requestSuggestions(page, casual);
   await casual.click();
   await lines.filter({ hasText: "greeting: casual" }).first().waitFor();
-  for (let i = 0; i < 3; i++) await page.keyboard.press("ControlOrMeta+z");
+  await command("File", "Revert File");
   await lines.filter({ hasText: "room: kitchen" }).first().click();
   await page.keyboard.press("Home");
   await page.keyboard.press("ArrowRight");
