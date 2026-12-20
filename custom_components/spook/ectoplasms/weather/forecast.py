@@ -111,6 +111,10 @@ class ForecastNotKnownError(HomeAssistantError):
 
 def field_missing(key: str) -> ForecastNotKnownError:
     """Return the error of a forecast without a value the question needs."""
+    if key == TEMPLOW:
+        return ForecastNotKnownError(
+            translation_domain=DOMAIN, translation_key="forecast_no_low"
+        )
     return ForecastNotKnownError(
         translation_domain=DOMAIN,
         translation_key="forecast_field_missing",
@@ -215,11 +219,23 @@ def forecast_slots(
     if not starts:
         return ()
 
-    ends = [*starts[1:], starts[-1] + SLOT_SPANS[forecast_type]]
+    ends = [*starts[1:], _last_slot_end(starts[-1], forecast_type)]
     return tuple(
         Slot(start, end, entries[start])
         for start, end in zip(starts, ends, strict=True)
     )
+
+
+def _last_slot_end(start: datetime, forecast_type: str) -> datetime:
+    """Return where the last slot ends, by the clock for a day or half a day.
+
+    A day of the forecast runs to the next midnight, and on the day the
+    clocks change that is 23 or 25 hours away.
+    """
+    span = SLOT_SPANS[forecast_type]
+    if forecast_type == FORECAST_HOURLY:
+        return start + span
+    return dt_util.as_utc(dt_util.as_local(start) + span)
 
 
 @dataclass(frozen=True, slots=True)
@@ -781,6 +797,11 @@ class ThresholdQuestion(Question):
         """Raise when the forecast has nothing in the window to answer with."""
         _require(slots, self.field)
 
+    # pylint: disable-next=unused-argument
+    def missing(self, slot: Slot, forecast_type: str) -> str:  # noqa: ARG002
+        """Return the value a slot lacks when it cannot tell."""
+        return self.field
+
     def answer(self, forecast: Forecast, window: Window) -> Answer:
         """Return the first slot that meets it, or whether the whole window does."""
         part = slots_in_window(forecast, window)
@@ -833,12 +854,13 @@ class TemperatureQuestion(ThresholdQuestion):
         _require(slots, TEMPERATURE)
         needs_low = self.meets.kind != NumericThresholdType.ABOVE
         if needs_low and forecast_type == FORECAST_DAILY:
-            try:
-                _require(slots, TEMPLOW)
-            except ForecastNotKnownError:
-                raise ForecastNotKnownError(
-                    translation_domain=DOMAIN, translation_key="forecast_no_low"
-                ) from None
+            _require(slots, TEMPLOW)
+
+    def missing(self, slot: Slot, forecast_type: str) -> str:
+        """Return the value a slot lacks: with a high by the day, that is the low."""
+        if forecast_type == FORECAST_DAILY and slot.number(TEMPERATURE) is not None:
+            return TEMPLOW
+        return TEMPERATURE
 
 
 @dataclass(frozen=True, slots=True)
@@ -891,9 +913,8 @@ class WeatherWindowQuestion(Question):
     def answer(self, forecast: Forecast, window: Window) -> Answer:
         """Return the first stretch, with its start and its end."""
         part = slots_in_window(forecast, window)
-        _require(part.slots, CONDITION, PRECIPITATION, PRECIPITATION_PROBABILITY)
-        # No presence check of the temperature or the wind: a wet slot is no
-        # without them, so only the slots say what is missing.
+        # No presence checks: a slot one value says no to is no without the
+        # others, so only the slots say what is missing.
         checks = [check for check in (self.temperature, self.wind) if check]
 
         # What a slot could not tell, for the error when there is no stretch.
@@ -913,7 +934,7 @@ class WeatherWindowQuestion(Question):
                 # range needs the high and the low, the others one of them.
                 met = _all_of(values) if check.meets.whole_window else _any_of(values)
                 if met is None:
-                    could_not_tell.append(check.field)
+                    could_not_tell.append(check.missing(slot, forecast.forecast_type))
                 verdicts.append(met)
 
             # A slot another value already says no to is no, not unknown.

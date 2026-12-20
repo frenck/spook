@@ -161,6 +161,20 @@ class TestSlots:
         assert slots[0].end == slots[1].start
         assert slots[1].end - slots[1].start == span
 
+    @pytest.mark.parametrize(
+        ("day", "hours"),
+        [((2026, 3, 29), 23), ((2026, 10, 25), 25)],
+    )
+    def test_a_day_the_clocks_change(
+        self, day: tuple[int, int, int], hours: int
+    ) -> None:
+        """Test the last day of a forecast runs to midnight, when the clocks change too."""
+        slots = _forecast(
+            SUNNY, start=_local(*day), forecast_type="daily", step=timedelta(days=1)
+        ).slots
+
+        assert slots[0].end - slots[0].start == timedelta(hours=hours)
+
     def test_until_the_next_one(self) -> None:
         """Test a gap in the forecast is covered by the slot before it."""
         entries = [
@@ -804,6 +818,30 @@ class TestWeatherWindow:
             ask(question, forecast, _next(2), NOW)
 
         assert err.value.translation_placeholders == {"field": "wind_speed"}
+
+    def test_a_daily_high_without_its_low(self) -> None:
+        """Test a dry day without its low says the low is missing."""
+        forecast = _forecast(
+            {**SUNNY, "temperature": 12},
+            start=_local(2026, 6, 17),
+            forecast_type="daily",
+            step=timedelta(days=1),
+        )
+        question = WeatherWindowQuestion(
+            2 * HOUR, temperature=_temperature("below", upper=10)
+        )
+
+        with pytest.raises(ForecastNotKnownError) as err:
+            ask(question, forecast, {"period": "today"}, NOW)
+
+        assert _reason(err) == "forecast_no_low"
+
+    def test_ruled_out_without_knowing_the_rain(self) -> None:
+        """Test a temperature that rules out every slot is no, without rain values."""
+        forecast = _forecast({"temperature": 5}, {"temperature": 6})
+        question = WeatherWindowQuestion(HOUR, temperature=_temperature("above", 10))
+
+        assert ask(question, forecast, _next(2), NOW).expected is False
 
     def test_runs_until_the_window_ends(self) -> None:
         """Test a stretch that lasts to the end of the window ends there."""
