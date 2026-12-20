@@ -276,7 +276,7 @@ export function registerInputFixes(resolve: ResolveSource) {
             issue.code === "action.option" &&
             issue.range.contains(range.start),
         );
-        const [plan, problems, unknown, support] = await Promise.all([
+        const [plans, problems, unknown, support] = await Promise.all([
           requiredInputs(text, offset, data, local).catch(() => undefined),
           !checkValue
             ? []
@@ -299,9 +299,10 @@ export function registerInputFixes(resolve: ResolveSource) {
         ].filter(({ start, end }) => start <= offset && offset <= end);
         if (
           local &&
-          (matches.length ||
+          (plans ||
+            matches.length ||
             (dashboard
-              ? plan || problems.length
+              ? problems.length
               : problems.some((issue) => issue.code !== undefined)))
         ) {
           try {
@@ -329,23 +330,24 @@ export function registerInputFixes(resolve: ResolveSource) {
               return fix;
             }),
         );
-        if (!plan) return actions;
-
-        const action = new CodeAction(
-          "Add missing required fields — " + plan.fields.join(", "),
-          CodeActionKind.QuickFix,
-        );
-        const edit = SnippetTextEdit.replace(
-          new Range(
-            doc.positionAt(base + plan.start),
-            doc.positionAt(base + plan.end),
-          ),
-          new SnippetString(plan.snippet),
-        );
-        edit.keepWhitespace = true;
-        action.edit = new WorkspaceEdit();
-        action.edit.set(doc.uri, [edit]);
-        return [...actions, action];
+        for (const plan of plans ?? []) {
+          const action = new CodeAction(
+            "Add missing required fields — " + plan.fields.join(", "),
+            CodeActionKind.QuickFix,
+          );
+          const edit = SnippetTextEdit.replace(
+            new Range(
+              doc.positionAt(base + plan.start),
+              doc.positionAt(base + plan.end),
+            ),
+            new SnippetString(plan.snippet),
+          );
+          edit.keepWhitespace = true;
+          action.edit = new WorkspaceEdit();
+          action.edit.set(doc.uri, [edit]);
+          actions.push(action);
+        }
+        return actions;
       },
     },
     { providedCodeActionKinds: [CodeActionKind.QuickFix] },

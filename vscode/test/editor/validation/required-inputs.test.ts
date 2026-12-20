@@ -25,7 +25,7 @@ async function edit(source: string, value: unknown) {
   const offset = source.indexOf("¦");
   assert.notEqual(offset, -1);
   const text = source.replace("¦", "");
-  const result = await requiredInputs(text, offset, home(value));
+  const [result] = (await requiredInputs(text, offset, home(value))) ?? [];
   if (!result) return;
   const edited =
     text.slice(0, result.start) + result.snippet + text.slice(result.end);
@@ -141,7 +141,7 @@ test("linked packages preserve list columns, CRLF and occupied tagged fields", a
   const data = home(schema("title", "message"));
   const at = section.text.indexOf("notify.");
   assert.equal(await requiredInputs(section.text, at, data), undefined);
-  const plan = await requiredInputs(section.text, at, data, true);
+  const [plan] = (await requiredInputs(section.text, at, data, true)) ?? [];
   assert.ok(plan);
   assert.deepEqual(plan.fields, ["message"]);
   assert.equal(
@@ -268,4 +268,58 @@ test("leave likely typos for replacement and insert only other missing fields", 
     await edit(text, schema("message")),
     text.replace("¦", "") + "\n      message: $1",
   );
+});
+
+function closed(...required: string[]) {
+  return {
+    ...schema(...required),
+    type: "object",
+    additionalProperties: false,
+  };
+}
+
+test("offer distinct closed alternatives with common inputs in each edit", async () => {
+  const text = "sequence:\r\n  - action: demo.wait\r\n    data: {}";
+  for (const kind of ["oneOf", "anyOf"]) {
+    const plans = await requiredInputs(
+      text,
+      text.indexOf("wait"),
+      home({
+        [kind]: [closed("room", "duration"), closed("room", "until")],
+      }),
+    );
+    assert.deepEqual(
+      plans?.map((p) => p.snippet),
+      [
+        "\r\n      room: $1\r\n      duration: $2",
+        "\r\n      room: $1\r\n      until: $2",
+      ],
+    );
+  }
+});
+
+test("narrow by existing keys, preserving comments and skipping satisfied or conflicting alternatives", async () => {
+  const value = {
+    anyOf: [closed("room", "duration"), closed("room", "until")],
+  };
+  const text =
+    "triggers:\n  - trigger: demo.¦event\n    options:\n      until: noon # keep";
+  assert.equal(
+    await edit(text, value),
+    text.replace("¦", "") + "\n      room: $1",
+  );
+  for (const key of ["room", "duration", "unknown"])
+    assert.equal(await edit(text + "\n      " + key + ": x", value), undefined);
+});
+
+test("avoid optional, repeated and unsupported branch choices", async () => {
+  const text = "sequence:\n  - action: demo.wait";
+  const plans = (branches: unknown[]) =>
+    requiredInputs(text, text.length, home({ anyOf: branches }));
+  assert.equal(await plans([closed(), closed("until")]), undefined);
+  assert.equal(
+    await plans([closed("duration"), { ...closed("until"), if: {} }]),
+    undefined,
+  );
+  assert.equal((await plans([closed("until"), closed("until")]))?.length, 1);
 });

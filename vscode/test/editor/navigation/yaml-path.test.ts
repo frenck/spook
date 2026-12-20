@@ -59,6 +59,33 @@ test("select the key or dash for an empty value", () => {
   assert.equal(pathAt("# comment", 4), undefined);
 });
 
+test("copy at the end of an inline collection or alias without claiming the next block", () => {
+  const source = [
+    "conditions: []",
+    "actions:",
+    "  - action: light.turn_on",
+    "    target: &room {entity_id: light.hall}",
+    "  - action: light.turn_off",
+    "    target: *room # shared",
+    "",
+  ].join("\r\n");
+  for (const [value, expected] of [
+    ["[]", "data['conditions']"],
+    ["{entity_id: light.hall}", "data['actions'][0]['target']"],
+    ["*room", "data['actions'][1]['target']"],
+  ]) {
+    const path = pathAt(source, source.indexOf(value) + value.length);
+    assert.equal(path, expected);
+    assert.equal(selected(source, expected), value);
+  }
+  assert.equal(
+    pathAt(source, source.indexOf("- action: light.turn_off")),
+    "data['actions'][1]",
+  );
+  const siblings = "first:\n  name: Hall\nsecond: []";
+  assert.equal(pathAt(siblings, siblings.indexOf("second")), "data['second']");
+});
+
 test("reject malformed and ambiguous paths without jumping to a prefix", () => {
   for (const path of [
     "",

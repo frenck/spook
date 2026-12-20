@@ -24,7 +24,15 @@ export function selectionRanges(text: string, offsets: number[]): Span[][] {
   });
   const spans: Span[] = [];
   function add(start: number, end: number) {
-    while (end > start && /[\r\n]/.test(text[end - 1])) end--;
+    // After an indented trailing comment YAML may include the indentation
+    // of the following sibling. Keep spaces on content lines intact.
+    let cursor = end;
+    while (cursor > start) {
+      const char = text[cursor - 1];
+      if (char === "\r" || char === "\n") end = cursor - 1;
+      else if (char !== " " && char !== "\t") break;
+      cursor--;
+    }
     if (start < end && end <= text.length) spans.push({ start, end });
   }
 

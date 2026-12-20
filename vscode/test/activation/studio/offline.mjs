@@ -81,6 +81,27 @@ export async function offline(page) {
   await page.keyboard.press("ControlOrMeta+z");
   await lines.filter({ hasText: "seconds: 5" }).first().waitFor();
   console.log("Replaced a delay unit offline and preserved its value");
+
+  // Verify the exact Home Assistant validation path, including the step index.
+  await lines.filter({ hasText: "seconds: 5" }).first().click();
+  await page.keyboard.press("End");
+  await page.keyboard.press("ArrowLeft");
+  const context = page.context();
+  await context.grantPermissions(["clipboard-read", "clipboard-write"], {
+    origin: new URL(page.url()).origin,
+  });
+  try {
+    await command("Spook", "Copy YAML Path");
+    await page.waitForFunction(
+      async (expected) => (await navigator.clipboard.readText()) === expected,
+      "data['sequence'][1]['delay']['seconds']",
+      { polling: 100 },
+    );
+  } finally {
+    await context.clearPermissions();
+  }
+  console.log("Copied the nested delay path from an offline script");
+
   await lines.filter({ hasText: "room: kitchen" }).first().click();
   await page.keyboard.press("Home");
   await page.keyboard.press("ArrowRight");

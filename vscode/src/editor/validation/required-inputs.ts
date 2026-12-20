@@ -6,7 +6,8 @@ import {
   visit,
   type YAMLMap,
 } from "yaml";
-import { requiredFields, usesOptions } from "./required-fields.ts";
+import type { InputFields } from "./input-schema.ts";
+import { common, requiredFields, usesOptions } from "./required-fields.ts";
 import { dashboardCalls } from "../dashboards/dashboard-calls.ts";
 import { actionName, actionSteps } from "../completion/action-position.ts";
 import {
@@ -160,20 +161,37 @@ export async function requiredInputs(
   const site = insertion(text, row, section);
   if (!site) return;
   if (!section && row.has("options")) return;
-  const schema = action
+  const schema: InputFields = action
     ? await data.schema(platform)
     : await data.platforms.schema(scope, platform);
-  const fields = requiredFields(scope, schema, site.existing);
-  if (!fields.length) return;
   const newline = text.includes("\r\n") ? "\r\n" : "\n";
-  const lines = fields.map(
-    (name, index) => " ".repeat(site.indent) + name + ": $" + (index + 1),
-  );
-  if (site.header) lines.unshift(site.header);
-  return {
-    start: site.start,
-    end: site.end,
-    snippet: newline + lines.join(newline),
-    fields,
-  };
+  const plans = [];
+  const seen = new Set<string>();
+  for (const branch of schema.choices ?? [schema]) {
+    if (
+      schema.choices &&
+      site.existing.some(
+        (key) =>
+          !branch.has(key) && (section || action || !common[scope].has(key)),
+      )
+    )
+      continue;
+    const fields = requiredFields(scope, branch, site.existing);
+    // A satisfied branch needs no edit. Don't prompt for a competing one.
+    if (!fields.length) return;
+    const key = [...fields].sort().join(",");
+    if (seen.has(key)) continue;
+    seen.add(key);
+    const lines = fields.map(
+      (name, index) => " ".repeat(site.indent) + name + ": $" + (index + 1),
+    );
+    if (site.header) lines.unshift(site.header);
+    plans.push({
+      start: site.start,
+      end: site.end,
+      snippet: newline + lines.join(newline),
+      fields,
+    });
+  }
+  return plans.length ? plans : undefined;
 }

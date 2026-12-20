@@ -80,3 +80,16 @@ test("every chain is strictly nested even during incomplete edits", () => {
     }
   }
 });
+
+test("a trailing step comment never takes the next step’s indentation", () => {
+  for (const eol of ["\n", "\r\n"]) {
+    const first = ["- alias: First", "    delay: 1", "    # wait here"].join(
+      eol,
+    );
+    const second = "- delay: 2";
+    const text = ["actions:", "  " + first, "  " + second, ""].join(eol);
+    const [comment, next] = selections(text, "wait here", second);
+    assert.equal(comment[0], first);
+    assert.equal(next[0], second);
+  }
+});

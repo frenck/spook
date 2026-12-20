@@ -120,3 +120,15 @@ test("skip watch for oversized decoded templates and reject tagged values", asyn
   source = "value: !secret '{{ name }}'";
   assert.equal(await cursor(), undefined);
 });
+
+test("a whole selected scalar can escape the Jinja delimiters in YAML", async () => {
+  const text = String.raw`message: "\u007b\u007b name }}"`;
+  registerInspectionActions(async () => ({ ...source, text, data: undefined }));
+  const range = { start: base + text.indexOf('"'), end: base + text.length };
+  const actions = await languages.actions(doc, range, {}, {});
+  assert.deepEqual(actions.map(commandId), ["spook.decodeTemplate"]);
+  assert.equal(
+    await languages.actions(doc, { ...range, end: range.end - 1 }, {}, {}),
+    undefined,
+  );
+});

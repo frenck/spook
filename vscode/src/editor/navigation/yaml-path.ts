@@ -88,10 +88,14 @@ export function pathAt(text: string, offset: number): string | undefined {
         /^:?[ \t]*$/.test(text.slice(key.end, offset))
       )
         return true;
+      if (offset < start || offset > end) return false;
+      // End puts the cursor just after a scalar, alias or closing bracket.
+      // Block collections can end at the start of the next sibling instead.
       return (
-        start <= offset &&
-        (offset < end ||
-          (offset === end && (isScalar(node) || offset === text.length)))
+        offset < end ||
+        offset === text.length ||
+        !(isMap(node) || isSeq(node)) ||
+        node.flow === true
       );
     });
     if (!field) break;

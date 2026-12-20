@@ -10,7 +10,7 @@ import {
 } from "vscode";
 import type { Remote } from "../../connection/session.ts";
 import type { ResolveSource } from "../completion/source.ts";
-import { decodedTemplate, selectedTemplate } from "./decoded.ts";
+import { decodedTemplate, selectedTemplate, templateText } from "./decoded.ts";
 import { renderOnce, renderedText } from "./render.ts";
 
 export function registerTemplateInspection(
@@ -82,10 +82,11 @@ export function registerTemplateInspection(
       )
         return;
       const offset = start - source.start;
+      const text = templateText(source, document);
       const template =
         render && !selection.isEmpty
-          ? selectedTemplate(source.text, offset, end - source.start)
-          : decodedTemplate(source.text, offset)?.value;
+          ? selectedTemplate(text, offset, end - source.start)
+          : decodedTemplate(text, offset)?.value;
       if (!template) {
         void window.showInformationMessage(
           render

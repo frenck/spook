@@ -10,6 +10,11 @@ import {
 } from "../../../src/editor/templates/render.ts";
 
 for (const [raw, value] of [
+  [String.raw`"\x7b\x7b name }}"`, "{{ name }}"],
+  [
+    String.raw`"\u007b% if ok %}yes\u007b% endif %}"`,
+    "{% if ok %}yes{% endif %}",
+  ],
   ["'{{ states(''light.kitchen'') }}'", "{{ states('light.kitchen') }}"],
   ['"{{ x }}\\n{{ y }}"', "{{ x }}\n{{ y }}"],
   [">-\n  {{ x }}\n  {{ y }}\n", "{{ x }} {{ y }}"],
@@ -18,7 +23,8 @@ for (const [raw, value] of [
 ])
   test("decode template " + JSON.stringify(raw), () => {
     const text = "message: " + raw;
-    assert.equal(decodedTemplate(text, text.indexOf("{"))?.value, value);
+    const cursor = text.includes("{") ? text.indexOf("{") : text.indexOf("\\");
+    assert.equal(decodedTemplate(text, cursor)?.value, value);
     assert.equal(selectedTemplate(text, 9, text.length), value);
   });
 
@@ -260,4 +266,39 @@ test("a failed late cleanup cannot replace a completed render", async () => {
     "{{ x }}",
   );
   assert.deepEqual(result, { result: "done" });
+});
+
+test("block endings match Home Assistant when the final line has no break", () => {
+  for (const style of ["|", "|+", "|-", ">", ">+", ">-"]) {
+    const raw = style + "\r\n  {{ name }}  ";
+    const text = "message: " + raw;
+    assert.equal(
+      decodedTemplate(text, text.indexOf("{"))?.value,
+      "{{ name }}  ",
+      style,
+    );
+    assert.equal(selectedTemplate(text, 9, text.length), "{{ name }}  ", style);
+    const final = style.endsWith("-") ? "" : "\n";
+    for (const ending of ["\n", "\r\n", "\n  "])
+      assert.equal(
+        decodedTemplate(text + ending, text.indexOf("{"))?.value,
+        "{{ name }}  " + final,
+        style,
+      );
+  }
+  const quoted = String.raw`message: "{{ name }}\n"`;
+  assert.equal(
+    decodedTemplate(quoted, quoted.indexOf("{"))?.value,
+    "{{ name }}\n",
+  );
+});
+
+test("keep indented whitespace content separate from a real trailing break", () => {
+  const block = "message: |+\n  {{ name }}\n    ";
+  const cursor = block.indexOf("{");
+  assert.equal(decodedTemplate(block, cursor)?.value, "{{ name }}\n  ");
+  assert.equal(
+    decodedTemplate(block + "\n  ", cursor)?.value,
+    "{{ name }}\n  \n",
+  );
 });

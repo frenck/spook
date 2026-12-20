@@ -14,7 +14,11 @@ import type { ResolveSource } from "../completion/source.ts";
 import { display } from "../explore/inspection/attributes.ts";
 import type { entityTree } from "../explore/tree/entity-tree.ts";
 import { matchesInspection } from "../templates/inspection-target.ts";
-import { decodedTemplate, selectedTemplate } from "../templates/decoded.ts";
+import {
+  decodedTemplate,
+  selectedTemplate,
+  templateText,
+} from "../templates/decoded.ts";
 
 type Entities = ReturnType<typeof entityTree>;
 type Template = {
@@ -270,9 +274,10 @@ export function registerWatch(
     }
     const offset = startOffset - source.start;
     const end = endOffset - source.start;
+    const yaml = templateText(source, document);
     const text = selection.isEmpty
-      ? decodedTemplate(source.text, offset)?.value
-      : selectedTemplate(source.text, offset, end);
+      ? decodedTemplate(yaml, offset)?.value
+      : selectedTemplate(yaml, offset, end);
     if (!text || text.length > 4096 || /!secret\b/i.test(text)) {
       void window.showInformationMessage(
         "Select a template or place the cursor inside one. Watch accepts up to 4096 characters without secrets.",

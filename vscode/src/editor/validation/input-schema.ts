@@ -112,6 +112,7 @@ function property(schema: unknown, depth = 0): InputField {
 
 export type InputFields = Map<string, InputField> & {
   closed?: true;
+  choices?: Map<string, InputField>[];
   exclusivePairs?: [string, string][];
 };
 
@@ -154,12 +155,50 @@ function exclusivePairs(allOf: unknown, fields: InputFields) {
   return pairs;
 }
 
+function closedChoice(choice: unknown, fields: Map<string, InputField>) {
+  if (
+    !mapping(choice) ||
+    choice.type !== "object" ||
+    choice.additionalProperties !== false
+  )
+    return false;
+  const { properties, required } = choice;
+  return (
+    mapping(properties) &&
+    Object.keys(properties).length === fields.size &&
+    Object.keys(choice).every((key) =>
+      ["type", "properties", "required", "additionalProperties"].includes(key),
+    ) &&
+    Array.isArray(required) &&
+    required.length > 0 &&
+    required.every(
+      (id) =>
+        typeof id === "string" &&
+        /^[a-z_][a-z0-9_]*$/.test(id) &&
+        fields.has(id),
+    )
+  );
+}
+
 export function inputFields(schema: unknown): InputFields {
   const fields: InputFields = new Map();
   if (!mapping(schema)) return fields;
   const choices = schema.anyOf ?? schema.oneOf;
   if (Array.isArray(choices) && choices.length && choices.length <= 256) {
     const branches = choices.map(objectFields);
+    // A closed object branch tells us which existing keys rule it out.
+    // Keep these choices separate from unconditional validation constraints.
+    if (
+      choices.length > 1 &&
+      choices.length <= 12 &&
+      Object.keys(schema).every(
+        (key) => key === "type" || key === "anyOf" || key === "oneOf",
+      ) &&
+      (schema.type === undefined || schema.type === "object") &&
+      !("anyOf" in schema && "oneOf" in schema) &&
+      choices.every((choice, i) => closedChoice(choice, branches[i]))
+    )
+      fields.choices = branches;
     const names = new Set(branches.flatMap((branch) => [...branch.keys()]));
     for (const name of names)
       fields.set(

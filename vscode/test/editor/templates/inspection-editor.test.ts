@@ -4,6 +4,7 @@ import test from "node:test";
 import type { ExtensionContext } from "vscode";
 import type { Remote } from "../../../src/connection/session.ts";
 import type { CompletionSource } from "../../../src/editor/completion/source.ts";
+import { sections } from "../../../src/editor/configuration/sections.ts";
 import type { HomeData } from "../../../src/editor/home/home-data.ts";
 
 const api =
@@ -35,8 +36,9 @@ const { registerTemplateInspection } =
 hooks.deregister();
 
 function host(
-  source: Pick<CompletionSource, "kind" | "templateFlow"> = {},
+  source: Partial<CompletionSource> = {},
   expression = "{{ 1 }}",
+  file = "",
 ) {
   const opened: string[] = [];
   const subscriptions: ((event: unknown) => void)[] = [];
@@ -55,7 +57,12 @@ function host(
       },
     },
   } as unknown as Remote;
-  const document = { version: 2, uri: "spook://test", offsetAt: Number };
+  const document = {
+    version: 2,
+    uri: "spook://test",
+    offsetAt: Number,
+    getText: () => file,
+  };
   const selection = {
     start: 11,
     end: 11,
@@ -72,9 +79,9 @@ function host(
     () => remote,
     async () => ({
       data: {} as HomeData,
-      ...source,
       text: "value: " + JSON.stringify(expression),
       start: 0,
+      ...source,
       current: () => true,
     }),
   );
@@ -173,4 +180,41 @@ test("an old refactor or changed document cannot send a different expression", a
   h.document.version++;
   await result;
   assert.equal(h.subscriptions.length, 0);
+});
+
+test("inspect and render use the actual line break between linked sections", async () => {
+  for (const newline of ["\n", "\r\n"]) {
+    for (const [ending, expected] of [
+      ["", "{{ name }}"],
+      [newline + "- alias: Next", "{{ name }}\n"],
+      [newline + newline + "- alias: Next", "{{ name }}\n\n"],
+    ]) {
+      const file =
+        [
+          "- alias: Before",
+          "- alias: Current",
+          "  description: |+",
+          "    {{ name }}",
+        ].join(newline) + ending;
+      const section = sections(file, "automation")[1];
+      assert.ok(section.start > 0);
+      const h = host(
+        { ...section, documentEntities: () => [] },
+        expected,
+        file,
+      );
+      h.editor.selection.start = h.editor.selection.end = file.indexOf("{");
+      await commands["spook.decodeTemplate"]();
+      assert.equal(
+        workspace.provider.provideTextDocumentContent(h.opened[0]),
+        expected + "\n\nEscaped value\n\n" + JSON.stringify(expected),
+      );
+      assert.equal(h.subscriptions.length, 0);
+      const pending = h.render();
+      await Promise.resolve();
+      h.subscriptions[0]({ result: "rendered" });
+      await pending;
+      assert.equal(h.stops(), 1);
+    }
+  }
 });

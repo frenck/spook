@@ -450,3 +450,23 @@ test("named templates stay private to their home and restore paused until explic
   assert.equal(h.feeds.length, 2);
   assert.equal(h.storage.size, 0);
 });
+
+test("watch preserves linked section breaks and omits synthetic final newlines", async () => {
+  const text = "message: |+\n  {{ name }}";
+  const prefix = "# linked\n";
+  for (const ending of ["", "\r\n- alias: Next"]) {
+    const h = host(text, prefix.length);
+    Object.assign(h.source, { kind: "automation", documentEntities: () => [] });
+    const editor = window.activeTextEditor;
+    editor.document.getText = () => prefix + text + ending;
+    h.visible(true);
+    editor.selection = selection(prefix.length + text.indexOf("{"));
+    await h.handlers["spook.watchTemplate"]();
+    assert.deepEqual(h.feeds[0].fields, {
+      template: ending ? "{{ name }}\n" : "{{ name }}",
+      strict: true,
+      report_errors: true,
+      timeout: 1,
+    });
+  }
+});

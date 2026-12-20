@@ -567,7 +567,10 @@ Offline editing continues to work.
 - Check literal values against the home’s action, trigger and condition
   schemas. **Quick Fix** can correct a numeric limit or a likely spelling
   mistake. On an action, trigger or condition, use **Quick Fix** to insert
-  missing required fields, then press Tab to fill them in.
+  missing required fields, then press Tab to fill them in. When the home
+  describes several complete alternatives, choose the set you want. Spook
+  leaves existing values alone and skips alternatives that conflict with
+  keys you already entered.
 - Preview supported icons next to their names. Click a color swatch to
   edit a literal RGB or hex color. Color editing also works offline.
 - Check **Problems** for broken targets in visible automations and scripts.
