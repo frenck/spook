@@ -10,6 +10,11 @@ for (const [entry, platform] of [
   await build({
     entryPoints: [`src/${entry}.ts`],
     bundle: true,
+    define: {
+      __SPOOK_MARKETPLACE__: String(
+        entry === "desktop" && process.env.SPOOK_PUBLISH_EDITORS === "true",
+      ),
+    },
     platform,
     format: "cjs",
     external: ["vscode"],

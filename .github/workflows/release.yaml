@@ -65,6 +65,7 @@ jobs:
         if: steps.tag.outputs.stable == 'true'
         env:
           RELEASE_TAG: ${{ github.event.release.tag_name }}
+          SPOOK_PUBLISH_EDITORS: ${{ vars.SPOOK_PUBLISH_EDITORS == 'true' }}
         run: |
           npm ci --ignore-scripts --prefix vscode
           python3 script/editor_package.py "${RELEASE_TAG}"

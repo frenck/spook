@@ -2878,6 +2878,12 @@
           "scope": "resource",
           "description": "Show Spook’s YAML color swatches and offer the color picker."
         },
+        "spook.reviews.enabled": {
+          "type": "boolean",
+          "default": true,
+          "scope": "application",
+          "description": "Allow one invitation to review Spook on the Visual Studio Marketplace after a week and five active editing days. Progress stays in this VS Code profile."
+        },
         "spook.inlineDiagnosticsSeverity": {
           "type": "string",
           "enum": [

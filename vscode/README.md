@@ -41,6 +41,12 @@ not reload Home Assistant. The Spook integration is optional for local editing.
 - Choose the home name in the status bar to switch homes, inspect the
   connection or disconnect. Each open draft stays bound to its original home.
 
+Marketplace builds on desktop VS Code may ask once for an honest review
+after a week and five days of editing Home Assistant YAML. Closing the
+invitation dismisses it permanently for that profile. Disable
+`spook.reviews.enabled` to skip it. The editing day count and dates stay
+local. Only **Leave a Review** opens the Marketplace.
+
 ## Color themes
 
 Open **Preferences: Color Theme** and type **Home Assistant** or **Spook**.

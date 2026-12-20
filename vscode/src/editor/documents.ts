@@ -1,3 +1,4 @@
+import { registerReview } from "../reviews/prompt.ts";
 import { draftCatalog } from "./scripts/draft-catalog.ts";
 import { registerEntitySummary } from "./navigation/entities/summary.ts";
 import { registerInspectionActions } from "./templates/inspection-actions.ts";
@@ -103,6 +104,8 @@ import { registerFiles } from "./workspace/draft-files.ts";
 import { registerExplorer } from "./workspace/home-explorer.ts";
 import { registerYamlEditor } from "./yaml/yaml-editor.ts";
 
+declare const __SPOOK_MARKETPLACE__: boolean;
+
 export function registerDocuments(
   context: ExtensionContext,
   api: EditorAPI,
@@ -130,6 +133,15 @@ export function registerDocuments(
     changed,
   } = files;
   const projects = configurationProjects();
+  if (typeof __SPOOK_MARKETPLACE__ !== "undefined" && __SPOOK_MARKETPLACE__)
+    registerReview(
+      context,
+      async (doc) => {
+        if (doc.uri.scheme === "spook") return !!lookup(doc.uri);
+        return !!(await projects.get(doc))?.current();
+      },
+      true,
+    );
   const refreshNavigation = registerNavigationChecks(context, projects, lookup);
   function refreshConfiguration() {
     refreshNavigation();
