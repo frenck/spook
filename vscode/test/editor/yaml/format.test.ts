@@ -304,3 +304,52 @@ test("compare a compact alias graph without expanding it", () => {
   assert.match(result, /row16: &n16 \[ \*n15, \*n15, \*n15 \]/);
   assert.equal(formatConfiguration(result), result);
 });
+
+test("included fragments retain exact tags and scalar spelling without accepting unknown syntax", () => {
+  for (const reference of [
+    "!secret   'front door'",
+    "!include_dir_named   scripts",
+    "!input   room",
+    "!env_var   HOST 127.0.0.1",
+  ]) {
+    const text = reference + " # keep\n";
+    const expected = text.replace("   ", " ");
+    assert.equal(formatConfiguration(text, true), expected);
+    assert.equal(formatConfiguration(expected, true), expected);
+    assert.equal(formatConfiguration(text), undefined);
+    assert.equal(formatYaml(text), undefined);
+  }
+  for (const rejected of [
+    "!include",
+    "!custom   abc",
+    "!secret   [key]",
+    "!input   |\n  key",
+    "plain text",
+    '!include "p\\u0061th"',
+  ])
+    assert.equal(formatConfiguration(rejected, true), undefined);
+});
+
+test("package, scene, blueprint and action fragments keep their independent file roots", () => {
+  for (const [text, expected] of [
+    [
+      "input_boolean:\n    guest:\n        name:   'On' # keep\n",
+      "input_boolean:\n  guest:\n    name: 'On' # keep\n",
+    ],
+    [
+      '-   name:   Movie\n    entities:\n        light.hall:   "off"\n',
+      '- name: Movie\n  entities:\n    light.hall: "off"\n',
+    ],
+    [
+      "blueprint:\n    domain:   automation\n    name:   Porch\nactions:   !input steps\n",
+      "blueprint:\n  domain: automation\n  name: Porch\nactions: !input steps\n",
+    ],
+    [
+      "-   action:   light.turn_on\n    target:   !include lamp.yaml\n",
+      "- action: light.turn_on\n  target: !include lamp.yaml\n",
+    ],
+  ]) {
+    assert.equal(formatConfiguration(text, true), expected);
+    assert.equal(formatConfiguration(expected, true), expected);
+  }
+});

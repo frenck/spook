@@ -663,6 +663,23 @@ test("late reload failure directs the user to reopen only when recovery survived
   }
 });
 
+test("reload failure after a stored save says the version is unverified and keeps the load error", async () => {
+  const f = fixture("script", false, "alias: Changed\nsequence: []\n");
+  const warnings: string[] = [];
+  window.showWarningMessage = (message: string) => warnings.push(message);
+  f.api.save = async () => ({
+    loaded: false,
+    load_error: "Simulated reload failure.",
+    revision: "new",
+  });
+  await f.save();
+  assert.equal(warnings.length, 1);
+  assert.match(
+    warnings[0],
+    /^Saved script\.hall\. Home Assistant stored the change, but reload was not confirmed\. Spook cannot verify which version is running\. Simulated reload failure\./,
+  );
+});
+
 test("a reconnect during local staging keeps existing and new drafts local", async () => {
   for (const fresh of [false, true]) {
     const f = fixture("script", fresh);

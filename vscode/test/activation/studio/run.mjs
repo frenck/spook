@@ -18,6 +18,9 @@ import { installSentences, checkSentences } from "./sentences.mjs";
 import { checkScriptSelector } from "./script-selector.mjs";
 import { checkUpgrade } from "../adoption/upgrade.mjs";
 import { checkUnrelated } from "./unrelated.mjs";
+import { checkGit } from "./git.mjs";
+import { checkBrowse } from "./browse.mjs";
+import { checkLayout } from "./layout.mjs";
 import { checkNested, installNested } from "./nested.mjs";
 import { checkRestart } from "./recovery.mjs";
 import { server } from "./server.mjs";
@@ -118,6 +121,7 @@ async function managed(page, home, rollback = false) {
     .waitFor();
   console.log("Connected automatically to the disposable home");
   if (!rollback) {
+    await checkBrowse(page);
     await checkFindEntity(page, home);
     await checkLive(page);
     await checkScriptDefault(page);
@@ -261,6 +265,7 @@ lovelace:
   const repository = join(root, "repository");
   installNested(repository);
   await run(browser, checkNested, undefined, repository);
+  await checkGit(root, browser, run);
   installMixed(project);
   installScriptBack(project);
   writeFileSync(
@@ -353,6 +358,7 @@ lovelace:
       await checkRename(page);
       await checkStateFix(page);
       await checkDebugger(page, home);
+      await checkLayout(page);
     },
     home,
     installed,

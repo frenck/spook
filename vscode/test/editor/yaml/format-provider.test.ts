@@ -9,13 +9,13 @@ const api =
   encodeURIComponent(`
   export const commands = {}, window = {}, workspace = {};
   export const languages = {
-    registerDocumentFormattingEditProvider() {},
-    registerDocumentRangeFormattingEditProvider() {},
+    registerDocumentFormattingEditProvider(_,provider) {this.full=provider},
+    registerDocumentRangeFormattingEditProvider(_,provider) {this.selection=provider},
   };
-  export const Disposable = {from() {}}, TextEdit = {};
+  export const Disposable = {from() {}}, TextEdit = {replace:(range,text)=>({range,text})};
   export class Range { constructor(start, end) { this.start = start; this.end = end; } }
 `);
-const { commands, window, workspace } = await import(api);
+const { commands, window, workspace, languages } = await import(api);
 const hooks = registerHooks({
   resolve(name, context, next) {
     return name === "vscode"
@@ -23,7 +23,7 @@ const hooks = registerHooks({
       : next(name, context);
   },
 });
-const { registerFormatting } =
+const { registerFormatting, registerConfigurationFormatting } =
   await import("../../../src/editor/yaml/format-provider.ts").finally(() =>
     hooks.deregister(),
   );
@@ -37,6 +37,7 @@ function fixture(scheme: string, text: string) {
     isClosed: false,
     getText: () => text,
     positionAt: (offset: number) => offset,
+    offsetAt: (offset: number) => offset,
   };
   const editor = {
     document: doc,
@@ -53,12 +54,20 @@ function fixture(scheme: string, text: string) {
   workspace.isTrusted = true;
   window.activeTextEditor = editor;
   window.showInformationMessage = (message: string) => messages.push(message);
-  const state = { recognized: true, current: true, reads: 0 };
+  const state = { recognized: true, current: true, reads: 0, included: false };
   const projects = {
     async get(target: unknown) {
       assert.equal(target, doc);
       state.reads++;
-      if (state.recognized) return { current: () => state.current };
+      if (state.recognized)
+        return {
+          current: () => state.current,
+          path: "part.yaml",
+          data: {
+            parents: () =>
+              state.included ? [{ link: { tag: "!include" } }] : [],
+          },
+        };
     },
   } as unknown as ReturnType<typeof configurationProjects>;
   let run!: () => Promise<void>;
@@ -71,7 +80,7 @@ function fixture(scheme: string, text: string) {
     () => assert.fail("explicit formatting must stay local"),
     projects,
   );
-  return { run, doc, state, calls, messages };
+  return { run, doc, state, calls, messages, projects };
 }
 
 test("format the active configuration in one undoable edit, preserving tags and line endings", async () => {
@@ -149,4 +158,34 @@ test("only file-backed configuration can format aliases", async () => {
     end: text.length,
     value: "a: &a 1\nb: *a\n",
   });
+});
+
+test("only included files can forward a tagged scalar in explicit, document and range formatting", async () => {
+  const text = '!include    "nested file.yaml" # keep\r\n';
+  const output = text.replace("    ", " ");
+  const { run, doc, state, calls, projects } = fixture("file", text);
+  registerConfigurationFormatting({
+    doc,
+    source: projects.get,
+    selector: [],
+  } as unknown as Parameters<typeof registerConfigurationFormatting>[0]);
+  const whole = () =>
+    languages.full.provideDocumentFormattingEdits(doc, {}, {});
+  const range = { start: 0, end: text.length };
+  const selection = () =>
+    languages.selection.provideDocumentRangeFormattingEdits(doc, range, {}, {});
+  await run();
+  assert.deepEqual(calls, []);
+  assert.deepEqual(await whole(), []);
+  assert.deepEqual(await selection(), []);
+  state.included = true;
+  await run();
+  assert.deepEqual(calls[1], { ...range, value: output });
+  assert.equal((await whole())[0].text, output);
+  assert.deepEqual(await selection(), [{ range, text: output }]);
+  const pending = selection();
+  doc.version++;
+  assert.deepEqual(await pending, []);
+  state.current = false;
+  assert.deepEqual(await whole(), []);
 });

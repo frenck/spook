@@ -96,26 +96,44 @@ async function offer(text = literal, uri = managed) {
     }),
     () => renames,
   );
+  const diagnostic = {
+    ...(text === template && uri === managed
+      ? { source: "Spook templates", code: "template.renamed" }
+      : { source: "Spook", code: "target.renamed" }),
+    range: { start, end: start + "light.old".length },
+  };
   const actions: CodeAction[] = await languages.provider.provideCodeActions(
     doc,
     { start, end: start },
-    text === template && uri === managed
-      ? {
-          triggerKind: 2,
-          diagnostics: [
-            { source: "Spook templates", code: "template.renamed" },
-          ],
-        }
-      : { triggerKind: 1, diagnostics: [] },
+    {
+      triggerKind: 2,
+      diagnostics: [
+        diagnostic,
+        { ...diagnostic, source: "Other" },
+        {
+          ...diagnostic,
+          range: { start: start - 1, end: diagnostic.range.end + 1 },
+        },
+      ],
+    },
     { isCancellationRequested: false },
   );
   if (text === template)
     assert.deepEqual(
       actions.map((action) => action.title),
-      ["Use light.new"],
+      ["Use light.new instead of light.old"],
     );
-  const fix = actions.find((action) => action.title === "Use light.new");
+  const fix = actions.find(
+    (action) => action.title === "Use light.new instead of light.old",
+  );
   assert.ok(fix?.isPreferred);
+  assert.deepEqual(fix.diagnostics, [diagnostic]);
+  assert.equal(
+    fix.edit,
+    undefined,
+    "a native edit would bypass registry verification",
+  );
+  assert.deepEqual(applied, []);
   const command = fix.command;
   assert.ok(command?.arguments);
   assert.equal(reads, 1);

@@ -29,6 +29,7 @@ export function registerTemplateChecks(
   lookup: (uri: Uri) => Draft | undefined,
 ) {
   const issues = languages.createDiagnosticCollection("spook-templates");
+  const reconcile = new Map<string, () => void>();
   const pending = new Map<TextDocument, ReturnType<typeof setTimeout>>();
   type Finding = Awaited<ReturnType<typeof checkTemplates>>[number];
   let fixes = new WeakMap<
@@ -80,24 +81,59 @@ export function registerTemplateChecks(
       if (!current()) return;
       const candidates = new Map<Diagnostic, Finding>();
       fixes.set(doc, { draft, current, candidates });
-      issues.set(
-        doc.uri,
-        results.map((finding) => {
-          const { start, end, message, renamed, severity: level } = finding;
-          const item = new Diagnostic(
-            new Range(doc.positionAt(start), doc.positionAt(end)),
-            message,
-            severity[level],
-          );
-          item.source = "Spook templates";
-          if (renamed) item.code = "template.renamed";
-          if (finding.stateFix) {
-            item.code = "template.state";
-            candidates.set(item, finding);
+      const items = results.map((finding) => {
+        const { start, end, message, renamed, severity: level } = finding;
+        const item = new Diagnostic(
+          new Range(doc.positionAt(start), doc.positionAt(end)),
+          message,
+          severity[level],
+        );
+        item.source = "Spook templates";
+        if (renamed) item.code = "template.renamed";
+        if (finding.stateFix) {
+          item.code = "template.state";
+          candidates.set(item, finding);
+        }
+        return item;
+      });
+      // Local checks may arrive first or last, or be disabled independently.
+      // Keep the diagnostic with the Quick Fix only at the identical span.
+      const key = doc.uri.toString();
+      reconcile.delete(key);
+      if (results.some((finding) => finding.localCode)) {
+        let shown: Diagnostic[] | undefined;
+        function publish() {
+          if (!current()) return;
+          const local = new Set<string>();
+          for (const { source, code, range } of languages.getDiagnostics(
+            doc.uri,
+          )) {
+            if (
+              source !== "Spook" ||
+              (code !== "action.unknown" && code !== "target.missing")
+            )
+              continue;
+            local.add(
+              [code, doc.offsetAt(range.start), doc.offsetAt(range.end)].join(
+                ":",
+              ),
+            );
           }
-          return item;
-        }),
-      );
+          const visible = items.filter((_, index) => {
+            const { localCode, start, end } = results[index];
+            return !localCode || !local.has([localCode, start, end].join(":"));
+          });
+          if (
+            shown?.length === visible.length &&
+            shown.every((item, i) => visible[i] === item)
+          )
+            return;
+          shown = visible;
+          issues.set(doc.uri, visible);
+        }
+        reconcile.set(key, publish);
+        publish();
+      } else issues.set(doc.uri, items);
       if (explicit)
         window.setStatusBarMessage(
           results.length
@@ -136,6 +172,7 @@ export function registerTemplateChecks(
   function reset() {
     generation++;
     fixes = new WeakMap();
+    reconcile.clear();
     issues.clear();
     for (const doc of pending.keys()) cancel(doc);
   }
@@ -146,6 +183,10 @@ export function registerTemplateChecks(
   }
   context.subscriptions.push(
     issues,
+    languages.onDidChangeDiagnostics(({ uris }) => {
+      if (reconcile.size)
+        for (const uri of uris) reconcile.get(uri.toString())?.();
+    }),
     languages.registerCodeActionsProvider(
       { scheme: "spook" },
       {
@@ -203,6 +244,7 @@ export function registerTemplateChecks(
     }),
     workspace.onDidChangeTextDocument(({ document, contentChanges }) => {
       if (!contentChanges.length || !lookup(document.uri)) return;
+      reconcile.delete(document.uri.toString());
       fixes.delete(document);
       issues.delete(document.uri);
       schedule(document);
@@ -211,6 +253,7 @@ export function registerTemplateChecks(
       if (doc.uri.scheme !== "spook") return;
       cancel(doc);
       requests.delete(doc);
+      reconcile.delete(doc.uri.toString());
       fixes.delete(doc);
       issues.delete(doc.uri);
     }),
@@ -221,6 +264,7 @@ export function registerTemplateChecks(
     {
       dispose: () => {
         generation++;
+        reconcile.clear();
         for (const doc of pending.keys()) cancel(doc);
       },
     },

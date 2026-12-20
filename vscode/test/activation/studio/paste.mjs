@@ -18,9 +18,11 @@ export async function checkPaste(page) {
   });
   try {
     await keyboard.press("ControlOrMeta+a");
-    await keyboard.insertText(
+    await page.evaluate(
+      (text) => navigator.clipboard.writeText(text),
       "alias: Paste test\ntriggers: []\nactions:\n  - action: light.turn_on\n    target:\n      entity_id:",
     );
+    await keyboard.press("ControlOrMeta+v");
     const empty = lines.filter({ hasText: /^\s*entity_id:$/ });
     await empty.click();
     await keyboard.press("End");
@@ -30,13 +32,8 @@ export async function checkPaste(page) {
       ),
     );
     await keyboard.press("F1");
-    await picker.locator("input").first().fill(">Paste As");
-    await rows
-      .locator(".label-name")
-      .filter({ hasText: /^Paste As(?:\.\.\.|…)$/ })
-      .first()
-      .click();
-    await rows.filter({ hasText: "Spook: Paste Entity IDs" }).click();
+    await picker.locator("input").first().fill(">Spook: Paste Entity IDs");
+    await rows.filter({ hasText: "Spook: Paste Entity IDs" }).first().click();
 
     // Plain paste cannot produce indented list markers or remove duplicates.
     const ids = lines.filter({ hasText: /light\.(hallway|porch)/ });

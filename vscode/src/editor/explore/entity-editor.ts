@@ -30,7 +30,10 @@ import { pickEntity } from "./entity-picker.ts";
 import { inspectEntity } from "./inspection/inspector.ts";
 import { compareTarget, explainTarget } from "./targets/explain.ts";
 import { pickDocumentEntity, pickEntityUse } from "./document-entities.ts";
-import { registerEntityPaste } from "./tree/entity-paste.ts";
+import {
+  registerEntityPaste,
+  registerPasteCommand,
+} from "./tree/entity-paste.ts";
 import { registerEntityDrop } from "./tree/entity-drop.ts";
 
 import type { ResolveInput } from "../navigation/entities/navigation.ts";
@@ -502,6 +505,7 @@ export function registerEntities(
     command("compareTarget", (remote) => documentEntities(remote, "compare")),
     registerEntityDrop(current, resolve),
     registerEntityPaste(resolve),
+    registerPasteCommand(resolve),
     {
       dispose: () => {
         clearTimeout(timer);

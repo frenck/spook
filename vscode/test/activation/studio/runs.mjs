@@ -34,6 +34,11 @@ export async function checkRuns(page, home) {
     .first()
     .waitFor();
   await checkTimeline(page);
+  await command("Open Recorded Step in Draft");
+  await page
+    .locator(".tab.active:visible")
+    .filter({ hasText: "trace_example.yaml" })
+    .waitFor();
   await command("Show Recorded Runs");
   await rows.filter({ hasText: "Finished" }).first().click();
   const status = page

@@ -5,12 +5,15 @@ import type { Diagnostic, ExtensionContext } from "vscode";
 import type { Remote } from "../../../src/connection/session.ts";
 import type { Draft } from "../../../src/editor/drafts/draft.ts";
 
+import { actionIssues } from "../../../src/editor/validation/action-issues.ts";
+import { targetReferences } from "../../../src/editor/targets/target-references.ts";
+
 const api =
   "data:text/javascript," +
   encodeURIComponent(`
 export const commands={registerCommand(id,callback){this[id]=callback}};
 export const window={setStatusBarMessage(){}, showErrorMessage(message){throw new Error(message)}};
-export const languages={registerCodeActionsProvider(selector,provider){this.provider=provider}};
+export const languages={onDidChangeDiagnostics(fn){this.changed=fn},registerCodeActionsProvider(selector,provider){this.provider=provider}};
 export const workspace={
   isTrusted:true,getConfiguration:()=>({get:(_,fallback)=>fallback}),
   onDidOpenTextDocument(){},onDidCloseTextDocument(){},onDidChangeTextDocument(){},
@@ -63,7 +66,8 @@ const finding = {
   },
 };
 
-function fixture(issue = finding) {
+function fixture(issue: unknown = finding, yaml = text) {
+  const text = yaml;
   const uri = { scheme: "spook", toString: () => "spook:/ghost.yaml" };
   const doc = {
     uri,
@@ -86,15 +90,18 @@ function fixture(issue = finding) {
           text,
           context: { kind: "script" },
         });
-        return { findings: [issue] };
+        return { findings: Array.isArray(issue) ? issue : [issue] };
       },
     },
   } as unknown as Remote;
   let published: Diagnostic[] = [];
+  let local: unknown[] = [];
+  languages.getDiagnostics = () => [...published, ...local];
   languages.createDiagnosticCollection = () => ({
     set(target: unknown, items: Diagnostic[]) {
       assert.equal(target, uri);
       published = items;
+      languages.changed({ uris: [uri] });
     },
     get: () => published,
     delete() {
@@ -115,6 +122,10 @@ function fixture(issue = finding) {
     doc,
     reconnect: () => changeHome({ ...remote }),
     published: () => published,
+    local(items: unknown[]) {
+      local = items;
+      languages.changed({ uris: [uri] });
+    },
     check: () => commands["spook.checkTemplates"](),
     async fixes(diagnostics = published, cursor = from) {
       return (
@@ -179,4 +190,72 @@ test("server offsets for another occurrence of the same word never edit an alias
   await h.check();
   assert.equal(h.published().length, 1);
   assert.deepEqual(await h.fixes(h.published(), start), []);
+});
+
+test("managed YAML keeps local action and target fixes regardless of provider order and restores cleared warnings", async () => {
+  const yaml =
+    text +
+    "  - action: 'light.turn_onn'\r\n    target:\r\n      entity_id: \"light.gone\"\r\n";
+  const [action] = actionIssues(
+    [{ kind: "script", text: yaml, start: 0, end: yaml.length }],
+    new Set(["light.turn_on"]),
+  );
+  const [target] = targetReferences(yaml, "script");
+  const a = yaml.indexOf("'light.turn_onn'");
+  const t = yaml.indexOf("light.gone");
+  const issues = [
+    finding,
+    {
+      key: "unknown_action",
+      from: a,
+      to: a + "'light.turn_onn'".length,
+      severity: "warning",
+      placeholders: { action: "light.turn_onn" },
+    },
+    {
+      key: "unknown_entity",
+      from: t,
+      to: t + "light.gone".length,
+      severity: "warning",
+      placeholders: { entity_id: "light.gone" },
+    },
+  ];
+  const local = [
+    {
+      source: "Spook",
+      code: action.code,
+      range: new Range(action.start, action.end),
+    },
+    {
+      source: "Spook",
+      code: "target.missing",
+      range: new Range(target.start, target.end),
+    },
+  ];
+  for (const first of [true, false]) {
+    const h = fixture(issues, yaml);
+    if (first) h.local(local);
+    await h.check();
+    if (!first) {
+      assert.equal(h.published().length, 3);
+      h.local(local);
+    }
+    assert.deepEqual(
+      h.published().map((item) => item.code),
+      ["template.state"],
+    );
+    assert.equal((await h.fixes()).length, 1);
+    h.local([local[0]]);
+    assert.equal(h.published().length, 2);
+    h.local([
+      { ...local[0], source: "Other" },
+      { ...local[1], code: "target.disabled" },
+      { ...local[0], range: new Range(a, a + 1) },
+    ]);
+    assert.equal(h.published().length, 3);
+    h.local(local);
+    h.reconnect();
+    h.local([]);
+    assert.deepEqual(h.published(), []);
+  }
 });

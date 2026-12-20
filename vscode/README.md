@@ -868,9 +868,15 @@ query. Spook shows up to 500 managed matches, 1,000 linked locations and
 
 To paste several entities, copy a comma-separated list, one ID per line
 or a simple YAML list. Put the cursor after an empty `entity_id:` in a
-target, run **Paste As…** and choose **Spook: Paste Entity IDs**. Spook
+target and run **Spook: Paste Entity IDs** from the Command Palette.
+Editors that support **Paste As…** can also offer it there. Spook
 removes duplicates and preserves YAML indentation. A single ID works too.
 Use ordinary paste to keep the original text.
+
+From the Home Assistant view menu, use **Browse Loaded Integrations…**
+to search by name, domain or loaded platform. Enter opens the Integrations
+page in Home Assistant. **Browse Installed Blueprints…** lists automation
+and script blueprints. Select one to inspect its inputs without creating a draft.
 
 Run **Spook: Check Home Targets** from the Command Palette or the
 Home Assistant view menu. Spook checks managed automations, scripts and

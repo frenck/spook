@@ -1,4 +1,9 @@
 import {
+  commands,
+  env,
+  window,
+  type TextDocument,
+  type Position,
   DocumentDropOrPasteEditKind,
   DocumentPasteEdit,
   DocumentPasteTriggerKind,
@@ -125,6 +130,74 @@ function destination({ kind, text, start }: CompletionSource, offset: number) {
   };
 }
 
+async function prepare(
+  resolve: ResolveSource,
+  doc: TextDocument,
+  position: Position,
+  read: () => Thenable<string> | undefined,
+  canceled: () => boolean,
+) {
+  const version = doc.version;
+  const stale = () => canceled() || doc.isClosed || doc.version !== version;
+  if (stale()) return;
+  const offset = doc.offsetAt(position);
+  const source = await resolve(doc, offset);
+  if (!source?.current() || stale()) return;
+  const plan = destination(source, offset);
+  if (!plan) return;
+  const value = await read();
+  if (!value || stale() || !source.current()) return;
+  const ids = copiedIds(value);
+  if (!ids) return;
+  const text = plan(ids);
+  if (text)
+    return {
+      text,
+      count: ids.length,
+      valid: () => !stale() && source.current(),
+    };
+}
+
+// Browser hosts can route Paste As through an ordinary text paste. Give
+// users an explicit command without intercepting automatic clipboard events.
+export function registerPasteCommand(resolve: ResolveSource) {
+  return commands.registerCommand("spook.pasteEntityIds", async () => {
+    const editor = window.activeTextEditor;
+    const hint =
+      "Place the cursor in an empty entity target and copy one or more entity IDs.";
+    if (!editor || editor.selections.length !== 1 || !editor.selection.isEmpty)
+      return window.showInformationMessage(hint);
+    const position = editor.selection.start;
+    const changed = () =>
+      window.activeTextEditor !== editor ||
+      editor.selections.length !== 1 ||
+      !editor.selection.isEmpty ||
+      !editor.selection.start.isEqual(position);
+    try {
+      const result = await prepare(
+        resolve,
+        editor.document,
+        position,
+        () => env.clipboard.readText(),
+        changed,
+      );
+      if (changed()) return;
+      if (!result) return window.showInformationMessage(hint);
+      if (
+        result.valid() &&
+        !(await editor.edit((builder) => builder.insert(position, result.text)))
+      )
+        void window.showWarningMessage(
+          "The editor could not insert these entity IDs.",
+        );
+    } catch {
+      void window.showWarningMessage(
+        "Could not paste entity IDs. Check clipboard access and try again.",
+      );
+    }
+  });
+}
+
 export function registerEntityPaste(resolve: ResolveSource) {
   const kind = DocumentDropOrPasteEditKind.Empty.append("spook", "entityIds");
   return languages.registerDocumentPasteEditProvider(
@@ -138,28 +211,18 @@ export function registerEntityPaste(resolve: ResolveSource) {
           !ranges[0].isEmpty
         )
           return;
-        const version = doc.version;
-        const stale = () =>
-          token.isCancellationRequested ||
-          doc.isClosed ||
-          doc.version !== version;
-        if (stale()) return;
         const position = ranges[0].start;
-        const offset = doc.offsetAt(position);
-        const source = await resolve(doc, offset);
-        if (!source?.current() || stale()) return;
-        const plan = destination(source, offset);
-        if (!plan) return;
-        const item = transfer.get("text/plain");
-        if (!item) return;
-        const ids = copiedIds(await item.asString());
-        if (!ids || stale() || !source.current()) return;
-        const text = plan(ids);
-        if (!text) return;
+        const result = await prepare(
+          resolve,
+          doc,
+          position,
+          () => transfer.get("text/plain")?.asString(),
+          () => token.isCancellationRequested,
+        );
+        if (!result?.valid()) return;
+        const { text, count } = result;
         const title =
-          ids.length === 1
-            ? "Spook: Paste Entity ID"
-            : "Spook: Paste Entity IDs";
+          count === 1 ? "Spook: Paste Entity ID" : "Spook: Paste Entity IDs";
         // VS Code reindents paste snippets. Keep absolute YAML indentation
         // in one plain workspace edit instead.
         const edit = new DocumentPasteEdit("", title, kind);

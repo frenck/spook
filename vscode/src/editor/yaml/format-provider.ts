@@ -13,7 +13,10 @@ import {
 import type { Remote } from "../../connection/session.ts";
 import type { Draft } from "../drafts/draft.ts";
 import type { ConfigurationFile } from "../configuration/file-providers.ts";
-import type { configurationProjects } from "../configuration/workspace.ts";
+import type {
+  configurationProjects,
+  ConfigurationSource,
+} from "../configuration/workspace.ts";
 import {
   formatConfiguration,
   formatConfigurationRange,
@@ -21,6 +24,10 @@ import {
   formatYaml,
 } from "./format.ts";
 import { formatTemplates } from "../templates/template-format.ts";
+
+function included(source: ConfigurationSource | undefined) {
+  return !!source?.data.parents(source.path).some(({ link }) => !link.problem);
+}
 
 async function formattedTemplate(remote: Remote, template: string) {
   const reply = await remote.client.request<{
@@ -66,7 +73,9 @@ export function registerFormatting(
       return;
     }
     const text = doc.getText();
-    const output = draft ? formatYaml(text) : formatConfiguration(text);
+    const output = draft
+      ? formatYaml(text)
+      : formatConfiguration(text, included(source));
     if (output === undefined) {
       void window.showInformationMessage(
         "Spook could not safely format this YAML. The document was left unchanged.",
@@ -163,14 +172,21 @@ export function registerConfigurationFormatting(local: ConfigurationFile) {
     token: CancellationToken,
     range?: Range,
   ) {
-    if (!(await local.source(target)) || token.isCancellationRequested)
+    const version = doc.version;
+    const source = await local.source(target);
+    if (
+      !source?.current() ||
+      doc.version !== version ||
+      doc.isClosed ||
+      token.isCancellationRequested
+    )
       return [];
     const text = doc.getText();
     const start = range ? doc.offsetAt(range.start) : 0;
     const end = range ? doc.offsetAt(range.end) : text.length;
     const output = range
-      ? formatConfigurationRange(text, start, end)
-      : formatConfiguration(text);
+      ? formatConfigurationRange(text, start, end, included(source))
+      : formatConfiguration(text, included(source));
     if (!output || output === text) return [];
     return [
       TextEdit.replace(

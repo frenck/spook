@@ -10,7 +10,7 @@ import {
 } from "yaml";
 import { referenceTags } from "../configuration/tags.ts";
 
-type Mode = "draft" | "configuration";
+type Mode = "draft" | "configuration" | "fragment";
 
 type Block = {
   start: number;
@@ -21,7 +21,7 @@ type Block = {
 };
 
 function read(text: string, mode: Mode) {
-  const configuration = mode === "configuration";
+  const configuration = mode !== "draft";
   const doc = parseDocument(text, {
     stringKeys: true,
     keepSourceTokens: true,
@@ -30,7 +30,14 @@ function read(text: string, mode: Mode) {
     logLevel: "error",
   });
   if (doc.errors.length || doc.warnings.length) return;
-  if (!isMap(doc.contents) && !(configuration && isSeq(doc.contents))) return;
+  // An included file can itself forward a reference. Validate the tag
+  // and exact scalar spelling below without resolving the reference.
+  if (
+    !isMap(doc.contents) &&
+    !(configuration && isSeq(doc.contents)) &&
+    !(mode === "fragment" && isScalar(doc.contents) && doc.contents.tag)
+  )
+    return;
 
   const blocks: Block[] = [];
   const scalars: unknown[] = [];
@@ -186,8 +193,8 @@ export function formatYaml(text: string) {
   return formatDocument(text, "draft");
 }
 
-export function formatConfiguration(text: string) {
-  return formatDocument(text, "configuration");
+export function formatConfiguration(text: string, fragment = false) {
+  return formatDocument(text, fragment ? "fragment" : "configuration");
 }
 
 function formatDocument(text: string, mode: Mode): string | undefined {
@@ -214,8 +221,9 @@ export function formatConfigurationRange(
   text: string,
   start: number,
   end: number,
+  fragment = false,
 ) {
-  return formatLines(text, start, end, "configuration");
+  return formatLines(text, start, end, fragment ? "fragment" : "configuration");
 }
 
 // Keep the surrounding document as the authority on indentation. Only take

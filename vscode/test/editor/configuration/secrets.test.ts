@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { inspect } from "node:util";
 import test from "node:test";
 import {
   secretCatalog,
@@ -67,6 +68,57 @@ test("resolve each key from the nearest directory up to the configuration root",
   assert.equal(result.keys.get("token")?.path, "packages/hall/secrets.yaml");
   assert.equal(result.keys.get("host")?.path, "secrets.yaml");
   assert.doesNotMatch(JSON.stringify([...result.keys]), /private/);
+});
+
+test("secret values stay out of results, read paths and inspected output", async () => {
+  const sentinel = "sentinel-secret-value";
+  const exposed = (value: unknown) =>
+    inspect(value, { depth: null, showHidden: true });
+  const reads: string[] = [];
+  const files = new Map([
+    ["packages/hall/secrets.yaml", `token: ${sentinel}\n`],
+    ["secrets.yaml", `host: ${sentinel}\n`],
+  ]);
+  const result = await secretCatalog(
+    "packages/hall/lights.yaml",
+    async (path) => {
+      reads.push(path);
+      return files.get(path);
+    },
+  );
+  assert.equal(result.incomplete, false);
+  assert.deepEqual(
+    [...result.keys].map(([name, { path, ...range }]) => [
+      name,
+      path,
+      Object.keys(range),
+    ]),
+    [
+      ["token", "packages/hall/secrets.yaml", ["start", "end"]],
+      ["host", "secrets.yaml", ["start", "end"]],
+    ],
+  );
+  assert.doesNotMatch(exposed(result), new RegExp(sentinel));
+  assert.doesNotMatch(JSON.stringify([...result.keys]), new RegExp(sentinel));
+  assert.doesNotMatch(reads.join("\n"), new RegExp(sentinel));
+
+  const failures = [
+    async () => `token: [${sentinel}`,
+    async () => {
+      throw new Error(sentinel);
+    },
+  ];
+  for (const readFailure of failures) {
+    const broken = await secretCatalog(
+      "packages/hall/lights.yaml",
+      async (path) =>
+        path === "packages/hall/secrets.yaml"
+          ? readFailure()
+          : `host: ${sentinel}\n`,
+    );
+    assert.equal(broken.incomplete, true);
+    assert.doesNotMatch(exposed(broken), new RegExp(sentinel));
+  }
 });
 
 test("a missing secrets file leaves lookup complete", async () => {

@@ -1,3 +1,4 @@
+import { checkOverlay } from "./overlay.mjs";
 import { checkEntityRuns } from "./entity-runs.mjs";
 import assert from "node:assert/strict";
 import { setTimeout as delay } from "node:timers/promises";
@@ -99,6 +100,7 @@ export async function checkHallway(page, home) {
     await brightness.waitFor({ state: "hidden" });
     await open(10);
     await checkCondition(page, false);
+    await checkOverlay(page);
     await checkEntityRuns(page);
     console.log(
       "Reopened the saved hallway automation with the updated template",

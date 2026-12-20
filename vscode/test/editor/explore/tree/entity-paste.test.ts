@@ -14,7 +14,7 @@ import { sections } from "../../../../src/editor/configuration/sections.ts";
 const api =
   "data:text/javascript," +
   encodeURIComponent(`
-  export const languages = {};
+  export const languages = {}, env={clipboard:{}}, window={}, commands={};
   export class DocumentDropEdit {}
   export class DataTransferItem {}
   export const DocumentDropOrPasteEditKind = { Empty: { append: (...parts) => parts.join(".") } };
@@ -27,7 +27,7 @@ const api =
     insert(uri, pos, text) { this.edits.push({uri,pos,text}); }
   }
 `);
-const { languages } = await import(api);
+const { languages, env, window, commands } = await import(api);
 const hooks = registerHooks({
   resolve(name, ctx, next) {
     return name === "vscode"
@@ -35,7 +35,7 @@ const hooks = registerHooks({
       : next(name, ctx);
   },
 });
-const { registerEntityPaste } =
+const { registerEntityPaste, registerPasteCommand } =
   await import("../../../../src/editor/explore/tree/entity-paste.ts");
 hooks.deregister();
 
@@ -227,4 +227,50 @@ test("mixed data, commands, templates, oversized lists and stale reads never ins
     );
     Object.assign(state, snapshot);
   }
+});
+
+test("explicit browser command only reads for recognized targets and drops stale edits", async () => {
+  let invoke: () => Promise<void>;
+  commands.registerCommand = (name: string, handler: () => Promise<void>) => {
+    assert.equal(name, "spook.pasteEntityIds");
+    invoke = handler;
+  };
+  let reads = 0;
+  let text =
+    "sequence:\n  - action: light.turn_on\n    target:\n      entity_id:";
+  const start = { isEqual: (other: unknown) => other === start };
+  const doc = { version: 1, offsetAt: () => text.length };
+  const edits: string[] = [];
+  window.showInformationMessage = () => {};
+  window.activeTextEditor = {
+    document: doc,
+    selection: { start, isEmpty: true },
+    selections: [{}],
+    edit: (apply: (e: object) => void) => {
+      apply({ insert: (_: unknown, v: string) => edits.push(v) });
+      return true;
+    },
+  };
+  registerPasteCommand(async () => ({
+    kind: "script",
+    text,
+    start: 0,
+    current: () => true,
+  }));
+  env.clipboard.readText = async () => {
+    reads++;
+    return "light.one,light.two";
+  };
+  await invoke!();
+  assert.deepEqual(edits, ["\n        - light.one\n        - light.two"]);
+  env.clipboard.readText = async () => {
+    reads++;
+    doc.version++;
+    return "light.other";
+  };
+  await invoke!();
+  text = "description:";
+  await invoke!();
+  assert.equal(reads, 2);
+  assert.equal(edits.length, 1);
 });

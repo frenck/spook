@@ -698,6 +698,21 @@
         "icon": "$(search-fuzzy)"
       },
       {
+        "command": "spook.browseIntegrations",
+        "title": "Browse Loaded Integrations…",
+        "category": "Spook"
+      },
+      {
+        "command": "spook.browseBlueprints",
+        "title": "Browse Installed Blueprints…",
+        "category": "Spook"
+      },
+      {
+        "command": "spook.pasteEntityIds",
+        "title": "Paste Entity IDs",
+        "category": "Spook"
+      },
+      {
         "command": "spook.findEntity",
         "title": "Find Entity…",
         "category": "Spook",
@@ -1531,6 +1546,18 @@
         {
           "command": "spook.findHome",
           "when": "spook.canFindHome"
+        },
+        {
+          "command": "spook.browseIntegrations",
+          "when": "spook.connected && isWorkspaceTrusted"
+        },
+        {
+          "command": "spook.browseBlueprints",
+          "when": "spook.connected && isWorkspaceTrusted"
+        },
+        {
+          "command": "spook.pasteEntityIds",
+          "when": "!editorReadonly && (resourceScheme == spook || spook.configurationFile)"
         },
         {
           "command": "spook.findEntity",
@@ -2464,6 +2491,16 @@
           "command": "spook.checkDraftRevisions",
           "when": "view == spook.localChanges && spook.connected",
           "group": "navigation@1"
+        },
+        {
+          "command": "spook.browseIntegrations",
+          "when": "view == spook.home && spook.connected && isWorkspaceTrusted",
+          "group": "2_browse"
+        },
+        {
+          "command": "spook.browseBlueprints",
+          "when": "view == spook.home && spook.connected && isWorkspaceTrusted",
+          "group": "2_browse"
         }
       ],
       "view/item/context": [

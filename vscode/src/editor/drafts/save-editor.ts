@@ -408,7 +408,7 @@ export function draftEdits({
               "Spook: Review Previous Revision After Reload Failure to compare and restore locally."
             : "";
         void window.showWarningMessage(
-          `Saved ${draft.ref.id}, but reload was not confirmed. ${result.load_error ?? ""}${guidance}`,
+          `Saved ${draft.ref.id}. Home Assistant stored the change, but reload was not confirmed. Spook cannot verify which version is running. ${result.load_error ?? ""}${guidance}`,
         );
       } else
         window.setStatusBarMessage(

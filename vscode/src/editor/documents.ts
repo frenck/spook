@@ -35,6 +35,7 @@ import { openReportedLocation } from "./configuration/reported-location.ts";
 import { registerDiagnostics } from "./diagnostics/diagnostics.ts";
 import { registerOutline } from "./outline/outline.ts";
 import { revealEvidence } from "./explore/xray/reveal.ts";
+import { registerIntegrations } from "./explore/integrations.ts";
 import { registerEntities } from "./explore/entity-editor.ts";
 import { inspectAttributes } from "./explore/inspection/inspector.ts";
 import { attributeTarget } from "./hover/attribute-link.ts";
@@ -57,6 +58,7 @@ import type { ResolveSource } from "./completion/source.ts";
 import { registerConfiguration } from "./configuration/configuration-editor.ts";
 import { registerBlueprintPreview } from "./blueprints/preview/command.ts";
 import { sharedBlueprint } from "./blueprints/preview/source.ts";
+import { registerBlueprintBrowser } from "./blueprints/browser.ts";
 import { registerBlueprintEditing } from "./blueprints/edit.ts";
 import { renderInputTarget } from "./blueprints/input-hover.ts";
 import { sourceEntity } from "./explore/entity-at.ts";
@@ -171,6 +173,8 @@ export function registerDocuments(
     linked.linked,
     files,
   );
+  registerIntegrations(context, current);
+  registerBlueprintBrowser(context, current);
   registerBlueprintLinks(context, projects, linked.linked, lookup, current);
   const targets = registerTargetProblems(
     context,

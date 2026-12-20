@@ -225,15 +225,31 @@ export function registerTargetFixes(
             : [fix("Replace " + ref.id + "…", false)];
           if (
             issue.renamedTo &&
+            issue.renamedTo !== ref.id &&
             !inventory.registry.lookup("entity", issue.renamedTo)?.disabled
           ) {
             const session = sessions.get(data) ?? ++nextSession;
             sessions.set(data, session);
-            const direct = fix("Use " + issue.renamedTo, false, {
-              id: issue.renamedTo,
-              session,
-              history: !!inventory.registry.renamedEntity?.(ref.id),
-            });
+            // Show both IDs and highlight the literal. An eager CodeAction.edit
+            // would run before the command can recheck the rename.
+            const direct = fix(
+              `Use ${issue.renamedTo} instead of ${ref.id}`,
+              false,
+              {
+                id: issue.renamedTo,
+                session,
+                history: !!inventory.registry.renamedEntity?.(ref.id),
+              },
+            );
+            direct.diagnostics = context.diagnostics.filter(
+              (item) =>
+                ((item.source === "Spook" && item.code === "target.renamed") ||
+                  (template &&
+                    item.source === "Spook templates" &&
+                    item.code === "template.renamed")) &&
+                doc.offsetAt(item.range.start) === ref.start &&
+                doc.offsetAt(item.range.end) === ref.end,
+            );
             direct.isPreferred = true;
             actions.unshift(direct);
           }

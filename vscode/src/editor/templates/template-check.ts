@@ -7,7 +7,19 @@ export const MAX_TEMPLATE_TEXT_LENGTH = 100_000;
 const messages: Record<string, string> =
   translations.config_panel.code_editor.check;
 
+// YAML checks also cover literal IDs outside templates. Only generic
+// findings duplicate the local providers. Keep richer rename/deletion evidence.
+const localCodes = new Map([
+  ["unknown_action", "action.unknown"],
+  ["unknown_entity", "target.missing"],
+  ["unknown_device", "target.missing"],
+  ["unknown_area_id", "target.missing"],
+  ["unknown_floor_id", "target.missing"],
+  ["unknown_label_id", "target.missing"],
+]);
+
 type Finding = {
+  localCode?: string;
   renamed?: boolean;
   stateFix?: { entity: string; state: string; suggestion: string };
   start: number;
@@ -64,7 +76,9 @@ function finding(value: unknown, length: number): Finding {
     state !== suggestion
       ? { entity, state, suggestion }
       : undefined;
+  const localCode = localCodes.get(key);
   return {
+    ...(localCode && { localCode }),
     ...(stateFix ? { stateFix } : {}),
     start: from,
     end: to,
