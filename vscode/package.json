@@ -2836,6 +2836,30 @@
           "scope": "application",
           "description": "Warn about missing and disabled targets in open Spook drafts using the connected home’s registries and states."
         },
+        "spook.cleanup.deviceTriggers": {
+          "type": "boolean",
+          "default": true,
+          "scope": "resource",
+          "description": "Warn about device triggers that may need updating when a device is replaced. Spook never rewrites these triggers automatically."
+        },
+        "spook.cleanup.legacySyntax": {
+          "type": "boolean",
+          "default": true,
+          "scope": "resource",
+          "description": "Warn about supported legacy automation and script syntax. Quick fixes remain available when warnings are off."
+        },
+        "spook.icons.preview": {
+          "type": "boolean",
+          "default": true,
+          "scope": "resource",
+          "description": "Show icon previews beside YAML values. Hover cards and completion remain available when previews are off."
+        },
+        "spook.templates.semanticHighlighting": {
+          "type": "boolean",
+          "default": true,
+          "scope": "window",
+          "description": "Highlight embedded Jinja in Home Assistant YAML using semantic tokens."
+        },
         "spook.validation.checkOnEdit": {
           "type": "boolean",
           "default": false,

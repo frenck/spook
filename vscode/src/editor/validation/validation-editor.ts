@@ -19,7 +19,8 @@ import type { Draft } from "../drafts/draft.ts";
 import type { HomeData } from "../home/home-data.ts";
 import { changedFields } from "../scripts/draft-catalog.ts";
 import { scriptCallSites } from "../scripts/input-sites.ts";
-import type { SyntaxFix } from "./modern-syntax.ts";
+import { suggestions as localFixes } from "../cleanup/analysis.ts";
+import { legacyKey, type SyntaxFix } from "./modern-syntax.ts";
 import { registerValidateOpen } from "./validate-open.ts";
 import { diagnostics as localProblems } from "../yaml/diagnostics.ts";
 import { validateDraft } from "./validation.ts";
@@ -207,16 +208,34 @@ export function registerValidation(
           throw new Error("The draft changed during validation.");
         return;
       }
-      const issues = findings.map((finding) => {
-        const item = new Diagnostic(
-          range(doc, finding.span),
-          finding.message,
-          severity[finding.severity],
-        );
-        item.source = finding.severity === "error" ? "Home Assistant" : "Spook";
-        item.code = finding.code;
-        return item;
-      });
+      // The local YAML collection already publishes these exact keys,
+      // including while offline. Keep server errors and unrelated findings.
+      const keys = new Map<number, string>();
+      if (draft.kind !== "dashboard" && findings.some((f) => legacyKey(f.code)))
+        for (const fix of localFixes(doc, draft.kind))
+          for (const { span, code } of fix.findings) keys.set(span.start, code);
+      const issues = findings
+        .filter(
+          (f) =>
+            f.severity === "error" ||
+            !legacyKey(f.code) ||
+            draft.kind === "dashboard" ||
+            (keys.get(f.span.start) !== f.code &&
+              workspace
+                .getConfiguration("spook.cleanup", doc.uri)
+                .get("legacySyntax", true)),
+        )
+        .map((finding) => {
+          const item = new Diagnostic(
+            range(doc, finding.span),
+            finding.message,
+            severity[finding.severity],
+          );
+          item.source =
+            finding.severity === "error" ? "Home Assistant" : "Spook";
+          item.code = finding.code;
+          return item;
+        });
       const data =
         reason === "manual" || reason === "batch" ? homeData?.(doc) : undefined;
       if (data) {
@@ -233,7 +252,7 @@ export function registerValidation(
         }
       }
       diagnostics.set(doc.uri, issues);
-      suggestions.set(doc, fixes);
+      if (draft.kind === "dashboard") suggestions.set(doc, fixes);
       if (reason === "edit" || reason === "batch")
         return { count: issues.length, truncated };
       const first =
@@ -316,7 +335,12 @@ export function registerValidation(
         provideCodeActions(doc, selection, context) {
           if (context.only && !context.only.contains(CodeActionKind.QuickFix))
             return;
-          const fixes = suggestions.get(doc);
+          const draft = lookup(doc.uri);
+          if (!draft) return;
+          const fixes =
+            draft.kind === "dashboard"
+              ? suggestions.get(doc)
+              : localFixes(doc, draft.kind);
           if (!fixes?.length) return;
           return syntaxActions(doc, selection, fixes, "draft");
         },

@@ -1,3 +1,4 @@
+import { configurationSyntaxIssues } from "../validation/configuration-syntax.ts";
 import { selectorProblems } from "../configuration/blueprints/selector-problems.ts";
 import { responseProblems } from "../validation/response-values.ts";
 import { durationProblems } from "../validation/duration.ts";
@@ -121,6 +122,8 @@ export function registerYamlEditor(
               : DiagnosticSeverity.Error,
           ),
         );
+    if (draft.kind !== "dashboard")
+      local.push(...configurationSyntaxIssues(doc, draft.kind));
     local.push(
       ...managedLossWarnings(text).map((issue) =>
         diagnostic(issue, DiagnosticSeverity.Warning),
@@ -297,7 +300,10 @@ export function registerYamlEditor(
       refreshVisible();
     }),
     workspace.onDidChangeConfiguration((event) => {
-      if (event.affectsConfiguration("spook.actions.checkOnEdit"))
+      if (
+        event.affectsConfiguration("spook.cleanup") ||
+        event.affectsConfiguration("spook.actions.checkOnEdit")
+      )
         refreshActions();
     }),
     {

@@ -1117,11 +1117,36 @@ highlights the nearest parent when a required field is missing. A save
 rejected for invalid configuration also requests this explanation.
 Validation does not check for a concurrent edit. The save still does.
 
-After validation succeeds, Spook checks for common mistakes, deprecated
-options and legacy syntax. Use **Quick Fix** (⌘. or Ctrl+.) to update
-one legacy field or all supported suggestions in this draft. Dashboard
-action names and associated fields change together. Syntax updates are
-local, undoable edits. Review the result before saving.
+### Cleanup and editor preferences
+
+Spook flags legacy keys in managed drafts and recognized automation and
+script files as you type, even offline. **Quick Fix** (⌘. or Ctrl+.) changes
+one key or all supported keys in the file. It keeps comments, quotes and
+service payloads intact. Review the edits before saving.
+
+- At the automation root, change `trigger`, `condition` and `action` to
+  `triggers`, `conditions` and `actions`. Inside a trigger, change `platform`
+  to `trigger`.
+- In action steps, change `service` or `service_template` to `action`,
+  `data_template` to `data` and `event_data_template` to `event_data`.
+  Spook skips conflicting keys and ambiguous mappings.
+- Device triggers can depend on a particular device ID. If you replace
+  the device, check whether a state or event trigger would work instead.
+  Spook never converts a device trigger to another trigger type.
+
+Search Settings for `@ext:frenck.spook` to adjust the feedback.
+
+| Setting                                | Default | What you can change                                           |
+| -------------------------------------- | ------- | ------------------------------------------------------------- |
+| `spook.cleanup.deviceTriggers`         | On      | Hide device trigger warnings independently.                   |
+| `spook.cleanup.legacySyntax`           | On      | Hide legacy key warnings while keeping quick fixes.           |
+| `spook.icons.preview`                  | On      | Hide inline icon previews while keeping hover and completion. |
+| `spook.templates.semanticHighlighting` | On      | Disable Spook’s Jinja highlighting in YAML.                   |
+| `spook.inlineDiagnostics`              | `auto`  | Leave inline messages to Error Lens or switch them off.       |
+| `spook.live.feedback`                  | `all`   | Show only results or stop live checks.                        |
+
+Dashboard gesture cleanup is available after validation. The action
+name and associated fields change together.
 
 **Spook: Validate Open Drafts** checks open tabs for the connected home
 one at a time. It skips busy or changed drafts. Closing a tab, editing it

@@ -1,4 +1,4 @@
-import { isScalar, visit } from "yaml";
+import { isMap, isScalar, visit, type YAMLMap } from "yaml";
 import { automationSlots } from "../automations/automation-rows.ts";
 import {
   configurationYaml,
@@ -39,6 +39,10 @@ const renamed = new Map([
   ],
 ]);
 
+export function legacyKey(code: string) {
+  return renamed.has(code);
+}
+
 function change(
   text: string,
   span: Finding["key"],
@@ -51,6 +55,11 @@ function change(
   if (source === "'" + before + "'" || source === '"' + before + '"')
     return { start: span.start + 1, end: span.end - 1, text: after };
   return;
+}
+
+// A merge or computed key could already supply the replacement name.
+function ambiguousKey(name: string) {
+  return name === "<<" || /\{[{%#]|\[\[/.test(name);
 }
 
 // A dashboard gesture is one change. Converting only the action name would
@@ -95,6 +104,7 @@ export function syntaxFixes(
   config: Record<string, unknown>,
   findings: Finding[],
 ) {
+  if (Object.keys(config).some(ambiguousKey)) return [];
   const fixes: SyntaxFix[] = [];
   const gestures = new Map<Record<string, unknown>, Finding[]>();
   const seen = new Set<number>();
@@ -114,6 +124,10 @@ export function syntaxFixes(
               Object.hasOwn(parent, part)
             ? parent[part]
             : undefined;
+      if (mapping(parent) && Object.keys(parent).some(ambiguousKey)) {
+        parent = undefined;
+        break;
+      }
       if (
         kind === "dashboard" &&
         mapping(parent) &&
@@ -155,6 +169,14 @@ function rename(
   key: Finding["span"],
   has: (name: string) => boolean,
 ): SyntaxFix | undefined {
+  if (code === "template_keys") {
+    if (name === "event_data_template" && !has("event")) return;
+    if (
+      name === "data_template" &&
+      ["service", "service_template", "action"].filter(has).length !== 1
+    )
+      return;
+  }
   const next = renamed.get(code)?.get(name);
   if (!next || has(next)) return;
   if (
@@ -179,7 +201,11 @@ export function configurationSyntaxFixes(
   document: ConfigurationDocument,
   domain?: string,
 ): SyntaxFix[] {
-  if (domain && domain !== "automation" && domain !== "script") return [];
+  if (
+    domain &&
+    !["automation", "script", "packages", "homeassistant"].includes(domain)
+  )
+    return [];
   const doc = configurationYaml(document);
   if (
     doc.errors.length ||
@@ -192,8 +218,22 @@ export function configurationSyntaxFixes(
 
   // A shared mapping could also be used as ordinary data elsewhere.
   let unsafe = false;
+  const ambiguous = new Set<YAMLMap>();
   visit(doc, {
-    Value(_, node) {
+    Value(_, node, parents) {
+      if (
+        isMap(node) &&
+        (node.items.some(
+          ({ key }) =>
+            !isScalar(key) ||
+            key.tag ||
+            typeof key.value !== "string" ||
+            ambiguousKey(key.value),
+        ) ||
+          (ambiguous.size &&
+            parents.some((parent) => isMap(parent) && ambiguous.has(parent))))
+      )
+        ambiguous.add(node);
       if (
         node.anchor ||
         (node.tag && (!isScalar(node) || !allowedTags.has(node.tag)))
@@ -216,6 +256,7 @@ export function configurationSyntaxFixes(
     if (!root || root.has("use_blueprint")) continue;
     if (root.has("sequence") !== (section.kind === "script")) continue;
     for (const [slot, row] of automationSlots(root, section.kind)) {
+      if (ambiguous.has(row)) continue;
       if (
         slot !== "trigger" &&
         slot !== "step" &&

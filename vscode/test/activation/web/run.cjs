@@ -242,6 +242,7 @@ exports.run = async function () {
   await checkAnchors(await open("scripts.yaml"));
   await checkPackage(await open("packages/hallway.yaml"), expectHelp);
   await checkTemplateEntity(await open("packages/door.yaml"));
+  await checkCleanup(await open("packages/cleanup.yaml"));
   const dashboard = await open("dashboard.yaml");
   await window.showTextDocument(dashboard);
   const position = dashboard.positionAt(dashboard.getText().indexOf("tile"));
@@ -289,6 +290,80 @@ exports.run = async function () {
     extension.packageJSON.version,
   );
 };
+
+async function checkCleanup(doc) {
+  const { commands, languages, window, workspace, ConfigurationTarget } =
+    vscode;
+  await window.showTextDocument(doc);
+  const before = doc.getText();
+  const issue = (code) =>
+    languages
+      .getDiagnostics(doc.uri)
+      .find((item) => item.source === "Spook" && item.code === code);
+  const device = () => issue("cleanup.deviceTrigger");
+  const legacy = () => issue("trigger_platform");
+  const warning = await eventually(
+    "Missing local cleanup diagnostics",
+    () => device() && legacy(),
+  );
+  check(doc.getText(warning.range) === "platform", "Wrong legacy key range");
+  async function checkFix() {
+    await eventually("Missing manual platform rename", async () => {
+      const actions = await commands.executeCommand(
+        "vscode.executeCodeActionProvider",
+        doc.uri,
+        warning.range,
+        "quickfix",
+      );
+      return actions?.some((action) => {
+        if (
+          action.title !== "Rename “platform” to “trigger”" ||
+          action.edit?.size !== 1
+        )
+          return false;
+        const edits = action.edit.get(doc.uri);
+        return (
+          edits.length === 1 &&
+          edits[0].range.isEqual(warning.range) &&
+          edits[0].newText === "trigger"
+        );
+      });
+    });
+  }
+  await checkFix();
+  const settings = workspace.getConfiguration("spook.cleanup", doc.uri);
+  const set = (key, value) =>
+    settings.update(key, value, ConfigurationTarget.Workspace);
+  const previous = (key) => settings.inspect(key)?.workspaceValue;
+  const oldDevice = previous("deviceTriggers");
+  const oldLegacy = previous("legacySyntax");
+  try {
+    await set("deviceTriggers", false);
+    await eventually(
+      "Device setting affected legacy diagnostics",
+      () => !device() && legacy(),
+    );
+    await set("deviceTriggers", oldDevice);
+    await eventually("Device warning did not return", device);
+    await set("legacySyntax", false);
+    await eventually(
+      "Legacy setting affected device diagnostics",
+      () => device() && !legacy(),
+    );
+    await checkFix();
+    check(
+      doc.getText() === before,
+      "Inspecting cleanup changed the automation",
+    );
+  } finally {
+    await set("deviceTriggers", oldDevice);
+    await set("legacySyntax", oldLegacy);
+  }
+  await eventually(
+    "Cleanup diagnostics did not return",
+    () => device() && legacy(),
+  );
+}
 
 async function checkCardTypes(dashboard) {
   const text = dashboard.getText();

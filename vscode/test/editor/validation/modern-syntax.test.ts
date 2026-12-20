@@ -171,3 +171,78 @@ test("offline suggestions follow both the include domain and document revision",
   assert.equal(configurationSyntaxFixes(doc, "automation").length, 2);
   assert.deepEqual(configurationSyntaxFixes(doc, "template"), []);
 });
+
+test("do not rename quoted keys inside merged or computed mappings", () => {
+  for (const sibling of [
+    "<<: {action: light.turn_off}",
+    "'{{ key }}': light.turn_off",
+    '"[[computed]]": other',
+  ]) {
+    const row = `{"service": light.turn_on, ${sibling}}`;
+    const yaml = "sequence: [" + row + "]";
+    assert.equal(
+      upgrade(yaml, "script", [["service_renamed", "sequence", 0, "service"]]),
+      yaml,
+    );
+    assert.deepEqual(localChanges(yaml, "script"), []);
+    const nested = `sequence: [{${sibling}, sequence: [{'service': light.turn_on}]}]`;
+    assert.deepEqual(localChanges(nested, "script"), []);
+    assert.equal(
+      upgrade(nested, "script", [
+        ["service_renamed", "sequence", 0, "sequence", 0, "service"],
+      ]),
+      nested,
+    );
+  }
+  const root = "action: []\n<<: {actions: []}";
+  assert.equal(
+    upgrade(root, "automation", [["top_level_renamed", "action"]]),
+    root,
+  );
+  assert.deepEqual(localChanges(root, "automation"), []);
+  const adjacent = `sequence:
+  - "<<": {action: light.turn_off}
+    service: light.turn_on
+  - 'service': light.turn_on # keep
+  - "ser\\u0076ice": light.turn_on`;
+  const start = adjacent.indexOf("'service'") + 1;
+  assert.deepEqual(localChanges(adjacent, "script"), [
+    { start, end: start + 7, text: "action" },
+  ]);
+});
+
+test("quoted package upgrades preserve exact keys and skip unrelated package data", () => {
+  const pkg = `lighting:
+  automation hall:
+    - "trigger": [{'platform': state}]
+      'action':
+        - choose:
+            - sequence:
+                - "service_template": "{{ service_name }}"
+                  'data_template': {service: unused}
+  script:
+    lights:
+      sequence: [{'service': light.turn_on}]
+  other:
+    sequence: [{service: untouched}]`.replaceAll("\n", "\r\n");
+  for (const [domain, text] of [
+    ["packages", pkg],
+    ["homeassistant", "packages:\r\n  " + pkg.replaceAll("\r\n", "\r\n  ")],
+  ]) {
+    let output = text;
+    for (const { start, end, text: value } of localChanges(text, domain)) {
+      output = output.slice(0, start) + value + output.slice(end);
+    }
+    assert.equal(
+      output,
+      text
+        .replace('"trigger"', '"triggers"')
+        .replace("'platform'", "'trigger'")
+        .replace("'action'", "'actions'")
+        .replace('"service_template"', '"action"')
+        .replace("'data_template'", "'data'")
+        .replace("'service'", "'action'"),
+    );
+  }
+  assert.deepEqual(localChanges(pkg, "homeassistant"), []);
+});

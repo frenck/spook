@@ -325,6 +325,9 @@ export function registerConfiguration(
       watchers.refresh();
       refresh();
     }),
+    workspace.onDidChangeConfiguration((event) => {
+      if (event.affectsConfiguration("spook.cleanup")) refresh();
+    }),
     workspace.onDidOpenTextDocument((doc) => {
       if (doc.isDirty) changed(doc.uri, true);
       else if (folderOf(doc.uri)) refresh();

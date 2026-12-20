@@ -4,6 +4,7 @@ import {
   Range,
   Uri,
   window,
+  workspace,
   type DecorationOptions,
   type ExtensionContext,
   type TextDocument,
@@ -30,13 +31,23 @@ export function registerIconPreview(
   resolve: ResolveSource,
 ) {
   const icons = window.createTextEditorDecorationType({});
+  const requests = new WeakMap<TextDocument, symbol>();
   function paint(doc: TextDocument, decorations: DecorationOptions[]) {
     for (const editor of window.visibleTextEditors)
       if (editor.document === doc) editor.setDecorations(icons, decorations);
   }
 
   async function preview(doc: TextDocument) {
+    const request = Symbol();
+    requests.set(doc, request);
+    if (
+      !workspace.getConfiguration("spook.icons", doc.uri).get("preview", true)
+    ) {
+      paint(doc, []);
+      return;
+    }
     const source = await resolve(doc, 0);
+    if (requests.get(doc) !== request) return;
     if (!source?.data?.icons || !source.current()) {
       paint(doc, []);
       return;
@@ -48,7 +59,7 @@ export function registerIconPreview(
           .icons(refs.map((ref) => ref.name))
           .catch(() => undefined)
       : undefined;
-    if (!source.current()) return;
+    if (requests.get(doc) !== request || !source.current()) return;
     const theme = window.activeColorTheme.kind;
     const dark =
       theme === ColorThemeKind.Dark || theme === ColorThemeKind.HighContrast;
@@ -83,6 +94,9 @@ export function registerIconPreview(
     icons,
     window.onDidChangeVisibleTextEditors(refreshIcons),
     window.onDidChangeActiveColorTheme(refreshIcons),
+    workspace.onDidChangeConfiguration((event) => {
+      if (event.affectsConfiguration("spook.icons.preview")) refreshIcons();
+    }),
   );
   return { preview, refreshIcons };
 }

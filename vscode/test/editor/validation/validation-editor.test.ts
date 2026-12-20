@@ -272,3 +272,22 @@ test("script field notes skip unrelated script YAML while typing", async () => {
   assert.equal(h.published.length, 1);
   assert.equal(h.payloads.length, 1);
 });
+
+test("a server style check does not repeat local cleanup or hide a real error", async () => {
+  const h = fixture();
+  Object.assign(h.doc, {
+    getText: () => "actions: [{service: light.turn_on}]",
+  });
+  for (const severity of ["info", "error"])
+    h.issues.push({
+      code: "service_renamed",
+      message: "Change service",
+      path: ["actions", 0, "service"],
+      severity,
+    });
+  await h.manual();
+  assert.deepEqual(
+    h.published.at(-1)?.map((d) => d.severity),
+    [0],
+  );
+});

@@ -4,33 +4,35 @@ import {
   Diagnostic,
   DiagnosticSeverity,
   languages,
+  workspace,
   Range,
   type Disposable,
   type TextDocument,
 } from "vscode";
 import type { ConfigurationFile } from "../configuration/file-providers.ts";
-import { cachedAnalysis } from "../configuration/sections.ts";
-import { configurationSyntaxFixes } from "./modern-syntax.ts";
+import { cleanupProblems, suggestions } from "../cleanup/analysis.ts";
 import { syntaxActions } from "./validation-editor.ts";
-
-const suggestions = cachedAnalysis(configurationSyntaxFixes);
 
 export function configurationSyntaxIssues(
   doc: TextDocument,
   domain?: string,
 ): Diagnostic[] {
-  return suggestions(doc, domain).map(
-    ({ title, findings: [{ code, span }] }) => {
-      const item = new Diagnostic(
-        new Range(doc.positionAt(span.start), doc.positionAt(span.end)),
-        title,
-        DiagnosticSeverity.Information,
-      );
-      item.source = "Spook";
-      item.code = code;
-      return item;
-    },
-  );
+  const settings = workspace.getConfiguration("spook.cleanup", doc.uri);
+  return cleanupProblems(
+    doc,
+    domain,
+    settings.get("legacySyntax", true),
+    settings.get("deviceTriggers", true),
+  ).map(({ message, code, start, end }) => {
+    const item = new Diagnostic(
+      new Range(doc.positionAt(start), doc.positionAt(end)),
+      message,
+      DiagnosticSeverity.Warning,
+    );
+    item.source = "Spook";
+    item.code = code;
+    return item;
+  });
 }
 
 export function registerConfigurationSyntax(

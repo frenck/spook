@@ -57,6 +57,21 @@ variables:
 `,
   );
   writeFileSync(
+    join(folder, "packages/cleanup.yaml"),
+    `automation:
+  - alias: Hallway
+    triggers:
+      - platform: state # keep
+        entity_id: light.hall
+      - trigger: device
+        domain: light
+        device_id: abcdef0123456789abcdef0123456789
+        entity_id: light.hall
+        type: turned_on
+    actions: []
+`,
+  );
+  writeFileSync(
     join(folder, "packages/hallway.yaml"),
     `template:
   - use_blueprint:
