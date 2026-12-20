@@ -326,13 +326,27 @@ test("visible histories pick up silent failed conditions and a running trace's f
   assert.deepEqual(h.changes, [[file]]);
   const [failed, running] = await h.children(file);
   assert.equal((await window.getTreeItem(failed)).label, "Conditions not met");
-  assert.equal((await window.getTreeItem(running)).label, "Running");
+  const active = await window.getTreeItem(running);
+  assert.equal(active.label, "Running");
+  assert.match(
+    active.accessibilityInformation.label,
+    /automation\.entry, Running,/,
+  );
+  assert.doesNotMatch(
+    active.accessibilityInformation.label,
+    /Duration unavailable/,
+  );
   h.traces[1] = { ...run, run_id: "two", script_execution: "finished" };
   t.mock.timers.tick(30_000);
   await h.wait();
   assert.deepEqual(h.changes, [[file], [file]]);
   const [, complete] = await h.children(file);
-  assert.equal((await window.getTreeItem(complete)).label, "Finished");
+  const finished = await window.getTreeItem(complete);
+  assert.equal(finished.label, "Finished");
+  assert.match(
+    finished.accessibilityInformation.label,
+    /automation\.entry, Finished,/,
+  );
 });
 
 test("cap fallback refreshes and rotate expanded histories without overlapping reads", async (t) => {
@@ -430,10 +444,24 @@ test("screen readers get category counts, automation IDs and safe recording deta
   const label = await accessible(first);
   assert.match(
     label,
-    /entry, Conditions not met, .*, 2 s, state of light\.hall/,
+    /entry, automation\.entry, Conditions not met, .*, 2 s, state of light\.hall/,
   );
   assert.doesNotMatch(label, /private/);
   const failed = await accessible(second);
-  assert.match(failed, /Failed, .*, Duration unavailable, Trigger unavailable/);
+  assert.match(
+    failed,
+    /automation\.entry, Failed, .*, Duration unavailable, Trigger unavailable/,
+  );
   assert.doesNotMatch(failed, /private/);
+
+  assert.ok("match" in first);
+  const item = await window.getTreeItem({
+    ...first,
+    file: { ...first.file, label: first.file.ref.id },
+  });
+  assert.match(item.tooltip, /^automation\.entry\nConditions not met\n/);
+  assert.match(
+    item.accessibilityInformation.label,
+    /^automation\.entry, Conditions not met, /,
+  );
 });

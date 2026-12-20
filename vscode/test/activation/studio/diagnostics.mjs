@@ -23,9 +23,11 @@ export async function checkDiagnostics(page, serverConfig) {
     await page
       .getByRole("button", { name: "Show Repairs and Logs", exact: true })
       .click();
-    const rows = page.locator(".monaco-list-row:visible");
-    const log = rows
-      .filter({ hasText: "The system cannot check_config" })
+    // Severity and occurrence count must be announced alongside the message.
+    const log = page
+      .getByRole("treeitem", {
+        name: /^ERROR, The system cannot check_config.*\b\d+ occurrences?\b/,
+      })
       .first();
     await log.click({ button: "right" });
     await page

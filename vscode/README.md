@@ -1999,7 +1999,9 @@ Use **Spook: Show Live Checks…** to review trigger and condition results
 from the keyboard. Each result starts with its YAML line number so you
 can distinguish repeated checks. Type `does not pass` to find failing conditions, then
 press Enter to jump to the YAML. To find a state or numeric state trigger,
-type its entity ID. Reopen the list for updated readings.
+type its entity ID. For conditions evaluated by Home Assistant, the list
+includes the verdict and any available readings. Checking a condition runs
+no actions. Reopen the list for updated readings.
 
 Managed automations and scripts show live feedback automatically. In a
 linked file such as `automations.yaml`, place your cursor inside an automation

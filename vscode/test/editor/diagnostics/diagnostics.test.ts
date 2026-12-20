@@ -458,6 +458,7 @@ test("an unavailable half says so, and both unavailable says it in the view", as
   await h.settle();
   const [repairs, recent] = h.roots();
   const item = h.describe(repairs);
+  assert.equal(item.accessibilityInformation?.label, "Repairs, Unavailable");
   assert.deepEqual(
     [item.description, item.iconPath?.id, item.collapsibleState],
     ["Unavailable", "circle-slash", 0],
@@ -521,6 +522,10 @@ test("filters hide warnings and ignored repairs and match text", async () => {
   h.inputs.push("  zzz  ");
   await filter();
   assert.deepEqual(summary(), ["Nothing matches", "Nothing matches"]);
+  assert.deepEqual(
+    h.roots().map((node) => h.describe(node).accessibilityInformation?.label),
+    ["Repairs, Nothing matches", "Recent logs, Nothing matches"],
+  );
   assert.equal(
     h.view.message,
     "Filtered: warnings hidden · showing ignored repairs · matching “zzz”",
@@ -1104,6 +1109,10 @@ test("repair grouping keeps severity order, leaf actions and filtered counts", a
   h.picks.push("Group repairs…", "By severity");
   await filter();
   assert.deepEqual(labels(), ["Critical", "Errors", "Warnings"]);
+  assert.deepEqual(
+    groups().map((node) => h.describe(node).accessibilityInformation?.label),
+    ["Critical, 1 repair", "Errors, 1 repair", "Warnings, 2 repairs"],
+  );
   assert.equal(h.describe(groups()[2]).description, "2");
   assert.deepEqual(h.rows(group), []);
   assert.equal(h.describe(first).label, "Disconnected");

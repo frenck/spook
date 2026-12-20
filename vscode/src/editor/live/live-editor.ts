@@ -21,6 +21,8 @@ import { cardMarkdown } from "../hover/hover-markdown.ts";
 import { LiveDraft } from "./live-draft.ts";
 import { liveFeedback, liveMarks } from "./live-marks.ts";
 
+const verdictSource = "Evaluated by Home Assistant. No actions are run.";
+
 const colors = {
   quiet: "descriptionForeground",
   flash: "editorInfo.foreground",
@@ -111,7 +113,10 @@ export function registerLiveEditor(
             display(`${label} currently reads ${value}`, 300),
           ),
         ].join(" · "),
-        detail: mark.rule && display(mark.rule, 300),
+        detail:
+          [mark.rule && display(mark.rule, 300), mark.icon && verdictSource]
+            .filter(Boolean)
+            .join(" ") || undefined,
         line: mark.line,
       }));
     if (!rows.length) {
@@ -191,7 +196,7 @@ export function registerLiveEditor(
               ...conditionValues(mark.condition, values),
               {
                 label: "Live check",
-                value: "Evaluated by Home Assistant. No actions are run.",
+                value: verdictSource,
               },
             ]
           : undefined,

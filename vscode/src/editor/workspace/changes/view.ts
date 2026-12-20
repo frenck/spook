@@ -76,6 +76,7 @@ export function registerLocalDrafts(
         item.tooltip = node.detail;
         item.accessibilityInformation = accessible(
           node.label,
+          node.identifier,
           node.description,
           !entry.key.startsWith("new:") &&
             entry.hasOriginal === false &&

@@ -53,6 +53,7 @@ async function treeItem(
       .join(" · ");
     const details = [
       node.file.label,
+      node.file.label !== node.file.ref.id && node.file.ref.id,
       run.outcome,
       timestamp,
       duration ??

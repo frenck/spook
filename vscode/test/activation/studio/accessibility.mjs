@@ -84,6 +84,10 @@ export async function checkAccessibleChecks(page) {
   }
   await option.waitFor();
   await waitForActiveOption(option);
+  // A keyboard user should get the same evidence without opening the hover.
+  const evidence = await option.ariaSnapshot();
+  assert.match(evidence, /Hallway lux must be below 20\./);
+  assert.match(evidence, /Evaluated by Home Assistant\. No actions are run\./);
   await keyboard.press("Enter");
   await picker.waitFor({ state: "hidden" });
   await page

@@ -220,7 +220,11 @@ conditions:
     assert.match(rows[0].detail, /State trigger for binary_sensor.hall/);
     assert.match(rows[1].detail, /Numeric state trigger for sensor.lux/);
     assert.equal(rows[2].detail, rows[3].detail);
-    assert.equal(rows[2].detail, "Mode must be “＄(warning) day”.");
+    assert.doesNotMatch(rows[0].detail, /Evaluated by Home Assistant/);
+    assert.equal(
+      rows[2].detail,
+      "Mode must be “＄(warning) day”. Evaluated by Home Assistant. No actions are run.",
+    );
     assert.doesNotMatch(JSON.stringify(rows), /\$\(|\p{Cf}/u);
     return rows[3];
   };

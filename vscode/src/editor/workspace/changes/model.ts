@@ -59,6 +59,7 @@ function child(entry: LocalDraft, revisionState?: RevisionState) {
   }
   const reference = caption(ref.id);
   const label = caption(entry.name) ?? reference ?? kind;
+  const identifier = !fresh && reference !== label ? reference : undefined;
   const status = dirty ? "Unsaved changes" : "Saved locally";
   const revision = revisionState && revisions[revisionState];
   const description = [
@@ -74,7 +75,7 @@ function child(entry: LocalDraft, revisionState?: RevisionState) {
     revision?.[1],
     blockedOriginal(revisionState) &&
       "Duplicate this draft to keep your edits in a new document.",
-    !fresh && reference && reference !== label && reference,
+    identifier,
     dirty
       ? "This editor has unsaved changes."
       : "This draft is saved locally in VS Code.",
@@ -87,6 +88,7 @@ function child(entry: LocalDraft, revisionState?: RevisionState) {
   return {
     entry,
     label,
+    identifier,
     description,
     detail,
     ...(revisionState && { revisionState }),

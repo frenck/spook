@@ -116,7 +116,7 @@ test("open, compare and discard use the selected document and existing command g
   assert.equal(item.label, "Greeting");
   assert.equal(
     item.accessibilityInformation.label,
-    "Greeting, Unsaved changes, Script",
+    "Greeting, script.greet, Unsaved changes, Script",
   );
   assert.equal(item.contextValue, "spook.changedLocal.connected");
   assert.ok(!JSON.stringify(item).includes("private-key"));
@@ -129,6 +129,36 @@ test("open, compare and discard use the selected document and existing command g
     ["spook.revertLocal", "spook://test"],
   ]);
 });
+test("announce draft identities once and keep private recovery keys out of spoken statuses", async () => {
+  const dashboard = await host({
+    ref: { kind: "dashboard", id: "hall-overview" },
+    name: "Hall",
+    dirty: false,
+    hasOriginal: false,
+  });
+  assert.equal(
+    dashboard.item.accessibilityInformation.label,
+    "Hall, hall-overview, Saved locally, Dashboard, No local original",
+  );
+  const unnamed = await host({ name: undefined });
+  assert.equal(
+    unnamed.item.accessibilityInformation.label,
+    "script.greet, Unsaved changes, Script",
+  );
+  for (const id of [
+    "private-key",
+    "digest",
+    "!secret token",
+    "https://private/",
+  ]) {
+    const { item } = await host({ ref: { kind: "script", id } });
+    assert.equal(
+      item.accessibilityInformation.label,
+      "Greeting, Unsaved changes, Script",
+    );
+  }
+});
+
 test("ignore forged, hidden, replaced and stale selections", async () => {
   const { row, item, calls, state, view, command } = await host();
   await command("discardLocalDraft", { ...row });
@@ -160,7 +190,7 @@ test("an explicit check refreshes the list without opening or writing, and resol
   );
   assert.equal(
     item.accessibilityInformation.label,
-    "Greeting, Changed in Home Assistant, Unsaved changes, Script",
+    "Greeting, script.greet, Changed in Home Assistant, Unsaved changes, Script",
   );
   await command("compareRemoteDraft", row);
   await command("resolveLocalDraft", row);
