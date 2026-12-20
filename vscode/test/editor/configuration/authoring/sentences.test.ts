@@ -84,3 +84,80 @@ test("intent data entries need a sentence group", () => {
     ["hello", "slots"],
   );
 });
+
+test("list alternatives stop after one type, while range and mapped values offer their own fields", () => {
+  const keys = (text: string) =>
+    analyze(text)
+      .suggestions(text.length)
+      .map((item) => item.key);
+  const list = "lists:\n  speed:\n    ";
+  assert.deepEqual(keys(list), ["values", "range", "wildcard"]);
+  for (const body of [
+    "values: [slow]",
+    "range: {from: 1, to: 5}",
+    "wildcard: true",
+  ]) {
+    assert.deepEqual(keys(list + body + "\n    "), []);
+  }
+  assert.deepEqual(keys(list + "values:\n      - in: (fast|quick)\n        "), [
+    "out",
+    "context",
+    "metadata",
+  ]);
+  const range = keys(list + "range:\n      from: 0\n      ");
+  assert.ok(range.includes("words_language") && range.includes("fractions"));
+  assert.ok(!range.includes("from"));
+});
+
+test("global rules and local list declarations show reference syntax without exposing values", () => {
+  const text = `expansion_rules:
+  change: (change|set)
+intents:
+  SetSpeed:
+    data:
+      - sentences: ["<change> {speed:level}"]
+        lists:
+          speed:
+            range: {from: 1, to: 5, fractions: halves}
+          mode:
+            values:
+              - in: fast
+                out: private_value
+`.replaceAll("\n", "\r\n");
+  const { fields } = analyze(text);
+  function help(label: string) {
+    const field = fields.find((entry) => entry.label === label)!;
+    assert.equal(text.slice(field.start, field.end), label);
+    assert.doesNotMatch(field.description, /private_value/);
+    return field.description;
+  }
+  assert.match(help("change"), /<change>/);
+  assert.match(help("speed"), /\{speed:slot\}/);
+  assert.match(help("fractions"), /halves.*tenths/);
+  assert.match(help("out"), /intent/);
+});
+
+test("domain hints are offered only for intent data groups", () => {
+  const group =
+    "intents:\n  TurnOn:\n    data:\n      - sentences: [Lights]\n        ";
+  const options = analyze(group).suggestions(group.length);
+  for (const key of ["inferred_domain", "name_domains"]) {
+    assert.ok(options.some((item) => item.key === key));
+    assert.ok(
+      !analyze("")
+        .suggestions(0)
+        .some((item) => item.key === key),
+    );
+  }
+  const { fields } = analyze(
+    group + "name_domains: [light]\n        inferred_domain: light",
+  );
+  assert.match(
+    fields.find((field) => field.label === "name_domains")!.description,
+    /\{name\}/,
+  );
+  assert.match(
+    fields.find((field) => field.label === "inferred_domain")!.description,
+    /without a name/,
+  );
+});

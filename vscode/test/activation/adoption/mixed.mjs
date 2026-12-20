@@ -7,6 +7,8 @@ import { join } from "node:path";
 const value = "example-only-value-472641";
 // A linked package needs an automation or script for the live checks toolbar.
 const script = "script:\n  porch_wait:\n    sequence:\n      - delay: 1\n";
+const select =
+  'input_select:\n  porch_mode:\n    options:\n      - "on"\n      - "off"\n    initial: "off"\n';
 export function installMixed(project) {
   writeFileSync(join(project, "secrets.yaml"), "porch_name: " + value + "\n");
   const configuration = join(project, "configuration.yaml");
@@ -27,7 +29,9 @@ export function installMixed(project) {
   mkdirSync(join(project, "packages"), { recursive: true });
   writeFileSync(
     join(project, "packages", "porch.yaml"),
-    "input_boolean:\n  porch_light_away:\n    name:   !secret\n" + script,
+    "input_boolean:\n  porch_light_away:\n    name:   !secret\n" +
+      select +
+      script,
   );
   writeFileSync(
     join(project, "compose.yaml"),
@@ -102,6 +106,19 @@ export async function checkMixed(page, project) {
   await hover.waitFor();
   assert.ok(!(await hover.textContent()).includes(value));
   await page.keyboard.press("Escape");
+
+  await lines.filter({ hasText: 'initial: "off"' }).first().click();
+  await page.keyboard.press("End");
+  for (const _ of '"off"') await page.keyboard.press("Shift+ArrowLeft");
+  await page.keyboard.type("o");
+  await page.keyboard.press("Control+Space");
+  await rows
+    .filter({ hasText: "Home Assistant · initial" })
+    .filter({ hasText: /^on/ })
+    .first()
+    .click();
+  await lines.filter({ hasText: 'initial: "on"' }).first().waitFor();
+
   await page.keyboard.press("F1");
   await picker
     .locator("input")
@@ -125,6 +142,7 @@ export async function checkMixed(page, project) {
   assert.equal(
     readFileSync(join(project, "packages/porch.yaml"), "utf8"),
     "input_boolean:\n  porch_light_away:\n    name: !secret porch_name\n" +
+      select.replace('initial: "off"', 'initial: "on"') +
       script,
   );
 

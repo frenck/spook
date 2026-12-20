@@ -10,5 +10,12 @@ export type Analysis = {
   symbols: (Span & { label: string; detail?: string })[];
   issues: (Span & { message: string })[];
   fields: (Span & { label: string; description: string })[];
+  values?: (offset: number) =>
+    | (Span & {
+        key: string;
+        quote: string;
+        items: { label: string; insert: string }[];
+      })
+    | undefined;
   suggestions: (offset: number) => { key: string; description: string }[];
 };

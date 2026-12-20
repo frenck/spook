@@ -131,8 +131,35 @@ const recipes: Record<"trigger" | "condition" | "step", Recipe[]> = {
       snippet:
         "parallel:\n  - action: ${1:light.turn_on}\n    target:\n      entity_id: ${2:light.hall}\n  - action: ${3:switch.turn_on}\n    target:\n      entity_id: ${4:switch.fan}",
     },
+    {
+      label: "Repeat for each",
+      snippet:
+        'repeat:\n  for_each:\n    - ${1:binary_sensor.hall_motion}\n    - ${2:binary_sensor.kitchen_motion}\n  sequence:\n    - wait_template: "{{ is_state(repeat.item, \'off\') }}"\n      timeout: "${3:00:01:00}"\n      continue_on_timeout: false',
+    },
+    {
+      label: "Repeat while",
+      snippet:
+        "repeat:\n  while:\n    - condition: template\n      value_template: \"{{ is_state('${1:binary_sensor.motion}', 'on') and repeat.index <= ${2:3} }}\"\n  sequence:\n    - delay: \"${3:00:00:05}\"",
+    },
+    {
+      label: "Repeat until",
+      snippet:
+        "repeat:\n  sequence:\n    - delay: \"${1:00:00:05}\"\n  until:\n    - condition: template\n      value_template: \"{{ is_state('${2:binary_sensor.motion}', 'off') or repeat.index >= ${3:3} }}\"",
+    },
   ],
 };
+
+function rowRecipes(section: keyof typeof recipes, domain: Kind) {
+  const options = recipes[section].map(listItem);
+  if (section === "condition" && domain === "automation")
+    options.push(
+      listItem({
+        label: "Trigger ID condition",
+        snippet: 'condition: trigger\nid: "${1:0}"',
+      }),
+    );
+  return options;
+}
 
 function* documents(root: unknown, kind: Kind): Generator<YAMLMap> {
   if (kind === "automation") {
@@ -268,7 +295,7 @@ export function recipePosition(
   const { section } = found;
   if (section !== "trigger" && section !== "condition" && section !== "step")
     return;
-  return at(recipes[section].map(listItem));
+  return at(rowRecipes(section, found.domain));
 }
 
 // Expand only a real, empty list. The snippet editor supplies the line's
@@ -297,14 +324,15 @@ export function emptyRecipePosition(
     from + probe.length,
     kind,
   );
-  const section = found?.section;
+  if (!found) return;
+  const { section } = found;
   if (section !== "trigger" && section !== "condition" && section !== "step")
     return;
   const prefix = (comment ?? "").replace(/[\\$}]/g, "\\$&");
   return {
     start: from,
     end,
-    recipes: recipes[section].map(listItem).map(({ label, snippet }) => ({
+    recipes: rowRecipes(section, found.domain).map(({ label, snippet }) => ({
       label,
       snippet:
         prefix + newline + indent + snippet.replaceAll("\n", newline + indent),

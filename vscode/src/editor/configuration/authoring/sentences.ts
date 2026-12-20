@@ -29,18 +29,22 @@ const keys = {
     response: "Select a response by name.",
     requires_context: "Require matching context, such as a particular domain.",
     excludes_context: "Reject matches with this context.",
-    required_keywords: "Require keywords before matching these sentences.",
+    required_keywords: "Require at least one of these keywords to match.",
+    inferred_domain:
+      "Set the domain for a group command without a name, such as light for “turn on the lights”.",
+    name_domains:
+      "List the domains that {name} can refer to in these sentences.",
     metadata: "Pass extra information with a match.",
     ...vocabulary,
   },
   list: {
     values: "List phrases or map spoken input to slot values with in and out.",
-    range: "Match numbers between inclusive bounds.",
+    range: "Match numbers using from and to as inclusive integer bounds.",
     wildcard: "Set to true to capture free text.",
   },
   value: {
-    in: "Phrase to match in the spoken sentence.",
-    out: "Value to pass to the intent.",
+    in: "Match a spoken phrase or a template such as (bright|brightest).",
+    out: "Pass this value to the intent instead of the spoken phrase.",
     context: "Add context when this phrase matches.",
     metadata: "Attach information to this match.",
   },
@@ -48,11 +52,14 @@ const keys = {
     from: "First integer to match.",
     to: "Last integer to match.",
     step: "Positive increment between integers. Defaults to 1.",
-    type: "Use number, percentage or temperature.",
-    fractions: "Include halves or tenths between integers.",
+    type: "Use number, percentage or temperature. Defaults to number.",
+    fractions:
+      "Use halves for 0.5 increments or tenths for 0.1 increments after each integer.",
     multiplier: "Multiply the matched number by this factor.",
-    digits: "Accept numbers written in digits.",
-    words: "Accept numbers written as words.",
+    digits:
+      "Accept digits such as 12. Enabled by default. Keep digits or words enabled.",
+    words:
+      "Accept words such as twelve. Enabled by default. Keep digits or words enabled.",
     words_language: "Language code for spelling out numbers.",
   },
 };
@@ -106,10 +113,17 @@ function suggest(text: string, offset: number) {
   for (const [map, kind] of mappings(root)) {
     if (kind === "intents" || kind === "lists" || kind === "expansion_rules")
       continue;
-    if (map.items.some(({ key }) => isScalar(key) && key.range?.[0] === start))
+    if (
+      map.items.some(({ key }) => isScalar(key) && key.range?.[0] === start)
+    ) {
+      // Hassil reads values first, then range, then wildcard. Offering a
+      // second kind can silently replace the intended match.
+      if (kind === "list" && Object.keys(keys.list).some((key) => map.has(key)))
+        return [];
       return Object.entries(keys[kind])
         .filter(([key]) => !map.has(key))
         .map(([key, description]) => ({ key, description }));
+    }
   }
   return [];
 }
@@ -142,6 +156,13 @@ export function sentences({ node, text }: Section): Analysis {
         kind === "expansion_rules"
       ) {
         result.symbols.push({ ...field, detail: names[kind] });
+        if (kind !== "intents" && /^[\p{L}\p{M}\p{N}_-]+$/u.test(label)) {
+          const description =
+            kind === "expansion_rules"
+              ? `Use <${label}> to expand this phrase in a sentence.`
+              : `Use {${label}} to match this slot list, or {${label}:slot} to give the result a different slot name.`;
+          result.fields.push({ ...field, description });
+        }
         continue;
       }
       const descriptions: Record<string, string> = keys[kind];

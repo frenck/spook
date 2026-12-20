@@ -40,6 +40,26 @@ export function registerAuthoring(local: ConfigurationFile) {
           const match = /[\w-]*$/.exec(line.slice(0, position.character))!;
           const suffix = line.slice(position.character);
           if (/^[\w-]/.test(suffix)) return;
+          const sections = authoring(
+            doc,
+            source.data.area(source.path),
+            source.path,
+          );
+          for (const section of sections) {
+            const values = section.values?.(offset);
+            if (!values) continue;
+            return values.items.map(({ label, insert }) => {
+              const item = new CompletionItem(label, CompletionItemKind.Value);
+              item.range = new Range(
+                doc.positionAt(values.start),
+                doc.positionAt(values.end),
+              );
+              item.insertText = insert;
+              item.filterText = values.quote + label;
+              item.detail = "Home Assistant · " + values.key;
+              return item;
+            });
+          }
           const candidates = configurationSuggestions(
             doc.getText(),
             offset,
@@ -47,7 +67,7 @@ export function registerAuthoring(local: ConfigurationFile) {
           );
           const items = candidates.length
             ? candidates
-            : authoring(doc, source.data.area(source.path), source.path)
+            : sections
                 .map((result) => result.suggestions(offset))
                 .find((values) => values.length);
           const snippets = templateSnippets(

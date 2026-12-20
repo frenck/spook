@@ -208,6 +208,7 @@ test("offer common patterns in their own sections", () => {
       "Template trigger",
       "Time pattern trigger",
       "Conversation trigger",
+      "Event trigger",
     ],
     conditions: ["Time condition", "Sun condition", "Logical condition"],
     actions: ["Wait for template", "If then else", "Parallel actions"],
@@ -216,6 +217,56 @@ test("offer common patterns in their own sections", () => {
       (recipe) => recipe.label,
     );
     for (const label of labels) assert.ok(options.includes(label), label);
+  }
+});
+
+test("trigger ID conditions use a quoted implicit ID only in automation branches", () => {
+  const label = "Trigger ID condition";
+  const text = "actions:\n  - if:\n      - tri";
+  const target = recipePosition(text, text.length, "automation")!;
+  assert.equal(text.slice(target.start, target.end), "- tri");
+  const recipe = target.recipes.find((item) => item.label === label)!;
+  assert.deepEqual(parse(recipe.snippet.replace("${1:0}", "0")), [
+    { condition: "trigger", id: "0" },
+  ]);
+  for (const [prefix, expected] of [
+    ["automation:\n  - actions:", true],
+    ["script:\n  hall:\n    sequence:", false],
+  ] as const) {
+    const source = prefix + "\n      - if: []";
+    const options = emptyRecipePosition(source, source.length, "package")!;
+    assert.equal(
+      options.recipes.some((item) => item.label === label),
+      expected,
+    );
+  }
+});
+
+test("repeat recipes have finite waits and bounded loops in script sequences", () => {
+  const text = "sequence: [] # keep\r\nmode: single";
+  const target = emptyRecipePosition(text, text.indexOf("]"), "script")!;
+  function repeat(label: string) {
+    const recipe = target.recipes.find((item) => item.label === label)!;
+    const yaml =
+      text.slice(0, target.start) +
+      recipe.snippet.replace(/\$\{\d+:([^}]+)\}/g, "$1") +
+      text.slice(target.end);
+    assert.ok(yaml.startsWith("sequence: # keep\r\n  - repeat:"));
+    assert.equal(parse(yaml).mode, "single");
+    return parse(yaml).sequence[0].repeat;
+  }
+  const each = repeat("Repeat for each");
+  assert.equal(each.for_each.length, 2);
+  assert.match(each.sequence[0].wait_template, /repeat\.item/);
+  assert.equal(each.sequence[0].timeout, "00:01:00");
+  assert.equal(each.sequence[0].continue_on_timeout, false);
+  for (const [key, bound] of [
+    ["while", "and repeat.index <= 3"],
+    ["until", "or repeat.index >= 3"],
+  ]) {
+    const loop = repeat("Repeat " + key);
+    assert.ok(loop[key][0].value_template.includes(bound));
+    assert.equal(loop.sequence[0].delay, "00:00:05");
   }
 });
 

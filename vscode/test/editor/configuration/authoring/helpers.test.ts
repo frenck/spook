@@ -73,3 +73,85 @@ test("compare literal bounds according to the helper type", () => {
     0,
   );
 });
+
+test("timer duration completes only unused units and explains whole-second storage", () => {
+  for (const text of ["tea:\n  duration:\n    ", "tea:\n  duration:\n    mi"]) {
+    assert.deepEqual(
+      analyze("timer", text)
+        .suggestions(text.length)
+        .map(({ key }) => key),
+      ["days", "hours", "minutes", "seconds", "milliseconds"],
+    );
+  }
+  const text = "duration:\r\n  minutes: 3\r\n  milliseconds: 500\r\n  ";
+  const timer = analyze("timer", text, "tea");
+  assert.deepEqual(
+    timer.suggestions(text.length).map(({ key }) => key),
+    ["days", "hours", "seconds"],
+  );
+  const field = timer.fields.find(({ label }) => label === "milliseconds")!;
+  assert.equal(text.slice(field.start, field.end), "milliseconds");
+  assert.match(field.description, /whole seconds/);
+  assert.deepEqual(timer.suggestions(text.indexOf("500")), []);
+  assert.equal(analyze("timer", "tea: {duration: {}}").issues.length, 1);
+  assert.deepEqual(
+    analyze("timer", "tea: {duration: !include time.yaml}").issues,
+    [],
+  );
+});
+
+test("groups allow shorthand, comma-separated strings and one entity per list item", () => {
+  const text = `inside: light.hall, LIGHT.KITCHEN
+outside: [light.porch, light.garden]
+other:
+  entities: light.bath, light.desk
+  all: true
+empty:
+  entities:
+`;
+  const result = analyze("group", text);
+  assert.deepEqual(result.issues, []);
+  for (const label of ["group.inside", "group.outside", "entities"]) {
+    const field = result.fields.find((item) => item.label === label)!;
+    assert.equal(
+      text.slice(field.start, field.end),
+      label.replace("group.", ""),
+    );
+    assert.match(field.description, /comma-separated/);
+  }
+  const broken = `inside:
+  view: true
+  entities:
+    - light.one
+    - light.two, light.three
+    - !secret hidden
+    - "{{ dynamic }}"
+outside: light.garden, invalid
+`;
+  const { issues } = analyze("group", broken);
+  assert.deepEqual(
+    issues.map(({ start, end }) => broken.slice(start, end)),
+    ["view", "light.two, light.three", "light.garden, invalid"],
+  );
+  assert.deepEqual(
+    analyze("group", "entities: !include members.yaml", "lights").issues,
+    [],
+  );
+});
+
+test("literal helper settings respect each helper schema and skip unknown values", () => {
+  for (const [domain, invalid, valid] of [
+    ["input_text", "mode: slider", "mode: password"],
+    ["input_number", "mode: password", "mode: box"],
+    ["input_datetime", "has_time: false", "has_time: false\nhas_date: true"],
+    [
+      "input_datetime",
+      "has_date: false\nhas_time: false",
+      "has_date: !secret calendar\nhas_time: false",
+    ],
+    ["input_select", "options: []", "options: !include colors.yaml"],
+  ]) {
+    assert.equal(analyze(domain, invalid, "test").issues.length, 1, invalid);
+    assert.deepEqual(analyze(domain, valid, "test").issues, [], valid);
+  }
+});

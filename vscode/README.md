@@ -490,7 +490,12 @@ configuration validation.
 Spook uses the include graph to recognize scenes, groups, timers, counters,
 input helpers, themes and entity customizations. Use **Go to Symbol in Editor**
 to find an entry. Hover over a key for an explanation or press **Ctrl+Space**
-for suggested keys. These checks cover common mistakes such as a minimum
+for suggested keys. After `initial:` in an `input_select`, choose from that
+helper’s own options. Spook keeps quoted choices such as `"on"` as strings.
+It also suggests numeric and text input modes, boolean settings and time
+units inside a timer’s `duration` mapping. These suggestions work offline.
+
+These checks cover common mistakes such as a minimum
 above a maximum or a scene without entities.
 
 Spook also recognizes Assist sentence files under `custom_sentences/<language>/`
@@ -738,7 +743,11 @@ Start an empty automation or script with **Insert Snippet…**. In an
 automation list, use a blank list row. For scripts loaded with
 `!include_dir_named`, the filename supplies the ID. In a script mapping,
 the first placeholder is the ID. Snippets also cover time patterns,
-template triggers, sun conditions and waiting for a template.
+template triggers, sun conditions and waiting for a template. In an
+automation, choose **Trigger ID condition** to branch on what started the
+run. **Repeat for each** iterates over a list. **Repeat while** checks before
+each iteration and **Repeat until** checks afterwards. Both examples stop
+after three iterations by default.
 
 Run **Spook: Generate ID** on a trigger’s `trigger:` or `platform:` line
 or a file-based automation’s `alias:` to add a UUID. You can also fill an

@@ -7,6 +7,14 @@ const common = {
   icon: "Icon for the entity, for example mdi:bell.",
 };
 const unit = "Unit shown alongside the value.";
+const duration = {
+  days: "Add days to the countdown. One day is 24 hours.",
+  hours: "Add hours to the countdown. One hour is 60 minutes.",
+  minutes: "Add minutes to the countdown. One minute is 60 seconds.",
+  seconds: "Add seconds to the countdown.",
+  milliseconds:
+    "Add milliseconds to the countdown. Home Assistant stores the total in whole seconds, discarding any fraction.",
+};
 const options: Record<string, Record<string, string>> = {
   input_boolean: {
     initial: "Start on or off instead of restoring the previous state.",
@@ -23,13 +31,14 @@ const options: Record<string, Record<string, string>> = {
     max: "Required upper bound, above min.",
     initial: "Startup value between min and max, inclusive.",
     step: "Amount to increase or decrease the value. Defaults to 1.",
-    mode: "Show a slider or a box for numeric input.",
+    mode: "Use slider (the default) or box for numeric input.",
     unit_of_measurement: unit,
     device_class:
       "Type of measurement, such as temperature. Use a compatible unit.",
   },
   input_select: {
-    options: "Required non-empty list of choices.",
+    options:
+      "Required non-empty list of choices. Home Assistant removes duplicates.",
     initial: "Choice selected at startup. Must appear in options.",
   },
   input_text: {
@@ -41,7 +50,8 @@ const options: Record<string, Record<string, string>> = {
     unit_of_measurement: unit,
   },
   timer: {
-    duration: "Default countdown, for example '00:05:00' for five minutes.",
+    duration:
+      "Set the countdown in seconds, as a time such as '00:05:00', or as a mapping of time units.",
     restore:
       "Restore active and paused timers after a restart. Defaults to false.",
   },
@@ -53,13 +63,44 @@ const options: Record<string, Record<string, string>> = {
     restore: "Restore the last count after a restart. Defaults to true.",
   },
   group: {
-    entities: "Entity IDs belonging to the group.",
+    entities:
+      "List one entity ID per item or use a comma-separated string such as light.hall, light.porch.",
     all: "Require all members to be on for the group to turn on.",
   },
 };
 
 function literal(node: unknown) {
   if (isScalar(node) && !node.tag && node.value != null) return node.value;
+}
+
+// Home Assistant splits and trims a single string, but treats each list
+// entry as one complete ID. Each side of the dot is a slug.
+function memberId(id: string) {
+  const parts = id.toLowerCase().split(".");
+  return (
+    parts.length === 2 &&
+    parts.every((part) => /^[a-z\d]+(?:_[a-z\d]+)*$/.test(part))
+  );
+}
+
+function groupMembers(value: unknown, issues: Analysis["issues"]) {
+  const list = isSeq(value);
+  if (list && value.tag) return;
+  for (const item of list ? value.items : [value]) {
+    if (!isScalar(item) || item.tag || !item.range || item.value == null)
+      continue;
+    const raw = String(item.value);
+    if (/\{[{%#]/.test(raw)) continue;
+    const members = list ? [raw] : raw.split(",").map((id) => id.trim());
+    if (!members.every(memberId))
+      issues.push({
+        start: item.range[0],
+        end: item.range[1],
+        message: list
+          ? "Use one entity ID per group member, such as light.hall."
+          : "Use entity IDs such as light.hall, separated by commas.",
+      });
+  }
 }
 
 function check(domain: string, map: YAMLMap, issues: Analysis["issues"]) {
@@ -69,8 +110,41 @@ function check(domain: string, map: YAMLMap, issues: Analysis["issues"]) {
       issues.push({ start: node.range[0], end: node.range[1], message });
   };
   const initial = literal(map.get("initial", true));
+  if (domain === "timer") {
+    const time = map.get("duration", true);
+    if (isMap(time) && !time.tag && !time.items.length && time.range)
+      issues.push({
+        start: time.range[0],
+        end: time.range[1],
+        message: "Add at least one time unit to duration.",
+      });
+    return;
+  }
+  if (domain === "input_datetime") {
+    const disabled = (key: string) =>
+      !map.has(key) || literal(map.get(key, true)) === false;
+    if (disabled("has_date") && disabled("has_time"))
+      report(
+        map.has("has_time") ? "has_time" : "has_date",
+        "Set has_date or has_time to true, or enable both.",
+      );
+    return;
+  }
   if (domain === "input_select") {
     const choices = map.get("options", true);
+    if (
+      isSeq(choices) &&
+      !choices.tag &&
+      !choices.items.length &&
+      choices.range
+    ) {
+      issues.push({
+        start: choices.range[0],
+        end: choices.range[1],
+        message: "Add at least one choice to options.",
+      });
+      return;
+    }
     if (
       isSeq(choices) &&
       !choices.tag &&
@@ -104,6 +178,14 @@ function check(domain: string, map: YAMLMap, issues: Analysis["issues"]) {
     return;
   }
   const text = domain === "input_text";
+  const mode = literal(map.get("mode", true));
+  const modes = text ? ["text", "password"] : ["slider", "box"];
+  if (
+    typeof mode === "string" &&
+    !/\{[{%#]/.test(mode) &&
+    !modes.includes(mode)
+  )
+    report("mode", "Set mode to " + modes.join(" or ") + ".");
   const min = number("min", text ? 0 : undefined);
   const max = number("max", text ? 100 : undefined);
   if (!text && step !== undefined && step < 1e-9)
@@ -136,13 +218,17 @@ function check(domain: string, map: YAMLMap, issues: Analysis["issues"]) {
 
 export function helpers({ domain, text, node, named }: Section): Analysis {
   const keys: Record<string, string> = { ...common, ...options[domain] };
-  const entries: { value: unknown; start: number }[] = [];
+  const entries: {
+    value: unknown;
+    start: number;
+    keys: Record<string, string>;
+  }[] = [];
   const result: Analysis = {
     fields: [],
     issues: [],
     symbols: [],
     suggestions(offset) {
-      for (const { value, start } of entries) {
+      for (const { value, start, keys } of entries) {
         if (named && value == null) {
           if (text.slice(0, offset).trim()) continue;
         } else if (
@@ -177,24 +263,51 @@ export function helpers({ domain, text, node, named }: Section): Analysis {
       start,
       end,
     });
-    entries.push({ value, start });
+    describe(value, start, keys);
+    if (domain === "group" && !isMap(value)) {
+      groupMembers(value, result.issues);
+      if (!named && (isScalar(value) || isSeq(value)) && !value.tag)
+        result.fields.push({
+          start,
+          end,
+          label: "group." + id,
+          description: keys.entities,
+        });
+    }
+    if (isMap(value) && !value.tag && !value.has("<<"))
+      check(domain, value, result.issues);
+  }
+  function describe(
+    value: unknown,
+    start: number,
+    fields: Record<string, string>,
+  ) {
+    entries.push({ value, start, keys: fields });
     if (!isMap(value) || value.tag) return;
-    for (const { key } of value.items) {
-      if (
-        !isScalar(key) ||
-        !key.range ||
-        !Object.hasOwn(keys, String(key.value))
-      )
+    for (const { key, value: child } of value.items) {
+      if (!isScalar(key) || !key.range || key.tag || key.value === "<<")
         continue;
       const label = String(key.value);
+      if (!Object.hasOwn(fields, label)) {
+        if (domain === "group" && !value.has("<<"))
+          result.issues.push({
+            start: key.range[0],
+            end: key.range[1],
+            message: "A YAML group accepts name, icon, entities and all.",
+          });
+        continue;
+      }
       result.fields.push({
         start: key.range[0],
         end: key.range[1],
         label,
-        description: keys[label],
+        description: fields[label],
       });
+      if (domain === "timer" && label === "duration")
+        describe(child, key.range[0], duration);
+      if (domain === "group" && label === "entities" && !value.has("<<"))
+        groupMembers(child, result.issues);
     }
-    if (!value.has("<<")) check(domain, value, result.issues);
   }
   if (named) add(named, node, 0, text.length);
   else if (isMap(node) && !node.tag) {
