@@ -249,3 +249,24 @@ test("custom card options and tagged labels stay out of picker names and search"
   );
   assert.ok(parts.every((part) => !part.search));
 });
+
+test("custom and indirect card options do not contribute search terms to ancestor parts", () => {
+  const parts = dashboardParts(`widget: &widget custom:wrapper
+views:
+  - title: Home
+    cards:
+      - type: vertical-stack
+        cards:
+          - type: *widget
+            name: Weather
+            cards: [{type: tile, entity: light.private}]
+            tap_action: {action: navigate, navigation_path: /private}
+          - type: " custom:wrapper"
+            entities: [sensor.private]
+            badges: [light.private]
+          - type: tile
+            entity: light.visible`);
+  assert.ok(parts.some((part) => part.name === "Weather"));
+  assert.equal(parts[0].search, "light.visible");
+  assert.doesNotMatch(JSON.stringify(parts), /private/);
+});

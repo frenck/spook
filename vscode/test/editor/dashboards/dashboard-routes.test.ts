@@ -157,6 +157,29 @@ test("reject missing, unsafe or ambiguous view paths in either version", () => {
   assert.equal(savedViewPath(valid, 10, valid, "//host"), undefined);
 });
 
+test("saved numeric-looking paths keep their spelling unless another view matches the index", () => {
+  for (const [slug, expected] of [
+    ["1e3", "/house/1e3"],
+    ["0e0", "/house/0e0"],
+    ["1e0", undefined],
+    ["0x1", undefined],
+    ["01", undefined],
+  ] as const) {
+    const saved = `views: [{path: '${slug}'}, {title: Hall}]`;
+    const cursor = saved.indexOf(slug);
+    assert.equal(
+      dashboardRoutes(saved, "house").find(
+        (route) => route.start <= cursor && cursor < route.end,
+      )?.path,
+      expected,
+      slug,
+    );
+    assert.equal(savedViewPath(saved, cursor, saved, "house"), expected, slug);
+    const draft = saved.replace("Hall", "Room");
+    assert.equal(savedViewPath(draft, cursor, saved, "house"), expected, slug);
+  }
+});
+
 test("only follow index routes for the same saved view at the same index", () => {
   const saved = "views: [{title: Hall}, {title: Room}]";
   const draft = "views:\n  - title: Changed\n  - title: Room";

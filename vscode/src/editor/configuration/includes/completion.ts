@@ -40,7 +40,10 @@ export async function includeChoices(
   const unfinished = quote && scalarText(value, quote) !== raw;
   if (unfinished && !/^[ \t]*(?:#|[\r\n]|$)/.test(text.slice(ref.end)))
     return [];
-  const comment = (!raw || unfinished) && text[ref.end] === "#" ? " " : "";
+  const comment =
+    (!raw || unfinished || raw.endsWith(" ")) && text[ref.end] === "#"
+      ? " "
+      : "";
   const space = !raw && !/\s/.test(text[ref.start - 1]) ? " " : "";
 
   // Use only the directories before the cursor for the listing. Editing a

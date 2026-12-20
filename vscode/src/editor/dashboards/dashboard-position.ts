@@ -4,14 +4,7 @@ import { dashboardCards, opaque } from "./layout.ts";
 export { dashboardCards } from "./layout.ts";
 import { visibilityRows } from "./visibility/rows.ts";
 import { referenceSource, safeMaps } from "./reference-source.ts";
-import {
-  isMap,
-  isScalar,
-  isSeq,
-  parseDocument,
-  visit,
-  type YAMLMap,
-} from "yaml";
+import { isMap, isScalar, isSeq, type YAMLMap } from "yaml";
 import {
   actionDataContext,
   at,
@@ -24,7 +17,6 @@ import { inTarget, type TargetContext } from "../targets/target-position.ts";
 export type DashboardContext =
   | Context
   | TargetContext
-  | { kind: "navigation" }
   | { kind: "registry"; target: "area" | "device" | "floor" | "label" };
 
 const gestures = [
@@ -109,8 +101,6 @@ function dashboardContext(
   const safe = safeMaps(root);
   for (const view of rows(root.get("views", true))) {
     if (!safe.has(view)) continue;
-    if (view.get("subview") === true && at(view.get("back_path", true), offset))
-      return { kind: "navigation" };
     if (scalarList(view.get("badges", true), offset)) return { kind: "entity" };
   }
   // Only cards have these fields. Badges, entity rows and arbitrary card
@@ -175,12 +165,6 @@ function dashboardContext(
   }
   for (const card of dashboardCards(root, true)) {
     if (!safe.has(card)) continue;
-    if (
-      card.get("type") === "area" &&
-      !card.get("tap_action") &&
-      at(card.get("navigation_path", true), offset)
-    )
-      return { kind: "navigation" };
     const entity = card.get("entity", true);
     if (
       (isScalar(entity) &&
@@ -201,11 +185,6 @@ function dashboardContext(
     if (!safe.has(action)) continue;
     if (!action.range || offset < action.range[0] || offset >= action.range[1])
       continue;
-    if (
-      action.get("action") === "navigate" &&
-      at(action.get("navigation_path", true), offset)
-    )
-      return { kind: "navigation" };
     if (
       action.get("action") === "more-info" &&
       at(action.get("entity", true), offset)
@@ -311,58 +290,78 @@ function themeCursor(text: string, cursor: number) {
   }
 }
 
-// A route can include slashes.
-// Let YAML identify the whole scalar, excluding comments and outer quotes.
+export function* navigationSlots(root: YAMLMap, safe: Set<YAMLMap>) {
+  for (const view of rows(root.get("views", true))) {
+    const subview = view.get("subview", true);
+    if (
+      safe.has(view) &&
+      isScalar(subview) &&
+      !subview.tag &&
+      !subview.anchor &&
+      subview.value === true
+    )
+      yield view.get("back_path", true);
+  }
+  for (const card of dashboardCards(root, true))
+    if (
+      safe.has(card) &&
+      card.get("type") === "area" &&
+      !card.get("tap_action")
+    )
+      yield card.get("navigation_path", true);
+  for (const row of dashboardActions(root, true))
+    if (safe.has(row) && row.get("action") === "navigate")
+      yield row.get("navigation_path", true);
+}
+
+// Let YAML identify the full scalar, including in flow mappings. Leave
+// quotes, query parameters, fragments and comments outside the edit.
+function navigationCursor(text: string, cursor: number, before: string) {
+  const blank =
+    /(?:navigation_path|back_path)["']?:[ \t]+$/.test(before) &&
+    /^(?:[ \t]+#.*|[ \t]*[,}\]]|[ \t]*\r?(?:\n|$))/.test(text.slice(cursor));
+  const source = referenceSource(
+    blank ? text.slice(0, cursor) + "probe" + text.slice(cursor) : text,
+  );
+  if (!source) return;
+  for (const node of navigationSlots(source.root, source.safe)) {
+    if (
+      !isScalar(node) ||
+      !node.range ||
+      node.tag ||
+      node.anchor ||
+      node.type?.startsWith("BLOCK_")
+    )
+      continue;
+    const padding = node.type === "PLAIN" ? 0 : 1;
+    const start = node.range[0] + padding;
+    const end = node.range[1] - padding;
+    if (cursor < start || cursor > end) continue;
+    if (blank && start === cursor && node.value === "probe")
+      return { kind: "navigation" as const, start, end: start };
+    const value = text.slice(start, end);
+    if (
+      /[\r\n]|\{[{%#]|\[\[|^\/\/|^[a-z][a-z0-9+.-]*:/i.test(value) ||
+      (padding && node.value !== value)
+    )
+      return;
+    const path = value.split(/[?#]/, 1)[0];
+    if (cursor <= start + path.length)
+      return { kind: "navigation" as const, start, end: start + path.length };
+  }
+}
+
 export function dashboardCursor(text: string, cursor: number) {
-  const line = text.lastIndexOf("\n", cursor - 1) + 1;
-  if (text.slice(line, cursor).includes("theme")) {
+  const before = text.slice(text.lastIndexOf("\n", cursor - 1) + 1, cursor);
+  if (before.includes("theme")) {
     const theme = themeCursor(text, cursor);
     if (theme) return theme;
   }
-  const match = /^[ \t]*(?:-[ \t]+)*(navigation_path|back_path):[ \t]+/.exec(
-    text.slice(line, cursor),
-  );
-  if (!match)
-    return positionAt(text, cursor, (root, offset) =>
-      dashboardContext(text, root, offset),
-    );
-
-  const root = parseDocument(text, {
-    stringKeys: true,
-    prettyErrors: false,
-  }).contents;
-  if (!isMap(root)) return;
-  const offset = line + match[0].length;
-  const context = dashboardContext(text, root, offset);
-  if (context?.kind !== "navigation")
-    return positionAt(text, cursor, (root, offset) =>
-      dashboardContext(text, root, offset),
-    );
-  let span: { start: number; end: number } | undefined;
-  visit(root, {
-    Scalar(_, node) {
-      if (node.range?.[0] !== offset) return;
-      const [start, end] = node.range;
-      if (node.type === "PLAIN") span = { start, end };
-      if (node.type === "QUOTE_SINGLE" || node.type === "QUOTE_DOUBLE")
-        span = { start: start + 1, end: end - 1 };
-      return visit.BREAK;
-    },
-  });
-  if (
-    !span ||
-    cursor < span.start ||
-    cursor > span.end ||
-    /\r|\n|\{\{|\[\[/.test(text.slice(span.start, span.end))
-  )
-    return;
-  if (context.kind === "navigation") {
-    // Leave query parameters and fragments outside the completion edit.
-    const value = text.slice(span.start, span.end);
-    if (/\{[%#]|^\/\/|^[a-z][a-z0-9+.-]*:/i.test(value)) return;
-    const path = value.split(/[?#]/, 1)[0];
-    span.end = span.start + path.length;
-    if (cursor > span.end) return;
+  if (before.includes("navigation_path") || before.includes("back_path")) {
+    const navigation = navigationCursor(text, cursor, before);
+    if (navigation) return navigation;
   }
-  return { ...span, ...context };
+  return positionAt(text, cursor, (root, offset) =>
+    dashboardContext(text, root, offset),
+  );
 }

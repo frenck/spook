@@ -12,16 +12,26 @@ function label(map: YAMLMap, ...keys: string[]) {
   }
 }
 
-function custom(map: YAMLMap) {
-  const type = map.get("type");
-  return typeof type === "string" && type.trimStart().startsWith("custom:");
+// An alias, tag or merge can hide a custom type or strategy. Keep the
+// outer label navigable without interpreting any of its options.
+function opaque(map: YAMLMap) {
+  const type = map.get("type", true);
+  return (
+    map.tag ||
+    map.has("<<") ||
+    (type !== undefined &&
+      (!isScalar(type) ||
+        type.tag ||
+        typeof type.value !== "string" ||
+        type.value.trimStart().startsWith("custom:")))
+  );
 }
 
 function describe(map: YAMLMap, kind: Part, index: number) {
   const title =
     kind === "view"
       ? label(map, "title", "path")
-      : custom(map)
+      : opaque(map)
         ? label(map, "title", "name")
         : label(map, "title", "name", "heading", "entity");
   const type = label(map, "type");
@@ -45,7 +55,7 @@ function describe(map: YAMLMap, kind: Part, index: number) {
       (isScalar(map.items[0]?.key) ? map.items[0].key : map),
     name,
     kind,
-    custom(map) ? [] : children(map, kind),
+    opaque(map) ? [] : children(map, kind),
     detail,
   );
 }
@@ -69,7 +79,7 @@ function entries(value: unknown, kind: Part) {
 }
 
 function sidebarSections(view: YAMLMap, sidebar: unknown) {
-  if (!isMap(sidebar) || sidebar.has("strategy") || custom(sidebar)) return [];
+  if (!isMap(sidebar) || sidebar.has("strategy") || opaque(sidebar)) return [];
   const type = view.get("type");
   // Without an explicit layout, a view defaults to sections unless it is
   // a panel or has a cards list without a sections list.
@@ -126,7 +136,7 @@ function children(map: YAMLMap, kind: Part): OutlineItem[] {
           kind === "view" &&
           isMap(value) &&
           !value.has("strategy") &&
-          !custom(value)
+          !opaque(value)
         ) {
           const card = value.get("card", true);
           if (isMap(card) && !card.has("strategy"))
@@ -143,6 +153,6 @@ function children(map: YAMLMap, kind: Part): OutlineItem[] {
 }
 
 export function dashboardOutline(root: YAMLMap): OutlineItem[] {
-  if (root.has("strategy")) return [];
+  if (root.has("strategy") || root.has("<<") || root.tag) return [];
   return entries(root.get("views", true), "view");
 }

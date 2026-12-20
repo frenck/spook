@@ -119,6 +119,26 @@ test("navigate folders inside quotes and escape the final file name", async () =
   assert.equal(empty[0].output, "file: !include rooms/⌖");
 });
 
+test("continue after typing a space in a plain filename and keep the comment separate", async () => {
+  const { choices } = await setup();
+  for (const suffix of ["", "# keep", " # keep", "  # keep"]) {
+    const rest = suffix + "\r\nnext: field";
+    const [folder] = (
+      await choices("file: !include rooms/Living ⌖" + rest)
+    ).filter((item) => item.directory);
+    const after = suffix.startsWith("#") ? " " + rest : rest;
+    assert.equal(folder.output, 'file: !include "rooms/Living Room/⌖"' + after);
+    const [file] = await choices(folder.output);
+    assert.equal(
+      file.output,
+      'file: !include "rooms/Living Room/light \\"one\\".yml⌖"' + after,
+    );
+  }
+  const text = "file: !include rooms/Living # keep";
+  assert.equal(readTags(text).includes[0].path, "rooms/Living");
+  assert.deepEqual(readTags(text, text.indexOf("keep")).includes, []);
+});
+
 test("all directory tags offer only folders and preserve later segments", async () => {
   const { choices } = await setup();
   for (const tag of [

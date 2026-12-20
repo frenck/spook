@@ -456,3 +456,40 @@ test("only direct scalar fields on supported cards constrain entity domains", ()
     { kind: "entity", replaced: "sensor." },
   );
 });
+
+test("flow and quoted route keys replace just the path in a literal navigation slot", () => {
+  const gesture = card + "tap_action: {action: navigate, 'navigation_path': ";
+  for (const value of [
+    "'/main/|kitchen?x=a,b#panel'",
+    '"/main/|kitchen#panel"',
+    "/main/|kitchen",
+  ])
+    assert.deepEqual(inspect(gesture + value + "} # keep"), {
+      kind: "navigation",
+      replaced: "/main/kitchen",
+    });
+  assert.deepEqual(inspect(gesture + "|}"), {
+    kind: "navigation",
+    replaced: "",
+  });
+  assert.deepEqual(
+    inspect(
+      'views: [{subview: true, "back_path": "/hôme/|office", title: Work}]',
+    ),
+    { kind: "navigation", replaced: "/hôme/office" },
+  );
+  for (const value of [
+    "!secret |route",
+    "&shared /main/|room",
+    "[/main/|room]",
+    "'/main/room?mode=|edit'",
+    "'/main/{{ |room }}'",
+    "'//host/|room'",
+    "'https://host/|room'",
+  ])
+    assert.equal(inspect(gesture + value + "}"), undefined, value);
+  assert.equal(
+    inspect(gesture.replace("navigate", "none") + "/main/|room}"),
+    undefined,
+  );
+});

@@ -1,5 +1,6 @@
 import type { FoldingRange } from "vscode";
 import { isMap, isScalar, isSeq, parseDocument, type YAMLMap } from "yaml";
+import { safeMaps } from "./reference-source.ts";
 import { navigationPath } from "./dashboard-routes.ts";
 import { dashboardOutline } from "../navigation/dashboard-outline.ts";
 import { trimOutline } from "../navigation/outline.ts";
@@ -20,6 +21,7 @@ export type DashboardPart = {
 // Index only dashboard fields. In particular, keep Markdown content, service
 // payloads, query strings and arbitrary custom options out of the picker.
 function searchTerms(root: YAMLMap, parts: DashboardPart[]) {
+  const safe = safeMaps(root);
   const terms: [number, string][] = [];
   function add(node: unknown, pattern: RegExp, path = false) {
     if (
@@ -47,13 +49,12 @@ function searchTerms(root: YAMLMap, parts: DashboardPart[]) {
   const views = root.get("views", true);
   if (isSeq(views))
     for (const view of views.items) {
-      if (!isMap(view) || view.has("strategy")) continue;
-      const type = view.get("type");
-      if (typeof type === "string" && type.startsWith("custom:")) continue;
+      if (!isMap(view) || !safe.has(view)) continue;
       entities(view.get("badges", true));
       if (view.get("subview") === true) navigation(view.get("back_path", true));
     }
   for (const card of dashboardCards(root, true)) {
+    if (!safe.has(card)) continue;
     for (const field of ["title", "name", "heading"])
       add(card.get(field, true), /^[^{}\[\]]+$/);
     for (const field of ["entity", "entities", "badges"])
@@ -62,6 +63,7 @@ function searchTerms(root: YAMLMap, parts: DashboardPart[]) {
       navigation(card.get("navigation_path", true));
   }
   for (const action of dashboardActions(root, true)) {
+    if (!safe.has(action)) continue;
     const kind = action.get("action");
     add(action.get("action", true), /^[a-z-]+$/);
     if (kind === "navigate") navigation(action.get("navigation_path", true));

@@ -2,7 +2,7 @@ import { isMap, isScalar, isSeq } from "yaml";
 import { navigationPath } from "./dashboard-routes.ts";
 import { referenceSource } from "./reference-source.ts";
 import { dashboardCalls } from "./dashboard-calls.ts";
-import { dashboardActions, dashboardCards } from "./dashboard-position.ts";
+import { navigationSlots, dashboardCards } from "./dashboard-position.ts";
 
 type PartLink = {
   kind: "action" | "navigation" | "theme";
@@ -63,22 +63,10 @@ export function partLinks(
     const type = view.get("type");
     if (typeof type === "string" && type.startsWith("custom:")) continue;
     add("theme", view.get("theme", true));
-    const subview = view.get("subview", true);
-    if (isScalar(subview) && !subview.tag && subview.value === true)
-      add("navigation", view.get("back_path", true));
   }
-  for (const card of dashboardCards(root, true)) {
-    if (!safe.has(card)) continue;
-    add("theme", card.get("theme", true));
-    if (card.get("type") === "area" && !card.get("tap_action"))
-      add("navigation", card.get("navigation_path", true));
-  }
-  for (const row of dashboardActions(root, true)) {
-    if (!safe.has(row)) continue;
-    const action = row.get("action", true);
-    if (isScalar(action) && !action.tag && action.value === "navigate")
-      add("navigation", row.get("navigation_path", true));
-  }
+  for (const card of dashboardCards(root, true))
+    if (safe.has(card)) add("theme", card.get("theme", true));
+  for (const node of navigationSlots(root, safe)) add("navigation", node);
   for (const { row, node } of dashboardCalls(root))
     if (safe.has(row)) add("action", node);
   return links.sort((a, b) => a.start - b.start);

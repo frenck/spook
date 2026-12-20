@@ -167,6 +167,16 @@ export function readTags(text: string, cursor?: number, container?: string) {
           });
         return;
       }
+      // YAML trims the space just typed in an unquoted filename such as
+      // "Living Room". Include it in the completion edit, not the lookup.
+      if (
+        cursor === end + 1 &&
+        tag !== "!secret" &&
+        type === "PLAIN" &&
+        start < end &&
+        text[end] === " "
+      )
+        end = cursor;
       if (cursor !== undefined && (cursor < start || cursor > end)) return;
       if (tag === "!secret") secrets.push({ name: value, start, end });
       else {

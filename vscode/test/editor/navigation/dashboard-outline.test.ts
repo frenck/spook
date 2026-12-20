@@ -183,3 +183,31 @@ test("custom header and sidebar options cannot supply outline children", () => {
   );
   assert.equal(view.children[0].children[0].name, "Visible");
 });
+
+test("do not descend into cards whose type or strategy is indirect", () => {
+  const [view] = outline(`widget: &widget custom:wrapper
+generated: &generated {strategy: {type: demo}}
+views:
+  - cards:
+      - type: *widget
+        name: Weather
+        cards: [{type: tile, entity: light.hidden}]
+      - <<: *generated
+        entity: light.hidden
+        card: {type: entities}
+      - type: tile
+        entity: light.visible
+`);
+  assert.deepEqual(
+    view.children.map((card) => card.name),
+    ["Weather", "Card 2", "light.visible"],
+  );
+  assert.ok(view.children.every((card) => !card.children.length));
+});
+
+test("a merged root can hide a dashboard strategy", () => {
+  assert.deepEqual(
+    outline("<<: {strategy: {type: demo}}\nviews: [{title: Hidden}]"),
+    [],
+  );
+});
