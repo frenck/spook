@@ -50,6 +50,8 @@ export async function stagePreviewDrafts(page, workbench, home) {
     workbench,
     home,
   );
+  await status("Test Home").waitFor();
+  await (await workbench.frameElement()).focus();
   await unchanged();
   for (const { kind, field, value } of drafts) {
     await command("Open " + kind);
@@ -92,25 +94,39 @@ export async function checkSeparatePanel(page, workbench, home) {
   );
 }
 
-export async function recoverPreviewDrafts(page, workbench, home) {
-  const { rows, line, status, command, unchanged } = controls(
-    page,
-    workbench,
-    home,
-  );
+async function openPreviewDrafts(page, workbench, home) {
+  const ui = controls(page, workbench, home);
+  const { rows, line, status, command, unchanged } = ui;
   await unchanged();
   await status("Test Home").waitFor();
   await (await workbench.frameElement()).focus();
-  for (const { id, field, value } of drafts) {
+  for (const { kind, id, field, value } of drafts) {
     await command("Open Local Draft…");
     await rows()
       .filter({ hasText: id })
       .filter({ hasText: "Saved locally" })
       .click();
-    await line(field + ": " + value).waitFor();
+    const expected = (kind === "Dashboard" ? "- " : "") + field + ": " + value;
+    await expect(line(expected)).toHaveText(expected, { timeout: 15000 });
     await status("Local draft").waitFor();
   }
   await unchanged();
+  return ui;
+}
+
+export async function checkPreviewDrafts(page, workbench, home) {
+  const { command, unchanged } = await openPreviewDrafts(page, workbench, home);
+  await command("Close All Editors", "View");
+  await workbench.locator(".tab.active").first().waitFor({ state: "hidden" });
+  await unchanged();
+}
+
+export async function recoverPreviewDrafts(page, workbench, home) {
+  const { line, status, command } = await openPreviewDrafts(
+    page,
+    workbench,
+    home,
+  );
 
   // Publish only after both buffers have been recovered in the new frame.
   for (const { kind, field, value } of [...drafts].reverse()) {

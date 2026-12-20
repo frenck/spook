@@ -19,7 +19,16 @@ STUDIO = "1f03c02cf71736c00b9b8ac919e3bd847fb5713d"
 SHA256 = "1b542e2efaad95d60c5259e29a97d10f4348c95dc63f4bd2a925d636b5fb9d9c"
 BUILTINS = "rootfs/usr/local/lib/code-server/lib/vscode/extensions"
 STARTUP = "rootfs/etc/s6-overlay/s6-rc.d/code-server/run"
+INIT = "rootfs/etc/s6-overlay/s6-rc.d/init-code-server/run"
 SETTINGS = "rootfs/root/.code-server/settings.json"
+YAML_PATTERNS = (
+    "configuration.yaml",
+    "automations.yaml",
+    "scripts.yaml",
+    "scenes.yaml",
+    "**/packages/**/*.yaml",
+    "**/blueprints/**/*.yaml",
+)
 
 
 def _preview_config(text: str, version: str) -> str:
@@ -91,24 +100,43 @@ def _preview_extensions(text: str) -> str:
     return "\n".join(lines) + "\n"
 
 
+def _preview_init(text: str, original: bytes) -> str:
+    """Include the pinned Studio defaults in the app's settings migration."""
+    header = "readonly -a PREVIOUS_DEFAULT_CONFIG_HASHES=(\n"
+    before, _, rest = text.partition(header)
+    hashes, _, after = rest.partition(")\n")
+    migration = (
+        'current=$(sha512sum /data/vscode/User/settings.json|cut -d " " -f 1)\n'
+        'if [[ " ${PREVIOUS_DEFAULT_CONFIG_HASHES[*]} " == *" ${current} "* ]]; then\n'
+        "    cp /root/.code-server/settings.json /data/vscode/User/settings.json\n"
+        "fi\n"
+    )
+    if (
+        text.count(header) != 1
+        or not re.fullmatch(r"(?:    [0-9a-f]{128}\n)+", hashes)
+        or migration not in after
+    ):
+        msg = "Unexpected Studio settings migration"
+        raise ValueError(msg)
+    digest = hashlib.sha512(original).hexdigest()
+    if digest in hashes.split():
+        return text
+    return f"{before}{header}{hashes}    {digest}\n)\n{after}"
+
+
 def configure(app: Path, version: str) -> None:
-    """Give the preview its own app storage and fresh-profile defaults."""
+    """Give the preview its own app storage and migrate unchanged defaults."""
     config = app / "config.yaml"
     extensions = app / "vscode.extensions"
     settings = app / SETTINGS
+    init = app / INIT
     # A new upstream pin must still match all files before writing any.
     preview = _preview_config(config.read_text(), version)
     _check_startup((app / STARTUP).read_text())
     remaining = _preview_extensions(extensions.read_text())
-    data = json.loads(settings.read_text())
-    patterns = (
-        "configuration.yaml",
-        "automations.yaml",
-        "scripts.yaml",
-        "scenes.yaml",
-        "**/packages/**/*.yaml",
-        "**/blueprints/**/*.yaml",
-    )
+    original = settings.read_bytes()
+    migration = _preview_init(init.read_text(), original)
+    data = json.loads(original)
     if not isinstance(data, dict):
         msg = "Unexpected Studio settings document"
         raise TypeError(msg)
@@ -117,7 +145,7 @@ def configure(app: Path, version: str) -> None:
     if (
         not isinstance(associations, dict)
         or associations.get("*.yaml") != "home-assistant"
-        or any(pattern in associations for pattern in patterns)
+        or any(pattern in associations for pattern in YAML_PATTERNS)
     ):
         msg = "Unexpected Studio YAML settings for file associations"
         raise ValueError(msg)
@@ -134,13 +162,14 @@ def configure(app: Path, version: str) -> None:
         raise ValueError(msg)
     del data["[home-assistant]"]
     del associations["*.yaml"]
-    for pattern in patterns:
+    for pattern in YAML_PATTERNS:
         associations[pattern] = "spook-yaml"
     data["[spook-yaml]"] = {**data["[yaml]"], "editor.defaultFormatter": "frenck.spook"}
     tags.append("!input scalar")
     config.write_text(preview)
     extensions.write_text(remaining)
     settings.write_text(json.dumps(data, indent=2) + "\n")
+    init.write_text(migration)
 
 
 def verify_bundle(root: Path, vsix: Path) -> None:

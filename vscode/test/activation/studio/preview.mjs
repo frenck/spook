@@ -7,23 +7,26 @@ import {
   mkdirSync,
   mkdtempSync,
   readdirSync,
+  renameSync,
   readFileSync,
   rmSync,
   writeFileSync,
 } from "node:fs";
 import { tmpdir } from "node:os";
-import { join, resolve } from "node:path";
+import { isAbsolute, join, resolve } from "node:path";
 import { chromium } from "playwright";
 import { parse } from "yaml";
 import { assistant, availablePort } from "../web/home/assistant.mjs";
 import { checkStudioSignIn } from "./browse.mjs";
 import {
   checkSeparatePanel,
+  checkPreviewDrafts,
   stagePreviewDrafts,
   recoverPreviewDrafts,
 } from "./preview-drafts.mjs";
 import { checkPair } from "./pair.mjs";
 import { ingressAddress } from "./ingress.mjs";
+import { installProfileExtension } from "./profile-extension.mjs";
 import { server } from "./server.mjs";
 
 const source = resolve(process.env.SPOOK_CODE_SERVER_ROOT);
@@ -175,12 +178,71 @@ try {
       context.off("page", onPage);
     }
   }
+  const settings = join(profile, "User/settings.json");
+  let expectedSettings = readFileSync(settings, "utf8");
+
+  // The earlier app must be a trusted, independently staged preview. Only
+  // switch its Spook built-in while code-server is stopped. Keep the same
+  // browser session, Ingress path, home, workspace and user profile.
+  const previous = process.env.SPOOK_PREVIOUS_APP;
+  if (previous) {
+    assert.ok(
+      isAbsolute(previous),
+      "Use an absolute path for SPOOK_PREVIOUS_APP",
+    );
+    const checkProfile = installProfileExtension(extensions);
+    generated["spookTest.marker"] = "Keep my settings";
+    expectedSettings = JSON.stringify(generated, null, 2) + "\n";
+    writeFileSync(settings, expectedSettings);
+    const prior = parse(readFileSync(resolve(previous, "config.yaml"), "utf8"));
+    assert.equal(prior.slug, app.slug);
+    assert.match(prior.version, /^\d+\.\d+\.\d+$/);
+    assert.ok(
+      prior.version.localeCompare(version, "en", { numeric: true }) < 0,
+    );
+    const old = "frenck.spook-" + prior.version;
+    const source = resolve(
+      previous,
+      "rootfs/usr/local/lib/code-server/lib/vscode/extensions",
+    );
+    assert.deepEqual(yamlOwners(source), [old]);
+    const parked = join(root, "current");
+    const retired = join(builtins, old);
+    async function launchPrevious(check) {
+      renameSync(bundled, parked);
+      cpSync(join(source, old), retired, { recursive: true });
+      await server({
+        ...options,
+        installed: prior.version,
+        async check(page, workbench) {
+          await check(page, workbench, home);
+          await checkProfile(page, workbench);
+        },
+      });
+      assert.equal(readFileSync(settings, "utf8"), expectedSettings);
+      rmSync(retired, { recursive: true });
+      renameSync(parked, bundled);
+    }
+    await launchPrevious(stagePreviewDrafts);
+    await server({
+      ...options,
+      async check(page, workbench) {
+        await checkPreviewDrafts(page, workbench, home);
+        await checkProfile(page, workbench);
+      },
+    });
+    assert.equal(readFileSync(settings, "utf8"), expectedSettings);
+    await launchPrevious(checkPreviewDrafts);
+    console.log(
+      "Kept both drafts, settings and a user extension across built-in upgrade and rollback",
+    );
+  }
   await server({
     ...options,
     async check(page, workbench) {
       await checkSignIn(page, workbench);
       await checkPair(page, home, "Original", "Studio preview", workbench);
-      await stagePreviewDrafts(page, workbench, home);
+      if (!previous) await stagePreviewDrafts(page, workbench, home);
     },
   });
   // Code-server includes the app path in its workspace storage identity.
@@ -199,6 +261,7 @@ try {
     },
   });
   await context.close();
+  assert.equal(readFileSync(settings, "utf8"), expectedSettings);
   assert.deepEqual(yamlOwners(extensions), []);
   console.log(
     "Built-in Spook " +

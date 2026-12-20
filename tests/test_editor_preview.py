@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import hashlib
 import json
 from typing import TYPE_CHECKING
 from zipfile import ZipFile
@@ -31,6 +32,20 @@ def fixture_app(tmp_path: Path) -> Path:
         'export HASS_TOKEN="${SUPERVISOR_TOKEN:-}"\n'
         'exec code-server "${options[@]}" "${config_path}"\n'
     )
+    init = tmp_path / editor_preview.INIT
+    init.parent.mkdir(parents=True)
+    init.write_text(
+        "#!/command/with-contenv bashio\n"
+        "readonly -a PREVIOUS_DEFAULT_CONFIG_HASHES=(\n"
+        f"    {'a' * 128}\n"
+        f"    {'b' * 128}\n"
+        ")\n"
+        'current=$(sha512sum /data/vscode/User/settings.json|cut -d " " -f 1)\n'
+        'if [[ " ${PREVIOUS_DEFAULT_CONFIG_HASHES[*]} " == *" ${current} "* ]]; then\n'
+        "    cp /root/.code-server/settings.json /data/vscode/User/settings.json\n"
+        "fi\n"
+    )
+    init.chmod(0o755)
     extensions = tmp_path / "vscode.extensions"
     extensions.write_text(
         "keesschollaart.vscode-home-assistant#2.2.0\nredhat.vscode-yaml#2.0.0\n"
@@ -77,6 +92,23 @@ def test_defaults(app: Path) -> None:
     assert data["yaml.customTags"] == ["!secret scalar", "!input scalar"]
 
 
+def test_default_migration(app: Path) -> None:
+    """Only add a match for the exact original bytes, preserving prior upgrades."""
+    init = app / editor_preview.INIT
+    settings = app / editor_preview.SETTINGS
+    original = settings.read_bytes() + b"\r\n"
+    settings.write_bytes(original)
+    mode = init.stat().st_mode
+    before = init.read_text()
+    editor_preview.configure(app, "6.1.1")
+    digest = hashlib.sha512(original).hexdigest()
+    assert init.stat().st_mode == mode
+    assert init.read_text() == before.replace(")\n", f"    {digest}\n)\n", 1)
+    edited = original.replace(b'"editor.tabSize": 2', b'"editor.tabSize": 4')
+    assert hashlib.sha512(edited).hexdigest() not in init.read_text()
+    assert hashlib.sha512(settings.read_bytes()).hexdigest() not in init.read_text()
+
+
 @pytest.mark.parametrize(
     ("file", "before", "after"),
     [
@@ -97,6 +129,10 @@ def test_defaults(app: Path) -> None:
         (editor_preview.STARTUP, "export HASS_TOKEN", "HASS_TOKEN"),
         (editor_preview.STARTUP, "SUPERVISOR_TOKEN", "OTHER_TOKEN"),
         (editor_preview.STARTUP, '"${options[@]}"', ""),
+        (editor_preview.INIT, "readonly -a", "declare -a"),
+        (editor_preview.INIT, "a" * 128, "invalid"),
+        (editor_preview.INIT, "sha512sum", "sha256sum"),
+        (editor_preview.INIT, "PREVIOUS_DEFAULT_CONFIG_HASHES[*]", "OTHER[*]"),
         ("vscode.extensions", "#2.2.0", "#2.3.0"),
         ("vscode.extensions", "keesschollaart.vscode-home-assistant#2.2.0\n", ""),
         ("vscode.extensions", "#2.2.0", "#2.2.0\nfrenck.spook#5.0.0"),
@@ -122,6 +158,7 @@ def test_pin_drift(app: Path, file: str, before: str, after: str) -> None:
             "vscode.extensions",
             editor_preview.SETTINGS,
             editor_preview.STARTUP,
+            editor_preview.INIT,
         )
     ]
     original = [path.read_bytes() for path in paths]

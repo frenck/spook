@@ -2466,6 +2466,19 @@ The preview uses Spook for configuration, automations, scripts, scenes,
 packages and blueprints, preserves ESPHome associations and leaves other
 YAML with the ordinary YAML editor.
 
+On startup the staged app recognizes an unchanged copy of the pinned
+Studio settings and upgrades it to the preview defaults. It leaves edited
+settings intact. If your profile still maps YAML files to `home-assistant`,
+review **Files: Associations** before using the preview.
+
+To rehearse a built-in upgrade, set `SPOOK_PREVIOUS_APP` to the absolute
+path of a trusted earlier output directory from `preview.sh`. The test
+runs code from that directory. It switches just the bundled Spook extension
+between versions while keeping the same server, Home Assistant integration,
+profile, folder and Ingress path. It checks two unpublished drafts, a custom
+setting and a user extension after upgrade and rollback. It then returns
+to the new version to publish the drafts on the disposable home.
+
 The preview test copies those built-ins and settings into a temporary
 standalone server. A local proxy serves Studio in a same-origin frame
 under a random Ingress path. The test checks HTTP and WebSocket routing,
