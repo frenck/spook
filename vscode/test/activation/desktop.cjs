@@ -93,6 +93,7 @@ async function checkConnected(spook) {
     assert.equal(doc.getText(), text);
     return doc;
   }
+  await recoverFromSidebar(drafts, unchanged);
   for (const draft of drafts) await reopen(draft);
   unchanged();
   for (const [index, draft] of drafts.entries()) {
@@ -107,6 +108,39 @@ async function checkConnected(spook) {
   }
   console.log(
     "Recovered and published all three desktop drafts after reconnecting",
+  );
+}
+
+// Use the workbench commands behind End, Up and Enter. Opening by URI alone
+// cannot catch a broken tree command or a stale row handle after reconnect.
+async function recoverFromSidebar(drafts, unchanged) {
+  const { commands, window } = vscode;
+  const remaining = new Map(drafts.map(({ address, text }) => [address, text]));
+  for (let index = 0; index < drafts.length; index++) {
+    await commands.executeCommand("spook.showLocalChanges");
+    await commands.executeCommand("spook.checkDraftRevisions");
+    await new Promise((resolve) => setTimeout(resolve, 500));
+    await commands.executeCommand("list.focusLast");
+    for (let i = 0; i < index; i++)
+      await commands.executeCommand("list.focusUp");
+    await commands.executeCommand("list.select");
+    for (let i = 0; i < 50 && !window.activeTextEditor; i++)
+      await new Promise((resolve) => setTimeout(resolve, 100));
+    const doc = window.activeTextEditor?.document;
+    assert.ok(doc, "Local Drafts did not open row " + index);
+    const address = doc.uri.toString();
+    assert.ok(
+      remaining.has(address),
+      "Duplicate or unexpected draft at row " + index,
+    );
+    assert.equal(doc.getText(), remaining.get(address));
+    remaining.delete(address);
+    unchanged();
+    await commands.executeCommand("workbench.action.closeActiveEditor");
+  }
+  assert.equal(remaining.size, 0);
+  console.log(
+    "Recovered all three unpublished drafts from the desktop sidebar by keyboard",
   );
 }
 

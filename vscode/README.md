@@ -966,8 +966,10 @@ documents or 4 MiB. It shows up to 1,000 findings and flags partial results.
 
 Place the cursor on a literal entity, area, device, floor or label ID and run
 **Spook: Replace Target Across Files…**. Choose a replacement from the connected
-home. Check the files you want to edit and use the diff button to preview each
-change. Nothing is selected initially. Confirm to apply one workspace edit.
+home. With no files checked, highlight a file and press Enter to preview its
+changes. Choose **Back to Review** to return to the same file and filter.
+You can also use a file’s diff button at any time. Check the files you want
+to edit, press Enter and confirm to apply one workspace edit.
 
 Starting in a managed draft searches the home's managed documents and open
 drafts. Reopen any closed local draft first to include its unpublished edits.

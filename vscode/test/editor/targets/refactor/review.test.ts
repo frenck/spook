@@ -33,6 +33,7 @@ const files = [
 
 class Picker {
   items: QuickPickItem[] = [];
+  activeItems: QuickPickItem[] = [];
   selectedItems: QuickPickItem[] = [];
   title = "";
   canSelectMany = false;
@@ -87,6 +88,59 @@ test("preview a different file and return with the selection and filter intact",
   });
   assert.deepEqual(result, [files[0]]);
   assert.ok(second.disposed);
+});
+
+test("Enter previews the focused file, restores focus and filter, then accepts only checked files", async () => {
+  const first = new Picker();
+  const second = new Picker();
+  const pickers = [first, second];
+  window.createQuickPick = () => pickers.shift();
+  window.showInformationMessage = (_: string, action: string) => {
+    assert.equal(action, "Back to Review");
+    return action;
+  };
+  first.show = () => {
+    first.value = "Lights";
+    first.activeItems = [first.items[1]];
+    assert.deepEqual(first.selectedItems, []);
+    first.accept();
+  };
+  second.show = () => {
+    assert.equal(second.value, "Lights");
+    assert.deepEqual(second.activeItems, [second.items[1]]);
+    assert.deepEqual(second.selectedItems, []);
+    second.selectedItems = [second.items[0]];
+    second.accept();
+  };
+  const previews: typeof files = [];
+  const result = await reviewChanges(...args, async (file) => {
+    assert.ok(first.disposed);
+    previews.push(file);
+  });
+  assert.deepEqual(previews, [files[1]]);
+  assert.deepEqual(result, [files[0]]);
+  assert.ok(second.disposed);
+});
+
+test("Enter cannot preview or accept files after the home changes", async () => {
+  for (const checked of [false, true]) {
+    const picker = new Picker();
+    let current = true;
+    window.createQuickPick = () => picker;
+    picker.show = () => {
+      picker.activeItems = [picker.items[1]];
+      if (checked) picker.selectedItems = [picker.items[0]];
+      current = false;
+      picker.accept();
+    };
+    const result = await reviewChanges(
+      ...args,
+      async () => assert.fail("Previewed a file from the previous home"),
+      () => current,
+    );
+    assert.equal(result, undefined);
+    assert.ok(picker.disposed);
+  }
 });
 
 test("cancel, empty selection and switching homes never return files", async () => {

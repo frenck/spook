@@ -46,6 +46,51 @@ export async function checkMovieNight(page, home) {
     const before = await stored();
     assert.equal(before.sequence[0].target.entity_id, "light.hallway");
     await open("light.hallway");
+    // Review a single file by keyboard without selecting it for replacement.
+    const input = picker.locator("input").first();
+    await target("light.hallway").click();
+    await page.keyboard.press("End");
+    await page.keyboard.press("ArrowLeft");
+    await command("Replace Target Across Files");
+    await rows.filter({ hasText: "light.hallway →" }).first().waitFor();
+    await input.fill("light.movie_room");
+    await rows
+      .filter({ hasText: "light.hallway → light.movie_room" })
+      .waitFor();
+    await input.press("Enter");
+    await rows.filter({ hasText: "Movie night" }).first().waitFor();
+    await input.fill("Movie night");
+    await page.keyboard.press("ArrowDown");
+    const highlighted = rows
+      .and(page.locator(".focused"))
+      .filter({ hasText: "Movie night" });
+    await highlighted.waitFor();
+    await page.keyboard.press("Enter");
+    const diff = page.locator(".monaco-diff-editor:visible");
+    await diff
+      .locator(".view-line")
+      .filter({ hasText: "light.movie_room" })
+      .first()
+      .waitFor();
+    const back = page.getByRole("button", {
+      name: "Back to Review",
+      exact: true,
+    });
+    await picker.waitFor({ state: "hidden" });
+    await back.press("Enter");
+    await input.and(page.locator(":focus")).waitFor();
+    await highlighted.waitFor();
+    assert.equal(await input.inputValue(), "Movie night");
+    await page.keyboard.press("Escape");
+    await picker.waitFor({ state: "hidden" });
+    await command("Close Editor", "View");
+    await diff.waitFor({ state: "hidden" });
+    await target("light.hallway").waitFor();
+    await page.locator(".tab.active:not(.dirty)").first().waitFor();
+    assert.deepEqual(await stored(), before);
+    console.log(
+      "Previewed a cross-file replacement by keyboard and cancelled without edits",
+    );
     const originalLines = await lines.allTextContents();
     await lines.filter({ hasText: "sequence:" }).first().click();
     await page.keyboard.press("End");

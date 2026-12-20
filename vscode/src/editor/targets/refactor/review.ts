@@ -39,23 +39,29 @@ export async function reviewChanges<T extends FileChanges>(
   }));
   let selected: readonly Item[] = [];
   let query = "";
+  let highlighted: Item | undefined;
   while (current()) {
     const picker = window.createQuickPick<Item>();
     picker.title =
       `${from} → ${to} · ${homeName}` +
       (skipped ? ` · ${skipped} skipped` : "");
     picker.placeholder =
-      "Select files to include. Use the diff button to preview changes.";
+      "Enter previews the highlighted file when none are checked. Check files to continue.";
     picker.canSelectMany = true;
     picker.matchOnDescription = true;
     picker.items = items;
     picker.selectedItems = selected;
     picker.value = query;
+    if (highlighted) picker.activeItems = [highlighted];
     let choice: Item | "accept" | undefined;
     try {
       choice = await new Promise<Item | "accept" | undefined>((resolve) => {
         picker.onDidTriggerItemButton(({ item }) => resolve(item));
-        picker.onDidAccept(() => resolve("accept"));
+        picker.onDidAccept(() =>
+          resolve(
+            picker.selectedItems.length ? "accept" : picker.activeItems[0],
+          ),
+        );
         picker.onDidHide(() => resolve(undefined));
         picker.show();
       });
@@ -66,10 +72,8 @@ export async function reviewChanges<T extends FileChanges>(
       picker.dispose();
     }
     if (!choice || !current()) return;
-    if (choice === "accept")
-      return selected.length
-        ? selected.map(({ index }) => files[index])
-        : undefined;
+    if (choice === "accept") return selected.map(({ index }) => files[index]);
+    highlighted = choice;
     const file = files[choice.index];
     await preview(file);
     if (!current()) return;
