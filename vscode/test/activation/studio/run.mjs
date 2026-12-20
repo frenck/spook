@@ -70,7 +70,6 @@ const preferences = {
   "workbench.startupEditor": "none",
   "editor.renderWhitespace": "none",
   "files.autoSave": "off",
-  "spook.references.includeManaged": true,
   "extensions.autoUpdate": "off",
   "editor.fontSize": 15,
   "files.associations": { "*.yaml": "spook-yaml" },
@@ -105,7 +104,6 @@ async function managed(page, home, rollback = false) {
   if (!rollback) {
     await checkFindEntity(page, home);
     await checkLive(page);
-    await checkLinkedReferences(page);
     await checkLinkedDashboard(page, home);
     await checkIntegration(page, home);
     console.log("Linked file checks followed the cursor and stopped");
@@ -285,6 +283,23 @@ lovelace:
     installBlueprint(config);
     installIntegration(config);
     installDraftPair(config);
+  });
+  const referenceProfile = join(root, "reference-profile");
+  mkdirSync(join(referenceProfile, "User"), { recursive: true });
+  writeFileSync(
+    join(referenceProfile, "User/settings.json"),
+    JSON.stringify({ ...preferences, "spook.references.includeManaged": true }),
+  );
+  await server({
+    directory,
+    root,
+    profile: referenceProfile,
+    extensions,
+    folder: project,
+    browser,
+    check: checkLinkedReferences,
+    home,
+    installed,
   });
   const unrelated = join(root, "unrelated");
   mkdirSync(unrelated);
