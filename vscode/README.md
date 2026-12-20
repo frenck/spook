@@ -2178,9 +2178,17 @@ to a simulated home 30 times and samples the extension worker after garbage
 collection. Compare heap size and reachable socket counts after warmup and
 after settling. The worker should have one open connection throughout sampling.
 
-Compare the medians of three runs on the same idle machine. Investigate first
-open or reconnect over one second, warm suggestions over 100 ms or validation
-over 500 ms. CI reports timings without enforcing these thresholds. The fixture
+Both memory checks compare the heap after garbage collection with the
+initial reading. Growth above 4 MiB in the Web worker or 12 MiB in Studio
+fails the check. These limits allow for host caches and are intended to
+catch large regressions. Inspect the intermediate readings for smaller trends.
+
+Run `npm run test:budgets` on an idle machine to compare the medians of three
+fresh profiles. The limits are one second for first open and reconnect,
+750 ms for the first completion, 100 ms for warm suggestions, and 500 ms for
+validation. With simulated latency, allow two seconds each for reconnect and
+open. Offline completion should take at most 200 ms. CI checks memory and
+reports timings without enforcing these machine-dependent limits. The fixture
 also checks for zero outgoing Home Assistant WebSocket messages during five
 idle seconds. The traffic counter records one byte per message without content.
 

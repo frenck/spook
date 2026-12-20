@@ -146,6 +146,12 @@ jobs:
       - name: Measure Studio responsiveness and idle traffic
         run: SPOOK_CODE_SERVER_ROOT="$RUNNER_TEMP/code-server" npm run test:performance --prefix vscode
 
+      - name: Check retained sockets and heap growth in Web and Studio
+        run: |
+          cd vscode
+          node test/activation/web/memory.mjs
+          SPOOK_CODE_SERVER_ROOT="$RUNNER_TEMP/code-server" SPOOK_PROFILE_MEMORY=1 npm run test:performance
+
       - name: Test coexistence with pinned companion extensions
         run: SPOOK_CODE_SERVER_ROOT="$RUNNER_TEMP/code-server" bash vscode/test/activation/adoption/pinned.sh
 

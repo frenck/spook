@@ -3107,6 +3107,7 @@
     "test:home": "uv run --project .. --frozen --with home-assistant-frontend==20261125.5 --with rf-protocols==4.3.0 node test/activation/web/edit.mjs",
     "test:coexistence": "node test/activation/adoption/coexistence.mjs",
     "test:studio": "uv run --project .. --frozen --with home-assistant-frontend==20261125.5 --with rf-protocols==4.3.0 node test/activation/studio/run.mjs",
+    "test:budgets": "node test/activation/studio/budgets.mjs",
     "test:performance": "uv run --project .. --frozen --with home-assistant-frontend==20261125.5 --with rf-protocols==4.3.0 node test/activation/studio/performance.mjs",
     "test:sign-in": "node test/activation/web/sign-in.mjs",
     "test:web": "node test/activation/web/host.mjs",

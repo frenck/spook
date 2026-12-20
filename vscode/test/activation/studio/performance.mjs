@@ -1,3 +1,4 @@
+import { checkHeap } from "../budgets.ts";
 import assert from "node:assert/strict";
 import {
   appendFileSync,
@@ -5,6 +6,7 @@ import {
   mkdirSync,
   mkdtempSync,
   readFileSync,
+  renameSync,
   rmSync,
   statSync,
   writeFileSync,
@@ -190,10 +192,14 @@ async function measure(page, root, traffic, lightCount) {
   if (process.env.SPOOK_PROFILE_MEMORY === "1") {
     const sample = async (label) => {
       const file = traffic + ".sample";
-      writeFileSync(file, String(label));
-      for (let i = 0; i < 100 && !existsSync(file + label); i++)
+      writeFileSync(file + ".request", String(label));
+      renameSync(file + ".request", file);
+      for (let i = 0; i < 150 && !existsSync(file + label); i++)
         await delay(100);
+      assert.ok(existsSync(file + label), "Missing memory sample " + label);
       const result = JSON.parse(readFileSync(file + label, "utf8"));
+      assert.equal(result.label, String(label));
+      assert.equal(result.latestOpen, true, "The latest socket is not open");
       console.log("Studio extension host memory", result);
       return result;
     };
@@ -202,19 +208,24 @@ async function measure(page, root, traffic, lightCount) {
     const live = traffic + ".live";
     writeFileSync(live, "");
     const automation = line("below: 20");
+    const tab = page
+      .locator(".tab")
+      .filter({ hasText: "hallway_lighting.yaml" });
     const waitForObservers = async (count) => {
       for (let i = 0; i < 200 && statSync(live).size < count; i++)
         await delay(50);
       assert.equal(statSync(live).size, count);
     };
-    await sample("tabs-0");
+    const baseline = await sample("tabs-0");
     for (let i = 0; i < 30; i++) {
       await command("Open Automation");
       await rows.filter({ hasText: "Hallway lighting" }).first().click();
+      await tab.waitFor();
       await automation.waitFor();
       await waitForObservers(4 * i + 2);
       assert.match(readFileSync(live, "utf8").slice(-2), /^(TC|CT)$/);
       await keyboard.press("ControlOrMeta+w");
+      await tab.waitFor({ state: "detached" });
       await automation.waitFor({ state: "hidden" });
       await target.waitFor();
       await waitForObservers(4 * i + 4);
@@ -232,9 +243,9 @@ async function measure(page, root, traffic, lightCount) {
         await sample(n);
       }
     }
-    await delay(8000);
     const settled = await sample("settled");
     assert.equal(pairs(), 31);
+    checkHeap("Studio", baseline.heapMiB, settled.heapMiB);
     assert.equal(settled.created, 31);
     assert.equal(
       settled.reachable,
@@ -351,7 +362,13 @@ try {
     check: (page) => measure(page, root, traffic, lightCount),
   });
 } finally {
-  await browser?.close();
-  await home?.close();
-  rmSync(root, { recursive: true, force: true });
+  try {
+    await browser?.close();
+  } finally {
+    try {
+      await home?.close();
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
+  }
 }
