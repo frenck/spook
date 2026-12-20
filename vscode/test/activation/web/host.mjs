@@ -101,6 +101,7 @@ variables:
     cards:
       - type: tile
         entity: light.test
+        hide_stat: true # keep
         visibility:
           - condition: state
             entity: light.hall
@@ -116,6 +117,9 @@ variables:
                 above: 18
         tap_action:
           action: toggle
+      - type: tile
+        entity: light.porch
+        hide_state: true
       - type: custom:solar-arc-card
         cards:
           - type: button

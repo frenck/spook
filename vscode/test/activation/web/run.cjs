@@ -257,7 +257,18 @@ exports.run = async function () {
     );
   });
   await checkVisibility(dashboard);
-  await checkVisibilityFix(dashboard);
+  await checkDashboardFix(
+    dashboard,
+    "dashboard.visibility.condition",
+    "numeric_stat",
+    "numeric_state",
+  );
+  await checkDashboardFix(
+    dashboard,
+    "dashboard.card.field",
+    "hide_stat",
+    "hide_state",
+  );
   await checkCardTypes(dashboard);
   await checkLocalTheme(dashboard, await open("configuration.yaml"));
   const unrelated = await open("ordinary.yaml");
@@ -298,6 +309,45 @@ async function checkCardTypes(dashboard) {
         item.detail === "Dashboard card" &&
         item.range &&
         dashboard.getText(item.range.replacing ?? item.range) === "tile",
+    );
+  });
+  const fields = await eventually(
+    "Missing tile hide_state completion",
+    async () => {
+      const choices = await complete(text.indexOf("hide_stat:") + 4);
+      const items = choices?.items.filter(
+        (item) => item.detail === "Tile card",
+      );
+      return (
+        items?.some(
+          (item) =>
+            item.insertText === "hide_state" &&
+            item.range &&
+            dashboard.getText(item.range.replacing ?? item.range) ===
+              "hide_stat",
+        ) && items
+      );
+    },
+  );
+  check(
+    !fields.some(
+      (item) =>
+        (item.label.label ?? item.label) === "entity" ||
+        item.insertText === "entity",
+    ),
+    "Tile completion repeated the existing entity field",
+  );
+  await eventually("Missing tile hide_state hover", async () => {
+    const hovers = await vscode.commands.executeCommand(
+      "vscode.executeHoverProvider",
+      dashboard.uri,
+      dashboard.positionAt(text.indexOf("hide_state:") + 4),
+    );
+    return hovers.some(
+      (card) =>
+        card.range &&
+        dashboard.getText(card.range) === "hide_state" &&
+        card.contents.some((content) => /state/i.test(content.value)),
     );
   });
   await eventually("Missing custom card type hover", async () => {
@@ -409,43 +459,39 @@ async function checkVisibility(dashboard) {
   });
 }
 
-async function checkVisibilityFix(dashboard) {
+async function checkDashboardFix(dashboard, code, typo, correction) {
   const before = dashboard.getText();
-  const issue = await eventually(
-    "Missing nested visibility condition diagnostic",
-    () =>
-      vscode.languages
-        .getDiagnostics(dashboard.uri)
-        .find(
-          (item) =>
-            item.source === "Spook" &&
-            item.code === "dashboard.visibility.condition" &&
-            dashboard.getText(item.range) === "numeric_stat",
-        ),
+  const issue = await eventually("Missing dashboard warning for " + typo, () =>
+    vscode.languages
+      .getDiagnostics(dashboard.uri)
+      .find(
+        (item) =>
+          item.source === "Spook" &&
+          item.code === code &&
+          item.severity === vscode.DiagnosticSeverity.Warning &&
+          dashboard.getText(item.range) === typo,
+      ),
   );
-  await eventually(
-    "Missing single-token visibility condition fix",
-    async () => {
-      const actions = await vscode.commands.executeCommand(
-        "vscode.executeCodeActionProvider",
-        dashboard.uri,
-        issue.range,
-        "quickfix",
+  await eventually("Missing single-token fix for " + typo, async () => {
+    const actions = await vscode.commands.executeCommand(
+      "vscode.executeCodeActionProvider",
+      dashboard.uri,
+      issue.range,
+      "quickfix",
+    );
+    return actions?.some((action) => {
+      if (action.edit?.size !== 1) return false;
+      const edits = action.edit.get(dashboard.uri);
+      return (
+        edits?.length === 1 &&
+        edits[0].range.isEqual(issue.range) &&
+        edits[0].newText === correction
       );
-      return actions?.some((action) => {
-        if (action.edit?.size !== 1) return false;
-        const edits = action.edit.get(dashboard.uri);
-        return (
-          edits?.length === 1 &&
-          edits[0].range.isEqual(issue.range) &&
-          edits[0].newText === "numeric_state"
-        );
-      });
-    },
-  );
+    });
+  });
   check(
     dashboard.getText() === before,
-    "Inspecting the visibility fix changed the dashboard",
+    "Inspecting the fix for " + typo + " changed the dashboard",
   );
 }
 

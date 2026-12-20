@@ -162,3 +162,19 @@ test("card values distinguish built-in, custom and unfamiliar types without clai
       assert.match(hover.card.description!, /verify that the card loads/);
   }
 });
+
+test("dashboard field hover uses the card's own help in sidebar sections", () => {
+  const text =
+    "views: [{sidebar: {sections: [{cards: [{type: tile, hide_state: true}]}]}}]";
+  const help = dashboardHover(text, text.indexOf("hide_state") + 3);
+  assert.ok(help);
+  assert.match(help.card.description ?? "", /state/);
+  assert.equal(help.card.docs, "/dashboards/tile/");
+  assert.equal(
+    dashboardHover(
+      text.replace("tile", "grid"),
+      text.indexOf("hide_state") + 3,
+    ),
+    undefined,
+  );
+});

@@ -1,3 +1,4 @@
+import { cardFields } from "../dashboards/card-fields.ts";
 import { cardPosition, stack } from "../dashboards/card-position.ts";
 import { cardTypes } from "../dashboards/card-types.ts";
 import { visibilityChoices } from "../dashboards/visibility/catalog.ts";
@@ -11,7 +12,8 @@ import { gesturePosition } from "../dashboards/gestures/position.ts";
 import { isMap, isScalar, isSeq, parseDocument, type YAMLMap } from "yaml";
 import { overKey, type HoverCard } from "./hover-card.ts";
 
-type Slot = "dashboard" | "view" | "section" | "header" | "card" | "gesture";
+type Slot =
+  "dashboard" | "view" | "section" | "sidebar" | "header" | "card" | "gesture";
 type Help = [title: string, description: string, docs: string];
 const views = "/dashboards/views/";
 const sections = "/dashboards/sections/";
@@ -123,6 +125,7 @@ const layout: Record<Slot, Record<string, Help>> = {
       sections,
     ],
   },
+  sidebar: {},
   header: {
     card: [
       "Header card",
@@ -220,6 +223,11 @@ function help(slot: Slot, row: YAMLMap, key: string): Help | undefined {
           "/dashboards/conditional/",
         ];
     }
+    if (typeof type === "string") {
+      const fields = cardFields(type);
+      if (Object.hasOwn(fields, key))
+        return [key, fields[key], cardTypes[type].docs ?? cards];
+    }
   }
   if (slot !== "gesture") return;
   const action = row.get("action");
@@ -233,13 +241,19 @@ function help(slot: Slot, row: YAMLMap, key: string): Help | undefined {
 // can have exactly the same shape as a dashboard.
 function child(slot: Slot, row: YAMLMap, key: string): Slot | undefined {
   if (slot === "dashboard" && key === "views") return "view";
-  if (slot === "view" && key === "sections") return "section";
+  if (slot === "view" && key === "sidebar") return "sidebar";
+  if ((slot === "view" || slot === "sidebar") && key === "sections")
+    return "section";
   if (slot === "view" && key === "header") return "header";
   if ((slot === "view" || slot === "section") && key === "cards") return "card";
   if (slot === "header" && key === "card") return "card";
   if (slot !== "card") return;
   if (key === "cards" && stack(row.get("type"))) return "card";
-  if (key === "card" && row.get("type") === "conditional") return "card";
+  if (
+    key === "card" &&
+    (row.get("type") === "conditional" || row.get("type") === "entity-filter")
+  )
+    return "card";
   if (gestureKey.test(key)) return "gesture";
 }
 
@@ -351,7 +365,12 @@ export function dashboardHover(text: string, offset: number) {
       }
       const next = child(slot, row, key.value);
       if (!next) continue;
-      if (key.value === "card" || next === "header" || next === "gesture") {
+      if (
+        key.value === "card" ||
+        next === "header" ||
+        next === "sidebar" ||
+        next === "gesture"
+      ) {
         if (isMap(value)) {
           const found = locate(value, next);
           if (found) return found;

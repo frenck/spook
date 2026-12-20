@@ -368,3 +368,91 @@ test("custom cards and layouts cannot advertise built-in entity, registry or act
   ])
     assert.equal(inspect(source), undefined, source);
 });
+
+test("markdown update entities and area exclusions follow real card slots", () => {
+  const markdown = card.replace("button", "markdown") + "entity_id: ";
+  assert.deepEqual(inspect(markdown + "'sensor.r|oom' # keep"), {
+    kind: "entity",
+    replaced: "sensor.room",
+  });
+  const area = card.replace("button", "area") + "exclude_entities: ";
+  for (const field of [markdown, area]) {
+    assert.deepEqual(
+      inspect(field + "[light.hall, 'sensor.r|oom', switch.fan]"),
+      {
+        kind: "entity",
+        replaced: "sensor.room",
+        existing: ["light.hall", "switch.fan"],
+      },
+    );
+    assert.deepEqual(
+      inspect(field + "\n          - sensor.room\n          - |"),
+      {
+        kind: "entity",
+        replaced: "",
+        existing: ["sensor.room"],
+      },
+    );
+    for (const text of [
+      field + "!secret sensor.|",
+      field + "&shared [sensor.|]",
+      field + "[{entity: sensor.|}]",
+      field + "'{{ sensor.| }}'",
+      field.replace("type: ", "type: custom:") + "[sensor.|]",
+      field.replace("cards:", "badges:") + "[sensor.|]",
+    ])
+      assert.equal(inspect(text), undefined, text);
+  }
+  assert.equal(inspect(area + "sensor.|"), undefined);
+  assert.equal(inspect(card + "entity_id: sensor.|"), undefined);
+  assert.equal(
+    inspect(card + "cards: [{type: markdown, entity_id: sensor.|}]"),
+    undefined,
+  );
+  assert.equal(
+    inspect(
+      card.replace("button", "grid") +
+        "cards: [{type: markdown, entity_id: sensor.|}]",
+    )?.kind,
+    "entity",
+  );
+});
+
+test("only direct scalar fields on supported cards constrain entity domains", () => {
+  for (const [type, field, domain] of [
+    ["picture", "image_entity", ["image", "person"]],
+    ["thermostat", "entity", ["climate", "water_heater"]],
+    ["sensor", "entity", ["counter", "input_number", "number", "sensor"]],
+    ["light", "entity", "light"],
+    ["alarm-panel", "entity", "alarm_control_panel"],
+    ["media-control", "entity", "media_player"],
+  ] as const) {
+    const prefix = card.replace("button", type) + field + ": ";
+    assert.deepEqual(inspect(prefix + "|"), {
+      kind: "entity",
+      domain,
+      replaced: "",
+    });
+    assert.deepEqual(inspect(prefix + "'item.|name' # keep"), {
+      kind: "entity",
+      domain,
+      replaced: "item.name",
+    });
+    for (const text of [
+      prefix + "[item.|]",
+      prefix + "!secret item.|",
+      prefix + "&shared item.|",
+      prefix.replace("type: ", "type: custom:") + "item.|",
+    ])
+      assert.equal(inspect(text), undefined, text);
+  }
+  assert.equal(inspect(card + "image_entity: |"), undefined);
+  assert.deepEqual(inspect(view + "badges: [{type: sensor, entity: |}]"), {
+    kind: "entity",
+    replaced: "",
+  });
+  assert.deepEqual(
+    inspect(card.replace("button", "history-graph") + "entities: [sensor.|]"),
+    { kind: "entity", replaced: "sensor." },
+  );
+});

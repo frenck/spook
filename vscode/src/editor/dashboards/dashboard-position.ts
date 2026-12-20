@@ -1,3 +1,4 @@
+import { cardSlots } from "./card-position.ts";
 import { dashboardCards, opaque } from "./layout.ts";
 export { dashboardCards } from "./layout.ts";
 import { visibilityRows } from "./visibility/rows.ts";
@@ -66,6 +67,35 @@ function scalarList(value: unknown, offset: number) {
   );
 }
 
+function entityPeers(ids: unknown, offset: number) {
+  if (isSeq(ids) && (ids.anchor || ids.tag)) return;
+  const entries = isSeq(ids) ? ids.items : [ids];
+  if (
+    !entries.some(
+      (id) => isScalar(id) && !id.anchor && !id.tag && at(id, offset),
+    )
+  )
+    return;
+  return entries.flatMap((id) =>
+    isScalar(id) &&
+    !id.tag &&
+    !id.anchor &&
+    !at(id, offset) &&
+    typeof id.value === "string"
+      ? [id.value]
+      : [],
+  );
+}
+
+const entityDomains = new Map<string, string | string[]>([
+  ["picture", ["image", "person"]],
+  ["thermostat", ["climate", "water_heater"]],
+  ["sensor", ["counter", "input_number", "number", "sensor"]],
+  ["light", "light"],
+  ["alarm-panel", "alarm_control_panel"],
+  ["media-control", "media_player"],
+]);
+
 function dashboardContext(
   text: string,
   root: YAMLMap,
@@ -78,6 +108,33 @@ function dashboardContext(
       return { kind: "navigation" };
     if (scalarList(view.get("badges", true), offset)) return { kind: "entity" };
   }
+  // Only cards have these fields. Badges, entity rows and arbitrary card
+  // payloads can use the same type names with different meanings.
+  for (const card of cardSlots(root, safe)) {
+    if (!card.range || offset < card.range[0] || offset >= card.range[1])
+      continue;
+    const type = card.get("type");
+    if (typeof type !== "string") continue;
+    const domain = entityDomains.get(type);
+    if (domain) {
+      const field = card.get(
+        type === "picture" ? "image_entity" : "entity",
+        true,
+      );
+      if (isScalar(field) && !field.tag && !field.anchor && at(field, offset))
+        return { kind: "entity", domain };
+      continue;
+    }
+    if (type !== "markdown" && type !== "area") continue;
+    const ids = card.get(
+      type === "markdown" ? "entity_id" : "exclude_entities",
+      true,
+    );
+    if (type === "area" && !isSeq(ids)) continue;
+    const existing = entityPeers(ids, offset);
+    if (existing)
+      return { kind: "entity", ...(existing.length && { existing }) };
+  }
   for (const card of dashboardCards(root, true)) {
     if (!safe.has(card)) continue;
     if (
@@ -86,8 +143,12 @@ function dashboardContext(
       at(card.get("navigation_path", true), offset)
     )
       return { kind: "navigation" };
+    const entity = card.get("entity", true);
     if (
-      at(card.get("entity", true), offset) ||
+      (isScalar(entity) &&
+        !entity.tag &&
+        !entity.anchor &&
+        at(entity, offset)) ||
       scalarList(card.get("entities", true), offset) ||
       scalarList(card.get("badges", true), offset)
     )
@@ -123,23 +184,8 @@ function dashboardContext(
       const target = row.get("target", true);
       if (!isMap(target) || !safe.has(target)) continue;
       const ids = target.get("entity_id", true);
-      if (isSeq(ids) && (ids.anchor || ids.tag)) continue;
-      const entries = isSeq(ids) ? ids.items : [ids];
-      if (
-        !entries.some(
-          (id) => isScalar(id) && !id.anchor && !id.tag && at(id, offset),
-        )
-      )
-        continue;
-      const existing = entries.flatMap((id) =>
-        isScalar(id) &&
-        !id.tag &&
-        !id.anchor &&
-        !at(id, offset) &&
-        typeof id.value === "string"
-          ? [id.value]
-          : [],
-      );
+      const existing = entityPeers(ids, offset);
+      if (!existing) continue;
       return { kind: "entity", domain: "zone", existing };
     }
     if (

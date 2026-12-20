@@ -508,3 +508,59 @@ test("dashboard card suggestions use YAML IDs, retain source offsets and leave c
   );
   assert.equal(await complete("custom:my-card"), undefined);
 });
+
+test("dashboard fields start a blank card and prioritize missing inputs without duplicates", async () => {
+  const base = "views:\n  - cards:\n      - ";
+  const complete = (content: string) =>
+    completionProvider({
+      text: base + content,
+      start: 17,
+      kind: "dashboard",
+    })();
+  const [type] = await complete("ty");
+  assert.equal(type.insertText, "type: ");
+  assert.equal(type.command.command, "editor.action.triggerSuggest");
+  const items = await complete("type: tile\n        name: Hall\n        en");
+  const entity = items.find(
+    (item: { label: string }) => item.label === "entity",
+  );
+  assert.equal(entity.detail, "Tile card");
+  assert.equal(entity.insertText, "entity: ");
+  assert.equal(entity.sortText, "!entity");
+  assert.ok(!items.some((item: { label: string }) => item.label === "name"));
+  assert.equal(await complete("type: custom:widget\n        en"), undefined);
+});
+
+test("thermostat and picture cards offer only compatible entities", async () => {
+  const data = {
+    async targets() {
+      return undefined;
+    },
+    async entities() {
+      return [
+        "light.hall",
+        "climate.home",
+        "water_heater.boiler",
+        "person.guest",
+        "image.entry",
+      ].map((id) => ({ id, state: "unknown" }));
+    },
+  } as unknown as CompletionSource["data"];
+  for (const [type, field, expected] of [
+    ["thermostat", "entity", ["climate.home", "water_heater.boiler"]],
+    ["picture", "image_entity", ["person.guest", "image.entry"]],
+    ["light", "entity", ["light.hall"]],
+  ] as const) {
+    const text = `views:\n  - cards:\n      - type: ${type}\n        ${field}: `;
+    const items = await completionProvider({
+      text,
+      start: 0,
+      kind: "dashboard",
+      data,
+    })();
+    assert.deepEqual(
+      items.map((item: { insertText: string }) => item.insertText),
+      expected,
+    );
+  }
+});

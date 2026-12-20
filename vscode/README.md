@@ -1405,6 +1405,11 @@ in common card layouts, including sections, stacks, badges and entity lists.
   and a documentation link when available. Spook identifies `custom:`
   cards without assuming their settings follow a built-in card schema.
   Open the saved dashboard to check that the card loads.
+- On a new card line, type `ty` and choose `type`. For 22 common card types,
+  Spook suggests the remaining fields, puts required ones first and explains
+  them on hover. A light card suggests lights, while a thermostat suggests
+  climate and water heater entities. Use **Quick Fix** to correct a likely
+  field typo. Spook also warns about missing inputs and malformed card lists.
 - In card, badge and section `visibility` rules or a conditional card’s
   `conditions`, press **Ctrl+Space** to choose a condition and its fields.
   Hover for help and choose weekdays or location options even offline.

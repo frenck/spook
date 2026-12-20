@@ -9,7 +9,7 @@ export function stack(type: unknown) {
 
 // Only cards accept card types. Badges, entity rows and picture elements
 // have their own type lists, even when they are nested in a card.
-function* cardSlots(root: YAMLMap, safe: ReadonlySet<YAMLMap>) {
+export function* cardSlots(root: YAMLMap, safe: ReadonlySet<YAMLMap>) {
   function* list(node: unknown) {
     if (isSeq(node))
       for (const item of node.items)

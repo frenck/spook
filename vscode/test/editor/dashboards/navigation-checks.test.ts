@@ -43,7 +43,8 @@ const { registerNavigationChecks } =
   await import("../../../src/editor/dashboards/navigation-checks.ts");
 hooks.deregister();
 
-const entry = "views: [{cards: [{type: area, navigation_path: /rooms/hal}]}]";
+const entry =
+  "views: [{cards: [{type: area, area: hall, navigation_path: /rooms/hal}]}]";
 function document(id: string, text: string, scheme = "spook") {
   return {
     uri: { scheme, path: "/" + id + ".yaml" },

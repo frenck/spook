@@ -3,7 +3,8 @@ import { typo } from "../../validation/input-schema.ts";
 import { referenceSource } from "../reference-source.ts";
 import { conditionFields, conditionTypes } from "./catalog.ts";
 import { visibilityRows } from "./rows.ts";
-import { literal, type Problem, valueProblems } from "./values.ts";
+import { literal, type Problem } from "../dashboard-problem.ts";
+import { valueProblems } from "./values.ts";
 
 function correction(
   token: NonNullable<ReturnType<typeof literal>>,
@@ -106,9 +107,12 @@ function check(row: YAMLMap, type: string): string | undefined {
   }
 }
 
-export function visibilityProblems(text: string): Problem[] {
+export function visibilityProblems(
+  text: string,
+  parsed?: ReturnType<typeof referenceSource>,
+): Problem[] {
   if (!text.includes("visibility") && !text.includes("conditions")) return [];
-  const source = referenceSource(text);
+  const source = parsed ?? referenceSource(text);
   if (!source) return [];
   const result: Problem[] = [];
   for (const row of visibilityRows(source.root, source.safe)) {

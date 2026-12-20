@@ -1,3 +1,5 @@
+import { cardProblems } from "./card-problems.ts";
+import { referenceSource } from "./reference-source.ts";
 import { visibilityProblems } from "./visibility/problems.ts";
 import { gestureProblems } from "./gestures/problems.ts";
 import {
@@ -49,9 +51,11 @@ export function registerNavigationChecks(
     if (!draft && !source) return;
     const open = draft && openDashboards(draft.home, lookup);
     const text = doc.getText();
+    const layout = referenceSource(text);
     const found = [
       ...gestureProblems(text),
-      ...visibilityProblems(text),
+      ...(layout ? cardProblems(text, layout) : []),
+      ...(layout ? visibilityProblems(text, layout) : []),
       ...(!draft?.isNew && id
         ? navigationProblems(text, id, (key) =>
             open ? open.get(key)?.getText() : source?.data.dashboardViews(key),

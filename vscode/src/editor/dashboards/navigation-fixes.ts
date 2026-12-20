@@ -9,6 +9,7 @@ import {
 import { yamlSelector } from "../completion/source.ts";
 
 const titles = new Map([
+  ["dashboard.card.field", "Change card field to "],
   ["dashboard.missing_view", "Change view link to "],
   ["dashboard.unknown_action", "Change gesture action to "],
   ["dashboard.visibility.condition", "Change visibility condition to "],
