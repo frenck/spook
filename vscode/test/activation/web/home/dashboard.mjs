@@ -45,7 +45,7 @@ export function browserDashboard(
   return config;
 }
 
-async function withSocket(url, token, run) {
+export async function withSocket(url, token, run) {
   const socket = new WebSocket(url.replace("http:", "ws:") + "/api/websocket");
   const receive = async () =>
     JSON.parse(

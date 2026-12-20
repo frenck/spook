@@ -62,6 +62,7 @@ import { checkRuns } from "./runs.mjs";
 import { seedRename, checkRename, restoreRename } from "./entity-rename.mjs";
 import { checkLinkedReferences } from "./linked-references.mjs";
 import { checkLive } from "./live.mjs";
+import { checkUnlinkedDashboard } from "./unlinked-dashboard.mjs";
 import {
   checkLinkedDashboard,
   installLinkedDashboard,
@@ -135,6 +136,7 @@ async function managed(page, home, rollback = false) {
   if (!rollback) {
     await checkBrowse(page);
     await checkFindEntity(page, home);
+    await checkUnlinkedDashboard(page, home);
     await checkLive(page);
     await checkScriptDefault(page);
     await checkScriptLaunch(page);

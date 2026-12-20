@@ -983,8 +983,9 @@ require HTTPS or loopback. Disconnect to stop automatic reconnection.
 
 If Home Assistant rejects a saved session during automatic reconnection,
 Spook stops retrying. Choose **Sign In** in the notification to sign in
-again to the same home. In Studio Code Server, restart the app if Home
-Assistant rejects its session.
+again to the same home. If you see “Home Assistant rejected the app session”
+in Studio Code Server, back up any unpublished drafts, then restart Studio
+Code Server from **Settings → Apps** in Home Assistant.
 
 Restored tabs use the original home and document identity. Clean tabs read
 the current version from that home. Staged local drafts can reopen offline
@@ -1039,14 +1040,18 @@ closing a tab. Search by document ID or home. The list includes unsaved
 editors and locally saved drafts. A deleted file can still have a recovery
 copy. Opening it does not recreate the item in Home Assistant.
 
-In Studio Code Server, reopen the same app, browser profile and configuration
-folder. A different Ingress path can open a separate workspace even on the
-same Home Assistant server. Before replacing or reinstalling the app, check
-**Spook: Open Local Draft…** and save a separate copy of unpublished work.
+In Studio Code Server, reopen the same app, VS Code profile and folder.
+A different Ingress path can open a separate workspace on the same Home
+Assistant server. If the list looks empty, check the original workspace.
 Treat Ingress links as private.
 
+Before replacing or reinstalling Studio, use **Spook: Open Local Draft…**
+to open each unpublished draft. Copy its YAML into a local text editor
+outside Studio and save it somewhere private. Drafts can contain sensitive
+data. Duplicating a draft inside Studio still uses the app’s storage.
+
 If VS Code can no longer find a draft in secure storage, **Open Local Draft…**
-lists the missing copy. Check your keychain and choose **Retry**. Choose
+lists the missing copy. On desktop, check your keychain. Choose **Retry**. Choose
 **Forget Recovery Entry** only if you no longer need the draft. This removes
 the local recovery link and leaves Home Assistant unchanged. For a new draft,
 check whether it already exists in Home Assistant before creating it again.
@@ -2138,9 +2143,12 @@ computer running your browser while the listener runs inside the app.
 
 To connect to another home from Studio, use a trusted workspace and enter
 that home's HTTPS address. Verify the destination before choosing **Paste
-Access Token**. Spook uses the token for this connection only. Reconnecting
-requires entering it again. Disconnecting leaves the token valid until
-you revoke it on that home's profile security page.
+Access Token**. Spook remembers the address for this workspace but never
+saves the pasted token. If the connection drops, run **Spook: Reconnect to
+Home Assistant** and paste the token again. If you disconnect explicitly,
+use **Spook: Connect to Home Assistant…** and enter the address again.
+Disconnecting leaves the token valid until you revoke it on that home's
+profile security page.
 
 The first time you open a browser link from the app, enter the Home Assistant
 address you use in your browser. You can change it in `spook.studio.browserUrl`.

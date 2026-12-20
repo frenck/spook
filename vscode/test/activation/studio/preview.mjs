@@ -157,15 +157,28 @@ try {
     integration: app.version,
     panel: ingressAddress(await availablePort()),
   };
-  await server({
-    ...options,
-    async check(page, workbench) {
+  async function checkSignIn(page, workbench) {
+    let opened = false;
+    const onPage = () => {
+      opened = true;
+    };
+    context.on("page", onPage);
+    try {
       await workbench
         .locator(".statusbar-item:visible")
         .filter({ hasText: "Test Home" })
         .first()
         .waitFor();
       await checkStudioSignIn(page, workbench);
+      assert.ok(!opened, "Cancelling Studio sign-in opened a browser page");
+    } finally {
+      context.off("page", onPage);
+    }
+  }
+  await server({
+    ...options,
+    async check(page, workbench) {
+      await checkSignIn(page, workbench);
       await checkPair(page, home, "Original", "Studio preview", workbench);
       await stagePreviewDrafts(page, workbench, home);
     },
@@ -180,7 +193,10 @@ try {
   // Returning to the original panel should recover both saved copies.
   await server({
     ...options,
-    check: (page, workbench) => recoverPreviewDrafts(page, workbench, home),
+    async check(page, workbench) {
+      await checkSignIn(page, workbench);
+      await recoverPreviewDrafts(page, workbench, home);
+    },
   });
   await context.close();
   assert.deepEqual(yamlOwners(extensions), []);

@@ -611,22 +611,36 @@ await workbench(testHome, async ({ home, page, command, status, picker }) => {
       await line.filter({ hasText: "Updated" }).first().click();
       console.log("Local Drafts revealed the unpublished automation");
     }
-    if (kind === "Script") {
+    if (kind === "Automation" || kind === "Script") {
       const row = page
         .locator(".monaco-list-row:visible")
         .filter({ hasText: "Browser smoke" })
-        .filter({ hasText: "Unsaved changes" })
+        .filter({ hasText: /Unsaved changes|Saved locally/ })
         .first();
       await command("Check Local Drafts Against Home Assistant");
       await row
+        .filter({ hasText: "Unsaved changes" })
         .filter({ hasText: "Original unchanged" })
         .waitFor({ timeout: 10000 });
       await home.changeDescription(kind, "From Home Assistant");
       await row
         .filter({ hasText: "Changed in Home Assistant" })
         .waitFor({ timeout: 12000 });
-      await line.filter({ hasText: "Updated" }).first().click();
-      await command("Resolve Changes…");
+      const local = line.filter({ hasText: "description: Updated" }).first();
+      await local.click();
+      // Saving stages the draft locally before checking the remote revision.
+      await page.keyboard.press("ControlOrMeta+s");
+      const conflict = page
+        .locator(".notification-list-item:visible")
+        .filter({ hasText: "Compare with Saved" });
+      const resolve = conflict.getByRole("button", {
+        name: "Resolve Changes…",
+        exact: true,
+      });
+      await resolve.waitFor();
+      await local.waitFor();
+      assert.equal(await home.read(kind), "From Home Assistant");
+      await resolve.click();
       await picker
         .locator(".monaco-list-row")
         .filter({ hasText: "Keep Draft" })
@@ -634,13 +648,20 @@ await workbench(testHome, async ({ home, page, command, status, picker }) => {
         .click();
       await status("Apply to Draft");
       await command("Apply to Draft");
-      await line.filter({ hasText: "Updated" }).first().waitFor();
+      await page
+        .locator(".monaco-diff-editor:visible")
+        .waitFor({ state: "hidden" });
+      await local.waitFor();
       await row
         .filter({ hasText: "Changed in Home Assistant" })
         .waitFor({ state: "hidden", timeout: 10000 });
       assert.equal(await home.read(kind), "From Home Assistant");
-      await line.filter({ hasText: "Updated" }).first().click();
-      console.log("Reviewed conflicting script edits without publishing");
+      await local.click();
+      console.log(
+        "Rejected a stale " +
+          kind.toLowerCase() +
+          " save and resolved the conflict locally",
+      );
     }
     async function save() {
       await page.keyboard.press("ControlOrMeta+s");

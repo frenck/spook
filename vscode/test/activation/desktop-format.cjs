@@ -60,14 +60,19 @@ exports.checkFormat = async (doc, unchanged) => {
   );
   await until("Missing managed YAML syntax diagnostic", error);
   assert.doesNotMatch(error().message, /PRIVATE_SENTINEL/);
+  const invalid = doc.getText();
+  await commands.executeCommand("spook.saveDocument");
+  assert.ok(!doc.isDirty && doc.getText() === invalid && error());
   unchanged();
   await commands.executeCommand("undo");
   await until(
-    "Undo left a stale YAML diagnostic or local edit",
-    () => restored() && !error(),
+    "Undo left a stale YAML diagnostic or invalid text",
+    () => doc.getText() === original && !error(),
   );
+  assert.ok(await doc.save());
+  assert.ok(restored());
   unchanged();
   console.log(
-    "Verified managed YAML formatting, syntax diagnostics and undo without publishing",
+    "Verified managed YAML formatting, refused invalid save and undo without publishing",
   );
 };

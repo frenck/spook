@@ -63,6 +63,9 @@ async function checkDutchEntity(page) {
   await input.fill(domain);
   await result.waitFor();
   await input.fill(id);
+  // The domain search can already have this row focused. Wait for the
+  // literal ID search to replace the other results before accepting.
+  await rows.nth(1).waitFor({ state: "hidden" });
   await result.and(picker.locator(".monaco-list-row.focused")).waitFor();
   await keyboard.press("Enter");
   await rows
