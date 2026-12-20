@@ -248,6 +248,14 @@ automation:
     name: "Warm living room"
     description: "Says so in the evening when the living room got warmer than 25 °C today."
     message: "The living room got warmer than 25 °C today. Close the blinds earlier tomorrow?"
+  frost_tonight:
+    name: "Frost tonight"
+    description: "Says so when the forecast starts to have frost tonight."
+    message: "Frost tonight. Cover the plants on the balcony."
+  skip_watering:
+    name: "Skip watering"
+    description: "Skips watering the garden in the morning when rain is coming today."
+    message: "Rain is coming today. The garden can wait."
 
 script:
   goodnight: Goodnight
@@ -559,3 +567,6 @@ broken:
   basketball: Basketball hoop
   living_room_heater: Living room heater
   bathroom_heater: Bathroom heater
+
+weather:
+  home: Home

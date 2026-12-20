@@ -3020,6 +3020,17 @@
       "date": "2026-12-19"
     },
     {
+      "id": "find-a-weather-window",
+      "hash": "71f9d154219eaf74",
+      "source": "7410b2679b91e649",
+      "glossary": {
+        "action": "アクション",
+        "try this action": "このアクションを試す"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-20"
+    },
+    {
       "id": "statistics-set-sampling",
       "hash": "842176e82d456a6b",
       "source": "5301d184281e0004",

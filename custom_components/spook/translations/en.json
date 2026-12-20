@@ -321,6 +321,150 @@
           "description": "Wait this long before firing, whatever happens in between. Like a delay at the start of the actions."
         }
       }
+    },
+    "rain_expected": {
+      "name": "Rain expected",
+      "description": "Fires when the forecast starts to have rain in the window. Without an amount or a chance, any rain in the forecast counts. Rain is any precipitation, snow and hail included.",
+      "fields": {
+        "behavior": {
+          "name": "Behavior",
+          "description": "Fire for each weather entity, for the first one to expect it, or once all of them do."
+        },
+        "window": {
+          "name": "When",
+          "description": "Where to look in the forecast. Today is the rest of today. Tonight is from now, or from 18:00, until 09:00. Tomorrow is the whole day."
+        },
+        "amount": {
+          "name": "Amount above",
+          "description": "Only rain of more than this amount counts."
+        },
+        "chance": {
+          "name": "Chance above",
+          "description": "Only rain with a higher chance than this counts. With both, one forecast slot has to meet both."
+        }
+      }
+    },
+    "snow_expected": {
+      "name": "Snow expected",
+      "description": "Fires when the forecast starts to have snow in the window, by the weather the forecast gives each slot.",
+      "fields": {
+        "behavior": {
+          "name": "Behavior",
+          "description": "Fire for each weather entity, for the first one to expect it, or once all of them do."
+        },
+        "window": {
+          "name": "When",
+          "description": "Where to look in the forecast. Today is the rest of today. Tonight is from now, or from 18:00, until 09:00. Tomorrow is the whole day."
+        }
+      }
+    },
+    "thunder_expected": {
+      "name": "Thunder expected",
+      "description": "Fires when the forecast starts to have thunder in the window, by the weather the forecast gives each slot.",
+      "fields": {
+        "behavior": {
+          "name": "Behavior",
+          "description": "Fire for each weather entity, for the first one to expect it, or once all of them do."
+        },
+        "window": {
+          "name": "When",
+          "description": "Where to look in the forecast. Today is the rest of today. Tonight is from now, or from 18:00, until 09:00. Tomorrow is the whole day."
+        }
+      }
+    },
+    "temperature_expected": {
+      "name": "Temperature expected",
+      "description": "Fires when the forecast starts to have a temperature in the window that meets the threshold. Heat today, frost tonight.",
+      "fields": {
+        "behavior": {
+          "name": "Behavior",
+          "description": "Fire for each weather entity, for the first one to expect it, or once all of them do."
+        },
+        "window": {
+          "name": "When",
+          "description": "Where to look in the forecast. Today is the rest of today. Tonight is from now, or from 18:00, until 09:00. Tomorrow is the whole day."
+        },
+        "threshold": {
+          "name": "Threshold",
+          "description": "Above: some moment in the window goes above it. Below: some moment goes below it. In range: the whole window stays in it. Outside range: some moment goes outside it."
+        }
+      }
+    },
+    "wind_expected": {
+      "name": "Wind expected",
+      "description": "Fires when the forecast starts to have wind in the window that meets the threshold. Gusts when the forecast has them, else the wind speed.",
+      "fields": {
+        "behavior": {
+          "name": "Behavior",
+          "description": "Fire for each weather entity, for the first one to expect it, or once all of them do."
+        },
+        "window": {
+          "name": "When",
+          "description": "Where to look in the forecast. Today is the rest of today. Tonight is from now, or from 18:00, until 09:00. Tomorrow is the whole day."
+        },
+        "threshold": {
+          "name": "Threshold",
+          "description": "Above: some moment in the window goes above it. Below: some moment goes below it. In range: the whole window stays in it. Outside range: some moment goes outside it."
+        }
+      }
+    },
+    "uv_expected": {
+      "name": "UV expected",
+      "description": "Fires when the forecast starts to have a UV index in the window that meets the threshold. Above 6 is sunscreen weather.",
+      "fields": {
+        "behavior": {
+          "name": "Behavior",
+          "description": "Fire for each weather entity, for the first one to expect it, or once all of them do."
+        },
+        "window": {
+          "name": "When",
+          "description": "Where to look in the forecast. Today is the rest of today. Tonight is from now, or from 18:00, until 09:00. Tomorrow is the whole day."
+        },
+        "threshold": {
+          "name": "Threshold",
+          "description": "Above: some moment in the window goes above it. Below: some moment goes below it. In range: the whole window stays in it. Outside range: some moment goes outside it."
+        }
+      }
+    },
+    "dry_expected": {
+      "name": "Dry stretch expected",
+      "description": "Fires when the forecast starts to have a dry stretch in the window, at least as long as you ask. For the laundry, mowing or painting.",
+      "fields": {
+        "behavior": {
+          "name": "Behavior",
+          "description": "Fire for each weather entity, for the first one to expect it, or once all of them do."
+        },
+        "window": {
+          "name": "When",
+          "description": "Where to look in the forecast. Today is the rest of today. Tonight is from now, or from 18:00, until 09:00. Tomorrow is the whole day."
+        },
+        "dry_for": {
+          "name": "Dry for at least",
+          "description": "How long the stretch has to stay dry."
+        }
+      }
+    },
+    "weather_expected": {
+      "name": "Weather expected",
+      "description": "Fires when the forecast starts to have a value in the window that meets the threshold. For what the others do not name, like cloud cover or humidity.",
+      "fields": {
+        "behavior": {
+          "name": "Behavior",
+          "description": "Fire for each weather entity, for the first one to expect it, or once all of them do."
+        },
+        "window": {
+          "name": "When",
+          "description": "Where to look in the forecast. Today is the rest of today. Tonight is from now, or from 18:00, until 09:00. Tomorrow is the whole day."
+        },
+        "value": {
+          "name": "Value",
+          "description": "Which value of the forecast to look at."
+        },
+        "threshold": {
+          "name": "Threshold",
+          "description": "Above: some moment in the window goes above it. Below: some moment goes below it. In range: the whole window stays in it. Outside range: some moment goes outside it. In the weather entity's own unit."
+        }
+      }
     }
   },
   "selector": {
@@ -503,6 +647,29 @@
         "week_before": "A week earlier",
         "year_before": "A year earlier",
         "period_before": "Right before"
+      }
+    },
+    "forecast_window": {
+      "choices": {
+        "in_the_next": "In the next",
+        "period": "Period"
+      }
+    },
+    "forecast_period": {
+      "options": {
+        "today": "Today",
+        "tonight": "Tonight",
+        "tomorrow": "Tomorrow"
+      }
+    },
+    "forecast_value": {
+      "options": {
+        "humidity": "Humidity",
+        "cloud_coverage": "Cloud cover",
+        "dew_point": "Dew point",
+        "pressure": "Pressure",
+        "apparent_temperature": "Feels like temperature",
+        "precipitation_probability": "Chance of rain"
       }
     }
   },
@@ -732,6 +899,150 @@
         "threshold": {
           "name": "Threshold",
           "description": "Without Compared to, the value itself is checked. With Compared to, the difference is: now minus then. Above 2 with A day earlier means 2 more than a day earlier."
+        }
+      }
+    },
+    "rain_expected": {
+      "name": "Rain expected",
+      "description": "Passes when the forecast has rain in the window. Without an amount or a chance, any rain in the forecast counts. Rain is any precipitation, snow and hail included.",
+      "fields": {
+        "behavior": {
+          "name": "Behavior",
+          "description": "Whether any of the weather entities expecting it is enough, or all of them have to."
+        },
+        "window": {
+          "name": "When",
+          "description": "Where to look in the forecast. Today is the rest of today. Tonight is from now, or from 18:00, until 09:00. Tomorrow is the whole day."
+        },
+        "amount": {
+          "name": "Amount above",
+          "description": "Only rain of more than this amount counts."
+        },
+        "chance": {
+          "name": "Chance above",
+          "description": "Only rain with a higher chance than this counts. With both, one forecast slot has to meet both."
+        }
+      }
+    },
+    "snow_expected": {
+      "name": "Snow expected",
+      "description": "Passes when the forecast has snow in the window, by the weather the forecast gives each slot.",
+      "fields": {
+        "behavior": {
+          "name": "Behavior",
+          "description": "Whether any of the weather entities expecting it is enough, or all of them have to."
+        },
+        "window": {
+          "name": "When",
+          "description": "Where to look in the forecast. Today is the rest of today. Tonight is from now, or from 18:00, until 09:00. Tomorrow is the whole day."
+        }
+      }
+    },
+    "thunder_expected": {
+      "name": "Thunder expected",
+      "description": "Passes when the forecast has thunder in the window, by the weather the forecast gives each slot.",
+      "fields": {
+        "behavior": {
+          "name": "Behavior",
+          "description": "Whether any of the weather entities expecting it is enough, or all of them have to."
+        },
+        "window": {
+          "name": "When",
+          "description": "Where to look in the forecast. Today is the rest of today. Tonight is from now, or from 18:00, until 09:00. Tomorrow is the whole day."
+        }
+      }
+    },
+    "temperature_expected": {
+      "name": "Temperature expected",
+      "description": "Passes when the forecast has a temperature in the window that meets the threshold. Heat today, frost tonight.",
+      "fields": {
+        "behavior": {
+          "name": "Behavior",
+          "description": "Whether any of the weather entities expecting it is enough, or all of them have to."
+        },
+        "window": {
+          "name": "When",
+          "description": "Where to look in the forecast. Today is the rest of today. Tonight is from now, or from 18:00, until 09:00. Tomorrow is the whole day."
+        },
+        "threshold": {
+          "name": "Threshold",
+          "description": "Above: some moment in the window goes above it. Below: some moment goes below it. In range: the whole window stays in it. Outside range: some moment goes outside it."
+        }
+      }
+    },
+    "wind_expected": {
+      "name": "Wind expected",
+      "description": "Passes when the forecast has wind in the window that meets the threshold. Gusts when the forecast has them, else the wind speed.",
+      "fields": {
+        "behavior": {
+          "name": "Behavior",
+          "description": "Whether any of the weather entities expecting it is enough, or all of them have to."
+        },
+        "window": {
+          "name": "When",
+          "description": "Where to look in the forecast. Today is the rest of today. Tonight is from now, or from 18:00, until 09:00. Tomorrow is the whole day."
+        },
+        "threshold": {
+          "name": "Threshold",
+          "description": "Above: some moment in the window goes above it. Below: some moment goes below it. In range: the whole window stays in it. Outside range: some moment goes outside it."
+        }
+      }
+    },
+    "uv_expected": {
+      "name": "UV expected",
+      "description": "Passes when the forecast has a UV index in the window that meets the threshold. Above 6 is sunscreen weather.",
+      "fields": {
+        "behavior": {
+          "name": "Behavior",
+          "description": "Whether any of the weather entities expecting it is enough, or all of them have to."
+        },
+        "window": {
+          "name": "When",
+          "description": "Where to look in the forecast. Today is the rest of today. Tonight is from now, or from 18:00, until 09:00. Tomorrow is the whole day."
+        },
+        "threshold": {
+          "name": "Threshold",
+          "description": "Above: some moment in the window goes above it. Below: some moment goes below it. In range: the whole window stays in it. Outside range: some moment goes outside it."
+        }
+      }
+    },
+    "dry_expected": {
+      "name": "Dry stretch expected",
+      "description": "Passes when the forecast has a dry stretch in the window, at least as long as you ask. For the laundry, mowing or painting.",
+      "fields": {
+        "behavior": {
+          "name": "Behavior",
+          "description": "Whether any of the weather entities expecting it is enough, or all of them have to."
+        },
+        "window": {
+          "name": "When",
+          "description": "Where to look in the forecast. Today is the rest of today. Tonight is from now, or from 18:00, until 09:00. Tomorrow is the whole day."
+        },
+        "dry_for": {
+          "name": "Dry for at least",
+          "description": "How long the stretch has to stay dry."
+        }
+      }
+    },
+    "weather_expected": {
+      "name": "Weather expected",
+      "description": "Passes when the forecast has a value in the window that meets the threshold. For what the others do not name, like cloud cover or humidity.",
+      "fields": {
+        "behavior": {
+          "name": "Behavior",
+          "description": "Whether any of the weather entities expecting it is enough, or all of them have to."
+        },
+        "window": {
+          "name": "When",
+          "description": "Where to look in the forecast. Today is the rest of today. Tonight is from now, or from 18:00, until 09:00. Tomorrow is the whole day."
+        },
+        "value": {
+          "name": "Value",
+          "description": "Which value of the forecast to look at."
+        },
+        "threshold": {
+          "name": "Threshold",
+          "description": "Above: some moment in the window goes above it. Below: some moment goes below it. In range: the whole window stays in it. Outside range: some moment goes outside it. In the weather entity's own unit."
         }
       }
     }
@@ -2022,6 +2333,51 @@
     },
     "value_history_threshold_not_a_number": {
       "message": "Value history is not known: the threshold {entity_id} has no number for a state."
+    },
+    "forecast_window_missing": {
+      "message": "Set when to look: as In the next or as a Period."
+    },
+    "forecast_window_in_the_next_empty": {
+      "message": "Fill in how long In the next is, or switch When to Period."
+    },
+    "forecast_window_period_empty": {
+      "message": "Pick a Period, or switch When to In the next."
+    },
+    "forecast_no_entity": {
+      "message": "The forecast is not known: the weather entity is not there."
+    },
+    "forecast_not_supported": {
+      "message": "The forecast is not known: this weather entity has no forecast."
+    },
+    "forecast_none": {
+      "message": "The forecast is not known: the weather entity has not given one."
+    },
+    "forecast_field_missing": {
+      "message": "The forecast is not known: it has no {field} for this window."
+    },
+    "forecast_no_low": {
+      "message": "The forecast is not known: it only comes by the day, without a lowest temperature."
+    },
+    "forecast_too_coarse_hourly": {
+      "message": "The forecast is not known: it comes by the hour, make the window at least an hour."
+    },
+    "forecast_too_coarse_twice_daily": {
+      "message": "The forecast is not known: it comes by half a day, make the window at least 12 hours or pick a period."
+    },
+    "forecast_too_coarse_daily": {
+      "message": "The forecast is not known: it only comes by the day, make the window at least a day or pick a period."
+    },
+    "forecast_past_the_forecast": {
+      "message": "The forecast is not known: the window reaches past what the forecast covers."
+    },
+    "forecast_threshold_not_a_number": {
+      "message": "The forecast is not known: the threshold {entity_id} has no number for a state."
+    },
+    "forecast_not_a_weather_entity": {
+      "message": "Weather expected only looks at weather entities, which have a forecast: {entity_id} is not one."
+    },
+    "forecast_no_weather_window": {
+      "message": "No stretch in the window stays dry for long enough, within the temperature and wind given."
     }
   },
   "issues": {
@@ -7156,6 +7512,28 @@
           "description": "Compare with an earlier window: the same one a day, a week or a year earlier, or the one right before it. A period still running, like today, is compared with the same part of the earlier one."
         }
       }
+    },
+    "find_weather_window": {
+      "name": "Find a weather window",
+      "description": "Finds the first stretch in the window that stays dry for long enough, within the temperature and wind you give. Returns its start and end, for each weather entity.",
+      "fields": {
+        "window": {
+          "name": "When",
+          "description": "Where to look in the forecast. Today is the rest of today. Tonight is from now, or from 18:00, until 09:00. Tomorrow is the whole day."
+        },
+        "dry_for": {
+          "name": "Dry for at least",
+          "description": "How long the stretch has to stay dry."
+        },
+        "temperature": {
+          "name": "Temperature",
+          "description": "The temperature the whole stretch has to meet."
+        },
+        "wind": {
+          "name": "Wind",
+          "description": "The wind the whole stretch has to stay within. Gusts when the forecast has them, else the wind speed."
+        }
+      }
     }
   },
   "config_panel": {
@@ -8731,6 +9109,7 @@
         "timeline": "Tell what happened between two moments",
         "history": "Answer was it, how long, how often and when last, for one state",
         "value_history": "Answer the highest, lowest, average and usage of sensors, and compared to before",
+        "weather_forecast": "Read what the weather forecast says, hour by hour",
         "why": "Explain why something changed",
         "why_not": "Explain why something did not change",
         "camera_look": "Look through a camera",

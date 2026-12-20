@@ -87,6 +87,7 @@ NEEDS_NOTHING = {
     "todo",
     "update",
     "vacuum",
+    "weather",
     "zone",
 }
 

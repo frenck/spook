@@ -90,6 +90,8 @@ tools:
     description: 'Kijkt terug in de geschiedenis van entiteiten, of van alles in een ruimte, op een verdieping of met een label, voor één status: was elk erin, hoe lang, hoe vaak ging hij erin, en wanneer voor het laatst. Zoals "hoe vaak ging de voordeur vandaag open" of "stond er een raam in de slaapkamer open". Zegt het als de recorder niet zo ver terug bewaart.'
   spook__value_history:
     description: 'Kijkt terug naar de getallen van sensoren, of van alles in een ruimte, op een verdieping of met een label: het hoogste, het laagste, het gemiddelde en het verbruik in een venster, en vergeleken met een dag, een week of een jaar eerder. Zoals "hoeveel energie hebben we gisteren verbruikt" of "is het warmer dan gisteren". Zegt het als een sensor geen statistieken heeft van zo ver terug.'
+  spook__weather_forecast:
+    description: 'Wat de weersverwachting van je weerentiteiten zegt, tijdvak voor tijdvak: regen en de kans erop, temperatuur, wind, UV en meer, voor de komende uren, vandaag, vannacht of morgen. Zoals "heb ik een paraplu nodig" of "gaat het vannacht vriezen". Zegt het als de verwachting niet zo ver vooruit reikt.'
   spook__why:
     description: 'Waarom een entiteit veranderde, zoals "waarom ging de lamp in de gang aan": teruggevolgd door de automatiseringen en scripts tot waar het begon. Begon het bij het opstarten van Home Assistant, of bij het herladen, dan zegt hij dat.'
   spook__why_not:

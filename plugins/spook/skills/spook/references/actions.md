@@ -3155,6 +3155,21 @@ Always fails, on purpose. For trying out what your automation does when a step g
 
 Documentation: https://spook.boo/other-features#boo
 
+### `spook.find_weather_window`: Find a weather window
+
+Finds the first stretch in the window that stays dry for long enough, within the temperature and wind you give. Returns its start and end, for each weather entity.
+
+Target: `weather` entities, or the devices, areas, floors and labels holding them.
+
+Data:
+
+- `window` (required, choose): Where to look in the forecast. Today is the rest of today. Tonight is from now, or from 18:00, until 09:00. Tomorrow is the whole day. Default: `{'active_choice': 'period', 'in_the_next': {'hours': 3}, 'period': 'today'}`. Example: `{'period': 'tomorrow'}`.
+- `dry_for` (required, duration): How long the stretch has to stay dry. Default: `{'hours': 3}`. Example: `{'hours': 3}`.
+- `temperature` (optional, numeric_threshold): The temperature the whole stretch has to meet. Example: `{'type': 'above', 'value': {'number': 10, 'unit_of_measurement': '°C'}}`.
+- `wind` (optional, numeric_threshold): The wind the whole stretch has to stay within. Gusts when the forecast has them, else the wind speed. Example: `{'type': 'below', 'value': {'number': 30, 'unit_of_measurement': 'km/h'}}`.
+
+Documentation: https://spook.boo/other-features#find-a-weather-window
+
 ### `spook.history`: History
 
 Looks back at the history of entities and answers four questions at once, for each: whether it was in a state, for how long, how often and when it last was.
