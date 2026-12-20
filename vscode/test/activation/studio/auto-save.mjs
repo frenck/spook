@@ -77,7 +77,10 @@ export async function checkAutoSave(page, home) {
   await page.reload();
   await status("Test Home").waitFor();
   await command("Open Local Draft…");
-  await saved.click();
+  await saved.waitFor();
+  await page.keyboard.insertText(alias);
+  await saved.and(picker.locator(".monaco-list-row.focused")).waitFor();
+  await page.keyboard.press("Enter");
   await edited.waitFor();
   await clean.waitFor();
   await checkDestination();

@@ -16,7 +16,7 @@ async function until(message, probe) {
   throw new Error(message);
 }
 
-exports.checkFormat = async (doc, unchanged) => {
+exports.checkFormat = async (doc, unchanged, hasCopy) => {
   const editor = await window.showTextDocument(doc);
   assert.equal(doc.uri.scheme, "spook");
   assert.ok(!doc.isDirty);
@@ -72,7 +72,54 @@ exports.checkFormat = async (doc, unchanged) => {
   assert.ok(await doc.save());
   assert.ok(restored());
   unchanged();
-  console.log(
-    "Verified managed YAML formatting, refused invalid save and undo without publishing",
+  // A refused publish can still mark the tab clean after staging. Close
+  // that tab and verify the local copy before correcting it.
+  const replaceAll = (active, text) =>
+    active.edit((edit) =>
+      edit.replace(
+        new Range(
+          active.document.positionAt(0),
+          active.document.positionAt(active.document.getText().length),
+        ),
+        text,
+      ),
+    );
+  assert.ok(await replaceAll(editor, invalid));
+  await commands.executeCommand("spook.saveDocument");
+  assert.ok(!doc.isDirty && doc.getText() === invalid);
+  unchanged();
+  const uri = doc.uri;
+  await commands.executeCommand("workbench.action.closeActiveEditor");
+  await until(
+    "Rejected draft tab did not close",
+    () =>
+      !window.tabGroups.all.some((group) =>
+        group.tabs.some((tab) => tab.input?.uri?.toString() === uri.toString()),
+      ),
   );
+  assert.ok(
+    await hasCopy(invalid),
+    "Rejected draft missing from workspace recovery storage",
+  );
+  await commands.executeCommand("vscode.open", uri);
+  const reopened = window.activeTextEditor;
+  assert.equal(reopened?.document.uri.toString(), uri.toString());
+  doc = reopened.document;
+  assert.ok(doc.getText() === invalid, "Rejected draft was lost after closing");
+  await until("Missing recovered YAML diagnostic", error);
+  assert.doesNotMatch(error().message, /PRIVATE_SENTINEL/);
+  unchanged();
+  assert.ok(await replaceAll(reopened, original));
+  await until("Stale YAML error after correction", () => !error());
+  assert.ok(await doc.save());
+  assert.ok(restored());
+  assert.ok(
+    !(await hasCopy(invalid)),
+    "Corrected draft retained invalid recovery text",
+  );
+  unchanged();
+  console.log(
+    "Verified formatting, undo and recovery of a rejected draft without publishing",
+  );
+  return doc;
 };

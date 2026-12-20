@@ -18,39 +18,78 @@ async function until(message, probe) {
   throw new Error(message);
 }
 
-exports.checkReview = async (editor, unchanged) => {
+const cases = {
+  Automation: [
+    "trigger: time_pattern",
+    "trigger",
+    "platform",
+    "trigger_platform",
+    "Review platform → trigger…",
+  ],
+  Dashboard: [
+    "name: Kitchen",
+    "name",
+    "namee",
+    "dashboard.card.field",
+    "Review “namee” → “name”…",
+  ],
+  Script: [
+    "- stop:",
+    "seconds",
+    "second",
+    "duration.unit",
+    "Review “second” → “seconds”…",
+  ],
+};
+
+exports.checkReview = async (kind, editor, unchanged) => {
   const doc = editor.document;
   const before = doc.getText();
-  const start = before.indexOf("trigger: time_pattern");
-  assert.ok(start >= 0, "Missing time trigger");
-  const range = new Range(doc.positionAt(start), doc.positionAt(start + 7));
-  assert.ok(await editor.edit((edit) => edit.replace(range, "platform")));
-  const legacy = before.replace(
-    "trigger: time_pattern",
-    "platform: time_pattern",
+  const [anchor, correct, typo, code, title] = cases[kind];
+  const start = before.indexOf(anchor);
+  assert.ok(start >= 0, "Missing " + kind + " anchor");
+  const insert = kind === "Script";
+  const range = new Range(
+    doc.positionAt(start),
+    doc.positionAt(start + (insert ? 0 : correct.length)),
   );
+  const change = (word) =>
+    insert ? "- delay:\n      " + word + ": 4\n  " : word;
+  const changed = (word) =>
+    before.slice(0, start) +
+    change(word) +
+    before.slice(doc.offsetAt(range.end));
+  const corrected = changed(correct);
+  const legacy = changed(typo);
+  assert.ok(await editor.edit((edit) => edit.replace(range, change(typo))));
   assert.equal(doc.getText(), legacy);
   const warning = () =>
     languages
       .getDiagnostics(doc.uri)
       .find(
         (item) =>
-          item.source === "Spook" && item.code?.value === "trigger_platform",
+          item.source === "Spook" && (item.code?.value ?? item.code) === code,
       );
-  const issue = await until("Missing managed trigger warning", warning);
-  assert.equal(doc.getText(issue.range), "platform");
+  const issue = await until("Missing warning for " + code, warning);
+  assert.equal(doc.getText(issue.range), typo);
   for (const accept of [false, true]) {
-    const actions = await commands.executeCommand(
-      "vscode.executeCodeActionProvider",
-      doc.uri,
-      issue.range,
-      "quickfix",
-      10,
-    );
-    const review = actions.find(
-      (item) => item.title === "Review platform → trigger…",
-    );
-    assert.ok(review?.edit && !review.isPreferred);
+    // Diagnostics can reach the extension host before the workbench has
+    // synchronized the corresponding code actions. Retry only the lookup.
+    await until("Missing " + title, async () => {
+      const actions = await commands
+        .executeCommand(
+          "vscode.executeCodeActionProvider",
+          doc.uri,
+          issue.range,
+          "quickfix",
+          10,
+        )
+        .then(undefined, (error) => {
+          if (error?.name !== "Canceled") throw error;
+        });
+      const review = actions?.find((item) => item.title === title);
+      return review?.edit && !review.isPreferred;
+    });
     const previous = new Set(workspace.textDocuments);
     const active = await window.showTextDocument(doc);
     active.selection = new Selection(issue.range.start, issue.range.start);
@@ -73,8 +112,8 @@ exports.checkReview = async (editor, unchanged) => {
       await commands.executeCommand("list.focusFirst");
       await commands.executeCommand("refactorPreview.toggleCheckedState");
       await until(
-        "Missing proposed trigger in preview",
-        () => preview.getText() === before,
+        "Missing proposed edit in preview",
+        () => preview.getText() === corrected,
       );
       assert.equal(doc.getText(), legacy);
       unchanged();
@@ -83,8 +122,9 @@ exports.checkReview = async (editor, unchanged) => {
       );
       await applying;
       await until("Preview not closed", () => preview.isClosed);
-      if (accept) await until("Apply failed", () => doc.getText() === before);
-      assert.equal(doc.getText(), accept ? before : legacy);
+      if (accept)
+        await until("Apply failed", () => doc.getText() === corrected);
+      assert.equal(doc.getText(), accept ? corrected : legacy);
       unchanged();
     } catch (error) {
       await commands.executeCommand("refactorPreview.discard");
@@ -94,7 +134,7 @@ exports.checkReview = async (editor, unchanged) => {
   await until("Warning survived correction", () => !warning());
   await commands.executeCommand("undo");
   await until(
-    "Undo did not restore platform",
+    "Undo did not restore typo",
     () => doc.getText() === legacy && warning(),
   );
   await commands.executeCommand("undo");
@@ -104,6 +144,7 @@ exports.checkReview = async (editor, unchanged) => {
   );
   unchanged();
   console.log(
-    "Verified native review, discard, apply and undo without publishing",
+    kind +
+      ": verified native review, discard, apply and undo without publishing",
   );
 };

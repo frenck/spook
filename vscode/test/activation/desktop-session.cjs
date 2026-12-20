@@ -16,5 +16,28 @@ exports.activate = async (context) => {
   assert.equal(session.home, process.env.SPOOK_TEST_HOME + "/");
   await context.secrets.store("spook.session", JSON.stringify([session]));
   await context.workspaceState.update("spook.connectedHome", session.home);
-  return require("./dist/desktop.cjs").activate(context);
+  await require("./dist/desktop.cjs").activate(context);
+  // VS Code can retain a document after its tab closes. Check the actual
+  // workspace locator and scoped recovery copy independently of that cache.
+  return {
+    async hasCopy(kind, text) {
+      const prefix = "spook.recovery.";
+      const namespace = context.workspaceState.get("spook.draftNamespace");
+      for (const key of context.workspaceState.keys()) {
+        if (!key.startsWith(prefix)) continue;
+        const entry = context.workspaceState.get(key);
+        if (
+          !entry?.scoped ||
+          entry.home !== session.home ||
+          entry.ref.kind !== kind.toLowerCase()
+        )
+          continue;
+        const stored = await context.secrets.get(
+          "spook.draft." + namespace + "." + key.slice(prefix.length),
+        );
+        if (stored && JSON.parse(stored).text === text) return true;
+      }
+      return false;
+    },
+  };
 };

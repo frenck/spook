@@ -76,10 +76,10 @@ async function checkConnected(spook) {
         "A local draft changed the stored " + kinds[index],
       ),
     );
-  await spook.activate();
+  const { hasCopy } = await spook.activate();
   const drafts = [];
   for (const kind of kinds) {
-    drafts.push(await stageDraft(kind, unchanged));
+    drafts.push(await stageDraft(kind, unchanged, hasCopy));
     unchanged();
   }
   await commands.executeCommand("spook.reconnect");
@@ -151,7 +151,7 @@ const paths = {
   Dashboard: "/dashboards/dashboard.browser-test.yaml",
 };
 
-async function stageDraft(kind, unchanged) {
+async function stageDraft(kind, unchanged, hasCopy) {
   const { commands, window } = vscode;
   let settled = false;
   const opening = Promise.resolve(
@@ -174,14 +174,16 @@ async function stageDraft(kind, unchanged) {
   const editor = window.activeTextEditor;
   assert.equal(editor?.document.uri.scheme, "spook");
   await opening;
-  const doc = editor.document;
   assert.ok(
-    doc.uri.path.endsWith(paths[kind]),
-    "Unexpected document: " + doc.uri.path,
+    editor.document.uri.path.endsWith(paths[kind]),
+    "Unexpected document: " + editor.document.uri.path,
   );
-  if (kind === "Automation")
-    await require("./desktop-review.cjs").checkReview(editor, unchanged);
-  await require("./desktop-format.cjs").checkFormat(doc, unchanged);
+  await require("./desktop-review.cjs").checkReview(kind, editor, unchanged);
+  const doc = await require("./desktop-format.cjs").checkFormat(
+    editor.document,
+    unchanged,
+    (text) => hasCopy(kind, text),
+  );
   const active = await window.showTextDocument(doc);
   const start = doc.getText().indexOf("Original");
   assert.ok(start >= 0);

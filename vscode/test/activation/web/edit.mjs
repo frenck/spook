@@ -986,14 +986,16 @@ await workbench(testHome, async ({ home, page, command, status, picker }) => {
   await picker
     .getByText("Local Drafts · " + new URL(home.url).host, { exact: true })
     .waitFor();
+  await picker.locator("input").first().fill("Browser smoke copy");
   await picker
-    .locator(".monaco-list-row:visible")
+    .locator(".monaco-list-row.focused:visible")
     .filter({ hasText: "Browser smoke copy" })
     .filter({ hasText: "New automation" })
-    .first()
     .waitFor();
-  await page.keyboard.press("Escape");
+  await page.keyboard.press("Enter");
   await picker.waitFor({ state: "hidden" });
+  await lines.filter({ hasText: "Browser smoke copy" }).first().waitFor();
+  await edit.waitFor();
   await status("Test Home");
   await checkPin();
   await signOut();

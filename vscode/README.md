@@ -2308,10 +2308,13 @@ flag. Use a display or Xvfb for those builds.
 Run `npm run test:desktop:home` to test the packaged pair with a disposable
 Home Assistant on localhost. A temporary wrapper seeds a signed-in session
 in VS Code's in-memory secret storage and loads the packaged desktop bundle.
-This skips browser sign-in. The test previews a trigger correction,
-discards it, applies it and undoes it. It checks formatting, invalid YAML
-and undo in an automation, a script and a dashboard. It stages all three
-locally, closes their tabs, reconnects and checks the recovered text.
+This skips browser sign-in. The test previews a trigger correction in an
+automation, a delay unit in a script and a card field in a dashboard.
+It discards, applies and undoes each fix. It also checks formatting and
+tries to publish invalid YAML in each editor. After closing each tab, it
+checks the workspace recovery copy in secret storage, reopens the draft
+and verifies that correcting it clears the invalid copy. It then stages
+all three locally, closes their tabs, reconnects and checks the recovered text.
 Independent reads verify that only explicit saves reach Home Assistant
 and that the custom dashboard card survives. The same `-- --hidden`
 option works here on recent builds. CI runs this on stable and with
