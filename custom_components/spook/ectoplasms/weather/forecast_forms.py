@@ -45,6 +45,7 @@ from homeassistant.helpers.selector import (
 )
 from homeassistant.helpers.target import (
     TargetSelection,
+    async_extract_excluded_entity_ids,
     async_extract_referenced_entity_ids,
     async_track_target_selector_state_change_event,
 )
@@ -319,7 +320,13 @@ async def async_readable_weather_targets(
 
     if call.data.get(ATTR_ENTITY_ID) == ENTITY_MATCH_ALL:
         named: set[str] = set()
-        picked_up = set(hass.states.async_entity_ids(WEATHER_DOMAIN))
+        # All can come with an exclude block too: the other targets get it
+        # applied by the helper, all does not.
+        picked_up = set(
+            hass.states.async_entity_ids(WEATHER_DOMAIN)
+        ) - async_extract_excluded_entity_ids(
+            hass, TargetSelection(call.data), expand_group=False
+        )
     else:
         selection = TargetSelection(call.data)
         selected = async_extract_referenced_entity_ids(

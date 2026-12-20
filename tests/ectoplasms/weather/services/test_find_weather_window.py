@@ -220,6 +220,14 @@ async def test_every_weather_entity(hass: HomeAssistant) -> None:
 
 
 @pytest.mark.usefixtures("weather")
+async def test_every_weather_entity_but_the_excluded(hass: HomeAssistant) -> None:
+    """Test all leaves out what the target excludes."""
+    response = await _find(hass, entity_id="all", exclude={"entity_id": [CABIN]})
+
+    assert set(response["entities"]) == {HOME}
+
+
+@pytest.mark.usefixtures("weather")
 async def test_only_who_may_read_it(
     hass: HomeAssistant, hass_read_only_user: MockUser
 ) -> None:
