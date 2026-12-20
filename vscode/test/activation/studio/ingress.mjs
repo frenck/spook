@@ -4,9 +4,15 @@ import { createServer, request } from "node:http";
 
 // Reproduce the ingress path boundary on loopback. Keep the browser's Host
 // and Origin paired so code-server can perform its normal origin check.
-export async function ingress(port) {
+export function ingressAddress(port) {
+  return {
+    port,
+    prefix: "/api/hassio_ingress/" + randomBytes(24).toString("base64url"),
+  };
+}
+
+export async function ingress(port, { port: listenPort, prefix }) {
   const host = "127.0.0.1";
-  const prefix = "/api/hassio_ingress/" + randomBytes(24).toString("base64url");
   const sockets = new Set();
   let requests = 0;
   let upgrades = 0;
@@ -89,7 +95,7 @@ export async function ingress(port) {
     });
     upstream.end();
   });
-  server.listen(0, host);
+  server.listen(listenPort, host);
   await once(server, "listening");
   return {
     url: `http://${host}:${server.address().port}${prefix}/`,

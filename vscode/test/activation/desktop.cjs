@@ -53,41 +53,75 @@ exports.run = async () => {
 async function checkConnected(spook) {
   const { commands, window, Uri } = vscode;
   const root = process.env.SPOOK_TEST_ROOT;
-  const source = join(root, "server/home/automations.yaml");
-  const saved = readFileSync(source);
-  await spook.activate();
+  const config = join(root, "server/home");
+  const storage = join(config, ".storage");
+  const dashboard = readdirSync(storage).find(
+    (name) =>
+      name.startsWith("lovelace.") &&
+      readFileSync(join(storage, name), "utf8").includes(
+        "custom:solar-arc-card",
+      ),
+  );
+  assert.ok(dashboard, "Missing saved test dashboard");
+  const sources = [
+    join(config, "automations.yaml"),
+    join(config, "scripts.yaml"),
+    join(storage, dashboard),
+  ];
+  const saved = sources.map((path) => readFileSync(path));
   const unchanged = () =>
-    assert.ok(
-      readFileSync(source).equals(saved),
-      "Review changed the saved automation",
+    sources.forEach((path, index) =>
+      assert.ok(
+        readFileSync(path).equals(saved[index]),
+        "A local draft changed the stored " + kinds[index],
+      ),
     );
-  const address = (await stageAutomation(unchanged)).toString();
-  assert.ok(
-    readFileSync(source).equals(saved),
-    "Staging changed the saved automation",
-  );
-  const uri = Uri.parse(address);
-  assert.equal(uri.scheme, "spook");
-  await commands.executeCommand("vscode.open", uri);
-  const doc = window.activeTextEditor.document;
-  assert.equal(doc.uri.toString(), uri.toString());
-  assert.match(doc.getText(), /description: Desktop update/);
+  await spook.activate();
+  const drafts = [];
+  for (const kind of kinds) {
+    drafts.push(await stageDraft(kind, unchanged));
+    unchanged();
+  }
   await commands.executeCommand("spook.reconnect");
-  assert.match(doc.getText(), /description: Desktop update/);
-  assert.ok(
-    readFileSync(source).equals(saved),
-    "Reconnect changed the saved automation",
+  unchanged();
+  async function reopen({ address, text }) {
+    const uri = Uri.parse(address);
+    assert.equal(uri.scheme, "spook");
+    await commands.executeCommand("vscode.open", uri);
+    const doc = window.activeTextEditor.document;
+    assert.equal(doc.uri.toString(), address);
+    assert.equal(doc.getText(), text);
+    return doc;
+  }
+  for (const draft of drafts) await reopen(draft);
+  unchanged();
+  for (const [index, draft] of drafts.entries()) {
+    const doc = await reopen(draft);
+    await commands.executeCommand("spook.saveDocument");
+    assert.ok(!doc.isDirty);
+    for (let i = index + 1; i < sources.length; i++)
+      assert.ok(
+        readFileSync(sources[i]).equals(saved[i]),
+        "Publishing changed another draft",
+      );
+  }
+  console.log(
+    "Recovered and published all three desktop drafts after reconnecting",
   );
-  await commands.executeCommand("spook.saveDocument");
-  assert.ok(!doc.isDirty);
-  console.log("Recovered and published the desktop draft after reconnecting");
 }
 
-async function stageAutomation(unchanged) {
+const kinds = ["Automation", "Script", "Dashboard"];
+const paths = {
+  Automation: "/automations/browser_smoke.yaml",
+  Script: "/scripts/script.browser_smoke.yaml",
+  Dashboard: "/dashboards/dashboard.browser-test.yaml",
+};
+
+async function stageDraft(kind, unchanged) {
   const { commands, window } = vscode;
   let settled = false;
   const opening = Promise.resolve(
-    commands.executeCommand("spook.openAutomation"),
+    commands.executeCommand("spook.open" + kind),
   ).finally(() => {
     settled = true;
   });
@@ -107,8 +141,13 @@ async function stageAutomation(unchanged) {
   assert.equal(editor?.document.uri.scheme, "spook");
   await opening;
   const doc = editor.document;
-  assert.match(doc.uri.path, /\/automations\/browser_smoke\.yaml$/);
-  await require("./desktop-review.cjs").checkReview(editor, unchanged);
+  assert.ok(
+    doc.uri.path.endsWith(paths[kind]),
+    "Unexpected document: " + doc.uri.path,
+  );
+  if (kind === "Automation")
+    await require("./desktop-review.cjs").checkReview(editor, unchanged);
+  await require("./desktop-format.cjs").checkFormat(doc, unchanged);
   const active = await window.showTextDocument(doc);
   const start = doc.getText().indexOf("Original");
   assert.ok(start >= 0);
@@ -116,11 +155,12 @@ async function stageAutomation(unchanged) {
     await active.edit((edit) =>
       edit.replace(
         new vscode.Range(doc.positionAt(start), doc.positionAt(start + 8)),
-        "Desktop update",
+        "Desktop " + kind,
       ),
     ),
   );
   assert.ok(doc.isDirty);
+  const text = doc.getText();
   assert.ok(await doc.save());
   assert.ok(!doc.isDirty);
   await commands.executeCommand("workbench.action.closeActiveEditor");
@@ -133,6 +173,6 @@ async function stageAutomation(unchanged) {
   for (let i = 0; i < 50 && open(); i++)
     await new Promise((resolve) => setTimeout(resolve, 100));
   assert.ok(!open());
-  console.log("Staged the desktop draft locally and closed its tab");
-  return doc.uri;
+  console.log("Staged and closed the desktop " + kind);
+  return { address: doc.uri.toString(), text };
 }

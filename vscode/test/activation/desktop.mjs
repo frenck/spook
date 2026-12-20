@@ -1,3 +1,4 @@
+import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import {
   copyFileSync,
@@ -92,8 +93,16 @@ try {
     ],
   });
   if (!existsSync(passed)) throw new Error("Desktop checks did not finish");
-  if (home && (await home.read("Automation")) !== "Desktop update")
-    throw new Error("The desktop edit did not reach Home Assistant");
+  if (home) {
+    for (const kind of ["Automation", "Script", "Dashboard"])
+      assert.equal(await home.read(kind), "Desktop " + kind);
+    const { dashboard, browserDashboard } =
+      await import("./web/home/dashboard.mjs");
+    assert.deepEqual(
+      await dashboard(home.url, home.token),
+      browserDashboard("Desktop Dashboard"),
+    );
+  }
 } finally {
   try {
     await home?.close();

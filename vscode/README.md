@@ -1039,6 +1039,12 @@ closing a tab. Search by document ID or home. The list includes unsaved
 editors and locally saved drafts. A deleted file can still have a recovery
 copy. Opening it does not recreate the item in Home Assistant.
 
+In Studio Code Server, reopen the same app, browser profile and configuration
+folder. A different Ingress path can open a separate workspace even on the
+same Home Assistant server. Before replacing or reinstalling the app, check
+**Spook: Open Local Draft…** and save a separate copy of unpublished work.
+Treat Ingress links as private.
+
 If VS Code can no longer find a draft in secure storage, **Open Local Draft…**
 lists the missing copy. Check your keychain and choose **Retry**. Choose
 **Forget Recovery Entry** only if you no longer need the draft. This removes
@@ -2250,12 +2256,12 @@ flag. Use a display or Xvfb for those builds.
 Run `npm run test:desktop:home` to test the packaged pair with a disposable
 Home Assistant on localhost. A temporary wrapper seeds a signed-in session
 in VS Code's in-memory secret storage and loads the packaged desktop bundle.
-This skips browser sign-in. The test opens a trigger correction in
-Refactor Preview, discards it, applies it and undoes it. It verifies
-that Home Assistant still has the original automation throughout.
-The test then edits the description, saves the draft
-locally, closes and reopens its tab, then reconnects. It checks that Home
-Assistant changes only after an explicit save. The same `-- --hidden`
+This skips browser sign-in. The test previews a trigger correction,
+discards it, applies it and undoes it. It checks formatting, invalid YAML
+and undo in an automation, a script and a dashboard. It stages all three
+locally, closes their tabs, reconnects and checks the recovered text.
+Independent reads verify that only explicit saves reach Home Assistant
+and that the custom dashboard card survives. The same `-- --hidden`
 option works here on recent builds. CI runs this on stable and with
 `-- --minimum`. Desktop hosts without a native WebSocket use the
 bundled `ws` client. The browser build uses its native WebSocket.
@@ -2456,12 +2462,14 @@ The preview test copies those built-ins and settings into a temporary
 standalone server. A local proxy serves Studio in a same-origin frame
 under a random Ingress path. The test checks HTTP and WebSocket routing,
 cancels sign-in to a second home and saves an automation on the original
-disposable home. It uses a test password and simulates the Supervisor
-connection. Real Ingress authentication still needs an installed app.
+disposable home. It then stages a script and dashboard with Save All and
+restarts Studio. A different Ingress path sees neither draft. The original
+path recovers both drafts for separate saves. The test uses a password
+and simulates the Supervisor connection. Real Ingress authentication
+still needs an installed app.
 
-The test leaves the
-output directory for an image build. It does not install or start an app on
-your home. An installed preview still shares writable configuration files
+The test leaves the output directory for an image build. It does not
+install or start an app on your home. An installed preview still shares writable configuration files
 with the regular app. Test on a disposable instance, keep the prior release
 pair for rollback and verify Supervisor ingress and browser links before
 changing app defaults.

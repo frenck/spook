@@ -15,9 +15,15 @@ import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { chromium } from "playwright";
 import { parse } from "yaml";
-import { assistant } from "../web/home/assistant.mjs";
+import { assistant, availablePort } from "../web/home/assistant.mjs";
 import { checkStudioSignIn } from "./browse.mjs";
+import {
+  checkSeparatePanel,
+  stagePreviewDrafts,
+  recoverPreviewDrafts,
+} from "./preview-drafts.mjs";
 import { checkPair } from "./pair.mjs";
+import { ingressAddress } from "./ingress.mjs";
 import { server } from "./server.mjs";
 
 const source = resolve(process.env.SPOOK_CODE_SERVER_ROOT);
@@ -138,17 +144,21 @@ try {
   );
   home = await assistant(root);
   browser = await chromium.launch();
-  await server({
+  const context = await browser.newContext();
+  const options = {
     directory,
     root,
     profile,
     extensions,
     folder,
     home,
-    browser,
+    browser: context,
     installed: manifest.version,
     integration: app.version,
-    useIngress: true,
+    panel: ingressAddress(await availablePort()),
+  };
+  await server({
+    ...options,
     async check(page, workbench) {
       await workbench
         .locator(".statusbar-item:visible")
@@ -157,13 +167,27 @@ try {
         .waitFor();
       await checkStudioSignIn(page, workbench);
       await checkPair(page, home, "Original", "Studio preview", workbench);
+      await stagePreviewDrafts(page, workbench, home);
     },
   });
+  // Code-server includes the app path in its workspace storage identity.
+  // Keep the browser origin and profile and change only the path.
+  await server({
+    ...options,
+    panel: ingressAddress(options.panel.port),
+    check: (page, workbench) => checkSeparatePanel(page, workbench, home),
+  });
+  // Returning to the original panel should recover both saved copies.
+  await server({
+    ...options,
+    check: (page, workbench) => recoverPreviewDrafts(page, workbench, home),
+  });
+  await context.close();
   assert.deepEqual(yamlOwners(extensions), []);
   console.log(
     "Built-in Spook " +
       version +
-      " connected automatically and saved an automation with the preview settings",
+      " connected automatically and saved all three document kinds with the preview settings",
   );
 } finally {
   await browser?.close();

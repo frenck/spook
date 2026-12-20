@@ -23,7 +23,7 @@ export async function server({
   journal,
   traffic,
   expectNoTraffic = false,
-  useIngress = false,
+  panel,
   port,
 }) {
   const pairLog = join(root, "negotiated.jsonl");
@@ -98,7 +98,7 @@ export async function server({
     }
     // Keep the backend password even on loopback. The proxy simulates
     // path routing, not Supervisor's authentication of the browser.
-    if (useIngress) proxy = await ingress(backend);
+    if (panel) proxy = await ingress(backend, panel);
     const base = proxy?.url ?? origin + "/";
     const url = base + "?folder=" + encodeURIComponent(folder);
     let workbench = page;
