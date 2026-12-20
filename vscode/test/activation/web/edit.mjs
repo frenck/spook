@@ -533,14 +533,14 @@ await workbench(testHome, async ({ home, page, command, status, picker }) => {
       await local.waitFor();
       await withSiblingEdit(home, saved, async (edited) => {
         await page.keyboard.press("ControlOrMeta+s");
-        const compare = page.getByRole("button", {
+        const conflict = page
+          .locator(".notification-list-item")
+          .filter({ hasText: "Resolve Changes…" });
+        const compare = conflict.getByRole("button", {
           name: "Compare with Saved",
           exact: true,
         });
         await compare.waitFor();
-        await page
-          .getByRole("button", { name: "Resolve Changes…", exact: true })
-          .waitFor();
         await local.waitFor();
         assert.deepEqual(await dashboard(home.url, home.token), edited);
         await compare.click();
@@ -556,7 +556,10 @@ await workbench(testHome, async ({ home, page, command, status, picker }) => {
       });
       await local.click();
       await command("Reload from Home Assistant");
-      await page.getByRole("button", { name: "Reload", exact: true }).click();
+      await page
+        .locator(".monaco-dialog-box")
+        .getByRole("button", { name: "Reload", exact: true })
+        .click();
       await line.filter({ hasText: "name: Open kitchen" }).first().waitFor();
       await status("View Saved Dashboard");
       assert.deepEqual(await dashboard(home.url, home.token), saved);

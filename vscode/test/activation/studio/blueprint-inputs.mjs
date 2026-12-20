@@ -60,7 +60,13 @@ export async function checkBlueprintInputs(page) {
     if (checkSelector) {
       await lines.filter({ hasText: /^\s*entity:\s*$/ }).click();
       await page.keyboard.press("End");
-      await page.keyboard.insertText("\n          mul");
+      await page.keyboard.press("Enter");
+      await page.keyboard.press("Shift+Home");
+      await page.keyboard.insertText("          mul");
+      await lines
+        .filter({ hasText: /^\s*mul$/ })
+        .first()
+        .waitFor();
       await page.keyboard.press("Control+Space");
       await page
         .locator(".suggest-widget .monaco-list-row:visible")
