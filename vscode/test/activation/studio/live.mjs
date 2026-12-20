@@ -154,6 +154,34 @@ export async function checkLive(page) {
         .waitFor();
   }
   await order("Hallway illuminance", "Hallway motion");
+  // Check the names exposed to assistive technology and the active row,
+  // independent of the visible text and the ordering of recycled DOM nodes.
+  const tree = page.getByRole("tree").filter({ has: watchRows });
+  async function focusedWatch(name) {
+    const row = tree.getByRole("treeitem", { name });
+    await row.waitFor();
+    await page.waitForFunction(
+      (item) => {
+        const active = document.activeElement;
+        return (
+          item.id &&
+          active?.contains(item) &&
+          active.getAttribute("aria-activedescendant") === item.id
+        );
+      },
+      await row.elementHandle(),
+    );
+  }
+  await tree.focus();
+  await page.keyboard.press("Home");
+  await focusedWatch(
+    /Hallway illuminance, input_number\.hallway_lux, 12(?:\.0+)? lx, Watched/,
+  );
+  await page.keyboard.press("ArrowDown");
+  await focusedWatch(
+    /Hallway motion, input_boolean\.hallway_motion, (on|off), Watched/,
+  );
+  console.log("Verified spoken Watch names and keyboard navigation");
   await watchMenu(motion, "Move Watch Up");
   await order("Hallway motion", "Hallway illuminance");
   await watchMenu(motion, "Move Watch Down");

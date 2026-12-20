@@ -222,6 +222,63 @@ test("Watch shares the entity pins, scopes navigation to the home, and pauses wh
   assert.deepEqual(h.tree.watched.ids(), [ids[1]]);
 });
 
+test("Watch announces the actual feed status and available entity actions once", async () => {
+  const h = host();
+  await h.tree.watched.add("script.leave");
+  h.visible(true);
+  const [row] = h.provider.getChildren();
+  const label = async () =>
+    (await h.provider.getTreeItem(row)).accessibilityInformation!.label;
+  assert.equal(
+    await label(),
+    "script.leave, connecting, Inspect Entity, Open Definition",
+  );
+  h.feeds[0].send({
+    a: { "script.leave": { s: "on", a: { friendly_name: "Leave" } } },
+  });
+  const live = await label();
+  assert.match(live, /Leave, script\.leave, Running/);
+  assert.equal(live.split("Running").length, 2);
+  assert.match(live, /Inspect Entity, Open Definition/);
+  h.visible(false);
+  assert.match(await label(), /paused/);
+  assert.doesNotMatch(await label(), /Running/);
+});
+
+test("template labels distinguish temporary watches without reading source or tooltip details", async () => {
+  const h = host("{{ private_name }}");
+  h.visible(true);
+  await h.handlers["spook.watchTemplate"]();
+  const [row] = h.provider.getChildren();
+  const label = async () =>
+    (await h.provider.getTreeItem(row)).accessibilityInformation!.label;
+  assert.equal(
+    await label(),
+    "Temporary template 1, Connecting…, Save Template Watch",
+  );
+  h.feeds[0].send({ result: { location: "Private room" } });
+  assert.equal(
+    await label(),
+    "Temporary template 1, 1 field, Save Template Watch",
+  );
+  h.feeds[0].send({ result: "{{ private_name }}" });
+  assert.doesNotMatch(await label(), /private_name/);
+  h.feeds[0].send({ error: "Private error" });
+  assert.equal(
+    await label(),
+    "Temporary template 1, Unavailable, Save Template Watch",
+  );
+  window.showInputBox = () => "Hall";
+  await h.handlers["spook.pinWatchTemplate"](row);
+  h.feeds[0].send({ result: 12 });
+  assert.equal(await label(), "Hall, saved template, 12, Pause Template Watch");
+  await h.handlers["spook.pauseWatchTemplate"](row);
+  assert.equal(
+    await label(),
+    "Hall, saved template, Paused, Resume Template Watch",
+  );
+});
+
 test("selected templates require trust and consent, never persist, and discard late results", async () => {
   const h = host();
   const add = h.handlers["spook.watchTemplate"];

@@ -1,3 +1,4 @@
+import { accessible } from "../../accessibility.ts";
 import {
   EventEmitter,
   ThemeIcon,
@@ -186,10 +187,8 @@ export function entityTree(context: ExtensionContext) {
     if (!valid(node)) return new TreeItem("Disconnected");
     const { value, path } = node;
     if (value.kind !== "entity") {
-      const root = new TreeItem(
-        display(value.name),
-        TreeItemCollapsibleState.Collapsed,
-      );
+      const name = display(value.name);
+      const root = new TreeItem(name, TreeItemCollapsibleState.Collapsed);
       root.id = path;
       if (value.kind === "device")
         root.contextValue = value.esphome
@@ -199,11 +198,19 @@ export function entityTree(context: ExtensionContext) {
         root.tooltip = value.name + " (" + value.id + ")";
       root.iconPath = new ThemeIcon(icons[value.kind]);
       root.description = String(value.count);
+      root.accessibilityInformation = accessible(
+        name,
+        value.kind !== "group" &&
+          (value.esphome ? "ESPHome device" : value.kind),
+        value.kind === "domain" && name !== value.id && value.id,
+        value.count + (value.count === 1 ? " entity" : " entities"),
+      );
       return root;
     }
     const entry = leaf(value.id) ?? value;
     const pinned = pins.has(entry.id);
-    const row = new TreeItem(display(entry.name));
+    const name = display(entry.name);
+    const row = new TreeItem(name);
     row.id = path;
     row.contextValue = pinned ? "spook.watched" : "spook.entity";
     if (entry.source === "managed") row.contextValue += ".managed";
@@ -215,6 +222,12 @@ export function entityTree(context: ExtensionContext) {
     const state =
       pins.get(entry.id) === node ? watchReading(entry) : reading(entry);
     row.description = entry.hidden ? state + " · Hidden" : state;
+    row.accessibilityInformation = accessible(
+      name,
+      name !== entry.id && entry.id,
+      row.description,
+      pinned && "Watched",
+    );
     const fallback = entry.disabled
       ? "circle-slash"
       : !entry.entity || entry.entity.state === "unavailable"

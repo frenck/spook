@@ -1,3 +1,4 @@
+import { accessible } from "../../accessibility.ts";
 import {
   commands,
   EventEmitter,
@@ -60,6 +61,12 @@ export function registerLocalDrafts(
           ]
             .filter(Boolean)
             .join(" · ");
+          item.accessibilityInformation = accessible(
+            node.label,
+            node.home === current()?.home ? "Connected" : "Offline",
+            node.children.length +
+              (node.children.length === 1 ? " local draft" : " local drafts"),
+          );
           return item;
         }
         const { entry } = node;
@@ -67,6 +74,13 @@ export function registerLocalDrafts(
         item.id = entry.id;
         item.description = node.description;
         item.tooltip = node.detail;
+        item.accessibilityInformation = accessible(
+          node.label,
+          node.description,
+          !entry.key.startsWith("new:") &&
+            entry.hasOriginal === false &&
+            "No local original",
+        );
         item.iconPath = new ThemeIcon(
           entry.creationPending ||
             node.revisionState === "changed" ||

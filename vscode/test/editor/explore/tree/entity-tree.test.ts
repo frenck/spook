@@ -217,6 +217,10 @@ test("a burst of watch updates refreshes both copies of each pinned entity witho
   assert.ok(Array.isArray(update));
   assert.ok(update.includes(leaf));
   assert.equal(provider.getTreeItem(leaf).description, "on");
+  assert.equal(
+    provider.getTreeItem(leaf).accessibilityInformation?.label,
+    "switch.one, on, Watched",
+  );
   assert.equal(provider.getTreeItem(pins[0]).description, "on");
   assert.equal(provider.getTreeItem(pins[1]).description, "off");
   tree.watchVisible(false);
@@ -290,6 +294,10 @@ test("grouping by label keeps all copies selectable, revealable and live; the pr
   await reopened.tree.load();
   const [domain] = reopened.provider.getChildren();
   assert.equal(reopened.provider.getTreeItem(domain).label, "Schakelaar");
+  assert.match(
+    reopened.provider.getTreeItem(domain).accessibilityInformation!.label,
+    /^Schakelaar, domain, switch, \d+ entit/,
+  );
 });
 
 test("late grouping and icon resolution cannot cross a home switch", async () => {
@@ -367,6 +375,10 @@ test("filters prune empty branches, count visible rows and leave the full invent
   assert.deepEqual(counts(), ["4"]);
   await tree.reveal("switch.one");
   assert.equal(provider.getTreeItem(h.revealed()).description, "off · Hidden");
+  assert.match(
+    provider.getTreeItem(h.revealed()).accessibilityInformation!.label,
+    /switch.one, off, Hidden$/,
+  );
   chooseFilters("hidden");
   await tree.filter();
   assert.equal(tree.selected(h.revealed()), undefined);

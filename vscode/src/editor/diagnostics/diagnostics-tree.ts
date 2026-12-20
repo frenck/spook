@@ -1,3 +1,4 @@
+import { accessible } from "../accessibility.ts";
 import {
   ThemeColor,
   ThemeIcon,
@@ -178,10 +179,6 @@ export function diagnosticNodes(
     roots.push(node({ kind: "logs", id: "logs", unavailable: logs.reason }));
   }
   return roots;
-}
-
-function accessible(...parts: (string | undefined)[]) {
-  return { label: parts.filter(Boolean).join(", ").replaceAll(" · ", ", ") };
 }
 
 export function groupItem(group: Node, filters: Filters) {

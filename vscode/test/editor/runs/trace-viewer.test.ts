@@ -312,3 +312,29 @@ test("lenses omit passing branches and steps without source ranges", async () =>
   ]);
   assert.deepEqual(languages.lenses(window.activeTextEditor.document), []);
 });
+
+test("status announces recorded step position and missing source without raw trace content", async () => {
+  const h = await viewer([
+    { time: 0, path: "condition/0", failed: false, outcome: "Not passed" },
+    {
+      time: 1,
+      path: "private/1",
+      failed: true,
+      outcome: "Failed",
+      detail: "private detail",
+    },
+  ]);
+  const label = () => window.status.accessibilityInformation.label;
+  assert.equal(window.status.name, "Spook recorded run");
+  assert.equal(
+    label(),
+    "Recorded run, Finished, Step 2 of 2, Failed, Source unavailable, Browse recorded steps",
+  );
+  h.previous();
+  assert.equal(
+    label(),
+    "Recorded run, Finished, Step 1 of 2, Not passed, Browse recorded steps",
+  );
+  await viewer([]);
+  assert.equal(label(), "Recorded run, Finished, No recorded steps");
+});

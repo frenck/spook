@@ -1,5 +1,6 @@
 import { scheduleRule } from "./schedule-condition.ts";
 import { scheduleTriggerRule } from "./schedule-trigger.ts";
+import { stateTriggerRule } from "./trigger-config.ts";
 import { conditionRule } from "./condition-rule.ts";
 import type { EditorClient } from "../../protocol/client.ts";
 import { observers, type Observer, type SourceLines } from "./observers.ts";
@@ -228,6 +229,7 @@ export class LiveDraft {
       rule:
         conditionRule(observer.fields.condition) ??
         scheduleRule(observer.fields.condition) ??
+        stateTriggerRule(observer.fields.trigger) ??
         scheduleTriggerRule(observer.fields.trigger),
       reading: initial,
     };

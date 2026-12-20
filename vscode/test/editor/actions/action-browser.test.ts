@@ -128,6 +128,10 @@ test("connected catalog tree", async (t) => {
       browser.connect({} as Remote, first);
       const [domain] = await actionDomains();
       assert.equal(provider.getTreeItem(domain).label, "Verlichting");
+      assert.match(
+        provider.getTreeItem(domain).accessibilityInformation.label,
+        /^Verlichting, light, 1 action$/,
+      );
       const [light] = await provider.getChildren(domain);
       await run("insertAction", light);
       assert.equal(warnings.length, 1);
@@ -255,6 +259,11 @@ test("connected catalog tree", async (t) => {
         );
         assert.equal(toggle.scope, scope);
         const leaf = await provider.getTreeItem(toggle);
+        assert.ok(
+          leaf.accessibilityInformation.label
+            .toLowerCase()
+            .endsWith(", " + scope + ", light.toggle"),
+        );
         assert.deepEqual(leaf.command.arguments.slice(1), [
           "light.toggle",
           scope,

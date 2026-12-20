@@ -16,6 +16,7 @@ import {
 } from "vscode";
 import type { Remote } from "../../connection/session.ts";
 import type { Draft } from "../drafts/draft.ts";
+import { display } from "../explore/inspection/attributes.ts";
 import { cardMarkdown } from "../hover/hover-markdown.ts";
 import { LiveDraft } from "./live-draft.ts";
 import { liveFeedback, liveMarks } from "./live-marks.ts";
@@ -103,16 +104,17 @@ export function registerLiveEditor(
       .lines.filter((mark) => mark.endLine < doc.lineCount)
       .sort((a, b) => a.line - b.line)
       .map((mark) => ({
-        label: mark.description,
+        label: display(mark.description, 300),
         description: "Line " + (mark.line + 1),
         detail:
           [
             mark.rule,
             ...conditionValues(mark.condition, values).map(
-              ({ label, value }) => label + " · " + value,
+              ({ label, value }) => label + " currently reads " + value,
             ),
           ]
-            .filter(Boolean)
+            .filter((part) => part !== undefined)
+            .map((part) => display(part, 300))
             .join(" — ") || undefined,
         line: mark.line,
       }));

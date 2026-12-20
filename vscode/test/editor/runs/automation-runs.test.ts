@@ -399,3 +399,41 @@ test("stop fallback refresh on collapse, hidden ancestor, hide, disconnect and d
     t.mock.timers.reset();
   }
 });
+
+test("screen readers get category counts, automation IDs and safe recording details", async (t) => {
+  const h = host(t);
+  await h.visible(true);
+  const [rooms, entry] = await h.children();
+  const accessible = async (node: RunNode) =>
+    (await window.getTreeItem(node)).accessibilityInformation.label;
+  assert.equal(await accessible(rooms), "Rooms, 1 automation");
+  assert.match(await accessible(entry), /entry, .*automation\.entry/);
+  const run = {
+    domain: "automation",
+    item_id: "entry",
+    run_id: "private-recording",
+    timestamp: {
+      start: "2026-03-01T04:30:00Z",
+      finish: "2026-03-01T04:30:02Z",
+    },
+    script_execution: "failed_conditions",
+    trigger: "state of light.hall",
+  };
+  h.traces.push(run, {
+    ...run,
+    run_id: "other",
+    timestamp: { start: run.timestamp.start },
+    trigger: "private payload",
+    error: "private failure",
+  });
+  const [first, second] = await h.children(entry);
+  const label = await accessible(first);
+  assert.match(
+    label,
+    /entry, Conditions not met, .*, 2 s, state of light\.hall/,
+  );
+  assert.doesNotMatch(label, /private/);
+  const failed = await accessible(second);
+  assert.match(failed, /Failed, .*, Duration unavailable, Trigger unavailable/);
+  assert.doesNotMatch(failed, /private/);
+});

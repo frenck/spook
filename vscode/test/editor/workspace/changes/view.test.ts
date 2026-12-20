@@ -114,6 +114,10 @@ async function host(overrides: Partial<LocalDraft> = {}, checkError?: string) {
 test("open, compare and discard use the selected document and existing command guards", async () => {
   const { row, item, calls, state, command } = await host();
   assert.equal(item.label, "Greeting");
+  assert.equal(
+    item.accessibilityInformation.label,
+    "Greeting, Unsaved changes, Script",
+  );
   assert.equal(item.contextValue, "spook.changedLocal.connected");
   assert.ok(!JSON.stringify(item).includes("private-key"));
   await command("reopenLocal", ...item.command.arguments);
@@ -150,6 +154,14 @@ test("an explicit check refreshes the list without opening or writing, and resol
   const item = view.provider.getTreeItem(row);
   assert.equal(item.contextValue, "spook.changedLocal.conflict");
   assert.match(item.description, /Changed in Home Assistant/);
+  assert.equal(
+    view.provider.getTreeItem(root).accessibilityInformation.label,
+    "kitchen.example, Connected, 1 local draft",
+  );
+  assert.equal(
+    item.accessibilityInformation.label,
+    "Greeting, Changed in Home Assistant, Unsaved changes, Script",
+  );
   await command("compareRemoteDraft", row);
   await command("resolveLocalDraft", row);
   assert.deepEqual(calls, [

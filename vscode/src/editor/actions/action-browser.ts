@@ -1,3 +1,4 @@
+import { accessible } from "../accessibility.ts";
 import {
   commands,
   env,
@@ -114,6 +115,10 @@ export function registerActionBrowser(
       );
       row.id = node.scope;
       row.description = String(node.count);
+      row.accessibilityInformation = accessible(
+        labels[node.scope] + "s",
+        row.description,
+      );
       row.iconPath = new ThemeIcon(
         { trigger: "zap", condition: "filter", action: "play" }[node.scope],
       );
@@ -129,6 +134,14 @@ export function registerActionBrowser(
       row.id = node.scope + ":domain:" + node.domain;
       row.tooltip = node.name + " (" + node.domain + ")";
       row.description = String(node.actions.length);
+      row.accessibilityInformation = accessible(
+        node.name,
+        node.domain !== node.name && node.domain,
+        node.actions.length +
+          " " +
+          node.scope +
+          (node.actions.length === 1 ? "" : "s"),
+      );
       if (node.domain === "built-in") {
         row.iconPath = new ThemeIcon("library");
         row.tooltip = "Built into Home Assistant";
@@ -137,10 +150,14 @@ export function registerActionBrowser(
       return withIcon(row, node, "extensions");
     }
     if (leaves.get(key(node)) !== node) return new TreeItem("Disconnected");
-    const row = new TreeItem(
-      node.name
-        ? compact(node.name, 90)
-        : readableKey(node.id.split(".")[1] ?? node.id),
+    const name = node.name
+      ? compact(node.name, 90)
+      : readableKey(node.id.split(".")[1] ?? node.id);
+    const row = new TreeItem(name);
+    row.accessibilityInformation = accessible(
+      name,
+      labels[node.scope],
+      name !== node.id && node.id,
     );
     row.contextValue = "spook.action";
     row.description = node.id;

@@ -8,6 +8,7 @@ import {
   type ExtensionContext,
 } from "vscode";
 import type { Remote } from "../../connection/session.ts";
+import { accessible } from "../accessibility.ts";
 import { templatePins } from "./storage.ts";
 import { watchResult } from "./result.ts";
 import type { ResolveSource } from "../completion/source.ts";
@@ -47,6 +48,9 @@ export function registerWatch(
   function savedTemplates() {
     return [...templates].filter((row) => row.name);
   }
+  function temporaryTemplates() {
+    return [...templates].filter((row) => !row.name);
+  }
 
   const view = window.createTreeView<Row>("spook.watch", {
     treeDataProvider: {
@@ -54,11 +58,7 @@ export function registerWatch(
       getChildren: (row) =>
         row
           ? []
-          : [
-              ...tree.watchPins(),
-              ...savedTemplates(),
-              ...[...templates].filter((item) => !item.name),
-            ],
+          : [...tree.watchPins(), ...savedTemplates(), ...temporaryTemplates()],
       async getTreeItem(row) {
         if ("template" in row) {
           if (!templates.has(row)) return new TreeItem("Disconnected");
@@ -77,6 +77,22 @@ export function registerWatch(
             : row.name
               ? "spook.watchSaved"
               : "spook.watchTemplate";
+          // Unnamed rows display source. Announce their position instead,
+          // and only the visible summary, never the detailed result tooltip.
+          item.accessibilityInformation = accessible(
+            row.name
+              ? row.name + ", saved template"
+              : "Temporary template " + (temporaryTemplates().indexOf(row) + 1),
+            /\{[{%#]/.test(item.description)
+              ? "Rendered text"
+              : item.description,
+            workspace.isTrusted &&
+              (row.paused
+                ? "Resume Template Watch"
+                : row.name
+                  ? "Pause Template Watch"
+                  : "Save Template Watch"),
+          );
           return item;
         }
         const item = await tree.watchItem(
@@ -96,8 +112,17 @@ export function registerWatch(
                 hasFolders()
               ? "spook.watchPin.yaml"
               : "spook.watchPin";
-        if (tree.watched.status() !== "live")
-          item.description = tree.watched.status();
+        const status = tree.watched.status();
+        if (status !== "live") item.description = status;
+        const name =
+          typeof item.label === "string" ? item.label : item.label?.label;
+        item.accessibilityInformation = accessible(
+          status === "live"
+            ? item.accessibilityInformation?.label
+            : accessible(name, name !== id && id, status).label,
+          item.command?.title,
+          item.contextValue !== "spook.watchPin" && "Open Definition",
+        );
         return item;
       },
     },

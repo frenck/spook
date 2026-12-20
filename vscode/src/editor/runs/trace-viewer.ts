@@ -14,6 +14,7 @@ import {
   type ExtensionContext,
   type TextEditor,
 } from "vscode";
+import { accessible } from "../accessibility.ts";
 import {
   registerTraceNavigation,
   type MatchesDraft,
@@ -90,6 +91,7 @@ export function registerTraceViewer(
     backgroundColor: new ThemeColor("editor.findMatchHighlightBackground"),
   });
   const status = window.createStatusBarItem(StatusBarAlignment.Right, 51);
+  status.name = "Spook recorded run";
   status.command = "spook.traceSteps";
 
   function paint(editor: TextEditor, snapshot: Snapshot) {
@@ -169,6 +171,14 @@ export function registerTraceViewer(
           step.outcome +
           (range ? "" : " · No source")
         : " · No steps");
+    status.accessibilityInformation = accessible(
+      "Recorded run",
+      run.outcome,
+      step ? `Step ${index + 1} of ${steps.length}` : "No recorded steps",
+      step?.outcome,
+      step && !range && "Source unavailable",
+      step && "Browse recorded steps",
+    );
     status.tooltip = [
       new Date(run.start).toLocaleString(),
       step && stepName(snapshot, step),

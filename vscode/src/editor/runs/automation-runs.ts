@@ -7,6 +7,7 @@ import {
   window,
   type ExtensionContext,
 } from "vscode";
+import { accessible } from "../accessibility.ts";
 import { mapping } from "../../protocol/values.ts";
 import type { Remote } from "../../connection/session.ts";
 import type { DocumentRef } from "../drafts/draft.ts";
@@ -46,19 +47,20 @@ async function treeItem(
     const item = new TreeItem(run.outcome);
     item.contextValue = "spook.recordedRun";
     const duration = runDuration(run);
-    item.description = [runTimestamp(run), duration, run.trigger]
+    const timestamp = runTimestamp(run);
+    item.description = [timestamp, duration, run.trigger]
       .filter(Boolean)
       .join(" · ");
-    item.tooltip = [
+    const details = [
       node.file.label,
       run.outcome,
-      runTimestamp(run),
+      timestamp,
       duration ??
         (run.outcome === "Running" ? undefined : "Duration unavailable"),
       run.trigger ?? "Trigger unavailable",
-    ]
-      .filter(Boolean)
-      .join("\n");
+    ].filter(Boolean);
+    item.tooltip = details.join("\n");
+    item.accessibilityInformation = accessible(...details);
     item.iconPath = new ThemeIcon(runIcons.get(runOutcome(run)) ?? "history");
     item.command = {
       command: "spook.openRecordedRun",
@@ -72,11 +74,20 @@ async function treeItem(
     item.id = "category/" + node.id;
     item.iconPath = ThemeIcon.Folder;
     item.description = String(node.children.length);
+    item.accessibilityInformation = accessible(
+      node.label,
+      `${node.children.length} ${node.children.length === 1 ? "automation" : "automations"}`,
+    );
   } else {
     item.id = node.ref.id;
     item.contextValue = "spook.runAutomation";
     item.description = node.status;
     item.tooltip = node.ref.id;
+    item.accessibilityInformation = accessible(
+      node.label,
+      node.status,
+      node.label !== node.ref.id && node.ref.id,
+    );
     item.iconPath = await resolveIcon(node.icon, node.fallback);
   }
   return item;

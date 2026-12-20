@@ -1,7 +1,9 @@
 import { scheduleTrigger } from "./schedule-trigger.ts";
+import { mapping } from "../../protocol/values.ts";
 import type { YAMLMap } from "yaml";
 import {
   duration,
+  entity,
   literal,
   scalar,
   stateTarget,
@@ -10,6 +12,21 @@ import {
 } from "./state-config.ts";
 
 const filters = ["from", "not_from", "to", "not_to"];
+
+// Listening triggers otherwise differ only by their line numbers in the picker.
+export function stateTriggerRule(config: unknown) {
+  if (!mapping(config)) return;
+  const { trigger, entity_id } = config;
+  if (trigger !== "state" && trigger !== "numeric_state") return;
+  const ids = Array.isArray(entity_id) ? entity_id : [entity_id];
+  if (
+    !ids.length ||
+    !ids.every((id) => typeof id === "string" && entity.test(id))
+  )
+    return;
+  const name = trigger === "state" ? "State" : "Numeric state";
+  return name + " trigger for " + ids.join(", ") + ".";
+}
 
 export function triggerConfig(
   row: YAMLMap,
