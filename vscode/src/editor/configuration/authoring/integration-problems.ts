@@ -55,10 +55,11 @@ export function integrationProblems(
   area: string,
 ): Analysis["issues"] {
   const issues: Analysis["issues"] = [];
-  function warn(node: Node, message: string) {
+  function warn(node: Node, message: string, replacement?: string) {
     if (!node.range) return;
     const [start, end] = node.range;
-    if (end > start) issues.push({ start, end, message });
+    if (end > start)
+      issues.push({ start, end, message, ...(replacement && { replacement }) });
   }
   // Packages can supply required fields in a separate file before validation.
   const settings = isMap(root) ? root.get("homeassistant", true) : undefined;
@@ -66,24 +67,45 @@ export function integrationProblems(
     area === "root" &&
     (settings === undefined ||
       (isMap(settings) && !settings.has("packages") && !settings.has("<<")));
-  for (const { map, domain, schema } of integrationScopes(root, area)) {
-    if (map.tag || map.anchor) continue;
+  // An inherited option can collide with a correction anywhere below a merge.
+  for (const { map, domain, schema } of integrationScopes(root, area, true)) {
     const keys = literalKeys(map);
     if (!keys) continue;
     const fields = Object.keys(schema.fields);
-    const suggested = new Set<string>();
+    // A fix must be unambiguous in both directions. Count quoted keys too,
+    // even though only plain keys can be replaced.
+    const suggested = new Map<string, string>();
+    const matches = new Map<string, number>();
+    if (schema.closed) {
+      for (const name of keys.keys()) {
+        if (Object.hasOwn(schema.fields, name)) continue;
+        const choices = fields.filter((field) => typo(name, field));
+        for (const field of choices)
+          matches.set(field, (matches.get(field) ?? 0) + 1);
+        if (
+          choices.length === 1 &&
+          !keys.has(choices[0]) &&
+          !schema.fields[choices[0]].deprecated &&
+          !/^(?:yes|no|on|off|true|false|null)$/i.test(choices[0])
+        )
+          suggested.set(name, choices[0]);
+      }
+    }
     for (const [name, { key, value }] of keys) {
       if (!Object.hasOwn(schema.fields, name)) {
         if (!schema.closed) continue;
-        const choices = fields.filter(
-          (field) => !keys.has(field) && typo(name, field),
-        );
-        const replacement = choices.length === 1 ? choices[0] : undefined;
-        if (replacement) suggested.add(replacement);
+        const replacement = suggested.get(name);
         warn(
           key,
           `Unknown ${domain} option.` +
             (replacement ? ` Did you mean “${replacement}”?` : ""),
+          replacement &&
+            matches.get(replacement) === 1 &&
+            isScalar(key) &&
+            key.type === "PLAIN" &&
+            /^[a-zA-Z_][\w-]*$/.test(replacement)
+            ? replacement
+            : undefined,
         );
         continue;
       }
@@ -99,11 +121,12 @@ export function integrationProblems(
         );
     }
     if (!standalone) continue;
+    const suggestedFields = new Set(suggested.values());
     for (const name of fields) {
       if (
         schema.fields[name].required &&
         !keys.has(name) &&
-        !suggested.has(name)
+        !suggestedFields.has(name)
       )
         warn(
           keys.values().next().value?.key ?? map,

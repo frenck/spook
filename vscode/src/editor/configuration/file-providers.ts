@@ -1,3 +1,4 @@
+import { registerIntegrationFixes } from "./authoring/integration-fixes.ts";
 import { registerMigrationFixes } from "./authoring/migration-fixes.ts";
 import { registerAliasCompletion } from "../yaml/anchors/completion.ts";
 import { registerAnchorNavigation } from "../yaml/anchors/navigation.ts";
@@ -91,6 +92,7 @@ export function fileProviders(
       doc,
       Disposable.from(
         registerAuthoring(local, live),
+        registerIntegrationFixes(local),
         registerMigrationFixes(local, live),
         registerAliasCompletion(local),
         registerAnchorNavigation(local),

@@ -68,19 +68,30 @@ export function catalogDomain(domain: string) {
     : undefined;
 }
 
+function literalMap(node: unknown, skipMerged: boolean): node is YAMLMap {
+  return (
+    isMap(node) && !node.tag && !node.anchor && (!skipMerged || !node.has("<<"))
+  );
+}
+
 export function* integrationRoots(
   node: unknown,
   area: string,
+  skipMerged = false,
 ): Generator<YAMLMap> {
-  if (!isMap(node) || node.tag || node.anchor) return;
+  if (!literalMap(node, skipMerged)) return;
   if (area === "root" || area === "package") yield node;
   if (area === "root" || area === "homeassistant") {
     const settings = area === "root" ? node.get("homeassistant", true) : node;
-    if (isMap(settings) && !settings.tag && !settings.anchor)
-      yield* integrationRoots(settings.get("packages", true), "packages");
+    if (literalMap(settings, skipMerged))
+      yield* integrationRoots(
+        settings.get("packages", true),
+        "packages",
+        skipMerged,
+      );
   } else if (area === "packages") {
     for (const { value } of node.items)
-      yield* integrationRoots(value, "package");
+      yield* integrationRoots(value, "package", skipMerged);
   }
 }
 
@@ -89,17 +100,19 @@ function* walk(
   node: unknown,
   domain: string,
   field: Field,
+  skipMerged: boolean,
   named = false,
 ): Generator<Scope> {
   if (!field.fields) return;
   if (field.list && isSeq(node) && !node.tag && !node.anchor) {
     for (const item of node.items)
-      if (isMap(item)) yield* walk(item, domain, field);
+      if (isMap(item)) yield* walk(item, domain, field, skipMerged);
     return;
   }
-  if (!isMap(node) || node.tag || node.anchor) return;
+  if (!literalMap(node, skipMerged)) return;
   if (field.named && !named) {
-    for (const { value } of node.items) yield* walk(value, domain, field, true);
+    for (const { value } of node.items)
+      yield* walk(value, domain, field, skipMerged, true);
     return;
   }
   let schema: IntegrationSchema = { ...field, fields: field.fields };
@@ -132,26 +145,27 @@ function* walk(
     )
       continue;
     const child = schema.fields[key.value];
-    if (child.fields) yield* walk(value, domain, child);
+    if (child.fields) yield* walk(value, domain, child, skipMerged);
   }
 }
 
 export function* integrationScopes(
   root: unknown,
   area: string,
+  skipMerged = false,
 ): Generator<Scope> {
-  for (const map of integrationRoots(root, area)) {
+  for (const map of integrationRoots(root, area, skipMerged)) {
     for (const { key, value } of map.items) {
       if (!isScalar(key) || key.tag || typeof key.value !== "string") continue;
       const domain = key.value.split(" ")[0];
       const field = catalogDomain(domain);
-      if (field) yield* walk(value, domain, field);
+      if (field) yield* walk(value, domain, field, skipMerged);
     }
   }
   const [domain, named] = area.split(":");
   const field = catalogDomain(domain);
   if (field && (!named || (named === "named" && field.named)))
-    yield* walk(root, domain, field, !!named);
+    yield* walk(root, domain, field, skipMerged, !!named);
 }
 
 export function integrationFields(

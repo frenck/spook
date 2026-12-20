@@ -8,7 +8,7 @@ export type Section = {
 type Span = { start: number; end: number };
 export type Analysis = {
   symbols: (Span & { label: string; detail?: string })[];
-  issues: (Span & { message: string })[];
+  issues: (Span & { message: string; replacement?: string })[];
   fields: (Span & { label: string; description: string })[];
   values?: (offset: number) =>
     | (Span & {

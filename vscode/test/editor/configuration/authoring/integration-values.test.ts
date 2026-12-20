@@ -42,14 +42,37 @@ test("REST commands offer only method options and preserve string quotes", () =>
   }
 });
 
-test("skip templates, references, nested lookalikes and partial suffixes", () => {
+test("replace the whole scalar at the cursor without consuming comments", () => {
+  for (const value of ["f⌖alse", "⌖true", "'tr⌖ue'", '"f⌖alse"']) {
+    assert.deepEqual(suggest(`auto_purge: ${value}  # keep\r\n`, "recorder"), [
+      "auto_purge: true  # keep\r\n",
+      "auto_purge: false  # keep\r\n",
+    ]);
+  }
+  for (const quote of ["", "'", '"']) {
+    const source = `method: ${quote}p⌖ost${quote} # keep\nurl: https://example.org`;
+    assert.ok(
+      suggest(source, "rest_command:named").includes(
+        `method: ${quote}put${quote} # keep\nurl: https://example.org`,
+      ),
+    );
+  }
+});
+
+test("skip templates, references, nested lookalikes and unsafe suffixes", () => {
   for (const value of [
     "!secret f⌖",
     "&flag f⌖",
     "*flag⌖",
     "⌖# comment",
     "# f⌖",
-    "f⌖alse",
+    "f⌖alse extra",
+    "f⌖alse#text",
+    "f⌖alse{{ flag }}",
+    "'f⌖alse",
+    "'f⌖alse\"",
+    "'f⌖alse {{ flag }}'",
+    '"f⌖alse" extra',
     "'{{ flag }}⌖'",
     "⌖\n    true",
     "|\n    f⌖",

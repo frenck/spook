@@ -534,7 +534,10 @@ a recognized key to see its type, choices or documentation.
 Spook ships an offline catalog generated from the Home Assistant source
 pinned for this build. Generating it reads Python declarations without
 importing integrations or running their setup. Spook checks literal options
-where the schema is clear. It leaves custom platforms and dynamic rules to
+where the schema is clear. For a misspelled option with one clear match,
+press **Ctrl+.** to change the key or review the edit first. The value and
+comments stay in place. You can also complete a choice from the middle of
+a quoted or plain value. Spook leaves custom platforms and dynamic rules to
 Home Assistant. Package files may supply required keys elsewhere, so Spook
 skips missing-key checks when a section can be merged.
 

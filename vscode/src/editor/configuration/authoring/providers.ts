@@ -56,12 +56,11 @@ export function registerAuthoring(
           const line = doc.lineAt(position.line).text;
           const match = /[\w-]*$/.exec(line.slice(0, position.character))!;
           const suffix = line.slice(position.character);
-          if (/^[\w-]/.test(suffix)) return;
-          const sections = authoring(
-            doc,
-            source.data.area(source.path),
-            source.path,
-          );
+          // Only integration values replace the entire token under the cursor.
+          const inside = /^[\w-]/.test(suffix);
+          const sections = inside
+            ? []
+            : authoring(doc, source.data.area(source.path), source.path);
           const values =
             sections.map((section) => section.values?.(offset)).find(Boolean) ??
             integrationValues(doc.getText(), offset, area);
@@ -78,6 +77,7 @@ export function registerAuthoring(
               return item;
             });
           }
+          if (inside) return;
           const candidates = configurationSuggestions(
             doc.getText(),
             offset,

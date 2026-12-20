@@ -9,7 +9,7 @@ export function installCatalog(project) {
     "ecovacs: {}\n" +
       "rest_command:\n" +
       "  porch_status:\n" +
-      "    url: http://127.0.0.1/status\n" +
+      "    urlx: http://127.0.0.1/status\n" +
       "    method: \n",
   );
 }
@@ -114,9 +114,24 @@ export async function checkCatalog(page) {
       .waitFor();
   await keyboard.press("Escape");
   await tab.and(page.locator(":not(.dirty)")).waitFor();
+
+  const typo = lines.filter({ hasText: "urlx: http://127.0.0.1/status" });
+  const corrected = lines.filter({ hasText: "url: http://127.0.0.1/status" });
+  await typo.click();
+  await keyboard.press("Home");
+  await keyboard.press("ArrowRight");
+  await keyboard.press("ControlOrMeta+.");
+  const fixes = page.locator(".action-widget .monaco-list-row:visible");
+  await fixes.filter({ hasText: "Review “urlx” → “url”…" }).waitFor();
+  await fixes.filter({ hasText: "Change “urlx” to “url”" }).click();
+  await corrected.click();
+  await tab.and(page.locator(".dirty")).waitFor();
+  await keyboard.press("ControlOrMeta+z");
+  await typo.waitFor();
+  await tab.and(page.locator(":not(.dirty)")).waitFor();
   await keyboard.press("ControlOrMeta+w");
   await tab.waitFor({ state: "hidden" });
   console.log(
-    "Verified offline REST method suggestions and the Ecovacs YAML migration error",
+    "Verified offline REST method suggestions, option correction and undo, and the Ecovacs YAML migration error",
   );
 }

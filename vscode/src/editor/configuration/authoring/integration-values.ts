@@ -15,12 +15,15 @@ export function integrationValues(
   if (!match) return;
   const [, indent, key, quote, prefix] = match;
   const start = offset - quote.length - prefix.length;
-  const closed = quote && text[offset] === quote;
-  const end = offset + (closed ? 1 : 0);
-  const newline = text.indexOf("\n", end);
-  const tail = text.slice(end, newline < 0 ? text.length : newline);
-  if (!/^(?: +#.*| *)\r?$/.test(tail) || (quote && !closed && tail.trim()))
-    return;
+  const newline = text.indexOf("\n", offset);
+  const rest = text.slice(offset, newline < 0 ? text.length : newline);
+  const suffix = /^[\w.-]*/.exec(rest)![0];
+  const closed = quote && rest[suffix.length] === quote;
+  // Only repair an unfinished quote at the end of the typed value. A
+  // trailing comment or more text could still belong to the quoted string.
+  if (quote && !closed && rest.trim()) return;
+  const end = offset + suffix.length + (closed ? 1 : 0);
+  if (!/^(?: +#.*| *)\r?$/.test(rest.slice(end - offset))) return;
 
   // A probe gives blank values and partially typed quotes a concrete range.
   // Match the exact pair so a lookalike key in a block scalar cannot qualify.

@@ -9,10 +9,12 @@ function problems(text: string, area = "root") {
     logLevel: "error",
   });
   assert.deepEqual(errors, []);
-  return integrationProblems(contents, area).map(({ start, end, message }) => ({
-    at: text.slice(start, end),
-    message,
-  }));
+  return integrationProblems(contents, area).map(
+    ({ start, end, ...issue }) => ({
+      at: text.slice(start, end),
+      ...issue,
+    }),
+  );
 }
 
 test("recorder problems point at the literal without copying its contents", () => {
@@ -140,4 +142,72 @@ test("package merges may provide a required option elsewhere", () => {
     ),
     [],
   );
+});
+
+test("offer a key-only replacement in the affected named command", () => {
+  const issues = problems(`rest_command:
+  door:
+    urlx: !secret endpoint
+    method: private
+  garage:
+    url: !secret other
+`);
+  assert.deepEqual(
+    issues.map(({ at, replacement }) => [at, replacement]),
+    [
+      ["urlx", "url"],
+      ["private", undefined],
+    ],
+  );
+});
+
+test("never offer a replacement for a quoted, tagged or competing key", () => {
+  for (const source of [
+    "'urlx': private",
+    "!!str urlx: private",
+    "urlx: private\nurl: other",
+    "urlx: private\nurlz: other",
+    "urlx: private\n'urlz': other",
+  ]) {
+    for (const issue of problems(source, "rest_command:named"))
+      assert.equal(issue.replacement, undefined, source);
+  }
+});
+
+test("an ambiguous key stays ambiguous when one candidate already exists", () => {
+  for (const source of ["post: private", "post: private\nhost: localhost"]) {
+    const issues = problems(source, "debugpy");
+    assert.equal(issues[0].at, "post");
+    assert.equal(issues[0].replacement, undefined);
+  }
+});
+
+test("do not correct options through a merge at any ancestor", () => {
+  for (const source of [
+    "rest_command: {door: {<<: *defaults, urlx: private}}",
+    "rest_command: {<<: *defaults, door: {urlx: private}}",
+    "<<: *defaults\nrest_command: {door: {urlx: private}}",
+    "homeassistant: {<<: *defaults, packages: {hall: {rest_command: {door: {urlx: private}}}}}",
+    "homeassistant: {packages: {<<: *defaults, hall: {rest_command: {door: {urlx: private}}}}}",
+    "homeassistant: {packages: {hall: {<<: *defaults, rest_command: {door: {urlx: private}}}}}",
+  ])
+    assert.deepEqual(problems("defaults: &defaults {}\n" + source), [], source);
+});
+
+test("a merged sibling does not block a safe correction", () => {
+  const issues = problems(`defaults: &defaults {url: private}
+rest_command:
+  door: {<<: *defaults, urlx: private}
+  garage: {urlx: private}
+`);
+  assert.deepEqual(
+    issues.map((issue) => issue.replacement),
+    ["url"],
+  );
+});
+
+test("do not suggest migrating a typo to a deprecated setting", () => {
+  const [issue] = problems("recorder:\n  purge_intervall: 1\n");
+  assert.equal(issue.message, "Unknown recorder option.");
+  assert.equal(issue.replacement, undefined);
 });
