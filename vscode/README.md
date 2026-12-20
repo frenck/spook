@@ -308,8 +308,10 @@ the app. This also works without a linked configuration folder.
 
 ## Open a dedicated home workspace
 
-On desktop, run **Spook: Open Home as Workspace**. Confirm to switch the
-current window to a virtual folder for the selected home. Explorer lists
+On desktop, run **Spook: Open Home as Workspace…**. Choose **Open in New
+Window** to keep your local project open beside the managed files, or
+**Open in This Window** to switch projects. Studio Code Server opens the
+workspace in the current window. Explorer lists
 the managed YAML files under `automations`, `scripts` and `dashboards`.
 This requires a Spook integration that advertises `editor.files`.
 
@@ -1292,8 +1294,10 @@ the saved configuration, including custom cards and their settings. Editing
 does not require the card to be installed in VS Code. Home Assistant still
 needs the card installed to render it.
 
-Use **View Saved Dashboard in Home Assistant** in the editor toolbar to open
+After saving, select **View Saved Dashboard** in the status bar to open
 the saved view beside your YAML when VS Code has an integrated browser.
+The **View Saved Dashboard in Home Assistant** toolbar action also works
+while you have local edits.
 Put the cursor anywhere inside a view, including its cards. Spook checks the
 saved configuration first. If it cannot match the view, or the home is
 disconnected, the link opens the dashboard root. Local edits stay private.

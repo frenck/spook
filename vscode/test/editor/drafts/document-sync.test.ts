@@ -14,7 +14,12 @@ const stub =
     createStatusBarItem:()=>status,visibleTextEditors:[],
     onDidChangeActiveTextEditor(){},onDidChangeVisibleTextEditors(){},onDidChangeWindowState(){},
   };
-  export const workspace={textDocuments:[],onDidCloseTextDocument(){},onDidSaveTextDocument(){},onDidChangeTextDocument(){}};
+  export const workspace={
+    textDocuments:[],
+    onDidCloseTextDocument(fn){this.close=fn},
+    onDidSaveTextDocument(fn){this.save=fn},
+    onDidChangeTextDocument(fn){this.change=fn}
+  };
 `);
 const { window, status, workspace } = await import(stub);
 const hooks = registerHooks({
@@ -192,4 +197,83 @@ test("only current access failures offer recovery, preserving local edits", asyn
   window.visibleTextEditors = [];
   window.activeTextEditor = undefined;
   workspace.textDocuments = [];
+});
+
+test("offer the saved dashboard only while clean and connected to its own home", () => {
+  const home = "https://home.example/";
+  const ref = { kind: "dashboard" as const, id: "room-board" };
+  const item = {
+    key: ref.id,
+    revision: "v1",
+    ownership: "managed" as const,
+    config: { views: [] },
+  };
+  let draft = new Draft(home, ref, item);
+  const document = {
+    uri: {},
+    isDirty: false,
+    isClosed: false,
+    getText: () => draft.text,
+  };
+  window.activeTextEditor = { document };
+  const sync = documentSync(
+    { subscriptions: [] } as unknown as ExtensionContext,
+    {} as EditorAPI,
+    () => draft,
+    () => {},
+    () => {},
+  );
+  function hidden() {
+    assert.equal(status.visible, false);
+    assert.equal(status.command, undefined);
+  }
+  sync.changeHome();
+  hidden();
+  sync.changeHome({ home: "https://other.example/" } as Remote);
+  hidden();
+  sync.changeHome({ home } as Remote);
+  assert.equal(status.visible, true);
+  assert.equal(status.text, "$(browser) View Saved Dashboard");
+  assert.equal(status.command, "spook.viewDashboard");
+  assert.match(status.tooltip, /view at the cursor.*saved dashboard/);
+
+  document.isDirty = true;
+  workspace.change({ document, contentChanges: [{}] });
+  hidden();
+  draft.text = "views: [{title: Lounge}]\n";
+  document.isDirty = false;
+  workspace.save(document);
+  assert.equal(status.text, "$(edit) Local draft");
+  assert.equal(status.command, "spook.compareOriginal");
+  const saved = {
+    ...item,
+    revision: "v2",
+    config: { views: [{ title: "Lounge" }] },
+  };
+  draft.reset(saved, draft.text);
+  sync.display();
+  assert.equal(status.command, "spook.viewDashboard");
+
+  draft.receive(item, draft.text, false);
+  sync.display();
+  hidden();
+  draft.receive(item, draft.text, true);
+  sync.display();
+  assert.equal(status.command, "spook.resolveChanges");
+  draft.markUnavailable("inaccessible");
+  sync.display();
+  assert.equal(status.command, "spook.duplicateDocument");
+  draft = new Draft(home, ref, {
+    key: "new:room",
+    snapshot: { revision: "", text: draft.text },
+  });
+  sync.display();
+  assert.equal(status.command, "spook.saveDocument");
+  draft = new Draft(home, ref, item);
+  sync.display();
+  assert.equal(status.command, "spook.viewDashboard");
+  document.isClosed = true;
+  workspace.close(document);
+  hidden();
+  window.activeTextEditor = undefined;
 });

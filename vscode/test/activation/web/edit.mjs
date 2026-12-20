@@ -341,6 +341,22 @@ await workbench(testHome, async ({ home, page, command, status, picker }) => {
       console.log("Opened the sun.sun snapshot and returned to the script");
     }
     if (kind === "Dashboard") {
+      await status("View Saved Dashboard");
+      await page.waitForFunction(() =>
+        [...document.querySelectorAll(".monaco-editor .view-line")].some(
+          (row) =>
+            row.offsetWidth &&
+            row.textContent.includes("mdi:door") &&
+            [...row.querySelectorAll("span")].some((span) =>
+              getComputedStyle(span, "::before").content.includes(
+                "image/svg+xml",
+              ),
+            ),
+        ),
+      );
+      console.log(
+        "Verified the dashboard icon preview and saved dashboard shortcut",
+      );
       // Check completion before the references view can load the other file.
       await expectSuggestion(
         "navigation_path: /closed-test/",
@@ -378,6 +394,10 @@ await workbench(testHome, async ({ home, page, command, status, picker }) => {
     }
     await replaceEnd("Original", "Updated");
     if (kind === "Dashboard") {
+      await page
+        .locator(".statusbar-item:visible")
+        .filter({ hasText: "View Saved Dashboard" })
+        .waitFor({ state: "hidden" });
       await replaceEnd("Kitchen", "Open kitchen");
       await checkCardReview(page, command, picker, home);
       await line
@@ -449,6 +469,7 @@ await workbench(testHome, async ({ home, page, command, status, picker }) => {
     for (let i = 0; i < 60 && (await home.read(kind)) !== "Updated"; i++)
       await delay(200);
     assert.equal(await home.read(kind), "Updated");
+    if (kind === "Dashboard") await status("View Saved Dashboard");
     await command("View: Close Editor", "");
     const changed = line.filter({ hasText: "Updated" }).first();
     await changed.waitFor({ state: "hidden" });

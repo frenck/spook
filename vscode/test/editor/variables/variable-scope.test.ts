@@ -216,3 +216,41 @@ actions:
   assert.deepEqual(at("third"), [all[0], all[3]]);
   assert.deepEqual(at("setup"), [all[0]]);
 });
+
+test("bare parallel lists expose only preceding outputs in the current branch", () => {
+  const text = `sequence:
+  - variables: {outer: 1}
+  - parallel:
+      - - action: script.sibling
+          response_variable: other
+        - wait_for_trigger: []
+      - - variables: {room: kitchen}
+        - action: script.lookup
+          data: {name: "{{ room }}"}
+          response_variable: reply
+        - wait_template: "{{ reply.ready }}"
+        - delay: "{{ wait.remaining }}"
+        - variables: {later: 1}
+      - delay: "{{ sibling }}"
+  - delay: "{{ after }}"`;
+  const at = (name: string) => names(text.replace("{{ " + name, "{{ ⌖" + name));
+  const outer = ["context", "outer", "this"];
+  assert.deepEqual(at("room"), ["context", "outer", "room", "this"]);
+  assert.deepEqual(at("reply.ready"), [
+    "context",
+    "outer",
+    "reply",
+    "room",
+    "this",
+  ]);
+  assert.deepEqual(at("wait.remaining"), [
+    "context",
+    "outer",
+    "reply",
+    "room",
+    "this",
+    "wait",
+  ]);
+  assert.deepEqual(at("sibling"), outer);
+  assert.deepEqual(at("after"), outer);
+});

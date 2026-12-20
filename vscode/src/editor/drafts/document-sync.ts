@@ -31,7 +31,7 @@ export function documentSync(
 
   function display() {
     const doc = window.activeTextEditor?.document;
-    const draft = doc && lookup(doc.uri);
+    const draft = doc && !doc.isClosed ? lookup(doc.uri) : undefined;
     if (draft?.isNew) {
       const host = homeHost(draft.home);
       if (draft.revision === "creating") {
@@ -79,7 +79,20 @@ export function documentSync(
         draft.original === undefined
           ? "spook.localDrafts"
           : "spook.compareOriginal";
+    } else if (
+      draft?.kind === "dashboard" &&
+      draft.home === remote?.home &&
+      draft.revision &&
+      !draft.busy &&
+      !doc?.isDirty &&
+      draft.fileText === draft.text
+    ) {
+      status.text = "$(browser) View Saved Dashboard";
+      status.tooltip =
+        "Open the saved view at the cursor in Home Assistant, or the saved dashboard if no view matches.";
+      status.command = "spook.viewDashboard";
     } else {
+      status.command = undefined;
       status.hide();
       return;
     }
@@ -170,11 +183,18 @@ export function documentSync(
     window.onDidChangeWindowState((state) => {
       if (state.focused) refresh();
     }),
-    workspace.onDidCloseTextDocument(cancel),
+    workspace.onDidCloseTextDocument((doc) => {
+      cancel(doc);
+      if (window.activeTextEditor?.document === doc) display();
+    }),
     workspace.onDidSaveTextDocument(display),
     workspace.onDidChangeTextDocument(({ document, contentChanges }) => {
       const draft = lookup(document.uri);
-      if (!draft || !contentChanges.length) return;
+      if (!draft) return;
+      if (!contentChanges.length) {
+        if (window.activeTextEditor?.document === document) display();
+        return;
+      }
       draft.editorChanged(document.getText(), document.isDirty);
       if (draft.conflict && !document.isDirty && !draft.snapshot)
         schedule(document);

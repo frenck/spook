@@ -1,4 +1,11 @@
-import { isMap, isNode, isScalar, parseDocument, type YAMLMap } from "yaml";
+import {
+  isMap,
+  isNode,
+  isScalar,
+  isSeq,
+  parseDocument,
+  type YAMLMap,
+} from "yaml";
 import { actionName, rows } from "../completion/action-position.ts";
 import {
   automationSlots,
@@ -131,14 +138,13 @@ export function variablesIn(
     }
   }
 
-  function sequence(section: unknown, parallel = false) {
+  function sequence(section: unknown) {
     for (const step of rows(section)) {
       if (contains(step, offset)) {
         insideStep(step);
         break;
       }
       if (
-        parallel ||
         !step.range ||
         step.range[1] > offset ||
         step.get("enabled") === false
@@ -169,9 +175,17 @@ export function variablesIn(
         if (key === "sequence") sequence(part);
       }
     }
-    for (const key of ["then", "else", "default", "sequence", "parallel"]) {
+    for (const key of ["then", "else", "default", "sequence"]) {
       const part = step.get(key, true);
-      if (contains(part, offset)) sequence(part, key === "parallel");
+      if (contains(part, offset)) sequence(part);
+    }
+    // A parallel branch can itself be a bare list of sequential actions.
+    const parallel = step.get("parallel", true);
+    for (const branch of isSeq(parallel) ? parallel.items : [parallel]) {
+      if (contains(branch, offset)) {
+        sequence(branch);
+        break;
+      }
     }
     for (const branch of rows(step.get("choose", true))) {
       const part = branch.get("sequence", true);

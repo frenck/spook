@@ -24,7 +24,7 @@ import { documentChoices } from "./editor/workspace/document-picker.ts";
 import { newCommand } from "./editor/drafts/create-editor.ts";
 import {
   workspaceHome,
-  openHomeWorkspace,
+  chooseHomeWorkspace,
 } from "./editor/workspace/home-workspace.ts";
 import { registerDocuments } from "./editor/documents.ts";
 import type { DocumentKind } from "./editor/drafts/draft.ts";
@@ -237,16 +237,7 @@ export function register(context: ExtensionContext, host: ConnectionHost) {
         await commands.executeCommand("workbench.view.explorer");
         return;
       }
-      const choice = await window.showInformationMessage(
-        `Open ${remote.name} as a workspace?`,
-        {
-          modal: true,
-          detail: `This window will switch to the managed YAML files on ${remote.home === studioHome ? "Studio Code Server" : remote.home}. Your project stays on disk.`,
-        },
-        "Open Workspace",
-      );
-      if (choice === "Open Workspace" && remote === session.current)
-        await openHomeWorkspace(context, remote);
+      await chooseHomeWorkspace(context, remote, () => session.current);
     }),
     commands.registerCommand("spook.connect", async () => {
       await select();

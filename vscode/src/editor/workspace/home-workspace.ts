@@ -1,3 +1,4 @@
+import * as vscode from "vscode";
 import {
   commands,
   FileSystemError,
@@ -6,6 +7,7 @@ import {
   workspace,
   type ExtensionContext,
 } from "vscode";
+import { studioHome } from "../../connection/home.ts";
 import type { Remote } from "../../connection/session.ts";
 
 export type HomeWorkspace = { home: string; root: Uri };
@@ -39,9 +41,39 @@ export function relativePath(folder: HomeWorkspace | undefined, uri: Uri) {
   if (uri.path.startsWith(root + "/")) return uri.path.slice(root.length);
 }
 
-export async function openHomeWorkspace(
+export async function chooseHomeWorkspace(
   context: ExtensionContext,
   remote: Remote,
+  current: () => Remote | undefined,
+) {
+  if (remote !== current()) return;
+  const studio = remote.home === studioHome;
+  const desktop = !studio && vscode.env.uiKind === vscode.UIKind.Desktop;
+  const here = desktop ? "Open in This Window" : "Open Workspace";
+  const separate = "Open in New Window";
+  const choice = await window.showInformationMessage(
+    `Open ${remote.name} as a workspace?`,
+    {
+      modal: true,
+      detail: desktop
+        ? `Open the managed YAML files on ${remote.home}. Choose a new window to keep this project open alongside them.`
+        : `This window will switch to the managed YAML files on ${studio ? "Studio Code Server" : remote.home}. Your project stays on disk.`,
+    },
+    ...(desktop ? [separate, here] : [here]),
+  );
+  if (
+    remote !== current() ||
+    (choice !== here && !(desktop && choice === separate))
+  )
+    return;
+  await openHomeWorkspace(context, remote, current, choice === separate);
+}
+
+async function openHomeWorkspace(
+  context: ExtensionContext,
+  remote: Remote,
+  current: () => Remote | undefined,
+  newWindow: boolean,
 ) {
   const { home, client } = remote;
   if (!client.result.capabilities.includes("editor.files")) {
@@ -66,9 +98,12 @@ export async function openHomeWorkspace(
       ...roots,
       { home, uri: root.toString() },
     ]);
-  await commands.executeCommand("vscode.openFolder", root, {
-    forceReuseWindow: true,
-  });
+  if (remote !== current()) return;
+  await commands.executeCommand(
+    "vscode.openFolder",
+    root,
+    newWindow ? { forceNewWindow: true } : { forceReuseWindow: true },
+  );
 }
 
 export function unavailable() {
