@@ -127,12 +127,16 @@ export async function checkDraftPair(page, home) {
   // the mapping must indent and trigger suggestions without another Ctrl+Space.
   await line("response_variable: porch_reply").click();
   await page.keyboard.press("End");
-  await page.keyboard.insertText(`
-  - action: script.turn_on
-    target:
-      entity_id: script.porch_receiver
-    data:
-      var`);
+  for (const row of [
+    "  - action: script.turn_on",
+    "    target: {entity_id: script.porch_receiver}",
+    "    data:",
+    "      var",
+  ]) {
+    await page.keyboard.press("Enter");
+    await page.keyboard.press("Shift+Home");
+    await page.keyboard.insertText(row);
+  }
   await page.keyboard.press("Control+Space");
   await suggestion("variables").click();
   await suggestion("new_room").click();
@@ -145,9 +149,9 @@ export async function checkDraftPair(page, home) {
   // Undo the temporary launch step before validating the original call.
   const launch = line("script.turn_on");
   await launch.click();
-  for (let i = 0; i < 6 && (await launch.isVisible()); i++) {
+  for (let i = 0; i < 15 && (await launch.isVisible()); i++) {
     await page.keyboard.press("ControlOrMeta+z");
-    await launch.waitFor({ state: "hidden", timeout: 300 }).catch(() => {});
+    await launch.waitFor({ state: "hidden", timeout: 100 }).catch(() => {});
   }
   await launch.waitFor({ state: "hidden" });
   await line("new_room: kitchen").waitFor();
@@ -203,14 +207,13 @@ export async function checkDraftPair(page, home) {
     await tab(name).click();
     await tab(name).and(page.locator(".active.dirty")).waitFor();
     await line("new_room:").click();
-    // Accepting a completion and typing the value form separate undo steps.
-    for (let i = 0; i < 5 && !(await line("old_room:").isVisible()); i++) {
+    // Auto-indentation, the completion and its value can be separate edits.
+    const clean = tab(name).and(page.locator(".active:not(.dirty)"));
+    for (let i = 0; i < 10 && !(await clean.isVisible()); i++) {
       await page.keyboard.press("ControlOrMeta+z");
-      await line("old_room:")
-        .waitFor({ timeout: 300 })
-        .catch(() => {});
+      await clean.waitFor({ timeout: 200 }).catch(() => {});
     }
-    await tab(name).and(page.locator(".active:not(.dirty)")).waitFor();
+    await clean.waitFor();
     await line("old_room:").waitFor();
   }
   console.log(
