@@ -1414,6 +1414,12 @@ in common card layouts, including sections, stacks, badges and entity lists.
   or `hide_state` on Tile to see suggested values offline. In lists such as
   `stat_types` on a statistics graph, Spook skips values already present.
   Hover over a field or a suggested value to see the choices again.
+- With a connected home, choose attributes from the card’s entity. Gauge
+  suggests numeric attributes, while Entity and Tile offer attribute names.
+  Tile also suggests known device, area and floor names under `state_content`.
+  Weather forecast suggests common measurements offline and the selected
+  weather entity’s attributes when available. Suggestions reflect the latest
+  snapshot, so an attribute can be valid even when it’s missing from the list.
 - To share a date range, give an energy date picker a `collection_key` such
   as `energy_house`. On an energy graph, press **Ctrl+Space** in
   `collection_key` to reuse a key from any view in the dashboard.

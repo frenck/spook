@@ -17,6 +17,7 @@ export type Entity = {
   reading?: ReturnType<typeof reading>;
   bounds?: { min: number; max: number; step?: number };
   attributeNames?: string[];
+  numericAttributeNames?: string[];
   options?: string[];
   actionOptions?: Record<string, string[]>;
   // Partial lists can suggest choices but cannot rule out other values.
@@ -36,6 +37,16 @@ function timestamp(value: unknown) {
     Number.isFinite(Date.parse(value))
   )
     return value;
+}
+
+function numericAttribute(value: unknown) {
+  if (typeof value === "number") return Number.isFinite(value);
+  if (typeof value !== "string") return false;
+  const text = value.trim();
+  return (
+    /^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?$/.test(text) &&
+    Number.isFinite(Number(text))
+  );
 }
 
 function measured(value: unknown, min = -Infinity, max = Infinity) {
@@ -146,6 +157,10 @@ export function entityCatalog(states: unknown): Entity[] {
       entity.attributeNames = Object.keys(attributes).filter((name) =>
         /^[a-zA-Z0-9_.-]+$/.test(name),
       );
+      const numeric = entity.attributeNames.filter((name) =>
+        numericAttribute(attributes[name]),
+      );
+      if (numeric.length) entity.numericAttributeNames = numeric;
       const features = attributes.supported_features;
       if (
         typeof features === "number" &&

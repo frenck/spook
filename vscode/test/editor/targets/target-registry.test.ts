@@ -195,3 +195,40 @@ test("distinguish empty groups from unknown or incomplete membership", () => {
   const partial = targetRegistry({ devices: [{ id: "d" }] });
   assert.equal(partial.members?.("device", "d"), undefined);
 });
+
+test("context fields follow the effective area and only include named relationships", () => {
+  assert.deepEqual(registry.contextFields?.("light.bulb"), [
+    "device_name",
+    "area_name",
+    "floor_name",
+  ]);
+  assert.deepEqual(registry.contextFields?.("light.missing"), []);
+  const partial = targetRegistry({
+    entities: [
+      { id: "sensor.override", device_id: "d", area_id: "other" },
+      { id: "sensor.missing", device_id: "d", area_id: "gone" },
+      { id: "sensor.unnamed", device_id: "unnamed" },
+      { id: "sensor.direct", area_id: "main" },
+    ],
+    devices: [
+      { id: "d", name: "Desk", area_id: "main", via_device_id: "hub" },
+      { id: "hub", name: "Hub" },
+      { id: "unnamed", name: " ", aliases: ["Alias"], area_id: "other" },
+    ],
+    areas: [
+      { id: "main", name: "Office", floor_id: "up" },
+      { id: "other", name: "Porch", floor_id: "down" },
+    ],
+    floors: [{ id: "up", name: "Upstairs" }, { id: "down" }],
+  });
+  assert.deepEqual(partial.contextFields?.("sensor.override"), [
+    "device_name",
+    "area_name",
+  ]);
+  assert.deepEqual(partial.contextFields?.("sensor.missing"), ["device_name"]);
+  assert.deepEqual(partial.contextFields?.("sensor.unnamed"), ["area_name"]);
+  assert.deepEqual(partial.contextFields?.("sensor.direct"), [
+    "area_name",
+    "floor_name",
+  ]);
+});

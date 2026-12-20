@@ -26,6 +26,11 @@ export function browserDashboard(
   const config = dashboardConfig(title, "night", "/closed-test/");
   Object.assign(config.views[0].cards[0], { name, icon });
   config.views[0].cards.push({ type: "markdown", content: "Keep this card" });
+  config.views[0].cards.push({
+    type: "tile",
+    entity: "input_number.hallway_lux",
+    state_content: "step",
+  });
   config.views.push({
     title: "Garden",
     path: "garden",

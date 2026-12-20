@@ -34,6 +34,22 @@ export const coreOptions: Record<
     show_current: toggle,
     show_forecast: toggle,
     forecast_type: ["daily", "hourly", "twice_daily"],
+    // The card reads an attribute of the current entity. These weather
+    // measurements are suggestions only, since integrations vary.
+    secondary_info_attribute: [
+      "temperature",
+      "apparent_temperature",
+      "dew_point",
+      "humidity",
+      "ozone",
+      "cloud_coverage",
+      "uv_index",
+      "pressure",
+      "wind_bearing",
+      "wind_gust_speed",
+      "wind_speed",
+      "visibility",
+    ],
     round_temperature: toggle,
   },
   "alarm-panel": {},

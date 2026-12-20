@@ -1,3 +1,5 @@
+import type { HomeData } from "../home/home-data.ts";
+import { cardAttributes } from "./card-options/live.ts";
 import { cardOptionPosition, cardChoices } from "./card-options/position.ts";
 import { optionItem } from "../completion/completion-items.ts";
 import { energyKeyPosition } from "./energy-keys.ts";
@@ -13,7 +15,35 @@ import { requiredFields } from "./card-requirements.ts";
 import { cardPosition } from "./card-position.ts";
 import { cardTypes } from "./card-types.ts";
 
-export function cardItems(
+export async function cardItems(
+  doc: TextDocument,
+  text: string,
+  start: number,
+  offset: number,
+  data?: HomeData,
+) {
+  const items = staticItems(doc, text, start, offset);
+  if (!data) return items;
+  const result = await cardAttributes(data, text, offset);
+  if (!result) return items;
+  const { slot, options } = result;
+  const range = new Range(
+    doc.positionAt(start + slot.start),
+    doc.positionAt(start + slot.end),
+  );
+  const live = Array.from(options, ([value, kind]) => {
+    const item = new CompletionItem(value, CompletionItemKind.Property);
+    item.detail = slot.entity;
+    item.documentation = kind + " of " + slot.entity + ".";
+    item.range = range;
+    item.insertText =
+      slot.prefix + optionItem({ value }, slot.quote).insertText + slot.suffix;
+    return item;
+  });
+  return slot.type === "weather-forecast" ? live : [...(items ?? []), ...live];
+}
+
+function staticItems(
   doc: TextDocument,
   text: string,
   start: number,
@@ -112,6 +142,7 @@ function fieldItems(
           [
             "type",
             "entity",
+            "attribute",
             "area",
             "theme",
             "image_entity",

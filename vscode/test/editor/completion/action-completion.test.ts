@@ -651,3 +651,122 @@ test("filtering includes the opening quote when converting a string to a boolean
   assert.equal(text.slice(choice.range.start, choice.range.end), "'f");
   assert.equal(choice.insertText, "false");
 });
+
+test("live card options use only the selected entity, respect lists and quote YAML strings", async () => {
+  const data = {
+    supportsTargets: true,
+    async targets() {
+      return {
+        contextFields: (id: string) =>
+          id === "sensor.test" ? ["area_name"] : [],
+      };
+    },
+    async entities() {
+      return [
+        { id: "sensor.other", attributeNames: ["unrelated"] },
+        {
+          id: "sensor.test",
+          attributeNames: ["state", "on", "pct", "mode"],
+          numericAttributeNames: ["pct"],
+        },
+        { id: "weather.home", attributeNames: ["temperature", "local_index"] },
+      ];
+    },
+  } as unknown as CompletionSource["data"];
+  const complete = (type: string, field: string, entity = "sensor.test") =>
+    completionProvider({
+      text: `views:\n  - cards:\n      - type: ${type}\n        entity: ${entity}\n        ${field}`,
+      data,
+      start: 13,
+      kind: "dashboard",
+    })();
+  const values = (items: { insertText: string }[]) =>
+    items.map((item) => item.insertText);
+  assert.deepEqual(values(await complete("entity", "attribute: ")), [
+    "state",
+    '"on"',
+    "pct",
+    "mode",
+  ]);
+  assert.deepEqual(values(await complete("gauge", "attribute: ")), ["pct"]);
+  assert.deepEqual(
+    values(
+      await complete(
+        "weather-forecast",
+        "secondary_info_attribute: ",
+        "weather.home",
+      ),
+    ),
+    ["temperature", "local_index"],
+  );
+  assert.deepEqual(
+    values(
+      await complete("tile", "state_content:\n          - mode\n          - "),
+    ),
+    ["state", "last_changed", "last_updated", '"on"', "pct", "area_name"],
+  );
+});
+
+test("card attribute hover stays on the exact name and late lookups cannot follow a home switch", async () => {
+  const text =
+    "views:\n  - cards:\n      - type: entity\n        entity: light.test\n        attribute: 'brightness'";
+  const start = 49;
+  const cursor = start + text.indexOf("brightness");
+  const doc = { positionAt: (i: number) => i, offsetAt: (i: number) => i };
+  let current = true;
+  let switchHome = false;
+  const data = {
+    async entities() {
+      if (switchHome) current = false;
+      return [{ id: "light.test", attributeNames: ["brightness"] }];
+    },
+  } as unknown as CompletionSource["data"];
+  languages.completion = undefined;
+  registerActionCompletion(
+    () => undefined,
+    async () => ({
+      text,
+      start,
+      kind: "dashboard",
+      data,
+      current: () => current,
+    }),
+  );
+  const hover = () => languages.hover.provideHover(doc, cursor + 2, {});
+  const complete = () =>
+    languages.completion.provideCompletionItems(doc, cursor + 2, {});
+  const hit = await hover();
+  assert.deepEqual([hit.range.start, hit.range.end], [cursor, cursor + 10]);
+  assert.match(hit.contents[0].value, /light.test/);
+  const [item] = await complete();
+  assert.equal(item.insertText, "brightness");
+  assert.deepEqual([item.range.start, item.range.end], [cursor, cursor + 10]);
+  switchHome = true;
+  assert.equal(await complete(), undefined);
+  current = true;
+  assert.equal(await hover(), undefined);
+});
+
+test("tile options survive failed state reads without sharing custom card values", async () => {
+  let reads = 0;
+  const data = {
+    async entities() {
+      reads++;
+      throw new Error();
+    },
+  } as unknown as CompletionSource["data"];
+  for (const type of ["custom:tile", "tile"]) {
+    const items = await completionProvider({
+      text: `views:\n  - cards:\n      - type: ${type}\n        entity: light.hall\n        state_content: `,
+      data,
+      start: 0,
+      kind: "dashboard",
+    })();
+    if (type === "tile")
+      assert.ok(
+        items.some((item: { label: string }) => item.label === "state"),
+      );
+    else assert.equal(items, undefined);
+  }
+  assert.equal(reads, 1);
+});

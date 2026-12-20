@@ -400,6 +400,8 @@ await workbench(testHome, async ({ home, page, command, status, picker }) => {
       console.log(
         "Verified the dashboard icon preview and saved dashboard shortcut",
       );
+      await expectSuggestion("state_content: step", "step", "max");
+      console.log("Suggested a live attribute on the managed dashboard tile");
       // Check completion before the references view can load the other file.
       await expectSuggestion(
         "navigation_path: /closed-test/",

@@ -90,3 +90,29 @@ test("live helper ownership requires an explicit editable boolean", () => {
   update({ c: { [id]: { "-": { a: ["editable"] } } } });
   assert.equal(editable(), undefined);
 });
+
+test("numeric attribute names follow compact patches, removals and snapshot replacement", () => {
+  const id = "sensor.room";
+  const states = new Map<string, Entity | undefined>();
+  const update = entityFeed([id], states);
+  const names = () => states.get(id)?.numericAttributeNames;
+  update({
+    a: { [id]: { s: "ok", a: { temperature: "22.75", token: 12345 } } },
+  });
+  assert.deepEqual(names(), ["temperature"]);
+  assert.doesNotMatch(JSON.stringify(states.get(id)), /22\.75|token|12345/);
+  update({ c: { [id]: { "+": { s: "off" } } } });
+  assert.deepEqual(names(), ["temperature"]);
+  update({
+    c: {
+      [id]: { "+": { a: { temperature: "unknown", current_temperature: 0 } } },
+    },
+  });
+  assert.deepEqual(names(), ["current_temperature"]);
+  update({ c: { [id]: { "-": { a: ["current_temperature"] } } } });
+  assert.equal(names(), undefined);
+  update({ c: { [id]: { "+": { a: { temperature: 19 } } } } });
+  assert.deepEqual(names(), ["temperature"]);
+  update({ a: { [id]: { s: "ok" } } });
+  assert.equal(names(), undefined);
+});

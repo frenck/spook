@@ -69,3 +69,20 @@ test("list options distinguish arming modes and area classes from scalar options
   assert.ok(!coreLists.area.sensor_classes.includes("motion"));
   assert.ok(!coreLists.area.sensor_classes.includes("timestamp"));
 });
+
+test("weather secondary information suggests current measurements", () => {
+  const values = coreOptions["weather-forecast"].secondary_info_attribute;
+  for (const key of [
+    "humidity",
+    "wind_speed",
+    "apparent_temperature",
+    "uv_index",
+  ])
+    assert.ok(values.includes(key), key);
+  for (const key of ["extrema", "precipitation", "templow", "temperature_unit"])
+    assert.ok(!values.includes(key), key);
+  assert.equal(
+    coreLists["weather-forecast"]?.secondary_info_attribute,
+    undefined,
+  );
+});

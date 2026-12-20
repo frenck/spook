@@ -60,7 +60,11 @@ function entries(value: unknown, entity = false) {
   return result;
 }
 
-type Registry = Omit<ReturnType<typeof buildRegistry>, "members"> & {
+type Registry = Omit<
+  ReturnType<typeof buildRegistry>,
+  "members" | "contextFields"
+> & {
+  contextFields?(entityId: string): string[];
   members?(kind: TargetKind, id: string): string[] | undefined;
 };
 
@@ -139,6 +143,16 @@ function buildRegistry(raw: unknown) {
   ].every(([rows, count]) => Array.isArray(rows) && rows.length === count);
   return {
     complete,
+    contextFields(entityId: string) {
+      const entry = registry.entity.get(entityId);
+      if (!entry) return [];
+      const { device, area, floor } = location("entity", entry);
+      const fields: string[] = [];
+      if (device?.target.name) fields.push("device_name");
+      if (area?.target.name) fields.push("area_name");
+      if (floor?.target.name) fields.push("floor_name");
+      return fields;
+    },
     members(kind: TargetKind, id: string) {
       if (!complete || kind === "entity") return;
       const group = registry[kind].get(id);

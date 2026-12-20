@@ -1,3 +1,4 @@
+import { cardAttributeHover } from "../dashboards/card-options/live.ts";
 import { cardItems } from "../dashboards/card-completion.ts";
 import {
   selectorValueItems,
@@ -150,7 +151,8 @@ export function registerActionCompletion(
         if (stale()) return;
         if (!span) {
           if (kind === "dashboard") {
-            const cards = cardItems(doc, text, start, offset);
+            const cards = await cardItems(doc, text, start, offset, data);
+            if (stale()) return;
             if (cards) return cards;
             const items = await visibilityItems(doc, text, start, offset, data);
             if (stale()) return;
@@ -318,8 +320,10 @@ export function registerActionCompletion(
       }
       const key =
         kind === "dashboard"
-          ? dashboardHover(text, offset)
+          ? (dashboardHover(text, offset) ??
+            (data && (await cardAttributeHover(data, text, offset))))
           : kind && structureHover(text, offset, kind);
+      if (stale()) return;
       if (key)
         return new Hover(
           hoverContents(key.card),

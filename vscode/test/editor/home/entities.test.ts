@@ -218,3 +218,49 @@ test("only lights advertise color modes, separate from selectable effects", () =
   assert.deepEqual(light.actionOptions, { effect_list: ["Pulse"] });
   assert.equal(sensor.colorModes, undefined);
 });
+
+test("numeric attribute names require a valid name and finite decimal value", () => {
+  const [entity] = entityCatalog([
+    {
+      entity_id: "sensor.room",
+      state: "ok",
+      attributes: {
+        zero: 0,
+        negative: -345.67,
+        "power.avg": " +.75 ",
+        "a-b": "-1.25e+4",
+        fraction: "123.",
+        "invalid key": 42,
+        empty: "",
+        space: "  ",
+        binary: "0b10",
+        hex: "0xFF",
+        bad: "23°C",
+        overflow: "5e999",
+        infinite: Infinity,
+        nan: NaN,
+        enabled: true,
+        none: null,
+        list: [42],
+        mapping: { value: 42 },
+      },
+    },
+  ]);
+  assert.deepEqual(entity.numericAttributeNames, [
+    "zero",
+    "negative",
+    "power.avg",
+    "a-b",
+    "fraction",
+  ]);
+  assert.doesNotMatch(JSON.stringify(entity), /345\.67|1\.25e|123\.|\.75/);
+});
+
+test("omit numeric attribute names if no eligible attribute is numeric", () => {
+  for (const attributes of [undefined, {}, { status: "ok", "bad name": 2 }]) {
+    const [entity] = entityCatalog([
+      { entity_id: "sensor.room", state: "5", attributes },
+    ]);
+    assert.ok(!Object.hasOwn(entity, "numericAttributeNames"));
+  }
+});
