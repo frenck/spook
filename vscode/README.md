@@ -178,6 +178,9 @@ Select the ghost in the Activity Bar or run **Spook: Show Spook Sidebar**.
 The ghost appears when you connect. Enable `spook.sidebar.alwaysShow` to
 keep it available in new windows before signing in. You can move any view
 to another sidebar, hide it, or use its command from the keyboard.
+For example, run **Spook: Focus on Local Drafts View**, then press **F1**
+and choose **Spook: Refresh Local Drafts**. With a draft selected, press
+**Shift+F10** to compare it with the original or resolve a conflict.
 
 | View             | What you can do                                                                                                                                                                                                                           |
 | ---------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |

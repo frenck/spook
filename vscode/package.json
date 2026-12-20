@@ -1541,7 +1541,7 @@
         },
         {
           "command": "spook.refreshEntities",
-          "when": "focusedView == spook.entities && spook.connected"
+          "when": "view.spook.entities.visible && spook.connected"
         },
         {
           "command": "spook.findHome",
@@ -1637,15 +1637,15 @@
         },
         {
           "command": "spook.refreshIcons",
-          "when": "focusedView == spook.icons && spook.connected"
+          "when": "view.spook.icons.visible && spook.connected"
         },
         {
           "command": "spook.refreshDiagnostics",
-          "when": "focusedView == spook.diagnostics && spook.connected"
+          "when": "view.spook.diagnostics.visible && spook.connected"
         },
         {
           "command": "spook.refreshAutomationRuns",
-          "when": "focusedView == spook.automationRuns && spook.connected"
+          "when": "view.spook.automationRuns.visible && spook.connected"
         },
         {
           "command": "spook.editRunAutomation",
@@ -1653,15 +1653,15 @@
         },
         {
           "command": "spook.refreshOutline",
-          "when": "focusedView == spook.documentOutline && spook.connected"
+          "when": "view.spook.documentOutline.visible && spook.connected"
         },
         {
           "command": "spook.pinOutline",
-          "when": "focusedView == spook.documentOutline && spook.connected && !spook.outlinePinned"
+          "when": "view.spook.documentOutline.visible && spook.connected && !spook.outlinePinned"
         },
         {
           "command": "spook.unpinOutline",
-          "when": "focusedView == spook.documentOutline && spook.connected && spook.outlinePinned"
+          "when": "view.spook.documentOutline.visible && spook.connected && spook.outlinePinned"
         },
         {
           "command": "spook.showActions",
@@ -1673,7 +1673,7 @@
         },
         {
           "command": "spook.clearActionFilter",
-          "when": "focusedView == spook.actions && spook.connected && spook.actionsFiltered"
+          "when": "view.spook.actions.visible && spook.connected && spook.actionsFiltered"
         },
         {
           "command": "spook.copyActionId",
@@ -1685,7 +1685,7 @@
         },
         {
           "command": "spook.refreshActions",
-          "when": "focusedView == spook.actions && spook.connected"
+          "when": "view.spook.actions.visible && spook.connected"
         },
         {
           "command": "spook.openEntityDefinition",
@@ -1893,7 +1893,7 @@
         },
         {
           "command": "spook.refreshLocalChanges",
-          "when": "focusedView == spook.localChanges"
+          "when": "view.spook.localChanges.visible"
         },
         {
           "command": "spook.duplicateLocalDraft",

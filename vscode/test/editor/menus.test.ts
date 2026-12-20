@@ -4,7 +4,7 @@ import manifest from "../../package.json" with { type: "json" };
 
 const { menus } = manifest.contributes;
 
-test("view actions keep their title conditions in the focused view's command palette", () => {
+test("view actions keep their title conditions in the visible view's command palette", () => {
   for (const name of [
     "refreshEntities",
     "refreshIcons",
@@ -25,7 +25,7 @@ test("view actions keep their title conditions in the focused view's command pal
     );
     assert.deepEqual(
       palette.map((item) => item.when),
-      [title.when.replace(/^view == /, "focusedView == ")],
+      [title.when.replace(/^view == (spook[.]\w+)/, "view.$1.visible")],
       command,
     );
   }

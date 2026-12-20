@@ -1,10 +1,31 @@
 import assert from "node:assert/strict";
-import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
 // Only the package file belongs to Home Assistant. The others use the same
 // YAML language, so Spook must leave them alone in the editor menu.
 export const mixedSecret = "example-only-value-472641";
+
+export function checkSecretLogs(profile) {
+  const root = join(profile, "logs");
+  const logs = readdirSync(root, {
+    recursive: true,
+    withFileTypes: true,
+  }).filter((entry) => entry.isFile() && entry.name.endsWith(".log"));
+  assert.ok(
+    logs.some((entry) => entry.name === "remoteexthost.log"),
+    "Missing Studio extension host log",
+  );
+  for (const log of logs) {
+    const bytes = readFileSync(join(log.parentPath, log.name));
+    assert.ok(
+      !bytes.includes(mixedSecret),
+      "Secret fixture value found in Studio logs",
+    );
+  }
+  console.log("Verified secret exclusion from", logs.length, "Studio logs");
+}
+
 // A linked package needs an automation or script for the live checks toolbar.
 const script = "script:\n  porch_wait:\n    sequence:\n      - delay: 1\n";
 const select =

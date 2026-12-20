@@ -36,7 +36,11 @@ import { checkComparedInputs } from "../hallway/compare-inputs.mjs";
 import { checkFindEntity } from "../hallway/find-entity.mjs";
 import { checkPair } from "./pair.mjs";
 import { checkListing } from "../adoption/listing.mjs";
-import { checkMixed, installMixed } from "../adoption/mixed.mjs";
+import {
+  checkMixed,
+  checkSecretLogs,
+  installMixed,
+} from "../adoption/mixed.mjs";
 import { checkDraftPair, installDraftPair } from "../adoption/two-drafts.mjs";
 import { checkIntegration } from "../adoption/actions.mjs";
 import { installIntegration } from "../adoption/integration.mjs";
@@ -400,6 +404,7 @@ mqtt:
     "Unrelated configuration.yaml triggered no Studio traffic or link prompt",
   );
   await run(browser, (page) => managed(page, home), home);
+  checkSecretLogs(profile);
   assert.deepEqual(JSON.parse(readFileSync(settings, "utf8")), preferences);
   writeFileSync(
     settings,

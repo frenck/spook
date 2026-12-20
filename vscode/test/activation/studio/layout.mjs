@@ -84,6 +84,18 @@ export async function checkLayout(page) {
     .locator(".sidebar .pane-header:visible")
     .filter({ hasText: /^Home/ })
     .waitFor();
+  // Opening the palette can clear focusedView, particularly when an empty
+  // tree switches to its welcome message. Wait for the pane before invoking.
+  await pick("Spook: Refresh Entities", true);
+  await picker.waitFor({ state: "hidden" });
+  await pick("Spook: Focus on Local Drafts View", true);
+  await page
+    .locator(".sidebar .pane-header:visible")
+    .filter({ hasText: /^Local Drafts/ })
+    .waitFor();
+  await picker.waitFor({ state: "hidden" });
+  await pick("Spook: Refresh Local Drafts", true);
+  await picker.waitFor({ state: "hidden" });
   assert.equal(await header.isVisible(), false);
   await focus("Spook");
   console.log(
