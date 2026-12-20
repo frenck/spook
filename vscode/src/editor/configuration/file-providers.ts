@@ -101,7 +101,7 @@ export function fileProviders(
         registerConfigurationVariables(local),
         registerConfigurationTriggers(local),
         registerConfigurationSyntax(local),
-        registerCallHierarchy(local),
+        registerCallHierarchy(local, async (doc) => (await live(doc))?.data),
         registerConfigurationReferences(local),
         registerIncludeReferences(local),
       ),

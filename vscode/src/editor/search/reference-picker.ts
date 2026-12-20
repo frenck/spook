@@ -13,6 +13,7 @@ type LinkedHit = {
   path: string;
   location: Location;
   role?: string;
+  valid?: (text: string) => Promise<boolean>;
 };
 type Impact = Awaited<ReturnType<typeof xrayReferences>>;
 type Choice = QuickPickItem & {

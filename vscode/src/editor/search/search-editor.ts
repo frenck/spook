@@ -1,3 +1,6 @@
+import { completionPosition } from "../completion/action-position.ts";
+import { dashboardCursor } from "../dashboards/dashboard-position.ts";
+import { directScript } from "../scripts/identities.ts";
 import { managedLocations } from "./reference-locations.ts";
 import { partEntities } from "../dashboards/part-entities.ts";
 import { yamlSelector, type ResolveSource } from "../completion/source.ts";
@@ -74,6 +77,7 @@ export function registerSearch(
   referenceUri: DraftFiles["referenceUri"],
   sources: {
     files: DraftFiles;
+    homeData?: () => HomeData | undefined;
     resolve?: ResolveSource;
     inputEntity?: ResolveInput;
     blueprints?: HomeData["blueprints"];
@@ -99,26 +103,73 @@ export function registerSearch(
     return files;
   }
 
+  async function cursorEntity(
+    id: string | undefined,
+    text: string,
+    offset: number,
+    dashboard: boolean,
+  ) {
+    if (!id?.startsWith("script.")) return id;
+    const position = (dashboard ? dashboardCursor : completionPosition)(
+      text,
+      offset,
+    );
+    if (position?.kind !== "action") return id;
+    if (!directScript(id)) return;
+    const home = sources.homeData?.();
+    if (!home?.supportsScriptIdentities) return id;
+    return (await home.scripts().catch(() => undefined))?.entity(id);
+  }
+
   async function managed(
     remote: Remote,
     query: string,
     mode: SearchMode,
     valid: () => boolean,
   ) {
+    const home = sources.homeData?.();
+    const verified =
+      mode === "reference" &&
+      query.startsWith("script.") &&
+      home?.supportsScriptIdentities;
+    const registry = verified
+      ? await home.scripts().catch(() => undefined)
+      : undefined;
+    if (!valid()) return;
+    const action = verified ? (registry?.action(query) ?? null) : undefined;
+    const terms = action && action !== query ? [query, action] : [query];
     const [saved, recovered] = await Promise.all([
-      savedFiles(remote, query).catch(() => ({ files: [], truncated: true })),
+      Promise.all(
+        terms.map((term) =>
+          savedFiles(remote, term).catch(() => ({
+            files: [],
+            truncated: true,
+          })),
+        ),
+      ),
       recoveredFiles(remote.home, sources.files, valid).catch(() => undefined),
     ]);
     if (!valid()) return;
+    if (
+      registry &&
+      ((await home?.scripts().catch(() => undefined)) !== registry || !valid())
+    )
+      return;
     // Without a recovery index we cannot tell which saved texts are obsolete.
     return searchFiles(
       {
-        files: recovered ? saved.files : [],
-        truncated: saved.truncated || !recovered || recovered.truncated,
+        files: recovered ? saved.flatMap((result) => result.files) : [],
+        truncated:
+          (verified && !registry) ||
+          saved.some((result) => result.truncated) ||
+          !recovered ||
+          recovered.truncated,
       },
       [...(recovered?.files ?? []), ...openFiles(remote.home)],
       query,
       mode,
+      500,
+      action,
     );
   }
 
@@ -217,7 +268,15 @@ export function registerSearch(
         return { id, valid };
       }
     }
-    return { id: entityAt(text, offset), valid: active };
+    return {
+      id: await cursorEntity(
+        entityAt(text, offset),
+        text,
+        offset,
+        lookup(doc.uri)?.kind === "dashboard",
+      ),
+      valid: active,
+    };
   }
 
   async function findEntity(node?: unknown) {
@@ -259,7 +318,14 @@ export function registerSearch(
       const source = await sources.linked.at(editor.document, offset);
       if (!active() || (source && !source.current())) return;
       if (source?.data) {
-        const candidate = sourceEntity(source, offset - source.start);
+        const relative = offset - source.start;
+        const candidate = await cursorEntity(
+          sourceEntity(source, relative),
+          source.text,
+          relative,
+          source.kind === "dashboard",
+        );
+        if (!active() || !source.current()) return;
         if (candidate) {
           const catalog = await entities()?.catch(() => undefined);
           if (!active() || !source.current()) return;
@@ -336,7 +402,16 @@ export function registerSearch(
     if (linked.current()) {
       const doc = await workspace.openTextDocument(uri);
       if (!valid()) return;
-      if (linked.current() && doc.getText(selection) === id) {
+      const text = doc.getText(selection);
+      const matches = pick.linked.valid
+        ? await pick.linked.valid(text)
+        : text === id;
+      if (
+        valid() &&
+        linked.current() &&
+        matches &&
+        doc.getText(selection) === text
+      ) {
         await window.showTextDocument(doc, { preview: false, selection });
         return;
       }
@@ -513,8 +588,13 @@ export function registerSearch(
                       ref.start <= offset &&
                       offset <= ref.start + ref.id.length,
                   )?.id
-              : sourceEntity(source, relative);
-        if (!id) return;
+              : await cursorEntity(
+                  sourceEntity(source, relative),
+                  source.text,
+                  relative,
+                  false,
+                );
+        if (!id || !valid()) return;
         const catalog = await entities()?.catch(() => undefined);
         if (!valid() || !catalog?.some((entry) => entry.id === id)) return;
         // The configuration provider already contributes the local locations.

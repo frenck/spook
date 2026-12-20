@@ -7,7 +7,7 @@ export type SearchMatch = {
   preview: string;
 };
 
-function match(
+export function match(
   line: number,
   source: string,
   start: number,

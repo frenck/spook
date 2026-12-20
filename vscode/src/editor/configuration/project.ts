@@ -15,6 +15,7 @@ import { dashboardIndex } from "../dashboards/dashboard-routes.ts";
 import { dashboardNavigation } from "./dashboard-source/dashboard-index.ts";
 import { buildCalls, type Flow } from "../navigation/script-calls.ts";
 import { configurationIndex } from "../navigation/configuration-symbols.ts";
+import type { scriptIdentities } from "../scripts/identities.ts";
 import { scriptNavigation } from "../navigation/script-links.ts";
 import { instanceIndex } from "./blueprints/inputs.ts";
 import { readTags, type Include } from "./tags.ts";
@@ -31,6 +32,8 @@ import {
   type ProjectFiles,
   type Domain,
 } from "./paths.ts";
+type Identities = ReturnType<typeof scriptIdentities>;
+
 export type Link = Include & { targets: string[]; problem?: string };
 export { configuration };
 
@@ -335,8 +338,14 @@ export function project(
   function entities(path: string, file: ParsedFile) {
     return overlays.get(path)?.entities ?? file.entities;
   }
-  function entityReferences(id: string) {
-    if (id.startsWith("script.")) return scripts.references(id);
+  function entityReferences(
+    id: string,
+    identities?: Identities,
+  ): ReturnType<typeof scripts.references> {
+    if (id.startsWith("script.")) {
+      const action = identities ? identities.action(id) : id;
+      return action ? scripts.references(action, "references", identities) : [];
+    }
     const hits = [];
     for (const [path, file] of parsed) {
       for (const ref of entities(path, file)) {
@@ -539,6 +548,10 @@ export function project(
         ? parsed.get(path)?.dashboard
         : undefined,
     );
+    const linkedCalls = new WeakMap<
+      Identities,
+      ReturnType<typeof buildCalls>
+    >();
     let calls: ReturnType<typeof buildCalls> | undefined;
     return {
       links,
@@ -590,11 +603,18 @@ export function project(
       suggestions,
       definitions,
       symbols,
-      calls: () =>
-        (calls ??= buildCalls(
+      calls(identities?: Identities) {
+        const cached = identities ? linkedCalls.get(identities) : calls;
+        if (cached) return cached;
+        const graph = buildCalls(
           symbols,
           (path) => parsed.get(path)?.scripts ?? [],
-        )),
+          identities,
+        );
+        if (identities) linkedCalls.set(identities, graph);
+        else calls = graph;
+        return graph;
+      },
       documentEntities(path: string) {
         const file = parsed.get(path);
         if (!file) return [];
@@ -607,6 +627,7 @@ export function project(
       },
       entityReferences,
       entityLocations,
+      scriptLinkAt: scripts.at,
       scriptLocations: scripts.locations,
       hasScriptLaunches() {
         for (const file of parsed.values())

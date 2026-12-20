@@ -108,3 +108,92 @@ test("dashboard links match a complete path segment", () => {
     [1, 2],
   );
 });
+
+test("script references distinguish action keys from renamed entity IDs and preserve exact spans", () => {
+  const file: SearchFile = {
+    ref: { kind: "automation", id: "automation.dawn" },
+    key: "dawn",
+    text: `actions:
+  - action: script.morning
+  - if: []
+    then:
+      - service: 'script.wake'
+      - action: script.turn_on
+        target: {entity_id: [script.wake, script.morning]}
+      - action: notify.send_message
+        data: {message: "script.wake", action: script.wake}
+  - action: "{{ states('script.morning') }}"`.replaceAll("\n", "\r\n"),
+  };
+  const lookup = (action?: string | null, limit = 500) =>
+    searchFiles(
+      { files: [file], truncated: false },
+      [],
+      "script.morning",
+      "reference",
+      limit,
+      action,
+    );
+  const hits = lookup("script.wake");
+  assert.deepEqual(
+    hits.hits.map(({ match: { line, start, end } }) => [
+      line,
+      file.text.split("\r\n")[line].slice(start, end),
+    ]),
+    [
+      [4, "script.wake"],
+      [6, "script.morning"],
+      [9, "script.morning"],
+    ],
+  );
+  assert.deepEqual(
+    lookup(null).hits.map(({ match }) => match.line),
+    [6, 9],
+  );
+  assert.deepEqual(lookup("script.morning"), lookup());
+  assert.equal(lookup("script.wake", 3).truncated, false);
+  assert.equal(lookup("script.wake", 2).truncated, true);
+  assert.equal(lookup(null, 1).hits[0].match.line, 6);
+  assert.equal(lookup(null, 1).truncated, true);
+});
+
+test("script search overlays dashboard gestures and keeps unrelated text matches literal", () => {
+  const dashboard: SearchFile = {
+    ref: { kind: "dashboard", id: "home" },
+    key: "home",
+    text: `views:
+  - cards:
+      - type: button
+        entity: script.wake
+        tap_action: {action: perform-action, perform_action: "script.wake"}
+        hold_action: {action: call-service, service: script.wake}
+        double_tap_action: {action: perform-action, perform_action: script.morning}
+      - type: custom:test
+        tap_action: {action: perform-action, perform_action: script.wake}`,
+  };
+  const saved = { files: [dashboard], truncated: false };
+  const result = searchFiles(
+    saved,
+    [],
+    "script.morning",
+    "reference",
+    2,
+    "script.wake",
+  );
+  assert.deepEqual(
+    result.hits.map(({ match }) => match.line),
+    [4, 5],
+  );
+  assert.equal(result.truncated, false);
+  const open = { ...dashboard, text: "views: []" };
+  assert.deepEqual(
+    searchFiles(saved, [open], "script.morning", "reference", 2, "script.wake")
+      .hits,
+    [],
+  );
+  assert.deepEqual(
+    searchFiles(saved, [], "script.morning", "text", 2, "script.wake").hits.map(
+      ({ match }) => match.line,
+    ),
+    [6],
+  );
+});

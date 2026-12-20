@@ -1,5 +1,8 @@
 import type { ConfigurationSymbol } from "./configuration-symbols.ts";
 import type { IndexedLink } from "./script-links.ts";
+import type { scriptIdentities } from "../scripts/identities.ts";
+
+type Identities = ReturnType<typeof scriptIdentities>;
 
 export type Flow = ConfigurationSymbol &
   Pick<IndexedLink, "from" | "to"> & { path: string };
@@ -18,11 +21,18 @@ function connect(graph: Calls, source: Flow, target: Flow, link: IndexedLink) {
 export function buildCalls(
   symbols: Flow[],
   links: (path: string) => IndexedLink[],
+  identities?: Identities,
 ) {
   const incoming: Calls = new Map();
   const outgoing: Calls = new Map();
   const definitions = new Map<string, Flow | undefined>();
   const files = new Map<string, Flow[]>();
+  const targets = new Set<string>();
+  function resolve(link: IndexedLink) {
+    const action =
+      link.entity && identities ? identities.action(link.id) : link.id;
+    return action ? definitions.get(action) : undefined;
+  }
   for (const item of symbols) {
     if (item.kind === "script" && item.id)
       definitions.set(item.id, definitions.has(item.id) ? undefined : item);
@@ -33,10 +43,11 @@ export function buildCalls(
   for (const [path, owners] of files) {
     let i = 0;
     for (const link of links(path)) {
+      if (link.entity) targets.add(link.id);
       if (!link.invokes) continue;
       while (i < owners.length && owners[i].end <= link.start) i++;
       const caller = owners[i];
-      const target = definitions.get(link.id);
+      const target = resolve(link);
       if (
         !target ||
         !caller ||
@@ -50,10 +61,19 @@ export function buildCalls(
   }
   function at(path: string, offset: number) {
     const link = links(path).find((l) => l.start <= offset && offset <= l.end);
-    if (link) return definitions.get(link.id);
+    if (link) return resolve(link);
     return files
       .get(path)
       ?.find((item) => item.start <= offset && offset < item.end);
   }
-  return { at, incoming, outgoing };
+  // The ownership cache can expire during an open hierarchy. Only changes
+  // to the scripts referenced by this graph invalidate its edges.
+  function valid(next?: Identities) {
+    if (next === identities) return true;
+    if (!next || !identities) return false;
+    for (const id of targets)
+      if (next.action(id) !== identities.action(id)) return false;
+    return true;
+  }
+  return { at, incoming, outgoing, valid };
 }

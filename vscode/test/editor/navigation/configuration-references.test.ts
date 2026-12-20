@@ -1,5 +1,7 @@
 import assert from "node:assert/strict";
 import { registerHooks } from "node:module";
+import { scriptIdentities } from "../../../src/editor/scripts/identities.ts";
+import type { HomeData } from "../../../src/editor/home/home-data.ts";
 import type { WorkspaceFolder } from "vscode";
 import type { configurationProjects } from "../../../src/editor/configuration/workspace.ts";
 import test from "node:test";
@@ -470,4 +472,107 @@ lovelace:
   const stale = await collect(true);
   assert.deepEqual(stale.hits, []);
   assert.equal(stale.current(), false);
+});
+
+async function renamedScript() {
+  const data = await workspace({
+    "configuration.yaml": `automation:
+  - actions:
+      - action: script.porch
+      - action: script.turn_on
+        target:
+          entity_id: script.lamp
+      - action: script.lamp
+      - stop: "{{ states('script.porch') }}"`,
+  }).load();
+  const projects = {
+    async forFolder() {
+      return { data, current: () => true };
+    },
+  } as unknown as ReturnType<typeof configurationProjects>;
+  editor.isTrusted = true;
+  editor.workspaceFolders = [
+    { name: "Home", uri: { toString: () => "file:/home" } },
+  ];
+  let snapshot = scriptIdentities([
+    { entity_id: "script.lamp", ownership: "file", script_key: "porch" },
+    { entity_id: "script.porch", ownership: "file", script_key: "lamp" },
+  ]);
+  let home = {
+    supportsScriptIdentities: true,
+    scripts: async () => snapshot,
+  } as HomeData;
+  const live = async () => home;
+  const args = [projects, () => true, "script.lamp", () => true] as const;
+  return {
+    collect: (roles = true) => linkedReferences(...args, roles, live),
+    show: () => showConfigurationReferences(...args, live),
+    invalidate() {
+      snapshot = scriptIdentities([]);
+    },
+    switchHome() {
+      home = { ...home };
+    },
+    data,
+  };
+}
+
+test("renamed script references only match direct action and current entity spellings", async () => {
+  const f = await renamedScript();
+  const result = await f.collect();
+  assert.deepEqual(
+    result.hits.map((hit) => [
+      hit.role,
+      (hit.location.range as unknown as { parts: number[] }).parts,
+    ]),
+    [
+      ["Action", [2, 16, 2, 28]],
+      ["Action", [5, 21, 5, 32]],
+    ],
+  );
+  const [action, entity] = result.hits;
+  assert.equal(await action.valid?.("script.porch"), true);
+  assert.equal(await action.valid?.("script.lamp"), false);
+  assert.equal(await entity.valid?.("script.lamp"), true);
+  assert.equal(await entity.valid?.("script.porch"), false);
+  f.invalidate();
+  assert.equal(await action.valid?.("script.porch"), false);
+});
+
+test("discard linked matches if script ownership or home changes while reading roles", async () => {
+  for (const change of ["invalidate", "switchHome"] as const) {
+    const f = await renamedScript();
+    const read = f.data.readSource;
+    f.data.readSource = async (path) => {
+      f[change]();
+      return read(path);
+    };
+    const result = await f.collect();
+    assert.deepEqual(result.hits, []);
+    assert.equal(result.current(), false);
+  }
+});
+
+test("the linked picker rechecks both the selected action text and the ownership snapshot", async () => {
+  const f = await renamedScript();
+  let selected = 0;
+  let actual = "script.porch";
+  window.showQuickPick = async (items: unknown[]) => items[1];
+  editor.openTextDocument = async () => ({ getText: () => actual });
+  window.showTextDocument = async () => {
+    selected++;
+  };
+  await f.show();
+  assert.equal(selected, 1);
+  actual = "script.lamp";
+  await f.show();
+  assert.equal(selected, 1);
+  actual = "script.porch";
+  window.showQuickPick = async (items: unknown[]) => {
+    f.invalidate();
+    return items[1];
+  };
+  editor.openTextDocument = () => assert.fail("stale ownership");
+  await f.show();
+  assert.equal(selected, 1);
 });

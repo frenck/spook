@@ -34,11 +34,18 @@ const location = {
   uri: "file:///home/scripts.yaml",
   range: { start: { line: 6, character: 10 }, end: { line: 6, character: 20 } },
 };
-function host() {
+function host(id = "light.hall") {
   workspace.isTrusted = true;
   window.activeTextEditor = undefined;
   const state = {
     includeManaged: undefined as boolean | undefined,
+    queries: [] as string[],
+    registry: undefined as
+      | {
+          entity: (key: string) => string | undefined;
+          action: (id: string) => string | undefined;
+        }
+      | undefined,
     catalogReads: 0,
     blueprintInput: false,
     blueprintEntities: [] as { id: string; start: number }[],
@@ -84,7 +91,8 @@ function host() {
     name: "House",
     client: {
       result: { capabilities: ["editor.search", "xray.browse"] },
-      async request(type: string) {
+      async request(type: string, args: { query: string }) {
+        if (args?.query) state.queries.push(args.query);
         requests.push(type);
         if (type === "spook/xray/impact")
           return {
@@ -171,6 +179,10 @@ function host() {
     cancelled: false,
   };
   const sources = {
+    homeData: () => ({
+      supportsScriptIdentities: true,
+      scripts: async () => state.registry,
+    }),
     async blueprints(kind: string) {
       state.blueprintCalls.push(kind);
       state.afterBlueprints();
@@ -593,5 +605,36 @@ test("linked blueprint lookups require a selector-confirmed entity at the cursor
       assert.deepEqual(references, []);
       assert.deepEqual(h.requests, []);
     }
+  }
+});
+
+test("managed script action searches use both spellings and discard changes in ownership", async () => {
+  for (const stale of [false, true]) {
+    const h = host("script.receiver");
+    h.managedDoc.getText = () => "actions:\n  - action: script.receiver\n";
+    h.state.registry = {
+      entity: (key) =>
+        key === "script.receiver" ? "script.renamed" : undefined,
+      action: (id) => (id === "script.renamed" ? "script.receiver" : undefined),
+    };
+    h.state.extra = [
+      {
+        kind: "automation",
+        id: "automation.caller",
+        key: "caller",
+        revision: "two",
+        config: { actions: [{ action: "script.receiver" }] },
+      },
+    ];
+    if (stale)
+      h.state.afterSearch = () => {
+        h.state.registry = undefined;
+      };
+    const locations = await h.runManaged(true);
+    assert.deepEqual(h.state.queries, ["script.renamed", "script.receiver"]);
+    assert.deepEqual(
+      locations?.map((hit: { uri: unknown }) => hit.uri),
+      stale ? undefined : [h.managedDoc.uri, location.uri],
+    );
   }
 });

@@ -1,8 +1,22 @@
+import {
+  isMap,
+  isScalar,
+  LineCounter,
+  parseDocument,
+  type YAMLMap,
+} from "yaml";
+import { actionSteps } from "../completion/action-position.ts";
+import { dashboardCalls } from "../dashboards/dashboard-calls.ts";
 import type { LocalDraft } from "../drafts/restore.ts";
 import type { Remote } from "../../connection/session.ts";
 import { mapping } from "../../protocol/values.ts";
 import { render, type DocumentRef } from "../drafts/draft.ts";
-import { referenceMatches, textMatches } from "./search-matches.ts";
+import {
+  match,
+  referenceMatches,
+  textMatches,
+  type SearchMatch,
+} from "./search-matches.ts";
 import { WorkspaceIndex } from "../workspace/workspace-model.ts";
 
 export type SearchFile = {
@@ -57,12 +71,69 @@ export function overlayFiles(saved: SearchFile[], open: SearchFile[]) {
   return [...files.values()];
 }
 
+function* actionSlots(root: YAMLMap, dashboard: boolean) {
+  if (dashboard) {
+    for (const { node } of dashboardCalls(root)) yield node;
+    return;
+  }
+  if (root.has("use_blueprint") || root.has("blueprint")) return;
+  for (const step of actionSteps(root)) {
+    if (step.tag || step.has("action") === step.has("service")) continue;
+    const node = step.get(step.has("action") ? "action" : "service", true);
+    if (isScalar(node)) yield node;
+  }
+}
+
+// A registry rename only changes entity references. Direct actions still use
+// the script key, which can now spell a different script's entity ID.
+function scriptMatches(
+  file: SearchFile,
+  id: string,
+  action: string | null,
+  budget: number,
+) {
+  const { text } = file;
+  if (!text.includes(id) && (!action || !text.includes(action))) return [];
+  const lines = new LineCounter();
+  const doc = parseDocument(text, { lineCounter: lines, logLevel: "error" });
+  if (!isMap(doc.contents)) return referenceMatches(text, id, budget);
+  const sources = text.split(/\r?\n/);
+  const calls: SearchMatch[] = [];
+  const excluded = new Set<string>();
+  for (const node of actionSlots(doc.contents, file.ref.kind === "dashboard")) {
+    if (
+      !node.range ||
+      node.tag ||
+      typeof node.value !== "string" ||
+      (node.value !== id && node.value !== action)
+    )
+      continue;
+    const quote =
+      node.type === "QUOTE_SINGLE" || node.type === "QUOTE_DOUBLE" ? 1 : 0;
+    const start = node.range[0] + quote;
+    if (text.slice(start, node.range[1] - quote) !== node.value) continue;
+    const { line, col } = lines.linePos(start);
+    if (node.value === id) excluded.add(line - 1 + ":" + (col - 1));
+    else
+      calls.push(
+        match(line - 1, sources[line - 1], col - 1, node.value.length),
+      );
+  }
+  const mentions = referenceMatches(text, id, budget + excluded.size).filter(
+    (hit) => !excluded.has(hit.line + ":" + hit.start),
+  );
+  return [...mentions, ...calls]
+    .sort((a, b) => a.line - b.line || a.start - b.start)
+    .slice(0, budget);
+}
+
 export function searchFiles(
   saved: { files: SearchFile[]; truncated: boolean },
   open: SearchFile[],
   query: string,
   mode: SearchMode,
   limit = 500,
+  scriptAction?: string | null,
 ) {
   const files = overlayFiles(saved.files, open);
   let truncated = saved.truncated;
@@ -71,9 +142,13 @@ export function searchFiles(
   for (const file of files) {
     const budget = remaining + 1;
     const matches =
-      mode === "reference"
-        ? referenceMatches(file.text, query, remaining + 1)
-        : textMatches(file.text, query, budget);
+      mode !== "reference"
+        ? textMatches(file.text, query, budget)
+        : scriptAction !== undefined &&
+            scriptAction !== query &&
+            query.startsWith("script.")
+          ? scriptMatches(file, query, scriptAction, budget)
+          : referenceMatches(file.text, query, budget);
     const lines = mode === "dashboard" ? file.text.split(/\r?\n/) : [];
     for (const match of matches) {
       if (mode === "dashboard") {

@@ -36,7 +36,7 @@ sequence: []
   );
 }
 
-export async function checkScriptLaunch(page) {
+async function openCaller(page) {
   const picker = page.locator(".quick-input-widget");
   const input = picker.locator("input").first();
   const choices = picker.locator(".monaco-list-row:visible");
@@ -48,6 +48,29 @@ export async function checkScriptLaunch(page) {
   await input.fill(caller);
   await choices.filter({ hasText: caller }).first().click();
   await tab(caller).waitFor();
+  return { input, choices, lines, tab };
+}
+
+export async function checkScriptEntity(page) {
+  const { lines, tab } = await openCaller(page);
+  await lines
+    .filter({
+      hasText: /entity_id:\s*script\.(?:porch_receiver|renamed_porch)\b/,
+    })
+    .click();
+  await page.keyboard.press("End");
+  await page.keyboard.press("ArrowLeft");
+  await page.keyboard.press("F12");
+  await tab(receiver).waitFor();
+  await lines.filter({ hasText: "Local porch room" }).waitFor();
+  await page.keyboard.press("ControlOrMeta+w");
+  await tab(receiver).waitFor({ state: "hidden" });
+  console.log("Followed a script.turn_on entity to the local script file");
+}
+
+export async function checkScriptLaunch(page) {
+  await checkScriptEntity(page);
+  const { input, choices, lines, tab } = await openCaller(page);
   await lines.filter({ hasText: "old_room: patio" }).click();
   await page.keyboard.press("Home");
   await page.keyboard.press("ArrowRight");

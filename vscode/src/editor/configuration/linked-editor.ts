@@ -139,6 +139,7 @@ export function registerLinkedEditor(
         id,
         () => current() === remote,
         roles,
+        async () => data,
       ),
     references: (remote: Remote, id: string) =>
       showConfigurationReferences(
@@ -146,6 +147,7 @@ export function registerLinkedEditor(
         binding.linked,
         id,
         () => current() === remote,
+        async () => data,
       ),
     refreshStatus: binding.refresh,
     configurationCreated: binding.configurationCreated,

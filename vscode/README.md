@@ -531,8 +531,14 @@ field, step and branch.
 Press **F12** on a literal `script.welcome` call to open its local definition.
 Use **Find All References** (Shift+F12) on a script key to see callers
 across included files, including targets of `script.turn_on`. Spook uses
-the current folder’s include graph and open edits. Dynamic calls and
-template strings are skipped.
+the current folder’s include graph and open edits. Literal entity reads in
+templates also appear in references. Dynamic IDs are skipped.
+
+Offline, Spook matches script names literally. When the linked home provides
+script ownership, **F12**, **Find All References** and **Show Call Hierarchy**
+follow registry renames. For example, if you rename the entity to
+`script.greet`, the direct action stays `script.welcome`. A `script.turn_on`
+target of `script.greet` leads to the same YAML definition.
 
 Use **Go to Symbol in Workspace** (⌘T or Ctrl+T) to find automations
 and scripts by alias or ID across trusted configuration folders. Each result

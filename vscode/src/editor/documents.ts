@@ -420,6 +420,7 @@ export function registerDocuments(
     {
       files,
       linked,
+      homeData: () => data,
       resolve: resolveSource,
       inputEntity,
       blueprints: async (kind) => data?.blueprints(kind) ?? [],

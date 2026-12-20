@@ -5,19 +5,21 @@ import {
   configuration,
   project,
 } from "../../../src/editor/configuration/project.ts";
+import { scriptIdentities } from "../../../src/editor/scripts/identities.ts";
 
 const stub =
   "data:text/javascript," +
   encodeURIComponent(`
- export const FileType={},FileSystemError={},Uri={},workspace={},Location={};
+ export const FileType={},FileSystemError={},Uri={joinPath:(_, ...parts)=>parts.join("/")},workspace={};
+ export class Location {constructor(uri,range){this.uri=uri;this.range=range}}
  export const CompletionItemKind={Function:1,Reference:2};
  export class Range {constructor(start,end){this.start=start;this.end=end}}
  export class CompletionItem {constructor(label,kind){this.label=label;this.kind=kind}}
  export const Disposable={from(){}};
  export const languages={
    registerCompletionItemProvider(_,provider){this.complete=provider.provideCompletionItems},
-   registerDefinitionProvider(){},
-   registerReferenceProvider(){},
+   registerDefinitionProvider(_,provider){this.definition=provider.provideDefinition},
+   registerReferenceProvider(_,provider){this.references=provider.provideReferences},
  };
 `);
 const { languages } = await import(stub);
@@ -98,4 +100,150 @@ test("directory scripts complete local actions once, preserving aliases, source 
     online.map((row: { label: { label: string } }) => row.label.label),
     ["script.example"],
   );
+});
+
+const yaml = `script:
+  welcome:
+    alias: Greet visitors
+    sequence: []
+  porch:
+    sequence: []
+automation:
+  - actions:
+      - action: script.porch
+      - action: script.welcome
+      - action: script.turn_on
+        target:
+          entity_id: script.porch`;
+const row = {
+  entity_id: "script.porch",
+  script_key: "welcome",
+  ownership: "file",
+};
+
+async function fixture() {
+  const data = await project({
+    async read() {
+      return yaml;
+    },
+    async list() {
+      return [{ name: configuration, directory: false }];
+    },
+  });
+  const ids = scriptIdentities([row]);
+  let reads = 0;
+  const home = {
+    supportsScriptIdentities: true,
+    async scripts() {
+      return ids;
+    },
+    async actions() {
+      return { actions: [] };
+    },
+    async entities(): Promise<{ id: string }[]> {
+      return [];
+    },
+  };
+  let active: typeof home | undefined = home;
+  const args = [
+    {
+      source: async () => ({
+        data,
+        path: configuration,
+        folder: { uri: "/" },
+        current: () => true,
+      }),
+    },
+    async () => {
+      reads++;
+      return active;
+    },
+  ] as unknown as Parameters<typeof registerScriptNavigation>;
+  registerScriptNavigation(...args);
+  const doc = {
+    version: 1,
+    getText: () => yaml,
+    offsetAt: (i: number) => i,
+    positionAt: (i: number) => i,
+  };
+  const direct = yaml.indexOf("script.porch");
+  const target = yaml.lastIndexOf("script.porch");
+  return {
+    home,
+    doc,
+    reads: () => reads,
+    disconnect() {
+      active = undefined;
+    },
+    define: (entity = true) =>
+      languages.definition(doc, entity ? target : direct, {}),
+    references: (word: string) =>
+      languages.references(
+        doc,
+        yaml.indexOf(word),
+        { includeDeclaration: false },
+        {},
+      ),
+    complete: async (entity = true) => {
+      const rows = await languages.complete(
+        doc,
+        (entity ? target : direct) + 7,
+        {},
+      );
+      return rows?.map((row: { label: { label: string } }) => row.label.label);
+    },
+  };
+}
+
+test("F12 stays local for direct actions, navigation follows renamed targets and preserves offline spelling", async () => {
+  const f = await fixture();
+  const lines = (locations: { range: { start: number } }[]) =>
+    locations.map((l) => l.range.start);
+  assert.deepEqual(lines(await f.define(false)), [4]);
+  assert.equal(f.reads(), 0);
+  assert.deepEqual(lines(await f.define()), [1]);
+  assert.deepEqual(lines(await f.references("welcome:")), [9, 12]);
+  assert.deepEqual(lines(await f.references("porch:")), [8]);
+  f.disconnect();
+  assert.deepEqual(lines(await f.define()), [4]);
+  assert.deepEqual(lines(await f.references("porch:")), [8, 12]);
+});
+
+test("target suggestions follow ownership, omit unknowns and deduplicate registered entities", async () => {
+  const f = await fixture();
+  assert.deepEqual(await f.complete(), ["script.porch"]);
+  assert.deepEqual(await f.complete(false), ["script.welcome", "script.porch"]);
+  const renamed = scriptIdentities([{ ...row, entity_id: "script.greet" }]);
+  f.home.scripts = async () => renamed;
+  assert.deepEqual(await f.complete(), ["script.greet"]);
+  f.home.entities = async () => [{ id: "script.greet" }];
+  assert.deepEqual(await f.complete(), []);
+  f.disconnect();
+  assert.deepEqual(await f.complete(), ["script.welcome", "script.porch"]);
+});
+
+test("failed, ambiguous or stale ownership cannot navigate or suggest an unrelated script", async () => {
+  const f = await fixture();
+  const ambiguous = scriptIdentities([
+    row,
+    { ...row, entity_id: "script.greeting" },
+  ]);
+  f.home.scripts = async () => ambiguous;
+  assert.equal(await f.define(), undefined);
+  assert.deepEqual(await f.complete(), []);
+  f.home.scripts = async () => {
+    throw new Error("unavailable");
+  };
+  assert.equal(await f.define(), undefined);
+  assert.deepEqual(await f.complete(), []);
+  assert.equal((await f.references("welcome:")).length, 1);
+  f.home.scripts = async () => scriptIdentities([row]);
+  assert.equal(await f.define(), undefined);
+  assert.equal(await f.complete(), undefined);
+  f.home.scripts = async () => {
+    f.doc.version++;
+    return ambiguous;
+  };
+  assert.equal(await f.define(), undefined);
+  assert.equal(await f.complete(), undefined);
 });

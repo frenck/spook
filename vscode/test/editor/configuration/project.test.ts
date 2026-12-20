@@ -1,3 +1,4 @@
+import { scriptIdentities } from "../../../src/editor/scripts/identities.ts";
 import { resolvePath } from "../../../src/editor/configuration/paths.ts";
 import assert from "node:assert/strict";
 import test from "node:test";
@@ -944,4 +945,34 @@ test("empty secret keys surface through includes without opening secrets.yaml", 
       message: "Enter a key after !secret.",
     },
   ]);
+});
+
+test("linked entity references distinguish swapped script IDs from action keys", async () => {
+  const data = await fixture({
+    [configuration]: "automation: !include calls.yaml",
+    "calls.yaml": `- actions:
+    - action: script.first
+    - action: script.second
+    - action: script.turn_on
+      target:
+        entity_id: script.first
+    - action: script.turn_off
+      target:
+        entity_id: script.second`,
+  });
+  const ids = scriptIdentities([
+    { entity_id: "script.first", script_key: "second", ownership: "file" },
+    { entity_id: "script.second", script_key: "first", ownership: "file" },
+  ]);
+  const lines = (id: string, linked = true) =>
+    data
+      .entityReferences(id, linked ? ids : undefined)
+      .map((hit) => hit.start.line);
+  assert.deepEqual(lines("script.first"), [3, 6]);
+  assert.deepEqual(lines("script.second"), [2, 9]);
+  assert.deepEqual(lines("script.first", false), [2, 6]);
+  assert.deepEqual(
+    data.entityReferences("script.first", scriptIdentities([])),
+    [],
+  );
 });

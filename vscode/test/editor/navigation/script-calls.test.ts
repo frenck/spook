@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { scriptIdentities } from "../../../src/editor/scripts/identities.ts";
 import { project } from "../../../src/editor/configuration/project.ts";
 
 function load(scripts: string, automations: string) {
@@ -91,4 +92,62 @@ test("no guessed edges for stop actions, templates, unknown or ambiguous scripts
     duplicate.calls().at("configuration.yaml", text.lastIndexOf("wake")),
     undefined,
   );
+});
+
+test("only entity slots follow registry renames, including selection on a non-call", async () => {
+  const script = "wake:\n  sequence: []\nmorning:\n  sequence: []";
+  const text = `- alias: Dawn
+  actions:
+    - action: script.morning
+    - action: script.turn_on
+      target:
+        entity_id: script.morning
+    - action: script.turn_off
+      target:
+        entity_id: script.morning`;
+  const data = await load(script, text);
+  const rename = {
+    entity_id: "script.morning",
+    script_key: "wake",
+    ownership: "file",
+  };
+  const calls = data.calls(scriptIdentities([rename]));
+  const dawn = calls.at("automations.yaml", text.indexOf("Dawn"))!;
+  const wake = calls.at("scripts.yaml", script.indexOf("wake"))!;
+  const morning = calls.at("scripts.yaml", script.indexOf("morning"))!;
+  const first = text.indexOf("script.morning");
+  const second = text.indexOf("script.morning", first + 1);
+  assert.equal(calls.at("automations.yaml", first), morning);
+  assert.equal(calls.at("automations.yaml", second), wake);
+  assert.equal(
+    calls.at("automations.yaml", text.lastIndexOf("script.morning")),
+    wake,
+  );
+  assert.deepEqual(
+    calls.outgoing
+      .get(dawn)
+      ?.get(wake)
+      ?.map((site) => site.start),
+    [second],
+  );
+  assert.deepEqual(
+    calls.incoming
+      .get(morning)
+      ?.get(dawn)
+      ?.map((site) => site.start),
+    [first],
+  );
+  assert.equal(
+    data.calls().at("automations.yaml", second)?.id,
+    "script.morning",
+  );
+  for (const rows of [
+    [],
+    [rename, { ...rename, entity_id: "script.another" }],
+  ]) {
+    const ambiguous = data.calls(scriptIdentities(rows));
+    assert.equal(ambiguous.at("automations.yaml", second), undefined);
+    assert.equal(ambiguous.at("automations.yaml", first)?.id, "script.morning");
+    assert.equal(ambiguous.outgoing.get(dawn)?.get(morning)?.length, 1);
+  }
 });

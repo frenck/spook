@@ -6,8 +6,12 @@ import {
   positionAt,
 } from "../completion/action-position.ts";
 import { sections } from "../configuration/sections.ts";
+import type { scriptIdentities } from "../scripts/identities.ts";
+
+type Identities = ReturnType<typeof scriptIdentities>;
 
 export type ScriptLink = {
+  entity?: true;
   id: string;
   definition: boolean;
   start: number;
@@ -91,7 +95,7 @@ export function collectScriptLinks(text: string, lines: LineCounter) {
     node: unknown,
     definition = false,
     invokes = false,
-    launch = false,
+    entity = false,
   ) {
     if (
       !isScalar(node) ||
@@ -111,7 +115,8 @@ export function collectScriptLinks(text: string, lines: LineCounter) {
         id,
         definition,
         invokes,
-        ...(launch && { launch: true }),
+        ...(entity && { entity: true as const }),
+        ...(entity && invokes && { launch: true }),
         start,
         end,
         from: lines.linePos(start),
@@ -123,8 +128,8 @@ export function collectScriptLinks(text: string, lines: LineCounter) {
     for (const { value, invokes, kind } of scriptSlots(root)) {
       if (isSeq(value))
         for (const item of value.items)
-          record(item, false, invokes, invokes && kind === "entity");
-      else record(value, false, invokes, invokes && kind === "entity");
+          record(item, false, invokes, kind === "entity");
+      else record(value, false, invokes, kind === "entity");
     }
   }
 
@@ -139,6 +144,7 @@ export type IndexedLink = ScriptLink & {
 };
 type Position = { line: number; col: number };
 type Hit = {
+  entity?: true;
   path: string;
   start: Position;
   end: Position;
@@ -163,14 +169,15 @@ export function scriptNavigation() {
     // navigation without turning them into calls in the call hierarchy.
     const links: ScriptLink[] = [...entries];
     const seen = new Set(entries.map((entry) => entry.start));
-    for (const { id, definition, from, to } of entries)
-      record(id, { path, start: from, end: to, definition });
+    for (const { id, definition, from, to, entity } of entries)
+      record(id, { path, start: from, end: to, definition, entity });
     for (const { id, start } of entities) {
       if (!id.startsWith("script.") || seen.has(start)) continue;
       const end = start + id.length;
-      links.push({ id, start, end, definition: false });
+      links.push({ id, start, end, definition: false, entity: true });
       record(id, {
         path,
+        entity: true,
         start: lines.linePos(start),
         end: lines.linePos(end),
         definition: false,
@@ -190,26 +197,45 @@ export function scriptNavigation() {
       definition: true,
     });
   }
+  function at(path: string, offset: number) {
+    return files
+      .get(path)
+      ?.find((item) => item.start <= offset && offset <= item.end);
+  }
   function locations(
     path: string,
     offset: number,
     mode: "definition" | "references" | "all",
+    identities?: Identities,
   ) {
-    const source = files
-      .get(path)
-      ?.find((item) => item.start <= offset && offset <= item.end);
+    const source = at(path, offset);
     if (!source || (mode === "definition" && source.definition)) return [];
-    return references(source.id, mode);
+    const action =
+      source.entity && identities ? identities.action(source.id) : source.id;
+    return action ? references(action, mode, identities) : [];
   }
   function references(
     id: string,
     mode: "definition" | "references" | "all" = "references",
-  ) {
-    return (hits.get(id) ?? []).flatMap(({ definition, ...location }) =>
-      mode === "all" || definition === (mode === "definition")
-        ? [location]
-        : [],
+    identities?: Identities,
+  ): (Omit<Hit, "definition" | "entity"> & { action?: string })[] {
+    // A renamed entity can share its spelling with another script's action.
+    // Only the entity slots in either bucket follow the registry mapping.
+    const renamed = identities?.entity(id);
+    const keys = renamed && renamed !== id ? [id, renamed] : [id];
+    return keys.flatMap((key) =>
+      (hits.get(key) ?? []).flatMap(({ definition, entity, ...location }) => {
+        if ((entity && identities ? identities.action(key) : key) !== id)
+          return [];
+        return mode === "all" || definition === (mode === "definition")
+          ? [
+              !entity && !definition && renamed && renamed !== id
+                ? { ...location, action: id }
+                : location,
+            ]
+          : [];
+      }),
     );
   }
-  return { add, named, locations, references };
+  return { add, named, at, locations, references };
 }

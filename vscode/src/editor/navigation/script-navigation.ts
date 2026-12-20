@@ -21,6 +21,12 @@ export function registerScriptNavigation(
   local: ConfigurationFile,
   live?: (doc: TextDocument) => Promise<HomeData | undefined>,
 ) {
+  async function registry(doc: TextDocument, current: () => boolean) {
+    const lookup = scriptLookup(async () => live?.(doc), current);
+    const identities = await lookup.read();
+    if (!current()) return;
+    return { home: lookup.home, identities, valid: lookup.valid };
+  }
   async function locations(
     doc: TextDocument,
     position: Position,
@@ -36,24 +42,34 @@ export function registerScriptNavigation(
       version === doc.version &&
       source.current();
     if (!current()) return;
-    const matches = source.data.scriptLocations(
-      source.path,
-      doc.offsetAt(position),
-      mode,
-    );
-    if (!matches.length && mode !== "definition") {
+    const offset = doc.offsetAt(position);
+    const link = source.data.scriptLinkAt(source.path, offset);
+    let matches;
+    if (link) {
+      // Direct actions always use the local script key, even after a rename.
+      const resolve = link.entity || mode !== "definition";
+      const snapshot = resolve ? await registry(doc, current) : undefined;
+      if (resolve && !snapshot) return;
+      matches = source.data.scriptLocations(
+        source.path,
+        offset,
+        mode,
+        snapshot?.identities,
+      );
+      if (snapshot && !(await snapshot.valid())) return;
+    } else {
+      if (mode === "definition") return;
       const lookup = scriptLookup(async () => live?.(doc), current);
-      const fields = await scriptFieldReferences(
+      matches = await scriptFieldReferences(
         source.data,
         source.path,
         doc.getText(),
-        doc.offsetAt(position),
+        offset,
         mode === "all",
         current,
         lookup.read,
       );
-      if (!fields || !(await lookup.valid())) return;
-      matches.push(...fields);
+      if (!matches || !(await lookup.valid())) return;
     }
     if (!matches.length) return;
     return matches.map(
@@ -69,8 +85,15 @@ export function registerScriptNavigation(
       local.selector,
       {
         async provideCompletionItems(doc, position, token) {
+          const version = doc.version;
           const source = await local.source(doc);
-          if (!source || token.isCancellationRequested) return;
+          if (!source) return;
+          const current = () =>
+            !token.isCancellationRequested &&
+            !doc.isClosed &&
+            version === doc.version &&
+            source.current();
+          if (!current()) return;
           const { data } = source;
           const scripts = data.symbols.filter(
             (item) => item.kind === "script" && item.id,
@@ -82,31 +105,38 @@ export function registerScriptNavigation(
             doc.offsetAt(position),
           );
           if (!span) return;
-          const home = await live?.(doc);
-          if (!source.current() || token.isCancellationRequested) return;
+          const snapshot =
+            span.kind === "entity" ? await registry(doc, current) : undefined;
+          if (span.kind === "entity" && !snapshot) return;
+          const home = snapshot ? snapshot.home : await live?.(doc);
+          if (!current()) return;
           const seen = new Set(span.existing);
-          if (home) {
+          if (home || snapshot) {
             const entries =
               span.kind === "action"
                 ? await home
-                    .actions()
+                    ?.actions()
                     .then((result) => result.actions)
                     .catch(() => [])
-                : await home.entities().catch(() => []);
+                : await home?.entities().catch(() => []);
             if (
-              (await live?.(doc)) !== home ||
-              !source.current() ||
-              token.isCancellationRequested
+              snapshot
+                ? !(await snapshot.valid())
+                : (await live?.(doc)) !== home || !current()
             )
               return;
-            for (const { id } of entries) seen.add(id);
+            for (const { id } of entries ?? []) seen.add(id);
           }
           const range = new Range(
             doc.positionAt(span.start),
             doc.positionAt(span.end),
           );
           const items: CompletionItem[] = [];
-          for (const { id, name, path } of scripts) {
+          for (const { id: action, name, path } of scripts) {
+            const id =
+              action && snapshot?.identities
+                ? snapshot.identities.entity(action)
+                : action;
             if (!id || seen.has(id) || !/^script\.[a-z0-9_]+$/.test(id))
               continue;
             seen.add(id);
