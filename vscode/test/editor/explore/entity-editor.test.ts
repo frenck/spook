@@ -74,6 +74,7 @@ test("open device registry pages only for current selections on the same home", 
     {} as Parameters<typeof registerEntities>[3],
   );
   const open = calls.get("spook.openDeviceInHome")!;
+  workspace.isTrusted = true;
   for (const device of devices) await open(device);
   await open({ ...devices[0] });
   await open(undefined);
@@ -86,6 +87,11 @@ test("open device registry pages only for current selections on the same home", 
 
   current = { home: studioHome } as Remote;
   workspace.getConfiguration = () => ({ get: () => base });
+  const revoked = open(devices[0]);
+  workspace.isTrusted = false;
+  await revoked;
+  await open(devices[1]);
+  workspace.isTrusted = true;
   const pending = open(devices[0]);
   current = { home: "https://other.test/" } as Remote;
   await pending;

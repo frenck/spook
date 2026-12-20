@@ -191,6 +191,61 @@ test("device links work without members, ignore stale rows and require a registr
   assert.deepEqual(await result, { action: "openDevice", device });
 });
 
+const openDevice = "Open Device in Home Assistant";
+
+async function enterGroup(
+  kind: "area" | "device",
+  id: string,
+  outcome: "open" | "dismiss" | "abort" = "dismiss",
+) {
+  const { picker, pickers, result, reply, controller } = open();
+  const prompts: unknown[][] = [];
+  window.showInformationMessage = async (
+    message: string,
+    ...args: unknown[]
+  ) => {
+    assert.ok(message);
+    prompts.push(args);
+    if (outcome === "abort") controller.abort();
+    return outcome === "dismiss" ? undefined : openDevice;
+  };
+  picker.type("empty");
+  reply({
+    matches: [{ kind, id, name: "Empty", partial: false }],
+    more: false,
+  });
+  await picker.accept();
+  picker.activeItems = [picker.items[0]];
+  await picker.accept();
+  const choice = await result;
+  assert.ok(picker.disposed);
+  assert.equal(pickers.length, 1);
+  return { choice, prompts };
+}
+
+test("Enter on an empty device opens its page only after confirmation on the same home", async () => {
+  const device = "b".repeat(32);
+  for (const outcome of ["open", "dismiss", "abort"] as const) {
+    const { choice, prompts } = await enterGroup("device", device, outcome);
+    assert.deepEqual(prompts, [[{ modal: true }, openDevice]]);
+    assert.deepEqual(
+      choice,
+      outcome === "open" ? { action: "openDevice", device } : undefined,
+    );
+  }
+});
+
+test("Enter on an invalid device or empty area gives information without a link", async () => {
+  for (const [kind, id] of [
+    ["device", "invalid"],
+    ["area", "b".repeat(32)],
+  ] as const) {
+    const { choice, prompts } = await enterGroup(kind, id);
+    assert.deepEqual(prompts, [[]]);
+    assert.equal(choice, undefined);
+  }
+});
+
 test("Enter on a device still browses members and aborting drops a pending link", async () => {
   for (const abort of [true, false]) {
     const { picker, pickers, result, reply, controller } = open();

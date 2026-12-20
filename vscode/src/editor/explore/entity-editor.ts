@@ -119,9 +119,11 @@ export function registerEntities(
     kind: "entity" | "device",
     id?: string,
   ) {
-    if (remote !== current() || !validLinkId(kind, id)) return;
+    const allowed = () =>
+      remote === current() && (kind !== "device" || workspace.isTrusted);
+    if (!allowed() || !validLinkId(kind, id)) return;
     const base = await browserHome(remote.home);
-    if (!base || remote !== current()) return;
+    if (!base || !allowed()) return;
     if (!(await env.openExternal(Uri.parse(entityLink(base, kind, id)))))
       throw new Error("Could not open Home Assistant in your browser.");
   }
@@ -312,10 +314,8 @@ export function registerEntities(
         if (picking === controller) picking = undefined;
       });
       if (!result || controller.signal.aborted || remote !== current()) return;
-      if (result.action === "openDevice") {
-        if (!workspace.isTrusted) return;
+      if (result.action === "openDevice")
         return openInHome(remote, "device", result.device);
-      }
       id = result.leaf.id;
       if (!tree.leaf(id)) return;
       switch (result.action) {

@@ -268,8 +268,11 @@ Spook on the selected home. Spook searches names, aliases, locations and
 synonyms, and can match minor spelling mistakes. It returns up to 100 results
 in order of relevance and marks partial matches. Type again to filter the
 results locally. Select an entity to inspect it or a group to browse its
-entities. Use the external link button on a device to open its page in
-Home Assistant, even if the device has no visible entities. On older homes, **Find Entity…** still searches the local inventory.
+entities. If a device has no visible entities, press Enter and choose
+**Open Device in Home Assistant**. For a device with entities, inspect one
+of its entities and choose **Open device in Home Assistant**. The external
+link button on a device opens the same page directly. On older homes,
+**Find Entity…** still searches the local inventory.
 
 - Select an entity or run **Spook: Inspect Entity…** with the cursor on its
   ID. The inspector shows the owning integration when available. Search

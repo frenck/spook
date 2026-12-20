@@ -26,6 +26,29 @@ await workbench(testHome, async ({ home, page, command, status, picker }) => {
   await page.keyboard.press("Enter");
   await status("Test Home");
 
+  // A device can be searchable even when the home exposes no entity for it.
+  await command("Search Home Assistant");
+  const input = picker.locator("input").first();
+  await picker
+    .getByText("Search Home Assistant · Test Home", { exact: true })
+    .waitFor();
+  await input.fill("Empty hub");
+  await input.press("Enter");
+  await picker
+    .locator(".monaco-list-row.focused")
+    .filter({ hasText: "Empty hub" })
+    .waitFor();
+  await page.keyboard.press("Enter");
+  const dialog = page
+    .locator(".monaco-dialog-box")
+    .filter({ hasText: "No visible entities for “Empty hub” on Test Home." });
+  await dialog
+    .getByRole("button", { name: "Open Device in Home Assistant" })
+    .waitFor();
+  await page.keyboard.press("Escape");
+  await dialog.waitFor({ state: "hidden" });
+  console.log("Reached and cancelled the empty device link by keyboard");
+
   async function rejectedReconnect(scenario, notice) {
     home.deny(scenario);
     try {

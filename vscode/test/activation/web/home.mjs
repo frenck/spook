@@ -225,7 +225,12 @@ export async function testHome() {
           protocol_max: 1,
           protocol: 1,
           reason: null,
-          capabilities: ["automation.open", "script.open", "dashboard.open"],
+          capabilities: [
+            "automation.open",
+            "script.open",
+            "dashboard.open",
+            "editor.find",
+          ],
         };
         // A changed account passes negotiation. Only the identity check can
         // distinguish it from the original administrator on the same home.
@@ -240,6 +245,23 @@ export async function testHome() {
       }
       if (ready && denial === "different_account")
         changedAccount.requests.push(type);
+      if (ready && type === "get_states") return success([]);
+      if (
+        ready &&
+        type === "spook/editor/find" &&
+        message.query === "Empty hub"
+      )
+        return success({
+          matches: [
+            {
+              kind: "device",
+              id: "c".repeat(32),
+              name: "Empty hub",
+              partial: false,
+            },
+          ],
+          more: false,
+        });
       if (ready && type === "get_config")
         return success({
           location_name: "Test Home",

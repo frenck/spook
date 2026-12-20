@@ -196,11 +196,20 @@ export async function searchHome(
   }
   if (!selected || signal.aborted) return;
   if ("leaf" in selected || "device" in selected) return selected;
-  return pickEntity(
-    remote.name,
-    members(selected, entities.values()),
-    display(selected.name),
-    signal,
-    find,
+  const group = members(selected, entities.values());
+  const name = display(selected.name);
+  if (group.length) return pickEntity(remote.name, group, name, signal, find);
+  const message = `No visible entities for “${name}” on ${display(remote.name)}.`;
+  if (selected.kind !== "device" || !validLinkId("device", selected.id)) {
+    void window.showInformationMessage(message);
+    return;
+  }
+  const open = "Open Device in Home Assistant";
+  const choice = await window.showInformationMessage(
+    message,
+    { modal: true },
+    open,
   );
+  if (choice === open && !signal.aborted)
+    return { action: "openDevice", device: selected.id };
 }
