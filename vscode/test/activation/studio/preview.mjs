@@ -52,6 +52,30 @@ try {
     join(rootfs, "root/.code-server/settings.json"),
     join(profile, "User/settings.json"),
   );
+  // Only the settings editor_preview.configure pins, not the upstream defaults.
+  const generated = JSON.parse(
+    readFileSync(join(rootfs, "root/.code-server/settings.json"), "utf8"),
+  );
+  const associations = generated["files.associations"];
+  for (const pattern of [
+    "configuration.yaml",
+    "automations.yaml",
+    "scripts.yaml",
+    "scenes.yaml",
+    "**/packages/**/*.yaml",
+    "**/blueprints/**/*.yaml",
+  ])
+    assert.equal(associations[pattern], "spook-yaml", pattern);
+  assert.equal(associations["*.yaml"], undefined);
+  assert.equal(generated["[home-assistant]"], undefined);
+  assert.deepEqual(generated["[spook-yaml]"], {
+    ...generated["[yaml]"],
+    "editor.defaultFormatter": "frenck.spook",
+  });
+  const inputTags = generated["yaml.customTags"].filter(
+    (tag) => tag.split(/\s+/)[0] === "!input",
+  );
+  assert.deepEqual(inputTags, ["!input scalar"]);
   mkdirSync(folder);
   writeFileSync(
     join(folder, "configuration.yaml"),

@@ -326,7 +326,7 @@ jobs:
             sha256sum spook.zip spook.vsix
             echo '```'
             if [ "$PUBLISH_EDITORS" = true ]; then
-              echo 'Separate jobs publish to the VS Code Marketplace and Open VSX. Check each job for its result.'
+              echo 'Check both uploads and both public listing checks for the VS Code Marketplace and Open VSX.'
             else
               echo 'Registry publication is disabled for this release.'
             fi
@@ -391,12 +391,6 @@ jobs:
           test -n "$OVSX_PAT" || { echo "Missing OVSX_PAT"; exit 1; }
           vscode/node_modules/.bin/ovsx publish --packagePath vscode/dist/spook.vsix
 
-      - name: Confirm the stable version in the public listing
-        env:
-          RELEASE_TAG: ${{ github.event.release.tag_name }}
-          REGISTRY: ${{ matrix.registry }}
-        run: python3 -m script.editor_publish "$RELEASE_TAG" --verify-registry "$REGISTRY"
-
       - name: Summarize this registry upload
         if: always()
         continue-on-error: true
@@ -406,9 +400,71 @@ jobs:
           REGISTRY: ${{ matrix.registry == 'marketplace' && 'VS Code Marketplace' || 'Open VSX' }}
         run: |
           if [ "$RESULT" = success ]; then
-            printf 'Published `spook.vsix` for `%s` to %s and verified the version in the public listing.\n' "$RELEASE_TAG" "$REGISTRY"
+            printf 'Uploaded `spook.vsix` for `%s` to %s. Public listing verification follows both uploads.\n' "$RELEASE_TAG" "$REGISTRY"
           else
             printf 'Publication to %s for `%s` was not confirmed (%s). Check the registry before retrying.\n' "$REGISTRY" "$RELEASE_TAG" "$RESULT"
+          fi >> "$GITHUB_STEP_SUMMARY"
+
+  # A slow index can exhaust the polling window after upload succeeds.
+  # Re-running only failed jobs must never repeat an acknowledged upload.
+  verify-registries:
+    name: Verify public listing on ${{ matrix.registry }}
+    needs: [registries, sign]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        registry: [marketplace, open-vsx]
+    steps:
+      - name: Check out the release
+        uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v7.2.0
+        with:
+          node-version-file: "frontend/.nvmrc"
+          package-manager-cache: false
+
+      - name: Install locked publication tools
+        run: npm ci --ignore-scripts --prefix vscode
+
+      - name: Fetch the signed release
+        uses: actions/download-artifact@v8.0.2
+        with:
+          name: signing-artifacts-sign
+          path: vscode/dist/
+
+      - name: Verify the original signed assets
+        env:
+          RELEASE_TAG: ${{ github.event.release.tag_name }}
+          SIGNED: ${{ needs.sign.outputs.signed }}
+        run: |
+          actual=$(python3 -m script.editor_publish "$RELEASE_TAG")
+          test -n "$SIGNED" && test "$actual" = "$SIGNED" || exit 1
+
+      - name: Confirm the stable version in the public listing
+        env:
+          RELEASE_TAG: ${{ github.event.release.tag_name }}
+          REGISTRY: ${{ matrix.registry }}
+        run: python3 -m script.editor_publish "$RELEASE_TAG" --verify-registry "$REGISTRY"
+
+      - name: Summarize the public listing check
+        if: always()
+        continue-on-error: true
+        env:
+          RESULT: ${{ job.status }}
+          RELEASE_TAG: ${{ github.event.release.tag_name }}
+          REGISTRY: ${{ matrix.registry == 'marketplace' && 'VS Code Marketplace' || 'Open VSX' }}
+        run: |
+          if [ "$RESULT" = success ]; then
+            printf 'Verified `frenck.spook` for `%s` in the public %s listing.\n' "$RELEASE_TAG" "$REGISTRY"
+          else
+            printf 'The %s listing for `%s` was not confirmed (%s). Re-run this verification job to check again without uploading.\n' "$REGISTRY" "$RELEASE_TAG" "$RESULT"
           fi >> "$GITHUB_STEP_SUMMARY"
 
   # /whats-new is built from the releases on GitHub, so the site has to be

@@ -10,6 +10,7 @@ from unittest.mock import Mock
 from pathlib import Path
 
 import pytest
+import yaml
 
 from script import editor_publish
 from script.editor_publish import fingerprint, publish, registry_has_version
@@ -317,3 +318,30 @@ def test_runner_python_syntax(filename: str) -> None:
     """Signing and publication run on system Python outside the project environment."""
     source = Path(editor_publish.__file__).with_name(filename)
     ast.parse(source.read_text(), filename=filename, feature_version=(3, 11))
+
+
+def test_registry_verification_retry() -> None:
+    """A listing timeout can be retried without repeating an upload or exposing a PAT."""
+    workflow = Path(__file__).parents[1] / ".github/workflows/release.yaml"
+    jobs = yaml.safe_load(workflow.read_text())["jobs"]
+    upload = jobs["registries"]
+    verify = jobs["verify-registries"]
+    assert set(verify["needs"]) == {"registries", "sign"}
+    assert "if" not in verify
+    assert verify["permissions"] == {"contents": "read"}
+    assert verify["strategy"] == upload["strategy"]
+    assert set(verify["strategy"]["matrix"]["registry"]) == {"marketplace", "open-vsx"}
+    assert "secrets." not in json.dumps(verify)
+    assert "--verify-registry" not in json.dumps(upload)
+    commands = [step["run"] for step in verify["steps"] if "run" in step]
+    assert all(" publish " not in command for command in commands)
+    check = next(
+        step for step in verify["steps"] if "--verify-registry" in step.get("run", "")
+    )
+    assert check["env"]["REGISTRY"] == "${{ matrix.registry }}"
+    assert check["env"]["RELEASE_TAG"] == "${{ github.event.release.tag_name }}"
+    assert not check.get("continue-on-error")
+    assert any(
+        'test "$actual" = "$SIGNED"' in command
+        for command in commands[: commands.index(check["run"])]
+    )
