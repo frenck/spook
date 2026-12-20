@@ -712,9 +712,11 @@ class RainQuestion(Question):
             _require(part.slots, CONDITION, PRECIPITATION)
             return _some_slot(part, _rains, PRECIPITATION)
 
-        if amount is not None:
+        # With both, a slot one of them says no to is no, whatever the other
+        # lacks: then only the slots say what is missing.
+        if self.chance is None:
             _require(part.slots, PRECIPITATION)
-        if self.chance is not None:
+        elif amount is None:
             _require(part.slots, PRECIPITATION_PROBABILITY)
 
         # What a slot could not tell, for the error when no slot says yes.
@@ -890,9 +892,9 @@ class WeatherWindowQuestion(Question):
         """Return the first stretch, with its start and its end."""
         part = slots_in_window(forecast, window)
         _require(part.slots, CONDITION, PRECIPITATION, PRECIPITATION_PROBABILITY)
+        # No presence check of the temperature or the wind: a wet slot is no
+        # without them, so only the slots say what is missing.
         checks = [check for check in (self.temperature, self.wind) if check]
-        for check in checks:
-            check.required(part.slots, forecast.forecast_type)
 
         # What a slot could not tell, for the error when there is no stretch.
         unknown: list[str] = []

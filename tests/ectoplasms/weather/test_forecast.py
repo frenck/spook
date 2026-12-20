@@ -392,6 +392,13 @@ class TestRain:
             "field": "precipitation_probability"
         }
 
+    def test_both_without_chances_and_no_amount(self) -> None:
+        """Test an amount that rules out every slot is a no, without chances."""
+        forecast = _forecast({"precipitation": 0}, {"precipitation": 0.5})
+        question = RainQuestion(amount=Bound(1, "mm"), chance=60)
+
+        assert ask(question, forecast, _next(2), NOW).expected is False
+
     def test_a_chance_without_chances(self) -> None:
         """Test a chance asked of a forecast that has none is not known."""
         forecast = _forecast({"precipitation": 2}, {"precipitation": 0})
@@ -780,6 +787,23 @@ class TestWeatherWindow:
             ask(question, forecast, _next(3), NOW)
 
         assert err.value.translation_placeholders == {"field": "temperature"}
+
+    def test_wet_without_wind_is_no(self) -> None:
+        """Test a wet window is no stretch, even without any wind."""
+        forecast = _forecast(RAINY, RAINY)
+        question = WeatherWindowQuestion(HOUR, wind=_wind("below", 20))
+
+        assert ask(question, forecast, _next(2), NOW).expected is False
+
+    def test_dry_without_wind_is_not_known(self) -> None:
+        """Test a dry window without any wind names the wind."""
+        forecast = _forecast(SUNNY, SUNNY)
+        question = WeatherWindowQuestion(HOUR, wind=_wind("below", 20))
+
+        with pytest.raises(ForecastNotKnownError) as err:
+            ask(question, forecast, _next(2), NOW)
+
+        assert err.value.translation_placeholders == {"field": "wind_speed"}
 
     def test_runs_until_the_window_ends(self) -> None:
         """Test a stretch that lasts to the end of the window ends there."""
