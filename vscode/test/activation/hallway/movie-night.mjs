@@ -127,6 +127,11 @@ export async function checkMovieNight(page, home) {
     await call.waitFor();
     await undoTyping();
     await call.waitFor({ state: "hidden" });
+    // The previous error can outlive the line that triggered it.
+    await page
+      .locator(".monaco-editor .squiggly-error:visible")
+      .first()
+      .waitFor({ state: "hidden" });
     assert.deepEqual(await stored(), before);
     console.log(
       "Reviewed and undid a required response variable without saving",
@@ -150,7 +155,16 @@ export async function checkMovieNight(page, home) {
       .locator(".monaco-editor .squiggly-error:visible")
       .first()
       .waitFor();
-    await assignment.click({ position: { x: 65, y: 8 } });
+    await page.keyboard.press("Home");
+    await page.keyboard.press("ArrowRight");
+    await page.keyboard.press("ControlOrMeta+k");
+    await page.keyboard.press("ControlOrMeta+i");
+    await page
+      .locator(".monaco-hover:visible")
+      .filter({ hasText: "action.response_unsupported" })
+      .first()
+      .waitFor();
+    await page.keyboard.press("Escape");
     await page.keyboard.press("ControlOrMeta+.");
     await page
       .locator(".action-widget .monaco-list-row:visible")
