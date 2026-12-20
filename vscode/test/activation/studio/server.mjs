@@ -3,6 +3,7 @@ import { join, resolve } from "node:path";
 import { existsSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { setTimeout as delay } from "node:timers/promises";
 import { availablePort } from "../web/home/assistant.mjs";
+import { ingress } from "./ingress.mjs";
 import { mixedSecret } from "../adoption/mixed.mjs";
 import { spawn } from "node:child_process";
 import { randomBytes } from "node:crypto";
@@ -22,6 +23,7 @@ export async function server({
   journal,
   traffic,
   expectNoTraffic = false,
+  useIngress = false,
   port,
 }) {
   const pairLog = join(root, "negotiated.jsonl");
@@ -31,7 +33,8 @@ export async function server({
     assert.ok(home && traffic);
     writeFileSync(traffic, "", { flag: "wx" });
   }
-  const origin = "http://127.0.0.1:" + (port ?? (await availablePort()));
+  const backend = port ?? (await availablePort());
+  const origin = "http://127.0.0.1:" + backend;
   const password = randomBytes(32).toString("hex");
   const child = spawn(
     join(directory, "lib/node"),
@@ -78,6 +81,7 @@ export async function server({
   const stopped = once(child, "close").catch(() => {});
   const page = await browser.newPage();
   page.setDefaultTimeout(20000);
+  let proxy;
   try {
     for (let i = 0; i < 150; i++) {
       if (!child.pid || child.exitCode !== null)
@@ -92,12 +96,42 @@ export async function server({
         break;
       await delay(100);
     }
-    await page.goto(origin + "/?folder=" + encodeURIComponent(folder));
-    const input = page.locator("input[type=password]");
+    // Keep the backend password even on loopback. The proxy simulates
+    // path routing, not Supervisor's authentication of the browser.
+    if (useIngress) proxy = await ingress(backend);
+    const base = proxy?.url ?? origin + "/";
+    const url = base + "?folder=" + encodeURIComponent(folder);
+    let workbench = page;
+    if (proxy) {
+      // Model the app panel as a same-origin frame. Only the outer shell
+      // is synthetic. Browser navigation inside it must cross the proxy.
+      const shell = new URL("/studio-panel", base).href;
+      await page.route(shell, (route) =>
+        route.fulfill({
+          contentType: "text/html",
+          body: `<!doctype html><iframe name="studio" style="position:fixed;inset:0;width:100%;height:100%;border:0" src="${url}"></iframe>`,
+        }),
+      );
+      await page.goto(shell);
+      workbench = page.frame({ name: "studio" });
+      assert.ok(workbench, "Missing Studio panel");
+    } else await page.goto(url);
+    const input = workbench.locator("input[type=password]");
     await input.fill(password);
     await input.press("Enter");
-    await page.locator(".monaco-workbench").waitFor();
-    await check(page);
+    await workbench.locator(".monaco-workbench").waitFor();
+    if (proxy) {
+      await check(page, workbench);
+      assert.ok(
+        workbench.url().startsWith(base),
+        "Studio left the Ingress path",
+      );
+      assert.ok(proxy.requests > 0, "No HTTP requests through Ingress");
+      assert.ok(proxy.upgrades > 0, "No WebSocket upgrade through Ingress");
+      console.log(
+        "Verified Studio HTTP and WebSocket routing through the Ingress fixture",
+      );
+    } else await check(page);
     if (home && !expectNoTraffic) {
       const version =
         integration ??
@@ -120,6 +154,7 @@ export async function server({
     }
   } finally {
     await page.close();
+    await proxy?.close();
     if (child.pid && child.exitCode === null && !child.signalCode) {
       process.kill(-child.pid, "SIGTERM");
     }

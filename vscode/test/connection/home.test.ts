@@ -26,6 +26,9 @@ test("do not turn private ingress paths into connection endpoints", () => {
     "/api/hassio_ingress/private-value",
     "/proxy/api//hassio_ingress/private-value/",
     "/proxy/api%2Fhassio_ingress%2Fprivate-value",
+    "/proxy/api%252Fhassio_ingress%252Fprivate-value",
+    "/50%25/%252561pi%255Chassio%255fingress%252Fprivate-value",
+    "/proxy/api%2525252fhassio_ingress/private-value",
     "/proxy/%61pi/hassio%5fingress/private-value",
     "/proxy/api/hassio_ingress/private-value?folder=/config",
   ])
@@ -43,10 +46,19 @@ test("do not turn private ingress paths into connection endpoints", () => {
   );
 });
 
+test("inspect nested escapes without changing valid reverse proxy paths", () => {
+  for (const prefix of ["50%25", "app%2520prefix", "caf%C3%A9", "proxy%252Fha"])
+    assert.equal(
+      endpoint("https://example.org/" + prefix),
+      "wss://example.org/" + prefix + "/api/websocket",
+    );
+});
+
 test("invalid addresses never escape in parser errors", () => {
   for (const address of [
     "https://[private-value",
     "https://example.org/priv%ZZ",
+    "https://example.org/api%252525252Fhassio_ingress/private-value",
     "https://example.org/?",
     "https://example.org/#",
   ])

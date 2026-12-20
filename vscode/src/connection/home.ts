@@ -35,9 +35,17 @@ export function homeURL(address: string): string {
     // URL parser exceptions can include the original input.
     throw new Error("Invalid Home Assistant address");
   }
-  // A reverse proxy can mount Home Assistant below an arbitrary prefix.
-  if (/\/api\/+hassio_ingress(?:\/|$)/i.test(path.replaceAll("\\", "/")))
-    throw new IngressAddressError();
+  // Proxies can encode the same path more than once. Inspect the ASCII
+  // escapes without rewriting the URL or rejecting a literal percent sign.
+  for (let depth = 1; ; depth++) {
+    if (/\/api\/+hassio_ingress(?:\/|$)/i.test(path.replaceAll("\\", "/")))
+      throw new IngressAddressError();
+    if (!/%[0-7][\da-f]/i.test(path)) break;
+    if (depth === 4) throw new Error("Invalid Home Assistant address");
+    path = path.replace(/%([0-7][\da-f])/gi, (_, hex) =>
+      String.fromCharCode(parseInt(hex, 16)),
+    );
+  }
   const local =
     ["localhost", "127.0.0.1", "[::1]"].includes(url.hostname) || plainLAN(url);
   if (

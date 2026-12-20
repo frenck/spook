@@ -16,6 +16,7 @@ import { join, resolve } from "node:path";
 import { chromium } from "playwright";
 import { parse } from "yaml";
 import { assistant } from "../web/home/assistant.mjs";
+import { checkStudioSignIn } from "./browse.mjs";
 import { checkPair } from "./pair.mjs";
 import { server } from "./server.mjs";
 
@@ -64,6 +65,8 @@ try {
   assert.equal(app.version, version);
   assert.equal(app.slug, "spook_studio_preview");
   assert.equal(app.boot, "manual");
+  assert.equal(app.ingress, true);
+  assert.equal(app.homeassistant_api, true);
   // The standalone server skips the app's Marketplace installation step.
   const installs = readFileSync(
     resolve(process.argv[2], "vscode.extensions"),
@@ -145,7 +148,16 @@ try {
     browser,
     installed: manifest.version,
     integration: app.version,
-    check: (page) => checkPair(page, home, "Original", "Studio preview"),
+    useIngress: true,
+    async check(page, workbench) {
+      await workbench
+        .locator(".statusbar-item:visible")
+        .filter({ hasText: "Test Home" })
+        .first()
+        .waitFor();
+      await checkStudioSignIn(page, workbench);
+      await checkPair(page, home, "Original", "Studio preview", workbench);
+    },
   });
   assert.deepEqual(yamlOwners(extensions), []);
   console.log(

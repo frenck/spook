@@ -24,12 +24,18 @@ export async function browserHome(home: string) {
       throw new Error(
         "Replace the ingress link in spook.studio.browserUrl with your Home Assistant base address.",
       );
+    if (saved)
+      throw new Error(
+        "Replace the invalid address in spook.studio.browserUrl with your Home Assistant base address.",
+      );
     throw error;
   }
   const host = new URL(url).hostname.replace(/\.$/, "");
   if (host === "supervisor" || host.endsWith(".invalid"))
     throw new Error(
-      "Use the Home Assistant address you visit in your browser.",
+      saved
+        ? "Set spook.studio.browserUrl to the Home Assistant address you visit in your browser."
+        : "Use the Home Assistant address you visit in your browser.",
     );
   if (!saved) await settings.update("browserUrl", url, true);
   return url;

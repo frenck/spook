@@ -2447,8 +2447,14 @@ The preview uses Spook for configuration, automations, scripts, scenes,
 packages and blueprints, preserves ESPHome associations and leaves other
 YAML with the ordinary YAML editor.
 
-The test copies those built-ins and settings into a temporary standalone
-server and saves an automation on disposable Home Assistant. It leaves the
+The preview test copies those built-ins and settings into a temporary
+standalone server. A local proxy serves Studio in a same-origin frame
+under a random Ingress path. The test checks HTTP and WebSocket routing,
+cancels sign-in to a second home and saves an automation on the original
+disposable home. It uses a test password and simulates the Supervisor
+connection. Real Ingress authentication still needs an installed app.
+
+The test leaves the
 output directory for an image build. It does not install or start an app on
 your home. An installed preview still shares writable configuration files
 with the regular app. Test on a disposable instance, keep the prior release

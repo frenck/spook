@@ -80,6 +80,36 @@ for (const saved of [true, false]) {
   });
 }
 
+test("Studio asks to replace a saved doubly encoded ingress path without opening it", async () => {
+  const h = studio(
+    "https://example.org/proxy/api%252Fhassio_ingress%252Ffake-token/",
+  );
+  await assert.rejects(openHome(studioHome), (error: Error) => {
+    assert.match(error.message, /Replace .*spook\.studio\.browserUrl/);
+    assert.doesNotMatch(error.message, /fake-token/);
+    return true;
+  });
+  assert.deepEqual(h.opened, []);
+  assert.deepEqual(h.writes, []);
+});
+
+test("unusable saved Studio addresses point to the setting without showing the URL", async () => {
+  for (const address of [
+    "http://supervisor/core",
+    "https://private.invalid/",
+    "https://[private",
+  ]) {
+    const h = studio(address);
+    await assert.rejects(openHome(studioHome), (error: Error) => {
+      assert.match(error.message, /spook\.studio\.browserUrl/);
+      assert.doesNotMatch(error.message, /private|supervisor/);
+      return true;
+    });
+    assert.deepEqual(h.opened, []);
+    assert.deepEqual(h.writes, []);
+  }
+});
+
 test("cancelling the Studio browser address leaves settings and browser alone", async () => {
   const h = studio();
   await openHome(studioHome);

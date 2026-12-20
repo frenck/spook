@@ -1,5 +1,5 @@
-export async function checkBrowse(page) {
-  const picker = page.locator(".quick-input-widget");
+function commands(page, workbench = page) {
+  const picker = workbench.locator(".quick-input-widget");
   const input = picker.locator("input").first();
   const rows = picker.locator(".monaco-list-row:visible");
 
@@ -11,13 +11,18 @@ export async function checkBrowse(page) {
     await picker.filter({ hasText: title }).waitFor();
   }
 
+  return { picker, input, rows, browse };
+}
+
+export async function checkStudioSignIn(page, workbench = page) {
+  const { picker, input, rows, browse: command } = commands(page, workbench);
   // Cancel before choosing a sign-in method. The following browse checks
   // must still use the original Supervisor connection.
-  await browse("Connect to Home Assistant", "Enter Home Assistant URL");
+  await command("Connect to Home Assistant", "Enter Home Assistant URL");
   await input.fill("https://example.invalid/");
   await rows.first().filter({ hasText: "Enter Home Assistant URL" }).waitFor();
   await page.keyboard.press("Enter");
-  const warning = page
+  const warning = workbench
     .locator(".monaco-dialog-box:visible")
     .filter({ hasText: "Studio Code Server cannot receive" });
   await warning.getByRole("button", { name: /Paste Access Token/ }).waitFor();
@@ -25,6 +30,11 @@ export async function checkBrowse(page) {
   await page.keyboard.press("Escape");
   await warning.waitFor({ state: "hidden" });
   await picker.waitFor({ state: "hidden" });
+}
+
+export async function checkBrowse(page) {
+  const { picker, input, rows, browse } = commands(page);
+  await checkStudioSignIn(page);
 
   // Prism exists only on this disposable home. Escape keeps the external
   // Integrations page closed.
