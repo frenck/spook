@@ -1,7 +1,10 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { homeData, type HomeData } from "../../../src/editor/home/home-data.ts";
-import { scriptInputProblems } from "../../../src/editor/scripts/input-check.ts";
+import {
+  localScriptInputProblems,
+  scriptInputProblems,
+} from "../../../src/editor/scripts/input-check.ts";
 
 function home(input = "room") {
   let required = true;
@@ -254,4 +257,83 @@ test("fix input casing in both call styles but do not insert unquoted YAML keywo
     assert.equal(keyword.replacement, undefined);
     assert.deepEqual(keyword.missing, ["Yes"]);
   }
+});
+
+test("check each direct local call once per declaration and skip registry targets", async () => {
+  const reads: string[] = [];
+  const typo = direct + "\n    data: {'rom': hall}";
+  const issues = await localScriptInputProblems(
+    [
+      section(launch),
+      section(direct, 100),
+      section(typo, 200),
+      section(direct + "\n    data: {room: kitchen}", 300),
+    ],
+    async (action) => {
+      reads.push(action);
+      return { room: { required: true }, extra: { required: false } };
+    },
+    () => false,
+  );
+  assert.deepEqual(reads, ["script.welcome"]);
+  assert.deepEqual(
+    issues.map(({ start, code, missing, replacement }) => [
+      start,
+      code,
+      missing,
+      replacement,
+    ]),
+    [
+      [
+        100 + direct.indexOf("script."),
+        "script.missing_input",
+        ["room"],
+        undefined,
+      ],
+      [200 + typo.indexOf("rom"), "script.input_typo", undefined, "room"],
+    ],
+  );
+  for (const issue of issues) {
+    assert.match(issue.message, /^Local script · /);
+    assert.doesNotMatch(issue.message, /saved script/);
+  }
+});
+
+test("bound local reads including failures and reuse earlier results beyond the limit", async () => {
+  const calls = Array.from({ length: 50 }, (_, i) =>
+    section(direct + i, i * 100),
+  );
+  const reads: string[] = [];
+  const issues = await localScriptInputProblems(
+    [...calls, section(direct + "0", 5000)],
+    async (action) => {
+      reads.push(action);
+      if (action === "script.welcome0") return { room: { required: true } };
+      if (action === "script.welcome1") throw new Error("unreadable");
+      return undefined;
+    },
+    () => false,
+  );
+  assert.equal(reads.length, 32);
+  assert.equal(issues.length, 2);
+  assert.equal(issues[1].start, 5000 + direct.indexOf("script."));
+});
+
+test("cancel local checks before reading and discard partial results during a read", async () => {
+  let cancelled = true;
+  let reads = 0;
+  const check = () =>
+    localScriptInputProblems(
+      [section(direct), section(direct + "2"), section(direct + "3")],
+      async () => {
+        cancelled = ++reads === 2;
+        return { room: { required: true } };
+      },
+      () => cancelled,
+    );
+  assert.deepEqual(await check(), []);
+  assert.equal(reads, 0);
+  cancelled = false;
+  assert.deepEqual(await check(), []);
+  assert.equal(reads, 2);
 });

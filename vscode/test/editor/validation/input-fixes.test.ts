@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { registerHooks } from "node:module";
 import test from "node:test";
+import type { CompletionSource } from "../../../src/editor/completion/source.ts";
 import { homeData } from "../../../src/editor/home/home-data.ts";
 
 const stub =
@@ -64,6 +65,7 @@ async function fixesAt(
   target: string,
   code: string,
   message?: string,
+  local?: Pick<CompletionSource, "readScript" | "current">,
 ) {
   const source = prefix + text;
   registerInputFixes(async () => ({
@@ -72,6 +74,7 @@ async function fixesAt(
     data,
     kind,
     current: () => true,
+    ...local,
   }));
   const start = source.indexOf(target);
   assert.notEqual(start, -1);
@@ -469,5 +472,77 @@ test("script selector fixes check the diagnostic and edit only its setting", asy
     assert.equal(actions[0].edit.range.start, start);
     assert.equal(actions[0].edit.range.end, start + 3);
     assert.equal((await fix("stale")).actions, undefined);
+  }
+});
+
+test("offline script fixes use local fields and preserve caller offsets, quotes and comments", async () => {
+  const calls: string[] = [];
+  const local = {
+    current: () => true,
+    readScript: async (action: string) => {
+      calls.push(action);
+      return { room: { required: true } };
+    },
+  };
+  const prefix = "# Hall 👻\r\n";
+  const text = "actions:\r\n  - action: script.welcome # keep\r\n";
+  const missing = await fixesAt(
+    undefined,
+    "automation",
+    text,
+    prefix,
+    "script.welcome",
+    "script.missing_input",
+    undefined,
+    local,
+  );
+  const added = missing.actions[0].edit;
+  assert.equal(added.range.start, (prefix + text).lastIndexOf("\r\n"));
+  assert.equal(added.range.end, added.range.start);
+  assert.equal(added.value, "\r\n    data:\r\n      room:");
+
+  const script =
+    "sequence:\r\n  - action: script.welcome\r\n    data:\r\n      'rom': entry # keep\r\n";
+  const typo = await fixesAt(
+    undefined,
+    "script",
+    script,
+    prefix,
+    "rom",
+    "script.input_typo",
+    undefined,
+    local,
+  );
+  const edit = typo.actions[0].edit;
+  assert.equal(edit.value, "room");
+  assert.equal(edit.range.start, typo.start);
+  assert.equal(edit.range.end, typo.start + 3);
+  assert.deepEqual(calls, ["script.welcome", "script.welcome"]);
+});
+
+test("offline script fixes skip stale sources, unavailable fields and anchored callers", async () => {
+  for (const mode of ["stale", "missing", "failure", "anchor", "changed"]) {
+    let current = true;
+    const local = {
+      current: () => current,
+      readScript: async () => {
+        if (mode === "stale") current = false;
+        if (mode === "failure") throw Error("unavailable");
+        if (mode === "missing") return;
+        return { room: { required: mode !== "changed" } };
+      },
+    };
+    const { actions } = await fixesAt(
+      undefined,
+      "automation",
+      "actions:\n  - action: script.welcome\n",
+      mode === "anchor" ? "&shared\n" : "# Hall\n",
+      "script.welcome",
+      "script.missing_input",
+      undefined,
+      local,
+    );
+    assert.ok(!actions?.length, mode);
+    if (mode === "stale") assert.equal(current, false);
   }
 });

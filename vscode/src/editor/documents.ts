@@ -263,7 +263,7 @@ export function registerDocuments(
     lookup,
     dataFor,
     resolveSource,
-    linked.resolve,
+    linked.forValidation,
     projects,
     () => {
       scriptVersion++;

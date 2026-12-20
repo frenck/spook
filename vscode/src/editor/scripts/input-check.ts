@@ -33,15 +33,65 @@ export async function scriptInputProblems(
         : undefined,
     ]);
   if (cancelled()) return [];
-  const result: ScriptIssue[] = [];
   const catalog = new Map<string, ReturnType<typeof fieldsOf>>();
-  for (const call of calls) {
+  return checkCalls(calls, (call) => {
     const action = call.entity ? scripts?.action(call.entity) : call.action;
-    if (!action) continue;
+    if (!action) return;
     const fields = catalog.get(action) ?? fieldsOf(services, action);
     catalog.set(action, fields);
     const unsaved = draftScripts?.has(action) === true;
     const removed = unsaved ? removedScriptFields?.get(action) : undefined;
+    return { action, fields, unsaved, removed };
+  });
+}
+
+// A local lookup can read and parse a whole file. Bound the work per document,
+// including missing definitions, and still check every use of a known script.
+const localReadLimit = 32;
+
+export async function localScriptInputProblems(
+  sections: ValidationSection[],
+  readScript: (action: string) => Promise<Record<string, unknown> | undefined>,
+  cancelled: () => boolean,
+): Promise<ScriptIssue[]> {
+  if (cancelled()) return [];
+  const calls = sections
+    .flatMap(scriptCallSites)
+    .filter((call) => !call.entity);
+  const catalog = new Map<string, ReturnType<typeof fieldsOf>>();
+  for (const { action } of calls) {
+    if (catalog.has(action)) continue;
+    if (cancelled()) return [];
+    if (catalog.size >= localReadLimit) break;
+    const fields = await readScript(action).catch(() => undefined);
+    if (cancelled()) return [];
+    const key = action.slice("script.".length);
+    catalog.set(action, fieldsOf({ script: { [key]: { fields } } }, action));
+  }
+  return checkCalls(calls, ({ action }) => {
+    const fields = catalog.get(action);
+    if (fields) return { action, fields, local: true };
+  });
+}
+
+type Call = ReturnType<typeof scriptCallSites>[number];
+type Declaration = {
+  action: string;
+  fields: ReturnType<typeof fieldsOf>;
+  unsaved?: boolean;
+  local?: boolean;
+  removed?: ReadonlySet<string>;
+};
+
+function checkCalls(
+  calls: Call[],
+  resolve: (call: Call) => Declaration | undefined,
+) {
+  const result: ScriptIssue[] = [];
+  for (const call of calls) {
+    const declaration = resolve(call);
+    if (!declaration) continue;
+    const { action, fields, unsaved, removed, local } = declaration;
     if (!fields.size && !removed?.size) continue;
     const supplied = new Set(call.fields.map((field) => field.id));
     const missing = [...fields].flatMap(([key, field]) =>
@@ -55,7 +105,11 @@ export async function scriptInputProblems(
 
     // Home Assistant runs the saved script, so the warning must say the
     // unsaved fields are not what the call will get.
-    const prefix = unsaved ? "Unsaved script · " : "";
+    const prefix = local
+      ? "Local script · "
+      : unsaved
+        ? "Unsaved script · "
+        : "";
     const note = unsaved ? " Home Assistant still uses the saved script." : "";
     const corrected = new Set<string>();
     const typos = new Set<string>();

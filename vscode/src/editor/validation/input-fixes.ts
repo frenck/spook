@@ -1,6 +1,9 @@
 import { selectorProblems } from "../configuration/blueprints/selector-problems.ts";
 import { durationProblems } from "./duration.ts";
-import { scriptInputProblems } from "../scripts/input-check.ts";
+import {
+  localScriptInputProblems,
+  scriptInputProblems,
+} from "../scripts/input-check.ts";
 import { scriptInputEdit } from "../scripts/input-edit.ts";
 import { callProblems } from "../templates/calls/problems.ts";
 import { checkCapabilities } from "./capabilities/check.ts";
@@ -119,8 +122,8 @@ export function registerInputFixes(resolve: ResolveSource) {
           );
           return [action];
         }
-        if (!data) return;
         if (
+          data &&
           context.diagnostics.some(
             (issue) =>
               issue.source === "Spook" &&
@@ -159,7 +162,7 @@ export function registerInputFixes(resolve: ResolveSource) {
             issue.code === "action.target" &&
             issue.range.contains(range.start),
         );
-        if (incompatible) {
+        if (data && incompatible) {
           const title = "Choose a compatible entity…";
           const action = new CodeAction(title, CodeActionKind.QuickFix);
           action.command = {
@@ -174,6 +177,7 @@ export function registerInputFixes(resolve: ResolveSource) {
           return [action];
         }
         if (
+          data &&
           !dashboard &&
           !local &&
           text.includes("use_blueprint") &&
@@ -213,11 +217,17 @@ export function registerInputFixes(resolve: ResolveSource) {
         );
         if (scriptIssue) {
           const section = { kind, text, start: base, end: base + text.length };
-          const issues = await scriptInputProblems(
-            [section],
-            data,
-            cancelled,
-          ).catch(() => []);
+          const check = data
+            ? scriptInputProblems([section], data, cancelled)
+            : local && source.readScript && !dashboard
+              ? localScriptInputProblems(
+                  [section],
+                  source.readScript,
+                  cancelled,
+                )
+              : undefined;
+          if (!check) return;
+          const issues = await check.catch(() => []);
           if (cancelled()) return;
           const issue = issues.find(
             (item) =>
@@ -254,6 +264,7 @@ export function registerInputFixes(resolve: ResolveSource) {
           );
           return [fix];
         }
+        if (!data) return;
         const response = context.diagnostics.find(
           (issue) =>
             issue.source === "Spook" &&

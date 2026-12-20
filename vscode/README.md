@@ -1729,7 +1729,15 @@ When working offline, type `script.` after `action:` to see scripts from this
 configuration project. In a direct call, press **Ctrl+Space** under `data:` for
 input names, then again for boolean values, select options or target keys.
 Hover over an input name to read its local description. Spook skips ambiguous
-definitions. Calls through `script.turn_on` need a connected home to resolve
+definitions.
+
+A **Local script** warning flags a missing required input or a likely typo.
+Use **Quick Fix** to add the missing keys or correct the spelling. The check
+uses unsaved declarations in other files and refreshes visible callers as
+you edit. It checks up to 32 distinct scripts per document. Turn off
+`spook.actions.checkOnEdit` to disable these checks.
+
+Calls through `script.turn_on` need a connected home to resolve
 renamed entities.
 
 Hover over the action to see whether the caller waits. A direct call such as

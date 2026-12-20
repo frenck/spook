@@ -1,7 +1,10 @@
 import { selectorProblems } from "../configuration/blueprints/selector-problems.ts";
 import { responseProblems } from "../validation/response-values.ts";
 import { durationProblems } from "../validation/duration.ts";
-import { scriptInputProblems } from "../scripts/input-check.ts";
+import {
+  localScriptInputProblems,
+  scriptInputProblems,
+} from "../scripts/input-check.ts";
 import { managedLossWarnings } from "../roundtrip/losses.ts";
 import { callProblems } from "../templates/calls/problems.ts";
 import { syntaxProblems } from "./syntax-problems.ts";
@@ -55,7 +58,7 @@ export function registerYamlEditor(
   lookup: (uri: Uri) => Draft | undefined,
   dataFor: (doc: TextDocument) => HomeData | undefined,
   resolve: ResolveSource,
-  linked: ReturnType<typeof registerLinkedEditor>["resolve"],
+  linked: ReturnType<typeof registerLinkedEditor>["forValidation"],
   projects: ReturnType<typeof configurationProjects>,
   invalidateScripts: () => void = () => {},
 ) {
@@ -153,10 +156,38 @@ export function registerYamlEditor(
   );
 
   async function checkConfiguration(doc: TextDocument, request: number) {
+    const version = doc.version;
     const source = await linked(doc);
     if (request !== revision) return;
     if (!source) return capabilities.set(doc);
-    const cancelled = () => request !== revision || !source.current();
+    const cancelled = () =>
+      request !== revision ||
+      doc.isClosed ||
+      doc.version !== version ||
+      !source.current();
+    if (cancelled()) return;
+    const data = source.data;
+    if (!data) {
+      capabilities.set(doc);
+      if (
+        !source.readScript ||
+        !checkActionsOnEdit() ||
+        !source.sections.some((section) => section.text.includes("script."))
+      )
+        return;
+      const issues = await localScriptInputProblems(
+        source.sections,
+        source.readScript,
+        cancelled,
+      ).catch(() => []);
+      if (cancelled()) return;
+      const diagnostic = diagnosticsFor(doc);
+      inputs.set(
+        doc.uri,
+        issues.map((issue) => diagnostic(issue, DiagnosticSeverity.Warning)),
+      );
+      return;
+    }
     let sections: ValidationSection[] = source.sections;
     if (source.dashboard) {
       const text = doc.getText();
@@ -164,10 +195,10 @@ export function registerYamlEditor(
     }
     const results = await liveDiagnostics(
       doc,
-      source.data,
+      data,
       sections,
       cancelled,
-      (entities) => capabilities.set(doc, source.data, entities),
+      (entities) => capabilities.set(doc, data, entities),
     );
     if (!cancelled()) inputs.set(doc.uri, results);
   }
@@ -290,6 +321,10 @@ export function registerYamlEditor(
   return { changeHome, refreshConfiguration, refreshActions, refreshVisible };
 }
 
+function checkActionsOnEdit() {
+  return workspace.getConfiguration("spook.actions").get("checkOnEdit", true);
+}
+
 async function liveDiagnostics(
   doc: TextDocument,
   data: HomeData,
@@ -299,9 +334,7 @@ async function liveDiagnostics(
 ) {
   const schema = schemasFor(data);
   const local = Array.isArray(source);
-  const checkActionsOnEdit = workspace
-    .getConfiguration("spook.actions")
-    .get("checkOnEdit", true);
+  const enabled = checkActionsOnEdit();
   let watched: Entity[] = [];
   const sections = local ? source : [source];
   const [blueprint, values, actions, support, calls, scripts] =
@@ -317,23 +350,17 @@ async function liveDiagnostics(
               schema,
               cancelled,
               undefined,
-              checkActionsOnEdit,
+              enabled,
             )
-          : inputProblems(
-              source.text,
-              schema,
-              cancelled,
-              undefined,
-              checkActionsOnEdit,
-            ),
-      checkActionsOnEdit ? checkActions(sections, data, cancelled) : [],
-      checkActionsOnEdit
+          : inputProblems(source.text, schema, cancelled, undefined, enabled),
+      enabled ? checkActions(sections, data, cancelled) : [],
+      enabled
         ? checkCapabilities(sections, data, cancelled, (entities) => {
             watched = entities;
           }).catch(() => [])
         : [],
       callProblems(sections, data, cancelled).catch(() => []),
-      checkActionsOnEdit
+      enabled
         ? scriptInputProblems(sections, data, cancelled).catch(() => [])
         : [],
     ]);

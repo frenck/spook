@@ -41,13 +41,23 @@ export function registerLinkedEditor(
     if (!source || !source.current()) return;
     const domain = source.data.domain(source.path);
     const home = data && binding.matches(source) ? data : undefined;
+    const dashboard = source.data.area(source.path) === "dashboard";
+    const offline =
+      !home &&
+      !dashboard &&
+      !source.data.limited &&
+      source.data.parents(source.path).length <= 1;
     return {
       data: home,
+      readScript: offline
+        ? (action: string) =>
+            localScriptFields(source.data, source.path, doc.getText(), action)
+        : undefined,
       inInput: (offset: number) => inBlueprintInput(source, offset),
       project: source,
       readBlueprint: source.data.readBlueprint,
       domain,
-      dashboard: source.data.area(source.path) === "dashboard",
+      dashboard,
       dashboardThemes: source.data.dashboardThemes?.themes,
       dashboardRoutes: source.data.dashboardRoutes,
       dashboardOverrides: source.data.dashboardOverrides,
@@ -57,21 +67,26 @@ export function registerLinkedEditor(
       authoringArea: source.data.area(source.path),
       current: () =>
         source.current() &&
-        (!home || (home === data && binding.matches(source))),
+        home === (data && binding.matches(source) ? data : undefined),
+    };
+  }
+  async function forValidation(doc: TextDocument) {
+    const source = await localSource(doc);
+    if (!source?.current()) return;
+    if (!source.data) return source;
+    return {
+      ...source,
+      sections: [
+        ...source.sections,
+        ...templateFlows(doc, source.authoringArea),
+      ],
     };
   }
   async function resolve(doc: TextDocument) {
     if (!data) return;
-    const source = await localSource(doc);
+    const source = await forValidation(doc);
     if (source?.data && source.current())
-      return {
-        ...source,
-        data: source.data,
-        sections: [
-          ...source.sections,
-          ...templateFlows(doc, source.authoringArea),
-        ],
-      };
+      return { ...source, data: source.data };
   }
   const at: ResolveSource = async (doc, offset) => {
     const result = await localSource(doc);
@@ -99,12 +114,6 @@ export function registerLinkedEditor(
       )
     )
       return;
-    const project = result.project;
-    const offline =
-      section &&
-      !data &&
-      !project.data.limited &&
-      project.data.parents(project.path).length <= 1;
     // Jinja is also useful outside automation and script sections.
     return {
       data,
@@ -113,11 +122,11 @@ export function registerLinkedEditor(
       blueprintEntities: result.blueprintEntities,
       blueprintInput: result.inInput(offset),
       readBlueprint: result.readBlueprint,
-      ...(offline && {
-        localScripts: () => localScriptNames(project.data),
-        readScript: (action: string) =>
-          localScriptFields(project.data, project.path, doc.getText(), action),
-      }),
+      ...(section &&
+        result.readScript && {
+          localScripts: () => localScriptNames(result.project.data),
+          readScript: result.readScript,
+        }),
       ...(section ?? templateSource(doc, result.authoringArea, offset)),
     };
   };
@@ -126,6 +135,7 @@ export function registerLinkedEditor(
     linked: binding.linked,
     source: linkedSource(projects, binding.linked, current),
     resolve,
+    forValidation,
     hasFolders: () => !!workspace.workspaceFolders?.some(binding.linked),
     collectReferences: (remote: Remote, id: string, roles = false) =>
       linkedReferences(
