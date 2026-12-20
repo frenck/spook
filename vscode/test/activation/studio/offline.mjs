@@ -2,8 +2,6 @@ import { renameView } from "../rename-view.mjs";
 
 // Exercise local configuration editing in a fresh, trusted code-server folder.
 export async function offline(page) {
-  await page.getByRole("button", { name: "Keep Offline", exact: true }).click();
-
   const picker = page.locator(".quick-input-widget");
   const input = picker.locator("input").first();
   const rows = picker.locator(".monaco-list-row:visible");

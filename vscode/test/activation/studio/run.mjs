@@ -222,8 +222,11 @@ lovelace:
   installMixed(project);
   installSentences(project);
   await run(browser, async (page) => {
-    await offline(page);
+    await page
+      .getByRole("button", { name: "Keep Offline", exact: true })
+      .click();
     await checkSentences(page);
+    await offline(page);
   });
   assert.equal(
     readFileSync(join(project, "shared-steps.yaml"), "utf8").trim(),
