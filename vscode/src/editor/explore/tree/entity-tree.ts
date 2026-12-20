@@ -445,7 +445,7 @@ export function entityTree(context: ExtensionContext) {
     leaf,
     watched,
     watchChanges: watchChanges.event,
-    watchPins: () => [...pins.values()],
+    watchPins: () => watched.ids().flatMap((id) => pins.get(id) ?? []),
     watchItem,
     watchVisible(value: boolean) {
       watchVisible = value;

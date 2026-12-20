@@ -59,6 +59,43 @@ test("serialize writes across stores and preserve a renamed watch on stale remov
   await Promise.all([save, clear]);
 });
 
+test("move saved templates by text in the displayed order and keep current names", async () => {
+  const { pins, secrets } = fixture();
+  const second = templatePins(secrets);
+  const renamed = { ...one, name: "Lamp" };
+  const order = [one.template, two.template];
+  await pins.save(home, one);
+  await pins.save(home, two);
+  await pins.save(other, one);
+  const rename = second.save(home, renamed, one.name);
+  const move = pins.move(home, one.template, 1, order);
+  const stale = second.move(home, one.template, -1, order);
+  order.reverse();
+  await rename;
+  assert.equal(await move, true);
+  assert.equal(await stale, false);
+  assert.deepEqual(await pins.list(home), [two, renamed]);
+  assert.equal(await pins.move(home, one.template, -1, order), true);
+  assert.deepEqual(await pins.list(home), [renamed, two]);
+  assert.deepEqual(await pins.list(other), [one]);
+});
+
+test("boundary and stale moves do not write or restore deleted watches", async () => {
+  const { pins, secrets } = fixture();
+  await pins.save(home, one);
+  await pins.save(home, two);
+  secrets.store = async () => assert.fail("unexpected write");
+  const order = [one.template, two.template];
+  assert.equal(await pins.move(home, one.template, -1, order), false);
+  assert.equal(await pins.move(home, two.template, 1, order), false);
+  assert.equal(await pins.move(home, "{{ missing }}", 1, order), false);
+  assert.equal(await pins.move(home, one.template, 1, [one.template]), false);
+  const clear = templatePins(secrets).clear(home);
+  assert.equal(await pins.move(home, one.template, 1, order), false);
+  await clear;
+  assert.deepEqual(await pins.list(home), []);
+});
+
 test("reject unsafe names, secret tags, invalid expressions and oversized inputs", async () => {
   const { values, pins } = fixture();
   for (const name of [
@@ -113,6 +150,7 @@ test("corrupt secrets are neither disclosed nor overwritten, but clear still wor
       /The saved template watches could not be read\.$/,
     );
     await assert.rejects(pins.save(home, two));
+    await assert.rejects(pins.move(home, one.template, 1, [one.template]));
     assert.equal(values.get(key), raw);
   }
   await pins.clear(home);

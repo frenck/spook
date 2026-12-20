@@ -44,10 +44,21 @@ export function registerWatch(
   let active: Remote | undefined;
   let loaded: Promise<void> | undefined;
   let loadFailed = false;
+  function savedTemplates() {
+    return [...templates].filter((row) => row.name);
+  }
+
   const view = window.createTreeView<Row>("spook.watch", {
     treeDataProvider: {
       onDidChangeTreeData: changes.event,
-      getChildren: (row) => (row ? [] : [...tree.watchPins(), ...templates]),
+      getChildren: (row) =>
+        row
+          ? []
+          : [
+              ...tree.watchPins(),
+              ...savedTemplates(),
+              ...[...templates].filter((item) => !item.name),
+            ],
       async getTreeItem(row) {
         if ("template" in row) {
           if (!templates.has(row)) return new TreeItem("Disconnected");
@@ -177,8 +188,14 @@ export function registerWatch(
 
   function syncPin(row: Template, saved?: string, expected?: string) {
     if (!eligible(row)) return;
-    if (saved) row.name = saved;
-    else {
+    if (saved) {
+      // Newly saved expressions are appended in secret storage.
+      if (!row.name) {
+        templates.delete(row);
+        templates.add(row);
+      }
+      row.name = saved;
+    } else {
       templates.delete(row);
       row.cancel?.();
     }
@@ -346,6 +363,64 @@ export function registerWatch(
     await commands.executeCommand("spook.watch.focus");
   }
 
+  async function move(row: Row | undefined, direction: -1 | 1) {
+    const remote = active;
+    if (
+      !remote ||
+      current() !== remote ||
+      !workspace.isTrusted ||
+      !row ||
+      typeof row !== "object"
+    )
+      return;
+    try {
+      if (!("template" in row)) {
+        const id = tree.selected(row);
+        if (id && tree.watchPins().includes(row))
+          await tree.watched.move(id, direction);
+        return;
+      }
+      if (!eligible(row) || !row.name) return;
+      const saved = savedTemplates();
+      const index = saved.indexOf(row);
+      const next = index + direction;
+      if (!saved[next] || saved.some((item) => item.saving)) return;
+      row.saving = true;
+      try {
+        const moved = await pins.move(
+          remote.home,
+          row.template,
+          direction,
+          saved.map((item) => item.template),
+        );
+        if (active !== remote || !eligible(row)) return;
+        if (!moved) {
+          void window.showInformationMessage(
+            "Saved watches changed in another window. Reconnect to refresh Watch.",
+          );
+          return;
+        }
+        // Keep live subscriptions and paused rows attached to the same objects.
+        const neighbor = saved[next];
+        if (!templates.has(neighbor)) return;
+        const rows = [...templates];
+        const from = rows.indexOf(row);
+        const to = rows.indexOf(neighbor);
+        [rows[from], rows[to]] = [neighbor, row];
+        templates.clear();
+        for (const item of rows) templates.add(item);
+        redraw();
+      } finally {
+        row.saving = false;
+      }
+    } catch {
+      if (active === remote && current() === remote)
+        void window.showErrorMessage(
+          "Could not move this watch. Check the current order and try again.",
+        );
+    }
+  }
+
   async function remove(row?: Row) {
     const remote = active;
     if (!row || typeof row !== "object" || !remote || current() !== remote)
@@ -403,6 +478,10 @@ export function registerWatch(
     commands.registerCommand("spook.renameWatchTemplate", pin),
     commands.registerCommand("spook.pauseWatchTemplate", pause),
     commands.registerCommand("spook.resumeWatchTemplate", resume),
+    commands.registerCommand("spook.moveWatchUp", (row?: Row) => move(row, -1)),
+    commands.registerCommand("spook.moveWatchDown", (row?: Row) =>
+      move(row, 1),
+    ),
     commands.registerCommand("spook.removeWatch", remove),
     { dispose: clear },
   );

@@ -604,3 +604,56 @@ test("discard a pending Watch definition after changing homes", async () => {
   assert.equal(h.tree.leaf("sensor.derived")?.source, undefined);
   h.visible(false);
 });
+
+test("Watch reorders entity rows without replacing their live subscription", async () => {
+  const h = host();
+  await h.tree.watched.add("sensor.first");
+  await h.tree.watched.add("sensor.second");
+  h.visible(true);
+  const [first, second] = h.provider.getChildren();
+  await h.handlers["spook.moveWatchUp"](second);
+  assert.deepEqual(h.provider.getChildren(), [second, first]);
+  await h.handlers["spook.moveWatchDown"](second);
+  assert.deepEqual(h.provider.getChildren(), [first, second]);
+  assert.equal(h.feeds.length, 1);
+  assert.equal(h.feeds[0].stopped, false);
+  await h.reconnect("other");
+  await h.handlers["spook.moveWatchDown"](first);
+  assert.deepEqual(h.provider.getChildren(), []);
+});
+
+test("saved templates keep their order and pause state without sending another render", async () => {
+  const h = host("{{ 1 }}");
+  h.visible(true);
+  const add = async (n: number) => {
+    h.source.text = "{{ " + n + " }}";
+    await h.handlers["spook.watchTemplate"]();
+    return h.provider.getChildren().at(-1);
+  };
+  const first = await add(1);
+  const second = await add(2);
+  const third = await add(3);
+  window.showInputBox = () => "Second";
+  await h.handlers["spook.pinWatchTemplate"](second);
+  window.showInputBox = () => "First";
+  await h.handlers["spook.pinWatchTemplate"](first);
+  assert.deepEqual(h.provider.getChildren(), [second, first, third]);
+  await h.handlers["spook.pauseWatchTemplate"](first);
+  await h.handlers["spook.moveWatchDown"](second);
+  await h.handlers["spook.moveWatchUp"](third);
+  assert.deepEqual(h.provider.getChildren(), [first, second, third]);
+  assert.equal((await h.provider.getTreeItem(first)).description, "Paused");
+  assert.equal(h.feeds.length, 3);
+  assert.equal(h.feeds[1].stopped, false);
+  assert.equal(h.storage.size, 0);
+  await h.reconnect("house");
+  const items = await Promise.all(
+    h.provider.getChildren().map((row) => h.provider.getTreeItem(row)),
+  );
+  assert.deepEqual(
+    items.map((item) => item.label),
+    ["First", "Second"],
+  );
+  assert.ok(items.every((item) => item.description === "Paused"));
+  assert.equal(h.feeds.length, 3);
+});

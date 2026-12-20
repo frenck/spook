@@ -1,4 +1,5 @@
 import { isMap, parseDocument, visit } from "yaml";
+import { placeholders } from "../configuration/tags.ts";
 import { scopedTriggers } from "../templates/members/trigger.ts";
 import { triggerLiterals } from "../templates/template-position.ts";
 import { triggerAt, type triggerScope } from "./trigger-groups.ts";
@@ -17,14 +18,18 @@ function comparisons(scope: Scope): TriggerId[] {
   cache.set(scope, found);
   const { text, start } = scope;
   if (!/trigger\s*\.\s*id\b/.test(text)) return found;
-  const doc = parseDocument(text, { stringKeys: true, prettyErrors: false });
+  const doc = parseDocument(text, {
+    stringKeys: true,
+    prettyErrors: false,
+    customTags: "kind" in scope ? placeholders : undefined,
+  });
   const root = doc.contents;
   if (doc.errors.length || doc.warnings.length || !isMap(root)) return found;
   const ids = mappedTriggerIds(root);
   if (!ids) return found;
   visit(root, {
     Scalar(key, node) {
-      if (key === "key") return;
+      if (key === "key" || node.tag) return;
       const literals = triggerLiterals(text, node);
       if (!literals.length) return;
       const visible = new Set(

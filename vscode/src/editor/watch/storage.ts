@@ -112,8 +112,31 @@ export function templatePins(secrets: SecretStorage) {
     });
   }
 
+  function move(
+    home: string,
+    template: string,
+    direction: -1 | 1,
+    expected: readonly string[],
+  ): Promise<boolean> {
+    const order = [...expected];
+    return change(home, async (key) => {
+      const pins = await read(key);
+      if (
+        pins.length !== order.length ||
+        pins.some((pin, index) => pin.template !== order[index])
+      )
+        return false;
+      const index = order.indexOf(template);
+      const next = index + direction;
+      if (index < 0 || !pins[next]) return false;
+      [pins[index], pins[next]] = [pins[next], pins[index]];
+      await secrets.store(key, JSON.stringify(pins));
+      return true;
+    });
+  }
+
   function clear(home: string) {
     return change(home, (key) => secrets.delete(key));
   }
-  return { list, save, remove, clear };
+  return { list, save, remove, move, clear };
 }

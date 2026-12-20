@@ -7,6 +7,7 @@ import {
   visit,
   type YAMLMap,
 } from "yaml";
+import { actionName, actionSteps } from "../completion/action-position.ts";
 import { automationSlots } from "./automation-rows.ts";
 
 export type TriggerId = {
@@ -125,10 +126,32 @@ export function triggerIds(text: string): TriggerId[] | undefined {
   return mappedTriggerIds(root);
 }
 
+function serviceData(root: YAMLMap) {
+  const payloads = new Set<unknown>();
+  for (const step of actionSteps(root)) {
+    if (!actionName(step)) continue;
+    const data = step.get("data", true);
+    if (isMap(data)) payloads.add(data);
+  }
+  return payloads;
+}
+
 export function mappedTriggerIds(root: YAMLMap): TriggerId[] | undefined {
   let unsafe = false;
+  let payloads: Set<unknown> | undefined;
   visit(root, {
-    Node(_, node) {
+    Node(key, node, path) {
+      // Secret values inside service data cannot supply a trigger ID.
+      // Keep structural tags and indirect condition IDs ambiguous.
+      if (
+        node.tag === "!secret" &&
+        isScalar(node) &&
+        !node.anchor &&
+        key !== "key"
+      ) {
+        const data = (payloads ??= serviceData(root));
+        if (path.some((parent) => data.has(parent))) return;
+      }
       if (
         isAlias(node) ||
         node.anchor ||

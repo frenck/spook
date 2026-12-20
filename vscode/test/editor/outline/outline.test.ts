@@ -5,6 +5,7 @@ import { setImmediate as flush } from "node:timers/promises";
 import type { ExtensionContext, TreeItem } from "vscode";
 import type { Remote } from "../../../src/connection/session.ts";
 import type { CompletionSource } from "../../../src/editor/completion/source.ts";
+import { documentSections } from "../../../src/editor/configuration/sections.ts";
 import type { Entity } from "../../../src/editor/home/entities.ts";
 import type { Node } from "../../../src/editor/outline/nodes.ts";
 
@@ -821,15 +822,14 @@ function linkedFile(h: ReturnType<typeof host>) {
   const file = "- alias: One\n  triggers: []\n- alias: Two\n  triggers: []\n";
   const doc = document("/config/automations.yaml", file);
   const second = file.indexOf("- alias: Two");
-  const sections = [
-    { start: 0, text: file.slice(0, second).replace("- ", "  ") },
-    { start: second, text: file.slice(second).replace("- ", "  ") },
-  ];
   h.sources.set(doc, (_, offset) => {
     const version = doc.version;
+    const section = documentSections(doc, "automation").find(
+      ({ start, end }) => start <= offset && offset <= end,
+    );
+    if (!section) return;
     return {
-      ...sections[offset < second ? 0 : 1],
-      kind: "automation",
+      ...section,
       documentEntities: () => [],
       current: () => doc.version === version,
     };
@@ -1484,4 +1484,100 @@ test("late managed blueprint catalogs cannot start subscriptions after edits or 
     assert.equal(subs.length, 0);
     assert.deepEqual(h.roots(), []);
   }
+});
+
+async function pinnedFile(t: TestContext) {
+  const h = host(t);
+  const { doc, second } = linkedFile(h);
+  h.activate(doc, second + 4);
+  await h.ready();
+  h.registered.get("spook.pinOutline")!();
+  await h.ready();
+  const other = document("/config/other.yaml");
+  h.managed(other);
+  h.activate(other);
+  const edit = (
+    ...contentChanges: {
+      rangeOffset: number;
+      rangeLength: number;
+      text: string;
+    }[]
+  ) => {
+    for (const { rangeOffset, rangeLength, text } of [...contentChanges].sort(
+      (a, b) => b.rangeOffset - a.rangeOffset,
+    ))
+      doc.text =
+        doc.text.slice(0, rangeOffset) +
+        text +
+        doc.text.slice(rangeOffset + rangeLength);
+    doc.version++;
+    h.emit("edit", { document: doc, contentChanges });
+  };
+  return { h, doc, second, edit };
+}
+
+test("a pinned linked section tracks batched edits and removed siblings above it", async (t) => {
+  const { h, doc, second, edit } = await pinnedFile(t);
+  edit(
+    { rangeOffset: 0, rangeLength: 0, text: "# 👻\n" },
+    {
+      rangeOffset: second,
+      rangeLength: 0,
+      text: "- alias: Inserted\n  triggers: []\n",
+    },
+  );
+  await h.settle();
+  assert.equal(h.tree.description, "Two · automations.yaml · Pinned");
+  edit({
+    rangeOffset: 0,
+    rangeLength: doc.text.indexOf("- alias: Two"),
+    text: "",
+  });
+  edit({
+    rangeOffset: doc.text.indexOf("Two"),
+    rangeLength: 3,
+    text: "Updated",
+  });
+  await h.settle();
+  assert.equal(h.tree.description, "Updated · automations.yaml · Pinned");
+});
+
+test("replacing the pinned section releases it instead of adopting its replacement", async (t) => {
+  const { h, doc, second, edit } = await pinnedFile(t);
+  edit({
+    rangeOffset: second,
+    rangeLength: doc.text.length - second,
+    text: "- alias: Replaced\n  triggers: []\n",
+  });
+  await h.settle();
+  assert.deepEqual(h.contexts.at(-1), ["spook.outlinePinned", false]);
+  assert.equal(h.tree.description, "other.yaml");
+});
+
+test("splitting a pinned section releases an ambiguous pin", async (t) => {
+  const { h, doc, edit } = await pinnedFile(t);
+  edit({
+    rangeOffset: doc.text.lastIndexOf("  triggers:"),
+    rangeLength: 0,
+    text: "- alias: Split\n",
+  });
+  await h.settle();
+  assert.deepEqual(h.contexts.at(-1), ["spook.outlinePinned", false]);
+  assert.equal(h.tree.description, "other.yaml");
+});
+
+test("deleting the pinned section never pins the sibling that takes its place", async (t) => {
+  const { h, doc, second, edit } = await pinnedFile(t);
+  const end = doc.text.length;
+  edit({
+    rangeOffset: end,
+    rangeLength: 0,
+    text: "- alias: Three\n  triggers: []\n",
+  });
+  await h.settle();
+  assert.equal(h.tree.description, "Two · automations.yaml · Pinned");
+  edit({ rangeOffset: second, rangeLength: end - second, text: "" });
+  await h.settle();
+  assert.deepEqual(h.contexts.at(-1), ["spook.outlinePinned", false]);
+  assert.equal(h.tree.description, "other.yaml");
 });

@@ -337,3 +337,76 @@ test("idempotent operations refresh externally changed pins without overwriting 
   list.dispose();
   other.dispose();
 });
+
+test("queued moves preserve live readings and persist the new order per home", async () => {
+  const { list, subscriptions, remote, changes } = host();
+  const script = "script.dinner";
+  await Promise.all([list.add(lamp), list.add(fan), list.add(script)]);
+  list.visible(true);
+  const [sub] = subscriptions;
+  sub.ack();
+  sub.send({ a: { [lamp]: { s: "on" } } });
+  const count = changes();
+  await Promise.all([list.move(script, -1), list.move(script, -1)]);
+  assert.deepEqual(list.ids(), [script, lamp, fan]);
+  await list.move(script, -1);
+  await list.move(fan, 1);
+  assert.equal(changes(), count + 2);
+  await list.move(lamp, 1);
+  assert.deepEqual(list.ids(), [script, fan, lamp]);
+  assert.equal(list.status(), "live");
+  assert.equal(list.states().get(lamp)?.state, "on");
+  sub.send({ c: { [lamp]: { "+": { s: "off" } } } });
+  assert.equal(list.states().get(lamp)?.state, "off");
+  assert.equal(sub.stopped, false);
+  assert.equal(subscriptions.length, 1);
+  list.connect(remote("cabin"));
+  assert.deepEqual(list.ids(), []);
+  list.connect(remote("house"));
+  assert.deepEqual(list.ids(), [script, fan, lamp]);
+  list.dispose();
+});
+
+test("a stale move refreshes saved order or membership without overwriting it", async () => {
+  const { list, state, remote, subscriptions, storage } = host();
+  await Promise.all([list.add(lamp), list.add(fan)]);
+  const other = watchList(state, () => {});
+  other.connect(remote("house"));
+  list.visible(true);
+  const [sub] = subscriptions;
+  sub.ack();
+  sub.send({ a: { [fan]: { s: "on" } } });
+  await other.move(fan, -1);
+  await assert.rejects(list.move(lamp, -1), /changed/);
+  assert.deepEqual([...storage.values()], [[fan, lamp]]);
+  assert.deepEqual(list.ids(), [fan, lamp]);
+  assert.equal(list.states().get(fan)?.state, "on");
+  assert.equal(subscriptions.length, 1);
+  await other.toggle(fan, true);
+  await assert.rejects(list.move(fan, 1), /changed/);
+  assert.deepEqual([...storage.values()], [[lamp]]);
+  assert.deepEqual(list.ids(), [lamp]);
+  assert.equal(sub.stopped, true);
+  assert.deepEqual(subscriptions[1].ids, [lamp]);
+  other.dispose();
+  list.dispose();
+});
+
+test("failed moves leave order intact and queued moves respect home switches", async () => {
+  const { list, state, remote, storage } = host();
+  await Promise.all([list.add(lamp), list.add(fan)]);
+  const update = state.update;
+  state.update = async () => {
+    throw new Error("Write failed");
+  };
+  await assert.rejects(list.move(fan, -1), /Write failed/);
+  assert.deepEqual(list.ids(), [lamp, fan]);
+  state.update = update;
+  await list.move(fan, -1);
+  const pending = list.move(fan, 1);
+  list.connect(remote("cabin"));
+  await assert.rejects(pending, /Connect/);
+  assert.deepEqual(list.ids(), []);
+  assert.deepEqual([...storage.values()], [[fan, lamp]]);
+  list.dispose();
+});

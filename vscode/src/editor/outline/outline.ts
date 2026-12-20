@@ -6,6 +6,7 @@ import {
   workspace,
   type ExtensionContext,
   type TextDocument,
+  type TextDocumentContentChangeEvent,
   type Uri,
 } from "vscode";
 import type { Remote } from "../../connection/session.ts";
@@ -36,6 +37,33 @@ const noStates = "Entity states are not available.";
 // A document, and where the cursor was when its outline was asked for.
 // A linked file resolves to the automation or script at that offset.
 type Target = { doc: TextDocument; offset: number };
+type Pin = Target & {
+  section?: { kind: "automation" | "script"; end: number };
+};
+
+// Linked files can have many siblings. Track both ends so a replacement or
+// split cannot silently transfer the pin to a different automation or script.
+function movePin(pin: Pin, changes: readonly TextDocumentContentChangeEvent[]) {
+  if (!pin.section) return pin;
+  let start = pin.offset;
+  let end = pin.section.end;
+  // All ranges refer to the document before this batch of edits.
+  for (const change of [...changes].sort(
+    (a, b) => b.rangeOffset - a.rangeOffset,
+  )) {
+    const from = change.rangeOffset;
+    const to = from + change.rangeLength;
+    const delta = change.text.length - change.rangeLength;
+    if (to <= start) {
+      start += delta;
+      end += delta;
+    } else if (from < end) {
+      if (from < start || to > end || (from === start && to === end)) return;
+      end += delta;
+    }
+  }
+  return { doc: pin.doc, offset: start, section: { ...pin.section, end } };
+}
 
 // The outline on screen, with what it takes to tell when it went stale.
 type Following = Target & {
@@ -70,7 +98,7 @@ export function registerOutline(
 ) {
   const view = createOutlineView();
   let following: Following | undefined;
-  let pinned: Target | undefined;
+  let pinned: Pin | undefined;
   let generation = 0;
   let revision = 0;
   let history:
@@ -243,9 +271,19 @@ export function registerOutline(
     const remote = current();
     const source = await resolveSafely(target);
     if (run !== generation || current() !== remote) return;
-    if (!source) return unavailable(target);
     // The document moved on while it was resolved. Its next read follows.
-    if (!source.current()) return;
+    if (source && !source.current()) return;
+    if (pinned?.section) {
+      if (
+        !source ||
+        source.kind !== pinned.section.kind ||
+        source.start !== pinned.offset ||
+        !covers(source, pinned.section.end)
+      )
+        return unpin();
+      pinned.section.end = source.start + source.text.trimEnd().length;
+    }
+    if (!source) return unavailable(target);
 
     const { doc } = target;
     const key = [doc.uri, doc.version, source.start, source.kind, remote?.home]
@@ -325,7 +363,7 @@ export function registerOutline(
     settling = setTimeout(() => void update(), settle);
   }
 
-  function setPinned(target?: Target) {
+  function setPinned(target?: Pin) {
     pinned = target;
     void commands.executeCommand(
       "setContext",
@@ -337,13 +375,27 @@ export function registerOutline(
 
   function pin() {
     if (pinned) return;
-    if (!following || following.doc.isClosed) {
+    if (
+      !following ||
+      following.doc.isClosed ||
+      following.version !== following.doc.version
+    ) {
       void window.showInformationMessage(
         "Open a managed document or a linked configuration file to pin its outline.",
       );
       return;
     }
-    setPinned({ doc: following.doc, offset: following.offset });
+    const { doc, source, offset } = following;
+    const { kind, start } = source;
+    setPinned(
+      source.documentEntities && (kind === "automation" || kind === "script")
+        ? {
+            doc,
+            offset: start,
+            section: { kind, end: start + source.text.trimEnd().length },
+          }
+        : { doc, offset },
+    );
     void update();
   }
 
@@ -439,7 +491,14 @@ export function registerOutline(
     }),
     workspace.onDidChangeTextDocument(({ document, contentChanges }) => {
       const open = pinned?.doc ?? window.activeTextEditor?.document;
-      if (document === open && contentChanges.length) later();
+      if (document !== open || !contentChanges.length) return;
+      if (pinned?.section) {
+        ++generation;
+        const moved = movePin(pinned, contentChanges);
+        if (!moved) return unpin();
+        pinned = moved;
+      }
+      later();
     }),
     workspace.onDidCloseTextDocument((doc) => {
       if (pinned?.doc === doc) unpin();

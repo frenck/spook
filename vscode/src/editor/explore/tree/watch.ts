@@ -88,7 +88,11 @@ export function watchList(state: Storage, changed: () => void) {
     return [...result];
   }
 
-  function update(id: string, operation: "add" | "remove" | "toggle") {
+  function sameOrder(other: string[]) {
+    return ids.length === other.length && other.every((id, i) => ids[i] === id);
+  }
+
+  function update(id: string, operation: "add" | "remove" | "toggle" | -1 | 1) {
     const selected = remote;
     return enqueue(state, async () => {
       if (!selected || disposed || selected !== remote)
@@ -100,6 +104,21 @@ export function watchList(state: Storage, changed: () => void) {
       const present = current.includes(id);
       let next = current;
       try {
+        if (typeof operation === "number") {
+          if (!present || !sameOrder(current))
+            throw new Error(
+              "This watch list changed. Review it and try again.",
+            );
+          const index = current.indexOf(id);
+          const destination = index + operation;
+          if (destination < 0 || destination >= current.length) return;
+          const updated = [...current];
+          updated[index] = current[destination];
+          updated[destination] = id;
+          await state.update(key(selected.home), updated);
+          next = updated;
+          return;
+        }
         if (operation === "toggle" && present !== ids.includes(id))
           throw new Error("This watch changed in another window. Try again.");
         if (operation === "add" && present) return;
@@ -114,14 +133,12 @@ export function watchList(state: Storage, changed: () => void) {
         await state.update(key(selected.home), updated);
         next = updated;
       } finally {
-        if (
-          remote === selected &&
-          !disposed &&
-          (ids.length !== next.length ||
-            next.some((item, index) => ids[index] !== item))
-        ) {
+        if (remote === selected && !disposed && !sameOrder(next)) {
+          const reordered =
+            ids.length === next.length && next.every((id) => ids.includes(id));
           ids = next;
-          refresh();
+          if (reordered) changed();
+          else refresh();
         }
       }
     });
@@ -132,6 +149,7 @@ export function watchList(state: Storage, changed: () => void) {
     ids: () => ids,
     states: (): ReadonlyMap<string, Entity | undefined> => states,
     add: (id: string) => update(id, "add"),
+    move: (id: string, direction: -1 | 1) => update(id, direction),
     toggle: (id: string, removeOnly = false) =>
       update(id, removeOnly ? "remove" : "toggle"),
     connect(value?: Remote) {

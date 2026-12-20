@@ -1032,6 +1032,18 @@
         "icon": "$(play)"
       },
       {
+        "command": "spook.moveWatchUp",
+        "title": "Move Watch Up",
+        "category": "Spook",
+        "icon": "$(arrow-up)"
+      },
+      {
+        "command": "spook.moveWatchDown",
+        "title": "Move Watch Down",
+        "category": "Spook",
+        "icon": "$(arrow-down)"
+      },
+      {
         "command": "spook.removeWatch",
         "title": "Remove from Watch",
         "category": "Spook",
@@ -1713,6 +1725,14 @@
         },
         {
           "command": "spook.resumeWatchTemplate",
+          "when": "false"
+        },
+        {
+          "command": "spook.moveWatchUp",
+          "when": "false"
+        },
+        {
+          "command": "spook.moveWatchDown",
           "when": "false"
         },
         {
@@ -2653,6 +2673,16 @@
           "command": "spook.openTreeEntity",
           "when": "view == spook.watch && viewItem =~ /^spook\\.watchPin(\\.(managed|yaml))?$/",
           "group": "1_entity@4"
+        },
+        {
+          "command": "spook.moveWatchUp",
+          "when": "view == spook.watch && isWorkspaceTrusted && viewItem =~ /^spook\\.watch(Saved|Paused|Pin(\\.(managed|yaml))?)$/",
+          "group": "2_move@1"
+        },
+        {
+          "command": "spook.moveWatchDown",
+          "when": "view == spook.watch && isWorkspaceTrusted && viewItem =~ /^spook\\.watch(Saved|Paused|Pin(\\.(managed|yaml))?)$/",
+          "group": "2_move@2"
         },
         {
           "command": "spook.removeWatch",

@@ -11,6 +11,7 @@ import {
   triggerOptions,
 } from "../../../src/editor/automations/trigger-groups.ts";
 import { triggerIds } from "../../../src/editor/automations/trigger-ids.ts";
+import { triggerLocations } from "../../../src/editor/automations/trigger-navigation.ts";
 import { platformPosition } from "../../../src/editor/completion/platform-position.ts";
 
 const source = `triggers:
@@ -104,6 +105,40 @@ homeassistant:
   assert.equal(implicit?.definitions[0].start, text.indexOf("time"));
   assert.equal(triggerAt(scopes, text.indexOf("time")), undefined);
   assert.equal(triggerAt(scopes, text.lastIndexOf("sunset")), undefined);
+});
+
+test("linked action data secrets preserve trigger navigation and unreachable ID warnings", () => {
+  const text = `- triggers: [{trigger: event, event_type: door, id: door}]
+  conditions: [{condition: trigger, id: [door, lost]}]
+  actions:
+    - action: notify.send_message
+      data:
+        message: !secret message
+        details: [!secret recipient]
+`;
+  const scopes = configurationTriggers(sections(text, "automation"));
+  const definitions = triggerLocations(
+    scopes,
+    text.indexOf("[door") + 1,
+    "definition",
+  );
+  assert.deepEqual(
+    definitions?.map((entry) => entry.start),
+    [text.indexOf("door}")],
+  );
+  const missing = triggerAt(scopes, text.indexOf("lost"));
+  assert.ok(missing);
+  assert.match(triggerProblem(missing.group)!, /No trigger/);
+  for (const ambiguous of [
+    text.replace("id: door", "id: !secret trigger_id"),
+    text.replace("[door, lost]", "[!secret condition_id, lost]"),
+    text.replace("message: !secret message", "message: !include data.yaml"),
+    text.replace("!secret message", "&message !secret message"),
+    text.replace("action: notify.send_message", "variables: {}"),
+  ]) {
+    const [scope] = configurationTriggers(sections(ambiguous, "automation"));
+    assert.deepEqual(scope.entries, [], ambiguous);
+  }
 });
 
 test("ignore indirect trigger IDs without hiding valid sibling automations", () => {

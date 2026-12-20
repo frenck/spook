@@ -122,16 +122,44 @@ export async function checkLive(page) {
     .waitFor({ state: "hidden" });
   await page.keyboard.press("Escape");
   console.log("Suggested another light inside an expand list");
-  await views.filter({ hasText: "sequence:" }).first().click();
-  await command("Toggle Entity Watch");
-  await picker.getByText("Toggle watch · Test Home", { exact: true }).waitFor();
-  await input.fill("input_number.hallway_lux");
-  await rows.filter({ hasText: "input_number.hallway_lux" }).first().click();
+  async function pin(id) {
+    await views.filter({ hasText: "sequence:" }).first().click();
+    await command("Toggle Entity Watch");
+    await picker
+      .getByText("Toggle watch · Test Home", { exact: true })
+      .waitFor();
+    await input.fill(id);
+    await rows.filter({ hasText: id }).first().click();
+  }
+  await pin("input_number.hallway_lux");
   const helper = page
     .locator(".sidebar .monaco-list-row:visible")
     .filter({ hasText: "Hallway illuminance" })
     .filter({ hasText: "12" })
     .first();
+  await helper.waitFor();
+  await pin("input_boolean.hallway_motion");
+  // Monaco recycles row elements, so check the list indexes, not DOM order.
+  const watchRows = page
+    .locator(".sidebar .monaco-list-rows")
+    .filter({ hasText: "Hallway illuminance" });
+  const motion = watchRows
+    .locator(".monaco-list-row:visible")
+    .filter({ hasText: "Hallway motion" });
+  async function order(first, second) {
+    for (const [index, hasText] of [first, second].entries())
+      await watchRows
+        .locator(`.monaco-list-row[data-index="${index}"]:visible`)
+        .filter({ hasText })
+        .waitFor();
+  }
+  await order("Hallway illuminance", "Hallway motion");
+  await watchMenu(motion, "Move Watch Up");
+  await order("Hallway motion", "Hallway illuminance");
+  await watchMenu(motion, "Move Watch Down");
+  await order("Hallway illuminance", "Hallway motion");
+  await watchMenu(motion, "Remove from Watch");
+  await motion.waitFor({ state: "hidden" });
   await watchMenu(helper, "Open Definition");
   await page
     .locator(".tab.active")

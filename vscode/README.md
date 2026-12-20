@@ -196,7 +196,8 @@ document. **Copy ID** also works when no document is open.
 **In This Document** follows the automation or script under the cursor in
 a linked file. Expand a repeated entity to jump to each use. In blueprint
 instances, select an input to jump to its key. The view stops following
-entity states when hidden.
+entity states when hidden. A pinned section follows insertions above it.
+If an edit removes or splits the section, the view releases the pin.
 
 Use **Group repairs…** in the filter menu to group issues by severity or
 by the affected entity, dashboard or YAML file. For issues without an
@@ -255,6 +256,10 @@ Home Assistant, even if the device has no visible entities. On older homes, **Fi
   home. Spook remembers the IDs and subscribes to their states while the
   **Watch** view is visible. Signing out or forgetting the home clears its
   watched entity IDs. Use **Refresh Entities** for a fresh snapshot of the rest.
+- Right-click a pin in **Watch** and choose **Move Watch Up** or **Move Watch Down**.
+  Each home remembers separate orders for entities and saved templates.
+  Moving a template keeps its current result or paused state. Unsaved
+  templates appear at the end until you save or remove them.
 - Right-click an automation or script in **Home Assistant** and choose
   **Add to Watch**. You can also run the command from a saved managed
   document. **Watch** shows whether an automation is enabled or a script

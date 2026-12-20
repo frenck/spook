@@ -86,3 +86,19 @@ test("ignore shadowed, dynamic and unfinished comparisons", () => {
     );
   }
 });
+
+test("linked trigger navigation skips secret values without losing literal comparisons", () => {
+  const text =
+    source +
+    `  - action: notify.send_message
+    data:
+      message: !secret "{{ trigger.id == 'door' }}"
+`;
+  const scopes = configurationTriggers(sections(text, "automation"));
+  const at = source.lastIndexOf("door");
+  assert.equal(triggerLocations(scopes, at, "all")?.length, 5);
+  assert.equal(
+    triggerLocations(scopes, text.lastIndexOf("door"), "definition"),
+    undefined,
+  );
+});
