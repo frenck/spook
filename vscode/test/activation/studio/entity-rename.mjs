@@ -56,18 +56,22 @@ export async function checkRename(page) {
       .locator(".monaco-editor .squiggly-warning:visible")
       .nth(1)
       .waitFor();
-    await keyboard.press("ControlOrMeta+Home");
-    for (let i = 1; i < row; i++) await keyboard.press("ArrowDown");
+    await line(format(original)).first().click();
     await keyboard.press("End");
-    const text = format(original);
+    const text = "      " + format(original);
     const last = text.indexOf(original) + original.length - 1;
     for (let i = last; i < text.length; i++) await keyboard.press("ArrowLeft");
+    await page
+      .locator(".statusbar-item:visible")
+      .filter({ hasText: "Ln " + row + ", Col " + (last + 1) })
+      .first()
+      .waitFor();
     await keyboard.press("ControlOrMeta+.");
     await page
-      .locator(".action-widget .monaco-list-row.focused:visible")
+      .locator(".action-widget .monaco-list-row:visible")
       .filter({ hasText: "Use " + replacement })
-      .waitFor();
-    await keyboard.press("Enter");
+      .first()
+      .click();
     await line(format(replacement)).waitFor();
     await line(other(original)).waitFor();
     await keyboard.press("ControlOrMeta+z");
