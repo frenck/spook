@@ -50,6 +50,60 @@ test("recover a staged draft immediately even if the home is offline", async () 
   );
 });
 
+const dashboardId = await identity(address.home, "dashboard", "my-home");
+const dashboard: TabAddress = {
+  uri: `spook://${dashboardId}/one.example/dashboards/my-home.yaml`,
+  home: address.home,
+  ref: { kind: "dashboard", id: "my-home" },
+  key: "my-home",
+};
+
+test("restore staged dashboard YAML and its original offline", async () => {
+  const snapshot = {
+    revision: "A",
+    base: "views: []\n",
+    text: "views:\n  - title: Hall\n    cards:\n      - type: tile\n        entity: light.hall\n",
+  };
+  const draft = await restoreDraft(
+    dashboard,
+    dashboardId,
+    snapshot,
+    { open: async () => assert.fail("opened a staged dashboard") },
+    async () => assert.fail("started a connection"),
+  );
+  assert.deepEqual(draft.ref, dashboard.ref);
+  assert.equal(draft.key, dashboard.key);
+  assert.deepEqual(draft.recovery, snapshot);
+});
+
+test("reload a clean dashboard by URL path after sign in", async () => {
+  let ready = false;
+  const draft = await restoreDraft(
+    dashboard,
+    dashboardId,
+    undefined,
+    {
+      open: async (home, ref) => {
+        assert.ok(ready);
+        assert.equal(home, dashboard.home);
+        assert.deepEqual(ref, dashboard.ref);
+        return {
+          ownership: "managed",
+          key: dashboard.key,
+          revision: "B",
+          config: { views: [{ title: "Kitchen", cards: [] }] },
+        };
+      },
+    },
+    async () => {
+      ready = true;
+    },
+  );
+  assert.equal(draft.revision, "B");
+  assert.equal(draft.text, "views:\n  - title: Kitchen\n    cards: []\n");
+  assert.equal(draft.snapshot, undefined);
+});
+
 test("provisional tabs require a matching local snapshot and never contact the home", async () => {
   const pending = { ...address, key: "new:one" };
   const authority = await identity(pending.home, pending.ref.kind, pending.key);

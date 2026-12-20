@@ -124,19 +124,6 @@ async function checkSidebarKeyboard(page, command, picker) {
   );
 }
 
-async function hallwayConfig({ url, token }) {
-  const response = await fetch(
-    url + "/api/config/automation/config/1234567890124",
-    {
-      headers: { Authorization: "Bearer " + token },
-    },
-  );
-  assert.equal(response.status, 200);
-  const config = await response.json();
-  assert.equal(config.alias, "Hallway lighting");
-  return config;
-}
-
 const testHome = (root) =>
   assistant(root, (config) => {
     installHallway(config);
@@ -566,14 +553,23 @@ await workbench(testHome, async ({ home, page, command, status, picker }) => {
       await line.filter({ hasText: "Updated" }).first().click();
       console.log("Reviewed conflicting script edits without publishing");
     }
-    const sibling =
-      kind === "Automation" ? await hallwayConfig(home) : undefined;
-    await page.keyboard.press("ControlOrMeta+s");
-    for (let i = 0; i < 60 && (await home.read(kind)) !== "Updated"; i++)
-      await delay(200);
-    assert.equal(await home.read(kind), "Updated");
-    if (sibling) assert.deepEqual(await hallwayConfig(home), sibling);
-    if (kind === "Dashboard") await status("View Saved Dashboard");
+    async function save() {
+      await page.keyboard.press("ControlOrMeta+s");
+      for (let i = 0; i < 60 && (await home.read(kind)) !== "Updated"; i++)
+        await delay(200);
+      assert.equal(await home.read(kind), "Updated");
+    }
+    if (kind === "Dashboard") {
+      await save();
+      await status("View Saved Dashboard");
+    } else {
+      const sibling = kind === "Automation" ? "1234567890124" : "input_example";
+      await home.withSiblingEdit(kind, sibling, save);
+      console.log(
+        "Preserved a concurrent sibling edit while saving the " +
+          kind.toLowerCase(),
+      );
+    }
     await command("View: Close Editor", "");
     const changed = line.filter({ hasText: "Updated" }).first();
     await changed.waitFor({ state: "hidden" });

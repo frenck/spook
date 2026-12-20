@@ -78,10 +78,14 @@ export async function checkDraftPair(page, home) {
       .fill(">" + category + ": " + name);
     await rows.first().filter({ hasText: name }).waitFor();
     await page.keyboard.press("Enter");
-    if (name !== "Open Script") await picker.waitFor({ state: "hidden" });
+    if (!name.startsWith("Open ")) await picker.waitFor({ state: "hidden" });
   }
   async function edit(name, text) {
     await command("Spook", "Open Script");
+    await picker
+      .locator("input")
+      .first()
+      .fill("Porch " + name);
     await rows
       .filter({ hasText: "Porch " + name })
       .first()
@@ -94,6 +98,8 @@ export async function checkDraftPair(page, home) {
     await tab(name).and(page.locator(".active.dirty")).waitFor();
   }
 
+  // Both Studio and the upgrade suite leave other saved drafts open.
+  await command("View", "Close Saved Editors in Group");
   await edit("receiver", "roomName:");
   await line("roomName:").waitFor();
   await line("porch_color:").click();
@@ -217,6 +223,35 @@ export async function checkDraftPair(page, home) {
     .first()
     .waitFor();
   await page.keyboard.press("Escape");
+  const automation = await readHome(
+    home,
+    "config/automation/config/1234567890123",
+  );
+  await command("Spook", "Open Automation");
+  await rows.filter({ hasText: "Browser smoke" }).first().click();
+  await line("description: " + automation.description).click();
+  await page.keyboard.press("End");
+  await page.keyboard.insertText(" pending validation");
+  const active = page
+    .locator(".tab.active")
+    .filter({ hasText: "browser_smoke.yaml" });
+  await active.and(page.locator(".dirty")).waitFor();
+  await command("Spook", "Validate Open Drafts in Home Assistant");
+  await page
+    .locator(".statusbar-item:visible")
+    .filter({ hasText: "3 of 3 drafts checked" })
+    .first()
+    .waitFor();
+  assert.deepEqual(
+    await readHome(home, "config/automation/config/1234567890123"),
+    automation,
+  );
+  assert.deepEqual(await stored(home, "porch_receiver"), receiver);
+  assert.deepEqual(await stored(home, "porch_caller"), caller);
+  console.log(
+    "Validated an unsaved automation and two scripts together without publishing",
+  );
+
   for (const name of ["receiver", "caller"]) {
     await tab(name).click();
     await tab(name).and(page.locator(".active.dirty")).waitFor();

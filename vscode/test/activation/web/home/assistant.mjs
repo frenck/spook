@@ -1,3 +1,4 @@
+import assert from "node:assert/strict";
 import { execFileSync, spawn } from "node:child_process";
 import { randomBytes } from "node:crypto";
 import { once } from "node:events";
@@ -5,7 +6,6 @@ import { mkdirSync, writeFileSync } from "node:fs";
 import { createServer } from "node:net";
 import { join } from "node:path";
 import { setTimeout as delay } from "node:timers/promises";
-import { isDeepStrictEqual } from "node:util";
 import { dashboard } from "./dashboard.mjs";
 import { onboard } from "./onboard.mjs";
 
@@ -125,12 +125,15 @@ trace_example:
 }
 
 function documents(url, token) {
-  async function config(kind, update, method = update ? "POST" : "GET") {
+  async function config(
+    kind,
+    { id, update, method = update ? "POST" : "GET" } = {},
+  ) {
     let path;
     if (kind === "Automation")
-      path = "/api/config/automation/config/1234567890123";
+      path = "/api/config/automation/config/" + (id ?? "1234567890123");
     else if (kind === "Script")
-      path = "/api/config/script/config/browser_smoke";
+      path = "/api/config/script/config/" + (id ?? "browser_smoke");
     else throw new Error("Unsupported test document");
     const response = await fetch(url + path, {
       signal: AbortSignal.timeout(10000),
@@ -150,9 +153,15 @@ function documents(url, token) {
     return data;
   }
 
+  async function write(kind, update, id) {
+    const result = await config(kind, { id, update });
+    assert.equal(result.result, "ok");
+    assert.deepEqual(await config(kind, { id }), update);
+  }
+
   return {
     async removeAutomation() {
-      const result = await config("Automation", undefined, "DELETE");
+      const result = await config("Automation", { method: "DELETE" });
       if (result.result !== "ok")
         throw new Error("Could not remove test automation");
     },
@@ -163,12 +172,19 @@ function documents(url, token) {
     },
     async changeDescription(kind, description) {
       const updated = { ...(await config(kind)), description };
-      const result = await config(kind, updated);
-      if (
-        result.result !== "ok" ||
-        !isDeepStrictEqual(await config(kind), updated)
-      )
-        throw new Error("Test document update did not persist as expected");
+      await write(kind, updated);
+    },
+    async withSiblingEdit(kind, id, save) {
+      const original = await config(kind, { id });
+      const edited = { ...original, description: "Remote sibling" };
+      assert.notEqual(original.description, edited.description);
+      try {
+        await write(kind, edited, id);
+        await save();
+        assert.deepEqual(await config(kind, { id }), edited);
+      } finally {
+        await write(kind, original, id);
+      }
     },
   };
 }

@@ -41,8 +41,8 @@ export async function checkLostReply(page, home, journal, kind) {
   // Ctrl+S must stop at local parsing, even when Auto Save stages the
   // malformed draft. The journal observes writes to the actual WebSocket.
   await line(original).click();
-  await page.keyboard.press("ControlOrMeta+Home");
-  await page.keyboard.insertText("broken: [PRIVATE_SENTINEL}\n");
+  await page.keyboard.press("End");
+  await page.keyboard.insertText("\nbroken: ] # PRIVATE_SENTINEL");
   const invalid = line("PRIVATE_SENTINEL");
   await invalid.waitFor();
   await page
@@ -54,7 +54,7 @@ export async function checkLostReply(page, home, journal, kind) {
     await page.keyboard.press("ControlOrMeta+s");
     const error = page
       .locator(".notification-list-item:visible")
-      .filter({ hasText: "Check the YAML at line 1" })
+      .filter({ hasText: /Check the YAML at line \d+, column \d+\./ })
       .first();
     await error.waitFor();
     assert.doesNotMatch(await error.innerText(), /PRIVATE_SENTINEL/);
@@ -62,8 +62,9 @@ export async function checkLostReply(page, home, journal, kind) {
     assert.equal(await home.read(kind), original);
     assert.ok(!events().includes("save"));
     await invalid.click();
-    await page.keyboard.press("ControlOrMeta+z");
+    await page.keyboard.press("ControlOrMeta+Shift+k");
     await invalid.waitFor({ state: "hidden" });
+    await line(original).waitFor();
     console.log(
       kind + " rejected invalid YAML locally and kept the draft editable",
     );
