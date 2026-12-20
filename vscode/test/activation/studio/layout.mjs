@@ -12,13 +12,13 @@ export async function checkLayout(page) {
     .filter({ hasText: /^(?:Spook: )?Watch/ });
   const watch = header.and(page.locator(".pane:focus-within .pane-header"));
 
-  async function pick(name, command = false) {
+  async function pick(name, command = false, timeout) {
     if (command) await keyboard.press("F1");
     await picker
       .locator("input")
       .first()
       .fill((command ? ">" : "") + name);
-    await rows.first().filter({ hasText: name }).waitFor();
+    await rows.first().filter({ hasText: name }).waitFor({ timeout });
     await keyboard.press("Enter");
   }
 
@@ -54,7 +54,17 @@ export async function checkLayout(page) {
   await focus("Explorer");
   console.log("Moved the Watch view to Explorer and focused it by command");
 
-  await pick("View: Reset Focused View Location", true);
+  // Studio may refresh the newly moved tree just as the palette opens.
+  // If the focused-view command is absent, re-focus Watch and try once more.
+  try {
+    await pick("View: Reset Focused View Location", true, 1500);
+  } catch (error) {
+    if (error.name !== "TimeoutError") throw error;
+    await keyboard.press("Escape");
+    await picker.waitFor({ state: "hidden" });
+    await focus("Explorer");
+    await pick("View: Reset Focused View Location", true);
+  }
   await sidebarTitle.filter({ hasText: "Spook" }).waitFor();
   await welcome.waitFor();
   await focus("Spook");
@@ -106,8 +116,49 @@ export async function checkLayout(page) {
     .waitFor();
 
   assert.equal(await header.isVisible(), false);
+  const home = page.getByRole("tree", { name: "Home", exact: true });
+  const unassigned = home.getByRole("treeitem", { name: /^Unassigned,/ });
+  await unassigned.waitFor();
+  await keyboard.press("End");
+  await unassigned.and(page.locator(".focused")).waitFor();
+  await keyboard.press("ArrowRight");
+  await unassigned.and(page.locator('[aria-expanded="true"]')).waitFor();
+
+  // Device groups precede the loose entities. Follow the spoken ID instead
+  // of relying on the number of devices installed on the test home.
+  const entity = /input_number\.hallway_lux/;
+  const helper = home.getByRole("treeitem", { name: entity });
+  await home.locator('[aria-level="2"]').first().waitFor();
+  const selected = helper.and(page.locator(".focused"));
+  for (let i = 0; i < 30 && !(await selected.isVisible()); i++)
+    await keyboard.press("ArrowDown");
+  await selected.waitFor();
+
+  async function menuAction(name) {
+    await keyboard.press("Shift+F10");
+    const action = page.getByRole("menuitem", { name, exact: true });
+    await action.waitFor();
+    await keyboard.press("Home");
+    const active = action.and(page.locator(":focus"));
+    for (let i = 0; i < 12 && !(await active.isVisible()); i++)
+      await keyboard.press("ArrowDown");
+    await active.waitFor();
+    await keyboard.press("Enter");
+    await action.waitFor({ state: "hidden" });
+  }
+
+  await menuAction("Toggle Entity Watch");
+  await watch.waitFor();
+  const pin = page
+    .getByRole("tree", { name: "Watch", exact: true })
+    .getByRole("treeitem", { name: /input_number\.hallway_lux, .*Watched/ });
+  await pin.waitFor();
+  await keyboard.press("Home");
+  await pin.and(page.locator(".focused")).waitFor();
+  await menuAction("Remove from Watch");
+  await welcome.waitFor();
   await focus("Spook");
   console.log(
-    "Watch stayed hidden across sidebar changes until explicitly focused by keyboard",
+    "Used Shift+F10 to add and remove the selected entity in the restored Watch view",
   );
 }

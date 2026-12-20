@@ -21,6 +21,7 @@ import {
   type ReopenDraft,
 } from "./trace-navigation.ts";
 import type { Remote } from "../../connection/session.ts";
+import { scenarioOptions, scenarioYaml } from "./scenario.ts";
 import { stepChanges } from "./step-changes.ts";
 import type { RecordedInputs } from "./input-diff.ts";
 import { registerRunDiff } from "./run-diff.ts";
@@ -299,6 +300,38 @@ export function registerTraceViewer(
     ),
     command("previousRunIssue", (editor, s) => jumpToIssue(editor, s, -1)),
     command("nextRunIssue", (editor, s) => jumpToIssue(editor, s, 1)),
+    command("makeScenario", async (editor, s) => {
+      const options = scenarioOptions(s);
+      if (!options) {
+        void window.showInformationMessage(
+          "Choose an automation run with one recorded trigger and a unique, enabled trigger ID.",
+        );
+        return;
+      }
+      const choice = await window.showQuickPick(
+        [
+          ...options.actions.map((action) => ({ label: action, action })),
+          { label: "No actions", action: null },
+        ],
+        {
+          title: "Scenario draft · " + s.id + " · Trigger " + options.trigger,
+          placeHolder:
+            "What should happen? Only identifiers will be copied into an untitled YAML file.",
+        },
+      );
+      const valid = () =>
+        window.activeTextEditor === editor &&
+        !editor.document.isClosed &&
+        snapshots.get(editor.document.uri.toString()) === s;
+      if (!choice || !valid()) return;
+      const content = scenarioYaml(s, choice.action);
+      if (!content) return;
+      const draft = await workspace.openTextDocument({
+        language: "yaml",
+        content,
+      });
+      if (valid()) await window.showTextDocument(draft, { preview: false });
+    }),
     command("traceVariables", async (editor, s) => {
       const step = s.steps[s.index];
       if (!step)

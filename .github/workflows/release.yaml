@@ -392,12 +392,18 @@ jobs:
           vscode/node_modules/.bin/ovsx publish --packagePath vscode/dist/spook.vsix
 
       - name: Summarize this registry upload
+        if: always()
         continue-on-error: true
         env:
+          RESULT: ${{ job.status }}
           RELEASE_TAG: ${{ github.event.release.tag_name }}
           REGISTRY: ${{ matrix.registry == 'marketplace' && 'VS Code Marketplace' || 'Open VSX' }}
         run: |
-          printf 'Published `spook.vsix` for `%s` to %s.\n' "$RELEASE_TAG" "$REGISTRY" >> "$GITHUB_STEP_SUMMARY"
+          if [ "$RESULT" = success ]; then
+            printf 'Published `spook.vsix` for `%s` to %s.\n' "$RELEASE_TAG" "$REGISTRY"
+          else
+            printf 'Publication to %s for `%s` was not confirmed (%s). Check the registry before retrying.\n' "$REGISTRY" "$RELEASE_TAG" "$RESULT"
+          fi >> "$GITHUB_STEP_SUMMARY"
 
   # /whats-new is built from the releases on GitHub, so the site has to be
   # rebuilt the moment one ships, not with the next push. The site only

@@ -67,13 +67,23 @@ export async function checkAccessibleChecks(page) {
   await keyboard.press("ArrowLeft");
   await keyboard.press("ControlOrMeta+k");
   await keyboard.press("ControlOrMeta+i");
-  await page
-    .locator(".monaco-hover:visible")
-    .filter({ hasText: "Condition passes now" })
-    .first()
-    .waitFor();
+  // Check what the focused tooltip exposes to assistive technology, including
+  // the evidence for the verdict and the distinction from running an action.
+  const hover = page.getByRole("tooltip", { name: /Condition passes now/ });
+  await hover.waitFor();
+  await page.waitForFunction(
+    (tooltip) => document.activeElement === tooltip,
+    await hover.elementHandle(),
+  );
+  const spoken = await hover.ariaSnapshot();
+  assert.match(spoken, /Hallway lux must be below 20\./);
+  assert.match(spoken, /Hallway illuminance.*12(?:\.0+)? lx/);
+  assert.match(spoken, /Evaluated by Home Assistant\. No actions are run\./);
+  assert.match(spoken, /Inspect this in the accessible view/);
   await keyboard.press("Escape");
+  await hover.waitFor({ state: "hidden" });
+  await page.locator(".monaco-editor.focused:visible").first().waitFor();
   console.log(
-    "Verified accessible live verdict, high contrast text and keyboard navigation",
+    "Verified keyboard focus, high contrast and accessible live-check evidence",
   );
 }

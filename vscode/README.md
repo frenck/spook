@@ -1482,6 +1482,23 @@ you open it. Missing source locations stay visible in the step list. Raw
 runtime variables and action payloads are omitted from the annotations.
 The recorded configuration can still contain sensitive YAML.
 
+### Make a scenario draft from a run
+
+Open a recorded automation run and choose **Spook: Make Scenario Draft…**.
+Pick an action from the recorded configuration or choose **No actions**.
+This is the outcome you want, even if the run did something else.
+
+Spook opens an untitled YAML file with the automation ID, the recorded
+trigger ID and your expectation. A trigger without a name uses its position,
+which can change if you reorder the triggers. Spook needs one recorded trigger
+with an unambiguous ID. Scripts and manually started runs without a trigger
+cannot supply one.
+
+Fill in the states under `given`, trigger data under `when` and any target
+or data you expect under `then`. Spook leaves these values out to keep private
+payloads out of the file. The draft uses an experimental format. You can save
+it locally for review. The editor cannot run scenarios yet.
+
 ## Live debugger (experimental)
 
 **Use a disposable test home only.** Breakpoints affect other clients and
