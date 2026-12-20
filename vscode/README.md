@@ -2196,12 +2196,19 @@ and Open VSX after GitHub has verified the complete stable release. To enable
 this for future stable releases, configure the publisher accounts for
 `frenck.spook`, add the `VSCE_PAT` and `OVSX_PAT` GitHub Actions secrets,
 and set the repository variable `SPOOK_PUBLISH_EDITORS` to `true`.
-Leave the variable unset to keep distribution on GitHub alone.
+Leave the variable unset to keep distribution on GitHub alone. The build
+records this choice. Enabling publication after the build cannot publish a
+GitHub-only package. Turning it off before the upload jobs prevents them
+from starting and leaves an enabled release incomplete.
 
 Each registry job checks the signed files again and passes the existing
-`spook.vsix` to its client. After a successful upload, a separate step checks
-the public listing for the exact stable version without publishing credentials.
-It retries only the lookup while the registry indexes the upload.
+`spook.vsix` to its client. After both uploads succeed, separate jobs
+check the public listings for the exact stable, universal version without
+publishing credentials.
+Each job retries only the lookup while its registry indexes the upload.
+The **Report stable distribution** job summarizes the build, paired tests,
+signing, GitHub assets, uploads and public listing checks. A GitHub-only
+release explicitly reports that registry publication was disabled.
 If one upload fails, retry only the failed job.
 If a registry already lists that version, inspect the publication before
 retrying. The workflow never treats an existing version as proof that the
@@ -2401,6 +2408,14 @@ your home. An installed preview still shares writable configuration files
 with the regular app. Test on a disposable instance, keep the prior release
 pair for rollback and verify Supervisor ingress and browser links before
 changing app defaults.
+
+To update the preview pin, review the chosen `hassio-addons/app-vscode`
+commit and compute the SHA-256 of its exact codeload tarball using the URL
+in `preview.sh`. Update `STUDIO` and `SHA256` together in
+`script/editor_preview.py`. Rerun the preview command above with a new
+output directory and verify automatic connection and the automation save.
+For rollback, restore both pins and the previous Spook release pair.
+Changing this preview leaves the upstream Studio app unchanged.
 
 ## Source layout
 

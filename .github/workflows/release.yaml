@@ -22,6 +22,7 @@ jobs:
       contents: read
     outputs:
       stable: ${{ steps.tag.outputs.stable }}
+      publish: ${{ steps.tag.outputs.publish }}
     steps:
       - name: ⤵️ Check out code from GitHub
         uses: actions/checkout@v7.0.1
@@ -32,7 +33,10 @@ jobs:
         id: tag
         env:
           RELEASE_TAG: ${{ github.event.release.tag_name }}
-        run: python3 script/editor_package.py --classify "${RELEASE_TAG}" >> "${GITHUB_OUTPUT}"
+          PUBLISH_EDITORS: ${{ vars.SPOOK_PUBLISH_EDITORS == 'true' }}
+        run: |
+          python3 script/editor_package.py --classify "${RELEASE_TAG}" >> "${GITHUB_OUTPUT}"
+          printf 'publish=%s\n' "$PUBLISH_EDITORS" >> "$GITHUB_OUTPUT"
 
       - name: 🏗 Set up Node.js
         uses: actions/setup-node@v7.2.0
@@ -65,7 +69,7 @@ jobs:
         if: steps.tag.outputs.stable == 'true'
         env:
           RELEASE_TAG: ${{ github.event.release.tag_name }}
-          SPOOK_PUBLISH_EDITORS: ${{ vars.SPOOK_PUBLISH_EDITORS == 'true' }}
+          SPOOK_PUBLISH_EDITORS: ${{ steps.tag.outputs.publish }}
         run: |
           npm ci --ignore-scripts --prefix vscode
           python3 script/editor_package.py "${RELEASE_TAG}"
@@ -317,7 +321,6 @@ jobs:
         env:
           RELEASE_TAG: ${{ github.event.release.tag_name }}
           RELEASE_URL: ${{ github.event.release.html_url }}
-          PUBLISH_EDITORS: ${{ vars.SPOOK_PUBLISH_EDITORS == 'true' }}
         run: |
           {
             printf '### [GitHub release `%s`](%s) verified\n\n' "$RELEASE_TAG" "$RELEASE_URL"
@@ -325,11 +328,7 @@ jobs:
             echo '```'
             sha256sum spook.zip spook.vsix
             echo '```'
-            if [ "$PUBLISH_EDITORS" = true ]; then
-              echo 'Check both uploads and both public listing checks for the VS Code Marketplace and Open VSX.'
-            else
-              echo 'Registry publication is disabled for this release.'
-            fi
+            echo 'See the distribution report for the VS Code Marketplace and Open VSX results.'
           } >> "$GITHUB_STEP_SUMMARY"
 
   # Each registry gets its own runner and token. Retry a failed upload
@@ -337,7 +336,7 @@ jobs:
   registries:
     name: Publish VSIX to ${{ matrix.registry }}
     needs: [frontends, sign, release]
-    if: needs.frontends.outputs.stable == 'true' && vars.SPOOK_PUBLISH_EDITORS == 'true'
+    if: needs.frontends.outputs.stable == 'true' && needs.frontends.outputs.publish == 'true' && vars.SPOOK_PUBLISH_EDITORS == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
@@ -466,6 +465,51 @@ jobs:
           else
             printf 'The %s listing for `%s` was not confirmed (%s). Re-run this verification job to check again without uploading.\n' "$REGISTRY" "$RELEASE_TAG" "$RESULT"
           fi >> "$GITHUB_STEP_SUMMARY"
+
+  # Summarize even if an earlier gate failed. This job only reads results.
+  report:
+    name: Report stable distribution
+    needs: [frontends, editor, sign, release, registries, verify-registries]
+    if: always() && needs.frontends.outputs.stable == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    permissions: {}
+    steps:
+      - name: Check the release and both registry results
+        env:
+          RELEASE_TAG: ${{ github.event.release.tag_name }}
+          RELEASE_URL: ${{ github.event.release.html_url }}
+          PUBLISH_EDITORS: ${{ needs.frontends.outputs.publish }}
+          BUILD: ${{ needs.frontends.result }}
+          EDITOR: ${{ needs.editor.result }}
+          SIGN: ${{ needs.sign.result }}
+          RELEASE: ${{ needs.release.result }}
+          UPLOAD: ${{ needs.registries.result }}
+          LISTINGS: ${{ needs.verify-registries.result }}
+        run: |
+          {
+            printf '### [Spook `%s`](%s) · `%s`\n\n' "$RELEASE_TAG" "$RELEASE_URL" "$GITHUB_SHA"
+            echo '| Check | Result |'
+            echo '| --- | --- |'
+            printf '| Integration and VSIX build | %s |\n' "$BUILD"
+            printf '| Paired editor tests | %s |\n' "$EDITOR"
+            printf '| Signing | %s |\n' "$SIGN"
+            printf '| GitHub assets | %s |\n' "$RELEASE"
+            printf '| Marketplace and Open VSX uploads | %s |\n' "$UPLOAD"
+            printf '| Both public listings | %s |\n\n' "$LISTINGS"
+            if [ "$BUILD/$EDITOR/$SIGN/$RELEASE" = success/success/success/success ]; then
+              case "$PUBLISH_EDITORS/$UPLOAD/$LISTINGS" in
+                true/success/success)
+                  echo '**Distribution verified** on GitHub, VS Code Marketplace and Open VSX.'
+                  exit 0 ;;
+                false/skipped/skipped)
+                  echo '**Registry publication disabled** for this build. Only GitHub assets were verified.'
+                  exit 0 ;;
+              esac
+            fi
+            echo '**Distribution incomplete**. Check the failed or skipped jobs before retrying.'
+            exit 1
+          } >> "$GITHUB_STEP_SUMMARY"
 
   # /whats-new is built from the releases on GitHub, so the site has to be
   # rebuilt the moment one ships, not with the next push. The site only

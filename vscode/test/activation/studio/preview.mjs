@@ -1,8 +1,11 @@
 import assert from "node:assert/strict";
+import { execFileSync } from "node:child_process";
+import { createHash } from "node:crypto";
 import {
   cpSync,
   mkdirSync,
   mkdtempSync,
+  readdirSync,
   readFileSync,
   rmSync,
   writeFileSync,
@@ -10,6 +13,7 @@ import {
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { chromium } from "playwright";
+import { parse } from "yaml";
 import { assistant } from "../web/home/assistant.mjs";
 import { checkPair } from "./pair.mjs";
 import { server } from "./server.mjs";
@@ -33,19 +37,40 @@ try {
     recursive: true,
     force: false,
   });
-  const { version } = JSON.parse(readFileSync("dist/release.json", "utf8"));
-  const manifest = JSON.parse(
-    readFileSync(
-      join(
-        directory,
-        "lib/vscode/extensions",
-        "frenck.spook-" + version,
-        "package.json",
-      ),
-      "utf8",
-    ),
+  const { version, artifacts } = JSON.parse(
+    readFileSync("dist/release.json", "utf8"),
   );
+  const app = parse(
+    readFileSync(resolve(process.argv[2], "config.yaml"), "utf8"),
+  );
+  assert.equal(app.version, version);
+  assert.equal(app.slug, "spook_studio_preview");
+  assert.equal(app.boot, "manual");
+  for (const file of ["spook.vsix", "spook.zip"])
+    assert.equal(
+      createHash("sha256")
+        .update(readFileSync(join("dist", file)))
+        .digest("hex"),
+      artifacts[file],
+      file,
+    );
+
+  // A preinstalled copy with the same version could mask a stale entry point.
+  const builtins = join(directory, "lib/vscode/extensions");
+  const bundled = join(builtins, "frenck.spook-" + version);
+  const copies = (path) =>
+    readdirSync(path).filter((name) => /^frenck\.spook(?:-|$)/i.test(name));
+  assert.deepEqual(copies(builtins), ["frenck.spook-" + version]);
+  const manifest = JSON.parse(
+    readFileSync(join(bundled, "package.json"), "utf8"),
+  );
+  assert.equal(manifest.publisher + "." + manifest.name, "frenck.spook");
   assert.equal(manifest.version, version);
+  const entry = join("extension", manifest.main);
+  const pinned = execFileSync("unzip", ["-p", "dist/spook.vsix", entry], {
+    maxBuffer: 16 * 1024 * 1024,
+  });
+  assert.ok(readFileSync(join(bundled, manifest.main)).equals(pinned), entry);
   mkdirSync(extensions, { recursive: true });
   mkdirSync(join(profile, "User"));
   cpSync(
@@ -91,11 +116,15 @@ try {
     folder,
     home,
     browser,
-    installed: version,
+    installed: manifest.version,
+    integration: app.version,
     check: (page) => checkPair(page, home, "Original", "Studio preview"),
   });
+  assert.deepEqual(copies(extensions), []);
   console.log(
-    "Bundled Spook opened and saved an automation with the preview settings",
+    "Built-in Spook " +
+      version +
+      " connected automatically and saved an automation with the preview settings",
   );
 } finally {
   await browser?.close();

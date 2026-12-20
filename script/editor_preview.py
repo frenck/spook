@@ -111,11 +111,48 @@ def configure(app: Path, version: str) -> None:
     settings.write_text(json.dumps(data, indent=2) + "\n")
 
 
+def verify_bundle(root: Path, vsix: Path) -> None:
+    """Require the staged built-in extension to match the release payload."""
+    with ZipFile(vsix) as archive:
+        release.verify_extension_paths(archive)
+        expected = {
+            entry.filename.removeprefix("extension/"): entry
+            for entry in archive.infolist()
+            if not entry.is_dir() and entry.filename.startswith("extension/")
+        }
+        actual = {
+            path.relative_to(root).as_posix()
+            for path in root.rglob("*")
+            if path.is_symlink() or not path.is_dir()
+        }
+        if not expected or actual != expected.keys():
+            msg = "Bundled Spook file list differs from the VSIX"
+            raise ValueError(msg)
+        for name, entry in expected.items():
+            path = root / name
+            if (
+                path.is_symlink()
+                or not path.is_file()
+                or path.read_bytes() != archive.read(entry)
+            ):
+                msg = f"Bundled Spook file differs from the VSIX: {name}"
+                raise ValueError(msg)
+
+
 def bundle(app: Path, version: str) -> None:
     """Use the app's COPY rootfs step instead of the Marketplace install loop."""
     target = app / BUILTINS / f"frenck.spook-{version}"
-    with ZipFile(release.DIST / release.EXTENSION) as archive:
+    vsix = release.DIST / release.EXTENSION
+    with ZipFile(vsix) as archive:
         release.verify_extension_paths(archive)
+        # Never follow an upstream link or merge into an existing installation.
+        for parent in target.parents:
+            if parent.is_symlink():
+                msg = f"Unexpected symlink in Studio extension path: {parent}"
+                raise ValueError(msg)
+            if parent == app:
+                break
+        target.mkdir(parents=True)
         for entry in archive.infolist():
             if entry.is_dir() or not entry.filename.startswith("extension/"):
                 continue
@@ -123,6 +160,7 @@ def bundle(app: Path, version: str) -> None:
             path.parent.mkdir(parents=True, exist_ok=True)
             with archive.open(entry) as source, path.open("xb") as output:
                 shutil.copyfileobj(source, output)
+    verify_bundle(target, vsix)
 
 
 def stage(tag: str, archive: Path, output: Path) -> None:

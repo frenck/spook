@@ -38,7 +38,12 @@ MARKETPLACE = {
     "extensionName": "spook",
     "versions": [{"version": "6.1.10"}, {"version": VERSION}],
 }
-OPEN_VSX = {"namespace": "frenck", "name": "spook", "version": VERSION}
+OPEN_VSX = {
+    "namespace": "frenck",
+    "name": "spook",
+    "version": VERSION,
+    "targetPlatform": "universal",
+}
 PREVIEW = {"key": "Microsoft.VisualStudio.Code.PreRelease", "value": "true"}
 
 
@@ -217,7 +222,8 @@ def test_registry_has_version() -> None:
             **MARKETPLACE,
             "versions": [
                 {"version": "6.1.10", "properties": [PREVIEW]},
-                {"version": VERSION, "properties": []},
+                {"version": VERSION, "targetPlatform": "linux-x64"},
+                {"version": VERSION, "targetPlatform": "universal", "properties": []},
             ],
         },
     )
@@ -231,6 +237,8 @@ def test_registry_has_version() -> None:
         {"extensionName": "other"},
         {"versions": [{"version": "6.1.10"}]},
         {"versions": [{"version": TAG}]},
+        {"versions": [{"version": VERSION, "targetPlatform": "web"}]},
+        {"versions": [{"version": VERSION, "targetPlatform": ["universal"]}]},
         {"versions": [{"version": VERSION, "properties": [PREVIEW]}]},
         {"versions": []},
         {"versions": {"version": VERSION}},
@@ -252,6 +260,10 @@ def test_marketplace_mismatch(change: dict[str, object]) -> None:
         {"version": None},
         {"version": [VERSION]},
         {"preRelease": True},
+        {"targetPlatform": "win32-x64"},
+        {"targetPlatform": None},
+        {"downloadable": False},
+        {"downloadable": "true"},
     ],
 )
 def test_open_vsx_mismatch(change: dict[str, object]) -> None:
@@ -344,4 +356,94 @@ def test_registry_verification_retry() -> None:
     assert any(
         'test "$actual" = "$SIGNED"' in command
         for command in commands[: commands.index(check["run"])]
+    )
+
+
+@pytest.mark.parametrize(
+    ("changes", "outcome", "exit_code"),
+    [
+        ({}, "Distribution verified", 0),
+        (
+            {"PUBLISH_EDITORS": "false", "UPLOAD": "skipped", "LISTINGS": "skipped"},
+            "Registry publication disabled",
+            0,
+        ),
+        *[
+            ({job: "failure"}, "Distribution incomplete", 1)
+            for job in ("BUILD", "EDITOR", "SIGN", "RELEASE", "UPLOAD", "LISTINGS")
+        ],
+        ({"LISTINGS": "skipped"}, "Distribution incomplete", 1),
+        ({"PUBLISH_EDITORS": "false"}, "Distribution incomplete", 1),
+        (
+            {
+                "PUBLISH_EDITORS": "false",
+                "RELEASE": "failure",
+                "UPLOAD": "skipped",
+                "LISTINGS": "skipped",
+            },
+            "Distribution incomplete",
+            1,
+        ),
+    ],
+)
+def test_distribution_report(
+    tmp_path: Path, changes: dict[str, str], outcome: str, exit_code: int
+) -> None:
+    """Only confirmed releases can report success, even with registries disabled."""
+    workflow = Path(__file__).parents[1] / ".github/workflows/release.yaml"
+    report = yaml.safe_load(workflow.read_text())["jobs"]["report"]["steps"][0]
+    summary = tmp_path / "summary.md"
+    result = subprocess.run(  # noqa: S603 - Run the checked-in report with a synthetic environment.
+        ["/bin/bash", "-eo", "pipefail", "-c", report["run"]],
+        cwd=tmp_path,
+        env={
+            "RELEASE_TAG": TAG,
+            "RELEASE_URL": f"https://github.com/frenck/spook/releases/tag/{TAG}",
+            "GITHUB_STEP_SUMMARY": str(summary),
+            "GITHUB_SHA": "a" * 40,
+            "BUILD": "success",
+            "EDITOR": "success",
+            "SIGN": "success",
+            "RELEASE": "success",
+            "UPLOAD": "success",
+            "LISTINGS": "success",
+            "PUBLISH_EDITORS": "true",
+            **changes,
+        },
+        check=False,
+    )
+    assert result.returncode == exit_code
+    text = summary.read_text()
+    assert outcome in text
+    assert ("Distribution verified" in text) == (outcome == "Distribution verified")
+
+
+def test_report_inputs() -> None:
+    """Collect every stable gate and use the same publication choice as the build."""
+    workflow = Path(__file__).parents[1] / ".github/workflows/release.yaml"
+    jobs = yaml.safe_load(workflow.read_text())["jobs"]
+    report = jobs["report"]
+    gates = {
+        "BUILD": "frontends",
+        "EDITOR": "editor",
+        "SIGN": "sign",
+        "RELEASE": "release",
+        "UPLOAD": "registries",
+        "LISTINGS": "verify-registries",
+    }
+    assert set(report["needs"]) == set(gates.values())
+    assert report["permissions"] == {}
+    assert report["if"] == "always() && needs.frontends.outputs.stable == 'true'"
+    env = report["steps"][0]["env"]
+    for name, job in gates.items():
+        assert env[name] == "${{ needs." + job + ".result }}"
+    assert env["PUBLISH_EDITORS"] == "${{ needs.frontends.outputs.publish }}"
+    assert "needs.frontends.outputs.publish == 'true'" in jobs["registries"]["if"]
+    assert "vars.SPOOK_PUBLISH_EDITORS == 'true'" in jobs["registries"]["if"]
+    build = jobs["frontends"]
+    setting = build["outputs"]["publish"]
+    assert setting == "${{ steps.tag.outputs.publish }}"
+    assert any(
+        step.get("env", {}).get("SPOOK_PUBLISH_EDITORS") == setting
+        for step in build["steps"]
     )

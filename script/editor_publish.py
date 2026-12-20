@@ -118,8 +118,13 @@ def github_api(*arguments: str) -> bytes:
 
 
 def _marketplace_version(entry: object, version: str) -> bool:
-    """Match a stable version in the public gallery response."""
-    if not isinstance(entry, dict) or entry.get("version") != version:
+    """Match the stable universal VSIX in the public gallery response."""
+    # Marketplace omits the target for a package built without --target.
+    if (
+        not isinstance(entry, dict)
+        or entry.get("version") != version
+        or entry.get("targetPlatform", "universal") != "universal"
+    ):
         return False
     properties = entry.get("properties", [])
     return isinstance(properties, list) and all(
@@ -141,6 +146,8 @@ def registry_has_version(registry: str, version: str, metadata: object) -> bool:
             metadata.get("namespace") == "frenck"
             and metadata.get("name") == "spook"
             and metadata.get("version") == version
+            and metadata.get("targetPlatform") == "universal"
+            and metadata.get("downloadable", True) is True
             and metadata.get("preRelease", False) is False
         )
     publisher = metadata.get("publisher")

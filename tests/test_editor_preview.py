@@ -116,6 +116,48 @@ def test_bundle(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     assert not (target / "extension.vsixmanifest").exists()
 
 
+@pytest.mark.parametrize("change", ["missing", "stale", "extra"])
+def test_bundle_drift(tmp_path: Path, change: str) -> None:
+    """Reject missing, stale or unexpected files in the staged extension."""
+    vsix = tmp_path / editor_package.EXTENSION
+    with ZipFile(vsix, "w") as archive:
+        archive.writestr("extension/package.json", b"{}")
+        archive.writestr("extension/dist/desktop.cjs", b"desktop")
+    root = tmp_path / "extension"
+    (root / "dist").mkdir(parents=True)
+    (root / "package.json").write_bytes(b"{}")
+    if change != "missing":
+        (root / "dist/desktop.cjs").write_bytes(
+            b"DESKTOP" if change == "stale" else b"desktop"
+        )
+    if change == "extra":
+        (root / "dist/unused.cjs").write_bytes(b"extra")
+    with pytest.raises(ValueError, match="differs from the VSIX"):
+        editor_preview.verify_bundle(root, vsix)
+
+
+@pytest.mark.parametrize("link", ["rootfs", "extension", "dist"])
+def test_bundle_symlink(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, link: str
+) -> None:
+    """Reject redirected destinations before writing extension files."""
+    monkeypatch.setattr(editor_package, "DIST", tmp_path)
+    with ZipFile(tmp_path / editor_package.EXTENSION, "w") as archive:
+        archive.writestr("extension/dist/desktop.cjs", b"desktop")
+    app = tmp_path / "app"
+    target = app / editor_preview.BUILTINS / "frenck.spook-6.1.1"
+    path = {"rootfs": app / "rootfs", "extension": target, "dist": target / "dist"}[
+        link
+    ]
+    path.parent.mkdir(parents=True)
+    outside = tmp_path / "outside"
+    outside.mkdir()
+    path.symlink_to(outside, target_is_directory=True)
+    with pytest.raises((ValueError, FileExistsError)):
+        editor_preview.bundle(app, "6.1.1")
+    assert not list(outside.iterdir())
+
+
 def test_wrong_archive(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     """Never unpack changed sources, even with a verified release."""
     checks = []
