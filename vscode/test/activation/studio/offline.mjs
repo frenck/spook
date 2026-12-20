@@ -89,12 +89,12 @@ export async function offline(page) {
   // Use only this unsaved automation. Its trigger is absent from the home.
   await page.keyboard.press("ControlOrMeta+a");
   await page.keyboard.insertText(
-    "- triggers: [{trigger: sun, event: sunset, id: evening_light}]\n  conditions:\n    - condition: template\n      value_template: \"{{ trigger.id == 'eve' }}\"\n  actions: []\n",
+    "- triggers: [{trigger: sun, event: sunset, id: evening_light}]\n  conditions: [{condition: template, value_template: \"{{ trigger.id == 'eve' }}\"}]",
   );
   const comparison = lines.filter({ hasText: "trigger.id" }).first();
   await comparison.click();
   await page.keyboard.press("End");
-  for (let i = 0; i < "' }}\"".length; i++)
+  for (let i = 0; i < "' }}\"}]".length; i++)
     await page.keyboard.press("ArrowLeft");
   const trigger = page
     .locator(".suggest-widget .monaco-list-row:visible")

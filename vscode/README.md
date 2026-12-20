@@ -222,7 +222,9 @@ Assistant is not configured to emit system log events.
 In **Home**, use **Group Entities By…** to browse by domain, label or
 location. The location tree includes floors, areas and devices.
 Use **Filter Entities…** to hide disabled, hidden or unavailable entities
-independently. Right-click a device and choose **Open Device in Home Assistant**
+independently. Each filter counts an entity once, even when it has several
+labels. If a filter hides the entity you try to reveal, Spook names the
+matching filters and offers to change them. Right-click a device and choose **Open Device in Home Assistant**
 to see its device page. Your Watch list stays visible. Use **Spook: Find Entity…** to search across the home by name, ID,
 alias, label, location or state. Combine words such as `kitchen unavailable`
 to narrow the results. Search ignores accents and puts exact names and IDs
@@ -650,6 +652,10 @@ Use **Ctrl+Space** after `!input ` to complete a declared input. Hover for
 its name, selector, description and whether it is required. **F12** jumps
 to its declaration. **Find All References** includes local uses and input
 keys in reachable instances of that blueprint.
+
+For automation and script blueprints in a linked folder, expand **Inputs**
+in the document outline. Select an input to jump to its declaration or
+expand it to visit each `!input` use. Required inputs are marked.
 
 In an automation, script or template using `use_blueprint`, complete
 `path:` from that domain's local blueprints. Under `input:`, complete
@@ -1542,9 +1548,8 @@ IDs in the same automation.
 **Rename Symbol** (F2) updates a shared ID and its literal condition
 references in one draft edit. Automatic IDs, collisions and possible
 `trigger.id` template dependencies block the rename. Template expressions
-stay unchanged. For a missing ID, use **Quick Fix**
-to choose an existing trigger. Disabled triggers retain their place in the
-numbering.
+stay unchanged. For a missing ID, use **Quick Fix** to choose an existing
+trigger. Disabled triggers retain their place in the numbering.
 
 ### Triggers and conditions
 
