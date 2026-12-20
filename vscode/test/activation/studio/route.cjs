@@ -5,6 +5,7 @@ const traffic = process.env.SPOOK_TEST_TRAFFIC;
 const journal = process.env.SPOOK_TEST_SAVE_JOURNAL;
 const observer = journal && journal + ".observer";
 const pairLog = process.env.SPOOK_TEST_PAIR_LOG;
+const mixedSecret = process.env.SPOOK_TEST_MIXED_SECRET;
 function journalText() {
   if (!journal) return;
   try {
@@ -41,6 +42,7 @@ globalThis.WebSocket = class extends WebSocket {
   #observe = false;
   #network;
   #live;
+  #imports;
   constructor(url, ...options) {
     super(
       url === "ws://supervisor/core/websocket"
@@ -147,6 +149,17 @@ globalThis.WebSocket = class extends WebSocket {
   }
 
   send(data) {
+    // Check the whole JSON frame, including embedded YAML. Record only a
+    // marker so the runner can fail even if the extension catches the error.
+    if (
+      this.#observe &&
+      pairLog &&
+      mixedSecret &&
+      String(data).includes(mixedSecret)
+    ) {
+      appendFileSync(pairLog + ".secret", ".");
+      throw new Error("Blocked a secret value in a Home Assistant frame");
+    }
     // Keep only the negotiated versions and the journal's operation names.
     const log = this.#observe ? journalText() : undefined;
     const recording = log !== undefined;
@@ -155,6 +168,22 @@ globalThis.WebSocket = class extends WebSocket {
       const request = frame(data);
       const kind =
         (recording && /^(script|dashboard)\n/.exec(log)?.[1]) || "automation";
+      if (journal && existsSync(journal + ".imports")) {
+        if (
+          request?.type === "config_entries/subscribe" &&
+          !request.type_filter
+        ) {
+          this.#imports = request.id;
+          appendFileSync(journal + ".imports", "+");
+        } else if (
+          this.#imports &&
+          request?.type === "unsubscribe_events" &&
+          request.subscription === this.#imports
+        ) {
+          this.#imports = undefined;
+          appendFileSync(journal + ".imports", "-");
+        }
+      }
       if (this.#live && request) {
         if (
           ["subscribe_trigger", "subscribe_condition"].includes(request.type)

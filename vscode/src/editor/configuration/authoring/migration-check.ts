@@ -1,4 +1,5 @@
 import { isMap, isScalar, isSeq } from "yaml";
+import type { HomeData } from "../../home/home-data.ts";
 import type { TextDocument } from "vscode";
 import type { BlueprintHome } from "../blueprints/editor.ts";
 import type { ConfigurationSource } from "../workspace.ts";
@@ -84,6 +85,7 @@ export async function migrationsAt(
   doc: TextDocument,
   source: ConfigurationSource,
   live: BlueprintHome,
+  observe?: (data: HomeData) => void,
 ) {
   const area = source.data.area(source.path);
   if (!area || !source.current()) return [];
@@ -123,6 +125,7 @@ export async function migrationsAt(
     removedBy(home, item.history.version),
   );
   if (!removed.length) return [];
+  if (linked) observe?.(linked.data);
   const imports = await linked?.data.importedDomains();
   if (!current()) return [];
   return removed.map((item) => {

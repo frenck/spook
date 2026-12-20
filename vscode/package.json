@@ -1541,7 +1541,7 @@
         },
         {
           "command": "spook.refreshEntities",
-          "when": "false"
+          "when": "focusedView == spook.entities && spook.connected"
         },
         {
           "command": "spook.findHome",
@@ -1637,15 +1637,15 @@
         },
         {
           "command": "spook.refreshIcons",
-          "when": "false"
+          "when": "focusedView == spook.icons && spook.connected"
         },
         {
           "command": "spook.refreshDiagnostics",
-          "when": "false"
+          "when": "focusedView == spook.diagnostics && spook.connected"
         },
         {
           "command": "spook.refreshAutomationRuns",
-          "when": "false"
+          "when": "focusedView == spook.automationRuns && spook.connected"
         },
         {
           "command": "spook.editRunAutomation",
@@ -1653,15 +1653,15 @@
         },
         {
           "command": "spook.refreshOutline",
-          "when": "false"
+          "when": "focusedView == spook.documentOutline && spook.connected"
         },
         {
           "command": "spook.pinOutline",
-          "when": "false"
+          "when": "focusedView == spook.documentOutline && spook.connected && !spook.outlinePinned"
         },
         {
           "command": "spook.unpinOutline",
-          "when": "false"
+          "when": "focusedView == spook.documentOutline && spook.connected && spook.outlinePinned"
         },
         {
           "command": "spook.showActions",
@@ -1673,7 +1673,7 @@
         },
         {
           "command": "spook.clearActionFilter",
-          "when": "false"
+          "when": "focusedView == spook.actions && spook.connected && spook.actionsFiltered"
         },
         {
           "command": "spook.copyActionId",
@@ -1685,7 +1685,7 @@
         },
         {
           "command": "spook.refreshActions",
-          "when": "false"
+          "when": "focusedView == spook.actions && spook.connected"
         },
         {
           "command": "spook.openEntityDefinition",
@@ -1893,7 +1893,7 @@
         },
         {
           "command": "spook.refreshLocalChanges",
-          "when": "false"
+          "when": "focusedView == spook.localChanges"
         },
         {
           "command": "spook.duplicateLocalDraft",
@@ -2840,6 +2840,11 @@
           "group": "inline"
         },
         {
+          "command": "spook.compareLocalDraft",
+          "when": "view == spook.localChanges && viewItem =~ /^spook\\.changedLocal(\\.(connected|conflict))?$/",
+          "group": "1_review@2"
+        },
+        {
           "command": "spook.discardLocalDraft",
           "when": "view == spook.localChanges && (viewItem =~ /^spook\\.changedLocal(\\.(connected|conflict))?$/ || viewItem == spook.newLocal)",
           "group": "2_edit"
@@ -2853,6 +2858,11 @@
           "command": "spook.resolveLocalDraft",
           "when": "view == spook.localChanges && spook.connected && viewItem =~ /^spook\\.(changedLocal|recoveredLocal)\\.conflict$/",
           "group": "inline@1"
+        },
+        {
+          "command": "spook.resolveLocalDraft",
+          "when": "view == spook.localChanges && spook.connected && viewItem =~ /^spook\\.(changedLocal|recoveredLocal)\\.conflict$/",
+          "group": "1_review@3"
         }
       ],
       "explorer/context": [

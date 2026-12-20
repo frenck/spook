@@ -35,10 +35,23 @@ export async function checkRuns(page, home) {
     .waitFor();
   await checkTimeline(page);
   await command("Open Recorded Step in Draft");
-  await page
+  const draft = page
     .locator(".tab.active:visible")
-    .filter({ hasText: "trace_example.yaml" })
-    .waitFor();
+    .filter({ hasText: "trace_example.yaml" });
+  await draft.waitFor();
+  const cursor = page
+    .locator(".statusbar-item:visible")
+    .filter({ hasText: /Ln \d+, Col \d+/ })
+    .first();
+  // Insert a blank line above both identical conditions. Check the caret
+  // before and after the edit so we know the recorded positions are stale.
+  await page.keyboard.press("ControlOrMeta+a");
+  await page.keyboard.press("ArrowLeft");
+  await cursor.filter({ hasText: /Ln 1, Col 1\b/ }).waitFor();
+  await page.keyboard.press("Enter");
+  await cursor.filter({ hasText: /Ln 2, Col 1\b/ }).waitFor();
+  const dirty = draft.and(page.locator(".dirty"));
+  await dirty.waitFor();
   await command("Show Recorded Runs");
   await rows.filter({ hasText: "Finished" }).first().click();
   const status = page
@@ -59,16 +72,14 @@ export async function checkRuns(page, home) {
   await picker.waitFor({ state: "hidden" });
   const issue = status.filter({ hasText: "Not passed" });
   const previous = "Previous Failed Step or Unmet Condition";
-  const cursor = page
-    .locator(".statusbar-item:visible")
-    .filter({ hasText: /Ln \d+, Col \d+/ })
-    .first();
   const initialLine = (await cursor.innerText()).match(/Ln \d+,/)[0];
   await command(previous);
   await issue.waitFor();
   await cursor.filter({ hasNotText: initialLine }).waitFor();
   const later = await issue.innerText();
-  const recordedLine = (await cursor.innerText()).match(/Ln \d+,/)[0];
+  const [, line, column] = (await cursor.innerText()).match(
+    /Ln (\d+), Col (\d+)/,
+  );
   await command(previous);
   await page
     .locator(".statusbar-item:visible")
@@ -78,15 +89,16 @@ export async function checkRuns(page, home) {
     .waitFor();
   await command("Next Failed Step or Unmet Condition");
   await status.filter({ hasText: later }).waitFor();
-  await cursor.filter({ hasText: recordedLine }).waitFor();
+  await cursor.filter({ hasText: `Ln ${line}, Col ${column}` }).waitFor();
   await command("Open Recorded Step in Draft");
-  await page
-    .locator(".tab.active:not(.dirty)")
-    .filter({ hasText: "trace_example.yaml" })
+  await dirty.waitFor();
+  await cursor
+    .filter({ hasText: new RegExp(`Ln ${Number(line) + 1}, Col ${column}\\b`) })
     .waitFor();
-  await cursor.filter({ hasText: recordedLine }).waitFor();
+  await page.keyboard.press("ControlOrMeta+z");
+  await draft.and(page.locator(":not(.dirty)")).waitFor();
   console.log(
-    "Inspected a recorded variable and followed the second unmet condition to its draft line",
+    "Inspected a recorded variable and followed the second unmet condition to its shifted draft line",
   );
 }
 

@@ -532,8 +532,10 @@ Spook reports an error for a known integration section whose YAML support
 has ended. The message distinguishes the UI migration release, when known,
 from the release that removed YAML support. A linked folder uses the
 connected Home Assistant version. Offline checks name the catalog version
-they use. Spook checks loaded configuration entries for evidence of an
-import without sending your YAML or domain names. One imported entry
+they use. While a linked file with obsolete YAML is open, Spook watches
+configuration entries for loaded imports. Files share one subscription
+per home. If the subscription is unavailable, Spook checks on validation.
+Neither check sends your YAML or domain names. One imported entry
 cannot establish that every setting in your file was transferred.
 
 Verify the settings under **Settings → Devices & services** first. Then

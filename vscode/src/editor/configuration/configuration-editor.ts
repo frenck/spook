@@ -1,3 +1,4 @@
+import type { HomeData } from "../home/home-data.ts";
 import { migrationsAt } from "./authoring/migration-check.ts";
 import { integrationProblems } from "./authoring/integration-problems.ts";
 import { registerScriptNavigation } from "../navigation/script-navigation.ts";
@@ -126,13 +127,32 @@ export function registerConfiguration(
   );
   let timer: ReturnType<typeof setTimeout> | undefined;
 
+  const watches = new Map<TextDocument, { data: HomeData; stop: () => void }>();
+  const revisions = new WeakMap<TextDocument, number>();
+  function release(doc: TextDocument) {
+    watches.get(doc)?.stop();
+    watches.delete(doc);
+  }
+  function releaseAll() {
+    connection++;
+    for (const doc of watches.keys()) release(doc);
+  }
+
   async function check(doc: TextDocument) {
+    const revision = (revisions.get(doc) ?? 0) + 1;
+    revisions.set(doc, revision);
+    let watching = false;
     const epoch = connection;
     const version = doc.version;
     const source = await projects.get(doc);
-    if (doc.isClosed || doc.version !== version) return;
+    const current = () =>
+      !doc.isClosed &&
+      doc.version === version &&
+      epoch === connection &&
+      revisions.get(doc) === revision;
+    if (!current()) return;
     providers.update(doc, source);
-    if (!source) return;
+    if (!source) return release(doc);
     const diagnostics = source.links.flatMap((link) =>
       link.problem
         ? [
@@ -208,7 +228,16 @@ export function registerConfiguration(
         }
       }
       const area = source.data.area(source.path);
-      for (const match of await migrationsAt(doc, source, live)) {
+      const migrations = await migrationsAt(doc, source, live, (data) => {
+        if (!current()) return;
+        watching = true;
+        if (watches.get(doc)?.data === data) return;
+        release(doc);
+        const stop = data.observeImports(() => void check(doc));
+        watches.set(doc, { data, stop });
+      });
+      if (!current()) return;
+      for (const match of migrations) {
         if (!match.current()) return;
         const item = new Diagnostic(
           range(doc, match),
@@ -295,7 +324,8 @@ export function registerConfiguration(
     diagnostics.push(...(await secretDiagnostics(doc, source)));
     if (source.current())
       diagnostics.push(...(await blueprintDiagnostics(doc, source)));
-    if (!source.current() || epoch !== connection) return;
+    if (!source.current() || !current()) return;
+    if (!watching) release(doc);
     for (const item of diagnostics) item.source = "Spook";
     problems.set(doc.uri, diagnostics);
   }
@@ -339,7 +369,9 @@ export function registerConfiguration(
     problems,
     watchers,
     { dispose: () => clearTimeout(timer) },
+    { dispose: releaseAll },
     workspace.onDidChangeWorkspaceFolders(() => {
+      releaseAll();
       watchers.refresh();
       providers.dispose();
       projects.invalidate();
@@ -358,6 +390,7 @@ export function registerConfiguration(
       else if (folderOf(doc.uri)) refresh();
     }),
     workspace.onDidCloseTextDocument((doc) => {
+      release(doc);
       providers.remove(doc);
       problems.delete(doc.uri);
       changed(doc.uri, true);
@@ -517,7 +550,7 @@ export function registerConfiguration(
   );
   refresh();
   return () => {
-    connection++;
+    releaseAll();
     for (const doc of workspace.textDocuments)
       if (folderOf(doc.uri)) void check(doc);
   };

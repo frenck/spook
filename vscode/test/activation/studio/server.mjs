@@ -3,6 +3,7 @@ import { join, resolve } from "node:path";
 import { existsSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { setTimeout as delay } from "node:timers/promises";
 import { availablePort } from "../web/home/assistant.mjs";
+import { mixedSecret } from "../adoption/mixed.mjs";
 import { spawn } from "node:child_process";
 import { randomBytes } from "node:crypto";
 import { once } from "node:events";
@@ -25,6 +26,7 @@ export async function server({
 }) {
   const pairLog = join(root, "negotiated.jsonl");
   rmSync(pairLog, { force: true });
+  rmSync(pairLog + ".secret", { force: true });
   if (expectNoTraffic) {
     assert.ok(home && traffic);
     writeFileSync(traffic, "", { flag: "wx" });
@@ -66,6 +68,7 @@ export async function server({
           SUPERVISOR_TOKEN: home.token,
           SPOOK_TEST_HOME: home.url,
           SPOOK_TEST_PAIR_LOG: pairLog,
+          SPOOK_TEST_MIXED_SECRET: mixedSecret,
           SPOOK_TEST_SAVE_JOURNAL: journal,
           SPOOK_TEST_TRAFFIC: traffic,
         }),
@@ -121,6 +124,10 @@ export async function server({
       process.kill(-child.pid, "SIGTERM");
     }
     await stopped;
+    assert.ok(
+      !existsSync(pairLog + ".secret"),
+      "Studio attempted to send a secret value to Home Assistant",
+    );
   }
   if (expectNoTraffic) {
     // route.cjs records every outbound Supervisor frame, including auth.

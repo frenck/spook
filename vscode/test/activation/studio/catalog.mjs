@@ -1,4 +1,4 @@
-import { writeFileSync } from "node:fs";
+import { readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
 const file = "offline-catalog.yaml";
@@ -14,7 +14,7 @@ export function installCatalog(project) {
   );
 }
 
-export async function checkCatalog(page) {
+async function openCatalog(page, expected) {
   const { keyboard } = page;
   const picker = page.locator(".quick-input-widget");
   await keyboard.press("ControlOrMeta+p");
@@ -44,10 +44,39 @@ export async function checkCatalog(page) {
     .locator(".monaco-hover:visible")
     .filter({ hasText: "configuration.migrated" })
     .filter({ hasText: "2024.9" })
+    .filter({ hasText: expected })
     .first()
     .waitFor();
   await keyboard.press("Escape");
 
+  return { tab, lines, keyboard };
+}
+
+export async function checkLinkedCatalog(page, journal) {
+  const marker = journal + ".imports";
+  writeFileSync(marker, "", { flag: "wx" });
+  try {
+    const { tab, keyboard } = await openCatalog(page, "Linked Home Assistant");
+    await keyboard.press("ControlOrMeta+w");
+    await tab.waitFor({ state: "hidden" });
+    for (let i = 0; i < 100; i++) {
+      if (readFileSync(marker, "utf8") === "+-") {
+        console.log("Released the import observer after closing linked YAML");
+        return;
+      }
+      await new Promise((resolve) => setTimeout(resolve, 50));
+    }
+    throw new Error(
+      "Expected one import subscription and unsubscribe, saw " +
+        readFileSync(marker, "utf8"),
+    );
+  } finally {
+    rmSync(marker, { force: true });
+  }
+}
+
+export async function checkCatalog(page) {
+  const { tab, lines, keyboard } = await openCatalog(page, "Offline catalog");
   await keyboard.press("ControlOrMeta+.");
   await page
     .locator(".action-widget .monaco-list-row:visible")

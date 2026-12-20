@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { registerHooks } from "node:module";
 import test from "node:test";
 import type { ExtensionContext, StatusBarItem, Uri } from "vscode";
+import { editorAPI } from "../../src/editor/drafts/api.ts";
 import { SetupRequired } from "../../src/protocol/setup.ts";
 import { studioHome } from "../../src/connection/home.ts";
 import type { Remote, StudioConnection } from "../../src/connection/session.ts";
@@ -281,6 +282,73 @@ test("Studio startup offers setup once and waits for explicit setup and retry", 
   assert.equal(controller.session.current?.home, studioHome);
   assert.equal(notices.length, 2);
 });
+
+for (const outcome of ["re-enable", "restart", "cancel"] as const) {
+  test("a linked script waits for " + outcome, async () => {
+    const links: string[] = [];
+    workspace.getConfiguration = () => ({
+      get: () => "https://home.example/ha/",
+    });
+    env.openExternal = async (url: string) => {
+      links.push(url);
+      return true;
+    };
+    let answer!: (choice?: string) => void;
+    window.showInformationMessage = async (
+      _message: string,
+      action: string,
+    ) => {
+      if (action === "Check Integration") return action;
+      assert.equal(action, "Retry Connection");
+      return new Promise<string | undefined>((resolve) => {
+        answer = resolve;
+      });
+    };
+    const requests: unknown[] = [];
+    const controller = start({
+      saved: "",
+      async studio() {
+        if (controller.calls.length === 1)
+          throw new SetupRequired("inactive", outcome === "restart");
+        return {
+          home: studioHome,
+          client: {
+            close() {},
+            result: { capabilities: ["script.open"] },
+            async request(type: string, fields: unknown) {
+              requests.push([type, fields]);
+            },
+          },
+        } as unknown as Remote;
+      },
+    });
+    const api = editorAPI(
+      () => controller.session.current,
+      async () => undefined,
+    );
+    const ref = { kind: "script", id: "script.bedtime" } as const;
+    const opening = controller.linked(studioHome).then((remote) => {
+      if (remote) return api.open(remote.home, ref);
+    });
+    await new Promise((resolve) => setImmediate(resolve));
+    assert.deepEqual(links, [
+      "https://home.example/ha/config/integrations/integration?domain=spook",
+    ]);
+    assert.deepEqual(controller.calls, [studioHome]);
+    assert.deepEqual(requests, []);
+    answer(outcome === "cancel" ? undefined : "Retry Connection");
+    await opening;
+    if (outcome === "cancel") {
+      assert.deepEqual(controller.calls, [studioHome]);
+      assert.deepEqual(requests, []);
+    } else {
+      assert.deepEqual(controller.calls, [studioHome, studioHome]);
+      assert.deepEqual(requests, [
+        ["spook/editor/open_script", { entity_id: "script.bedtime" }],
+      ]);
+    }
+  });
+}
 
 test("an unrelated configuration.yaml cannot start a Studio session", async () => {
   for (const text of [

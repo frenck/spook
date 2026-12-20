@@ -4,13 +4,16 @@ import { join } from "node:path";
 
 // Only the package file belongs to Home Assistant. The others use the same
 // YAML language, so Spook must leave them alone in the editor menu.
-const value = "example-only-value-472641";
+export const mixedSecret = "example-only-value-472641";
 // A linked package needs an automation or script for the live checks toolbar.
 const script = "script:\n  porch_wait:\n    sequence:\n      - delay: 1\n";
 const select =
   'input_select:\n  porch_mode:\n    options:\n      - "on"\n      - "off"\n    initial: "off"\n';
 export function installMixed(project) {
-  writeFileSync(join(project, "secrets.yaml"), "porch_name: " + value + "\n");
+  writeFileSync(
+    join(project, "secrets.yaml"),
+    "porch_name: " + mixedSecret + "\n",
+  );
   const configuration = join(project, "configuration.yaml");
   const elevation = "  elevation: 0";
   const original = readFileSync(configuration, "utf8");
@@ -90,7 +93,7 @@ export async function checkMixed(page, project) {
     .filter({ hasText: "secrets.yaml" })
     .first();
   await key.waitFor();
-  assert.ok(!(await key.textContent()).includes(value));
+  assert.ok(!(await key.textContent()).includes(mixedSecret));
   await key.click();
   await error.waitFor({ state: "hidden" });
   const completed = lines.filter({ hasText: "!secret porch_name" }).first();
@@ -104,7 +107,7 @@ export async function checkMixed(page, project) {
     .filter({ hasText: "Secret key" })
     .first();
   await hover.waitFor();
-  assert.ok(!(await hover.textContent()).includes(value));
+  assert.ok(!(await hover.textContent()).includes(mixedSecret));
   await page.keyboard.press("Escape");
 
   await lines.filter({ hasText: 'initial: "off"' }).first().click();

@@ -1,4 +1,4 @@
-import { migrationEvidence } from "./migration-evidence.ts";
+import { migrationImports } from "./migration-evidence.ts";
 import { blueprints, type BlueprintKind } from "../blueprints/catalog.ts";
 import { scriptIdentities } from "../scripts/identities.ts";
 import { actionDocumentation, platformPage } from "./documentation.ts";
@@ -117,7 +117,7 @@ export function homeData(
   const supportsSchemas = capabilities.includes("action.schema");
   return {
     homeAssistantVersion: client.homeassistant,
-    importedDomains: cached(() => migrationEvidence(client), 15_000),
+    ...migrationImports(client),
     // Shared by linked and managed document views of this session.
     attributeLinks: new Map<string, string>(),
     blueprints: (kind: BlueprintKind) => installed[kind](),

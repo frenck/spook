@@ -1,4 +1,8 @@
-import { installCatalog, checkCatalog } from "./catalog.mjs";
+import {
+  installCatalog,
+  checkCatalog,
+  checkLinkedCatalog,
+} from "./catalog.mjs";
 import { checkScriptBack, installScriptBack } from "./script-back.mjs";
 import { checkStateFix } from "./state-fix.mjs";
 import { checkCleanup } from "./cleanup.mjs";
@@ -159,6 +163,7 @@ async function managed(page, home, rollback = false) {
   await checkBlueprint(page, home);
   await checkMovieNight(page, home);
   await checkHallway(page, home);
+  await checkLinkedCatalog(page, journal);
   await checkMixed(page, project);
   await checkDraftPair(page, home);
 }
