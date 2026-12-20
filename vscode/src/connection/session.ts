@@ -67,6 +67,9 @@ export async function connectSocket(
   }
 }
 
+type Subscription = { dispose(): void };
+export type SessionWatch = (remote: Remote) => Promise<Subscription>;
+
 type Open = (closed: (reason?: string) => void) => Promise<Remote>;
 type Guard = (candidate: Remote, current: () => boolean) => Promise<void>;
 
@@ -75,6 +78,7 @@ type Guard = (candidate: Remote, current: () => boolean) => Promise<void>;
 export class Session {
   current?: Remote;
   private generation = 0;
+  private subscription?: Subscription;
   private readonly changed: (remote?: Remote) => void;
 
   private readonly dropped?: (home: string) => void;
@@ -90,7 +94,16 @@ export class Session {
     this.changed = changed;
   }
 
-  async switchTo(open: Open, signal?: AbortSignal) {
+  // A new login is stored only after the account guard accepts it.
+  async watchSaved(remote: Remote, watch: SessionWatch) {
+    if (this.current !== remote) return;
+    const subscription = await watch(remote);
+    if (this.current !== remote) return subscription.dispose();
+    this.subscription?.dispose();
+    this.subscription = subscription;
+  }
+
+  async switchTo(open: Open, signal?: AbortSignal, watch?: SessionWatch) {
     const generation = ++this.generation;
     let closed = false;
     const current = () =>
@@ -99,22 +112,32 @@ export class Session {
     remote = await open((reason) => {
       closed = true;
       if (!remote || this.current !== remote) return;
+      this.subscription?.dispose();
+      this.subscription = undefined;
       this.current = undefined;
       this.changed();
       if (reason === "disconnected" || reason === "timeout")
         this.dropped?.(remote.home);
     });
+    let subscription: Subscription | undefined;
     try {
       if (!current()) throw editorError("disconnected");
+      if (watch) {
+        subscription = await watch(remote);
+        if (!current()) throw editorError("disconnected");
+      }
       if (this.guard) {
         await this.guard(remote, current);
         if (!current()) throw editorError("disconnected");
       }
     } catch (error) {
+      subscription?.dispose();
       remote.client.close();
       throw error;
     }
     const previous = this.current;
+    this.subscription?.dispose();
+    this.subscription = subscription;
     this.current = remote;
     this.changed(remote);
     previous?.client.close();
@@ -125,6 +148,8 @@ export class Session {
     if (home && this.current?.home !== home) return;
     this.generation++;
     const previous = this.current;
+    this.subscription?.dispose();
+    this.subscription = undefined;
     this.current = undefined;
     this.changed();
     previous?.client.close();

@@ -1748,7 +1748,10 @@ Open the home menu in the status bar and choose **Connection Details**
 to check your account, permissions, versions and available features.
 **Test Connection** checks the live home. **Reconnect** stays on that home.
 Use **Manage Saved Homes…** on desktop to rename a connection, sign out or
-forget a session locally without revoking it. Stored drafts are retained.
+forget a session. Signing out revokes the session in Home Assistant. Forgetting
+removes it from this device only. Other desktop windows using that saved
+sign-in disconnect when VS Code reports its removal or replacement. Stored
+drafts stay in their workspaces.
 
 Before sign-out or forgetting a home, Spook checks for unpublished drafts
 for that home in this workspace, including closed tabs. **Review Drafts**

@@ -96,6 +96,7 @@ export async function refreshSaved(
   homes: Pick<Homes, "get">,
   home: string,
   signal: AbortSignal,
+  verified?: (session: Session) => void,
 ) {
   const saved = await homes.get(home);
   if (!saved || signal.aborted) return;
@@ -105,6 +106,7 @@ export async function refreshSaved(
   if (signal.aborted || current?.refreshToken !== saved.refreshToken) return;
   if (!token)
     throw new AuthenticationError("Home Assistant rejected the saved session.");
+  verified?.(saved);
   return token;
 }
 

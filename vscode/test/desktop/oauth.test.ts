@@ -142,7 +142,14 @@ test("only a rejected current saved session prompts for reauthentication", async
   request.mock.mockImplementation(async () =>
     Response.json({ access_token: "fresh" }),
   );
-  assert.equal(await refreshSaved(saved, home, signal), "fresh");
+  let verified = false;
+  assert.equal(
+    await refreshSaved(saved, home, signal, (login) => {
+      verified = login === session;
+    }),
+    "fresh",
+  );
+  assert.ok(verified);
 });
 
 test("late background refresh replies never apply to a replacement session", async (t) => {
@@ -166,10 +173,16 @@ test("late background refresh replies never apply to a replacement session", asy
     },
   };
   const signal = new AbortController().signal;
-  assert.equal(await refreshSaved(homes, home, signal), undefined);
+  assert.equal(
+    await refreshSaved(homes, home, signal, () => assert.fail("stale login")),
+    undefined,
+  );
   assert.deepEqual(saved, replacement);
   saved = original;
   reply = Response.json({ access_token: "stale" });
-  assert.equal(await refreshSaved(homes, home, signal), undefined);
+  assert.equal(
+    await refreshSaved(homes, home, signal, () => assert.fail("stale login")),
+    undefined,
+  );
   assert.deepEqual(saved, replacement);
 });

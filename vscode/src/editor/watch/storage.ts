@@ -59,12 +59,15 @@ export function templatePins(secrets: SecretStorage) {
 
   // Sign-out and Watch may have separate stores backed by the same secrets.
   // Queue before hashing so a later clear cannot overtake a pending save.
-  function change(home: string, mutate: (key: string) => PromiseLike<void>) {
+  function change<T>(home: string, mutate: (key: string) => PromiseLike<T>) {
     const pending = writes.get(secrets) ?? Promise.resolve();
     const result = pending.then(() => storageKey(home)).then(mutate);
     writes.set(
       secrets,
-      result.catch(() => {}),
+      result.then(
+        () => {},
+        () => {},
+      ),
     );
     return result;
   }
@@ -74,13 +77,16 @@ export function templatePins(secrets: SecretStorage) {
     return read(await storageKey(home));
   }
 
-  async function save(home: string, pin: TemplatePin) {
+  // Compare against the name the user saw, then return the stored name.
+  // Another window may have removed or renamed this watch during the prompt.
+  async function save(home: string, pin: TemplatePin, previous?: string) {
     const next = checked(pin);
     return change(home, async (key) => {
       const pins = await read(key);
       const index = pins.findIndex((item) => item.template === next.template);
+      const current = pins[index]?.name;
+      if (current !== previous || current === next.name) return current;
       if (index >= 0) {
-        if (pins[index].name === next.name) return;
         pins[index] = next;
       } else {
         if (pins.length >= limit)
@@ -90,6 +96,7 @@ export function templatePins(secrets: SecretStorage) {
         pins.push(next);
       }
       await secrets.store(key, JSON.stringify(pins));
+      return next.name;
     });
   }
 
@@ -97,12 +104,10 @@ export function templatePins(secrets: SecretStorage) {
     const target = checked(pin);
     return change(home, async (key) => {
       const pins = await read(key);
-      const remaining = pins.filter(
-        (item) =>
-          item.template !== target.template || item.name !== target.name,
-      );
-      if (remaining.length === pins.length) return;
-      if (remaining.length) await secrets.store(key, JSON.stringify(remaining));
+      const index = pins.findIndex((item) => item.template === target.template);
+      if (pins[index]?.name !== target.name) return pins[index]?.name;
+      pins.splice(index, 1);
+      if (pins.length) await secrets.store(key, JSON.stringify(pins));
       else await secrets.delete(key);
     });
   }

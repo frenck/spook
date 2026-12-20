@@ -276,3 +276,64 @@ test("a failed watch update does not block clearing on sign out", async () => {
   await clearEntityWatches(state, "house");
   assert.equal(storage.size, 0);
 });
+
+test("adding after another window clears watches keeps only the new pin", async () => {
+  const { list, state, storage, subscriptions } = host();
+  list.visible(true);
+  await list.add(lamp);
+  const old = subscriptions[0];
+  old.ack();
+  await clearEntityWatches({ ...state }, "house");
+  await list.add(fan);
+  assert.deepEqual(list.ids(), [fan]);
+  assert.deepEqual([...storage.values()], [[fan]]);
+  assert.ok(old.stopped);
+  assert.deepEqual(
+    subscriptions.map((sub) => sub.ids),
+    [[lamp], [fan]],
+  );
+  list.dispose();
+});
+
+test("stale toggles cannot recreate cleared pins or remove another window's additions", async () => {
+  const { list, state, storage, subscriptions, remote } = host();
+  const other = watchList({ ...state }, () => {});
+  other.connect(remote("house"));
+  list.visible(true);
+  await list.add(lamp);
+  const old = subscriptions[0];
+  old.ack();
+  old.send({ a: { [lamp]: { s: "on" } } });
+  await clearEntityWatches({ ...state }, "house");
+  await assert.rejects(list.toggle(lamp), /changed/);
+  assert.equal(storage.size, 0);
+  assert.deepEqual(list.ids(), []);
+  assert.equal(list.states().size, 0);
+  assert.ok(old.stopped);
+  assert.equal(subscriptions.length, 1);
+  await other.add(fan);
+  await assert.rejects(list.toggle(fan), /changed/);
+  assert.deepEqual(list.ids(), [fan]);
+  assert.deepEqual([...storage.values()], [[fan]]);
+  assert.deepEqual(subscriptions[1].ids, [fan]);
+  await Promise.all([list.toggle(fan), list.toggle(fan)]);
+  assert.deepEqual(list.ids(), [fan]);
+  list.dispose();
+  other.dispose();
+});
+
+test("idempotent operations refresh externally changed pins without overwriting them", async () => {
+  const { list, state, storage, remote } = host();
+  const other = watchList({ ...state }, () => {});
+  other.connect(remote("house"));
+  await list.add(lamp);
+  await other.add(fan);
+  await list.add(fan);
+  assert.deepEqual(list.ids(), [lamp, fan]);
+  await other.toggle(lamp, true);
+  await list.toggle(lamp, true);
+  assert.deepEqual(list.ids(), [fan]);
+  assert.deepEqual([...storage.values()], [[fan]]);
+  list.dispose();
+  other.dispose();
+});

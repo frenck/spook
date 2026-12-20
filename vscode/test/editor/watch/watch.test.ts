@@ -457,6 +457,55 @@ test("named templates stay private to their home and restore paused until explic
   assert.equal(h.storage.size, 0);
 });
 
+test("a stale rename cannot recreate a deleted watch or keep its feed running", async () => {
+  const h = host();
+  h.visible(true);
+  await h.handlers["spook.watchTemplate"]();
+  const [row] = h.provider.getChildren();
+  window.showInputBox = () => "Hall";
+  await h.handlers["spook.pinWatchTemplate"](row);
+  window.showInputBox = () => {
+    h.secrets.clear();
+    return "New name";
+  };
+  const messages: string[] = [];
+  window.showInformationMessage = (message: string) => messages.push(message);
+  await h.handlers["spook.renameWatchTemplate"](row);
+  assert.equal(h.secrets.size, 0);
+  assert.deepEqual(h.provider.getChildren(), []);
+  assert.ok(h.feeds[0].stopped);
+  assert.match(messages[0], /removed elsewhere/);
+});
+
+test("stale rename and removal refresh the saved name before allowing a retry", async () => {
+  for (const command of ["spook.renameWatchTemplate", "spook.removeWatch"]) {
+    const h = host();
+    h.visible(true);
+    await h.handlers["spook.watchTemplate"]();
+    const [row] = h.provider.getChildren();
+    window.showInputBox = () => "Hall";
+    await h.handlers["spook.pinWatchTemplate"](row);
+    const [[key, raw]] = h.secrets;
+    const renamed = raw.replace("Hall", "Other window");
+    h.secrets.set(key, renamed);
+    window.showInputBox = () => "My window";
+    const messages: string[] = [];
+    window.showInformationMessage = (message: string) => messages.push(message);
+    await h.handlers[command](row);
+    assert.equal(h.secrets.get(key), renamed);
+    assert.equal((await h.provider.getTreeItem(row)).label, "Other window");
+    assert.match(messages[0], /renamed elsewhere/);
+    await h.handlers[command](row);
+    if (command === "spook.removeWatch") {
+      assert.equal(h.secrets.size, 0);
+      assert.ok(h.feeds[0].stopped);
+    } else {
+      assert.equal(h.secrets.get(key), raw.replace("Hall", "My window"));
+      assert.equal((await h.provider.getTreeItem(row)).label, "My window");
+    }
+  }
+});
+
 test("watch preserves linked section breaks and omits synthetic final newlines", async () => {
   const text = "message: |+\n  {{ name }}";
   const prefix = "# linked\n";

@@ -77,24 +77,53 @@ export function watchList(state: Storage, changed: () => void) {
     if (!disposed) changed();
   }
 
+  function saved(home: string) {
+    const stored = state.get(key(home));
+    if (!Array.isArray(stored)) return [];
+    const result = new Set<string>();
+    for (const id of stored) {
+      if (valid(id)) result.add(id);
+      if (result.size === limit) break;
+    }
+    return [...result];
+  }
+
   function update(id: string, operation: "add" | "remove" | "toggle") {
     const selected = remote;
     return enqueue(state, async () => {
       if (!selected || disposed || selected !== remote)
         throw new Error("Connect to the selected home first.");
       if (!valid(id)) throw new Error("Choose a valid entity ID.");
-      const present = ids.includes(id);
-      if (operation === "add" && present) return;
-      if (operation === "remove" && !present) return;
-      const next = present ? ids.filter((item) => item !== id) : [...ids, id];
-      if (next.length > limit)
-        throw new Error(
-          `Watch up to ${limit} entities per home. Remove an entity first.`,
-        );
-      await state.update(key(selected.home), next);
-      if (remote !== selected || disposed) return;
-      ids = next;
-      refresh();
+      // Another window may have cleared or edited these pins. Compare
+      // inside the queue so earlier local toggles have already taken effect.
+      const current = saved(selected.home);
+      const present = current.includes(id);
+      let next = current;
+      try {
+        if (operation === "toggle" && present !== ids.includes(id))
+          throw new Error("This watch changed in another window. Try again.");
+        if (operation === "add" && present) return;
+        if (operation === "remove" && !present) return;
+        if (!present && current.length >= limit)
+          throw new Error(
+            `Watch up to ${limit} entities per home. Remove an entity first.`,
+          );
+        const updated = present
+          ? current.filter((item) => item !== id)
+          : [...current, id];
+        await state.update(key(selected.home), updated);
+        next = updated;
+      } finally {
+        if (
+          remote === selected &&
+          !disposed &&
+          (ids.length !== next.length ||
+            next.some((item, index) => ids[index] !== item))
+        ) {
+          ids = next;
+          refresh();
+        }
+      }
     });
   }
 
@@ -110,10 +139,7 @@ export function watchList(state: Storage, changed: () => void) {
       remote = value;
       function restore() {
         if (disposed || remote !== value) return;
-        const saved = value && state.get(key(value.home));
-        ids = Array.isArray(saved)
-          ? [...new Set(saved.filter(valid))].slice(0, limit)
-          : [];
+        ids = value ? saved(value.home) : [];
         refresh();
       }
       // A new session at this address can arrive while sign-out clears pins.

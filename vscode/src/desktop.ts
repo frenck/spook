@@ -1,6 +1,7 @@
 import type { PendingLogin } from "./connection/controller.ts";
 import { registerHandoff } from "./desktop/handoff/receiver.ts";
 import { studioConnection } from "./desktop/studio.ts";
+import { sessionWatch } from "./desktop/session-watch.ts";
 import { Homes } from "./desktop/homes.ts";
 import { probeWebSocket } from "./desktop/diagnosis.ts";
 import { manageHomes, signOutHome } from "./desktop/connections/manage.ts";
@@ -52,7 +53,14 @@ export function activate(context: ExtensionContext) {
     if (saved) {
       const token = await refresh(home, saved, signal);
       signal?.throwIfAborted();
-      if (token) return token;
+      if (token) {
+        if ((await homes.get(home))?.refreshToken !== saved.refreshToken)
+          return;
+        return {
+          token,
+          watch: sessionWatch(context.secrets, homes, home, saved.refreshToken),
+        };
+      }
       if (!(await homes.forget(home, saved.refreshToken))) return;
     }
     signal?.throwIfAborted();
@@ -88,6 +96,12 @@ export function activate(context: ExtensionContext) {
               name: name ?? saved?.name,
               ...login.session,
             });
+            return sessionWatch(
+              context.secrets,
+              homes,
+              home,
+              login.session.refreshToken,
+            );
           };
           if (stage) stage({ accept, discard });
           else await accept();
@@ -122,7 +136,13 @@ export function activate(context: ExtensionContext) {
         entries.unshift({ home: studioHome, name: "Studio Code Server" });
       return pickHome(entries);
     },
-    refresh: (home, signal) => refreshSaved(homes, home, signal),
+    async refresh(home, signal) {
+      let watch: ReturnType<typeof sessionWatch> | undefined;
+      const token = await refreshSaved(homes, home, signal, (saved) => {
+        watch = sessionWatch(context.secrets, homes, home, saved.refreshToken);
+      });
+      if (token && watch) return { token, watch };
+    },
     studio,
   });
   const deps = {

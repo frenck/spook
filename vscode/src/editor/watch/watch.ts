@@ -175,6 +175,22 @@ export function registerWatch(
     );
   }
 
+  function syncPin(row: Template, saved?: string, expected?: string) {
+    if (!eligible(row)) return;
+    if (saved) row.name = saved;
+    else {
+      templates.delete(row);
+      row.cancel?.();
+    }
+    redraw();
+    if (saved !== expected)
+      void window.showInformationMessage(
+        saved
+          ? "This template watch was renamed elsewhere. Review its new name and try again."
+          : "This template watch was removed elsewhere.",
+      );
+  }
+
   async function pin(row?: Row) {
     if (!eligible(row) || !active) return;
     const remote = active;
@@ -198,13 +214,12 @@ export function registerWatch(
       return;
     row.saving = true;
     try {
-      await pins.save(remote.home, {
-        name: name.trim(),
-        template: row.template,
-      });
-      if (!eligible(row)) return;
-      row.name = name.trim();
-      redraw();
+      const saved = await pins.save(
+        remote.home,
+        { name, template: row.template },
+        previous,
+      );
+      syncPin(row, saved, name.trim());
     } catch {
       if (eligible(row))
         void window.showErrorMessage("Could not save this template watch.");
@@ -337,25 +352,22 @@ export function registerWatch(
       return;
     if ("template" in row) {
       if (!eligible(row) || row.saving) return;
+      if (!row.name) return syncPin(row);
       row.saving = true;
-      if (row.name) {
-        try {
-          await pins.remove(remote.home, {
-            name: row.name,
-            template: row.template,
-          });
-        } catch {
-          row.saving = false;
-          if (eligible(row))
-            void window.showErrorMessage(
-              "Could not remove this saved template watch.",
-            );
-          return;
-        }
+      try {
+        const saved = await pins.remove(remote.home, {
+          name: row.name,
+          template: row.template,
+        });
+        syncPin(row, saved);
+      } catch {
+        if (eligible(row))
+          void window.showErrorMessage(
+            "Could not remove this saved template watch.",
+          );
+      } finally {
+        row.saving = false;
       }
-      if (!templates.delete(row)) return;
-      row.cancel?.();
-      redraw();
       return;
     }
     const id = tree.selected(row);

@@ -1,3 +1,4 @@
+import { AuthenticationError } from "../../src/protocol/handshake.ts";
 import { SetupRequired, diagnoseSetup } from "../../src/protocol/setup.ts";
 import assert from "node:assert/strict";
 import test from "node:test";
@@ -403,4 +404,106 @@ test("report installed integrations needing attention once and give a starting i
     assert.equal(attempts, failure.starting ? 6 : 1);
     assert.deepEqual(reports, failure.issue === "missing" ? [] : [failure]);
   }
+});
+
+test("a saved login can expire while switching homes without cancelling the new connection", async () => {
+  const changes: (Remote | undefined)[] = [];
+  const session = new Session(
+    (next) => changes.push(next),
+    () => assert.fail("unexpected reconnect"),
+  );
+  let expire!: () => void;
+  let disposed = 0;
+  const first = await session.switchTo(
+    async (closed) => {
+      expire = () => closed("closed");
+      return remote;
+    },
+    undefined,
+    async () => ({
+      dispose() {
+        disposed++;
+      },
+    }),
+  );
+  const { candidate } = newCandidate();
+  const switching = session.switchTo(async () => candidate);
+  expire();
+  assert.equal(await switching, candidate);
+  assert.equal(disposed, 1);
+  assert.deepEqual(changes, [first, undefined, candidate]);
+  expire();
+  assert.equal(session.current, candidate);
+});
+
+test("saved sign-in listeners are released on cancellation, rejection and manual disconnect", async () => {
+  const session = new Session(() => {});
+  const { candidate, closes } = newCandidate();
+  const cancel = new AbortController();
+  let disposed = 0;
+  const watch = async () => ({
+    dispose() {
+      disposed++;
+    },
+  });
+  await session.switchTo(async () => remote);
+  await session.watchSaved(remote, watch);
+  await assert.rejects(
+    session.switchTo(
+      async () => candidate,
+      cancel.signal,
+      async () => {
+        cancel.abort();
+        return watch();
+      },
+    ),
+  );
+  assert.equal(disposed, 1);
+  assert.equal(session.current, remote);
+  await assert.rejects(
+    session.switchTo(
+      async () => candidate,
+      undefined,
+      async () => {
+        throw new AuthenticationError("Saved session changed.");
+      },
+    ),
+    { code: "auth_invalid" },
+  );
+  assert.equal(closes(), 2);
+  assert.equal(session.current, remote);
+  session.disconnect();
+  assert.equal(disposed, 2);
+});
+
+test("a delayed watch after saving a new login cannot replace the current listener", async () => {
+  const session = new Session(() => {});
+  const { candidate } = newCandidate();
+  const disposed: string[] = [];
+  await session.switchTo(async () => remote);
+  let release!: () => void;
+  const pending = session.watchSaved(remote, async () => {
+    await new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    return {
+      dispose() {
+        disposed.push("old");
+      },
+    };
+  });
+  await session.switchTo(
+    async () => candidate,
+    undefined,
+    async () => ({
+      dispose() {
+        disposed.push("new");
+      },
+    }),
+  );
+  release();
+  await pending;
+  assert.deepEqual(disposed, ["old"]);
+  session.disconnect();
+  assert.deepEqual(disposed, ["old", "new"]);
 });

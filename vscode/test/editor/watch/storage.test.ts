@@ -47,7 +47,7 @@ test("serialize writes across stores and preserve a renamed watch on stale remov
   await Promise.all([
     pins.save(home, one),
     second.save(home, two),
-    pins.save(home, renamed),
+    pins.save(home, renamed, one.name),
     second.remove(home, one),
   ]);
   assert.deepEqual(await second.list(home), [renamed, two]);
@@ -91,7 +91,7 @@ test("ten unique expressions fit, and existing pins remain editable at capacity"
   }));
   await Promise.all(entries.map((pin) => pins.save(home, pin)));
   await assert.rejects(pins.save(home, one), /10/);
-  await pins.save(home, { ...entries[0], name: "Zero" });
+  await pins.save(home, { ...entries[0], name: "Zero" }, entries[0].name);
   const list = await pins.list(home);
   assert.equal(list.length, 10);
   assert.equal(list[0].name, "Zero");

@@ -3,7 +3,7 @@ import type { Home } from "../connection/home.ts";
 import type { Session } from "./oauth.ts";
 
 type Saved = Home & Session;
-const key = "spook.session";
+export const sessionKey = "spook.session";
 type Storage = Pick<SecretStorage, "get" | "store" | "delete">;
 const writes = new WeakMap<Storage, Promise<void>>();
 
@@ -24,15 +24,16 @@ export class Homes {
     this.secrets = secrets;
   }
   private async all(): Promise<Saved[]> {
-    const raw = await this.secrets.get(key);
+    const raw = await this.secrets.get(sessionKey);
     if (!raw) return [];
     const data = JSON.parse(raw);
     // The first OAuth build stored a single session.
     return Array.isArray(data) ? data : [data];
   }
   private async save(entries: Saved[]) {
-    if (entries.length) await this.secrets.store(key, JSON.stringify(entries));
-    else await this.secrets.delete(key);
+    if (entries.length)
+      await this.secrets.store(sessionKey, JSON.stringify(entries));
+    else await this.secrets.delete(sessionKey);
   }
   // Every home shares one secret. Serialize the entire read-modify-write
   // operation, including the session check made after a departure prompt.

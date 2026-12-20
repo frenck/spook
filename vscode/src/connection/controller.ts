@@ -17,15 +17,18 @@ import {
   connectHome,
   type Remote,
   type StudioConnection,
+  type SessionWatch,
 } from "./session.ts";
 import { homeURL, studioHome, type Home } from "./home.ts";
 import { recognizeConfiguration } from "../editor/configuration/link-offer.ts";
 import type { HomeWorkspace } from "../editor/workspace/home-workspace.ts";
 
 export type PendingLogin = {
-  accept(): Promise<void>;
+  accept(): Promise<void | SessionWatch>;
   discard(): void;
 };
+
+type Access = string | { token: string; watch: SessionWatch };
 
 export type ConnectionHost = {
   desktop: boolean;
@@ -35,9 +38,9 @@ export type ConnectionHost = {
     name?: string,
     signal?: AbortSignal,
     stage?: (session: PendingLogin) => void,
-  ): PromiseLike<string | undefined>;
+  ): PromiseLike<Access | undefined>;
   pick(): Promise<Home | undefined>;
-  refresh(home: string, signal: AbortSignal): Promise<string | undefined>;
+  refresh(home: string, signal: AbortSignal): Promise<Access | undefined>;
   studio?: StudioConnection;
   probe?: ConnectionProbe;
 };
@@ -142,13 +145,15 @@ export function connectionController(
               signal,
             );
           }
-          const token = await refresh(home, signal);
+          const access = await refresh(home, signal);
+          const token = typeof access === "string" ? access : access?.token;
           if (!token || signal.aborted) return;
           const agreement = await contract();
           if (signal.aborted) return;
           return session.switchTo(
             (closed) => connectHome(home, token, version, agreement, closed),
             signal,
+            typeof access === "object" ? access.watch : undefined,
           );
         },
         report,
@@ -196,11 +201,12 @@ export function connectionController(
         );
         return;
       }
-      const token = app
+      const access = app
         ? undefined
         : await signIn(home, selected.name, signal, (session) => {
             login = session;
           });
+      const token = typeof access === "string" ? access : access?.token;
       if ((!app && !token) || signal.aborted) return;
       const agreement = await contract();
       if (token) probe = host.probe;
@@ -220,21 +226,31 @@ export function connectionController(
                     onboard,
                   ),
             signal,
+            typeof access === "object" ? access.watch : undefined,
           );
           if (!signal.aborted && session.current === remote) {
             rememberHome(home);
             if (login) {
               try {
-                await login.accept();
+                const watch = await login.accept();
                 login = undefined;
+                if (watch) await session.watchSaved(remote, watch);
               } catch {
+                if (session.current !== remote) return;
+                if (!login) {
+                  remote.client.close();
+                  void window.showWarningMessage(
+                    "Disconnected because the saved Home Assistant sign-in could not be verified.",
+                  );
+                  return;
+                }
                 void window.showWarningMessage(
                   "Connected, but this sign-in could not be remembered.",
                 );
               }
             }
           }
-          return remote;
+          return session.current === remote ? remote : undefined;
         } catch (error) {
           if (signal.aborted) return;
           if (error instanceof SetupHandled) {
