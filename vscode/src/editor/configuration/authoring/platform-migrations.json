@@ -9,6 +9,18 @@
     "version": "2020.12",
     "source": "https://www.home-assistant.io/blog/2020/12/13/release-202012/"
   },
+  "binary_sensor.iss": {
+    "version": "2022.6",
+    "source": "https://www.home-assistant.io/blog/2022/06/01/release-20226/",
+    "moved": "2022.3",
+    "movedSource": "https://www.home-assistant.io/blog/2022/03/02/release-20223/"
+  },
+  "binary_sensor.stookalert": {
+    "version": "2022.2",
+    "source": "https://www.home-assistant.io/blog/2022/02/02/release-20222/",
+    "moved": "2021.11",
+    "movedSource": "https://www.home-assistant.io/blog/2021/11/03/release-202111/"
+  },
   "binary_sensor.uptimerobot": {
     "version": "2021.11",
     "source": "https://www.home-assistant.io/blog/2021/11/03/release-202111/",
@@ -62,6 +74,12 @@
     "source": "https://www.home-assistant.io/blog/2023/04/05/release-20234/",
     "moved": "2022.7",
     "movedSource": "https://www.home-assistant.io/blog/2022/07/06/release-20227/"
+  },
+  "climate.sensibo": {
+    "version": "2022.4",
+    "source": "https://www.home-assistant.io/blog/2022/04/06/release-20224/",
+    "moved": "2022.2",
+    "movedSource": "https://www.home-assistant.io/blog/2022/02/02/release-20222/"
   },
   "cover.aladdin_connect": {
     "version": "2023.4",
@@ -211,6 +229,24 @@
     "moved": "2022.12",
     "movedSource": "https://www.home-assistant.io/blog/2022/12/07/release-202212/"
   },
+  "notify.slack": {
+    "version": "2023.7",
+    "source": "https://www.home-assistant.io/blog/2023/07/05/release-20237/",
+    "moved": "2022.6",
+    "movedSource": "https://www.home-assistant.io/blog/2022/06/01/release-20226/"
+  },
+  "notify.telegram": {
+    "version": "2026.11",
+    "source": "https://www.home-assistant.io/blog/2026/11/04/release-202611/",
+    "deprecated": "2025.11",
+    "deprecatedSource": "https://www.home-assistant.io/changelogs/core-2025.11"
+  },
+  "remote.broadlink": {
+    "version": "2022.2",
+    "source": "https://www.home-assistant.io/blog/2022/02/02/release-20222/",
+    "moved": "0.115",
+    "movedSource": "https://www.home-assistant.io/blog/2020/09/17/release-115/"
+  },
   "remote.harmony": {
     "version": "2021.2",
     "source": "https://www.home-assistant.io/blog/2021/02/03/release-20212/",
@@ -228,6 +264,12 @@
     "source": "https://www.home-assistant.io/blog/2022/04/06/release-20224/",
     "moved": "0.112",
     "movedSource": "https://www.home-assistant.io/blog/2020/07/01/release-112/"
+  },
+  "sensor.broadlink": {
+    "version": "2022.2",
+    "source": "https://www.home-assistant.io/blog/2022/02/02/release-20222/",
+    "moved": "0.115",
+    "movedSource": "https://www.home-assistant.io/blog/2020/09/17/release-115/"
   },
   "sensor.co2signal": {
     "version": "2022.2",
@@ -252,6 +294,12 @@
     "source": "https://www.home-assistant.io/blog/2022/04/06/release-20224/",
     "moved": "2022.2",
     "movedSource": "https://www.home-assistant.io/blog/2022/02/02/release-20222/"
+  },
+  "sensor.dsmr": {
+    "version": "2022.2",
+    "source": "https://www.home-assistant.io/blog/2022/02/02/release-20222/",
+    "moved": "2021.7",
+    "movedSource": "https://www.home-assistant.io/blog/2021/07/07/release-20217/"
   },
   "sensor.dsmr_reader": {
     "version": "2023.4",
@@ -412,6 +460,12 @@
     "moved": "2020.12",
     "movedSource": "https://www.home-assistant.io/blog/2020/12/13/release-202012/"
   },
+  "sensor.scrape": {
+    "version": "2023.4",
+    "source": "https://www.home-assistant.io/blog/2023/04/05/release-20234/",
+    "moved": "2022.12",
+    "movedSource": "https://www.home-assistant.io/blog/2022/12/07/release-202212/"
+  },
   "sensor.season": {
     "version": "2023.4",
     "source": "https://www.home-assistant.io/blog/2023/04/05/release-20234/",
@@ -519,6 +573,12 @@
     "source": "https://www.home-assistant.io/blog/2022/02/02/release-20222/",
     "moved": "2021.11",
     "movedSource": "https://www.home-assistant.io/blog/2021/11/03/release-202111/"
+  },
+  "weather.met": {
+    "version": "2022.4",
+    "source": "https://www.home-assistant.io/blog/2022/04/06/release-20224/",
+    "moved": "0.95",
+    "movedSource": "https://www.home-assistant.io/blog/2019/06/26/release-95/"
   },
   "weather.nws": {
     "version": "0.109",

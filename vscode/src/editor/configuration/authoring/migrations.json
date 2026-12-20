@@ -67,10 +67,34 @@
     "moved": "0.108",
     "movedSource": "https://www.home-assistant.io/blog/2020/04/08/release-108/"
   },
+  "downloader": {
+    "version": "2024.10",
+    "source": "https://www.home-assistant.io/changelogs/core-2024.10",
+    "moved": "2024.4",
+    "movedSource": "https://www.home-assistant.io/blog/2024/04/03/release-20244/"
+  },
+  "duckdns": {
+    "version": "2026.6",
+    "source": "https://www.home-assistant.io/changelogs/core-2026.6",
+    "moved": "2025.12",
+    "movedSource": "https://www.home-assistant.io/blog/2025/12/03/release-202512/"
+  },
+  "dynalite": {
+    "version": "2024.12",
+    "source": "https://www.home-assistant.io/changelogs/core-2024.12",
+    "moved": "2023.6",
+    "movedSource": "https://www.home-assistant.io/blog/2023/06/07/release-20236/"
+  },
   "ecovacs": {
     "version": "2024.9",
     "source": "https://www.home-assistant.io/blog/2024/09/04/release-20249/",
     "moved": "2024.2"
+  },
+  "feedreader": {
+    "version": "2025.1",
+    "source": "https://www.home-assistant.io/changelogs/core-2025.1",
+    "moved": "2024.7",
+    "movedSource": "https://www.home-assistant.io/blog/2024/07/03/release-20247/"
   },
   "fibaro": {
     "version": "2023.3",
@@ -84,11 +108,35 @@
     "moved": "0.109",
     "movedSource": "https://www.home-assistant.io/blog/2020/04/29/release-109/"
   },
+  "geniushub": {
+    "version": "2024.12",
+    "source": "https://www.home-assistant.io/changelogs/core-2024.12",
+    "moved": "2024.8",
+    "movedSource": "https://www.home-assistant.io/blog/2024/08/07/release-20248/"
+  },
   "glances": {
     "version": "2022.7",
     "source": "https://www.home-assistant.io/blog/2022/07/06/release-20227/",
     "moved": "0.101",
     "movedSource": "https://www.home-assistant.io/blog/2019/10/30/release-101/"
+  },
+  "habitica": {
+    "version": "2024.11",
+    "source": "https://www.home-assistant.io/changelogs/core-2024.11",
+    "moved": "2021.3",
+    "movedSource": "https://www.home-assistant.io/blog/2021/03/03/release-20213/"
+  },
+  "hive": {
+    "version": "2025.1",
+    "source": "https://www.home-assistant.io/changelogs/core-2025.1",
+    "moved": "2021.4",
+    "movedSource": "https://www.home-assistant.io/blog/2021/04/07/release-20214/"
+  },
+  "homeworks": {
+    "version": "2024.7",
+    "source": "https://www.home-assistant.io/changelogs/core-2024.7",
+    "moved": "2024.4",
+    "movedSource": "https://www.home-assistant.io/blog/2024/04/03/release-20244/"
   },
   "huawei_lte": {
     "version": "2022.4",
@@ -100,6 +148,12 @@
     "moved": "0.110",
     "movedSource": "https://www.home-assistant.io/blog/2020/05/20/release-110/"
   },
+  "hydrawise": {
+    "version": "2024.5",
+    "source": "https://www.home-assistant.io/changelogs/core-2024.5",
+    "moved": "2023.10",
+    "movedSource": "https://www.home-assistant.io/blog/2023/10/04/release-202310/"
+  },
   "iaqualink": {
     "version": "2022.6",
     "source": "https://www.home-assistant.io/blog/2022/06/01/release-20226/"
@@ -109,6 +163,12 @@
     "source": "https://www.home-assistant.io/blog/2022/04/06/release-20224/",
     "moved": "0.104",
     "movedSource": "https://www.home-assistant.io/blog/2020/01/15/release-104/"
+  },
+  "incomfort": {
+    "version": "2025.1",
+    "source": "https://www.home-assistant.io/changelogs/core-2025.1",
+    "moved": "2024.7",
+    "movedSource": "https://www.home-assistant.io/blog/2024/07/03/release-20247/"
   },
   "iqvia": {
     "version": "0.114",
@@ -120,6 +180,24 @@
     "moved": "0.109",
     "movedSource": "https://www.home-assistant.io/blog/2020/04/29/release-109/"
   },
+  "isy994": {
+    "version": "2023.5",
+    "source": "https://www.home-assistant.io/blog/2023/05/03/release-20235/",
+    "moved": "0.110",
+    "movedSource": "https://www.home-assistant.io/blog/2020/05/20/release-110/"
+  },
+  "jewish_calendar": {
+    "version": "2024.12",
+    "source": "https://www.home-assistant.io/changelogs/core-2024.12",
+    "moved": "2024.6",
+    "movedSource": "https://www.home-assistant.io/blog/2024/06/05/release-20246/"
+  },
+  "litejet": {
+    "version": "2024.2",
+    "source": "https://www.home-assistant.io/changelogs/core-2024.2",
+    "moved": "2021.3",
+    "movedSource": "https://www.home-assistant.io/blog/2021/03/03/release-20213/"
+  },
   "local_ip": {
     "version": "2021.6",
     "source": "https://www.home-assistant.io/blog/2021/06/02/release-20216/"
@@ -128,6 +206,18 @@
     "version": "2024.9",
     "source": "https://www.home-assistant.io/blog/2024/09/04/release-20249/",
     "moved": "2024.2"
+  },
+  "lutron": {
+    "version": "2024.7",
+    "source": "https://www.home-assistant.io/changelogs/core-2024.7",
+    "moved": "2024.2",
+    "movedSource": "https://www.home-assistant.io/blog/2024/02/07/release-20242/"
+  },
+  "media_extractor": {
+    "version": "2024.12",
+    "source": "https://www.home-assistant.io/changelogs/core-2024.12",
+    "moved": "2024.6",
+    "movedSource": "https://www.home-assistant.io/blog/2024/06/05/release-20246/"
   },
   "mikrotik": {
     "version": "2022.7",
@@ -140,6 +230,18 @@
     "source": "https://www.home-assistant.io/blog/2022/07/06/release-20227/",
     "moved": "2021.3",
     "movedSource": "https://www.home-assistant.io/blog/2021/03/03/release-20213/"
+  },
+  "namecheapdns": {
+    "version": "2026.9",
+    "source": "https://www.home-assistant.io/changelogs/core-2026.9",
+    "moved": "2026.2",
+    "movedSource": "https://www.home-assistant.io/blog/2026/02/04/release-20262/"
+  },
+  "ness_alarm": {
+    "version": "2026.11",
+    "source": "https://www.home-assistant.io/changelogs/core-2026.11",
+    "moved": "2026.3",
+    "movedSource": "https://www.home-assistant.io/blog/2026/03/04/release-20263/"
   },
   "nexia": {
     "version": "2021.2",
@@ -180,6 +282,10 @@
     "source": "https://www.home-assistant.io/blog/2020/06/10/release-111/",
     "moved": "0.100",
     "movedSource": "https://www.home-assistant.io/blog/2019/10/10/release-100/"
+  },
+  "point": {
+    "version": "2025.5",
+    "source": "https://www.home-assistant.io/changelogs/core-2025.5"
   },
   "powerwall": {
     "version": "2021.2",
@@ -223,11 +329,23 @@
     "moved": "0.109",
     "movedSource": "https://www.home-assistant.io/blog/2020/04/29/release-109/"
   },
+  "sabnzbd": {
+    "version": "2024.12",
+    "source": "https://www.home-assistant.io/changelogs/core-2024.12",
+    "moved": "2022.5",
+    "movedSource": "https://www.home-assistant.io/blog/2022/05/04/release-20225/"
+  },
   "samsungtv": {
     "version": "2023.6",
     "source": "https://www.home-assistant.io/blog/2023/06/07/release-20236/",
     "moved": "0.105",
     "movedSource": "https://www.home-assistant.io/blog/2020/02/05/release-105/"
+  },
+  "satel_integra": {
+    "version": "2026.4",
+    "source": "https://www.home-assistant.io/changelogs/core-2026.4",
+    "moved": "2025.10",
+    "movedSource": "https://www.home-assistant.io/blog/2025/10/01/release-202510/"
   },
   "sense": {
     "version": "2021.6",
@@ -238,6 +356,16 @@
   "sentry": {
     "version": "0.115",
     "source": "https://www.home-assistant.io/blog/2020/09/17/release-115/"
+  },
+  "shopping_list": {
+    "version": "2026.11",
+    "source": "https://www.home-assistant.io/changelogs/core-2026.11"
+  },
+  "smarty": {
+    "version": "2025.5",
+    "source": "https://www.home-assistant.io/changelogs/core-2025.5",
+    "moved": "2024.11",
+    "movedSource": "https://www.home-assistant.io/blog/2024/11/06/release-202411/"
   },
   "solaredge": {
     "version": "2021.6",
@@ -255,9 +383,21 @@
     "moved": "0.112",
     "movedSource": "https://www.home-assistant.io/blog/2020/07/01/release-112/"
   },
+  "streamlabswater": {
+    "version": "2024.7",
+    "source": "https://www.home-assistant.io/changelogs/core-2024.7",
+    "moved": "2024.1",
+    "movedSource": "https://www.home-assistant.io/blog/2024/01/03/release-20241/"
+  },
   "synology_dsm": {
     "version": "2021.8",
     "source": "https://www.home-assistant.io/blog/2021/08/04/release-20218/",
+    "moved": "0.109",
+    "movedSource": "https://www.home-assistant.io/blog/2020/04/29/release-109/"
+  },
+  "tado": {
+    "version": "2024.7",
+    "source": "https://www.home-assistant.io/changelogs/core-2024.7",
     "moved": "0.109",
     "movedSource": "https://www.home-assistant.io/blog/2020/04/29/release-109/"
   },
@@ -266,6 +406,12 @@
     "source": "https://www.home-assistant.io/blog/2023/01/04/release-20231/",
     "moved": "2022.4",
     "movedSource": "https://www.home-assistant.io/blog/2022/04/06/release-20224/"
+  },
+  "telegram_bot": {
+    "version": "2026.1",
+    "source": "https://www.home-assistant.io/changelogs/core-2026.1",
+    "moved": "2025.7",
+    "movedSource": "https://www.home-assistant.io/blog/2025/07/02/release-20257/"
   },
   "tellduslive": {
     "version": "2026.11",
@@ -284,6 +430,12 @@
     "source": "https://www.home-assistant.io/blog/2022/02/02/release-20222/",
     "moved": "2021.10",
     "movedSource": "https://www.home-assistant.io/blog/2021/10/06/release-202110/"
+  },
+  "tradfri": {
+    "version": "2022.5",
+    "source": "https://www.home-assistant.io/blog/2022/05/04/release-20225/",
+    "moved": "0.79",
+    "movedSource": "https://www.home-assistant.io/blog/2018/10/01/release-79/"
   },
   "transmission": {
     "version": "2022.7",
@@ -336,11 +488,27 @@
     "moved": "2021.12",
     "movedSource": "https://www.home-assistant.io/blog/2021/12/11/release-202112/"
   },
+  "volvooncall": {
+    "version": "2023.4",
+    "source": "https://www.home-assistant.io/blog/2023/04/05/release-20234/",
+    "moved": "2022.9",
+    "movedSource": "https://www.home-assistant.io/blog/2022/09/07/release-20229/"
+  },
+  "waterfurnace": {
+    "version": "2026.11",
+    "source": "https://www.home-assistant.io/changelogs/core-2026.11",
+    "moved": "2026.2",
+    "movedSource": "https://www.home-assistant.io/blog/2026/02/04/release-20262/"
+  },
   "webostv": {
     "version": "2022.4",
     "source": "https://www.home-assistant.io/blog/2022/04/06/release-20224/",
     "moved": "2022.2",
     "movedSource": "https://www.home-assistant.io/blog/2022/02/02/release-20222/"
+  },
+  "withings": {
+    "version": "2024.5",
+    "source": "https://www.home-assistant.io/changelogs/core-2024.5"
   },
   "xbox": {
     "version": "2023.7",

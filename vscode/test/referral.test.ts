@@ -138,3 +138,8 @@ test("does not tag paths with characters outside the allowed set", () => {
 
   assert.equal(referral(encoded), encoded);
 });
+
+test("full Home Assistant release changelogs carry the editor campaign", () => {
+  const link = "https://www.home-assistant.io/changelogs/core-2025.11";
+  assert.equal(referral(link), link + "?" + vscodeCampaign);
+});

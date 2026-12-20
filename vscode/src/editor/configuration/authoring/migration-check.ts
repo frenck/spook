@@ -15,6 +15,8 @@ import history from "./migrations.json" with { type: "json" };
 type Migration = {
   version: string;
   source: string;
+  deprecated?: string;
+  deprecatedSource?: string;
   moved?: string;
   movedSource?: string;
 };
@@ -121,27 +123,46 @@ export async function migrationsAt(
     (!linked || linked.current());
   const home = linked ? linked.data.homeAssistantVersion : catalogVersion;
   if (!home || !current()) return [];
-  const removed = candidates.filter((item) =>
-    removedBy(home, item.history.version),
-  );
-  if (!removed.length) return [];
-  if (linked) observe?.(linked.data);
-  const imports = await linked?.data.importedDomains();
+  const findings = candidates.flatMap((item) => {
+    const { version, deprecated } = item.history;
+    if (removedBy(home, version)) return [{ ...item, warning: false }];
+    if (!deprecated || !removedBy(home, deprecated)) return [];
+    return [{ ...item, warning: true, canRemove: false }];
+  });
+  const needsImports = findings.some((item) => !item.warning);
+  if (linked && needsImports) observe?.(linked.data);
+  const imports = needsImports
+    ? await linked?.data.importedDomains()
+    : undefined;
   if (!current()) return [];
-  return removed.map((item) => {
+  return findings.map((item) => {
     const {
       domain,
-      history: { version: release, moved },
+      history: { version: release, moved, deprecated },
     } = item;
+    const target = linked
+      ? "Linked Home Assistant " + home
+      : "Offline catalog for Home Assistant " + home;
+    if (item.warning)
+      return {
+        ...item,
+        current,
+        message:
+          (item.platform ?? domain) +
+          " YAML was deprecated in Home Assistant " +
+          deprecated +
+          " and is scheduled for removal in Home Assistant " +
+          release +
+          ". " +
+          target +
+          ". Check the release notes before migrating.",
+      };
     const move = moved
       ? " moved to the UI in Home Assistant " + moved + " and"
       : "";
     const evidence = imports?.has(domain)
       ? "This home has a loaded import for this integration. Verify this section before removing it."
       : "Verify the settings in Home Assistant before removing this section.";
-    const target = linked
-      ? "Linked Home Assistant " + home
-      : "Offline catalog for Home Assistant " + home;
     return {
       ...item,
       current,

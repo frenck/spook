@@ -541,8 +541,14 @@ a quoted or plain value. Spook leaves custom platforms and dynamic rules to
 Home Assistant. Package files may supply required keys elsewhere, so Spook
 skips missing-key checks when a section can be merged.
 
-Spook reports an error for a known integration section whose YAML support
-has ended. The message distinguishes the UI migration release, when known,
+Spook reports an error for a known integration section or platform whose
+YAML support has ended. Where the catalog records an explicit deprecation,
+Spook warns during the transition and offers no removal until support ends.
+For example, Home Assistant deprecated the Telegram notification platform in
+2025.11 and removed it in 2026.11. The separate `telegram_bot:` section
+stopped accepting YAML in 2026.1.
+
+The message distinguishes the UI migration release, when known,
 from the release that removed YAML support. Hover the error to open the
 Home Assistant release notes for each documented change. A linked folder uses the
 connected Home Assistant version. Offline checks name the catalog version

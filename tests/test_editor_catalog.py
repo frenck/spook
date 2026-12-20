@@ -23,9 +23,14 @@ def _version(value: str) -> tuple[int, int]:
     return int(major), int(minor)
 
 
-def _release_date(version: tuple[int, int], source: str) -> date:
+def _release_date(version: tuple[int, int], source: str) -> date | None:
     """Require the canonical release URL including its version-specific slug."""
     year, minor = version
+    if (
+        year
+        and source == f"https://www.home-assistant.io/changelogs/core-{year}.{minor}"
+    ):
+        return None
     slug = f"{year}{minor}" if year else str(minor)
     match = re.fullmatch(
         r"https://www\.home-assistant\.io/blog/([0-9]{4}/[0-9]{2}/[0-9]{2})/"
@@ -63,18 +68,32 @@ def test_migration_catalog() -> None:
         assert (
             {"version", "source"}
             <= entry.keys()
-            <= {"version", "source", "moved", "movedSource"}
+            <= {
+                "version",
+                "source",
+                "moved",
+                "movedSource",
+                "deprecated",
+                "deprecatedSource",
+            }
         )
         version = _version(entry["version"])
         published = _release_date(version, entry["source"])
-        assert releases.setdefault(version, published) == published
+        if published:
+            assert releases.setdefault(version, published) == published
+        assert ("deprecated" in entry) == ("deprecatedSource" in entry)
+        if "deprecated" in entry:
+            deprecated = _version(entry["deprecated"])
+            assert deprecated < version, domain
+            _release_date(deprecated, entry["deprecatedSource"])
         if "moved" not in entry:
             assert "movedSource" not in entry
             continue
         moved = _version(entry["moved"])
         assert moved < version, domain
         if "movedSource" in entry:
-            earlier = _release_date(moved, entry["movedSource"])
-            assert releases.setdefault(moved, earlier) == earlier
+            published = _release_date(moved, entry["movedSource"])
+            if published:
+                assert releases.setdefault(moved, published) == published
     dates = [releases[version] for version in sorted(releases)]
     assert dates == sorted(set(dates))

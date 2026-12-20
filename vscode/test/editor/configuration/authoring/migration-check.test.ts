@@ -147,6 +147,20 @@ test("no candidate means no home lookup, even for nested and tagged lookalikes",
   }
 });
 
+test("a package name inside a YAML merge is not a retired integration", async () => {
+  const { calls, check } = fixture(
+    `<<:
+  ring:
+    script:
+      welcome:
+        sequence: []
+`,
+    "packages",
+  );
+  assert.deepEqual(await check(), []);
+  assert.deepEqual(calls, []);
+});
+
 test("linked homes without a confirmed removal skip the import request", async () => {
   for (const version of ["2024.2.0", "2024.9.0b3", "unknown", ""]) {
     const { calls, check } = fixture("ecovacs: {}", "root", version);
@@ -208,5 +222,55 @@ test("platform removals match only a specific platform, version and root section
   assert.deepEqual(
     await fixture("sensor:\n  - platform: !secret which").check(),
     [],
+  );
+});
+
+test("Telegram notification deprecation warns without offering removal or querying imports", async () => {
+  const text = "notify:\n  - platform: telegram\n    chat_id: 123";
+  assert.deepEqual(await fixture(text, "root", "2025.11.0b1").check(), []);
+  for (const version of ["2025.11.0", "2026.1.0", "2026.11.0b1"]) {
+    const { check, calls } = fixture(text, "root", version);
+    const [item] = await check();
+    assert.equal(item.warning, true);
+    assert.equal(item.canRemove, false);
+    assert.match(item.message, /deprecated.*2025\.11.*removal.*2026\.11/);
+    assert.equal(
+      item.history.deprecatedSource,
+      "https://www.home-assistant.io/changelogs/core-2025.11",
+    );
+    assert.deepEqual(calls, []);
+  }
+  const [removed] = await fixture(text, "root", "2026.11.0").check();
+  assert.equal(removed.warning, false);
+  assert.equal(removed.canRemove, true);
+  assert.match(removed.history.source, /release-202611\/$/);
+});
+
+test("separate retired platforms from supported sections and earlier bot removals", async () => {
+  const { check } = fixture(
+    `scrape: []
+sensor:
+  - platform: scrape
+switch:
+  - platform: broadlink
+remote:
+  - platform: broadlink
+telegram_bot: []
+notify:
+  - platform: telegram
+splunk:
+  filter: {}
+`,
+    "root",
+    "2026.1.0",
+  );
+  assert.deepEqual(
+    (await check()).map((item) => [item.platform ?? item.domain, item.warning]),
+    [
+      ["sensor.scrape", false],
+      ["remote.broadlink", false],
+      ["telegram_bot", false],
+      ["notify.telegram", true],
+    ],
   );
 });

@@ -250,13 +250,28 @@ export function registerConfiguration(
         const item = new Diagnostic(
           range(doc, match),
           match.message,
-          DiagnosticSeverity.Error,
+          match.warning ? DiagnosticSeverity.Warning : DiagnosticSeverity.Error,
         );
         item.code = {
-          value: "configuration.migrated",
-          target: Uri.parse(referral(match.history.source)),
+          value: match.warning
+            ? "configuration.deprecated"
+            : "configuration.migrated",
+          target: Uri.parse(
+            referral(
+              match.warning
+                ? (match.history.deprecatedSource ?? match.history.source)
+                : match.history.source,
+            ),
+          ),
         };
-        const { version, source: post, moved, movedSource } = match.history;
+        const {
+          version,
+          source: post,
+          moved,
+          movedSource,
+          deprecated,
+          deprecatedSource,
+        } = match.history;
         const note = (release: string, url: string) =>
           "[Home Assistant " +
           release +
@@ -264,6 +279,10 @@ export function registerConfiguration(
           referral(url) +
           ")";
         const markdown = new MarkdownString(note(version, post));
+        if (deprecated && deprecatedSource)
+          markdown.appendMarkdown(
+            "\n\nDeprecation · " + note(deprecated, deprecatedSource),
+          );
         if (moved && movedSource && movedSource !== post)
           markdown.appendMarkdown("\n\nUI setup · " + note(moved, movedSource));
         links.push(new Hover(markdown, item.range));

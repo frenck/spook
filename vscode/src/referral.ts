@@ -16,7 +16,7 @@ export function referral(link: string): string {
   // intact. Spook's own repair links may already carry its default campaign.
   const path = page.split("?", 1)[0];
   if (
-    !/^https:\/\/(?:spook\.boo\/|www\.home-assistant\.io\/(?:actions|blog|building-blocks|conditions|dashboards|docs|integrations|template-functions|triggers)\/)[a-z0-9._/-]*$/i.test(
+    !/^https:\/\/(?:spook\.boo\/|www\.home-assistant\.io\/(?:actions|blog|changelogs|building-blocks|conditions|dashboards|docs|integrations|template-functions|triggers)\/)[a-z0-9._/-]*$/i.test(
       path,
     ) ||
     /\/(?:api|auth|oauth2?|login|downloads?|\.{1,2})(?:\/|$)/i.test(path) ||

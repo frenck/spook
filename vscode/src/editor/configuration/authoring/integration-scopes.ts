@@ -90,8 +90,11 @@ export function* integrationRoots(
         skipMerged,
       );
   } else if (area === "packages") {
-    for (const { value } of node.items)
+    for (const { key, value } of node.items) {
+      // A merge contains package names one level above the integration keys.
+      if (isScalar(key) && key.value === "<<") continue;
       yield* integrationRoots(value, "package", skipMerged);
+    }
   }
 }
 
