@@ -6,6 +6,7 @@ export type Shape = Span & {
   kind: "mapping" | "list" | "scalar" | "empty" | "unknown" | "include";
   keys?: (Span & { name: string })[];
   count?: number;
+  syntax?: (Span & { message: string })[];
 };
 
 const dynamic = /\{[{%#]|\[\[\[/;
@@ -27,7 +28,37 @@ function simple(node: unknown, text: string) {
   return { name: node.value, start, end };
 }
 
-// Never resolve references or keep the document, diagnostics or scalar values.
+const syntaxMessages: Record<string, string> = {
+  DUPLICATE_KEY: "This YAML key appears more than once in the same mapping.",
+  BAD_INDENT: "Check YAML indentation and closing brackets or braces.",
+  TAB_AS_INDENT: "Use spaces instead of tabs for YAML indentation.",
+  MISSING_CHAR: "Check for a missing colon, quote or closing delimiter.",
+  BAD_DQ_ESCAPE: "Invalid escape in a double-quoted YAML string.",
+  MULTIPLE_DOCS: "Use a single YAML document in this file.",
+  UNEXPECTED_TOKEN: "Unexpected YAML token. Check the surrounding syntax.",
+};
+
+// Only report failures confirmed by the editor's string-key parser. YAML
+// 1.1 may treat distinct keys such as yes and true as the same boolean.
+function syntaxProblems(text: string) {
+  const { errors } = parseDocument(text, {
+    stringKeys: true,
+    logLevel: "error",
+    prettyErrors: false,
+  });
+  return errors.slice(0, 10).map(({ code, pos }) => {
+    // At EOF the parser can point one character past the document.
+    const start = Math.max(0, Math.min(pos[0], text.length - 1));
+    const end = Math.min(text.length, Math.max(start + 1, pos[1]));
+    return {
+      start,
+      end,
+      message: syntaxMessages[code] ?? "Check the YAML syntax here.",
+    };
+  });
+}
+
+// Never resolve references or keep the document, raw errors or scalar values.
 // The directory merge tags take only actual mappings or lists, respectively.
 export function shape(text: string): Shape {
   const unknown: Shape = { kind: "unknown", start: 0, end: 0 };
@@ -48,7 +79,12 @@ export function shape(text: string): Shape {
     logLevel: "error",
     prettyErrors: false,
   });
-  if (doc.errors.length || doc.warnings.length) return unknown;
+  if (doc.errors.length) {
+    const syntax = syntaxProblems(text);
+    if (syntax.length) unknown.syntax = syntax;
+    return unknown;
+  }
+  if (doc.warnings.length) return unknown;
   const root = doc.contents;
   if (!root) return { kind: "empty", start: 0, end: 0 };
   if (!root.range || root.anchor || isAlias(root)) return unknown;

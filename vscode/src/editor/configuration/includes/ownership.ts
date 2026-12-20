@@ -34,7 +34,9 @@ function orderedParents(links: Map<string, Link[]>) {
 }
 
 function context(link: Link) {
-  if (link.problem) return;
+  // A directory reports a single problem for all its children. Only
+  // scanned, acyclic targets reach this point, even if a sibling failed.
+  if (link.problem && !link.directory) return;
   if (link.tag === "!include_dir_named") {
     // Except for packages, the including filename supplies a key that would
     // change if we treated the forwarded file as another named include.

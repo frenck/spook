@@ -43,6 +43,24 @@ export function includeDiagnostics(
   source: ConfigurationSource,
 ) {
   const result: Diagnostic[] = [];
+  for (const link of source.links) {
+    const errors = source.data.includeProblems.nested.get(link);
+    if (!errors?.length) continue;
+    const first = errors[0];
+    const diagnostic = new Diagnostic(
+      new Range(doc.positionAt(link.start), doc.positionAt(link.end)),
+      first.label + " in " + first.path + ". " + first.message,
+      DiagnosticSeverity.Error,
+    );
+    diagnostic.code = "include.invalid";
+    diagnostic.relatedInformation = errors.flatMap((error) =>
+      related(source, error).map((item) => ({
+        ...item,
+        message: error.path + " · " + error.message,
+      })),
+    );
+    result.push(diagnostic);
+  }
   for (const issue of source.data.findings) {
     const parent = origin(issue);
     const sites = [parent, ...issue.locations];
@@ -97,6 +115,18 @@ function choices(data: Project) {
       site,
     });
   }
+  for (const issue of data.includeProblems.local) {
+    if (items.length >= 1000) break;
+    const owners = [
+      ...new Set(data.parents(issue.path).map(({ path }) => path)),
+    ];
+    const context = owners.length
+      ? " Included by " +
+        owners.slice(0, 3).join(", ") +
+        (owners.length > 3 ? " and " + (owners.length - 3) + " more." : ".")
+      : "";
+    add(issue, issue.message + context, "$(error) " + issue.label);
+  }
   for (const [path, links] of data.links) {
     for (const link of links)
       if (link.problem)
@@ -148,12 +178,12 @@ export function registerIncludeCheck(
       return;
     }
     const choice = await window.showQuickPick(items, {
-      title: `Configuration includes · ${folder.name}${data.limited || items.length === 1000 ? " · Partial results" : ""}`,
+      title: `Configuration includes · ${folder.name}${data.limited || data.includeProblems.partial || items.length === 1000 ? " · Partial results" : ""}`,
       placeHolder: "Choose a problem to open its source",
       matchOnDescription: true,
       matchOnDetail: true,
     });
-    if (!choice) return;
+    if (!choice || window.activeTextEditor !== editor) return;
     if (!source.current()) {
       void window.showInformationMessage(
         "The configuration changed. Check includes again.",
@@ -163,7 +193,7 @@ export function registerIncludeCheck(
     const { path, start, end } = choice.site;
     try {
       const doc = await workspace.openTextDocument(projectUri(folder, path));
-      if (!source.current()) return;
+      if (!source.current() || window.activeTextEditor !== editor) return;
       await window.showTextDocument(doc, {
         selection: new Range(doc.positionAt(start), doc.positionAt(end)),
       });

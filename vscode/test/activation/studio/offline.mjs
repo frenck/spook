@@ -65,6 +65,39 @@ export async function offline(page) {
   await page.keyboard.press("ControlOrMeta+s");
   await tab(":not(.dirty)").waitFor();
 
+  await command("Spook", "Check Configuration Includes");
+  await rows
+    .filter({ hasText: "YAML syntax" })
+    .filter({ hasText: "shared-steps.yaml" })
+    .filter({ hasText: "scripts/morning.yaml" })
+    .filter({ hasText: "scripts/evening.yaml" })
+    .first()
+    .click();
+  await lines.filter({ hasText: "delay: [1}" }).first().click();
+  await page.keyboard.press("ControlOrMeta+a");
+  await page.keyboard.insertText("- delay: 1");
+  await page.keyboard.press("ControlOrMeta+s");
+  await page
+    .locator(".tab.active:not(.dirty)")
+    .filter({ hasText: "shared-steps.yaml" })
+    .waitFor();
+  console.log(
+    "Found and fixed a syntax error in a closed fragment shared by two scripts",
+  );
+  await command("Spook", "Go to Including File");
+  await rows.filter({ hasText: "scripts/morning.yaml" }).waitFor();
+  await rows.filter({ hasText: "scripts/evening.yaml" }).click();
+  await page
+    .locator(".tab.active")
+    .filter({ hasText: "evening.yaml" })
+    .waitFor();
+  await page
+    .locator(".statusbar-item:visible")
+    .filter({ hasText: /Ln 1, Col 40 \(20 selected\)/ })
+    .first()
+    .waitFor();
+  console.log("Selected the Evening script's shared include from both parents");
+
   await page.keyboard.press("ControlOrMeta+p");
   await input.fill("arrival.yaml");
   await rows.filter({ hasText: "arrival.yaml" }).first().click();

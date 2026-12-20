@@ -2,7 +2,10 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { inferOwnership } from "../../../../src/editor/configuration/includes/ownership.ts";
 import { shape } from "../../../../src/editor/configuration/includes/shape.ts";
-import type { Link } from "../../../../src/editor/configuration/project.ts";
+import {
+  project,
+  type Link,
+} from "../../../../src/editor/configuration/project.ts";
 import { readTags } from "../../../../src/editor/configuration/tags.ts";
 
 async function scan(files: Record<string, string>) {
@@ -83,4 +86,36 @@ test("do not infer across cycles, invalid shapes or a named helper's filename", 
   );
   assert.equal(links("broken.yaml")[0].domain, undefined);
   assert.equal(links("named")[0].area, undefined);
+});
+
+test("an unreadable directory sibling does not hide a nested automation owner", async () => {
+  const files: Record<string, string> = {
+    "configuration.yaml": "automation: !include_dir_merge_list rules",
+    "rules/good.yaml": "- !include ../step.yaml",
+    "step.yaml": "!include body.yaml",
+    "body.yaml": "alias: Kitchen",
+  };
+  const result = await project({
+    async list(path) {
+      if (path === "rules")
+        return ["broken.yaml", "good.yaml"].map((name) => ({
+          name,
+          directory: false,
+        }));
+      return ["configuration.yaml", "rules", "step.yaml", "body.yaml"].map(
+        (name) => ({ name, directory: name === "rules" }),
+      );
+    },
+    async read(path) {
+      if (path === "rules/broken.yaml") throw new Error("Unreadable");
+      return files[path];
+    },
+  });
+  assert.match(
+    result.links.get("configuration.yaml")![0].problem!,
+    /broken.yaml/,
+  );
+  assert.equal(result.domain("rules/good.yaml"), "automation");
+  assert.equal(result.domain("step.yaml"), "automation");
+  assert.equal(result.domain("body.yaml"), "automation");
 });

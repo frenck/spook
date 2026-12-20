@@ -282,15 +282,19 @@ export function registerConfiguration(
   context.subscriptions.push(
     registerConfigurationFolder(),
     commands.registerCommand("spook.includingFile", async () => {
-      const doc = window.activeTextEditor?.document;
-      if (!doc) return;
-      const source = await projects.get(doc);
+      const editor = window.activeTextEditor;
+      if (!editor) return;
+      const source = await projects.get(editor.document);
+      if (editor !== window.activeTextEditor) return;
       if (!source) {
         void window.showInformationMessage(
           "Open an included YAML file in a trusted workspace with configuration.yaml at its root.",
         );
         return;
       }
+      const current = () =>
+        source.current() && editor === window.activeTextEditor;
+      if (!current()) return;
       const parents = source.data.parents(source.path);
       if (!parents.length) {
         void window.showInformationMessage(
@@ -305,16 +309,22 @@ export function registerConfiguration(
               parents.map((item) => ({
                 ...item,
                 label: item.path,
-                description: item.link.tag + " " + item.link.path,
+                description:
+                  "Line " +
+                  source.data.linePos(item.path, item.link.start)?.line +
+                  " · " +
+                  item.link.tag +
+                  " " +
+                  item.link.path,
               })),
-              { title: "Go to Including File" },
+              { title: "Go to Including File", matchOnDescription: true },
             );
-      if (!parent || !source.current()) return;
+      if (!parent || !current()) return;
       try {
         const document = await workspace.openTextDocument(
           projectUri(source.folder, parent.path),
         );
-        if (source.current())
+        if (current())
           await window.showTextDocument(document, {
             selection: range(document, parent.link),
           });
@@ -396,11 +406,12 @@ export function registerConfiguration(
         );
         if (source && link)
           return new Hover(
-            card(
-              link,
-              source.data.limited,
-              includeSummary(link, source.data.findings),
-            ),
+            card(link, source.data.limited, [
+              ...(source.data.includeProblems.nested.get(link) ?? [])
+                .slice(0, 3)
+                .map((issue) => issue.path + " · " + issue.message),
+              ...includeSummary(link, source.data.findings),
+            ]),
             range(doc, link),
           );
         const secret = source?.secretRefs.find((ref) =>

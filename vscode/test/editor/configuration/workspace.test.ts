@@ -173,3 +173,46 @@ test("discard a remote response if its file changed workspace ownership during t
   assert.equal(await projects.forFolder(parent), undefined);
   projects.dispose();
 });
+
+test("closing a dirty include during indexing cannot put discarded text back in the cache", async () => {
+  const { projects, parent, doc } = nested();
+  workspace.textDocuments = [
+    {
+      ...doc,
+      isDirty: true,
+      getText() {
+        queueMicrotask(() => {
+          workspace.textDocuments = [];
+          projects.edit(parent, doc.uri);
+        });
+        return "- alias: Unsaved\n  actions: !include unsaved.yaml";
+      },
+    },
+  ];
+  assert.equal(await projects.forFolder(parent), undefined);
+  const reopened = await projects.get(doc);
+  assert.ok(reopened);
+  assert.equal(await reopened.data.readSource(reopened.path), "[]");
+  assert.deepEqual(reopened.links, []);
+  projects.dispose();
+});
+
+test("a document opened while a remote read is pending supplies the indexed YAML", async () => {
+  const { projects, doc } = nested();
+  const read = workspace.fs.readFile;
+  workspace.fs.readFile = async (uri: Uri) => {
+    const bytes = await read(uri);
+    if (uri.path.endsWith("automations.yaml"))
+      workspace.textDocuments = [
+        { ...doc, getText: () => "- actions: !include current.yaml" },
+      ];
+    return bytes;
+  };
+  const source = await projects.get(doc);
+  assert.ok(source);
+  assert.deepEqual(
+    source.links.map((link) => link.path),
+    ["current.yaml"],
+  );
+  projects.dispose();
+});

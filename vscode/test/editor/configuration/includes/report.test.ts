@@ -56,25 +56,27 @@ const files: Record<string, string> = {
   [ignored]: "- alias: private_value",
 };
 
-function document(path: string) {
+function document(path: string, content = files) {
   return {
     uri: { path: "/home/" + path },
     positionAt(offset: number) {
-      const lines = files[path].slice(0, offset).split("\n");
+      const lines = content[path].slice(0, offset).split("\n");
       return { line: lines.length - 1, character: lines.at(-1)!.length };
     },
   } as TextDocument;
 }
 
-async function fixture() {
+async function fixture(content = files) {
   const data = await project({
     async read(path) {
-      return files[path];
+      return content[path];
     },
     async list(path) {
       if (!path)
         return [
-          { name: configuration, directory: false },
+          ...Object.keys(content)
+            .filter((name) => !name.includes("/"))
+            .map((name) => ({ name, directory: false })),
           { name: "scripts", directory: true },
         ];
       return [first, second, ignored].map((file) => ({
@@ -153,10 +155,15 @@ test("include summaries only describe findings belonging to that reference", asy
   assert.deepEqual(includeSummary(missing, data.findings), []);
 });
 
-async function picker(stale?: "scan" | "pick" | "open") {
-  const { source, invalidate } = await fixture();
-  const active = document(first);
+async function picker(
+  stale?: "scan" | "pick" | "open",
+  content = files,
+  chosen = second,
+) {
+  const { source, invalidate } = await fixture(content);
+  const active = document(first, content);
   window.activeTextEditor = { document: active };
+  workspace.textDocuments = [active];
   const picks: QuickPickItem[] = [];
   const opened: string[] = [];
   const shown: [string, Range][] = [];
@@ -165,12 +172,12 @@ async function picker(stale?: "scan" | "pick" | "open") {
   window.showQuickPick = (items: QuickPickItem[]) => {
     picks.push(...items);
     if (stale === "pick") invalidate();
-    return items.find((item) => item.description?.includes(second));
+    return items.find((item) => item.description?.includes(chosen));
   };
   workspace.openTextDocument = async (uri: { path: string }) => {
     opened.push(uri.path);
     if (stale === "open") invalidate();
-    return document(second);
+    return document(uri.path.slice("/home/".length), content);
   };
   window.showTextDocument = (
     doc: TextDocument,
@@ -214,4 +221,78 @@ test("a stale scan, selection or file lookup never navigates", async () => {
     assert.equal(opened.length, stage === "open" ? 1 : 0);
     assert.deepEqual(shown, []);
   }
+});
+
+const nested = {
+  [configuration]: "script: !include_dir_merge_named scripts",
+  [first]: "wake: !include ../broken.yaml\nwork: !include ../bare.yaml",
+  [second]: "sleep: !include ../broken.yaml\nrest: !include ../bare.yaml",
+  [ignored]: "{}",
+  "broken.yaml": "# header\r\nsecret: [private_value}",
+  "bare.yaml": "# header\r\nsequence: !include",
+};
+
+for (const [path, label, character] of [
+  ["broken.yaml", "YAML syntax", 22],
+  ["bare.yaml", "Missing include path", 10],
+] as const) {
+  test(
+    "Check Includes reports " +
+      label +
+      " in a closed shared file and opens the error",
+    async () => {
+      const { picks, opened, shown } = await picker(undefined, nested, path);
+      assert.doesNotMatch(JSON.stringify(picks), /private_value/);
+      const matches = picks.filter(
+        (item) =>
+          item.label.includes(label) && item.description?.includes(path),
+      );
+      assert.equal(matches.length, 1);
+      const [item] = matches;
+      assert.match(item.description!, /Line 2/);
+      for (const parent of [first, second])
+        assert.ok(item.detail?.includes(parent), item.detail);
+      assert.deepEqual(opened, ["/home/" + path]);
+      assert.equal(shown.length, 1);
+      const [[destination, selection]] = shown;
+      assert.equal(destination, "/home/" + path);
+      assert.deepEqual(selection.start, { line: 1, character });
+      assert.deepEqual(selection.end, {
+        line: 1,
+        character: character + (path === "bare.yaml" ? "!include".length : 1),
+      });
+    },
+  );
+}
+
+test("parent errors link to each shared fragment once through both include chains", async () => {
+  const { source } = await fixture(nested);
+  const diagnostics = (path: string) =>
+    includeDiagnostics(document(path, nested), source(path));
+  for (const path of [first, second]) {
+    const issues = diagnostics(path);
+    assert.deepEqual(
+      issues.map((i) => i.range.start.line),
+      [0, 1],
+    );
+    assert.deepEqual(
+      issues.map((i) => i.relatedInformation?.[0].location.uri.path),
+      ["/home/broken.yaml", "/home/bare.yaml"],
+    );
+  }
+  const issues = diagnostics(configuration);
+  assert.equal(issues.length, 1);
+  assert.equal(issues[0].code, "include.invalid");
+  assert.deepEqual(
+    issues[0].relatedInformation?.map((i) => [
+      i.location.uri.path,
+      i.location.range.start,
+    ]),
+    [
+      ["/home/broken.yaml", { line: 1, character: 22 }],
+      ["/home/bare.yaml", { line: 1, character: 10 }],
+    ],
+  );
+  assert.doesNotMatch(JSON.stringify(issues), /private_value/);
+  assert.deepEqual(diagnostics("broken.yaml"), []);
 });

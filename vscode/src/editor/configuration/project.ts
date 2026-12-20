@@ -1,5 +1,6 @@
 import { viewDeclarations } from "../dashboards/navigation-problems.ts";
 import { entityDefinitions } from "../navigation/entities/definitions.ts";
+import { includeProblems } from "./includes/problems.ts";
 import { audit } from "./includes/audit.ts";
 import { shape, type Shape } from "./includes/shape.ts";
 import { inferOwnership } from "./includes/ownership.ts";
@@ -432,6 +433,7 @@ export function project(
     return {
       links,
       findings,
+      includeProblems: includeProblems(parsed, parents),
       limited: incomplete || limited || paths.limited,
       domain,
       area,

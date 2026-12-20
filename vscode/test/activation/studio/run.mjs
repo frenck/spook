@@ -141,6 +141,12 @@ let browser, home;
 try {
   mkdirSync(project);
   mkdirSync(join(project, "scripts"));
+  writeFileSync(join(project, "shared-steps.yaml"), "- delay: [1}\n");
+  for (const script of ["morning", "evening"])
+    writeFileSync(
+      join(project, "scripts", script + ".yaml"),
+      "sequence: !include ../shared-steps.yaml\n",
+    );
   writeFileSync(
     join(project, "scripts", "welcome.yaml"),
     "fields:\n  room:\n    name: Greeting location\nsequence: []\n",
@@ -219,6 +225,10 @@ lovelace:
   await run(browser, checkNested, undefined, repository);
   installMixed(project);
   await run(browser, offline);
+  assert.equal(
+    readFileSync(join(project, "shared-steps.yaml"), "utf8").trim(),
+    "- delay: 1",
+  );
   const formatted = source.replace("alias:   ", "alias: ");
   assert.equal(readFileSync(file, "utf8"), formatted);
   console.log("Offline YAML navigation, formatting and save passed");

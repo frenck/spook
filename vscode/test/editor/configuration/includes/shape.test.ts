@@ -95,9 +95,7 @@ test("identify simple strings using Home Assistant key types", () => {
 
 test("ambiguous roots, keys, aliases, merges and invalid YAML expose no partial metadata", () => {
   for (const text of [
-    "private: [",
-    "a: 1\na: private",
-    "a: 1\n---\nb: private",
+    "yes: private\ntrue: private",
     "!include",
     "!include ''",
     "!include [private]",
@@ -121,5 +119,41 @@ test("ambiguous roots, keys, aliases, merges and invalid YAML expose no partial 
     '"private\\nkey": value',
   ]) {
     assert.deepEqual(shape(text), { kind: "unknown", start: 0, end: 0 }, text);
+  }
+});
+
+test("cache bounded syntax spans without source values or parser details", () => {
+  const prefix = "# 🌙\r\nprivate_key: first\r\n";
+  const text = prefix + "private_key: private_value\r\n".repeat(12);
+  const result = shape(text);
+  assert.equal(result.kind, "unknown");
+  assert.equal(result.syntax?.length, 10);
+  assert.equal(result.syntax[0].start, prefix.length);
+  for (const [index, { start, end, message }] of result.syntax.entries()) {
+    assert.equal(
+      start,
+      prefix.length + index * "private_key: private_value\r\n".length,
+    );
+    assert.equal(end, start + 1);
+    assert.match(message, /more than once/);
+  }
+  assert.doesNotMatch(JSON.stringify(result), /private|first/);
+});
+
+test("clamp incomplete syntax at EOF and keep diagnostics local to the malformed text", () => {
+  for (const text of [
+    "private: [",
+    'private: "unfinished',
+    "a: 1\n---\nb: private",
+    "private: 1\n  nested: value",
+  ]) {
+    const result = shape(text);
+    assert.equal(result.kind, "unknown");
+    assert.ok(result.syntax?.length);
+    for (const { start, end, message } of result.syntax) {
+      assert.ok(0 <= start && start < end && end <= text.length);
+      assert.ok(message.length);
+    }
+    assert.doesNotMatch(JSON.stringify(result), /private|unfinished|nested/);
   }
 });

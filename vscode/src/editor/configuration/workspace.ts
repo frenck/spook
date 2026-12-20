@@ -56,6 +56,16 @@ function check(folder: WorkspaceFolder, uri: Uri, signal: AbortSignal) {
   if (!owns(folder, uri)) throw new Error("Outside this configuration folder.");
 }
 
+function openYaml(uri: Uri) {
+  const doc = workspace.textDocuments.find(
+    (open) => !open.isClosed && open.uri.toString() === uri.toString(),
+  );
+  if (!doc) return;
+  const text = doc.getText();
+  if (text.length > 1_000_000) throw new Error("YAML buffer too large.");
+  return text;
+}
+
 async function readYaml(
   folder: WorkspaceFolder,
   uri: Uri,
@@ -66,17 +76,14 @@ async function readYaml(
   if (stat.type !== FileType.File || stat.size > 1_000_000)
     throw new Error("Cannot inspect this YAML file.");
   check(folder, uri, signal);
-  const doc = workspace.textDocuments.find(
-    (open) => open.uri.toString() === uri.toString(),
-  );
-  if (doc && !doc.isClosed) {
-    const text = doc.getText();
-    if (text.length > 1_000_000) throw new Error("YAML buffer too large.");
-    return text;
-  }
+  const open = openYaml(uri);
+  if (open !== undefined) return open;
   const bytes = await workspace.fs.readFile(uri);
   check(folder, uri, signal);
-  return new TextDecoder("utf-8", { fatal: true }).decode(bytes);
+  // Opening a clean document during remote I/O does not invalidate the project.
+  return (
+    openYaml(uri) ?? new TextDecoder("utf-8", { fatal: true }).decode(bytes)
+  );
 }
 
 // Editing a reference should not reread every secrets file on a remote host.
@@ -174,7 +181,12 @@ export function configurationProjects() {
   function edit(folder: WorkspaceFolder, uri: Uri) {
     const previous = cache.get(folder.uri.toString());
     if (!previous) return;
-    previous.controller.abort();
+    // A pending scan may still index text it read before the abort. Detach
+    // its map once, before dropping entries for edits, reverts and closes.
+    if (!previous.controller.signal.aborted) {
+      previous.controller.abort();
+      previous.parsed = new Map(previous.parsed);
+    }
     previous.parsed.delete(projectPath(folder, uri));
     if (/\/secrets\.yaml$/i.test(uri.path)) {
       previous.secrets.dispose();
@@ -208,7 +220,7 @@ export function configurationProjects() {
     }
     if (!record || record.controller.signal.aborted) {
       const controller = new AbortController();
-      const parsed = new Map(record?.parsed);
+      const parsed = record?.parsed ?? new Map<string, ParsedFile>();
       const listings = new Map(record?.listings);
       const roots = (workspace.workspaceFolders ?? []).map((root) =>
         root.uri.toString(),

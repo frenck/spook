@@ -404,7 +404,9 @@ to recover them.
   circular includes. Spook uses open edits when checking references.
 - Run **Spook: Check Configuration Includes** from a configuration file to
   search the folder’s include problems, including those in closed files.
-  Pick a result to jump to its source. Hover over a directory include to see
+  The results include missing paths and YAML syntax errors in shared files.
+  Pick a result to jump to its source. Open **Problems** on an include to
+  follow related locations through nested files. Hover over a directory include to see
   which files Home Assistant may ignore or which definitions overlap.
   **Problems** links the include and the affected files.
 - Spook follows nested includes and declared YAML dashboards. It checks
