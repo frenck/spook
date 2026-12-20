@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { setTimeout as delay } from "node:timers/promises";
+import { reviewFix } from "../review.mjs";
 import { watchScript } from "./script-home.mjs";
 
 export async function checkMovieNight(page, home) {
@@ -45,6 +46,7 @@ export async function checkMovieNight(page, home) {
     const before = await stored();
     assert.equal(before.sequence[0].target.entity_id, "light.hallway");
     await open("light.hallway");
+    const originalLines = await lines.allTextContents();
     await lines.filter({ hasText: "sequence:" }).first().click();
     await page.keyboard.press("End");
     await page.keyboard.insertText("\n  ");
@@ -69,16 +71,66 @@ export async function checkMovieNight(page, home) {
     await target(JSON.stringify("light.hallway")).waitFor();
     await page.keyboard.press("ControlOrMeta+z");
     await inserted.waitFor({ state: "hidden" });
-    // Auto-indentation and the newline can have separate undo stops.
-    const clean = page.locator(".tab.active:not(.dirty)").first();
-    for (let i = 0; i < 4 && !(await clean.isVisible()); i++) {
-      await page.keyboard.press("ControlOrMeta+z");
-      await clean.waitFor({ timeout: 250 }).catch(() => {});
+    // Auto-indentation and typing can have separate undo stops. The dirty
+    // dot can clear while part of the inserted text is still visible.
+    async function undoTyping() {
+      for (let i = 0; i < 9; i++) {
+        const current = await lines.allTextContents();
+        if (
+          current.length === originalLines.length &&
+          current.every((line, index) => line === originalLines[index])
+        )
+          return;
+        await page.keyboard.press("ControlOrMeta+z");
+        await delay(200);
+      }
+      assert.deepEqual(await lines.allTextContents(), originalLines);
     }
-    await clean.waitFor();
+    await undoTyping();
+    await page.locator(".tab.active:not(.dirty)").first().waitFor();
     await target("light.hallway").waitFor();
     assert.deepEqual(await stored(), before);
     console.log("Inserted and undid a targeted light action without saving");
+
+    // A response-only action needs a variable. Preview the insertion without
+    // running the action or writing anything back to the home.
+    await lines.filter({ hasText: "sequence:" }).first().click();
+    await page.keyboard.press("End");
+    await page.keyboard.insertText(
+      "\n  - action: persistent_notification.list",
+    );
+    const call = lines
+      .filter({ hasText: "persistent_notification.list" })
+      .first();
+    const result = lines
+      .filter({ hasText: "response_variable: result" })
+      .first();
+    await call.waitFor();
+    await page
+      .locator(".monaco-editor .squiggly-error:visible")
+      .first()
+      .waitFor();
+    await page.keyboard.press("ArrowLeft");
+    await reviewFix(
+      page,
+      "Review addition of required response_variable",
+      async () => {
+        await call.waitFor();
+        assert.deepEqual(await stored(), before);
+      },
+    );
+    await result.waitFor();
+    assert.deepEqual(await stored(), before);
+    await result.click();
+    await page.keyboard.press("ControlOrMeta+z");
+    await result.waitFor({ state: "hidden" });
+    await call.waitFor();
+    await undoTyping();
+    await call.waitFor({ state: "hidden" });
+    assert.deepEqual(await stored(), before);
+    console.log(
+      "Reviewed and undid a required response variable without saving",
+    );
 
     // Light actions have no response. Correct the draft before publishing
     // and verify the full saved object below, including the original data.
@@ -98,8 +150,7 @@ export async function checkMovieNight(page, home) {
       .locator(".monaco-editor .squiggly-error:visible")
       .first()
       .waitFor();
-    await page.keyboard.press("Home");
-    await page.keyboard.press("ArrowRight");
+    await assignment.click({ position: { x: 65, y: 8 } });
     await page.keyboard.press("ControlOrMeta+.");
     await page
       .locator(".action-widget .monaco-list-row:visible")

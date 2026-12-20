@@ -249,3 +249,16 @@ test("closing a large picker cancels pending queries and live refreshes", async 
   assert.deepEqual(h.picker.items, []);
   assert.equal(h.subscriptions.length, 1);
 });
+
+test("an exact ID accepts the latest row before the host updates its active selection", async () => {
+  const h = open([]);
+  h.picker.activeItems = [h.picker.items[0]];
+  h.type("input_number.lux");
+  assert.deepEqual(
+    h.picker.items.map((item) => item.leaf.id),
+    ["input_number.lux"],
+  );
+  h.accept();
+  h.controller.abort();
+  assert.equal((await h.result)?.leaf.id, "input_number.lux");
+});

@@ -149,6 +149,14 @@ export async function pickEntity(
         }
         const item = picker.activeItems[0];
         if (item && picker.items.includes(item)) resolve({ leaf: item.leaf });
+        // The workbench can deliver Enter before it acknowledges the new
+        // active row. Only an exact, unique ID identifies the intended row.
+        else if (
+          find &&
+          picker.items.length === 1 &&
+          picker.items[0].leaf.id === picker.value.trim()
+        )
+          resolve({ leaf: picker.items[0].leaf });
       });
       if (find)
         picker.onDidTriggerItemButton(({ item, button }) => {
