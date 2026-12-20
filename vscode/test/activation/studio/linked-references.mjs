@@ -78,10 +78,13 @@ async function checkCustomization(page) {
     .filter({ hasText: "light.hallway" })
     .first()
     .dblclick();
-  await lines.filter({ hasText: "'light.hallway':" }).first().waitFor();
-  await page.keyboard.press("ArrowLeft");
-  await page.keyboard.press("ControlOrMeta+k");
-  await page.keyboard.press("ControlOrMeta+i");
+  await lines
+    .filter({ hasText: "'light.hallway':" })
+    .first()
+    .locator("span")
+    .filter({ hasText: "light.hallway" })
+    .last()
+    .hover();
   await page
     .locator(".monaco-hover:visible")
     .filter({ hasText: "light.hallway" })
