@@ -133,6 +133,8 @@ class TestWindow:
             (None, "forecast_window_missing"),
             ({"active_choice": "later"}, "forecast_window_missing"),
             ({"in_the_next": {"hours": 0}}, "forecast_window_in_the_next_empty"),
+            ({"in_the_next": {"hours": -1}}, "forecast_window_in_the_next_empty"),
+            ({"in_the_next": "soon"}, "forecast_window_in_the_next_empty"),
             ({"period": "yesterday"}, "forecast_window_period_empty"),
             (
                 {"period": "today", "in_the_next": {"hours": 1}},

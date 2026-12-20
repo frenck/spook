@@ -1856,8 +1856,8 @@
     },
     {
       "id": "rain-snow-or-thunder-expected",
-      "hash": "e58fa82a5ffa71c7",
-      "source": "b11465ea6e78d847",
+      "hash": "29fadf12dbecf02e",
+      "source": "36064f2ba1623fe0",
       "glossary": {
         "And if": "且如果",
         "Add condition": "添加条件",
@@ -1890,7 +1890,7 @@
         "optional": "可选",
         "string": "字符串"
       },
-      "model": "claude-opus-5-5",
+      "model": "manual",
       "date": "2026-12-20"
     },
     {
@@ -1962,8 +1962,8 @@
     },
     {
       "id": "find-a-weather-window",
-      "hash": "a5f5952526bee7b2",
-      "source": "4d195c381e516532",
+      "hash": "81c3dc43f06c1aaa",
+      "source": "691d406a5ad913fe",
       "glossary": {
         "Add action": "添加动作",
         "Targets": "目标",
@@ -2004,7 +2004,7 @@
         "optional": "可选",
         "try this action": "试试这个动作"
       },
-      "model": "claude-opus-5-5",
+      "model": "manual",
       "date": "2026-12-20"
     }
   ]

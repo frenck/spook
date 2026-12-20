@@ -7,11 +7,13 @@ unit conversion are Home Assistant's own.
 # pylint: disable=wrong-import-order,redefined-outer-name
 from __future__ import annotations
 
+import asyncio
 from datetime import timedelta
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Any
 
 from homeassistant.components.weather import WeatherEntityFeature
 from homeassistant.const import UnitOfTemperature
+from homeassistant.helpers import entity_registry as er
 from homeassistant.util import dt as dt_util
 
 from custom_components.spook.ectoplasms.weather.forecast import ForecastNotKnownError
@@ -39,6 +41,45 @@ def _home(**kwargs: object) -> Weather:
 
 def _reason(err: pytest.ExceptionInfo[ForecastNotKnownError]) -> str:
     return str(err.value.translation_key)
+
+
+class _SlowWeather(Weather):
+    """A weather service that answers an ask only once the test lets it.
+
+    It answers with what it said when it was asked, so a slow answer is an
+    old one. Pushes are not held up once `holding` is off.
+    """
+
+    def __init__(self, *args: Any, **kwargs: Any) -> None:
+        """Initialize the slow weather service."""
+        super().__init__(*args, **kwargs)
+        self.holding = True
+        self.gate = asyncio.Event()
+
+    async def _async_forecast(self, forecast_type: str) -> list[Any] | None:
+        said = await super()._async_forecast(forecast_type)
+        if self.holding:
+            await self.gate.wait()
+        return said
+
+
+def _replace(
+    hass: HomeAssistant,
+    monkeypatch: pytest.MonkeyPatch,
+    old: Weather,
+    replacement: Weather,
+) -> None:
+    """Put a new entity object in the place of the old one, like a reload does.
+
+    The new one is found from the next state change of the entity on.
+    """
+    replacement.hass = hass
+    replacement.entity_id = HOME
+    monkeypatch.setattr(
+        "custom_components.spook.ectoplasms.weather.forecast_cache.weather_entity",
+        lambda _hass, _entity_id: replacement,
+    )
+    old.change("cloudy")
 
 
 async def test_the_first_forecast_is_asked_for(hass: HomeAssistant) -> None:
@@ -73,7 +114,7 @@ async def test_shared_and_let_go(hass: HomeAssistant) -> None:
     release_second()
     assert DATA_FORECASTS not in hass.data
     # Nobody subscribed any more.
-    assert weather._forecast_listeners["hourly"] == []  # noqa: SLF001  # pylint: disable=protected-access
+    assert not weather._forecast_listeners["hourly"]  # noqa: SLF001  # pylint: disable=protected-access
 
 
 @pytest.mark.parametrize(
@@ -151,6 +192,94 @@ async def test_the_units_of_the_state(hass: HomeAssistant) -> None:
     weather.forecasts["hourly"] = hourly(start, {"native_temperature": 59})
     await weather.async_push()
     assert entry.async_forecast().slots[0].values["temperature"] == 15.0  # noqa: PLR2004
+    release()
+
+
+async def test_a_push_while_asking(hass: HomeAssistant) -> None:
+    """Test an answer to an ask that comes after a push does not undo the push."""
+    weather = _SlowWeather(
+        "Home", forecasts={"hourly": hourly(dt_util.utcnow(), DRY, RAIN)}
+    )
+    await async_set_up_weather(hass, weather)
+    entry, release = async_use_forecast(hass, HOME)
+
+    weather.holding = False
+    weather.forecasts["hourly"] = hourly(dt_util.utcnow(), RAIN, RAIN)
+    await weather.async_push()
+    weather.gate.set()
+    await hass.async_block_till_done()
+
+    assert [slot.values["condition"] for slot in entry.async_forecast().slots] == [
+        "rainy",
+        "rainy",
+    ]
+    release()
+
+
+async def test_a_new_entity_object_while_asking(
+    hass: HomeAssistant, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Test a reload while the old entity object is still asked asks the new one."""
+    old = _SlowWeather("Home", forecasts={"hourly": hourly(dt_util.utcnow(), DRY)})
+    await async_set_up_weather(hass, old)
+    entry, release = async_use_forecast(hass, HOME)
+
+    new = _home(forecasts={"hourly": hourly(dt_util.utcnow(), RAIN)})
+    _replace(hass, monkeypatch, old, new)
+    await hass.async_block_till_done()
+    old.gate.set()
+    await hass.async_block_till_done()
+
+    assert new.asked == {"hourly": 1}
+    assert entry.async_forecast().slots[0].values["condition"] == "rainy"
+    release()
+
+
+async def test_a_new_entity_object_with_another_forecast(
+    hass: HomeAssistant, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Test the slots of an hourly forecast do not pass for a daily one."""
+    old = _home()
+    await async_set_up_weather(hass, old)
+    entry, release = async_use_forecast(hass, HOME)
+    assert entry.async_forecast().forecast_type == "hourly"
+
+    new = _SlowWeather(
+        "Home",
+        features=WeatherEntityFeature.FORECAST_DAILY,
+        forecasts={"daily": hourly(dt_util.utcnow(), RAIN)},
+    )
+    _replace(hass, monkeypatch, old, new)
+    await hass.async_block_till_done()
+
+    with pytest.raises(ForecastNotKnownError) as err:
+        entry.async_forecast()
+    assert _reason(err) == "forecast_none"
+
+    new.gate.set()
+    await hass.async_block_till_done()
+    assert entry.async_forecast().forecast_type == "daily"
+    release()
+
+
+async def test_other_units_in_the_settings(hass: HomeAssistant) -> None:
+    """Test a change of units asks again, and the units go with the forecast."""
+    weather = _home(
+        forecasts={"hourly": hourly(dt_util.utcnow(), {"native_temperature": 10})}
+    )
+    await async_set_up_weather(hass, weather)
+    entry, release = async_use_forecast(hass, HOME)
+    assert entry.async_forecast().units["temperature_unit"] == "°C"
+
+    er.async_get(hass).async_update_entity_options(
+        HOME, "weather", {"temperature_unit": UnitOfTemperature.FAHRENHEIT}
+    )
+    await hass.async_block_till_done()
+
+    forecast = entry.async_forecast()
+    assert forecast.units["temperature_unit"] == UnitOfTemperature.FAHRENHEIT
+    assert forecast.slots[0].values["temperature"] == 50.0  # noqa: PLR2004
+    assert weather.asked["hourly"] == 2  # noqa: PLR2004
     release()
 
 

@@ -227,6 +227,11 @@ async def _async_forecast(hass: HomeAssistant, entity_id: str) -> Forecast | str
 
     if forecast is None:
         return f"{entity_id} has no forecast right now."
+
+    # Read again now: the units could have changed while it was asked, and
+    # the forecast is in the units of the moment it came back.
+    if (state := hass.states.get(entity_id)) is None:
+        return f"There is no weather entity {entity_id}."
     return Forecast(
         entity_id,
         forecast_type,

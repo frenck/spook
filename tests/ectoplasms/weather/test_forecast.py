@@ -115,7 +115,7 @@ SUNNY = {"condition": "sunny", "precipitation": 0, "precipitation_probability": 
 RAINY = {"condition": "rainy", "precipitation": 1.5, "precipitation_probability": 90}
 
 
-class TestForecastType:
+class TestForecastType:  # pylint: disable=too-few-public-methods
     """Which forecast a weather entity answers with."""
 
     @pytest.mark.parametrize(
@@ -188,7 +188,7 @@ class TestSlots:
 
     def test_no_slots(self) -> None:
         """Test an empty forecast has no slots."""
-        assert forecast_slots([], "daily") == ()
+        assert not forecast_slots([], "daily")
 
 
 class TestWindow:
@@ -329,6 +329,7 @@ class TestRain:
             {"condition": "cloudy", "precipitation": 0.2},
             {"condition": "pouring"},
             {"condition": "hail"},
+            {"condition": "snowy"},
             {"condition": "snowy-rainy"},
             {"precipitation": 3},
         ],
@@ -752,6 +753,14 @@ class TestNextChange:
         moment = next_change(forecast, _next(2.5), NOW + timedelta(minutes=10))
 
         assert moment == NOW + timedelta(minutes=30)
+
+    def test_a_slot_entering_at_the_far_end_right_now(self) -> None:
+        """Test a slot that reaches the far end at this very moment is looked at."""
+        forecast = _forecast(SUNNY, SUNNY, SUNNY, RAINY, start=NOW)
+
+        moment = next_change(forecast, _next(3), NOW)
+
+        assert moment == NOW
 
     def test_midnight(self) -> None:
         """Test today moves on at midnight, without a forecast."""

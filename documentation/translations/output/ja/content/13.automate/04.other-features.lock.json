@@ -1874,8 +1874,8 @@
     },
     {
       "id": "rain-snow-or-thunder-expected",
-      "hash": "c404ed8ad3ec01b6",
-      "source": "b11465ea6e78d847",
+      "hash": "c2534f37011e9ebe",
+      "source": "36064f2ba1623fe0",
       "glossary": {
         "And if": "条件（And if）",
         "Add condition": "条件を追加",
@@ -1908,7 +1908,7 @@
         "optional": "任意",
         "string": "文字列"
       },
-      "model": "claude-opus-5-5",
+      "model": "manual",
       "date": "2026-12-20"
     },
     {
@@ -1980,8 +1980,8 @@
     },
     {
       "id": "find-a-weather-window",
-      "hash": "43498621b31b2e68",
-      "source": "4d195c381e516532",
+      "hash": "054a44b97b80f49b",
+      "source": "691d406a5ad913fe",
       "glossary": {
         "Add action": "アクションを追加",
         "Targets": "対象",
@@ -2022,7 +2022,7 @@
         "optional": "任意",
         "try this action": "このアクションを試す"
       },
-      "model": "claude-opus-5-5",
+      "model": "manual",
       "date": "2026-12-20"
     }
   ]

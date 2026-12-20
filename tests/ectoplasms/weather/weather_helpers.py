@@ -19,10 +19,13 @@ from homeassistant.components.weather import (
     WeatherEntityFeature,
 )
 from homeassistant.const import UnitOfLength, UnitOfSpeed, UnitOfTemperature
+from homeassistant.helpers import entity_registry as er
 
 from tests.controls.entity_settings_helpers import async_set_up_entities
 
 if TYPE_CHECKING:
+    from collections.abc import Awaitable, Callable
+
     from homeassistant.core import HomeAssistant
 
 HOME = "weather.home"
@@ -40,6 +43,7 @@ class Weather(WeatherEntity):  # pylint: disable=too-many-instance-attributes
 
     Its forecast is whatever the test puts in `forecasts`, by type, in the
     native units the entity says it has. `asked` counts the asks per type.
+    `while_asked` runs while it is asked, for what happens meanwhile.
     """
 
     _attr_should_poll = False
@@ -69,10 +73,13 @@ class Weather(WeatherEntity):  # pylint: disable=too-many-instance-attributes
         self.forecasts: dict[str, list[dict[str, Any]] | None] = forecasts or {}
         self.asked: Counter[str] = Counter()
         self.fails = False
+        self.while_asked: Callable[[], Awaitable[None]] | None = None
 
     async def _async_forecast(self, forecast_type: str) -> list[Any] | None:
         """Return the forecast of a type, as the test set it."""
         self.asked[forecast_type] += 1
+        if self.while_asked is not None:
+            await self.while_asked()
         if self.fails:
             message = "The weather service is down"
             raise ConnectionError(message)
@@ -99,6 +106,20 @@ class Weather(WeatherEntity):  # pylint: disable=too-many-instance-attributes
         """Change the current weather, which writes a new state."""
         self._attr_condition = condition
         self.async_write_ha_state()
+
+
+def units_change_while_asked(
+    hass: HomeAssistant, weather: Weather, temperature_unit: str
+) -> None:
+    """Change the temperature unit in the settings, while the entity is asked."""
+
+    async def _change() -> None:
+        er.async_get(hass).async_update_entity_options(
+            weather.entity_id, WEATHER_DOMAIN, {"temperature_unit": temperature_unit}
+        )
+        await hass.async_block_till_done()
+
+    weather.while_asked = _change
 
 
 async def async_set_up_weather(hass: HomeAssistant, *weathers: Weather) -> None:

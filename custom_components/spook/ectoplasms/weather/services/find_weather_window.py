@@ -214,6 +214,11 @@ class SpookService(AbstractSpookService):
 
         if forecast is None:
             raise no_forecast()
+
+        # Read again now: the units could have changed while it was asked,
+        # and the forecast is in the units of the moment it came back.
+        if (state := self.hass.states.get(entity_id)) is None:
+            raise no_entity()
         return Forecast(
             entity_id,
             forecast_type,

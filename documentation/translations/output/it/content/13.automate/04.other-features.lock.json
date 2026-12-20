@@ -1865,8 +1865,8 @@
     },
     {
       "id": "rain-snow-or-thunder-expected",
-      "hash": "1083ecf63ace392e",
-      "source": "b11465ea6e78d847",
+      "hash": "444a47219911dbde",
+      "source": "36064f2ba1623fe0",
       "glossary": {
         "And if": "e se",
         "Add condition": "Aggiungi condizione",
@@ -1900,7 +1900,7 @@
         "string": "stringa",
         "number": "numero"
       },
-      "model": "claude-opus-5-5",
+      "model": "manual",
       "date": "2026-12-20"
     },
     {
@@ -1973,8 +1973,8 @@
     },
     {
       "id": "find-a-weather-window",
-      "hash": "64782e8f6332f622",
-      "source": "4d195c381e516532",
+      "hash": "f4823e1ecc11acc3",
+      "source": "691d406a5ad913fe",
       "glossary": {
         "Add action": "Aggiungi azione",
         "Targets": "Destinatari",
@@ -2016,7 +2016,7 @@
         "number": "numero",
         "try this action": "prova questa azione"
       },
-      "model": "claude-opus-5-5",
+      "model": "manual",
       "date": "2026-12-20"
     }
   ]

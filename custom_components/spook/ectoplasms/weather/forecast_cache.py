@@ -14,7 +14,9 @@ changes and the one in memory is half an hour old. That call reads the
 integration's own data, it does not go out to the weather service.
 
 The forecast is the finest one the entity has: hourly, then twice daily,
-then daily. It comes in the units the weather entity shows its state in.
+then daily. It comes in the units the weather entity shows its state in,
+and those units are kept with it: a change of units in the settings of the
+entity does not push a forecast, so it is asked for again.
 """
 
 from __future__ import annotations
@@ -98,9 +100,13 @@ class ForecastEntry:  # pylint: disable=too-many-instance-attributes
     # The entity object followed, and the forecast type it gives.
     weather: WeatherEntity | None = None
     forecast_type: str | None = None
-    # The forecast as it came in, and its slots. `None` until one is in.
+    # The forecast as it came in, its slots, and the units it came in.
+    # `None` until one is in.
     received: list[dict[str, Any]] | None = None
     slots: tuple[Slot, ...] | None = None
+    units: dict[str, str | None] = field(default_factory=dict)
+    # Counts the pushes, so a fetch knows a newer forecast came in meanwhile.
+    pushes: int = 0
     received_at: datetime | None = None
     asked_at: datetime | None = None
     fetching: asyncio.Task[None] | None = None
@@ -122,9 +128,7 @@ class ForecastEntry:  # pylint: disable=too-many-instance-attributes
             self.stop_following_state()
             self.stop_following_state = None
         self._async_unsubscribe()
-        if self.fetching is not None and not self.fetching.done():
-            self.fetching.cancel()
-        self.fetching = None
+        self._async_cancel_fetch()
         self.listeners.clear()
 
     @callback
@@ -160,12 +164,7 @@ class ForecastEntry:  # pylint: disable=too-many-instance-attributes
         if self.slots is None:
             raise no_forecast()
 
-        return Forecast(
-            self.entity_id,
-            self.forecast_type,
-            self.slots,
-            units_of(state.attributes if state else {}),
-        )
+        return Forecast(self.entity_id, self.forecast_type, self.slots, self.units)
 
     @callback
     def _async_follow(self) -> None:
@@ -179,6 +178,10 @@ class ForecastEntry:  # pylint: disable=too-many-instance-attributes
             return
 
         self._async_unsubscribe()
+        # What the old object is still busy with is not the new one's
+        # forecast, and would keep the new one from being asked.
+        self._async_cancel_fetch()
+        previous_type = self.forecast_type
         self.weather = weather
         self.forecast_type = None
         if weather is None:
@@ -190,6 +193,10 @@ class ForecastEntry:  # pylint: disable=too-many-instance-attributes
         if self.forecast_type is None:
             self._async_keep(None)
             return
+
+        # Another kind of forecast now: the slots of the old one do not fit.
+        if self.forecast_type != previous_type:
+            self._async_keep(None)
 
         self.unsubscribe_push = weather.async_subscribe_forecast(
             self.forecast_type,  # type: ignore[arg-type]
@@ -205,16 +212,32 @@ class ForecastEntry:  # pylint: disable=too-many-instance-attributes
             self.unsubscribe_push = None
 
     @callback
-    def _async_state_changed(self, _event: Event[EventStateChangedData]) -> None:
-        """Follow a new entity object, or ask again for a platform that never pushes."""
+    def _async_cancel_fetch(self) -> None:
+        """Stop asking for the forecast, if that is still going on."""
+        if self.fetching is not None and not self.fetching.done():
+            self.fetching.cancel()
+        self.fetching = None
+
+    @callback
+    def _async_state_changed(self, event: Event[EventStateChangedData]) -> None:
+        """Follow a new entity object, or ask again for a forecast that is behind."""
         self._async_follow()
         if self.weather is None or self.forecast_type is None:
             return
 
+        # Other units in the settings: the forecast in memory is in the old
+        # ones, and nothing pushes it in the new ones.
+        state = event.data["new_state"]
+        units_changed = (
+            self.received is not None
+            and state is not None
+            and units_of(state.attributes) != self.units
+        )
+
         now = dt_util.utcnow()
         old = self.received_at is None or now - self.received_at >= ASK_AGAIN_AFTER
         asked_long_ago = self.asked_at is None or now - self.asked_at >= ASK_AGAIN_AFTER
-        if old and asked_long_ago:
+        if units_changed or (old and asked_long_ago):
             self.async_ask()
 
     @callback
@@ -227,12 +250,14 @@ class ForecastEntry:  # pylint: disable=too-many-instance-attributes
 
         self.asked_at = dt_util.utcnow()
         self.fetching = self.hass.async_create_background_task(
-            self._async_fetch(self.weather, self.forecast_type),
+            self._async_fetch(self.weather, self.forecast_type, self.pushes),
             f"Spook asks {self.entity_id} for its forecast",
             eager_start=True,
         )
 
-    async def _async_fetch(self, weather: WeatherEntity, forecast_type: str) -> None:
+    async def _async_fetch(
+        self, weather: WeatherEntity, forecast_type: str, pushes: int
+    ) -> None:
         """Get the forecast of the weather entity, and keep it."""
         try:
             forecast = await async_fetch_forecast(weather, forecast_type)
@@ -243,12 +268,17 @@ class ForecastEntry:  # pylint: disable=too-many-instance-attributes
             return
 
         # Followed another entity object meanwhile: this one is not it.
-        if weather is self.weather:
-            self._async_keep(forecast)
+        if weather is not self.weather:
+            return
+        # Pushed meanwhile: what the entity pushed is newer than this.
+        if pushes != self.pushes:
+            return
+        self._async_keep(forecast)
 
     @callback
     def _async_pushed(self, forecast: list[Any] | None) -> None:
         """Keep a forecast the weather entity pushed."""
+        self.pushes += 1
         self._async_keep(forecast)
 
     @callback
@@ -258,12 +288,18 @@ class ForecastEntry:  # pylint: disable=too-many-instance-attributes
         Platforms push the same forecast again on every update of their
         data; nothing changed then.
         """
+        units: dict[str, str | None] = {}
         if forecast is not None:
             self.received_at = dt_util.utcnow()
-        if forecast == self.received:
+            # Read right after the forecast was converted, nothing awaited in
+            # between: these are the units it was converted to.
+            if (state := self.hass.states.get(self.entity_id)) is not None:
+                units = units_of(state.attributes)
+        if forecast == self.received and units == self.units:
             return
 
         self.received = forecast
+        self.units = units
         self.slots = (
             None
             if forecast is None or self.forecast_type is None

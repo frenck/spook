@@ -28,6 +28,7 @@ from ..weather_helpers import (
     Weather,
     async_set_up_weather,
     hourly,
+    units_change_while_asked,
 )
 
 # Importing Spook puts it in `sys.modules`, which is what lets Home Assistant's
@@ -112,6 +113,24 @@ async def test_warm_enough(hass: HomeAssistant) -> None:
     )
 
     assert response["entities"][HOME]["start"] == "2026-06-17T12:00:00+02:00"
+
+
+async def test_units_that_change_while_asked(
+    hass: HomeAssistant, weather: dict[str, Weather]
+) -> None:
+    """Test the forecast is read in the units it came back in."""
+    units_change_while_asked(hass, weather[HOME], "°F")
+
+    # 18 °C comes back as 64.4 °F; read as °C, it would be warm enough.
+    response = await _find(
+        hass,
+        temperature={
+            "type": "above",
+            "value": {"number": 20, "unit_of_measurement": "°C"},
+        },
+    )
+
+    assert response["entities"][HOME]["start"] is None
 
 
 async def test_too_windy(hass: HomeAssistant, weather: dict[str, Weather]) -> None:

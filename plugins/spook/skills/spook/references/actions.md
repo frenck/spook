@@ -3159,6 +3159,8 @@ Documentation: https://spook.boo/other-features#boo
 
 Finds the first stretch in the window that stays dry for long enough, within the temperature and wind you give. Returns its start and end, for each weather entity.
 
+Response: always. Call it asking for the response, or it fails.
+
 Target: `weather` entities, or the devices, areas, floors and labels holding them.
 
 Data:
@@ -3522,7 +3524,7 @@ Data:
 
 - `entity_id` (required, entity, one or a list): The trend helpers to change, made in the UI. Example: `binary_sensor.living_room_warming_up`.
 - `min_gradient` (optional, number): How steep the trend has to be before the helper turns on, in units of the source per second. Negative for a falling trend. Example: `0.0005`.
-- `sample_duration` (optional, number): How long a sample counts, in seconds. 0 keeps samples until there are more than the maximum. Example: `1800`.
+- `sample_duration` (optional, number, in seconds): How long a sample counts, in seconds. 0 keeps samples until there are more than the maximum. Example: `1800`.
 - `max_samples` (optional, number): The most samples the helper keeps. The oldest goes when a new one comes in. Example: `30`.
 - `min_samples` (optional, number): The least samples the helper needs before it decides. No more than the maximum. Example: `5`.
 

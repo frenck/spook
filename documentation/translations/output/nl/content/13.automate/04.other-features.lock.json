@@ -1339,8 +1339,8 @@
     },
     {
       "id": "rain-snow-or-thunder-expected",
-      "hash": "a474fe748bd4dae7",
-      "source": "b11465ea6e78d847",
+      "hash": "a41c8277dafdaf4f",
+      "source": "36064f2ba1623fe0",
       "glossary": {
         "And if": "En als",
         "Add condition": "Voorwaarde toevoegen",
@@ -1365,7 +1365,7 @@
         "state": "status",
         "trigger": "trigger"
       },
-      "model": "claude-opus-5-5",
+      "model": "manual",
       "date": "2026-12-20"
     },
     {
@@ -1424,8 +1424,8 @@
     },
     {
       "id": "find-a-weather-window",
-      "hash": "0f41e912a3715fb9",
-      "source": "4d195c381e516532",
+      "hash": "07cdfa3ec72e3d9c",
+      "source": "691d406a5ad913fe",
       "glossary": {
         "Add action": "Actie toevoegen",
         "Targets": "Doelen",
@@ -1452,7 +1452,7 @@
         "script": "script",
         "trigger": "trigger"
       },
-      "model": "claude-opus-5-5",
+      "model": "manual",
       "date": "2026-12-20"
     }
   ]

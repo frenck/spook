@@ -1327,8 +1327,8 @@
     },
     {
       "id": "rain-snow-or-thunder-expected",
-      "hash": "d949a3fb327ba445",
-      "source": "b11465ea6e78d847",
+      "hash": "c766a4c0285060d3",
+      "source": "36064f2ba1623fe0",
       "glossary": {
         "And if": "Und wenn",
         "Add condition": "Bedingung hinzufügen",
@@ -1353,7 +1353,7 @@
         "state": "Zustand",
         "trigger": "Auslöser"
       },
-      "model": "claude-opus-5-5",
+      "model": "manual",
       "date": "2026-12-20"
     },
     {
@@ -1410,8 +1410,8 @@
     },
     {
       "id": "find-a-weather-window",
-      "hash": "37cb0f1ebe8d772d",
-      "source": "4d195c381e516532",
+      "hash": "eb4c0b1cc08bd73b",
+      "source": "691d406a5ad913fe",
       "glossary": {
         "Add action": "Aktion hinzufügen",
         "Targets": "Ziele",
@@ -1437,7 +1437,7 @@
         "script": "Skript",
         "trigger": "Auslöser"
       },
-      "model": "claude-opus-5-5",
+      "model": "manual",
       "date": "2026-12-20"
     }
   ]

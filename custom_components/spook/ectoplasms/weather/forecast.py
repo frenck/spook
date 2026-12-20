@@ -90,7 +90,7 @@ UV_INDEX: Final = "uv_index"
 
 # Rain, in the words of the forecast: any precipitation, snow and hail too.
 RAINY_CONDITIONS: Final = frozenset(
-    {"rainy", "pouring", "lightning-rainy", "snowy-rainy", "hail"}
+    {"rainy", "pouring", "lightning-rainy", "snowy", "snowy-rainy", "hail"}
 )
 SNOWY_CONDITIONS: Final = frozenset({"snowy", "snowy-rainy"})
 THUNDER_CONDITIONS: Final = frozenset({"lightning", "lightning-rainy"})
@@ -364,7 +364,9 @@ def next_change(
                 moments.append(boundary - stretch)
                 if in_the_next is not None:
                     moments.append(boundary + stretch - in_the_next)
-    return min((moment for moment in moments if moment > now), default=None)
+    # A moment that is now still counts: the look comes just after it, when
+    # a slot at the far end of the window has started to overlap it.
+    return min((moment for moment in moments if moment >= now), default=None)
 
 
 @dataclass(frozen=True, slots=True)
@@ -750,10 +752,12 @@ class ThresholdQuestion(Question):
     field: str
     unit: str | None = None
 
+    # pylint: disable-next=unused-argument
     def values(self, slot: Slot, forecast_type: str) -> list[float | None]:  # noqa: ARG002
         """Return the numbers of a slot to hold against the threshold."""
         return [slot.number(self.field)]
 
+    # pylint: disable-next=unused-argument
     def required(self, slots: list[Slot], forecast_type: str) -> None:  # noqa: ARG002
         """Raise when the forecast has nothing in the window to answer with."""
         _require(slots, self.field)

@@ -132,7 +132,7 @@ Options:
 
 - `behavior` (required, automation_behavior): Fire for each weather entity, for the first one to expect it, or once all of them do. Default: `each`.
 - `window` (required, choose): Where to look in the forecast. Today is the rest of today. Tonight is from now, or from 18:00, until 09:00. Tomorrow is the whole day. Default: `{'active_choice': 'period', 'in_the_next': {'hours': 3}, 'period': 'today'}`. Example: `{'period': 'today'}`.
-- `amount` (optional, number): Only rain of more than this amount counts. Example: `0.5`.
+- `amount` (optional, number, in mm): Only rain of more than this amount counts. Example: `0.5`.
 - `chance` (optional, number, 0 to 100 %): Only rain with a higher chance than this counts. With both, one forecast slot has to meet both. Example: `60`.
 
 Documentation: https://spook.boo/other-features#rain-snow-or-thunder-expected

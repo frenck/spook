@@ -1849,8 +1849,8 @@
     },
     {
       "id": "rain-snow-or-thunder-expected",
-      "hash": "f45f346723bd11f5",
-      "source": "b11465ea6e78d847",
+      "hash": "fcef355f67fec260",
+      "source": "36064f2ba1623fe0",
       "glossary": {
         "And if": "Et si",
         "Add condition": "Ajouter une condition",
@@ -1883,7 +1883,7 @@
         "string": "chaîne",
         "number": "nombre"
       },
-      "model": "claude-opus-5-5",
+      "model": "manual",
       "date": "2026-12-20"
     },
     {
@@ -1956,8 +1956,8 @@
     },
     {
       "id": "find-a-weather-window",
-      "hash": "72c9094e1b41a6ee",
-      "source": "4d195c381e516532",
+      "hash": "30adf068bddb6f5f",
+      "source": "691d406a5ad913fe",
       "glossary": {
         "Add action": "Ajouter une action",
         "Targets": "Cibles",
@@ -1998,7 +1998,7 @@
         "number": "nombre",
         "try this action": "essayer cette action"
       },
-      "model": "claude-opus-5-5",
+      "model": "manual",
       "date": "2026-12-20"
     }
   ]

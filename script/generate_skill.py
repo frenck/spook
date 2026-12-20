@@ -191,6 +191,8 @@ def _selector(selector: dict[str, Any] | None) -> str | None:
         unit = config.get("unit_of_measurement")
         unit = f" {unit}" if unit else ""
         return f"number, {_value(config['min'])} to {_value(config['max'])}{unit}"
+    if kind == "number" and (unit := config.get("unit_of_measurement")):
+        return f"number, in {unit}"
 
     if config.get("multiple"):
         return f"{kind}, one or a list"
@@ -290,11 +292,37 @@ def _inherited(classes: _Classes, key: str, attribute: str) -> str | None:
     return None
 
 
-def action_responses() -> dict[str, str]:
-    """Return how each action that answers hands its response back.
+def _registered_on(module: Path) -> str:
+    """Return the domain an action is registered on.
 
-    The folder an action sits in is the domain it is registered on.
+    The folder it sits in, unless it takes the `DOMAIN` of Spook's own
+    `const`: Find a weather window sits with the weather, but is Spook's.
     """
+    tree = ast.parse(module.read_text(encoding="utf-8"))
+    takes_domain = any(
+        isinstance(node, ast.Assign)
+        and isinstance(node.value, ast.Name)
+        and node.value.id == "DOMAIN"
+        and any(
+            isinstance(target, ast.Name) and target.id == "domain"
+            for target in node.targets
+        )
+        for node in ast.walk(tree)
+    )
+    spooks_domain = any(
+        isinstance(node, ast.ImportFrom)
+        and node.level > 0
+        and node.module == "const"
+        and any(alias.name == "DOMAIN" and alias.asname is None for alias in node.names)
+        for node in tree.body
+    )
+    if takes_domain and spooks_domain:
+        return "spook"
+    return module.parent.parent.name
+
+
+def action_responses() -> dict[str, str]:
+    """Return how each action that answers hands its response back."""
     classes = _action_classes()
     responses: dict[str, str] = {}
     for module in sorted(SPOOK.glob("ectoplasms/*/services/*.py")):
@@ -302,7 +330,7 @@ def action_responses() -> dict[str, str]:
         response = _inherited(classes, key, "supports_response")
         service = _inherited(classes, key, "service")
         if response in _RESPONSES and service:
-            responses[f"{module.parent.parent.name}.{service}"] = response
+            responses[f"{_registered_on(module)}.{service}"] = response
     return responses
 
 

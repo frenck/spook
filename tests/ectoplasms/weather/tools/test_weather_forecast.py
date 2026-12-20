@@ -25,6 +25,7 @@ from ..weather_helpers import (
     Weather,
     async_set_up_weather,
     hourly,
+    units_change_while_asked,
 )
 
 if TYPE_CHECKING:
@@ -129,6 +130,19 @@ async def test_in_the_units_of_the_weather_entity(
     assert cabin["units"]["wind_speed"] == "km/h"
     assert cabin["slots"][0]["temperature"] == -6.7  # noqa: PLR2004
     assert cabin["slots"][0]["wind_speed"] == 28.97  # noqa: PLR2004
+
+
+async def test_units_that_change_while_asked(
+    hass: HomeAssistant, hass_admin_user: MockUser, weather: dict[str, Weather]
+) -> None:
+    """Test the units said are the ones the forecast came back in."""
+    units_change_while_asked(hass, weather[HOME], UnitOfTemperature.FAHRENHEIT)
+
+    result = await _call(hass, hass_admin_user, entity_ids=[HOME], period="today")
+
+    home = result.data["entities"][HOME]
+    assert home["units"]["temperature"] == UnitOfTemperature.FAHRENHEIT
+    assert home["slots"][0]["temperature"] == 68.0  # noqa: PLR2004
 
 
 @pytest.mark.usefixtures("weather")
