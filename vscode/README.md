@@ -1835,6 +1835,18 @@ a home. It checks formatter selection, the YAML tab icon, firmware language
 ownership, duplicate keys and inline diagnostics when you toggle Error Lens
 messages. It leaves your installed extensions and settings alone.
 
+To also check managed drafts, install the Studio prerequisites below and run
+
+```sh
+uv run --project .. --frozen --with home-assistant-frontend==20261125.5 --with rf-protocols==4.3.0 npm run test:coexistence -- --managed "$YAML" "$PRETTIER" "$ICON_THEME" "$ERROR_LENS" "$ESPHOME"
+```
+
+This starts a disposable Home Assistant on loopback. Companion extensions
+run alongside Spook with access to the test environment. The test introduces
+a duplicate key in an automation, checks for one entry in Problems and undoes
+the edit. It runs with and without Red Hat YAML and verifies the automation
+stayed unchanged in Home Assistant.
+
 ### Measure editor responsiveness
 
 With the Studio Code Server prerequisites below, run `npm run test:performance`

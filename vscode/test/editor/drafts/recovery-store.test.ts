@@ -191,6 +191,24 @@ test("offer cleanup only for missing scoped drafts in the selected home", async 
   assert.equal(secrets.get(damagedKey), "private broken snapshot");
 });
 
+test("forgetting a missing draft survives a late keychain restore until a new edit", async () => {
+  const { store, secrets, state } = storage();
+  await store.persist(address, edited());
+  const [[key, raw]] = secrets;
+  secrets.clear();
+  const missing: LocalDraft[] = [];
+  await store.list([], new Map(), address.home, missing);
+  assert.equal(await store.forgetMissing(missing[0]), true);
+  secrets.set(key, raw);
+  const restarted = storage(undefined, secrets, state).store;
+  assert.equal(await restarted.hasDrafts(address.home), false);
+  assert.equal(await restarted.read(id), undefined);
+  const next = edited();
+  next.text = "alias: New draft";
+  await restarted.persist(address, next);
+  assert.equal((await restarted.read(id))?.text, next.text);
+});
+
 test("a recovered secret cancels stale cleanup without losing the draft", async () => {
   const { store, secrets } = storage();
   await store.persist(address, edited());

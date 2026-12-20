@@ -18,6 +18,7 @@ type Storage = {
 const tabPrefix = "spook.tab.";
 const recoveryPrefix = "spook.recovery.";
 const namespaceKey = "spook.draftNamespace";
+type Forgotten = { forgotten: true };
 type Locator = TabAddress & { scoped?: true };
 
 function sameSnapshot(stored: Snapshot, expected: Snapshot) {
@@ -80,7 +81,10 @@ export function recoveryStore({ workspaceState: state, secrets }: Storage) {
   }
 
   async function raw(id: string, home?: string, missing?: LocalDraft[]) {
-    const locator = state.get<Locator>(recoveryPrefix + id);
+    const locator = state.get<Locator | Forgotten>(recoveryPrefix + id);
+    // A keychain can become available again after the user forgot a draft.
+    // Only a new local edit may replace this marker with a recovery address.
+    if (locator && "forgotten" in locator) return;
     if (locator?.scoped) {
       const value = namespace ? await secrets.get(secretKey(id)) : undefined;
       if (value !== undefined) return value;
@@ -223,7 +227,10 @@ export function recoveryStore({ workspaceState: state, secrets }: Storage) {
     const entries = [recoveryPrefix, tabPrefix].flatMap((prefix) =>
       keys
         .filter((key) => key.startsWith(prefix))
-        .flatMap((key) => state.get<TabAddress>(key) ?? [])
+        .flatMap((key) => {
+          const record = state.get<TabAddress | Forgotten>(key);
+          return record && !("forgotten" in record) ? [record] : [];
+        })
         .filter(
           (entry) =>
             (home === undefined || entry.home === home) &&
@@ -329,10 +336,12 @@ export function recoveryStore({ workspaceState: state, secrets }: Storage) {
   function forgetMissing(entry: LocalDraft, current = () => true) {
     return enqueue(async () => {
       const { id, home, ref, key } = entry;
-      const record = state.get<Locator>(recoveryPrefix + id);
+      const record = state.get<Locator | Forgotten>(recoveryPrefix + id);
       if (
         !namespace ||
-        !record?.scoped ||
+        !record ||
+        "forgotten" in record ||
+        !record.scoped ||
         record.home !== home ||
         record.key !== key ||
         record.ref.kind !== ref.kind ||
@@ -349,7 +358,7 @@ export function recoveryStore({ workspaceState: state, secrets }: Storage) {
         !current()
       )
         return false;
-      await state.update(recoveryPrefix + id, undefined);
+      await state.update(recoveryPrefix + id, { forgotten: true });
       return true;
     });
   }

@@ -2343,6 +2343,11 @@
           "group": "1_spook"
         },
         {
+          "command": "spook.localDrafts",
+          "when": "view == spook.localChanges",
+          "group": "navigation@2"
+        },
+        {
           "command": "spook.refreshLocalChanges",
           "when": "view == spook.localChanges",
           "group": "navigation"

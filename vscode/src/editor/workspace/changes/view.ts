@@ -109,7 +109,7 @@ export function registerLocalDrafts(
         }
       view.description = found.length ? String(found.length) : undefined;
       view.message = unreadable
-        ? "Some recovery copies could not be read. Refresh to try again."
+        ? "Some recovery copies could not be read. Refresh to retry or choose Open Local Draft… to review missing copies."
         : found.length
           ? undefined
           : "No local drafts in this workspace.";
