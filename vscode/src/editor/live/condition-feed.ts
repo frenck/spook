@@ -39,9 +39,17 @@ export function conditionFeed(repaint: () => void) {
     // Home Assistant treats an empty filter as a request for the entire home.
     if (!next || !ids.length) return;
     const update = entityFeed(ids, states);
+    let initial = true;
     void next
       .subscribe("subscribe_entities", { entity_ids: ids }, (event) => {
         if (generation !== revision || !update(event)) return;
+        // A keyboard user can open the hover straight from the checks
+        // picker. Publish the initial evidence before batching later changes.
+        if (initial) {
+          initial = false;
+          repaint();
+          return;
+        }
         timer ??= setTimeout(() => {
           timer = undefined;
           repaint();

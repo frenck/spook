@@ -8,7 +8,7 @@ import {
   conditionValues,
 } from "../../../src/editor/live/condition-rule.ts";
 
-function fixture() {
+function fixture(repaint = () => {}) {
   const calls: {
     fields: unknown;
     send: (event: unknown) => void;
@@ -25,7 +25,7 @@ function fixture() {
       };
     },
   };
-  const feed = conditionFeed(() => {});
+  const feed = conditionFeed(repaint);
   return { calls, client, feed };
 }
 
@@ -96,5 +96,28 @@ test("the feed only follows entities used in the rule, never quoted decimals", (
   assert.deepEqual(calls[0].fields, {
     entity_ids: ["input_number.hallway_lux"],
   });
+  feed.follow(undefined, []);
+});
+
+test("publish the first reading synchronously per subscription and coalesce later events", (t) => {
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  const painted: string[] = [];
+  const { client, calls, feed } = fixture(() => {
+    painted.push(conditionValues(lux, feed.values())[0]?.value ?? "empty");
+  });
+  const id = "input_number.hallway_lux";
+  feed.follow(client, [lux]);
+  calls[0].send({ a: { [id]: { s: "12", a: { unit_of_measurement: "lx" } } } });
+  assert.deepEqual(painted, ["empty", "12 lx"]);
+  for (const s of ["13", "14"]) calls[0].send({ c: { [id]: { "+": { s } } } });
+  assert.equal(painted.length, 2);
+  t.mock.timers.tick(100);
+  assert.deepEqual(painted, ["empty", "12 lx", "14 lx"]);
+  calls[0].send({ c: { [id]: { "+": { s: "15" } } } });
+  feed.follow({ ...client }, [lux]);
+  calls[1].send({ a: { [id]: { s: "18", a: { unit_of_measurement: "lx" } } } });
+  assert.deepEqual(painted.slice(3), ["empty", "18 lx"]);
+  t.mock.timers.tick(100);
+  assert.equal(painted.length, 5);
   feed.follow(undefined, []);
 });
