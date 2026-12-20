@@ -21,12 +21,14 @@ export function registerLinkedLive(
   resolve: (doc: TextDocument) => Promise<Source | undefined>,
   show: (doc: TextDocument, section: Projection) => void,
   clear: (doc: TextDocument) => void,
+  suspend: (doc: TextDocument) => void,
 ) {
   let session:
     { doc: TextDocument; remote: Remote; editor: TextEditor } | undefined;
   let active:
     { start: number; end: number; version: number; source: Source } | undefined;
   let timer: ReturnType<typeof setTimeout> | undefined;
+  let expiry: ReturnType<typeof setTimeout> | undefined;
   let generation = 0;
   const enabled = () =>
     workspace.isTrusted &&
@@ -34,18 +36,26 @@ export function registerLinkedLive(
   const offset = (editor: TextEditor) =>
     editor.document.offsetAt(editor.selection.active);
 
+  function release() {
+    clearTimeout(expiry);
+    expiry = undefined;
+    if (active && session) clear(session.doc);
+    active = undefined;
+  }
+
   function stop() {
     ++generation;
     clearTimeout(timer);
     if (!session) return;
-    const { doc } = session;
+    release();
     session = undefined;
-    active = undefined;
-    clear(doc);
     void commands.executeCommand("setContext", "spook.fileChecks", false);
   }
 
   function display(doc: TextDocument, source: Source, section: Projection) {
+    if (active && active.start !== section.start) release();
+    clearTimeout(expiry);
+    expiry = undefined;
     active = {
       start: section.start,
       end: section.start + section.text.length,
@@ -106,9 +116,10 @@ export function registerLinkedLive(
     if (request !== generation) return;
     if (!enabled() || doc.isClosed || current() !== remote || !source)
       return stop();
-    if (doc.version !== version || !source.current()) return;
+    if (doc.version !== version || !source.current()) return release();
     const section = linkedSection(doc, source.sections, offset(editor));
     if (section) display(doc, source, section);
+    else release();
   }
 
   function refresh() {
@@ -116,8 +127,12 @@ export function registerLinkedLive(
     if (!enabled() || current() !== session.remote) return stop();
     const request = ++generation;
     clearTimeout(timer);
-    if (active) clear(session.doc);
-    active = undefined;
+    // A project refresh can come from an unrelated file. Hide stale ranges
+    // while resolving, but give unchanged watches a chance to keep listening.
+    if (active && !expiry) {
+      suspend(session.doc);
+      expiry = setTimeout(release, 2000);
+    }
     timer = setTimeout(
       () =>
         void read(request).catch(() => {
@@ -130,13 +145,10 @@ export function registerLinkedLive(
   function follow(editor?: TextEditor) {
     if (!session || !editor || session.doc !== editor.document) return;
     session.editor = editor;
-    if (
-      active &&
-      active.source.current() &&
-      active.version === session.doc.version
-    ) {
+    if (active && active.version === session.doc.version) {
       const position = offset(editor);
-      if (position >= active.start && position <= active.end) return;
+      if (position < active.start || position > active.end) release();
+      else if (active.source.current()) return;
     }
     refresh();
   }

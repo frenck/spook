@@ -7,7 +7,7 @@ function entityId(value: unknown): value is string {
   return typeof value === "string" && /^[a-z0-9_]+\.[a-z0-9_]+$/.test(value);
 }
 
-export function stateReference(value: unknown): value is string {
+function stateReference(value: unknown): value is string {
   return (
     typeof value === "string" &&
     /^input_(?:select|text|number|boolean|datetime)\.[a-z0-9]+(?:_[a-z0-9]+)*$/.test(
@@ -20,6 +20,7 @@ function name(id: string) {
   return readableKey(id.split(".")[1]);
 }
 
+const alternatives = new Intl.ListFormat("en", { type: "disjunction" });
 const units = ["days", "hours", "minutes", "seconds", "milliseconds"];
 
 function duration(value: unknown) {
@@ -64,6 +65,21 @@ function condition(config: unknown) {
   )
     return;
   if (match !== undefined && match !== "all" && match !== "any") return;
+  // A sensor and its threshold helper often share the same object name.
+  // Keep the domain when "Room must be above Room" would be ambiguous.
+  const references =
+    config.condition === "state"
+      ? [config.state].flat().filter(stateReference)
+      : [config.above, config.below].filter(entityId);
+  const owners = new Map<string, string | undefined>();
+  for (const id of new Set([...ids, ...references])) {
+    const label = name(id);
+    owners.set(label, owners.has(label) ? undefined : id);
+  }
+  function display(id: string, friendly?: string) {
+    const label = name(id);
+    return owners.get(label) === id ? friendly || label : id;
+  }
   const limits: string[] = [];
   const requirements: string[] = [];
   if (config.condition === "state") {
@@ -73,7 +89,7 @@ function condition(config: unknown) {
     for (const state of states) {
       if (stateReference(state)) {
         limits.push(state);
-        choices.push("the current value of " + name(state));
+        choices.push("the current value of " + display(state));
       } else if (typeof state === "string" && !/[{}\r\n]/.test(state))
         choices.push("“" + state + "”");
       else if (
@@ -83,9 +99,7 @@ function condition(config: unknown) {
         choices.push(String(state));
       else return;
     }
-    let result = new Intl.ListFormat("en", { type: "disjunction" }).format(
-      choices,
-    );
+    let result = alternatives.format(choices);
     if (config.for !== undefined) {
       const period = duration(config.for);
       if (!period) return;
@@ -106,14 +120,19 @@ function condition(config: unknown) {
         requirements.push(bound + " " + value);
       } else if (entityId(value)) {
         limits.push(value);
-        requirements.push(bound + " " + name(value));
+        requirements.push(bound + " " + display(value));
       } else if (typeof value === "number" && Number.isFinite(value)) {
         requirements.push(bound + " " + value);
       } else return;
     }
   }
   if (requirements.length)
-    return { ids, attribute, match, limits, requirements };
+    return { ids, attribute, match, limits, requirements, display };
+}
+
+export function conditionEntities(config: unknown) {
+  const rule = condition(config);
+  return rule ? [...rule.ids, ...rule.limits] : [];
 }
 
 // Describe the exact subscription. Home Assistant alone decides its result.
@@ -123,7 +142,7 @@ export function conditionRule(config: unknown) {
   const { ids, attribute, match, requirements } = rule;
   const subject =
     ids.length === 1
-      ? name(ids[0])
+      ? rule.display(ids[0])
       : match === "any"
         ? "At least one of " + ids.length + " entities"
         : ids.length === 2
@@ -168,6 +187,7 @@ export function conditionValues(config: unknown, entities: readonly Entity[]) {
   const facts: { label: string; value: string }[] = [];
   const rule = condition(config);
   if (!rule) return facts;
+  const { display } = rule;
   function add(id: string, attribute?: string) {
     const entity = entities.find((item) => item.id === id);
     if (!entity) return;
@@ -175,7 +195,7 @@ export function conditionValues(config: unknown, entities: readonly Entity[]) {
       ? measurement(entity, attribute)
       : targetCard("entity", { id }, entity).value;
     if (!value) return;
-    const label = entity.name || name(id);
+    const label = display(id, entity.name);
     facts.push({
       label: compact(
         attribute ? label + " · " + readableKey(attribute) : label,

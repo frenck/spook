@@ -1585,7 +1585,11 @@ Managed automations and scripts show live feedback automatically. In a
 linked file such as `automations.yaml`, place your cursor inside an automation
 or script and choose **Spook: Start Live Checks in File** in the editor
 toolbar. Confirm the file and home. Checks follow the cursor from one
-automation or script to another, including inside packages.
+automation or script to another, including inside packages. During a brief
+project refresh, Spook hides stale marks and keeps unchanged checks listening.
+If a refresh takes more than two seconds, checks stop until the file is verified
+again. Conditions that need a trigger ID show **No live verdict**. Open a
+recorded run to see which trigger fired.
 
 For this file, Spook sends supported trigger and condition values, including
 unsaved edits, to the linked home. Action templates stay local. Spook skips

@@ -54,7 +54,11 @@ export function registerLiveEditor(
     outlineStyle: "dashed",
     outlineWidth: "1px",
   });
-  type View = { live: LiveDraft; timer?: ReturnType<typeof setTimeout> };
+  type View = {
+    live: LiveDraft;
+    paused?: boolean;
+    timer?: ReturnType<typeof setTimeout>;
+  };
   const views = new Map<TextDocument, View>();
   let remote: Remote | undefined;
   const readings = conditionFeed(() => {
@@ -88,7 +92,7 @@ export function registerLiveEditor(
     const doc = editor.document;
     const version = doc.version;
     const view = views.get(doc);
-    if (!view || view.timer) {
+    if (!view || view.timer || view.paused) {
       void window.showInformationMessage(
         "Live checks aren’t ready for this document.",
       );
@@ -129,6 +133,7 @@ export function registerLiveEditor(
       window.activeTextEditor !== editor ||
       doc.isClosed ||
       doc.version !== version ||
+      view.paused ||
       views.get(doc) !== view
     )
       return;
@@ -140,7 +145,7 @@ export function registerLiveEditor(
   function marksFor(doc: TextDocument, view: View | undefined) {
     const draft = lookup(doc.uri);
     const local = doc.isDirty || !!draft?.snapshot;
-    return view && !view.timer
+    return view && !view.timer && !view.paused
       ? liveMarks(view.live.indicators, {
           feedback: feedback(),
           local,
@@ -254,12 +259,21 @@ export function registerLiveEditor(
     resolve,
     (doc, section) => {
       if (!remote) return;
-      const live = new LiveDraft(remote.client, () => paint(doc));
-      views.set(doc, { live });
-      live.updateLinked(section);
+      const view: View = views.get(doc) ?? {
+        live: new LiveDraft(remote.client, () => paint(doc)),
+      };
+      views.set(doc, view);
+      view.paused = false;
+      view.live.updateLinked(section);
       followConditions();
     },
     remove,
+    (doc) => {
+      const view = views.get(doc);
+      if (!view) return;
+      view.paused = true;
+      paint(doc);
+    },
   );
 
   function sync() {
@@ -279,8 +293,10 @@ export function registerLiveEditor(
         continue;
       }
       const draft = lookup(doc.uri);
-      if (!draft || draft.kind === "dashboard" || draft.home !== remote.home)
+      if (!draft || draft.kind === "dashboard" || draft.home !== remote.home) {
+        remove(doc);
         continue;
+      }
       if (views.has(doc)) {
         paint(doc);
         continue;

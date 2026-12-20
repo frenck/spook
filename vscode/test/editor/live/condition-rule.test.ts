@@ -127,3 +127,21 @@ test("quoted decimals are thresholds even when they resemble entity IDs", () => 
     "Room must be above 19.5 and below 30.",
   );
 });
+
+test("a sensor and its threshold helper sharing a name remain distinguishable", () => {
+  const rule = { ...numeric, above: "input_number.room" };
+  assert.equal(
+    conditionRule(rule),
+    "sensor.room must be above input_number.room and below 30.",
+  );
+  assert.deepEqual(
+    conditionValues(rule, [
+      ...entities,
+      { id: "input_number.room", name: "Room", state: "18" },
+    ]),
+    [
+      { label: "sensor.room", value: "21 °C" },
+      { label: "input_number.room", value: "18" },
+    ],
+  );
+});

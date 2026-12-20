@@ -134,6 +134,20 @@ export async function checkLive(page) {
   await listening("time_pattern");
   await evening.click();
   await listening("sun");
+  await command("Show Live Checks…");
+  await rows
+    .filter({ hasText: "File · No live verdict" })
+    .filter({ hasText: "Line 15" })
+    .filter({ hasText: "Open a recorded run to see its trigger ID" })
+    .click();
+  await page
+    .locator(".statusbar-item:visible")
+    .filter({ hasText: /Ln 15, Col 25 \(24 selected\)/ })
+    .first()
+    .waitFor();
+  console.log(
+    "Followed a run-dependent trigger condition from Show Live Checks",
+  );
   await morning.click();
   await listening("time_pattern");
   await command("Stop Live Checks in File");

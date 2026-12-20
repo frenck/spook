@@ -233,6 +233,10 @@ lovelace:
   triggers:
     - trigger: sun
       event: sunset
+      id: sunset
+  conditions:
+    - condition: trigger
+      id: sunset
   actions: []
 `;
   writeFileSync(file, linked);

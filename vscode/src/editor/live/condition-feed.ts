@@ -1,27 +1,13 @@
-import { stateReference } from "./condition-rule.ts";
+import { conditionEntities } from "./condition-rule.ts";
 import type { EditorClient } from "../../protocol/client.ts";
-import { mapping } from "../../protocol/values.ts";
 import type { Entity } from "../home/entities.ts";
 import { entityFeed } from "../home/entity-feed.ts";
 
 function referencedIds(conditions: unknown[]) {
   const ids = new Set<string>();
-  for (const config of conditions) {
-    if (!mapping(config)) continue;
-    for (const value of [
-      config.entity_id,
-      config.above,
-      config.below,
-      ...[config.state].flat().filter(stateReference),
-    ].flat()) {
-      if (
-        typeof value === "string" &&
-        value.length <= 255 &&
-        /^[a-z0-9_]+\.[a-z0-9_]+$/.test(value)
-      )
-        ids.add(value);
-    }
-  }
+  for (const config of conditions)
+    for (const id of conditionEntities(config))
+      if (id.length <= 255) ids.add(id);
   return [...ids].sort();
 }
 

@@ -50,6 +50,7 @@ function fixture(t: TestContext) {
   };
   const handlers = new Map<string, () => Promise<void>>();
   const shown: number[] = [];
+  const events: string[] = [];
   let active: number | undefined;
   let remote: Remote | undefined = { home: "home", name: "Home" } as Remote;
   let confirm!: (choice: string) => void;
@@ -101,16 +102,29 @@ function fixture(t: TestContext) {
     },
     (document, section) => {
       assert.equal(document, doc);
+      events.push("show");
       shown.push(section.start);
       active = section.start;
     },
     (document) => {
       assert.equal(document, doc);
+      events.push("clear");
+      active = undefined;
+    },
+    (document) => {
+      assert.equal(document, doc);
+      events.push("suspend");
       active = undefined;
     },
   );
+  function select(alias: string) {
+    editor.selection.active = text.indexOf(alias);
+    selection({ textEditor: editor });
+  }
   return {
     doc,
+    events,
+    select,
     shown,
     live,
     active: () => active,
@@ -128,8 +142,7 @@ function fixture(t: TestContext) {
     },
     stop: () => handlers.get("spook.stopFileChecks")!(),
     async move(alias: string) {
-      editor.selection.active = text.indexOf(alias);
-      selection({ textEditor: editor });
+      select(alias);
       t.mock.timers.tick(500);
       await tick();
     },
@@ -195,4 +208,56 @@ test("a late section lookup cannot restart stopped checks", async (t) => {
   await tick();
   assert.equal(h.active(), undefined);
   assert.ok(!h.shown.includes(text.indexOf("- alias: Evening")));
+});
+
+test("unrelated project refreshes hide marks once and resume the same subscriptions", async (t) => {
+  const h = fixture(t);
+  await h.start();
+  h.live.refresh();
+  h.live.refresh();
+  assert.equal(h.active(), undefined);
+  assert.deepEqual(h.events, ["show", "suspend"]);
+  t.mock.timers.tick(249);
+  await tick();
+  assert.equal(h.lookups(), 1);
+  t.mock.timers.tick(1);
+  await tick();
+  assert.equal(h.lookups(), 2);
+  assert.equal(h.active(), 0);
+  assert.deepEqual(h.events, ["show", "suspend", "show"]);
+  t.mock.timers.tick(2000);
+  assert.equal(h.active(), 0);
+  assert.deepEqual(h.events, ["show", "suspend", "show"]);
+});
+
+test("leaving a section clears checks immediately before looking up its replacement", async (t) => {
+  const h = fixture(t);
+  await h.start();
+  h.select("Evening");
+  assert.deepEqual(h.events, ["show", "clear"]);
+  assert.equal(h.active(), undefined);
+  assert.equal(h.lookups(), 1);
+  t.mock.timers.tick(250);
+  await tick();
+  assert.equal(h.active(), text.indexOf("- alias: Evening"));
+  assert.deepEqual(h.events, ["show", "clear", "show"]);
+});
+
+test("a stalled project lookup releases suspended subscriptions after two seconds", async (t) => {
+  const h = fixture(t);
+  await h.start();
+  const release = h.hold();
+  h.live.refresh();
+  t.mock.timers.tick(1999);
+  await tick();
+  assert.equal(h.lookups(), 2);
+  assert.deepEqual(h.events, ["show", "suspend"]);
+  t.mock.timers.tick(1);
+  await tick();
+  assert.deepEqual(h.events, ["show", "suspend", "clear"]);
+  h.live.stop();
+  release();
+  await tick();
+  assert.equal(h.active(), undefined);
+  assert.deepEqual(h.shown, [0]);
 });

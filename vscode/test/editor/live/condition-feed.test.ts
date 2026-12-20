@@ -89,3 +89,12 @@ test("only helper comparisons add an entity from a state literal", () => {
   assert.match(conditionRule(state)!, /current value of Target/);
   feed.follow(undefined, []);
 });
+
+test("the feed only follows entities used in the rule, never quoted decimals", () => {
+  const { calls, client, feed } = fixture();
+  feed.follow(client, [{ ...lux, below: "19.5" }]);
+  assert.deepEqual(calls[0].fields, {
+    entity_ids: ["input_number.hallway_lux"],
+  });
+  feed.follow(undefined, []);
+});

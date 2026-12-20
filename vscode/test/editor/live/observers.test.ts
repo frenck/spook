@@ -265,3 +265,98 @@ test("watch individual triggers in a single sublist, not the surrounding group",
     ],
   );
 });
+
+test("bare parallel lists keep live reads in branch order and skip unsafe steps", () => {
+  for (const section of ["actions", "sequence"]) {
+    const text = `${section}:
+  - parallel:
+      - ${state}
+      - - ${preview}
+        - enabled: false
+          sequence: ${preview}
+        - wait_for_trigger: [{trigger: state, entity_id: light.hall}]
+        - if: ${state}
+          then: ${preview}
+      - sequence: ${state}
+  - enabled: false
+    parallel: [[${preview}]]
+  - action: script.run
+    data:
+      parallel: [[${state}]]
+  - parallel: &branches [[${preview}]]
+  - parallel: [&branch [${state}]]
+  - sequence: [[${preview}]]`;
+    assert.deepEqual(
+      observers(text).map(({ line, kind }) => [line, kind]),
+      [
+        [2, "condition"],
+        [3, "template"],
+        [7, "condition"],
+        [8, "template"],
+        [9, "condition"],
+      ],
+    );
+  }
+});
+
+test("explain shorthand condition templates locally at their original lines", () => {
+  const text = `conditions:
+  - "{{ trigger.id == 'private' }}"
+  - and:
+      - >-
+        {% set ready = true %}
+        {{ ready }}
+actions:
+  - if: "{{ ready }}"
+    then:
+      - condition: "{{ trigger }}"
+  - choose:
+      - conditions: "{{ ready }}"
+        sequence: []
+  - repeat:
+      while: "{{ ready }}"
+      sequence: []`;
+  const lines: number[][] = [];
+  assert.deepEqual(
+    observers(text, ({ line, endLine }, reason) => {
+      lines.push([line, endLine]);
+      assert.match(reason, /recorded run/);
+      assert.doesNotMatch(reason, /private|ready|trigger/);
+    }),
+    [],
+  );
+  assert.deepEqual(lines, [
+    [1, 1],
+    [3, 5],
+    [7, 7],
+    [9, 9],
+    [11, 11],
+    [14, 14],
+  ]);
+});
+
+test("ignore indirect, disabled and unrelated condition lookalikes", () => {
+  const text = `conditions:
+  - &example "{{ ready }}"
+  - *example
+  - !!str "{{ ready }}"
+  - plain
+  - enabled: false
+    or: ["{{ ready }}"]
+actions:
+  - condition: "{{ ready }}"
+    enabled: false
+  - enabled: false
+    if: "{{ ready }}"
+    then: []
+  - action: script.run
+    data:
+      condition: "{{ ready }}"
+  - variables:
+      if: "{{ ready }}"
+  - "{{ ready }}"`;
+  assert.deepEqual(
+    observers(text, () => assert.fail()),
+    [],
+  );
+});

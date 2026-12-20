@@ -7,9 +7,9 @@ import {
   isSeq,
   LineCounter,
   parseDocument,
+  type Scalar,
   type YAMLMap,
 } from "yaml";
-import { rows } from "../completion/action-position.ts";
 
 export type SourceLines = {
   line: number;
@@ -39,12 +39,31 @@ const simple = new RegExp(
 type Kind = "trigger" | "condition" | "action";
 const logical = ["and", "or", "not"];
 
+const templateExplanation =
+  "The template may depend on variables from a run. Spook doesn’t evaluate it in the background. Open a recorded run to see the result.";
+
+function shorthand(node: unknown): node is Scalar {
+  const value = scalar(node);
+  return typeof value === "string" && /\{[{%#]/u.test(value);
+}
+
+function* items(section: unknown) {
+  if (!isSeq(section)) yield section;
+  else if (!section.tag && !section.anchor) yield* section.items;
+}
+
+function enabled(row: unknown): row is YAMLMap {
+  return (
+    isMap(row) &&
+    !row.anchor &&
+    !row.tag &&
+    !row.has("<<") &&
+    (!row.has("enabled") || row.get("enabled") === true)
+  );
+}
+
 function* enabledRows(section: unknown) {
-  if (isSeq(section) && (section.tag || section.anchor)) return;
-  for (const row of rows(section)) {
-    if (row.has("enabled") && row.get("enabled") !== true) continue;
-    if (!row.anchor && !row.tag && !row.has("<<")) yield row;
-  }
+  for (const row of items(section)) if (enabled(row)) yield row;
 }
 
 // Walk only control-flow slots. A disabled parent hides all its descendants,
@@ -53,9 +72,11 @@ function* liveRows(
   kind: Kind,
   section: unknown,
   depth = 0,
-): Generator<[Kind, YAMLMap]> {
+): Generator<[Kind, YAMLMap] | ["shorthand", Scalar]> {
   if (depth > 32) return;
-  for (const row of enabledRows(section)) {
+  for (const row of items(section)) {
+    if (kind === "condition" && shorthand(row)) yield ["shorthand", row];
+    if (!enabled(row)) continue;
     if (kind === "trigger") {
       // Home Assistant flattens one level of single-key trigger groups.
       if (row.has("triggers")) {
@@ -70,7 +91,14 @@ function* liveRows(
     }
     const group = logical.find((key) => row.has(key));
     if (kind === "condition" || row.has("condition") || group) {
-      if (logical.includes(String(row.get("condition"))))
+      const condition = row.get("condition", true);
+      if (
+        kind === "action" &&
+        shorthand(condition) &&
+        validKeys(row, ["condition"])
+      )
+        yield ["shorthand", condition];
+      else if (logical.includes(String(row.get("condition"))))
         yield* liveRows("condition", row.get("conditions", true), depth + 1);
       else if (group && !row.has("condition"))
         yield* liveRows("condition", row.get(group, true), depth + 1);
@@ -95,9 +123,13 @@ function* liveRows(
         yield* liveRows("action", repeat.get("sequence", true), depth + 1);
         yield* liveRows("condition", repeat.get("until", true), depth + 1);
       }
-    } else if (row.has("parallel") || row.has("sequence")) {
-      const key = row.has("parallel") ? "parallel" : "sequence";
-      yield* liveRows("action", row.get(key, true), depth + 1);
+    } else if (row.has("parallel")) {
+      // Each parallel branch accepts a single action or a bare action list.
+      const parallel = row.get("parallel", true);
+      for (const branch of items(parallel))
+        yield* liveRows("action", branch, depth + 1);
+    } else if (row.has("sequence")) {
+      yield* liveRows("action", row.get("sequence", true), depth + 1);
     }
   }
 }
@@ -135,6 +167,10 @@ export function observers(
     for (const [kind, row] of liveRows(slot, section)) {
       if (result.length >= limit) return result;
       if (!row.range) continue;
+      if (kind === "shorthand") {
+        explain?.(sourceLines(row.range), templateExplanation);
+        continue;
+      }
       if (kind !== "action") {
         const observation =
           kind === "trigger" ? triggerConfig(row) : conditionConfig(row);
@@ -163,10 +199,7 @@ export function observers(
               "Home Assistant compares the number returned by value_template with the thresholds. The template can use the entity’s state and run variables. Spook doesn’t render it in the background. Open a recorded run to see the result.",
             );
           else if (type === "template")
-            explain(
-              sourceLines(row.range),
-              "The template may depend on variables from a run. Spook doesn’t evaluate it in the background. Open a recorded run to see the result.",
-            );
+            explain(sourceLines(row.range), templateExplanation);
         }
         if (observation)
           result.push({
