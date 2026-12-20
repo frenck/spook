@@ -180,16 +180,25 @@ async function measure(page, root, traffic, lightCount) {
       .split("\n")
       .filter(Boolean).length;
   assert.equal(pairs(), 1);
+  // Negotiation precedes get_config and account checks. Session switches
+  // only once these succeed, then closes the previous connection.
+  async function switched(n) {
+    for (let i = 0; i < 500 && statSync(traffic + ".closed").size < n; i++)
+      await delay(20);
+    assert.equal(statSync(traffic + ".closed").size, n);
+  }
   const start = await command("Reconnect to Home Assistant");
   for (let i = 0; i < 300 && pairs() === 1; i++) await delay(20);
   assert.equal(pairs(), 2);
   results.reconnectMs = Math.round(performance.now() - start);
+  await switched(1);
   writeFileSync(traffic + ".network", "slow");
   const slow = await command("Reconnect to Home Assistant");
   for (let i = 0; i < 500 && pairs() === 2; i++) await delay(20);
   assert.equal(pairs(), 3);
   results.slowReconnectMs = Math.round(performance.now() - slow);
   assert.ok(results.slowReconnectMs >= 150);
+  await switched(2);
   await command("Open Automation");
   const hallway = rows.filter({ hasText: "Hallway lighting" }).first();
   await hallway.waitFor();
@@ -199,8 +208,8 @@ async function measure(page, root, traffic, lightCount) {
   results.slowOpenMs = Math.round(performance.now() - opening);
 
   writeFileSync(traffic + ".network", "offline");
-  await command("Reconnect to Home Assistant");
-  for (let i = 0; i < 300 && !existsSync(traffic + ".offline"); i++)
+  writeFileSync(traffic + ".disconnect", "");
+  for (let i = 0; i < 500 && !existsSync(traffic + ".offline"); i++)
     await delay(20);
   assert.ok(existsSync(traffic + ".offline"));
   await keyboard.press("ControlOrMeta+p");
@@ -260,6 +269,8 @@ try {
   );
   writeFileSync(join(folder, "automations.yaml"), "[]\n");
   writeFileSync(traffic, "");
+  writeFileSync(traffic + ".network", "normal");
+  writeFileSync(traffic + ".closed", "");
   const installed = install(
     join(directory, "bin/code-server"),
     profile,

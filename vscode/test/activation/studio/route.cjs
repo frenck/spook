@@ -50,8 +50,19 @@ globalThis.WebSocket = class extends WebSocket {
     if ((!journal && !pairLog) || url !== "ws://supervisor/core/websocket")
       return;
     this.#observe = true;
-    if (traffic && existsSync(traffic + ".network"))
+    if (traffic && existsSync(traffic + ".network")) {
       this.#network = readFileSync(traffic + ".network", "utf8");
+      this.addEventListener("close", () =>
+        appendFileSync(traffic + ".closed", "."),
+      );
+      if (this.#network === "slow") {
+        const timer = setInterval(() => {
+          if (existsSync(traffic + ".disconnect")) this.close();
+        }, 50);
+        timer.unref();
+        this.addEventListener("close", () => clearInterval(timer));
+      }
+    }
     if (observer && existsSync(observer))
       appendFileSync(observer, "reconnect\n");
     this.addEventListener("message", (event) => {
