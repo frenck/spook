@@ -32,6 +32,7 @@ type Options = {
     | "lookup"
   >;
   current: () => Remote | undefined;
+  keepPrevious?: (doc: TextDocument) => boolean;
   dataFor?: (doc: TextDocument) => HomeData | undefined;
   stopInspection: (doc: TextDocument) => void;
   refreshExplorer: (scriptChanged?: boolean) => void;
@@ -47,6 +48,7 @@ export function draftEdits({
   files,
   current,
   dataFor,
+  keepPrevious,
   stopInspection,
   refreshExplorer,
   adopted,
@@ -352,17 +354,28 @@ export function draftEdits({
     try {
       let result;
       try {
-        result = await draft.publish(api, submitted, (_, config, saved) => {
-          check();
-          if (draft.kind !== "dashboard")
-            preserveBlueprintDefaults(
-              config.use_blueprint,
-              saved.config.use_blueprint,
-              draft.original,
-              submitted,
-            );
-          beforeWrite?.(draft);
-        });
+        const retain = keepPrevious?.(doc);
+        result = await draft.publish(
+          api,
+          submitted,
+          (_, config, saved) => {
+            check();
+            if (draft.kind !== "dashboard")
+              preserveBlueprintDefaults(
+                config.use_blueprint,
+                saved.config.use_blueprint,
+                draft.original,
+                submitted,
+              );
+            beforeWrite?.(draft);
+          },
+          () =>
+            !!retain &&
+            !doc.isClosed &&
+            current() === remote &&
+            lookup(doc.uri) === draft &&
+            !!keepPrevious?.(doc),
+        );
       } catch (error) {
         // Only a definitive rejection warrants a read-only follow-up. Never retry
         // the write or diagnose a newer buffer as the rejected draft.
@@ -405,7 +418,7 @@ export function draftEdits({
         const guidance =
           (!closed || recovered) && draft.recovery?.previous
             ? (closed ? " Reopen the document and run " : " Run ") +
-              "Spook: Review Previous Revision After Reload Failure to compare and restore locally."
+              "Spook: Review Previous Revision to compare and restore locally."
             : "";
         void window.showWarningMessage(
           `Saved ${draft.ref.id}. Home Assistant stored the change, but reload was not confirmed. Spook cannot verify which version is running. ${result.load_error ?? ""}${guidance}`,

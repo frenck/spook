@@ -282,6 +282,75 @@ test("recover the merge base offline and guard the next save with the reviewed r
   assert.throws(() => restored.rebase({ ...stored, key: "other" }, proposed));
 });
 
+test("successful save history is opt-in and never enters draft recovery", async () => {
+  for (const keep of [undefined, false, true]) {
+    const draft = new Draft(home, entity, stored);
+    draft.text = proposed;
+    let latest = stored;
+    const remote = api({
+      async open() {
+        return latest;
+      },
+      async save() {
+        latest = { ...stored, revision: "B", config: parseDraft(proposed) };
+        return { revision: "B", loaded: true, load_error: null };
+      },
+    });
+    await draft.publish(
+      remote,
+      proposed,
+      undefined,
+      keep === undefined
+        ? undefined
+        : () => {
+            assert.equal(latest.revision, "B");
+            return keep;
+          },
+    );
+    assert.equal(draft.hasPrevious, !!keep);
+    assert.equal(draft.recovery, undefined);
+    if (!keep) continue;
+    assert.deepEqual((await draft.reviewPrevious(remote)).previous, {
+      revision: "A",
+      text: render(stored.config),
+    });
+    draft.text = "alias: Newer edit\n";
+    assert.deepEqual(draft.snapshot, { text: draft.text, revision: "B" });
+    assert.deepEqual(draft.recovery, {
+      text: draft.text,
+      revision: "B",
+      base: proposed,
+    });
+    draft.forgetSuccessfulRevision();
+    assert.equal(draft.hasPrevious, false);
+  }
+});
+
+test("successful save history requires a changed revision and expires on reset or remote change", async () => {
+  for (const action of ["unchanged", "reset", "receive", "review"]) {
+    const draft = new Draft(home, entity, stored);
+    const unchanged = action === "unchanged";
+    if (!unchanged) draft.text = proposed;
+    const remote = api({
+      async save() {
+        return {
+          revision: unchanged ? "A" : "B",
+          loaded: true,
+          load_error: null,
+        };
+      },
+    });
+    await draft.publish(remote, draft.text, undefined, () => true);
+    assert.equal(draft.hasPrevious, !unchanged);
+    if (action === "reset")
+      draft.reset({ ...stored, revision: "B", config: parseDraft(proposed) });
+    if (action === "receive") draft.receive(stored, proposed, false);
+    if (action === "review")
+      await assert.rejects(draft.reviewPrevious(remote), /changed/);
+    assert.equal(draft.hasPrevious, false);
+  }
+});
+
 test("review a partial save without replaying it or overwriting newer edits", async () => {
   const draft = new Draft(home, entity, stored);
   draft.text = proposed;
@@ -298,6 +367,9 @@ test("review a partial save without replaying it or overwriting newer edits", as
     },
   });
   await draft.publish(remote, proposed);
+  draft.forgetSuccessfulRevision();
+  assert.equal(draft.hasPrevious, true);
+  assert.equal(draft.recovery?.previous?.revision, "A");
   const review = await draft.reviewPrevious(remote);
   assert.deepEqual(review.previous, {
     revision: "A",

@@ -1,3 +1,4 @@
+import { previousRevisions } from "./drafts/previous.ts";
 import { registerReview } from "../reviews/prompt.ts";
 import { draftCatalog } from "./scripts/draft-catalog.ts";
 import { registerEntitySummary } from "./navigation/entities/summary.ts";
@@ -429,7 +430,10 @@ export function registerDocuments(
     command(name, (doc, draft) =>
       writing(draft.home, () => action(doc, draft)),
     );
+  const revisions = previousRevisions(lookup);
+  context.subscriptions.push(revisions);
   const { save, compare, reload, restorePrevious } = draftEdits({
+    keepPrevious: revisions.keepPrevious,
     dataFor,
     globalState: context.globalState,
     api,
@@ -710,6 +714,7 @@ export function registerDocuments(
   );
   function updateLiveHome(remote?: Remote) {
     if (connected !== remote) {
+      revisions.clear();
       clearTemplates();
       summary.clear();
       impact.clear();

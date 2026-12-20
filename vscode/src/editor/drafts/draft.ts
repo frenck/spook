@@ -115,7 +115,8 @@ export class Draft {
   revision: string;
   text: string;
   private baseline: string | undefined;
-  private previous: Revision | undefined;
+  private reloadPrevious: Revision | undefined;
+  private successfulPrevious: Revision | undefined;
   accessIssue?: "replaced" | "inaccessible";
   private incoming?: { base: string; next?: Snapshot };
   busy = false;
@@ -132,7 +133,7 @@ export class Draft {
       this.revision = item.snapshot.revision;
       this.text = item.snapshot.text;
       this.baseline = item.snapshot.base;
-      this.previous = item.snapshot.previous;
+      this.reloadPrevious = item.snapshot.previous;
       const category = item.snapshot.pendingCategory;
       if (this.isNew && ref.kind !== "dashboard" && category)
         this.pendingCategory = { id: category.id, name: category.name };
@@ -144,7 +145,7 @@ export class Draft {
       recovered.revision !== item.revision
     )
       recovered = undefined;
-    this.previous = recovered?.previous;
+    this.reloadPrevious = recovered?.previous;
     this.revision = recovered?.revision ?? item.revision;
     const saved = render(item.config);
     this.baseline =
@@ -160,13 +161,25 @@ export class Draft {
     return this.baseline;
   }
 
+  private get previous() {
+    return this.reloadPrevious ?? this.successfulPrevious;
+  }
+
+  get hasPrevious() {
+    return this.previous !== undefined;
+  }
+
+  forgetSuccessfulRevision() {
+    this.successfulPrevious = undefined;
+  }
+
   get recovery() {
-    if (this.previous)
+    if (this.reloadPrevious)
       return {
         text: this.text,
         revision: this.revision,
         base: this.baseline,
-        previous: this.previous,
+        previous: this.reloadPrevious,
       };
     const snapshot = this.snapshot;
     return snapshot && { ...snapshot, base: this.baseline };
@@ -189,7 +202,8 @@ export class Draft {
     this.accessIssue = undefined;
     this.incoming = undefined;
     if (item.revision === this.revision) return false;
-    this.previous = undefined;
+    this.reloadPrevious = undefined;
+    this.forgetSuccessfulRevision();
     this.incoming = { base: this.revision };
     if (dirty || this.snapshot || text !== this.text) return false;
     const rendered = render(item.config);
@@ -226,12 +240,19 @@ export class Draft {
 
   markUnavailable(issue: NonNullable<Draft["accessIssue"]>) {
     this.incoming = undefined;
+    this.forgetSuccessfulRevision();
     this.accessIssue = issue;
   }
 
   async remote(api: EditorAPI) {
     if (this.isNew) throw new Error("Save this draft to Home Assistant first.");
+    const previous = this.successfulPrevious;
     const item = await api.open(this.home, this.ref);
+    if (
+      previous === this.successfulPrevious &&
+      (item.key !== this.key || item.revision !== this.revision)
+    )
+      this.forgetSuccessfulRevision();
     if (item.key !== this.key)
       throw Object.assign(
         new Error(
@@ -245,7 +266,8 @@ export class Draft {
   reset(item: ManagedDocument, text = render(item.config)) {
     this.accessIssue = undefined;
     this.incoming = undefined;
-    if (item.revision !== this.revision) this.previous = undefined;
+    this.forgetSuccessfulRevision();
+    if (item.revision !== this.revision) this.reloadPrevious = undefined;
     this.baseline = this.text = text;
     this.revision = item.revision;
   }
@@ -283,6 +305,7 @@ export class Draft {
       config: ManagedDocument["config"],
       current: ManagedDocument,
     ) => void,
+    keepPrevious?: () => boolean,
   ) {
     const config = parseDraft(submitted, this.kind);
     // Also covers a lost reply. Never resend a write whose effect is unknown.
@@ -312,15 +335,18 @@ export class Draft {
       );
     } catch (error) {
       // Another editor can save between our read and the guarded write.
-      if (mapping(error) && error.code === "conflict")
+      if (mapping(error) && error.code === "conflict") {
+        this.forgetSuccessfulRevision();
         this.incoming = { base: current.revision };
+      }
       throw error;
     }
     this.incoming = undefined;
-    this.previous =
-      !result.loaded && result.revision !== current.revision
-        ? previous
-        : undefined;
+    const changed = result.revision !== current.revision;
+    this.reloadPrevious = !result.loaded && changed ? previous : undefined;
+    // Only an unconfirmed reload may carry the previous YAML into recovery.
+    this.successfulPrevious =
+      result.loaded && changed && keepPrevious?.() ? previous : undefined;
     this.revision = result.revision;
     this.baseline = submitted;
     return result;

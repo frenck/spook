@@ -54,7 +54,7 @@ export async function checkLateReply(page, home, journal) {
       .waitFor();
 
     await reopen(submitted);
-    await command("Spook: Review Previous Revision After Reload Failure");
+    await command("Spook: Review Previous Revision");
     const diff = page
       .locator(".tab.active")
       .filter({ hasText: "Saved ↔ Previous" });

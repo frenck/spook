@@ -1049,12 +1049,22 @@ editor. It never writes to Home Assistant. Older recovery copies without
 an original still support **Compare with Saved** and **Reload from Home Assistant**
 when connected.
 
-If a save succeeds but reloading fails, use **Spook: Review Previous
-Revision After Reload Failure**. Compare the stored version with the
-previous one, then choose **Restore Locally** to bring it back as a draft.
-If you closed the tab while saving, reopen the document first. Spook keeps
-the previous revision only if the local draft still matches what you submitted.
-Spook rechecks the revision before restoring. Save separately to publish it.
+To undo a successful save, enable `spook.drafts.keepPreviousRevision`
+before saving. This is off by default. Spook keeps one previous configuration
+per open managed draft in memory. It contains the values stored in Home
+Assistant and may include sensitive data. Closing the last draft tab,
+disconnecting or turning off the setting clears this history. Close any
+open comparison tabs separately.
+
+Run **Spook: Review Previous Revision** to compare the saved configuration
+with its predecessor. Choose **Restore Locally** to bring it back as a
+draft. Spook rechecks the saved revision before restoring. Review the
+result, then save separately to publish it.
+
+If Home Assistant stores a change but reloading fails, the same command
+works independently of this setting. Spook keeps the previous revision in
+local recovery when the draft still matches what you submitted. Reopen
+the document if you closed it while saving.
 
 Spook marks comments, anchors and directives in managed drafts as you type.
 Home Assistant saves the parsed values and can change the formatting. A

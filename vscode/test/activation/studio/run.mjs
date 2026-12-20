@@ -446,6 +446,7 @@ mqtt:
     settings,
     JSON.stringify({
       ...preferences,
+      "spook.drafts.keepPreviousRevision": true,
       "files.autoSave": "afterDelay",
       "files.autoSaveDelay": 200,
     }),

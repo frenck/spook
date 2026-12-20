@@ -12,12 +12,12 @@ export async function checkEditors(page, home) {
     const status = (hasText) =>
       page.locator(".statusbar-item").filter({ hasText }).first();
     const picker = page.locator(".quick-input-widget");
-    async function command(name) {
+    async function command(name, prefix = "Spook: ") {
       await page.keyboard.press("F1");
       await picker
         .locator("input")
         .first()
-        .fill(">Spook: " + name);
+        .fill(">" + prefix + name);
       await picker
         .locator(".monaco-list-row:visible")
         .filter({ hasText: name })
@@ -44,6 +44,54 @@ export async function checkEditors(page, home) {
       .poll(() => home.read("Automation"), { timeout: 15000 })
       .toBe(original);
     await status("Local draft").waitFor({ state: "hidden" });
+
+    await command("Review Previous Revision");
+    const diff = page
+      .locator(".tab.active")
+      .filter({ hasText: "Saved ↔ Previous" });
+    await diff.waitFor();
+    // The saved description begins with the entire previous description.
+    const descriptions = page
+      .locator(".monaco-diff-editor .view-line:visible")
+      .filter({ hasText: /^description:/ });
+    await expect(descriptions).toHaveCount(2);
+    await expect(descriptions.filter({ hasText: original })).toHaveText(
+      "description: " + original,
+    );
+    await expect(descriptions.filter({ hasNotText: original })).toHaveText(
+      "description: " + initial,
+    );
+    const restore = page.getByRole("button", {
+      name: "Restore Locally",
+      exact: true,
+    });
+    await restore.waitFor();
+    await command("Clear All Notifications", "Notifications: ");
+    await restore.waitFor({ state: "hidden" });
+    await command("Close Editor", "View: ");
+    await diff.waitFor({ state: "hidden" });
+    await expect(line(/^description:/)).toHaveText("description: " + original);
+    await status("Local draft").waitFor({ state: "hidden" });
+    assert.equal(await home.read("Automation"), original);
+    console.log(
+      "Dismissed the previous revision after a successful save without restoring it",
+    );
+
+    await command("Review Previous Revision");
+    await diff.waitFor();
+    await restore.click();
+    await status("Local draft").waitFor();
+    await expect(line(/^description:/)).toHaveText("description: " + initial);
+    assert.equal(await home.read("Automation"), original);
+    await command("Reload from Home Assistant");
+    await page.getByRole("button", { name: "Reload", exact: true }).click();
+    await status("Local draft").waitFor({ state: "hidden" });
+    await line(original).waitFor();
+    assert.equal(await home.read("Automation"), original);
+    console.log(
+      "Restored the previous revision locally and discarded it without publishing",
+    );
+
     // Read the saved description in Home Assistant's own editor, then
     // change it there while Studio holds a second, unsaved edit.
     await editor.reload();

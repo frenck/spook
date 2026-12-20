@@ -74,3 +74,30 @@ test("Home Assistant checks say so in their titles", () => {
     assert.ok(entry.title.includes("in Home Assistant"), command);
   }
 });
+
+test("keeping the previous revision stays off by default and application scoped", () => {
+  const { properties } = manifest.contributes.configuration;
+  const setting = properties["spook.drafts.keepPreviousRevision"];
+  assert.ok(setting, "spook.drafts.keepPreviousRevision");
+  assert.equal(setting.default, false);
+  assert.equal(setting.scope, "application");
+});
+
+test("restore previous revision is titled for review", () => {
+  const entry = manifest.contributes.commands.find(
+    (item) => item.command === "spook.restorePrevious",
+  );
+  assert.ok(entry, "spook.restorePrevious");
+  assert.equal(entry.title, "Review Previous Revision");
+});
+
+test("restore previous revision is only offered in the palette for spook documents", () => {
+  const palette = menus.commandPalette.filter(
+    (item) => item.command === "spook.restorePrevious",
+  );
+  assert.equal(palette.length, 1);
+  assert.ok(
+    palette[0].when.includes("resourceScheme == spook"),
+    palette[0].when,
+  );
+});

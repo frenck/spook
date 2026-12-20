@@ -34,6 +34,7 @@ function fixture(
   fresh = false,
   source?: string,
   beforeWrite?: (draft: Draft) => void,
+  keepPrevious?: () => boolean,
 ) {
   const home = "https://one.example/";
   const ref = { kind, id: kind + ".hall" };
@@ -49,6 +50,7 @@ function fixture(
       ? "views: []\n"
       : `alias: Hall\n${kind === "script" ? "sequence" : "initial_state: false\nactions"}:\n  - action: light.turn_on\n    data:\n      brightnes: 123\n`);
   const calls: string[] = [];
+  const persisted: Draft["recovery"][] = [];
   const doc = {
     uri: {},
     version: 1,
@@ -117,6 +119,7 @@ function fixture(
   const options = {
     dataFor: () => data,
     beforeWrite,
+    keepPrevious,
     current: () => remote,
     files: {
       lookup: () => attached,
@@ -134,6 +137,7 @@ function fixture(
       },
       persist: async () => {
         calls.push("persist");
+        persisted.push(draft.recovery);
       },
     },
     api: {
@@ -166,6 +170,7 @@ function fixture(
     doc,
     draft,
     calls,
+    persisted,
     text,
     data,
   };
@@ -692,6 +697,78 @@ test("a reconnect during local staging keeps existing and new drafts local", asy
     await assert.rejects(f.save(), /changed/);
     assert.deepEqual(f.calls, ["stage"]);
     assert.equal(f.draft.snapshot?.text, f.text);
+  }
+});
+
+function changedScript(keepPrevious?: () => boolean) {
+  return fixture(
+    "script",
+    false,
+    "alias: Changed\nsequence: []\n",
+    undefined,
+    keepPrevious,
+  );
+}
+
+test("an opted-in publish keeps the previous revision in memory and restores locally", async () => {
+  const f = changedScript(() => true);
+  await f.save();
+  assert.deepEqual(f.persisted, [undefined]);
+  assert.equal(f.draft.hasPrevious, true);
+  f.api.open = async () => ({
+    key: "hall",
+    revision: "next",
+    config: { alias: "Changed", sequence: [] },
+  });
+  window.showInformationMessage = async () => "Restore Locally";
+  await f.restore();
+  assert.deepEqual(f.calls, [
+    "stage",
+    "publish",
+    "persist",
+    "comparison",
+    "diff",
+    "edit",
+    "stage",
+  ]);
+  assert.equal(f.doc.getText(), "alias: Hall\n");
+  assert.equal(f.draft.text, f.doc.getText());
+  assert.equal(f.draft.revision, "next");
+  assert.equal(f.draft.recovery?.previous, undefined);
+});
+
+test("a newer saved revision during review cancels the local restore", async () => {
+  const f = changedScript(() => true);
+  await f.save();
+  let revision = "next";
+  f.api.open = async () => ({
+    key: "hall",
+    revision,
+    config: { alias: "Changed" },
+  });
+  window.showInformationMessage = async () => {
+    revision = "newer";
+    return "Restore Locally";
+  };
+  await assert.rejects(f.restore(), /changed/);
+  assert.deepEqual(f.calls, [
+    "stage",
+    "publish",
+    "persist",
+    "comparison",
+    "diff",
+  ]);
+  assert.equal(f.doc.getText(), f.text);
+});
+
+test("successful saves skip previous revisions by default and when disabled", async () => {
+  for (const keepPrevious of [undefined, () => false]) {
+    const f = changedScript(keepPrevious);
+    await f.save();
+    assert.equal(f.draft.hasPrevious, false);
+    assert.equal(f.draft.recovery, undefined);
+    await assert.rejects(f.restore(), /No previous revision/);
+    assert.deepEqual(f.calls, ["stage", "publish", "persist"]);
   }
 });
 
