@@ -18,6 +18,7 @@ from tests.ectoplasms.spook.websocket.editor.requests import (
 )
 
 if TYPE_CHECKING:
+    from pytest_homeassistant.common import MockUser
     from pytest_homeassistant.typing import WebSocketGenerator
 
     from homeassistant.core import HomeAssistant
@@ -86,3 +87,26 @@ async def test_dashboard_ownership(
     hass.data["lovelace"].dashboards["dash-home"] = dashboard
     await dashboard.async_save({"views": [{"unknown": 2**53}]})
     assert (await ask(client, OPEN_DASHBOARD))["error"]["code"] == "invalid_config"
+
+
+async def test_demoted_after_open(
+    hass: HomeAssistant, hass_ws_client: WebSocketGenerator, hass_admin_user: MockUser
+) -> None:
+    """Losing administrator access after open prevents a dashboard write."""
+    dashboard = LovelaceStorage(hass, {"id": "home", "url_path": "dash-home"})
+    hass.data["lovelace"] = SimpleNamespace(dashboards={"dash-home": dashboard})
+    await dashboard.async_save({"views": [{"title": "Room"}]})
+    client = await hass_ws_client(hass)
+    await ask(client, CHECK)
+    opened = (await ask(client, OPEN_DASHBOARD))["result"]
+    hass_admin_user.groups.clear()
+    hass_admin_user.invalidate_cache()
+    save = {
+        **SAVE_DASHBOARD,
+        "config": {"views": [{"title": "Kitchen"}]},
+        "revision": opened["revision"],
+    }
+    with patch.object(dashboard, "async_save") as write:
+        assert (await ask(client, save))["error"]["code"] == "unauthorized"
+        write.assert_not_called()
+    assert await dashboard.async_load(force=False) == {"views": [{"title": "Room"}]}

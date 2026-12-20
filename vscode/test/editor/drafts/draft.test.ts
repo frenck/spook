@@ -343,3 +343,15 @@ test("a conflict after preflight leaves the original and local automation availa
     });
   }
 });
+
+test("draft errors give a location without copying YAML or tag names into notifications", () => {
+  for (const invalid of [
+    "value: [PRIVATE_SENTINEL}",
+    "value: !PRIVATE_SENTINEL test",
+  ]) {
+    assert.throws(() => parseDraft("alias: Test\r\n" + invalid), {
+      message:
+        /^Check the YAML at line 2, column [1-9]\d*\. See Problems for details\.$/,
+    });
+  }
+});

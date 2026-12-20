@@ -1,4 +1,4 @@
-import { parseDocument, stringify } from "yaml";
+import { LineCounter, parseDocument, stringify } from "yaml";
 import { mapping } from "../../protocol/values.ts";
 
 export type DocumentKind = "automation" | "script" | "dashboard";
@@ -47,9 +47,21 @@ export function parseDraft(
   text: string,
   kind: DocumentKind = "automation",
 ): ManagedDocument["config"] {
-  const document = parseDocument(text, { stringKeys: true, logLevel: "error" });
+  const lineCounter = new LineCounter();
+  const document = parseDocument(text, {
+    stringKeys: true,
+    logLevel: "error",
+    prettyErrors: false,
+    lineCounter,
+  });
   const problem = document.errors[0] ?? document.warnings[0];
-  if (problem) throw new Error(problem.message);
+  if (problem) {
+    // Parser messages can include the source line, tags and draft values.
+    const { line, col } = lineCounter.linePos(problem.pos[0]);
+    throw new Error(
+      `Check the YAML at line ${line}, column ${col}. See Problems for details.`,
+    );
+  }
   const config = document.toJS({ maxAliasCount: 0 });
   if (!config || typeof config !== "object" || Array.isArray(config))
     throw new Error("The draft must be a YAML mapping.");

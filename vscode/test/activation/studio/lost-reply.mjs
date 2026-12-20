@@ -38,6 +38,39 @@ export async function checkLostReply(page, home, journal, kind) {
       .click();
   }
   const original = await home.read(kind);
+  // Ctrl+S must stop at local parsing, even when Auto Save stages the
+  // malformed draft. The journal observes writes to the actual WebSocket.
+  await line(original).click();
+  await page.keyboard.press("ControlOrMeta+Home");
+  await page.keyboard.insertText("broken: [PRIVATE_SENTINEL}\n");
+  const invalid = line("PRIVATE_SENTINEL");
+  await invalid.waitFor();
+  await page
+    .locator(".monaco-editor .squiggly-error:visible")
+    .first()
+    .waitFor();
+  writeFileSync(journal, kind.toLowerCase() + "\n", { flag: "wx" });
+  try {
+    await page.keyboard.press("ControlOrMeta+s");
+    const error = page
+      .locator(".notification-list-item:visible")
+      .filter({ hasText: "Check the YAML at line 1" })
+      .first();
+    await error.waitFor();
+    assert.doesNotMatch(await error.innerText(), /PRIVATE_SENTINEL/);
+    await invalid.waitFor();
+    assert.equal(await home.read(kind), original);
+    assert.ok(!events().includes("save"));
+    await invalid.click();
+    await page.keyboard.press("ControlOrMeta+z");
+    await invalid.waitFor({ state: "hidden" });
+    console.log(
+      kind + " rejected invalid YAML locally and kept the draft editable",
+    );
+  } finally {
+    rmSync(journal, { force: true });
+  }
+  await command("Notifications: Clear All Notifications");
   const submitted = original + " after reconnect";
   await line(original).click();
   await page.keyboard.press("End");

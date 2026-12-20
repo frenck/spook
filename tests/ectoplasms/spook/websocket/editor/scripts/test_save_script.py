@@ -2,9 +2,12 @@
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Any
+from unittest.mock import patch
 
 import pytest
+
+from custom_components.spook.writing import config_writing
 
 from tests.ectoplasms.spook.websocket.editor.requests import (
     CHECK,
@@ -14,6 +17,7 @@ from tests.ectoplasms.spook.websocket.editor.requests import (
 )
 
 if TYPE_CHECKING:
+    from pytest_homeassistant.common import MockUser
     from pytest_homeassistant.typing import WebSocketGenerator
 
     from homeassistant.core import HomeAssistant
@@ -64,3 +68,24 @@ async def test_script_ownership(
     await ask(client, CHECK)
     result = await ask(client, {**OPEN_SCRIPT, "entity_id": entity_id})
     assert result["error"]["code"] == "not_editable"
+
+
+async def test_demoted_during_validation(
+    hass: HomeAssistant, hass_ws_client: WebSocketGenerator, hass_admin_user: MockUser
+) -> None:
+    """Losing administrator access while validation waits prevents a write."""
+    client = await hass_ws_client(hass)
+    await ask(client, CHECK)
+    opened = (await ask(client, OPEN_SCRIPT))["result"]
+
+    async def demote(*_args: Any) -> None:
+        hass_admin_user.groups.clear()
+        hass_admin_user.invalidate_cache()
+
+    with (
+        patch.object(config_writing, "async_validate", demote),
+        patch.object(config_writing, "async_write") as write,
+    ):
+        response = await ask(client, {**SAVE_SCRIPT, "revision": opened["revision"]})
+        assert response["error"]["code"] == "unauthorized"
+        write.assert_not_called()
