@@ -26,6 +26,18 @@ lovelace:
 }
 
 export async function checkLinkedDashboard(page, home) {
+  await copyLink(page, home, true);
+  await page.reload();
+  await page
+    .locator(".statusbar-item:visible")
+    .filter({ hasText: "Test Home" })
+    .first()
+    .waitFor();
+  await copyLink(page, home, false);
+  console.log("Studio remembered the corrected browser prefix across reload");
+}
+
+async function copyLink(page, home, prompt) {
   const picker = page.locator(".quick-input-widget");
   const input = picker.locator("input").first();
   const rows = picker.locator(".monaco-list-row:visible");
@@ -61,18 +73,21 @@ export async function checkLinkedDashboard(page, home) {
         await page.keyboard.press("Escape");
       }
     }
+    await page.evaluate(() => navigator.clipboard.writeText(""));
     await command.click();
-    await picker
-      .getByText(/Enter the Home Assistant address/)
-      .first()
-      .waitFor();
-    await input.fill(home.url + "/proxy/ha/api/hassio_ingress/example/");
-    await picker
-      .getByText(/private session path/)
-      .first()
-      .waitFor();
-    await input.fill(home.url + "/proxy/ha");
-    await page.keyboard.press("Enter");
+    if (prompt) {
+      await picker
+        .getByText(/Enter the Home Assistant address/)
+        .first()
+        .waitFor();
+      await input.fill(home.url + "/proxy/ha/api/hassio_ingress/example/");
+      await picker
+        .getByText(/private session path/)
+        .first()
+        .waitFor();
+      await input.fill(home.url + "/proxy/ha");
+      await page.keyboard.press("Enter");
+    }
     await page.waitForFunction(
       async (expected) => (await navigator.clipboard.readText()) === expected,
       home.url + "/proxy/ha/rooms-board/lounge",

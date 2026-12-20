@@ -275,12 +275,7 @@ lovelace:
     "Unrelated configuration.yaml triggered no Studio traffic or link prompt",
   );
   await run(browser, (page) => managed(page, home), home);
-  const saved = readFileSync(settings, "utf8");
-  assert.ok(!saved.includes("hassio_ingress"));
-  assert.equal(
-    JSON.parse(saved)["spook.studio.browserUrl"],
-    home.url + "/proxy/ha/",
-  );
+  assert.deepEqual(JSON.parse(readFileSync(settings, "utf8")), preferences);
   writeFileSync(
     settings,
     JSON.stringify({
