@@ -65,6 +65,27 @@ export async function offline(page) {
   await page.keyboard.press("ControlOrMeta+s");
   await tab(":not(.dirty)").waitFor();
 
+  // Insert a trigger into the empty list, then undo both edits back to the saved file.
+  await lines.filter({ hasText: "triggers: []" }).first().click();
+  await command("Spook", "Insert Snippet…");
+  await rows.filter({ hasText: "State trigger" }).first().click();
+  await page.keyboard.press("Escape");
+  await lines.filter({ hasText: "trigger: state" }).first().waitFor();
+
+  await lines.filter({ hasText: "trigger: state" }).first().click();
+  await command("Spook", "Generate ID");
+  await lines
+    .filter({
+      hasText: /[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/,
+    })
+    .first()
+    .waitFor();
+
+  await page.keyboard.press("ControlOrMeta+z");
+  await page.keyboard.press("ControlOrMeta+z");
+  await lines.filter({ hasText: "triggers: []" }).first().waitFor();
+  await tab(":not(.dirty)").waitFor();
+
   await command("Spook", "Check Configuration Includes");
   await rows
     .filter({ hasText: "YAML syntax" })

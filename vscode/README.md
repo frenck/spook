@@ -670,7 +670,9 @@ It leaves existing values alone. Home Assistant performs final validation.
 
 In managed automations and scripts, configuration files and packages,
 place the cursor on a blank list row under triggers, conditions or actions
-and run **Spook: Insert Snippet…**. You can also type `- ` and press
+and run **Spook: Insert Snippet…**. In a new draft, place the cursor on
+`triggers: []`, `conditions: []`, `actions: []` or `sequence: []` to insert
+the first item directly. You can also type `- ` and press
 **Ctrl+Space**. Use Tab to move through fields in the inserted YAML.
 Nested lists such as `choose` branches and `wait_for_trigger` use the
 appropriate snippets.
@@ -681,9 +683,10 @@ automation list, use a blank list row. For scripts loaded with
 the first placeholder is the ID. Snippets also cover time patterns,
 template triggers, sun conditions and waiting for a template.
 
-Run **Spook: Generate ID** on an empty `id:` in a trigger or a file-based
-automation. Spook preserves existing IDs, quotes and comments. Home
-Assistant manages the root IDs of the automations opened through Spook.
+Run **Spook: Generate ID** on a trigger’s `trigger:` or `platform:` line
+or a file-based automation’s `alias:` to add a UUID. You can also fill an
+empty `id:` in place. Spook preserves existing IDs, quotes and comments.
+Home Assistant manages the root IDs of automations opened through Spook.
 
 ## Search a home
 

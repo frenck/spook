@@ -9,7 +9,8 @@ import {
   type ExtensionContext,
   type TextDocument,
 } from "vscode";
-import { idPosition, recipePosition } from "./recipes.ts";
+import { generateId } from "./generate-id.ts";
+import { emptyRecipePosition, recipePosition } from "./recipes.ts";
 
 type DocumentKind = (
   doc: TextDocument,
@@ -44,7 +45,7 @@ export function registerRecipes(context: ExtensionContext, kind: DocumentKind) {
     const offset = doc.offsetAt(selection.active);
     const text = doc.getText();
     if (action === "id") {
-      const target = idPosition(
+      const target = generateId(
         text,
         offset,
         scope.type,
@@ -52,25 +53,27 @@ export function registerRecipes(context: ExtensionContext, kind: DocumentKind) {
       );
       if (!target) {
         void window.showInformationMessage(
-          "Place the cursor on an empty trigger ID or file-based automation ID.",
+          "Place the cursor on an empty id, a trigger, or a file-based automation alias without an ID.",
         );
         return;
       }
       if (
         !(await editor.edit((edit) =>
-          edit.insert(
-            doc.positionAt(target.offset),
-            target.prefix + crypto.randomUUID(),
-          ),
+          edit.insert(doc.positionAt(target.offset), target.text),
         ))
       )
         void window.showWarningMessage("The editor could not insert the ID.");
       return;
     }
-    const position = recipePosition(text, offset, scope.type, scope.single);
-    if (!position || !/^-? *$/.test(text.slice(position.start, offset))) {
+    const empty = emptyRecipePosition(text, offset, scope.type);
+    const position =
+      empty ?? recipePosition(text, offset, scope.type, scope.single);
+    if (
+      !position ||
+      (!empty && !/^-? *$/.test(text.slice(position.start, offset)))
+    ) {
       void window.showInformationMessage(
-        "Place the cursor on a blank line for a new automation, script, trigger, condition or action.",
+        "Place the cursor on an empty list such as actions: [] or a blank line for a new item.",
       );
       return;
     }
@@ -78,7 +81,10 @@ export function registerRecipes(context: ExtensionContext, kind: DocumentKind) {
       title: "Insert Home Assistant Snippet",
     });
     if (!recipe || !current()) return;
-    const range = new Range(doc.positionAt(position.start), selection.active);
+    const range = new Range(
+      doc.positionAt(position.start),
+      doc.positionAt(position.end),
+    );
     if (!(await editor.insertSnippet(new SnippetString(recipe.snippet), range)))
       void window.showWarningMessage(
         "The editor could not insert the snippet.",

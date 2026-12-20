@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { parse } from "yaml";
 import {
+  emptyRecipePosition,
   idPosition,
   recipePosition,
 } from "../../../src/editor/automations/recipes.ts";
@@ -257,4 +258,90 @@ test("offer recipes in inline Home Assistant packages without reading arbitrary 
       undefined,
     );
   }
+});
+
+test("populate empty draft lists with tab stops, preserving inline comments and CRLF", () => {
+  const text =
+    "alias: Hall\r\ntriggers:  [ ]  # keep\r\nconditions: []\r\nactions: []";
+  for (const token of ["triggers", ":", "[", "]", "] "]) {
+    const offset = text.indexOf(token, text.indexOf("triggers")) + token.length;
+    const target = emptyRecipePosition(text, offset, "automation")!;
+    assert.equal(text.slice(target.start, target.end), "  [ ]  # keep");
+    assert.equal(target.recipes[0].label, "State trigger");
+    assert.equal(
+      target.recipes[0].snippet,
+      '  # keep\r\n  - trigger: state\r\n    entity_id: ${1:binary_sensor.motion}\r\n    to: "${2:on}"',
+    );
+  }
+  assert.equal(
+    emptyRecipePosition(text, text.indexOf("keep"), "automation"),
+    undefined,
+  );
+  assert.equal(
+    emptyRecipePosition(text, text.indexOf("conditions"), "automation")
+      ?.recipes[0].label,
+    "State condition",
+  );
+  assert.equal(
+    emptyRecipePosition(text, text.length, "automation")?.recipes[0].label,
+    "Perform action",
+  );
+  const script = "sequence: [] # ${1} \\path";
+  assert.ok(
+    emptyRecipePosition(
+      script,
+      script.indexOf("]"),
+      "script",
+    )?.recipes[0].snippet.startsWith(" # \\${1\\} \\\\path\n  - action:"),
+  );
+});
+
+test("indent empty-list recipes relative to the parent line inside branches and packages", () => {
+  for (const [text, kind, expected] of [
+    ["sequence: []", "script", "  - action:"],
+    ["sequence:\n  - if: []", "script", "      - condition:"],
+    [
+      "actions:\n  - repeat:\n      sequence: []",
+      "automation",
+      "        - action:",
+    ],
+    ["- triggers: []", "automation", "    - trigger:"],
+    [
+      "automation hall:\n  - actions:\n      - wait_for_trigger: []",
+      "package",
+      "          - trigger:",
+    ],
+    ["script:\n  hall:\n    sequence: []", "package", "      - action:"],
+  ] as const) {
+    const target = emptyRecipePosition(text, text.length, kind)!;
+    assert.equal(text.slice(target.start, target.end), " []");
+    const indent = text.split("\n").at(-1)!.match(/^ */)![0];
+    const expanded = target.recipes[0].snippet
+      .replace(/\$\{\d+:([^}]+)\}/g, "$1")
+      .replaceAll("\n", "\n" + indent);
+    assert.ok(expanded.startsWith("\n" + expected), text);
+    parse(text.slice(0, target.start) + expanded);
+  }
+});
+
+test("leave nonempty, unrelated and ambiguous list lookalikes alone", () => {
+  for (const text of [
+    "actions: [one]",
+    "actions: []\nactions: []",
+    "actions: &shared []",
+    "actions: [] # comment",
+    "actions:\n  - action: demo.test\n    data:\n      conditions: []",
+    "variables:\n  actions: []",
+    "use_blueprint: {}\nactions: []",
+    "description: |\n  triggers: []",
+    "sequence: []",
+    "actions: [] trailing",
+  ])
+    assert.equal(
+      emptyRecipePosition(text, text.length, "automation"),
+      undefined,
+      text,
+    );
+  const text = "sensor:\n  actions: []";
+  assert.equal(emptyRecipePosition(text, text.length, "package"), undefined);
 });

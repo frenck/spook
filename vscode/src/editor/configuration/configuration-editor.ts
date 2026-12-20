@@ -17,7 +17,6 @@ import { blueprintDomain } from "./paths.ts";
 import { authoring } from "./authoring/analysis.ts";
 import { configurationTemplateProblems } from "./authoring/template-problems.ts";
 import {
-  commands,
   CompletionItem,
   CompletionItemKind,
   Diagnostic,
@@ -29,7 +28,6 @@ import {
   Position,
   SnippetString,
   Range,
-  window,
   workspace,
   type ExtensionContext,
   type WorkspaceFolder,
@@ -53,6 +51,7 @@ import {
 import { registerConfigurationSymbols } from "../navigation/workspace-symbols.ts";
 import { configurationWatchers } from "./watchers.ts";
 import { fileProviders } from "./file-providers.ts";
+import { registerGoToIncludingFile } from "./parents/go-to.ts";
 import { registerIncludingFiles } from "./parents/references.ts";
 import { registerPathCommands } from "../navigation/path-commands.ts";
 import { configurationTriggerIssues } from "../automations/trigger-tools.ts";
@@ -281,59 +280,7 @@ export function registerConfiguration(
   registerBlueprints(context, selector, projects, options.live);
   context.subscriptions.push(
     registerConfigurationFolder(),
-    commands.registerCommand("spook.includingFile", async () => {
-      const editor = window.activeTextEditor;
-      if (!editor) return;
-      const source = await projects.get(editor.document);
-      if (editor !== window.activeTextEditor) return;
-      if (!source) {
-        void window.showInformationMessage(
-          "Open an included YAML file in a trusted workspace with configuration.yaml at its root.",
-        );
-        return;
-      }
-      const current = () =>
-        source.current() && editor === window.activeTextEditor;
-      if (!current()) return;
-      const parents = source.data.parents(source.path);
-      if (!parents.length) {
-        void window.showInformationMessage(
-          "No including file found in this configuration.",
-        );
-        return;
-      }
-      const parent =
-        parents.length === 1
-          ? parents[0]
-          : await window.showQuickPick(
-              parents.map((item) => ({
-                ...item,
-                label: item.path,
-                description:
-                  "Line " +
-                  source.data.linePos(item.path, item.link.start)?.line +
-                  " · " +
-                  item.link.tag +
-                  " " +
-                  item.link.path,
-              })),
-              { title: "Go to Including File", matchOnDescription: true },
-            );
-      if (!parent || !current()) return;
-      try {
-        const document = await workspace.openTextDocument(
-          projectUri(source.folder, parent.path),
-        );
-        if (current())
-          await window.showTextDocument(document, {
-            selection: range(document, parent.link),
-          });
-      } catch {
-        void window.showWarningMessage(
-          "The including file is no longer available.",
-        );
-      }
-    }),
+    registerGoToIncludingFile(projects),
     projects,
     providers,
     registerPathCommands(projects),

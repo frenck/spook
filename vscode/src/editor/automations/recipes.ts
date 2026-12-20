@@ -271,6 +271,47 @@ export function recipePosition(
   return at(recipes[section].map(listItem));
 }
 
+// Expand only a real, empty list. The snippet editor supplies the line's
+// leading whitespace, but a mapping after a sequence dash needs extra indent.
+export function emptyRecipePosition(
+  text: string,
+  offset: number,
+  kind: Kind | "package",
+) {
+  const { start, line } = lineAt(text, offset);
+  const match =
+    /^( *)((?:- +)*)(?:triggers?|conditions?|actions?|sequence|if|then|else|default|parallel|wait_for_trigger|while|until|and|or|not):[ \t]+\[ *\]([ \t]+#.*)?[ \t]*$/.exec(
+      line,
+    );
+  if (!match || offset > start + line.length) return;
+  const [, leading, dashes, comment] = match;
+  if (comment && offset >= start + line.indexOf("#")) return;
+  const from = start + line.indexOf(":") + 1;
+  const end = start + line.length;
+  const indent = " ".repeat(dashes.length + 2);
+  const newline = text.includes("\r\n") ? "\r\n" : "\n";
+  const probe = newline + leading + indent + "- spook_recipe: ";
+  const found = slot(
+    text.slice(0, from) + probe + "true" + text.slice(end),
+    "spook_recipe",
+    from + probe.length,
+    kind,
+  );
+  const section = found?.section;
+  if (section !== "trigger" && section !== "condition" && section !== "step")
+    return;
+  const prefix = (comment ?? "").replace(/[\\$}]/g, "\\$&");
+  return {
+    start: from,
+    end,
+    recipes: recipes[section].map(listItem).map(({ label, snippet }) => ({
+      label,
+      snippet:
+        prefix + newline + indent + snippet.replaceAll("\n", newline + indent),
+    })),
+  };
+}
+
 export function idPosition(
   text: string,
   offset: number,
@@ -293,5 +334,6 @@ export function idPosition(
   const allowed =
     found.section === "trigger" ||
     (!managed && found.domain === "automation" && found.section === "root");
-  if (allowed) return { offset: insert, prefix };
+  if (allowed && !found.row.has("<<") && !found.row.anchor && !found.row.tag)
+    return { offset: insert, prefix, section: found.section };
 }
