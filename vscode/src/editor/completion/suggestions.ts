@@ -96,33 +96,29 @@ export async function describe(
     const { actions, draftScripts, services } = await data.actions();
     const action = actions.find((action) => action.id === id);
     if (!action) return;
-    const fields = fieldSuggestions(services, id, [], await data.schema(id));
+    const schema = await data.schema(id);
+    const metadata = fieldsOf(services, id);
+    const fields = fieldSuggestions(services, id, [], schema, metadata);
     const required = fields
       .filter((field) => field.required)
       .map((field) => field.id);
+    const target = source && actionTarget(source.text, source.offset);
+    const matches = target
+      ? (await data.entities().catch(() => [])).filter(
+          (item) => item.id === target,
+        )
+      : [];
     const card = operationCard(
       "action",
       id,
       actionMetadata(services, id),
       fields,
+      {
+        metadata,
+        schema,
+        entity: matches.length === 1 ? matches[0] : undefined,
+      },
     );
-    const target = source && actionTarget(source.text, source.offset);
-    if (target) {
-      const entities = await data.entities().catch(() => []);
-      const entity = entities.find((item) => item.id === target);
-      if (entity) {
-        const unit = ["unknown", "unavailable"].includes(entity.state)
-          ? undefined
-          : entity.unit;
-        const state = [entity.state || "(empty)", unit]
-          .filter(Boolean)
-          .join(" ");
-        card.facts?.unshift({
-          label: "Target now",
-          value: `${entity.name || target} · ${state}`,
-        });
-      }
-    }
     if (unsavedScript(draftScripts, id))
       card.facts = [unsavedFact(), ...(card.facts ?? [])];
     return {

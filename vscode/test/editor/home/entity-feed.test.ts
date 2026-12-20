@@ -116,3 +116,46 @@ test("numeric attribute names follow compact patches, removals and snapshot repl
   update({ a: { [id]: { s: "ok" } } });
   assert.equal(names(), undefined);
 });
+
+test("run counters and target bands follow patches without retaining arbitrary mode text", () => {
+  const script = "script.porch";
+  const climate = "climate.den";
+  const states = new Map<string, Entity | undefined>();
+  const update = entityFeed([script, climate], states);
+  update({
+    a: {
+      [script]: { s: "on", a: { mode: "queued", current: 1, max: 5 } },
+      [climate]: {
+        s: "heat_cool",
+        a: { target_temp_low: 18, target_temp_high: 22 },
+      },
+    },
+  });
+  update({
+    c: {
+      [script]: { "+": { a: { current: 0 }, s: "off" } },
+      [climate]: { "+": { a: { target_temp_low: 19 } } },
+    },
+  });
+  const runs = states.get(script)?.reading;
+  const band = states.get(climate)?.reading;
+  assert.ok(runs?.domain === "script" && band?.domain === "climate");
+  assert.deepEqual([runs.mode, runs.runs, runs.max], ["queued", 0, 5]);
+  assert.deepEqual([band.low, band.high], [19, 22]);
+  update({
+    c: {
+      [script]: {
+        "+": { a: { mode: "private", current: null } },
+        "-": { a: ["max"] },
+      },
+      [climate]: {
+        "+": { a: { target_temp_low: "private" } },
+        "-": { a: ["target_temp_high"] },
+      },
+    },
+  });
+  const readings = JSON.stringify(
+    [...states.values()].map((entity) => entity?.reading),
+  );
+  assert.doesNotMatch(readings, /private|mode|runs|max|low|high/);
+});

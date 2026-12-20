@@ -214,7 +214,7 @@ conditions:
   live.changeHome();
 });
 
-test("two splits of one automation share observers until the last split closes", async () => {
+function splitAutomation() {
   const document = {
     uri: { scheme: "spook", path: "hall" },
     getText: () => `triggers:
@@ -223,8 +223,13 @@ test("two splits of one automation share observers until the last split closes",
 conditions:
   - condition: numeric_state
     entity_id: sensor.lux
-    below: 20`,
-    lineCount: 7,
+    below: 20
+actions:
+  - action: light.turn_on
+    data:
+      brightness_pct: "{{ states('sensor.lux') }}"`,
+    lineCount: 11,
+    positionAt: (offset: number) => offset,
     lineAt: () => ({
       range: {
         union() {
@@ -237,7 +242,9 @@ conditions:
     return {
       document,
       marks: 0,
-      setDecorations(_: unknown, marks: unknown[]) {
+      decorations: new Map<unknown, number>(),
+      setDecorations(kind: unknown, marks: unknown[]) {
+        this.decorations.set(kind, marks.length);
         this.marks += marks.length;
       },
     };
@@ -249,37 +256,49 @@ conditions:
     window.visibleTextEditors = editors;
     for (const listener of visible) listener(editors);
   }
-  const calls: {
-    type: string;
-    emit: (event: unknown) => void;
-    stops: number;
-  }[] = [];
   const live = registerLiveEditor(
     { subscriptions: [] } as unknown as ExtensionContext,
     () => ({ home: "home", kind: "automation" }) as Draft,
     async () => undefined,
   );
-  live.changeHome({
-    home: "home",
-    client: {
-      async subscribe(
-        type: string,
-        _: unknown,
-        emit: (event: unknown) => void,
-      ) {
-        const call = { type, emit, stops: 0 };
-        calls.push(call);
-        return () => call.stops++;
+  function connect() {
+    const calls: {
+      type: string;
+      emit: (event: unknown) => void;
+      stops: number;
+    }[] = [];
+    live.changeHome({
+      home: "home",
+      client: {
+        async subscribe(
+          type: string,
+          _: unknown,
+          emit: (event: unknown) => void,
+        ) {
+          const call = { type, emit, stops: 0 };
+          calls.push(call);
+          return () => call.stops++;
+        },
       },
-    },
-  } as unknown as Remote);
+    } as unknown as Remote);
+    return calls;
+  }
+  return { left, right, show, live, connect };
+}
+
+const observers = [
+  "render_template",
+  "subscribe_condition",
+  "subscribe_entities",
+  "subscribe_trigger",
+];
+
+test("two splits of one automation share observers until the last split closes", async () => {
+  const { left, right, show, live, connect } = splitAutomation();
+  const calls = connect();
   show(left, right);
   await Promise.resolve();
-  assert.deepEqual(calls.map((call) => call.type).sort(), [
-    "subscribe_condition",
-    "subscribe_entities",
-    "subscribe_trigger",
-  ]);
+  assert.deepEqual(calls.map((call) => call.type).sort(), observers);
   const condition = calls.find((call) => call.type === "subscribe_condition")!;
   left.marks = right.marks = 0;
   condition.emit({ result: true });
@@ -294,6 +313,49 @@ conditions:
   show();
   await Promise.resolve();
   live.changeHome();
-  assert.equal(calls.length, 3);
+  assert.equal(calls.length, observers.length);
   assert.ok(calls.every((call) => call.stops === 1));
+});
+
+test("same-home reconnect restores one observer set across splits and ignores retired callbacks", async (t) => {
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  const { left, right, show, live, connect } = splitAutomation();
+  show(left, right);
+  const old = connect();
+  await Promise.resolve();
+  assert.deepEqual(old.map((call) => call.type).sort(), observers);
+  old
+    .find((call) => call.type === "subscribe_condition")!
+    .emit({ result: true });
+  for (const editor of [left, right])
+    assert.ok([...editor.decorations.values()].some(Boolean));
+
+  live.changeHome();
+  assert.ok(old.every((call) => call.stops === 1));
+  for (const editor of [left, right])
+    assert.ok([...editor.decorations.values()].every((count) => count === 0));
+
+  const current = connect();
+  show(right, left);
+  await Promise.resolve();
+  assert.deepEqual(current.map((call) => call.type).sort(), observers);
+  left.marks = right.marks = 0;
+  for (const call of old)
+    call.emit(
+      call.type === "subscribe_entities"
+        ? { a: { "sensor.lux": { s: "12" } } }
+        : { result: true },
+    );
+  t.mock.timers.tick(2000);
+  assert.equal(left.marks, 0);
+  assert.equal(right.marks, 0);
+
+  current
+    .find((call) => call.type === "subscribe_condition")!
+    .emit({ result: false });
+  assert.ok(left.marks > 0);
+  assert.equal(left.marks, right.marks);
+  assert.ok(current.every((call) => !call.stops));
+  live.changeHome();
+  assert.ok([...old, ...current].every((call) => call.stops === 1));
 });

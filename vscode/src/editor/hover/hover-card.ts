@@ -113,7 +113,17 @@ function entityFacts(entity: Entity) {
       const unit = entity.unit || "°";
       if (sample.current !== undefined)
         facts.push({ label: "Current", value: sample.current + unit });
-      if (sample.target !== undefined)
+      if (
+        sample.low !== undefined &&
+        sample.high !== undefined &&
+        sample.low <= sample.high &&
+        (entity.state === "heat_cool" || sample.target === undefined)
+      )
+        facts.push({
+          label: "Target range",
+          value: sample.low + "–" + sample.high + unit,
+        });
+      else if (sample.target !== undefined)
         facts.push({ label: "Target", value: sample.target + unit });
       if (sample.humidity !== undefined)
         facts.push({ label: "Humidity", value: sample.humidity + "%" });
@@ -137,9 +147,32 @@ function entityFacts(entity: Entity) {
             timeStyle: "short",
           }),
         });
+      if (sample.mode) facts.push({ label: "Run mode", value: sample.mode });
+      if (sample.runs !== undefined) {
+        const limited = sample.mode === "queued" || sample.mode === "parallel";
+        facts.push({
+          label:
+            sample.mode === "queued" ? "Running or queued" : "Current runs",
+          value:
+            limited && sample.max !== undefined
+              ? sample.runs + " of " + sample.max
+              : String(sample.runs),
+        });
+      }
       break;
   }
   return facts.length ? facts.slice(0, 3) : undefined;
+}
+
+function entityState(entity: Entity) {
+  const { state, id } = entity;
+  if (state === "on" || state === "off") {
+    if (id.startsWith("automation."))
+      return state === "on" ? "Enabled (on)" : "Disabled (off)";
+    if (id.startsWith("script."))
+      return state === "on" ? "Running (on)" : "Idle (off)";
+  }
+  return state || "(empty)";
 }
 
 const metadata = new Set([
@@ -162,7 +195,7 @@ export function targetCard(
     ? "Disabled"
     : entity
       ? [
-          entity.state || "(empty)",
+          entityState(entity),
           !unavailable && entity.reading?.domain !== "climate" && entity.unit,
         ]
           .filter(Boolean)

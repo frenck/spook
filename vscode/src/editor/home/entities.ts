@@ -59,6 +59,21 @@ function measured(value: unknown, min = -Infinity, max = Infinity) {
     return value;
 }
 
+export function runMode(value: unknown) {
+  if (
+    value === "single" ||
+    value === "restart" ||
+    value === "queued" ||
+    value === "parallel"
+  )
+    return value;
+}
+
+function runCount(value: unknown, min: number) {
+  if (typeof value === "number" && Number.isSafeInteger(value) && value >= min)
+    return value;
+}
+
 // Retain only the measurements needed for a compact preview. Attributes
 // can also contain coordinates, media titles, access tokens and long lists.
 function reading(id: string, attributes: Record<string, unknown>) {
@@ -75,6 +90,8 @@ function reading(id: string, attributes: Record<string, unknown>) {
         domain,
         current: measured(attributes.current_temperature),
         target: measured(attributes.temperature),
+        low: measured(attributes.target_temp_low),
+        high: measured(attributes.target_temp_high),
         humidity: measured(attributes.current_humidity, 0, 100),
       } as const;
     case "cover":
@@ -92,6 +109,9 @@ function reading(id: string, attributes: Record<string, unknown>) {
       return {
         domain,
         triggered: timestamp(attributes.last_triggered),
+        mode: runMode(attributes.mode),
+        runs: runCount(attributes.current, 0),
+        max: runCount(attributes.max, 1),
       } as const;
   }
 }

@@ -1,6 +1,11 @@
 import { mapping } from "../../protocol/values.ts";
 import { optionAttributes } from "../completion/entity-options.ts";
-import { entityCatalog, optionValues, type Entity } from "./entities.ts";
+import {
+  entityCatalog,
+  optionValues,
+  runMode,
+  type Entity,
+} from "./entities.ts";
 
 function timestamp(seconds: unknown) {
   if (typeof seconds === "number" && Math.abs(seconds) <= 8.64e12)
@@ -60,6 +65,25 @@ function patch(
         attrs[key] = field;
       else if (Object.hasOwn(value.a, key)) delete attrs[key];
     }
+    // These names also occur on unrelated integrations with arbitrary values.
+    if (id.startsWith("automation.") || id.startsWith("script.")) {
+      if (Object.hasOwn(value.a, "mode")) {
+        const mode = runMode(value.a.mode);
+        if (mode) attrs.mode = mode;
+        else delete attrs.mode;
+      }
+      if (Object.hasOwn(value.a, "current")) {
+        if (typeof value.a.current === "number")
+          attrs.current = value.a.current;
+        else delete attrs.current;
+      }
+    }
+    if (id.startsWith("climate."))
+      for (const key of ["target_temp_low", "target_temp_high"]) {
+        if (!Object.hasOwn(value.a, key)) continue;
+        if (typeof value.a[key] === "number") attrs[key] = value.a[key];
+        else delete attrs[key];
+      }
     for (const key of optionAttributes(id)) {
       if (!Object.hasOwn(value.a, key)) continue;
       const choices = optionValues(value.a[key]);

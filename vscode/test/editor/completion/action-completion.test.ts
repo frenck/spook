@@ -132,12 +132,15 @@ test("dashboard gestures complete offline and explain quoted actions without mov
   assert.equal(await complete(text.indexOf("navigate") + 2), undefined);
 });
 
-function completionProvider(source: Omit<CompletionSource, "current">) {
+function completionProvider(
+  source: Omit<CompletionSource, "current">,
+  current = () => true,
+) {
   const doc = { positionAt: (i: number) => i, offsetAt: (i: number) => i };
   languages.completion = undefined;
   registerActionCompletion(
     () => undefined,
-    async () => ({ ...source, current: () => true }),
+    async () => ({ ...source, current }),
   );
   return () =>
     languages.completion.provideCompletionItems(
@@ -968,4 +971,81 @@ test("offline calls never infer script identity from a launch target or prose", 
     })();
   }
   assert.equal(reads, 0);
+});
+
+test("permission loss suppresses a valid service list already queued for completion", async () => {
+  const { connectEditor } = await import("../../../src/protocol/client.ts");
+  const { homeData } = await import("../../../src/editor/home/home-data.ts");
+  const sent = new Map<string, number>();
+  const socket = {
+    send(raw: string) {
+      const { type, id } = JSON.parse(raw);
+      sent.set(type, id);
+    },
+    close() {},
+  } as unknown as WebSocket;
+  function receive(message: object) {
+    socket.onmessage?.(
+      new MessageEvent("message", { data: JSON.stringify(message) }),
+    );
+  }
+  const contract = {
+    protocol_min: 1,
+    protocol_max: 1,
+    homeassistant_min: "2026.12.1",
+  };
+  const { Session } = await import("../../../src/connection/session.ts");
+  const session = new Session(() => {});
+  const ready = session.switchTo(async (closed) => ({
+    home: "https://example.test",
+    name: "Test",
+    client: await connectEditor(socket, "test", "1.0.0", contract, closed),
+  }));
+  receive({ type: "auth_required" });
+  receive({ type: "auth_ok", ha_version: contract.homeassistant_min });
+  receive({
+    type: "result",
+    id: 1,
+    success: true,
+    result: {
+      ...contract,
+      version: "1.0.0",
+      protocol: 1,
+      reason: null,
+      capabilities: ["editor.ownership"],
+    },
+  });
+  const remote = await ready;
+  const { client } = remote;
+  const data = homeData(client);
+  const complete = completionProvider(
+    {
+      text: "sequence:\n  - action: light.",
+      start: 0,
+      kind: "script",
+      data,
+    },
+    () => session.current === remote,
+  );
+  const pending = complete();
+  await new Promise((resolve) => setImmediate(resolve));
+  assert.ok(sent.has("get_services"));
+  const denied = client.request("spook/editor/ownership");
+  // Deliver both frames before the completion provider resumes.
+  receive({
+    type: "result",
+    id: sent.get("get_services"),
+    success: true,
+    result: { light: { turn_on: {} } },
+  });
+  receive({
+    type: "result",
+    id: sent.get("spook/editor/ownership"),
+    success: false,
+    error: { code: "unauthorized", message: "Denied" },
+  });
+  await assert.rejects(denied, { code: "unauthorized" });
+  assert.equal(session.current, undefined);
+  assert.equal((await data.actions()).actions[0].id, "light.turn_on");
+  assert.equal(await pending, undefined);
 });

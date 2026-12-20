@@ -12,6 +12,7 @@ import { xrayReferences } from "../explore/xray/references.ts";
 import { sourceEntity } from "../explore/entity-at.ts";
 import type { HomeData } from "../home/home-data.ts";
 import { blueprintRoles } from "./blueprint-roles.ts";
+import type { impactLocations } from "./impact-locations.ts";
 import { pickReference } from "./reference-picker.ts";
 import { recoveredFiles } from "./recovered.ts";
 import {
@@ -85,6 +86,7 @@ export function registerSearch(
       ReturnType<typeof registerLinkedEditor>,
       "at" | "collectReferences" | "references"
     >;
+    impact: ReturnType<typeof impactLocations>["locations"];
     selected: (node: unknown) => string | undefined;
     inspect: (
       remote: Remote,
@@ -468,13 +470,23 @@ export function registerSearch(
     includeLinked: boolean,
   ) {
     if (!valid()) return;
-    const [result, linked] = await Promise.all([
+    // X-ray only browses for trusted workspaces on homes that report it.
+    const browse =
+      workspace.isTrusted &&
+      remote.client.result.capabilities.includes("xray.browse");
+    const [result, linked, xray] = await Promise.all([
       managed(remote, id, "reference", valid),
       includeLinked
         ? sources.linked.collectReferences(remote, id).catch(() => ({
             hits: [],
             truncated: true,
             current: () => true,
+          }))
+        : undefined,
+      browse
+        ? xrayReferences(remote, id).catch(() => ({
+            hits: [],
+            truncated: true,
           }))
         : undefined,
     ]);
@@ -494,6 +506,13 @@ export function registerSearch(
         locations.push(...linked.hits.map((hit) => hit.location));
       else truncated = true;
       truncated ||= linked.truncated;
+    }
+    if (xray && valid()) {
+      // Impact returns one location per hit. Fewer means its report cap
+      // was reached.
+      const impact = sources.impact(remote, id, xray.hits, !includeLinked);
+      locations.push(...impact);
+      truncated ||= xray.truncated || impact.length < xray.hits.length;
     }
     if (truncated)
       void window.showWarningMessage(

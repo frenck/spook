@@ -6,6 +6,11 @@ or follow a recorded run to the line where it stopped.
 
 ## Get started
 
+A **managed document** is an item you edit through Home Assistant. Its
+**draft** is your local working copy. A **linked folder** contains your
+own configuration files and uses the selected home for editor suggestions.
+Saving a file there writes to the filesystem.
+
 **Open something you created in Home Assistant**
 
 1. Open the Command Palette with **Ctrl+Shift+P** or **⇧⌘P** on macOS and
@@ -835,7 +840,9 @@ YAML files. The picker groups results by source.
   These entries open the consumer without assuming a YAML line.
 
 Filter by file, role or target. Press **Shift+F12** in a managed draft for
-the native references view with managed and linked YAML locations. In a
+the native references view with managed and linked YAML locations. When
+available, read-only X-ray results group direct, possible and indirect
+uses. Select a result and use its CodeLens to inspect the consumer. In a
 local file, **Shift+F12** searches the configuration project by default.
 
 Enable **Spook › References: Include Managed** in user settings to also search
@@ -1408,6 +1415,28 @@ a debugger or changes the draft. A running trace is a snapshot at the time
 you open it. Missing source locations stay visible in the step list. Raw
 runtime variables and action payloads are omitted from the annotations.
 The recorded configuration can still contain sensitive YAML.
+
+## Live debugger (experimental)
+
+**Use a disposable test home only.** Breakpoints affect other clients and
+can pause real actions. Other clients can control the same runs. Home
+Assistant can clear all breakpoints and resume paused actions when the
+last debugger disconnects. With another debugger connected, a broken
+connection can leave a run paused.
+
+Enable `spook.debug.enabled` in user settings. Open a saved, unchanged
+managed automation or script and run **Spook: Attach Debugger to Saved
+Document (Experimental)**. Confirm the home. Attaching starts no run.
+Set a breakpoint on the first line of an action and trigger a test run
+separately. Blueprints, parallel branches and disabled trace storage are
+unsupported.
+
+Each paused run appears as a thread. **Step Into** advances to another
+action boundary. **Continue** resumes that run. Variables show selected
+recorded changes only. Use **Spook: Stop Paused Home Assistant Run** to
+cancel a run. Disconnecting or editing the document ends the session
+and Spook attempts to resume its paused runs and remove its breakpoints.
+Check Home Assistant if cleanup cannot be confirmed.
 
 ## Inspect an automation, script or dashboard
 

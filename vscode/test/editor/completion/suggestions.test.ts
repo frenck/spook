@@ -633,3 +633,138 @@ test("an integration action is completed by its full ID from the Home Assistant 
   );
   assert.equal(hover?.card?.title, "Send to Pixel");
 });
+
+test("action hovers prioritize a safe required example and verified target options", async () => {
+  const catalog = {
+    custom: {
+      set_mode: {
+        ...services.custom.set_mode,
+        fields: {
+          notify: { example: false },
+          mode: { ...services.custom.set_mode.fields.mode, example: "off" },
+          speed: { filter: { supported_features: [1] }, example: 30 },
+          volume: { filter: { supported_features: [2] }, example: 10 },
+        },
+      },
+    },
+  };
+  const data = homeData({
+    async request<T>(type: string) {
+      return (
+        type === "get_services"
+          ? catalog
+          : [
+              {
+                ...states[0],
+                attributes: { ...states[0].attributes, supported_features: 1 },
+              },
+            ]
+      ) as T;
+    },
+  });
+  const text = step + "target: {entity_id: sensor.room}";
+  const result = await describe(data, { kind: "action" }, "custom.set_mode", {
+    text,
+    offset: text.indexOf("custom.set_mode"),
+  });
+  const facts = result?.card?.facts;
+  assert.deepEqual(facts?.slice(0, 3), [
+    { label: "Target now", value: "Hallway · 12 lx" },
+    { label: "Required", value: "mode" },
+    { label: "Example", value: 'mode: "off"' },
+  ]);
+  assert.deepEqual(parse(facts![2].value), { mode: "off" });
+  assert.deepEqual(facts?.[3], {
+    label: "Supported by target",
+    value: "speed",
+  });
+  assert.doesNotMatch(JSON.stringify(facts), /volume/);
+});
+
+test("action hovers omit unsafe, truncated and unverified device examples", async () => {
+  const data = homeData({
+    async request<T>(type: string) {
+      assert.equal(type, "get_services");
+      return {
+        custom: {
+          set_mode: {
+            fields: {
+              password: { example: "private" },
+              caption: { example: "a".repeat(90) },
+              speed: { filter: { supported_features: [1] }, example: 30 },
+              on: { example: false },
+            },
+          },
+        },
+      } as T;
+    },
+  });
+  const text = step + 'target: {entity_id: "{{ target }}"}';
+  const result = await describe(data, { kind: "action" }, "custom.set_mode", {
+    text,
+    offset: text.indexOf("custom.set_mode"),
+  });
+  assert.deepEqual(result?.card?.facts?.[0], {
+    label: "Example",
+    value: '"on": false',
+  });
+  assert.doesNotMatch(
+    JSON.stringify(result),
+    /private|Target now|Supported by target/,
+  );
+});
+
+test("action hover derives percentage examples only for verified target sliders", async () => {
+  for (const mode of ["brightness", "onoff", "unknown"]) {
+    const data = homeData({
+      async request<T>(type: string) {
+        const filter = {
+          attribute: { supported_color_modes: ["brightness", "rgb"] },
+        };
+        const selector = {
+          number: { min: 0, max: 100, unit_of_measurement: "%" },
+        };
+        if (type === "get_services")
+          return {
+            light: {
+              turn_on: {
+                fields: {
+                  brightness_pct: { filter, selector },
+                },
+              },
+            },
+          } as T;
+        return [
+          {
+            entity_id: "light.hall",
+            state: "off",
+            attributes: {
+              friendly_name: "Hallway",
+              supported_color_modes: [mode],
+            },
+          },
+        ] as T;
+      },
+    });
+    const text =
+      "sequence:\n  - action: light.turn_on\n    target: {entity_id: light.hall}";
+    const result = await describe(data, { kind: "action" }, "light.turn_on", {
+      text,
+      offset: text.indexOf("light.turn_on"),
+    });
+    const facts = result?.card?.facts;
+    if (mode === "brightness")
+      assert.deepEqual(facts, [
+        { label: "Target now", value: "Hallway · off" },
+        { label: "Example", value: "brightness_pct: 75" },
+        { label: "Supported by target", value: "brightness_pct" },
+      ]);
+    else
+      assert.ok(
+        !facts?.some(
+          (fact) =>
+            fact.label === "Example" || fact.label === "Supported by target",
+        ),
+      );
+  }
+});

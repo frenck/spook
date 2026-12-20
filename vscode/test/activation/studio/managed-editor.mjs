@@ -66,8 +66,93 @@ export async function checkManagedEditor(page, home) {
   await tabs.nth(1).waitFor({ state: "hidden" });
   await tabs.waitFor();
   await line("description: Studio update").click();
+  await checkSharedUndo(page, line, tabs);
   assert.equal(await home.read("Automation"), "Studio update");
   console.log(
     "Folded and searched a managed automation, then edited, undid and redid both matches across splits",
+  );
+}
+
+async function checkSharedUndo(page, line, tabs) {
+  const { keyboard } = page;
+  const picker = page.locator(".quick-input-widget");
+  const input = picker.locator("input").first();
+  const choices = picker.locator(".monaco-list-row:visible");
+  async function command(name) {
+    await keyboard.press("F1");
+    await input.fill(">Spook: " + name);
+    await choices
+      .filter({
+        has: page
+          .locator(".label-name")
+          .filter({ hasText: new RegExp("^Spook: " + name + "$") }),
+      })
+      .first()
+      .click();
+  }
+  // Switch to the existing linked tab so a failed open cannot pass by
+  // leaving the edited automation in the foreground.
+  async function switchAway() {
+    await page
+      .locator(".tab:visible")
+      .filter({ hasText: "automations.yaml" })
+      .first()
+      .click();
+    await page
+      .locator(".tab.active:visible")
+      .filter({ hasText: "automations.yaml" })
+      .waitFor();
+    await line("Morning check").first().click();
+  }
+
+  // The original tab came from Open Automation. Reopen through both other
+  // routes, then undo the original edit from the Explorer destination.
+  // One keystroke is a single undo stop, independent of word boundaries.
+  const marker = "Studio updates";
+  await keyboard.press("End");
+  await keyboard.press("s");
+  await line(marker).waitFor();
+  await switchAway();
+  await command("Open…");
+  await choices
+    .filter({ hasText: "automation.browser_smoke" })
+    .first()
+    .waitFor();
+  await input.fill("automation.browser_smoke");
+  await choices
+    .filter({ hasText: "Browser smoke" })
+    .filter({ hasText: "automation.browser_smoke" })
+    .first()
+    .click();
+  await tabs.waitFor();
+  await line(marker).waitFor();
+
+  await switchAway();
+  await command("Show Home in Explorer");
+  const rows = page.locator(".sidebar .monaco-list-row:visible");
+  const folder = rows.filter({ hasText: /^Automations/ }).first();
+  await folder.waitFor();
+  if ((await folder.getAttribute("aria-expanded")) !== "true")
+    await folder.locator(".monaco-tl-twistie").click();
+  await rows
+    .filter({ hasText: "Browser smoke" })
+    .filter({ hasText: /(^|[^.])browser_smoke\.yaml/ })
+    .first()
+    .click();
+  await tabs.waitFor();
+  await line(marker).click();
+  await keyboard.press("ControlOrMeta+z");
+  await line(marker).waitFor({ state: "hidden" });
+  await line(/^description:\s+Studio\s+update$/).waitFor();
+  await tabs.and(page.locator(":not(.dirty)")).waitFor();
+  assert.equal(
+    await page
+      .locator(".tab:visible")
+      .filter({ hasText: "browser_smoke.yaml" })
+      .count(),
+    1,
+  );
+  console.log(
+    "Shared one automation tab and undo history across Open Automation, Open and Explorer",
   );
 }

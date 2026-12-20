@@ -90,6 +90,8 @@ import { registerDefinitions } from "./navigation/definitions.ts";
 import { registerEntityInvestigation } from "./runs/entity-investigation.ts";
 import { registerHistory } from "./runs/run-history.ts";
 import type { RunSource } from "./runs/trace-viewer.ts";
+import { impactLocations } from "./search/impact-locations.ts";
+import { registerDebugger } from "./runs/debug/editor.ts";
 import { registerSearch } from "./search/search-editor.ts";
 import { registerAudit } from "./targets/audit-editor.ts";
 import { registerTargetProblems } from "./targets/target-problems.ts";
@@ -213,6 +215,7 @@ export function registerDocuments(
     mounted.update(connected);
   }
 
+  const refreshDebugger = registerDebugger(context, current, lookup);
   const live = registerLiveEditor(context, lookup, linked.resolve);
   const validation = registerValidation(context, lookup, current, dataFor);
   const inspection = registerInspection(context, api, current);
@@ -443,6 +446,15 @@ export function registerDocuments(
     if (source.blueprintInput && valid())
       return sourceEntity(source, doc.offsetAt(position) - source.start);
   };
+  async function inspectConsumer(
+    remote: Remote,
+    id: string,
+    kind: "dashboard" | "entity",
+  ) {
+    if (kind === "dashboard") await openReference(remote, { kind, id });
+    else await entities.inspectReference(remote, id);
+  }
+  const impact = impactLocations(context, current, inspectConsumer);
   const search = registerSearch(
     context,
     current,
@@ -457,10 +469,8 @@ export function registerDocuments(
       inputEntity,
       blueprints: async (kind) => data?.blueprints(kind) ?? [],
       selected: (node) => entities.selected(node),
-      async inspect(remote, id, kind) {
-        if (kind === "dashboard") await openReference(remote, { kind, id });
-        else await entities.inspectReference(remote, id);
-      },
+      inspect: inspectConsumer,
+      impact: impact.locations,
     },
   );
   const clearPreviews = registerReplacement(context, {
@@ -679,12 +689,14 @@ export function registerDocuments(
     if (connected !== remote) {
       clearTemplates();
       summary.clear();
+      impact.clear();
     }
     clearPreviews();
     stopWatching?.();
     data?.platforms.dispose();
     inspection.stop();
     connected = remote;
+    refreshDebugger();
     drafts.refresh();
     data =
       remote &&

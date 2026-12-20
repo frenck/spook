@@ -55,6 +55,8 @@ function host(id = "light.hall") {
     managedFailure: false,
     extra: [] as unknown[],
     blueprintCalls: [] as string[],
+    impactCalls: [] as unknown[],
+    impactLimit: undefined as number | undefined,
     afterBlueprints: () => {},
     rows: [] as QuickPickItem[],
     choice: "scripts.yaml",
@@ -91,12 +93,15 @@ function host(id = "light.hall") {
     name: "House",
     client: {
       result: { capabilities: ["editor.search", "xray.browse"] },
-      async request(type: string, args: { query: string }) {
+      async request(
+        type: string,
+        args: { query?: string; entity_id?: string },
+      ) {
         if (args?.query) state.queries.push(args.query);
         requests.push(type);
         if (type === "spook/xray/impact")
           return {
-            thing: { entity_id: id },
+            thing: { entity_id: args.entity_id },
             uses: {
               dashboard: [
                 {
@@ -150,6 +155,7 @@ function host(id = "light.hall") {
   window.showTextDocument = (document: unknown, options: unknown) =>
     shown.push([document, options]);
   window.showInformationMessage = (message: string) => messages.push(message);
+  window.showWarningMessage = (message: string) => messages.push(message);
   window.showErrorMessage = (message: string) => assert.fail(message);
   window.showQuickPick = (
     items: QuickPickItem[],
@@ -230,6 +236,20 @@ function host(id = "light.hall") {
           current: () => state.linked,
         };
       },
+    },
+    impact(
+      _remote: unknown,
+      requested: string,
+      hits: unknown[],
+      linked: boolean,
+    ) {
+      state.impactCalls.push([requested, hits.length, linked]);
+      return hits
+        .slice(0, state.impactLimit ?? hits.length)
+        .map((_, index) => ({
+          uri: "file:///impact",
+          range: { start: index, end: index },
+        }));
     },
     selected: (value: unknown) => (value === node ? id : undefined),
     inspect: async (...args: unknown[]) => {
@@ -510,7 +530,7 @@ test("failed blueprint metadata keeps mentions and stale metadata never opens a 
   assert.deepEqual(stale.titles, []);
 });
 
-test("linked Find All References adds only managed locations after opting in", async () => {
+test("linked Find All References adds managed and X-ray impact locations after opting in", async () => {
   const h = host();
   h.state.includeManaged = true;
   let collected = false;
@@ -518,12 +538,54 @@ test("linked Find All References adds only managed locations after opting in", a
     collected = true;
   };
   const references = await h.runLinked();
-  assert.equal(references?.length, 1);
+  assert.equal(references?.length, 2);
   assert.equal(references[0].uri, h.managedDoc.uri);
-  assert.deepEqual(h.requests, ["spook/editor/search"]);
+  assert.equal(references[1].uri, "file:///impact");
+  assert.deepEqual([...h.requests].sort(), [
+    "spook/editor/search",
+    "spook/xray/impact",
+  ]);
+  // Linked origin: the impact report belongs to the linked file.
+  assert.deepEqual(h.state.impactCalls, [[id, 1, true]]);
   assert.equal(collected, false);
   assert.deepEqual(h.local, []);
   assert.deepEqual(h.titles, []);
+  assert.deepEqual(h.messages, []);
+});
+
+test("managed Find All References flags impact as not linked and keeps X-ray behind trust and capability", async () => {
+  const managed = host();
+  managed.managedDoc.getText = () => "entity_id: " + id;
+  await managed.runManaged(true);
+  assert.deepEqual(managed.state.impactCalls, [[id, 1, false]]);
+
+  const untrusted = host();
+  untrusted.managedDoc.getText = () => "entity_id: " + id;
+  workspace.isTrusted = false;
+  await untrusted.runManaged(true);
+  assert.deepEqual(untrusted.state.impactCalls, []);
+  assert.ok(!untrusted.requests.includes("spook/xray/impact"));
+
+  const unsupported = host();
+  unsupported.managedDoc.getText = () => "entity_id: " + id;
+  unsupported.remote.client.result.capabilities = ["editor.search"];
+  await unsupported.runManaged(true);
+  assert.deepEqual(unsupported.state.impactCalls, []);
+  assert.ok(!unsupported.requests.includes("spook/xray/impact"));
+});
+
+test("Find All References reports partial results when impact returns fewer locations than hits", async () => {
+  const h = host();
+  h.managedDoc.getText = () => "entity_id: " + id;
+  h.state.impactLimit = 0;
+  const references = await h.runManaged(true);
+  const impact = references?.filter(
+    (hit: { uri: unknown }) => hit.uri === "file:///impact",
+  );
+  assert.deepEqual(impact, []);
+  assert.deepEqual(h.messages, [
+    "Only some matching Home Assistant references are shown.",
+  ]);
 });
 
 test("linked provider skips network reads by default, on opt-out and without trust", async () => {
@@ -585,7 +647,11 @@ test("linked provider drops managed results if the link or document changes duri
       else h.linkedDoc.version++;
     };
     assert.deepEqual((await h.runLinked()) ?? [], [], change);
-    assert.deepEqual(h.requests, ["spook/editor/search"], change);
+    assert.deepEqual(
+      [...h.requests].sort(),
+      ["spook/editor/search", "spook/xray/impact"],
+      change,
+    );
   }
 });
 
@@ -598,9 +664,12 @@ test("linked blueprint lookups require a selector-confirmed entity at the cursor
     if (start !== undefined) h.state.blueprintEntities.push({ id, start });
     const references = (await h.runLinked()) ?? [];
     if (start === 14) {
-      assert.equal(references.length, 1);
+      assert.equal(references.length, 2);
       assert.equal(references[0].uri, h.managedDoc.uri);
-      assert.deepEqual(h.requests, ["spook/editor/search"]);
+      assert.deepEqual([...h.requests].sort(), [
+        "spook/editor/search",
+        "spook/xray/impact",
+      ]);
     } else {
       assert.deepEqual(references, []);
       assert.deepEqual(h.requests, []);

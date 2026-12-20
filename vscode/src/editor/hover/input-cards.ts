@@ -1,15 +1,21 @@
 import { directScript } from "../scripts/identities.ts";
 import { mapping } from "../../protocol/values.ts";
 import { safeFormDefault } from "../completion/action-example.ts";
-import { optionItem, type Suggestion } from "../completion/completion-items.ts";
-import { entityDomains } from "../home/entities.ts";
-import type { InputField } from "../validation/input-schema.ts";
+import { fieldMatch } from "../targets/entity-filter.ts";
+import {
+  fieldKey,
+  optionItem,
+  type Suggestion,
+} from "../completion/completion-items.ts";
+import { type Entity, entityDomains } from "../home/entities.ts";
+import type { InputField, InputFields } from "../validation/input-schema.ts";
 import {
   fieldDetail,
+  fieldExample,
   selectorOptions,
   type Field,
 } from "../completion/action-fields.ts";
-import type { HoverCard } from "./hover-card.ts";
+import { compact, type HoverCard } from "./hover-card.ts";
 
 const docs = {
   action: "/docs/automation/action/",
@@ -28,11 +34,58 @@ function summary(values: string[]) {
   return values.slice(0, 4).join(", ") + (rest > 0 ? " +" + rest : "");
 }
 
+type ActionContext = {
+  metadata: Map<string, Metadata>;
+  schema: InputFields;
+  entity?: Entity;
+};
+
+function actionOptions(
+  action: string,
+  fields: Field[],
+  context: ActionContext,
+) {
+  const { metadata, schema, entity } = context;
+  const supported: string[] = [];
+  const other: string[] = [];
+  let example: string | undefined;
+  // Fields arrive required first. Never demonstrate a filtered input when
+  // we cannot verify it against the selected device.
+  for (const field of fields) {
+    const meta = metadata.get(field.id);
+    const filter = meta?.filter;
+    const match = entity && filter ? fieldMatch(filter, entity) : "unknown";
+    if (!field.required && match !== "no") {
+      if (match === "yes") supported.push(field.id);
+      else other.push(field.id);
+    }
+    if (example || (filter !== undefined && match !== "yes")) continue;
+    // A verified percentage slider has a useful example even when the
+    // integration supplies none. Apply the same selector and privacy checks.
+    const number = mapping(meta?.selector) ? meta.selector.number : undefined;
+    const sample =
+      match === "yes" &&
+      meta?.example === undefined &&
+      mapping(number) &&
+      number.unit_of_measurement === "%" &&
+      number.min === 0 &&
+      number.max === 100
+        ? { ...meta, example: 75 }
+        : meta;
+    const value = fieldExample(action, field.id, sample, schema.get(field.id));
+    if (value === undefined) continue;
+    const yaml = fieldKey(field.id) + ": " + JSON.stringify(value);
+    if (compact(yaml, 80) === yaml) example = yaml;
+  }
+  return { supported, other, example };
+}
+
 export function operationCard(
   kind: Kind,
   id: string,
   meta: Metadata | undefined,
   fields: Field[],
+  context?: ActionContext,
 ): HoverCard {
   const title = text(meta?.name) || id;
   const facts = [];
@@ -57,18 +110,43 @@ export function operationCard(
             : "Capture with response_variable if needed",
       });
   }
-  const domains = entityDomains(meta?.target);
-  if (domains) facts.push({ label: "Target domains", value: summary(domains) });
-  for (const required of [true, false]) {
-    const keys = fields
-      .filter((field) => field.required === required)
-      .map((field) => field.id);
-    if (keys.length)
-      facts.push({
-        label: required ? "Required" : "Other fields",
-        value: summary(keys),
-      });
+  const entity = context?.entity;
+  if (entity) {
+    const unit = ["unknown", "unavailable"].includes(entity.state)
+      ? undefined
+      : entity.unit;
+    const state = [entity.state || "(empty)", unit].filter(Boolean).join(" ");
+    facts.push({
+      label: "Target now",
+      value: `${entity.name || entity.id} · ${state}`,
+    });
+  } else {
+    const domains = entityDomains(meta?.target);
+    if (domains)
+      facts.push({ label: "Target domains", value: summary(domains) });
   }
+  const required = fields
+    .filter((field) => field.required)
+    .map((field) => field.id);
+  if (required.length) {
+    // The compact hover shows at most three facts.
+    const fact = { label: "Required", value: summary(required) };
+    if (context && facts.length >= 2) facts.unshift(fact);
+    else facts.push(fact);
+  }
+  const options = context && actionOptions(id, fields, context);
+  if (options?.example)
+    facts.push({ label: "Example", value: options.example });
+  if (options?.supported.length)
+    facts.push({
+      label: "Supported by target",
+      value: summary(options.supported),
+    });
+  const other =
+    options?.other ??
+    fields.filter((field) => !field.required).map((field) => field.id);
+  if (other.length)
+    facts.push({ label: "Other fields", value: summary(other) });
   return {
     kind,
     title,

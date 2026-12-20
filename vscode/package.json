@@ -143,7 +143,39 @@
         "path": "./dist/themes/home_assistant_colour_blind_red_green-dark.json"
       }
     ],
+    "debuggers": [
+      {
+        "type": "spook",
+        "label": "Spook for Home Assistant",
+        "when": "config.spook.debug.enabled && isWorkspaceTrusted",
+        "configurationAttributes": {
+          "attach": {
+            "properties": {}
+          }
+        }
+      }
+    ],
+    "breakpoints": [
+      {
+        "language": "spook-yaml",
+        "when": "config.spook.debug.enabled && resourceScheme == spook"
+      },
+      {
+        "language": "yaml",
+        "when": "config.spook.debug.enabled && resourceScheme == spook"
+      }
+    ],
     "commands": [
+      {
+        "command": "spook.attachDebugger",
+        "title": "Attach Debugger to Saved Document (Experimental)",
+        "category": "Spook"
+      },
+      {
+        "command": "spook.stopDebugRun",
+        "title": "Stop Paused Home Assistant Run",
+        "category": "Spook"
+      },
       {
         "command": "spook.resumeConfiguration",
         "title": "Connect to Linked Home…",
@@ -1183,6 +1215,14 @@
     ],
     "menus": {
       "commandPalette": [
+        {
+          "command": "spook.attachDebugger",
+          "when": "config.spook.debug.enabled && isWorkspaceTrusted && spook.connected && resourceScheme == spook && !spook.newDraft && resourcePath =~ /\\/(automations|scripts)\\//"
+        },
+        {
+          "command": "spook.stopDebugRun",
+          "when": "debugType == spook && inDebugMode"
+        },
         {
           "command": "spook.resumeConfiguration",
           "when": "isWorkspaceTrusted && workspaceFolderCount > 0 && !spook.workspace"
@@ -2858,7 +2898,7 @@
           "type": "boolean",
           "default": false,
           "scope": "application",
-          "description": "Include managed automations, scripts and dashboards in Find All References from trusted, linked YAML files. Reference requests send recognized entity IDs to the connected Home Assistant. File contents stay local."
+          "description": "Include managed automations, scripts, dashboards and X-ray results in Find All References from trusted, linked YAML files. Reference requests send recognized entity IDs to the connected Home Assistant. File contents stay local."
         },
         "spook.targets.checkOnEdit": {
           "type": "boolean",
@@ -2897,6 +2937,12 @@
             "Show only errors inline."
           ],
           "description": "Choose which messages Spook shows beside YAML lines. This leaves squiggles, Problems and Error Lens settings unchanged."
+        },
+        "spook.debug.enabled": {
+          "type": "boolean",
+          "default": false,
+          "scope": "application",
+          "description": "Enable experimental debugger attachment on a disposable Home Assistant instance. Breakpoints affect all clients. Disconnecting may resume real actions or leave runs paused."
         },
         "spook.cleanup.deviceTriggers": {
           "type": "boolean",
@@ -3112,6 +3158,7 @@
     "test": "tsc --noEmit && node --test \"test/**/*.test.ts\" \"test/themes/*.test.mjs\"",
     "test:home": "uv run --project .. --frozen --with home-assistant-frontend==20261125.5 --with rf-protocols==4.3.0 node test/activation/web/edit.mjs",
     "test:coexistence": "node test/activation/adoption/coexistence.mjs",
+    "test:debug": "uv run --project .. --frozen --with home-assistant-frontend==20261125.5 --with rf-protocols==4.3.0 node test/activation/debug/live.mjs",
     "test:studio": "uv run --project .. --frozen --with home-assistant-frontend==20261125.5 --with rf-protocols==4.3.0 node test/activation/studio/run.mjs",
     "test:budgets": "node test/activation/studio/budgets.mjs",
     "test:performance": "uv run --project .. --frozen --with home-assistant-frontend==20261125.5 --with rf-protocols==4.3.0 node test/activation/studio/performance.mjs",

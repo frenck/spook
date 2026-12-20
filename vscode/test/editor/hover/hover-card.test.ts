@@ -188,3 +188,92 @@ test("lights show supported modes separately from current measurements, includin
     assert.doesNotMatch(JSON.stringify(card), /private/);
   }
 });
+
+test("automation state describes trigger enablement separately from active and queued runs", () => {
+  const card = liveCard("automation.porch", "off", {
+    last_triggered: "2025-03-01T10:00:00Z",
+    mode: "queued",
+    current: 2,
+    max: 4,
+    last_action: "private",
+  });
+  assert.equal(card.value, "Disabled (off)");
+  assert.deepEqual(
+    card.facts?.map((fact) => fact.label),
+    ["Last triggered", "Run mode", "Running or queued"],
+  );
+  assert.deepEqual(card.facts?.slice(1), [
+    { label: "Run mode", value: "queued" },
+    { label: "Running or queued", value: "2 of 4" },
+  ]);
+  assert.doesNotMatch(JSON.stringify(card), /private/);
+  assert.equal(liveCard("automation.porch", "on", {}).value, "Enabled (on)");
+  assert.equal(liveCard("script.notify", "off", {}).value, "Idle (off)");
+  const running = liveCard("script.notify", "on", {
+    mode: "parallel",
+    current: 1,
+    max: 10,
+  });
+  assert.equal(running.value, "Running (on)");
+  assert.deepEqual(running.facts?.at(-1), {
+    label: "Current runs",
+    value: "1 of 10",
+  });
+});
+
+test("omit unverified script data and queue limits for modes without them", () => {
+  assert.deepEqual(
+    liveCard("script.hall", "off", { mode: "single", current: 0, max: 10 })
+      .facts,
+    [
+      { label: "Run mode", value: "single" },
+      { label: "Current runs", value: "0" },
+    ],
+  );
+  for (const attributes of [
+    { mode: "private", current: -1 },
+    { mode: "$(command)", current: 1.75 },
+    { current: "private" },
+  ])
+    assert.equal(liveCard("script.hall", "on", attributes).facts, undefined);
+  for (const state of ["unavailable", "unknown"])
+    assert.equal(
+      liveCard("automation.hall", state, {
+        mode: "parallel",
+        current: 2,
+        max: 3,
+      }).facts,
+      undefined,
+    );
+});
+
+test("climate cards show a complete target range and omit partial or inverted bounds", () => {
+  const range = {
+    target_temp_low: 0,
+    target_temp_high: 21.5,
+    unit_of_measurement: "°C",
+  };
+  assert.deepEqual(
+    liveCard("climate.den", "heat_cool", {
+      ...range,
+      temperature: 18,
+      current_temperature: 17,
+      current_humidity: 40,
+    }).facts,
+    [
+      { label: "Current", value: "17°C" },
+      { label: "Target range", value: "0–21.5°C" },
+      { label: "Humidity", value: "40%" },
+    ],
+  );
+  assert.deepEqual(
+    liveCard("climate.den", "heat", { ...range, temperature: 18 }).facts,
+    [{ label: "Target", value: "18°C" }],
+  );
+  for (const high of [undefined, -1, Infinity, "private"])
+    assert.equal(
+      liveCard("climate.den", "heat_cool", { ...range, target_temp_high: high })
+        .facts,
+      undefined,
+    );
+});

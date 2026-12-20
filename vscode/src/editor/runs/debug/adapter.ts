@@ -1,0 +1,305 @@
+import {
+  EventEmitter,
+  window,
+  type DebugAdapter,
+  type DebugProtocolMessage,
+  Uri,
+} from "vscode";
+import { mapping } from "../../../protocol/values.ts";
+import type { attach } from "./session.ts";
+import type { debugSource } from "./source.ts";
+
+type Source = NonNullable<Awaited<ReturnType<typeof debugSource>>>;
+type Link = Awaited<ReturnType<typeof attach>>;
+type Hit = { runId: string; path: string };
+type Pause = Hit & {
+  id: number;
+  line: number;
+  variables: NonNullable<Awaited<ReturnType<Source["inspect"]>>>;
+};
+
+// VS Code may encode the port in the virtual path and normalize the
+// authority. A matching filename or a filesystem path is never enough.
+function sameSource(uri: Uri, path: unknown) {
+  if (typeof path !== "string" || /%2f/i.test(path)) return false;
+  if (path === uri.toString()) return true;
+  try {
+    const other = Uri.parse(path, true);
+    return (
+      other.scheme.toLowerCase() === uri.scheme.toLowerCase() &&
+      other.authority.toLowerCase() === uri.authority.toLowerCase() &&
+      other.path === uri.path &&
+      other.query === uri.query &&
+      other.fragment === uri.fragment
+    );
+  } catch {
+    return false;
+  }
+}
+
+export function debugAdapter(
+  uri: Uri,
+  source: Source,
+  link: Link,
+  current: () => boolean,
+  end: () => void,
+): DebugAdapter & {
+  hit(event: Hit): Promise<void>;
+  stop(): Promise<void>;
+} {
+  const output = new EventEmitter<DebugProtocolMessage>();
+  const paused = new Map<number, Pause>();
+  const lines = new Map([...source.paths].map(([path, line]) => [line, path]));
+  const file = { path: uri.toString(), name: uri.path.split("/").at(-1) };
+  let seq = 0,
+    next = 0;
+  let attached = false,
+    ended = false;
+  const event = (event: string, body?: object) =>
+    output.fire({ seq: ++seq, type: "event", event, body });
+
+  function finish() {
+    if (ended) return;
+    ended = true;
+    paused.clear();
+    event("terminated");
+    end();
+  }
+
+  function live() {
+    if (!ended && current()) return true;
+    finish();
+    return false;
+  }
+
+  async function hit({ runId, path }: Hit) {
+    if (!live()) return;
+    const line = source.paths.get(path);
+    const variables =
+      line && (await source.inspect(runId, path).catch(() => undefined));
+    if (!live()) return;
+    if (
+      !line ||
+      !variables ||
+      [...paused.values()].some((p) => p.runId === runId)
+    ) {
+      finish();
+      void window.showWarningMessage(
+        "The paused action could not be verified against the saved document. Debugging ended. Check the run in Home Assistant.",
+      );
+      return;
+    }
+    // A repeat may revisit the same action. Fresh handles keep an old
+    // Variables request or picker from operating on the next pause.
+    const id = ++next;
+    paused.set(id, { runId, path, id, line, variables });
+    event("thread", { reason: "started", threadId: id });
+    event("stopped", {
+      reason: "breakpoint",
+      threadId: id,
+      allThreadsStopped: false,
+    });
+  }
+
+  async function resume(pause: Pause, mode: "stop" | "continue" | "step") {
+    paused.delete(pause.id);
+    await link.resume(pause.runId, mode);
+    if (!live()) return;
+    event("continued", { threadId: pause.id, allThreadsContinued: false });
+    event("thread", { reason: "exited", threadId: pause.id });
+  }
+
+  async function stop() {
+    if (!live()) return;
+    const choices = [...paused.values()].map((pause) => ({
+      label: "Run " + pause.id,
+      description: "Line " + pause.line,
+      pause,
+    }));
+    if (!choices.length) {
+      void window.showInformationMessage(
+        "There are no paused Home Assistant runs.",
+      );
+      return;
+    }
+    const selected =
+      choices.length === 1
+        ? choices[0]
+        : await window.showQuickPick(choices, {
+            title: "Stop a Paused Home Assistant Run",
+          });
+    if (
+      !selected ||
+      !live() ||
+      paused.get(selected.pause.id) !== selected.pause
+    )
+      return;
+    try {
+      await resume(selected.pause, "stop");
+    } catch {
+      finish();
+      void window.showWarningMessage(
+        "Could not confirm the stop. Check the run in Home Assistant.",
+      );
+    }
+  }
+
+  async function handleMessage(message: DebugProtocolMessage) {
+    if (
+      !mapping(message) ||
+      message.type !== "request" ||
+      typeof message.command !== "string" ||
+      typeof message.seq !== "number"
+    )
+      return;
+    const { command, seq: request_seq } = message;
+    const args = mapping(message.arguments) ? message.arguments : {};
+    function reply(body?: object, message?: string) {
+      output.fire({
+        seq: ++seq,
+        type: "response",
+        request_seq,
+        command,
+        success: !message,
+        message,
+        body,
+      });
+    }
+    if (command === "disconnect") {
+      reply();
+      finish();
+      return;
+    }
+    if (!live()) return;
+    if (command === "initialize")
+      return reply({
+        supportsConfigurationDoneRequest: true,
+        supportsSingleThreadExecutionRequests: true,
+      });
+    if (command === "attach" && !attached) {
+      attached = true;
+      event("initialized");
+      return reply();
+    }
+    if (!attached)
+      return reply(undefined, "Attach to the saved document first.");
+    try {
+      switch (command) {
+        case "configurationDone":
+        case "setExceptionBreakpoints":
+          return reply();
+        case "setBreakpoints": {
+          const same =
+            mapping(args.source) &&
+            sameSource(uri, args.source.path) &&
+            !args.sourceModified &&
+            !args.source.sourceReference;
+          const requested: unknown[] = Array.isArray(args.breakpoints)
+            ? args.breakpoints
+            : Array.isArray(args.lines)
+              ? args.lines.map((line) => ({ line }))
+              : [];
+          const paths = new Set<string>();
+          const breakpoints = requested.map((entry) => {
+            const path =
+              same &&
+              mapping(entry) &&
+              typeof entry.line === "number" &&
+              !entry.condition &&
+              !entry.hitCondition &&
+              !entry.logMessage &&
+              lines.get(entry.line);
+            if (!path)
+              return {
+                verified: false,
+                message:
+                  "Choose an unconditional breakpoint on an action line in the attached document.",
+              };
+            paths.add(path);
+            return { verified: true, line: source.paths.get(path) };
+          });
+          if (same) await link.set([...paths]);
+          if (live()) reply({ breakpoints });
+          return;
+        }
+        case "threads":
+          return reply({
+            threads: [...paused.keys()].map((id) => ({
+              id,
+              name: "Run " + id,
+            })),
+          });
+        case "stackTrace":
+        case "scopes":
+        case "variables":
+        case "stepIn":
+        case "continue": {
+          const id =
+            command === "variables"
+              ? args.variablesReference
+              : command === "scopes"
+                ? args.frameId
+                : args.threadId;
+          const pause = typeof id === "number" ? paused.get(id) : undefined;
+          if (!pause) return reply(undefined, "This run is no longer paused.");
+          if (command === "stackTrace")
+            return reply({
+              stackFrames: [
+                {
+                  id,
+                  name: pause.path,
+                  source: file,
+                  line: pause.line,
+                  column: 1,
+                },
+              ],
+              totalFrames: 1,
+            });
+          if (command === "scopes")
+            return reply({
+              scopes: [
+                {
+                  name: "Recorded variable changes",
+                  variablesReference: id,
+                  expensive: false,
+                },
+              ],
+            });
+          if (command === "variables")
+            return reply({
+              variables: pause.variables.map(({ name, value }) => ({
+                name,
+                value,
+                variablesReference: 0,
+              })),
+            });
+          await resume(pause, command === "stepIn" ? "step" : "continue");
+          if (live()) reply({ allThreadsContinued: false });
+          return;
+        }
+        default:
+          reply(
+            undefined,
+            "This operation is unavailable in the Home Assistant debugger.",
+          );
+      }
+    } catch {
+      reply(
+        undefined,
+        "Home Assistant could not confirm the debugger request.",
+      );
+      finish();
+    }
+  }
+
+  return {
+    onDidSendMessage: output.event,
+    handleMessage,
+    hit,
+    stop,
+    dispose() {
+      finish();
+      output.dispose();
+    },
+  };
+}

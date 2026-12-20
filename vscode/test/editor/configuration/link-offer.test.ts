@@ -257,6 +257,23 @@ test("a late file check cannot mark a re-added root as scanned", async () => {
   h.choose();
 });
 
+test("Keep Offline persists for that folder and never links it", async () => {
+  const home = folder("home");
+  const h = host(home);
+  const first = h.start();
+  await tick();
+  h.choose("Keep Offline");
+  await tick();
+  assert.deepEqual(h.opened, []);
+  first.dispose();
+
+  const second = h.start();
+  await tick();
+  assert.equal(h.prompts.length, 1);
+  assert.deepEqual(h.opened, []);
+  second.dispose();
+});
+
 for (const text of [
   "services: {}",
   "homeassistant: true",

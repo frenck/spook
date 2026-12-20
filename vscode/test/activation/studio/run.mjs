@@ -1,3 +1,4 @@
+import { checkScriptBack, installScriptBack } from "./script-back.mjs";
 import { checkStateFix } from "./state-fix.mjs";
 import { checkCleanup } from "./cleanup.mjs";
 import { checkFileScript, installFileScript } from "./script-definition.mjs";
@@ -258,6 +259,7 @@ lovelace:
   installNested(repository);
   await run(browser, checkNested, undefined, repository);
   installMixed(project);
+  installScriptBack(project);
   writeFileSync(
     join(project, "scripts", "expand_lights.yaml"),
     `sequence:
@@ -280,6 +282,7 @@ lovelace:
     await checkScriptSelector(page);
     await checkScriptDiagnostics(page);
     await checkScriptReferences(page);
+    await checkScriptBack(page);
     await offline(page);
   });
   assert.equal(
