@@ -27,8 +27,7 @@ export function installMixed(project) {
   mkdirSync(join(project, "packages"), { recursive: true });
   writeFileSync(
     join(project, "packages", "porch.yaml"),
-    "input_boolean:\n  porch_light_away:\n    name:   !secret porch_\n" +
-      script,
+    "input_boolean:\n  porch_light_away:\n    name:   !secret\n" + script,
   );
   writeFileSync(
     join(project, "compose.yaml"),
@@ -78,6 +77,9 @@ export async function checkMixed(page, project) {
 
   await lines.filter({ hasText: "!secret" }).first().click();
   await page.keyboard.press("End");
+  const error = page.locator(".monaco-editor .squiggly-error:visible").first();
+  await error.waitFor();
+  await page.keyboard.insertText(" porch_");
   await page.keyboard.press("Control+Space");
   const key = rows
     .filter({ hasText: "porch_name" })
@@ -86,6 +88,7 @@ export async function checkMixed(page, project) {
   await key.waitFor();
   assert.ok(!(await key.textContent()).includes(value));
   await key.click();
+  await error.waitFor({ state: "hidden" });
   const completed = lines.filter({ hasText: "!secret porch_name" }).first();
   await completed
     .locator("span")

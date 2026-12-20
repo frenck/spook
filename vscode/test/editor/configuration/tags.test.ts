@@ -112,11 +112,30 @@ more: [!secret another, !include group.yaml]
   assert.equal(refs.includes[0].path, "group.yaml");
 });
 test("complete empty and unfinished secret keys without replacing the next line", () => {
-  for (const value of ["", "'fo", '"fo', "fo"]) {
+  for (const value of ["", "''", '""', "'fo", '"fo', "fo"]) {
     const prefix = "password: !secret " + value;
     const text = prefix + "\nnext: field";
-    const [ref] = readTags(text, prefix.length).secrets;
+    const tags = readTags(text, prefix.length);
+    assert.equal(tags.missingSecretKeys, undefined);
+    const [ref] = tags.secrets;
     assert.equal(text.slice(ref.start, ref.end), value);
+  }
+});
+
+test("empty secret keys mark only the tag and never become catalog lookups", () => {
+  for (const text of [
+    "!secret",
+    "password: !secret # choose a key",
+    "password: !secret ''",
+    '# 👻\r\n- !secret ""',
+    "keys: [!secret '', '!secret']",
+  ]) {
+    const start = text.indexOf("!secret");
+    assert.deepEqual(readTags(text), {
+      includes: [],
+      secrets: [],
+      missingSecretKeys: [{ start, end: start + "!secret".length }],
+    });
   }
 });
 
@@ -241,6 +260,6 @@ other: !secret
 text: "!include"
 unknown: !include_directory
 broken: !include '`),
-    { includes: [], secrets: [] },
+    { includes: [], secrets: [], missingSecretKeys: [{ start: 27, end: 34 }] },
   );
 });

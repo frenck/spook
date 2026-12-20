@@ -52,7 +52,11 @@ function patch(
   if (mapping(value.a)) {
     for (const key of attributes) {
       const field = value.a[key];
-      if (typeof field === "string" || typeof field === "number")
+      if (
+        key === "editable"
+          ? typeof field === "boolean"
+          : typeof field === "string" || typeof field === "number"
+      )
         attrs[key] = field;
       else if (Object.hasOwn(value.a, key)) delete attrs[key];
     }

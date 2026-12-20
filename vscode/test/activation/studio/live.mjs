@@ -106,6 +106,43 @@ export async function checkLive(page) {
   await watchMenu(saved.filter({ hasText: "unknown" }), "Remove from Watch");
   await saved.waitFor({ state: "hidden" });
   console.log("Saved, paused, resumed and removed a named template watch");
+
+  await page.keyboard.press("ControlOrMeta+p");
+  await input.fill("expand_lights.yaml");
+  await rows.filter({ hasText: "expand_lights.yaml" }).first().click();
+  const lamps = views.filter({ hasText: "lamps:" }).first();
+  await lamps.click();
+  await page.keyboard.press("End");
+  for (const _ of `']) }}"`) await page.keyboard.press("ArrowLeft");
+  await page.keyboard.press("Control+Space");
+  const suggestions = page.locator(".suggest-widget .monaco-list-row:visible");
+  await suggestions.filter({ hasText: "light.movie_room" }).first().waitFor();
+  await suggestions
+    .filter({ hasText: "light.hallway" })
+    .waitFor({ state: "hidden" });
+  await page.keyboard.press("Escape");
+  console.log("Suggested another light inside an expand list");
+  await views.filter({ hasText: "sequence:" }).first().click();
+  await command("Toggle Entity Watch");
+  await picker.getByText("Toggle watch · Test Home", { exact: true }).waitFor();
+  await input.fill("input_number.hallway_lux");
+  await rows.filter({ hasText: "input_number.hallway_lux" }).first().click();
+  const helper = page
+    .locator(".monaco-list-row:visible")
+    .filter({ hasText: "Hallway illuminance" })
+    .filter({ hasText: "12" })
+    .first();
+  await watchMenu(helper, "Open Definition");
+  await page
+    .locator(".tab.active")
+    .filter({ hasText: "illuminance.yaml" })
+    .waitFor();
+  await views.filter({ hasText: "hallway_lux:" }).first().waitFor();
+  await watchMenu(helper, "Remove from Watch");
+  await helper.waitFor({ state: "hidden" });
+  console.log(
+    "Opened a live helper from Watch at its linked package definition",
+  );
   await page.keyboard.press("ControlOrMeta+p");
   await input.fill("automations.yaml");
   await rows.filter({ hasText: "automations.yaml" }).first().click();

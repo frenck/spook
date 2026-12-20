@@ -285,3 +285,31 @@ test("direct state and attribute comparisons complete quoted equality and member
     "Night",
   );
 });
+
+test("expand completes entity list items and suppresses literal siblings without hiding hover", async () => {
+  const { choices, source } = fixture([
+    { entity_id: "light.hall", state: "on", attributes: {} },
+  ]);
+  for (const raw of [
+    "{{ expand(['select.mode', '⌖']) }}",
+    "{{ expand('group.house', ['⌖', 'select.mode']) }}",
+    "{{ group | expand(['select.mode', 'li⌖ght']) }}",
+    "{{ expand([some_function('a', 'b'), 'select.mode', '⌖']) }}",
+  ])
+    assert.deepEqual(
+      (await choices(raw)).map((item) => item.insert),
+      ["light.hall"],
+      raw,
+    );
+  const hover = source("{{ expand(['select.mode', 'select.mo⌖de']) }}");
+  assert.ok(await templateHover(hover, hover.offset));
+  assert.deepEqual(
+    await choices("{% set expand = false %}{{ expand(['⌖']) }}"),
+    [],
+  );
+  assert.ok(
+    (await choices("{{ expand([states('select.mode'), '⌖']) }}")).some(
+      (item) => item.value === "select.mode",
+    ),
+  );
+});

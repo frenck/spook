@@ -22,6 +22,7 @@ export type TemplatePosition = {
   yamlQuote?: string;
   method?: boolean;
   triggerId?: boolean;
+  expanded?: Set<string>;
   path?: string[];
   locals?: Map<string, string>;
 };
@@ -94,7 +95,8 @@ type Frame = {
   close: string;
   argument: number;
   call?: Call;
-  stateList?: Call;
+  listCall?: Call;
+  expanded?: Set<string>;
   triggerList?: boolean;
 };
 
@@ -105,6 +107,12 @@ function keyword(argument: string) {
 function nextArgument(frame: Frame, source: string, comma: number) {
   const { call, argument } = frame;
   if (!call) {
+    if (frame.expanded) {
+      const literal = /^(['"])([a-z0-9_]+\.[a-z0-9_]+)\1$/.exec(
+        source.slice(argument, comma).trim(),
+      );
+      if (literal) frame.expanded.add(literal[2]);
+    }
     frame.argument = comma + 1;
     return;
   }
@@ -272,14 +280,29 @@ function scan(
           comparison ??
           (frame?.call
             ? { ...frame.call, keyword: keyword(argument) }
-            : frame?.stateList);
+            : frame?.listCall);
         if (
           !triggerId &&
           !comparison &&
           (!call || !/^\s*(?:\w+\s*=\s*)?$/.test(argument))
         )
           return;
-        if (frame?.stateList && argument.trim() && !triggerId) return;
+        if (frame?.listCall && argument.trim() && !triggerId) return;
+        if (
+          frame?.expanded &&
+          end < source.length &&
+          !triggerId &&
+          !comparison
+        ) {
+          const suffix = source.slice(end + 1);
+          if (!/^\s*(?:[,\]]|$)/.test(suffix)) return;
+          // Only count adjacent literal siblings. A nested call can also
+          // contain quoted IDs, but may return something else entirely.
+          const sibling =
+            /\s*,\s*(['"])([a-z0-9_]+\.[a-z0-9_]+)\1(?=\s*[,\]])/y;
+          let match;
+          while ((match = sibling.exec(suffix))) frame.expanded.add(match[2]);
+        }
         // An unfinished quote can run through the rest of a block scalar.
         // Never replace trailing template code or a different line.
         let limit = end;
@@ -296,6 +319,9 @@ function scan(
           locals: bindings.names(),
           kind: "function",
           ...(triggerId ? { triggerId: true } : { call }),
+          ...(frame?.expanded &&
+            !triggerId &&
+            !comparison && { expanded: frame.expanded }),
         };
       }
       i = end;
@@ -307,10 +333,20 @@ function scan(
       if (char === "[" || char === "(") {
         const prefix = source.slice(expression, i);
         if (comparesTrigger(prefix, true)) next.triggerList = true;
-        else next.stateList = comparesState(prefix, true);
+        else next.listCall = comparesState(prefix, true);
       }
-      // is_state accepts a list of comparison values. Keep its signature
-      // for direct list elements without treating commas as new parameters.
+      // Keep the signature for direct list elements without treating
+      // commas inside a list as new parameters.
+      if (
+        char === "[" &&
+        frame?.call?.name === "expand" &&
+        frame.call.kind !== "test" &&
+        !frame.call.used.length &&
+        !source.slice(frame.argument, i).trim()
+      ) {
+        next.listCall = frame.call;
+        next.expanded = new Set();
+      }
       if (
         char === "[" &&
         frame?.call?.name === "is_state" &&
@@ -320,9 +356,9 @@ function scan(
       ) {
         const argument = source.slice(frame.argument, i);
         if (/^\s*(?:state\s*=\s*)?$/.test(argument))
-          next.stateList = { ...frame.call, keyword: keyword(argument) };
+          next.listCall = { ...frame.call, keyword: keyword(argument) };
       }
-      if (char === "(" && !next.stateList) {
+      if (char === "(" && !next.listCall) {
         const prefix = source.slice(expression, i);
         const match = /\b([a-zA-Z_]\w*)\s*$/.exec(prefix);
         if (match && !/\.\s*$/.test(prefix.slice(0, match.index))) {

@@ -225,3 +225,30 @@ test("comparison replacements preserve YAML quoting and skip unrelated literals"
       expression,
     );
 });
+
+test("expand uses the enclosing parameter and YAML offsets only for direct list items", () => {
+  const item = inspect(
+    "value: '{{ expand(''group.house'', [''light.ha⌖ll'', ''switch.desk'']) }}'",
+  );
+  assert.equal(item?.replaced, "light.hall");
+  assert.equal(item?.call?.name, "expand");
+  assert.equal(item?.call?.index, 1);
+  assert.equal(
+    inspect("value: \"{{ expand(['light.hall', 'light.⌖")?.replaced,
+    "light.",
+  );
+  for (const expression of [
+    "other.expand(['⌖'])",
+    "expand(items['⌖'])",
+    "expand(args=['⌖'])",
+    "expand([prefix ~ '⌖'])",
+    "expand(['⌖' ~ suffix])",
+    "items is expand(['⌖'])",
+    "other(['⌖'])",
+  ])
+    assert.equal(
+      inspect('value: "{{ ' + expression + ' }}"'),
+      undefined,
+      expression,
+    );
+});

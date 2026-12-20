@@ -125,6 +125,8 @@ export function entityTree(context: ExtensionContext) {
     groupings.find((g) => g.mode === saved)?.mode ?? "location";
   let resolveIcon = documentIcons(undefined);
   let catalog: Catalog | undefined;
+  let watchRegistry: Awaited<ReturnType<HomeData["targets"]>>;
+  let watchRequest: ReturnType<HomeData["targets"]> | undefined;
   let tree = hierarchy([]);
   let active: Remote | undefined;
   let data: HomeData | undefined;
@@ -145,18 +147,35 @@ export function entityTree(context: ExtensionContext) {
   function leaf(id: string): Leaf | undefined {
     const item = catalog?.entities.get(id);
     if (!watched.ids().includes(id)) return item;
-    const fallback: Leaf = item ?? {
-      id,
-      kind: "entity",
-      name: id,
-      source: definitionSource(id),
-      search: id,
-      labels: [],
+    const integrations = watchRegistry?.lookup("entity", id)?.integrations;
+    const pin: Leaf = {
+      ...(item ?? { id, kind: "entity", name: id, search: id, labels: [] }),
+      source: definitionSource(id, integrations),
+      integrations,
     };
     const states = watched.states();
-    if (!states.has(id)) return fallback;
+    if (!states.has(id)) return pin;
     const entity = states.get(id);
-    return { ...fallback, entity, name: entity?.name ?? fallback.name };
+    return { ...pin, entity, name: entity?.name ?? pin.name };
+  }
+
+  // Watch can be visible without Entities. Its live feed already has the
+  // pinned states, so only fetch the registry to identify YAML platforms.
+  async function watchItem(node: Node, linked: boolean) {
+    const id = selected(node);
+    if (
+      linked &&
+      watchVisible &&
+      data &&
+      id &&
+      definitionSource(id) !== "managed" &&
+      !watchRegistry
+    ) {
+      const request = (watchRequest ??= data.targets().catch(() => undefined));
+      const registry = await request;
+      if (request === watchRequest) watchRegistry = registry;
+    }
+    return item(node);
   }
 
   function valid(node: Node) {
@@ -366,10 +385,13 @@ export function entityTree(context: ExtensionContext) {
       .then(([registry, states, titles]) => {
         if (request !== pending || source !== data) return;
         if (previous !== states || previousRegistry !== registry) {
+          watchRegistry = registry;
+          watchRequest = undefined;
           previousRegistry = registry;
           previous = states;
           catalog = inventory(registry, states, titles);
           regroup();
+          if (watchVisible && pins.size) watchChanges.fire();
         }
         view.message = !registry?.complete
           ? "Entity registry information is incomplete."
@@ -408,6 +430,8 @@ export function entityTree(context: ExtensionContext) {
         data = undefined;
         active = undefined;
         pending = undefined;
+        watchRequest = undefined;
+        watchRegistry = undefined;
         generation++;
         tree = hierarchy([]);
         pins.clear();
@@ -422,9 +446,10 @@ export function entityTree(context: ExtensionContext) {
     watched,
     watchChanges: watchChanges.event,
     watchPins: () => [...pins.values()],
-    watchItem: item,
+    watchItem,
     watchVisible(value: boolean) {
       watchVisible = value;
+      if (!value) watchRequest = undefined;
       watched.visible(value);
     },
     selected,
@@ -436,6 +461,9 @@ export function entityTree(context: ExtensionContext) {
     refresh() {
       pending = undefined;
       previous = undefined;
+      watchRequest = undefined;
+      watchRegistry = undefined;
+      if (watchVisible && pins.size) watchChanges.fire();
       return refresh();
     },
     reload() {
@@ -476,6 +504,8 @@ export function entityTree(context: ExtensionContext) {
       resolveIcon = documentIcons(source?.icons);
       generation++;
       catalog = undefined;
+      watchRequest = undefined;
+      watchRegistry = undefined;
       previousRegistry = undefined;
       previous = undefined;
       pending = undefined;

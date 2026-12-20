@@ -919,3 +919,29 @@ test("an empty include points to its tag without creating a link", async () => {
   assert.deepEqual(data.missingPaths(configuration), [{ start: 12, end: 20 }]);
   assert.deepEqual(data.links.get(configuration), []);
 });
+
+test("empty secret keys surface through includes without opening secrets.yaml", async () => {
+  const reads: string[] = [];
+  const path = "service.yaml";
+  const data = await fixture(
+    {
+      [configuration]: "service: !include service.yaml",
+      [path]: "password: !secret",
+      "secrets.yaml": "token: private",
+    },
+    reads,
+  );
+  assert.deepEqual(reads, [configuration, path]);
+  assert.deepEqual(data.secretRefs(path), []);
+  assert.deepEqual(data.missingSecretKeys(path), [{ start: 10, end: 17 }]);
+  const [link] = data.links.get(configuration)!;
+  assert.deepEqual(data.includeProblems.nested.get(link), [
+    {
+      path,
+      start: 10,
+      end: 17,
+      label: "Missing secret key",
+      message: "Enter a key after !secret.",
+    },
+  ]);
+});

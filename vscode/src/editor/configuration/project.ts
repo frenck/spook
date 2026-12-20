@@ -610,6 +610,8 @@ export function project(
         if (file && file.area === area(path)) return file.blueprints;
       },
       missingPaths: (path: string) => parsed.get(path)?.missingPaths ?? [],
+      missingSecretKeys: (path: string) =>
+        parsed.get(path)?.missingSecretKeys ?? [],
       secretRefs: (path: string) => parsed.get(path)?.secrets ?? [],
     };
   }

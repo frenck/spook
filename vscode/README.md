@@ -258,7 +258,9 @@ Home Assistant, even if the device has no visible entities. On older homes, **Fi
   **Add to Watch**. You can also run the command from a saved managed
   document. **Watch** shows whether an automation is enabled or a script
   is running, plus the last trigger time when available. Choose **Open
-  Definition** on a watched row to return to its YAML. Removing a watch
+  Definition** on a watched row to return to its YAML. With a linked
+  configuration folder, you can also jump from Watch to the YAML for a
+  helper, scene or template entity that Home Assistant identifies. Removing a watch
   leaves the file and any pinned shortcut in place.
 - Drag an entity into managed YAML or a linked configuration to insert its ID.
   Drop several onto an empty `entity_id:` or `entities:` value or a blank list
@@ -594,7 +596,9 @@ Offline editing continues to work.
   device and entity IDs. `area_entities('')` inserts an area ID.
   `integration_entities('')` lists domains and configuration entry titles,
   and `config_entry_attr('', 'state')` suggests the matching entry IDs.
-  The editor escapes inserted values for both the Jinja string and YAML.
+  Inside `expand(['light.hall', ''])`, complete the second item without
+  seeing the first light again. The editor escapes inserted values for
+  both the Jinja string and YAML.
 - Use **Spook: Pick Icon…** in an icon field to browse the home's icon sets.
 - Use **Quick Fix** on an unknown action such as `light.turn_onn` to see
   close matches registered on this home. Spook skips templates and
@@ -626,7 +630,8 @@ Assistant…** removes the folder link even when disconnected.
 ### Use secret keys
 
 Type `!secret ` in a configuration file or an included fragment, then use
-**Ctrl+Space** to complete a key. Spook checks `secrets.yaml` in the same
+**Ctrl+Space** to complete a key. An empty key marks the tag as an error
+until you enter a name. Spook checks `secrets.yaml` in the same
 directory first, then each parent up to the configuration root. A nearer
 key overrides one with the same name. The reserved `logger` entry is omitted.
 

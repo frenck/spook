@@ -61,7 +61,13 @@ export function registerEntities(
   const firmware = firmwareNavigation(current, actions.linked, diagram);
   const tree = entityTree(context);
   const { watched } = tree;
-  const watch = registerWatch(context, current, tree, resolve);
+  const watch = registerWatch(
+    context,
+    current,
+    tree,
+    resolve,
+    actions.hasFolders,
+  );
   let timer: ReturnType<typeof setTimeout> | undefined;
 
   function command(
@@ -475,6 +481,7 @@ export function registerEntities(
   );
   return {
     selected: tree.selected,
+    refreshLinks: watch.refreshLinks,
     nameOf: (id: string) => tree.leaf(id)?.name,
     async addWatch(remote: Remote, id: string) {
       if (current() !== remote) return;

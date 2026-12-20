@@ -42,6 +42,13 @@ export function includeProblems(
         label: "Missing include path",
         message: "Enter a path after this include tag.",
       });
+    for (const span of file.missingSecretKeys ?? [])
+      record({
+        ...span,
+        path,
+        label: "Missing secret key",
+        message: "Enter a key after !secret.",
+      });
   }
   for (const { path, issue } of queue) {
     for (const parent of parents(path)) {

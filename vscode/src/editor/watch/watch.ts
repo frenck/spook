@@ -36,6 +36,7 @@ export function registerWatch(
   current: () => Remote | undefined,
   tree: Entities,
   resolve: ResolveSource,
+  hasFolders: () => boolean = () => false,
 ) {
   const changes = new EventEmitter<void>();
   const templates = new Set<Template>();
@@ -67,15 +68,23 @@ export function registerWatch(
               : "spook.watchTemplate";
           return item;
         }
-        const item = await tree.watchItem(row);
+        const item = await tree.watchItem(
+          row,
+          workspace.isTrusted && hasFolders(),
+        );
         const id = tree.selected(row);
-        if (!id) return new TreeItem("Disconnected");
+        if (!id || !active || active !== current())
+          return new TreeItem("Disconnected");
         const domain = id.split(".")[0];
         item.contextValue =
-          tree.leaf(id)?.source === "managed" &&
-          active?.client.result.capabilities.includes(domain + ".open")
+          item.contextValue === "spook.watched.managed" &&
+          active.client.result.capabilities.includes(domain + ".open")
             ? "spook.watchPin.managed"
-            : "spook.watchPin";
+            : item.contextValue === "spook.watched.yaml" &&
+                workspace.isTrusted &&
+                hasFolders()
+              ? "spook.watchPin.yaml"
+              : "spook.watchPin";
         if (tree.watched.status() !== "live")
           item.description = tree.watched.status();
         return item;
@@ -367,7 +376,12 @@ export function registerWatch(
     templates.clear();
   }
 
+  function refreshLinks() {
+    if (view.visible && tree.watchPins().length) changes.fire();
+  }
+
   context.subscriptions.push(
+    workspace.onDidChangeWorkspaceFolders(refreshLinks),
     view,
     changes,
     tree.watchChanges(redraw),
@@ -381,6 +395,7 @@ export function registerWatch(
     { dispose: clear },
   );
   return {
+    refreshLinks,
     update(remote?: Remote) {
       if (active !== remote) clear();
       active = remote;

@@ -224,6 +224,17 @@ lovelace:
   installNested(repository);
   await run(browser, checkNested, undefined, repository);
   installMixed(project);
+  writeFileSync(
+    join(project, "scripts", "expand_lights.yaml"),
+    `sequence:
+  - variables:
+      lamps: "{{ expand(['light.hallway', 'light.']) }}"
+`,
+  );
+  writeFileSync(
+    join(project, "packages", "illuminance.yaml"),
+    "input_number:\n  hallway_lux:\n    name: Hallway illuminance\n    min: 0\n    max: 1000\n",
+  );
   installSentences(project);
   installBlueprintInputs(project);
   await run(browser, async (page) => {

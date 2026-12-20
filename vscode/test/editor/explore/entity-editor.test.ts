@@ -21,8 +21,9 @@ const api =
   export const entityTree = () => tree;
   export const registerGraph = () => ({});
   function idle() {}
+  export function registerWatch() { return { refreshLinks: idle, update: idle }; }
   export {
-    idle as firmwareNavigation, idle as devices, idle as registerWatch,
+    idle as firmwareNavigation, idle as devices,
     idle as browseXray, idle as sourceEntity, idle as registerEntityDrop,
     idle as pickEntity, idle as inspectEntity,
     idle as pickDocumentEntity, idle as pickEntityUse

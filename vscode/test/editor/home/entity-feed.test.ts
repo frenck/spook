@@ -72,3 +72,21 @@ test("light color modes update and disappear independently of the effect list", 
   assert.equal(states.get(id)?.colorModes, undefined);
   assert.deepEqual(states.get(id)?.actionOptions, { effect_list: ["Flash"] });
 });
+
+test("live helper ownership requires an explicit editable boolean", () => {
+  const id = "input_boolean.porch";
+  const states = new Map<string, Entity | undefined>();
+  const update = entityFeed([id], states);
+  const editable = () => states.get(id)?.editable;
+  update({ a: { [id]: { s: "on", a: { editable: false } } } });
+  assert.equal(editable(), false);
+  update({ c: { [id]: { "+": { s: "off" } } } });
+  assert.equal(editable(), false);
+  update({ c: { [id]: { "+": { a: { editable: true } } } } });
+  assert.equal(editable(), true);
+  update({ c: { [id]: { "+": { a: { editable: "false" } } } } });
+  assert.equal(editable(), undefined);
+  update({ c: { [id]: { "+": { a: { editable: false } } } } });
+  update({ c: { [id]: { "-": { a: ["editable"] } } } });
+  assert.equal(editable(), undefined);
+});

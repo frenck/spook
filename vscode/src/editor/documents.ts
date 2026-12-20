@@ -144,6 +144,7 @@ export function registerDocuments(
     select,
     () => {
       live.stopFiles();
+      entities.refreshLinks();
       competing.refresh();
       refreshConfiguration();
     },

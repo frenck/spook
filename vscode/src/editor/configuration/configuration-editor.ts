@@ -148,6 +148,15 @@ export function registerConfiguration(
       problem.code = "include.missing-path";
       diagnostics.push(problem);
     }
+    for (const ref of source.data.missingSecretKeys(source.path)) {
+      const problem = new Diagnostic(
+        range(doc, ref),
+        "Enter a key after !secret.",
+        DiagnosticSeverity.Error,
+      );
+      problem.code = "secret.missing-key";
+      diagnostics.push(problem);
+    }
     diagnostics.push(...includeDiagnostics(doc, source));
     if (source.data.limited && source.path === configuration)
       diagnostics.push(

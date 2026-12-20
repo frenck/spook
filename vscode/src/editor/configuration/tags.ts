@@ -56,6 +56,7 @@ export function readTags(text: string, cursor?: number, container?: string) {
   const includes: Include[] = [];
   const secrets: SecretRef[] = [];
   const missingPaths: { start: number; end: number }[] = [];
+  const missingSecretKeys: { start: number; end: number }[] = [];
   const areas = new Map<unknown, string>();
   const domains = new Map<unknown, Domain>();
   function flow(domain: Domain, node: unknown) {
@@ -138,7 +139,7 @@ export function readTags(text: string, cursor?: number, container?: string) {
       if (/[\r\n]/.test(text.slice(start, end)) || /\{[{%#]/.test(value))
         return;
       if (cursor === undefined && !value) {
-        if (tag === "!secret") return;
+        const missing = tag === "!secret" ? missingSecretKeys : missingPaths;
         // An absent argument has no range of its own. Highlight the actual
         // tag, even when a comment repeats its name before an empty string.
         const parent = parents.at(-1);
@@ -160,7 +161,7 @@ export function readTags(text: string, cursor?: number, container?: string) {
         }
         const token = tokens?.find((t) => t.type === "tag" && t.source === tag);
         if (token)
-          missingPaths.push({
+          missing.push({
             start: token.offset,
             end: token.offset + tag.length,
           });
@@ -208,6 +209,7 @@ export function readTags(text: string, cursor?: number, container?: string) {
     includes,
     secrets,
     ...(missingPaths.length ? { missingPaths } : {}),
+    ...(missingSecretKeys.length ? { missingSecretKeys } : {}),
   };
 }
 

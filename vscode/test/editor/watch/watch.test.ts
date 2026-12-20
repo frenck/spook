@@ -3,6 +3,7 @@ import { registerHooks } from "node:module";
 import test from "node:test";
 import { setImmediate } from "node:timers/promises";
 import type { ExtensionContext, TreeItem } from "vscode";
+import { targetRegistry } from "../../../src/editor/targets/target-registry.ts";
 import type { Remote } from "../../../src/connection/session.ts";
 import type { HomeData } from "../../../src/editor/home/home-data.ts";
 
@@ -107,6 +108,7 @@ function host(text = "{{ states('light.hall') }}", start = 0) {
   let active: Remote;
   const source = { text, start, current: () => true, data: {} as HomeData };
   workspace.isTrusted = true;
+  workspace.onDidChangeWorkspaceFolders = () => ({ dispose() {} });
   window.activeTextEditor = {
     document: {
       uri: { path: "/test.yaml", toString: () => "file:///test.yaml" },
@@ -117,13 +119,15 @@ function host(text = "{{ states('light.hall') }}", start = 0) {
   };
   window.showInformationMessage = () => "Watch";
   window.showInputBox = () => undefined;
+  const links = { active: false };
   const watch = registerWatch(
     context,
     () => active,
     tree,
     async () => source,
+    () => links.active,
   );
-  function connect(home: string) {
+  function connect(home: string, data?: HomeData) {
     active = {
       home,
       name: home,
@@ -142,12 +146,14 @@ function host(text = "{{ states('light.hall') }}", start = 0) {
         },
       },
     } as unknown as Remote;
-    tree.connect(active);
+    tree.connect(active, data);
     watch.update(active);
   }
   connect("house");
   return {
     tree,
+    links,
+    watch,
     source,
     connect,
     async reconnect(home: string) {
@@ -469,4 +475,83 @@ test("watch preserves linked section breaks and omits synthetic final newlines",
       timeout: 1,
     });
   }
+});
+
+test("linked Watch pins identify YAML sources with Entities hidden and keep storage helpers out", async () => {
+  const h = host();
+  let requests = 0;
+  const registry = targetRegistry({
+    entities: [
+      { id: "sensor.derived", integrations: ["template"] },
+      { id: "input_boolean.yaml", integrations: ["input_boolean"] },
+      { id: "input_boolean.storage", integrations: ["input_boolean"] },
+      { id: "scene.night", integrations: ["homeassistant"] },
+    ],
+  });
+  h.connect("linked", {
+    targets: async () => {
+      requests++;
+      return registry;
+    },
+  } as unknown as HomeData);
+  for (const id of [
+    "sensor.derived",
+    "input_boolean.yaml",
+    "input_boolean.storage",
+    "scene.night",
+  ])
+    await h.tree.watched.add(id);
+  h.visible(true);
+  h.feeds.at(-1)!.send({
+    a: {
+      "input_boolean.yaml": { s: "off", a: { editable: false } },
+      "input_boolean.storage": { s: "off", a: { editable: true } },
+    },
+  });
+  const contexts = async () =>
+    Promise.all(
+      h.provider
+        .getChildren()
+        .map(async (row) => (await h.provider.getTreeItem(row)).contextValue),
+    );
+  const pin = "spook.watchPin";
+  assert.deepEqual(await contexts(), [pin, pin, pin, pin]);
+  assert.equal(requests, 0);
+  h.links.active = true;
+  h.watch.refreshLinks();
+  const yaml = pin + ".yaml";
+  assert.deepEqual(await contexts(), [yaml, yaml, pin, yaml]);
+  assert.equal(requests, 1);
+  h.links.active = false;
+  h.watch.refreshLinks();
+  assert.deepEqual(await contexts(), [pin, pin, pin, pin]);
+  h.visible(false);
+});
+
+test("discard a pending Watch definition after changing homes", async () => {
+  const h = host();
+  let finish!: () => void;
+  const pending = new Promise<void>((resolve) => {
+    finish = resolve;
+  });
+  h.connect("old", {
+    targets: async () => {
+      await pending;
+      return targetRegistry({
+        entities: [{ id: "sensor.derived", integrations: ["template"] }],
+      });
+    },
+  } as unknown as HomeData);
+  h.links.active = true;
+  await h.tree.watched.add("sensor.derived");
+  h.visible(true);
+  const [old] = h.provider.getChildren();
+  const row = h.provider.getTreeItem(old);
+  h.connect("new");
+  await h.tree.watched.add("sensor.derived");
+  finish();
+  assert.equal((await row).label, "Disconnected");
+  assert.equal(h.tree.selected(old), undefined);
+  assert.equal(h.tree.leaf("sensor.derived")?.source, undefined);
+  h.visible(false);
 });

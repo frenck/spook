@@ -218,7 +218,7 @@ export async function argumentChoices(
       return [];
     items = await choices(data, call, value);
   }
-  const seen = new Set<string>();
+  const seen = new Set<string>(hover ? undefined : position.expanded);
   return items.flatMap((item) => {
     const insert = argumentText(item.value, quote, yamlQuote);
     if (!insert || (hover && insert !== value) || seen.has(insert)) return [];
