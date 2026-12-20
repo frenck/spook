@@ -1119,8 +1119,10 @@ Validation does not check for a concurrent edit. The save still does.
 
 ### Cleanup and editor preferences
 
-Spook flags legacy keys in managed drafts and recognized automation and
-script files as you type, even offline. **Quick Fix** (⌘. or Ctrl+.) changes
+Spook flags legacy keys as you type, even offline. This covers managed
+automations and scripts, their YAML files and trigger-based template
+blocks in configuration files, includes and packages. Cleanup leaves
+template entity attributes alone. **Quick Fix** (⌘. or Ctrl+.) changes
 one key or all supported keys in the file. It keeps comments, quotes and
 service payloads intact. Review the edits before saving.
 

@@ -246,3 +246,63 @@ test("quoted package upgrades preserve exact keys and skip unrelated package dat
   }
   assert.deepEqual(localChanges(pkg, "homeassistant"), []);
 });
+
+test("do not modernize service fields belonging to another kind of action", () => {
+  for (const sibling of [
+    "device_id: abc, domain: custom, type: fire",
+    "event: started",
+    "condition: template",
+    "delay: 1",
+    "choose: []",
+    "variables: {}",
+    "parallel: []",
+    "stop: done",
+    "set_conversation_response: hello",
+  ]) {
+    for (const key of ["service", "service_template", "action"]) {
+      const text = `sequence: [{${sibling}, ${key}: light.turn_on, data_template: {}}]`;
+      assert.deepEqual(localChanges(text, "script"), [], text);
+      assert.equal(
+        upgrade(text, "script", [
+          [
+            key === "service" ? "service_renamed" : "template_keys",
+            "sequence",
+            0,
+            key,
+          ],
+          ["template_keys", "sequence", 0, "data_template"],
+        ]),
+        text,
+      );
+    }
+  }
+  assert.deepEqual(
+    localChanges(
+      "sequence: [{event: hello, event_data_template: {}, service: light.turn_off}]",
+      "script",
+    ),
+    [],
+  );
+});
+
+test("entity_id, nested targets and event payloads keep their own valid upgrades", () => {
+  const text = `sequence:
+  - service: light.turn_on
+    entity_id: light.hall
+    data_template: {brightness_pct: 10}
+  - service_template: "{{ action_name }}"
+    target: {device_id: abc}
+    data_template: {event: hello, delay: 2}
+  - event: started
+    event_data_template: {service: example}`;
+  let output = text;
+  for (const { start, end, text: value } of localChanges(text, "script"))
+    output = output.slice(0, start) + value + output.slice(end);
+  assert.equal(
+    output,
+    text
+      .replace("service:", "action:")
+      .replace("service_template:", "action:")
+      .replaceAll("data_template:", "data:"),
+  );
+});

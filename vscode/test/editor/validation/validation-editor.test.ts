@@ -10,10 +10,11 @@ const api =
   "data:text/javascript," +
   encodeURIComponent(`
   export const commands={}, languages={}, window={}, workspace={};
-  export const CodeAction={}, CodeActionKind={}, Selection={}, WorkspaceEdit={}, ProgressLocation={};
+  export const CodeAction={}, CodeActionKind={}, WorkspaceEdit={}, ProgressLocation={};
   export const DiagnosticSeverity={Error:0,Warning:1,Information:2};
   export class Diagnostic {constructor(range,message,severity){Object.assign(this,{range,message,severity})}}
   export class Range {constructor(start,end){Object.assign(this,{start,end})}}
+  export class Selection extends Range {}
   export class TabInputText {constructor(uri){this.uri=uri}}
   export class TabInputTextDiff {}
 `);
@@ -39,7 +40,7 @@ const text = `actions:
     target: {entity_id: script.greet}
   - action: script.other`;
 
-function fixture() {
+function fixture(legacySyntax = true) {
   const draft = {
     home: "https://one.test",
     kind: "automation",
@@ -106,6 +107,14 @@ function fixture() {
   languages.registerCodeActionsProvider = () => {};
   Object.assign(workspace, {
     textDocuments: [doc, greet.source, other.source],
+    getConfiguration(section: string) {
+      return {
+        get: (name: string, fallback: boolean) =>
+          section === "spook.cleanup" && name === "legacySyntax"
+            ? legacySyntax
+            : fallback,
+      };
+    },
     onDidChangeTextDocument(handler: unknown) {
       workspace.edit = handler;
     },
@@ -119,6 +128,7 @@ function fixture() {
     batch = run;
   };
   commands.executeCommand = () => {};
+  window.activeTextEditor = undefined;
   window.tabGroups = {
     all: [{ tabs: [{ input: new TabInputText(doc.uri) }] }],
   };
@@ -289,5 +299,67 @@ test("a server style check does not repeat local cleanup or hide a real error", 
   assert.deepEqual(
     h.published.at(-1)?.map((d) => d.severity),
     [0],
+  );
+});
+
+for (const enabled of [true, false]) {
+  test(
+    "manual and batch validation count a local legacy warning once when enabled=" +
+      enabled,
+    async () => {
+      const h = fixture(enabled);
+      const yaml = "actions: [{service: light.turn_on}]";
+      Object.assign(h.doc, { getText: () => yaml });
+      const revealed: number[] = [];
+      window.activeTextEditor = {
+        document: h.doc,
+        revealRange(range: { start: number }) {
+          revealed.push(range.start);
+        },
+      };
+      h.issues.push({
+        severity: "info",
+        code: "service_renamed",
+        message: "Change service",
+        path: ["actions", 0, "service"],
+      });
+      await h.manual();
+      await h.batch();
+      assert.deepEqual(h.published, [[], []]);
+      assert.deepEqual(revealed, enabled ? [yaml.indexOf("service")] : []);
+      assert.match(
+        h.messages[0],
+        enabled
+          ? /1 validation finding in Problems/
+          : /Draft passed validation/,
+      );
+      assert.match(
+        h.messages[1],
+        enabled ? /1 validation finding$/ : /0 validation findings$/,
+      );
+    },
+  );
+}
+
+test("turning off legacy cleanup never hides server errors at the same key", async () => {
+  const h = fixture(false);
+  Object.assign(h.doc, {
+    getText: () => "actions: [{service: light.turn_on}]",
+  });
+  for (const severity of ["warning", "error"])
+    h.issues.push({
+      severity,
+      code: "service_renamed",
+      message: "Change service",
+      path: ["actions", 0, "service"],
+    });
+  await h.manual();
+  await h.batch();
+  assert.deepEqual(
+    h.published.map((list) => list.map((issue) => issue.severity)),
+    [[0], [0]],
+  );
+  assert.ok(
+    h.messages.every((message) => message.includes("1 validation finding")),
   );
 });

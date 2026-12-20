@@ -208,34 +208,35 @@ export function registerValidation(
           throw new Error("The draft changed during validation.");
         return;
       }
-      // The local YAML collection already publishes these exact keys,
-      // including while offline. Keep server errors and unrelated findings.
+      // Count and navigate to enabled findings even when the local YAML
+      // collection already publishes the warning at this exact key.
       const keys = new Map<number, string>();
-      if (draft.kind !== "dashboard" && findings.some((f) => legacyKey(f.code)))
+      const legacy =
+        draft.kind !== "dashboard" && findings.some((f) => legacyKey(f.code));
+      const showLegacy =
+        !legacy ||
+        workspace
+          .getConfiguration("spook.cleanup", doc.uri)
+          .get("legacySyntax", true);
+      if (legacy && showLegacy)
         for (const fix of localFixes(doc, draft.kind))
           for (const { span, code } of fix.findings) keys.set(span.start, code);
-      const issues = findings
-        .filter(
-          (f) =>
-            f.severity === "error" ||
-            !legacyKey(f.code) ||
-            draft.kind === "dashboard" ||
-            (keys.get(f.span.start) !== f.code &&
-              workspace
-                .getConfiguration("spook.cleanup", doc.uri)
-                .get("legacySyntax", true)),
-        )
-        .map((finding) => {
-          const item = new Diagnostic(
-            range(doc, finding.span),
-            finding.message,
-            severity[finding.severity],
-          );
-          item.source =
-            finding.severity === "error" ? "Home Assistant" : "Spook";
-          item.code = finding.code;
-          return item;
-        });
+      const issues: Diagnostic[] = [];
+      const published: Diagnostic[] = [];
+      for (const finding of findings) {
+        const error = finding.severity === "error";
+        if (!error && !showLegacy && legacyKey(finding.code)) continue;
+        const item = new Diagnostic(
+          range(doc, finding.span),
+          finding.message,
+          severity[finding.severity],
+        );
+        item.source = error ? "Home Assistant" : "Spook";
+        item.code = finding.code;
+        issues.push(item);
+        if (error || keys.get(finding.span.start) !== finding.code)
+          published.push(item);
+      }
       const data =
         reason === "manual" || reason === "batch" ? homeData?.(doc) : undefined;
       if (data) {
@@ -247,11 +248,14 @@ export function registerValidation(
           : undefined;
         const notes = candidates.filter(({ action }) => changed?.has(action));
         if (notes.length) {
-          callers.set(doc, { findings: issues.slice(), notes });
-          issues.push(...notes.map(({ note }) => note));
+          callers.set(doc, { findings: published.slice(), notes });
+          for (const { note } of notes) {
+            issues.push(note);
+            published.push(note);
+          }
         }
       }
-      diagnostics.set(doc.uri, issues);
+      diagnostics.set(doc.uri, published);
       if (draft.kind === "dashboard") suggestions.set(doc, fixes);
       if (reason === "edit" || reason === "batch")
         return { count: issues.length, truncated };

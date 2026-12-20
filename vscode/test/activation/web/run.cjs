@@ -243,6 +243,7 @@ exports.run = async function () {
   await checkPackage(await open("packages/hallway.yaml"), expectHelp);
   await checkTemplateEntity(await open("packages/door.yaml"));
   await checkCleanup(await open("packages/cleanup.yaml"));
+  await checkTemplateCleanup(await open("porch.yaml"));
   const dashboard = await open("dashboard.yaml");
   await window.showTextDocument(dashboard);
   const position = dashboard.positionAt(dashboard.getText().indexOf("tile"));
@@ -290,6 +291,57 @@ exports.run = async function () {
     extension.packageJSON.version,
   );
 };
+
+async function checkTemplateCleanup(doc) {
+  const { commands, workspace, window, languages } = vscode;
+  await window.showTextDocument(doc);
+  const text = doc.getText();
+  const warnings = () =>
+    languages
+      .getDiagnostics(doc.uri)
+      .filter(
+        (item) =>
+          item.source === "Spook" &&
+          ["top_level_renamed", "trigger_platform", "service_renamed"].includes(
+            item.code,
+          ),
+      );
+  await eventually(
+    "Missing template include cleanup",
+    () => warnings().length === 4,
+  );
+  const actions = await commands.executeCommand(
+    "vscode.executeCodeActionProvider",
+    doc.uri,
+    warnings()[0].range,
+    "quickfix",
+  );
+  const all = actions.find(
+    (a) => a.title === "Update all 4 legacy syntax uses in this file",
+  );
+  check(
+    all?.edit?.size === 1 && (await workspace.applyEdit(all.edit)),
+    "Template cleanup did not apply",
+  );
+  check(
+    doc.getText() ===
+      text
+        .replace("trigger:", "triggers:")
+        .replace("platform:", "trigger:")
+        .replace("action:", "actions:")
+        .replace("service:", "action:"),
+    "Template cleanup changed unrelated YAML",
+  );
+  await eventually(
+    "Template warnings remained after cleanup",
+    () => !warnings().length,
+  );
+  await commands.executeCommand("undo");
+  await eventually(
+    "Template cleanup undo failed",
+    () => doc.getText() === text && warnings().length === 4,
+  );
+}
 
 async function checkCleanup(doc) {
   const { commands, languages, window, workspace, ConfigurationTarget } =

@@ -1,10 +1,9 @@
 import { isMap, isScalar, visit, type YAMLMap } from "yaml";
+import { cleanupRoots } from "../cleanup/roots.ts";
 import { automationSlots } from "../automations/automation-rows.ts";
 import {
   configurationYaml,
   type ConfigurationDocument,
-  documentSections,
-  sectionMapping,
 } from "../configuration/sections.ts";
 import { referenceTags } from "../configuration/tags.ts";
 import { mapping } from "../../protocol/values.ts";
@@ -169,21 +168,38 @@ function rename(
   key: Finding["span"],
   has: (name: string) => boolean,
 ): SyntaxFix | undefined {
-  if (code === "template_keys") {
-    if (name === "event_data_template" && !has("event")) return;
-    if (
-      name === "data_template" &&
-      ["service", "service_template", "action"].filter(has).length !== 1
-    )
-      return;
-  }
   const next = renamed.get(code)?.get(name);
   if (!next || has(next)) return;
-  if (
-    next === "action" &&
-    has(name === "service" ? "service_template" : "service")
-  )
-    return;
+  if (code === "service_renamed" || code === "template_keys") {
+    // Home Assistant's ACTIONS_MAP gives some other step types priority
+    // over a service call. Only rename keys on an unambiguous step.
+    if (
+      [
+        "delay",
+        "wait_template",
+        "condition",
+        "and",
+        "or",
+        "not",
+        "device_id",
+        "scene",
+        "repeat",
+        "choose",
+        "wait_for_trigger",
+        "variables",
+        "if",
+        "stop",
+        "parallel",
+        "sequence",
+        "set_conversation_response",
+      ].some(has)
+    )
+      return;
+    const calls = ["service", "service_template", "action"].filter(has);
+    if (name === "event_data_template") {
+      if (!has("event") || calls.length) return;
+    } else if (has("event") || calls.length !== 1) return;
+  }
   const edit = change(text, key, name, next);
   if (edit)
     return {
@@ -201,11 +217,6 @@ export function configurationSyntaxFixes(
   document: ConfigurationDocument,
   domain?: string,
 ): SyntaxFix[] {
-  if (
-    domain &&
-    !["automation", "script", "packages", "homeassistant"].includes(domain)
-  )
-    return [];
   const doc = configurationYaml(document);
   if (
     doc.errors.length ||
@@ -213,7 +224,7 @@ export function configurationSyntaxFixes(
   )
     return [];
 
-  const sections = documentSections(document, domain);
+  const sections = cleanupRoots(document, domain);
   if (!sections.length) return [];
 
   // A shared mapping could also be used as ordinary data elsewhere.
@@ -251,16 +262,15 @@ export function configurationSyntaxFixes(
 
   const fixes: SyntaxFix[] = [];
   const text = document.getText();
-  for (const section of sections) {
-    const root = sectionMapping(section);
-    if (!root || root.has("use_blueprint")) continue;
-    if (root.has("sequence") !== (section.kind === "script")) continue;
-    for (const [slot, row] of automationSlots(root, section.kind)) {
+  for (const { root, kind } of sections) {
+    if (root.has("use_blueprint")) continue;
+    if (root.has("sequence") !== (kind === "script")) continue;
+    for (const [slot, row] of automationSlots(root, kind)) {
       if (ambiguous.has(row)) continue;
       if (
         slot !== "trigger" &&
         slot !== "step" &&
-        !(slot === "root" && section.kind === "automation")
+        !(slot === "root" && kind === "automation")
       )
         continue;
       for (const { key } of row.items) {

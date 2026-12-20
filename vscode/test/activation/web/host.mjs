@@ -106,7 +106,23 @@ variables:
   copyFileSync(new URL("./run.cjs", import.meta.url), join(tests, "run.cjs"));
   writeFileSync(
     join(folder, "configuration.yaml"),
-    "homeassistant:\n  name: !secret home_name\n  packages: !include_dir_named packages\nautomation: !include automations.yaml\nscript: !include scripts.yaml\nfrontend:\n  themes:\n    Test:\n      modes:\n        dark:\n          ha-color-primary-50: '#ABC8'\n          primary-color: rgba(10,  20, 30, .35) # keep\n    AuroraMist:\n      primary-color: '#305070'\nlovelace:\n  dashboards:\n    test-dashboard:\n      mode: yaml\n      filename: dashboard.yaml\n",
+    "homeassistant:\n  name: !secret home_name\n  packages: !include_dir_named packages\nautomation: !include automations.yaml\nscript: !include scripts.yaml\ntemplate porch: !include porch.yaml\nfrontend:\n  themes:\n    Test:\n      modes:\n        dark:\n          ha-color-primary-50: '#ABC8'\n          primary-color: rgba(10,  20, 30, .35) # keep\n    AuroraMist:\n      primary-color: '#305070'\nlovelace:\n  dashboards:\n    test-dashboard:\n      mode: yaml\n      filename: dashboard.yaml\n",
+  );
+  writeFileSync(
+    join(folder, "porch.yaml"),
+    `- trigger:
+    - platform: state # keep
+      entity_id: light.porch
+  action:
+    - service: light.turn_on
+      target: {entity_id: light.hall}
+  sensor:
+    - name: Porch
+      state: "{{ trigger.id }}"
+      attributes:
+        action: preserve
+        platform: preserve
+`,
   );
   writeFileSync(
     join(folder, "dashboard.yaml"),
