@@ -241,7 +241,11 @@ export function configurationProjects() {
       };
       cache.set(key, record);
     }
-    const data = await record.task.catch(() => undefined);
+    const data = await record.task.catch(() => {
+      // Retry on the next request without evicting a newer scan or edit.
+      if (cache.get(key) === record && !record.controller.signal.aborted)
+        invalidate(folder);
+    });
     const current = () =>
       !record.controller.signal.aborted &&
       record.sameRoots() &&

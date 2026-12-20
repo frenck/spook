@@ -132,6 +132,24 @@ function nested() {
   };
 }
 
+test("retry a failed remote root listing without waiting for a file change", async () => {
+  const { projects, parent } = nested();
+  const list = workspace.fs.readDirectory;
+  let attempts = 0;
+  workspace.fs.readDirectory = async (uri: Uri) => {
+    if (uri.path === parent.uri.path && ++attempts === 1)
+      throw new Error("Remote disconnected");
+    return list(uri);
+  };
+  assert.equal(await projects.forFolder(parent), undefined);
+  const recovered = await projects.forFolder(parent);
+  assert.ok(recovered);
+  assert.ok(recovered.data.links.has("child/automations.yaml"));
+  assert.equal((await projects.forFolder(parent))?.data, recovered.data);
+  assert.equal(attempts, 2);
+  projects.dispose();
+});
+
 test("a parent cannot index, list or look up secrets in a nested remote root", async () => {
   const { projects, parent, child, accessed, mount, doc } = nested();
   mount();

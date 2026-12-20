@@ -129,7 +129,7 @@ export function registerConfiguration(
   );
   let timer: ReturnType<typeof setTimeout> | undefined;
 
-  const notes = new WeakMap<
+  let notes = new WeakMap<
     TextDocument,
     { version: number; revision: number; links: Hover[] }
   >();
@@ -141,6 +141,7 @@ export function registerConfiguration(
   }
   function releaseAll() {
     connection++;
+    notes = new WeakMap();
     for (const doc of watches.keys()) release(doc);
   }
 
@@ -365,7 +366,10 @@ export function registerConfiguration(
     if (editing) projects.edit(folder, uri);
     else projects.invalidate(folder);
     for (const doc of workspace.textDocuments)
-      if (folderOf(doc.uri) === folder) problems.delete(doc.uri);
+      if (folderOf(doc.uri) === folder) {
+        notes.delete(doc);
+        problems.delete(doc.uri);
+      }
     refresh();
   }
 
