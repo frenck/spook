@@ -10,7 +10,8 @@ export function installCatalog(project) {
       "rest_command:\n" +
       "  porch_status:\n" +
       "    urlx: http://127.0.0.1/status\n" +
-      "    method: 'put' # keep\n",
+      "    method: 'put' # keep\n" +
+      "http:\n  server_port: 65536\n",
   );
 }
 
@@ -129,7 +130,7 @@ export async function checkCatalog(page) {
   const corrected = lines.filter({ hasText: "url: http://127.0.0.1/status" });
   await page
     .locator(".monaco-editor .squiggly-warning:visible")
-    .first()
+    .nth(1)
     .waitFor();
   const fixes = page.locator(".action-widget .monaco-list-row:visible");
   for (const review of [false, true]) {
@@ -178,16 +179,12 @@ export async function checkCatalog(page) {
     await tab.and(page.locator(":not(.dirty)")).waitFor();
     await page
       .locator(".monaco-editor .squiggly-warning:visible")
-      .first()
+      .nth(1)
       .waitFor();
   }
-  await keyboard.press("ControlOrMeta+End");
-  await keyboard.insertText("\nhttp:\n  server_port: 65536");
+  await lines.filter({ hasText: "server_port: 65536" }).click();
+  await keyboard.press("End");
   await keyboard.press("ArrowLeft");
-  await page
-    .locator(".monaco-editor .squiggly-warning:visible")
-    .nth(1)
-    .waitFor();
   await keyboard.press("ControlOrMeta+k");
   await keyboard.press("ControlOrMeta+i");
   await page
@@ -196,8 +193,6 @@ export async function checkCatalog(page) {
     .first()
     .waitFor();
   await keyboard.press("Escape");
-  await keyboard.press("ControlOrMeta+z");
-  await tab.and(page.locator(":not(.dirty)")).waitFor();
   await keyboard.press("ControlOrMeta+w");
   await tab.waitFor({ state: "hidden" });
   console.log(
