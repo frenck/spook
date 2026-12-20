@@ -7,7 +7,9 @@ import type { Remote } from "../../../../src/connection/session.ts";
 const api =
   "data:text/javascript," +
   encodeURIComponent(`
-export const window = {};
+export const window = {
+  onDidChangeActiveTextEditor(handle) { this.activate = handle; }
+};
 export const workspace = {
   registerTextDocumentContentProvider(scheme, provider) { this.provider = provider; }
 };
@@ -50,7 +52,7 @@ const entity = {
   attributeNames: ["private"],
 };
 
-function host() {
+function host(fail = false) {
   const inspected: string[] = [];
   const remote = { name: "House" } as Remote;
   const session = { current: remote };
@@ -63,6 +65,7 @@ function host() {
     async (home, id) => {
       assert.equal(home, remote);
       inspected.push(id);
+      if (fail) throw new Error("Inspection unavailable");
     },
   );
   const uri = location(remote, entity)!.uri;
@@ -71,7 +74,7 @@ function host() {
   return { remote, session, location, clear, uri, content, lenses, inspected };
 }
 
-test("definition provides an opaque snapshot and only inspects on request", async () => {
+test("definition provides an opaque snapshot and a guarded Inspect Entity action", async () => {
   const { remote, location, uri, content, lenses, inspected } = host();
   assert.doesNotMatch(uri.toString(), /House|porch/i);
   assert.match(content(), /Porch Temperature\nsensor.porch/);
@@ -90,6 +93,46 @@ test("definition provides an opaque snapshot and only inspects on request", asyn
   assert.deepEqual(inspected, [entity.id]);
 });
 
+test("only first activation inspects, even after speculative reads, splits and repeated lookups", async () => {
+  const { remote, location, uri, content, lenses, inspected } = host();
+  const document = { uri };
+  workspace.textDocuments = [document];
+  content();
+  lenses();
+  await window.activate({ document });
+  assert.deepEqual(inspected, []);
+
+  window.activeTextEditor = { document };
+  await window.activate(window.activeTextEditor);
+  assert.deepEqual(inspected, [entity.id]);
+  window.activeTextEditor = undefined;
+  await window.activate(undefined);
+  assert.equal(location(remote, { ...entity, state: "15" })!.uri, uri);
+  window.activeTextEditor = { document };
+  await window.activate(window.activeTextEditor);
+  assert.deepEqual(inspected, [entity.id]);
+
+  workspace.textDocuments = [];
+  assert.match(content(), /15 °C/);
+  await window.activate(window.activeTextEditor);
+  assert.deepEqual(inspected, [entity.id]);
+  const next = location(remote, entity)!.uri;
+  assert.notEqual(next.toString(), uri.toString());
+  window.activeTextEditor = { document: { uri: next } };
+  await window.activate(window.activeTextEditor);
+  assert.deepEqual(inspected, [entity.id, entity.id]);
+});
+
+test("inspector failure leaves a readable snapshot without automatic retries", async () => {
+  const { uri, content, lenses, inspected } = host(true);
+  window.activeTextEditor = { document: { uri } };
+  await window.activate(window.activeTextEditor);
+  await window.activate(window.activeTextEditor);
+  assert.deepEqual(inspected, [entity.id]);
+  assert.match(content(), /sensor.porch/);
+  assert.equal(lenses()[0].command.title, "Inspect Entity");
+});
+
 test("old lenses and content expire with trust, session or clear", async () => {
   const { remote, session, location, clear, uri, content, lenses, inspected } =
     host();
@@ -98,6 +141,7 @@ test("old lenses and content expire with trust, session or clear", async () => {
   async function expired() {
     assert.equal(content(), "");
     assert.deepEqual(lenses(), []);
+    await window.activate(window.activeTextEditor);
     await commands[command.command](...command.arguments);
     assert.deepEqual(inspected, []);
   }

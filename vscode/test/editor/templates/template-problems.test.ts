@@ -122,6 +122,9 @@ function fixture(issue: unknown = finding, yaml = text) {
     doc,
     reconnect: () => changeHome({ ...remote }),
     published: () => published,
+    reply(next: unknown) {
+      issue = next;
+    },
     local(items: unknown[]) {
       local = items;
       languages.changed({ uris: [uri] });
@@ -258,4 +261,41 @@ test("managed YAML keeps local action and target fixes regardless of provider or
     h.local([]);
     assert.deepEqual(h.published(), []);
   }
+});
+
+test("failed rechecks keep same-version fixes and reconcile local warnings until the next successful reply", async () => {
+  const yaml = text + "  - action: light.gone\r\n";
+  const start = yaml.indexOf("light.gone");
+  const end = start + "light.gone".length;
+  const h = fixture(
+    [
+      finding,
+      {
+        key: "unknown_action",
+        from: start,
+        to: end,
+        severity: "warning",
+        placeholders: { action: "light.gone" },
+      },
+    ],
+    yaml,
+  );
+  await h.check();
+  const previous = h.published();
+  assert.equal(previous.length, 2);
+  h.reply(null);
+  const retry = h.check();
+  h.local([
+    { source: "Spook", code: "action.unknown", range: new Range(start, end) },
+  ]);
+  await assert.rejects(retry, /invalid template check result/);
+  assert.deepEqual(h.published(), [previous[0]]);
+  assert.equal((await h.fixes()).length, 1);
+  h.local([]);
+  assert.deepEqual(h.published(), previous);
+  h.reply([]);
+  await h.check();
+  h.local([]);
+  assert.deepEqual(h.published(), []);
+  assert.deepEqual(await h.fixes(previous), []);
 });

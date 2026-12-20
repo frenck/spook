@@ -488,9 +488,10 @@ F12 also works on entity IDs in blueprint entity and target inputs, including
 values in linked input files. Spook checks the blueprint selector first so
 ordinary text that looks like an entity ID stays plain text.
 
-For a known entity without a matching YAML definition, **F12** opens a
-read-only snapshot of its state. Choose **Inspect Entity** above the name
-to explore it. The snapshot clears on disconnect. In managed drafts, automations and scripts
+For a known entity without a matching YAML definition, **F12** opens the
+inspector when its read-only snapshot first becomes active. Press **Escape**
+to read the snapshot. Choose **Inspect Entity** above the name to reopen
+the inspector. The snapshot clears on disconnect. In managed drafts, automations and scripts
 still use their own document navigation.
 
 You can also right-click an entity in the Spook sidebar and choose

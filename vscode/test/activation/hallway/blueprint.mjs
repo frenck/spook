@@ -7,6 +7,12 @@ export async function checkBlueprint(page, home) {
   const lines = page.locator(".monaco-editor .view-line:visible");
   const line = (hasText) => lines.filter({ hasText }).first();
   const filled = line("motion_sensor: input_boolean.hallway_motion");
+  const snapshot = page
+    .locator(".tab.active:visible")
+    .filter({ hasText: "Entity snapshot.txt" });
+  const inspector = rows
+    .filter({ hasText: "Copy entity ID" })
+    .filter({ hasText: "input_boolean.hallway_motion" });
   async function command(name, category = "Spook") {
     await page.keyboard.press("F1");
     await picker
@@ -42,6 +48,11 @@ export async function checkBlueprint(page, home) {
     .filter({ hasText: /Hallway\s+motion/ })
     .first()
     .waitFor();
+  // Hover can request definitions in the background. It must leave the
+  // blueprint in focus until an explicit navigation.
+  assert.equal(await picker.isVisible(), false);
+  assert.equal(await snapshot.count(), 0);
+  assert.ok(await filled.isVisible());
   await page.keyboard.press("Escape");
   await filled.click();
   await page.keyboard.press("End");
@@ -72,13 +83,14 @@ export async function checkBlueprint(page, home) {
   await page.keyboard.press("End");
   await page.keyboard.press("ArrowLeft");
   await page.keyboard.press("F12");
-  await page
-    .locator(".tab.active")
-    .filter({ hasText: "Entity snapshot.txt" })
-    .waitFor();
+  await snapshot.waitFor();
+  await inspector.waitFor();
+  await page.keyboard.press("Escape");
+  await picker.waitFor({ state: "hidden" });
   await line("input_boolean.hallway_motion").waitFor();
   await line("State at lookup").waitFor();
   await command("Close Editor", "View");
+  await snapshot.waitFor({ state: "hidden" });
   await filled.click();
   await page.keyboard.press("End");
   await page.keyboard.press("ArrowLeft");

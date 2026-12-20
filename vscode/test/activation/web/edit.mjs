@@ -375,6 +375,13 @@ await workbench(testHome, async ({ home, page, command, status, picker }) => {
         .locator(".tab.active")
         .filter({ hasText: "Entity snapshot.txt" })
         .waitFor();
+      await picker
+        .locator(".monaco-list-row:visible")
+        .filter({ hasText: "Copy entity ID" })
+        .filter({ hasText: "sun.sun" })
+        .waitFor();
+      await page.keyboard.press("Escape");
+      await picker.waitFor({ state: "hidden" });
       await line.filter({ hasText: "sun.sun" }).first().waitFor();
       await line.filter({ hasText: "State at lookup" }).first().waitFor();
       await command("View: Close Editor", "");

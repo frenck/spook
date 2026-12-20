@@ -18,7 +18,13 @@ import { compact, targetCard } from "../../hover/hover-card.ts";
 const scheme = "spook-entity";
 const command = "spook.inspectEntitySummary";
 const maximumSummaries = 64;
-type Summary = { remote: Remote; id: string; uri: Uri; text: string };
+type Summary = {
+  remote: Remote;
+  id: string;
+  uri: Uri;
+  text: string;
+  activated: boolean;
+};
 
 function summary(entity: Entity) {
   const card = targetCard("entity", { id: entity.id }, entity);
@@ -81,16 +87,30 @@ export function registerEntitySummary(
       if (!oldest) return;
       snapshots.delete(oldest);
     }
-    const uri =
-      previous?.uri ??
-      Uri.from({
-        scheme,
-        authority: crypto.randomUUID(),
-        path: "/Entity snapshot.txt",
-      });
+    // Keep a closed snapshot readable for navigation history. Only a fresh
+    // lookup after closing an activated snapshot gets a new destination.
+    const reuse =
+      previous &&
+      (!previous.activated ||
+        workspace.textDocuments.some(
+          (doc) => doc.uri.toString() === previous.uri.toString(),
+        ));
+    const uri = reuse
+      ? previous.uri
+      : Uri.from({
+          scheme,
+          authority: crypto.randomUUID(),
+          path: "/Entity snapshot.txt",
+        });
     const text = summary(entity);
-    snapshots.set(uri.toString(), { remote, id: entity.id, uri, text });
-    if (previous && previous.text !== text) changes.fire(uri);
+    snapshots.set(uri.toString(), {
+      remote,
+      id: entity.id,
+      uri,
+      text,
+      activated: reuse ? previous.activated : false,
+    });
+    if (reuse && previous.text !== text) changes.fire(uri);
     return new Location(uri, new Range(0, 0, 0, 0));
   }
 
@@ -103,6 +123,26 @@ export function registerEntitySummary(
     },
     changes,
     lenses,
+    // Hover and Peek Definition can read the snapshot without navigating.
+    // Only the first activation opens the inspector, even across splits.
+    window.onDidChangeActiveTextEditor(async (editor) => {
+      if (
+        !editor ||
+        editor !== window.activeTextEditor ||
+        editor.document.isClosed
+      )
+        return;
+      const { uri } = editor.document;
+      if (uri.scheme !== scheme) return;
+      const item = lookup(uri.toString());
+      if (!item || item.activated) return;
+      item.activated = true;
+      try {
+        await inspect(item.remote, item.id);
+      } catch {
+        // The snapshot and its explicit Inspect Entity action remain usable.
+      }
+    }),
     workspace.registerTextDocumentContentProvider(scheme, {
       onDidChange: changes.event,
       provideTextDocumentContent(uri) {

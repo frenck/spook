@@ -35,7 +35,7 @@ export async function checkStateFix(page) {
     `alias: Input example
 sequence: [{condition: template, value_template: "{{ is_state('input_boolean.sleep_mode', 'On') }}"}]`,
   );
-  await line("sleep_mode', 'On'").click();
+  await line(/sleep_mode',\s*'On'/).click();
   await keyboard.press("End");
   for (let i = 0; i < 9; i++) await keyboard.press("ArrowLeft");
   await command("Check Templates");
@@ -50,9 +50,9 @@ sequence: [{condition: template, value_template: "{{ is_state('input_boolean.sle
     .filter({ hasText: "Change “On” to “on”" })
     .first()
     .click();
-  await line("sleep_mode', 'on'").waitFor();
+  await line(/sleep_mode',\s*'on'/).waitFor();
   await keyboard.press("ControlOrMeta+z");
-  await line("sleep_mode', 'On'").waitFor();
+  await line(/sleep_mode',\s*'On'/).waitFor();
   await keyboard.press("ControlOrMeta+z");
   await page
     .locator(".tab.active:not(.dirty)")

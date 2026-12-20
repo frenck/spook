@@ -67,20 +67,24 @@ export function registerTemplateChecks(
     requests.set(doc, request);
     const current = () =>
       epoch === generation &&
-      requests.get(doc) === request &&
       !doc.isClosed &&
       version === doc.version &&
       lookup(doc.uri) === draft &&
       remote === home;
+    const latest = () => requests.get(doc) === request && current();
     try {
       const results = await checkTemplates(
         home.client,
         doc.getText(),
         draft.kind,
       );
-      if (!current()) return;
+      if (!latest()) return;
       const candidates = new Map<Diagnostic, Finding>();
-      fixes.set(doc, { draft, current, candidates });
+      // A retry supersedes pending requests immediately, but the previous
+      // findings stay current until a successful check replaces them.
+      const published = () =>
+        current() && fixes.get(doc)?.candidates === candidates;
+      fixes.set(doc, { draft, current: published, candidates });
       const items = results.map((finding) => {
         const { start, end, message, renamed, severity: level } = finding;
         const item = new Diagnostic(
@@ -103,7 +107,7 @@ export function registerTemplateChecks(
       if (results.some((finding) => finding.localCode)) {
         let shown: Diagnostic[] | undefined;
         function publish() {
-          if (!current()) return;
+          if (!published()) return;
           const local = new Set<string>();
           for (const { source, code, range } of languages.getDiagnostics(
             doc.uri,
@@ -142,7 +146,7 @@ export function registerTemplateChecks(
           4000,
         );
     } catch (error) {
-      if (current() && explicit)
+      if (latest() && explicit)
         void window.showErrorMessage(
           error instanceof Error ? error.message : "Could not check templates.",
         );
