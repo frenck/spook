@@ -47,7 +47,9 @@ export async function checkLateReply(page, home, journal) {
     await tab.waitFor({ state: "hidden" });
     appendFileSync(journal, "release\n");
     await page
-      .getByText(/reload was not confirmed.*Simulated reload failure/)
+      .getByText(
+        /reload was not confirmed.*Simulated reload failure.*Review Previous Revision/,
+      )
       .first()
       .waitFor();
 
