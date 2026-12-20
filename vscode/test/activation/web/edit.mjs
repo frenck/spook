@@ -384,6 +384,9 @@ await workbench(testHome, async ({ home, page, command, status, picker }) => {
       console.log("Opened the sun.sun snapshot and returned to the script");
     }
     if (kind === "Dashboard") {
+      // Monaco virtualizes the preview. Keep the source and copied card
+      // visible together so the review can assert both names and siblings.
+      await page.setViewportSize({ width: 1280, height: 1080 });
       await status("View Saved Dashboard");
       await page.waitForFunction(() =>
         [...document.querySelectorAll(".monaco-editor .view-line")].some(
