@@ -16,7 +16,7 @@ import { registerConfigurationOutline } from "../navigation/outline-provider.ts"
 import { registerIncludeReferences } from "./parents/references.ts";
 import { registerConfigurationReferences } from "../navigation/configuration-references.ts";
 import { registerCallHierarchy } from "../navigation/call-hierarchy.ts";
-import { registerScriptNavigation } from "../navigation/script-navigation.ts";
+import { registerScriptCompletion } from "../navigation/script-navigation.ts";
 import { registerSelection } from "../navigation/selection-provider.ts";
 import { registerConfigurationHighlighting } from "./highlighting/provider.ts";
 import { registerColors } from "../yaml/colors.ts";
@@ -97,7 +97,7 @@ export function fileProviders(
         registerConfigurationHighlighting(local),
         registerConfigurationOutline(local),
         registerSelection(local),
-        registerScriptNavigation(local, async (doc) => (await live(doc))?.data),
+        registerScriptCompletion(local, async (doc) => (await live(doc))?.data),
         registerConfigurationVariables(local),
         registerConfigurationTriggers(local),
         registerConfigurationSyntax(local),

@@ -30,7 +30,7 @@ const hooks = registerHooks({
       : next(name, ctx);
   },
 });
-const { registerScriptNavigation } =
+const { registerScriptNavigation, registerScriptCompletion } =
   await import("../../../src/editor/navigation/script-navigation.ts");
 hooks.deregister();
 
@@ -66,7 +66,8 @@ test("directory scripts complete local actions once, preserving aliases, source 
   const args = [
     { source: async () => ({ data, path, current: () => true }) },
     async () => (connected ? home : undefined),
-  ] as unknown as Parameters<typeof registerScriptNavigation>;
+  ] as unknown as Parameters<typeof registerScriptCompletion>;
+  registerScriptCompletion(...args);
   registerScriptNavigation(...args);
   const complete = (value: string) => {
     const text = files[path].replace("script.we", value);
@@ -158,7 +159,8 @@ async function fixture() {
       reads++;
       return active;
     },
-  ] as unknown as Parameters<typeof registerScriptNavigation>;
+  ] as unknown as Parameters<typeof registerScriptCompletion>;
+  registerScriptCompletion(...args);
   registerScriptNavigation(...args);
   const doc = {
     version: 1,

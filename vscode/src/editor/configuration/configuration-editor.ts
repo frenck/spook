@@ -1,3 +1,4 @@
+import { registerScriptNavigation } from "../navigation/script-navigation.ts";
 import { scriptLookup } from "../navigation/script-lookup.ts";
 import { selectorProblems } from "./blueprints/selector-problems.ts";
 import { registerConfigurationFolder } from "./add-folder.ts";
@@ -305,6 +306,11 @@ export function registerConfiguration(
     registerDashboardLinks({ selector, source: projects.get }),
     registerIncludeCheck(projects),
     registerConfigurationSymbols(projects),
+    // F12 and references can arrive before the first debounced file check.
+    registerScriptNavigation(
+      { selector, source: projects.get },
+      async (doc) => (await options.live?.(doc))?.data,
+    ),
     problems,
     watchers,
     { dispose: () => clearTimeout(timer) },
