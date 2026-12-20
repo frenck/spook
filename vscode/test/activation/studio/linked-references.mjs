@@ -38,10 +38,9 @@ export async function checkLinkedReferences(page) {
   await local.waitFor();
   await managed.waitFor();
 
-  await page.keyboard.press("ControlOrMeta+Shift+e");
-  await managed.waitFor({ state: "hidden" });
-  await tab.click();
-  await target.waitFor();
+  await page.keyboard.press("ControlOrMeta+b");
+  await sidebar.waitFor({ state: "hidden" });
+  await target.click();
   console.log(
     "Found linked and managed light.hallway references from local YAML",
   );
