@@ -138,3 +138,64 @@ test("a did you mean suggestion is never a confirmed rename", async () => {
     "sensor.room does not exist. Did you mean sensor.room_2?",
   );
 });
+
+test("only valid state suggestions retain structured replacement evidence", async () => {
+  const yaml =
+    "alias: 👻\nmessage: \"{{ is_state('input_boolean.ghost', 'On') }}\"";
+  const start = yaml.indexOf("On");
+  const placeholders = {
+    entity_id: "input_boolean.ghost",
+    state: "On",
+    suggestion: "on",
+  };
+  const problem = {
+    from: start,
+    to: start + 2,
+    severity: "warning",
+    kind: "unknown_state",
+    key: "unknown_state_suggestion",
+    placeholders,
+  };
+  const [finding, ...others] = await checkTemplates(
+    reply({
+      findings: [
+        problem,
+        { ...problem, key: "unknown_state" },
+        { ...problem, key: "unknown_state_always_a_number" },
+        ...[
+          { entity_id: "ghost" },
+          { entity_id: "{{ lamp }}" },
+          { state: "" },
+          { suggestion: "On" },
+          { suggestion: "off\non" },
+          { suggestion: "   " },
+        ].map((values) => ({
+          ...problem,
+          placeholders: { ...placeholders, ...values },
+        })),
+      ],
+    }),
+    yaml,
+    "automation",
+  );
+  assert.deepEqual(finding, {
+    start,
+    end: start + 2,
+    severity: "warning",
+    message: "input_boolean.ghost is never On. Did you mean on?",
+    stateFix: { entity: "input_boolean.ghost", state: "On", suggestion: "on" },
+  });
+  for (const other of others) assert.ok(!("stateFix" in other));
+  await assert.rejects(
+    checkTemplates(
+      reply({
+        findings: [
+          { ...problem, placeholders: { ...placeholders, suggestion: 1 } },
+        ],
+      }),
+      yaml,
+      "automation",
+    ),
+    /invalid/,
+  );
+});

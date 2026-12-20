@@ -1,3 +1,4 @@
+import { checkStateFix } from "./state-fix.mjs";
 import { checkCleanup } from "./cleanup.mjs";
 import { checkFileScript, installFileScript } from "./script-definition.mjs";
 import {
@@ -338,6 +339,7 @@ lovelace:
     check: async (page) => {
       await checkLinkedReferences(page);
       await checkRename(page);
+      await checkStateFix(page);
     },
     home,
     installed,

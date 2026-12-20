@@ -1281,7 +1281,11 @@ suggestions include the current state and available options.
 
 **Spook: Check Templates** sends the managed YAML draft to its own Home
 Assistant instance for analysis. Results appear in Problems and clear when
-you edit or disconnect. This check does not publish or run the draft.
+you edit or disconnect. When Spook suggests a state for a literal comparison,
+**Quick Fix** shows both values, for example **Change “On” to “on”**.
+Review the suggestion before applying it. Spook changes only the quoted
+state and leaves computed comparisons alone. This check does not publish
+or run the draft.
 
 In trusted workspaces **Format Document** and **Format Selection** ask
 Spook to format recognized Jinja values in managed automations and scripts.

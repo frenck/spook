@@ -9,11 +9,22 @@ const messages: Record<string, string> =
 
 type Finding = {
   renamed?: boolean;
+  stateFix?: { entity: string; state: string; suggestion: string };
   start: number;
   end: number;
   message: string;
   severity: "error" | "warning" | "info";
 };
+
+function stateText(value: unknown): value is string {
+  return (
+    typeof value === "string" &&
+    value.length > 0 &&
+    value.length <= 255 &&
+    value.trim() === value &&
+    !/\p{Cc}/u.test(value)
+  );
+}
 
 function invalid(): never {
   throw new Error("Spook returned an invalid template check result.");
@@ -43,7 +54,18 @@ function finding(value: unknown, length: number): Finding {
     if (typeof replacement !== "string") invalid();
     return replacement;
   });
+  const { entity_id: entity, state, suggestion } = placeholders;
+  const stateFix =
+    key === "unknown_state_suggestion" &&
+    typeof entity === "string" &&
+    /^[a-z0-9]+(?:_[a-z0-9]+)*\.[a-z0-9]+(?:_[a-z0-9]+)*$/.test(entity) &&
+    stateText(state) &&
+    stateText(suggestion) &&
+    state !== suggestion
+      ? { entity, state, suggestion }
+      : undefined;
   return {
+    ...(stateFix ? { stateFix } : {}),
     start: from,
     end: to,
     message,

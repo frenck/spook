@@ -1,4 +1,7 @@
 import {
+  CodeAction,
+  CodeActionKind,
+  WorkspaceEdit,
   commands,
   Diagnostic,
   DiagnosticSeverity,
@@ -12,6 +15,7 @@ import {
 } from "vscode";
 import type { Remote } from "../../connection/session.ts";
 import type { Draft } from "../drafts/draft.ts";
+import { validatedStateEdit } from "./state-edit.ts";
 import { checkTemplates } from "./template-check.ts";
 
 const severity = {
@@ -26,6 +30,16 @@ export function registerTemplateChecks(
 ) {
   const issues = languages.createDiagnosticCollection("spook-templates");
   const pending = new Map<TextDocument, ReturnType<typeof setTimeout>>();
+  type Finding = Awaited<ReturnType<typeof checkTemplates>>[number];
+  let fixes = new WeakMap<
+    TextDocument,
+    {
+      draft: Draft;
+      current: () => boolean;
+      candidates: Map<Diagnostic, Finding>;
+    }
+  >();
+  const requests = new WeakMap<TextDocument, object>();
   let remote: Remote | undefined;
   let generation = 0;
 
@@ -48,8 +62,15 @@ export function registerTemplateChecks(
     }
     const version = doc.version;
     const epoch = generation;
+    const request = {};
+    requests.set(doc, request);
     const current = () =>
-      epoch === generation && !doc.isClosed && version === doc.version;
+      epoch === generation &&
+      requests.get(doc) === request &&
+      !doc.isClosed &&
+      version === doc.version &&
+      lookup(doc.uri) === draft &&
+      remote === home;
     try {
       const results = await checkTemplates(
         home.client,
@@ -57,9 +78,12 @@ export function registerTemplateChecks(
         draft.kind,
       );
       if (!current()) return;
+      const candidates = new Map<Diagnostic, Finding>();
+      fixes.set(doc, { draft, current, candidates });
       issues.set(
         doc.uri,
-        results.map(({ start, end, message, renamed, severity: level }) => {
+        results.map((finding) => {
+          const { start, end, message, renamed, severity: level } = finding;
           const item = new Diagnostic(
             new Range(doc.positionAt(start), doc.positionAt(end)),
             message,
@@ -67,6 +91,10 @@ export function registerTemplateChecks(
           );
           item.source = "Spook templates";
           if (renamed) item.code = "template.renamed";
+          if (finding.stateFix) {
+            item.code = "template.state";
+            candidates.set(item, finding);
+          }
           return item;
         }),
       );
@@ -107,6 +135,7 @@ export function registerTemplateChecks(
   }
   function reset() {
     generation++;
+    fixes = new WeakMap();
     issues.clear();
     for (const doc of pending.keys()) cancel(doc);
   }
@@ -117,6 +146,52 @@ export function registerTemplateChecks(
   }
   context.subscriptions.push(
     issues,
+    languages.registerCodeActionsProvider(
+      { scheme: "spook" },
+      {
+        provideCodeActions(doc, range, context, token) {
+          const source = fixes.get(doc);
+          if (
+            !source?.candidates.size ||
+            !source.current() ||
+            source.draft.busy ||
+            source.draft.accessIssue ||
+            token.isCancellationRequested ||
+            (context.only && !context.only.contains(CodeActionKind.QuickFix))
+          )
+            return;
+          for (const [issue, finding] of source.candidates) {
+            if (
+              !issue.range.intersection(range) ||
+              !context.diagnostics.some(
+                (item) =>
+                  item.source === issue.source &&
+                  item.code === issue.code &&
+                  item.message === issue.message &&
+                  item.range.isEqual(issue.range),
+              )
+            )
+              continue;
+            const edit = validatedStateEdit(
+              doc.getText(),
+              source.draft.kind,
+              finding,
+            );
+            if (!edit || !finding.stateFix) return;
+            const fix = new CodeAction(
+              `Change “${finding.stateFix.state}” to “${edit.text}”`,
+              CodeActionKind.QuickFix,
+            );
+            fix.diagnostics = [issue];
+            fix.edit = new WorkspaceEdit();
+            fix.edit.replace(doc.uri, issue.range, edit.text);
+            return [fix];
+          }
+          return;
+        },
+      },
+      { providedCodeActionKinds: [CodeActionKind.QuickFix] },
+    ),
     commands.registerCommand("spook.checkTemplates", async () => {
       const doc = window.activeTextEditor?.document;
       if (!doc || !lookup(doc.uri)) return;
@@ -128,12 +203,15 @@ export function registerTemplateChecks(
     }),
     workspace.onDidChangeTextDocument(({ document, contentChanges }) => {
       if (!contentChanges.length || !lookup(document.uri)) return;
+      fixes.delete(document);
       issues.delete(document.uri);
       schedule(document);
     }),
     workspace.onDidCloseTextDocument((doc) => {
       if (doc.uri.scheme !== "spook") return;
       cancel(doc);
+      requests.delete(doc);
+      fixes.delete(doc);
       issues.delete(doc.uri);
     }),
     workspace.onDidChangeConfiguration((event) => {
