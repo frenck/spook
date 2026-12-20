@@ -61,6 +61,10 @@ import { checkDebugger } from "../debug/studio.mjs";
 import { checkRuns } from "./runs.mjs";
 import { seedRename, checkRename, restoreRename } from "./entity-rename.mjs";
 import { checkLinkedReferences } from "./linked-references.mjs";
+import {
+  checkDashboardOutline,
+  installDashboardOutline,
+} from "./outline-dashboard.mjs";
 import { checkLive } from "./live.mjs";
 import { checkUnlinkedDashboard } from "./unlinked-dashboard.mjs";
 import {
@@ -175,6 +179,7 @@ async function managed(page, home, rollback = false) {
   await checkHallway(page, home);
   await checkLinkedCatalog(page, journal);
   await checkDraftPair(page, home);
+  await checkDashboardOutline(page);
 }
 
 let browser, home;
@@ -318,6 +323,7 @@ lovelace:
   const formatted = source.replace("alias:   ", "alias: ");
   assert.equal(readFileSync(file, "utf8"), formatted);
   console.log("Offline YAML navigation, formatting and save passed");
+  installDashboardOutline(project);
   installScriptLaunch(project);
   installAutomationDefinition(project);
   const linked =

@@ -1,5 +1,6 @@
 import { mkdirSync, renameSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
+import { reviewFix } from "../review.mjs";
 import { installBlueprint } from "../hallway/blueprint-home.mjs";
 
 const instance = "motion-instance.yaml";
@@ -109,13 +110,26 @@ export async function checkBlueprintInputs(page) {
     await page.keyboard.press("ControlOrMeta+w");
   }
   await open(instance);
-  await lines.filter({ hasText: "input:" }).click();
-  await page.keyboard.press("End");
-  for (let i = 0; i < 3; i++) await page.keyboard.press("ArrowLeft");
-  await page
-    .locator(".monaco-editor .squiggly-warning:visible")
-    .first()
-    .waitFor();
+  async function focusMissingInput() {
+    await lines.filter({ hasText: "input:" }).click();
+    await page.keyboard.press("End");
+    for (let i = 0; i < 3; i++) await page.keyboard.press("ArrowLeft");
+    await page
+      .locator(".monaco-editor .squiggly-warning:visible")
+      .first()
+      .waitFor();
+  }
+  await focusMissingInput();
+  await reviewFix(page, "Review missing blueprint inputs…", async () => {
+    await page
+      .locator(".tab.active:not(.dirty)")
+      .filter({ hasText: instance })
+      .waitFor();
+  });
+  await sensor.first().click();
+  await page.keyboard.press("ControlOrMeta+z");
+  await sensor.waitFor({ state: "hidden" });
+  await focusMissingInput();
   await page.keyboard.press("ControlOrMeta+.");
   await page
     .locator(".action-widget .monaco-list-row:visible")
