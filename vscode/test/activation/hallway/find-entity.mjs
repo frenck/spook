@@ -75,10 +75,8 @@ export async function checkFindEntity(page, home) {
     .waitFor();
   await input.fill("hallway lamp");
   await page.keyboard.press("Enter");
-  await rows
-    .filter({ hasText: /light\.hallway\b/ })
-    .first()
-    .click();
+  await picker.getByText("light.hallway", { exact: true }).waitFor();
+  await page.keyboard.press("Enter");
   await rows
     .filter({ hasText: "Copy entity ID" })
     .filter({ hasText: "light.hallway" })

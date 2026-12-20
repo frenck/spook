@@ -216,6 +216,30 @@ await workbench(testHome, async ({ home, page, command, status, picker }) => {
   await status("Test Home");
   const restored = nextConnection();
   await checkFindEntity(page, home);
+  await command("Search Home Assistant…");
+  await picker
+    .getByText("Search Home Assistant · Test Home", { exact: true })
+    .waitFor();
+  await picker.locator("input").first().fill(label);
+  await page.keyboard.press("Enter");
+  await picker.getByText(label, { exact: true }).first().click();
+  await picker
+    .getByPlaceholder(
+      "Filter by entity ID, name, alias, location, label or state",
+    )
+    .waitFor();
+  await picker
+    .getByText("automation.browser_smoke", { exact: true })
+    .first()
+    .click();
+  await picker
+    .locator(".monaco-list-row:visible")
+    .filter({ hasText: "Copy entity ID" })
+    .first()
+    .waitFor();
+  await page.keyboard.press("Escape");
+  await picker.waitFor({ state: "hidden" });
+  console.log("Inspected the automation through its matching label");
   await command("Find Entity…");
   await picker.getByText("Find entity · Test Home", { exact: true }).waitFor();
   await picker.locator("input").first().fill("script.browser_smoke");
