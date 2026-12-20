@@ -6,11 +6,20 @@ import type { ConfigurationFile } from "../../../src/editor/configuration/file-p
 const api =
   "data:text/javascript," +
   encodeURIComponent(`
+  export const workspace = {
+    onDidChangeConfiguration(fn) {
+      this.change = fn;
+      return {dispose:()=>delete this.change};
+    }
+  };
   export const languages = {
+    registrations: new Set(),
     registerColorProvider(selector, provider) {
       this.selector = selector;
       this.provider = provider;
-      return { dispose() {} };
+      const registration = {dispose:()=>this.registrations.delete(registration)};
+      this.registrations.add(registration);
+      return registration;
     }
   };
   export class Color {
@@ -27,7 +36,7 @@ const api =
   }
   export const TextEdit = { replace: (range, newText) => ({range, newText}) };
 `);
-const { languages } = await import(api);
+const { languages, workspace } = await import(api);
 const hooks = registerHooks({
   resolve(name, context, next) {
     return name === "vscode"
@@ -58,13 +67,29 @@ function fixture(text = theme, managed = false) {
     offsetAt: (position: number) => position,
   };
   const token = { isCancellationRequested: false };
-  const state = { area: "themes", current: true };
+  const state = {
+    area: "themes",
+    current: true,
+    enabled: undefined as boolean | undefined,
+    reads: 0,
+  };
+  workspace.getConfiguration = (section: string, uri: unknown) => {
+    assert.equal(section, "spook.colors");
+    assert.equal(uri, doc.uri);
+    return {
+      get(key: string, fallback: boolean) {
+        assert.equal(key, "preview");
+        return state.enabled ?? fallback;
+      },
+    };
+  };
   const selector = { scheme: "file", pattern: path };
   const local = {
     doc,
     selector,
     async source(target: unknown) {
       assert.equal(target, doc);
+      state.reads++;
       return {
         path,
         data: {
@@ -77,22 +102,24 @@ function fixture(text = theme, managed = false) {
       };
     },
   } as unknown as ConfigurationFile;
-  registerColors(managed ? undefined : local);
+  const registration = registerColors(managed ? undefined : local);
   assert.deepEqual(
     languages.selector,
     managed ? { scheme: "spook" } : selector,
   );
-  const provider = languages.provider;
+
   return {
     doc,
     state,
+    registration,
     token,
-    colors: (): Promise<Swatch[]> => provider.provideDocumentColors(doc, token),
+    colors: (): Promise<Swatch[]> =>
+      languages.provider.provideDocumentColors(doc, token),
     edits: (
       range: Span,
       alpha = 1,
     ): Promise<{ textEdit: { range: Span; newText: string } }[]> =>
-      provider.provideColorPresentations(
+      languages.provider.provideColorPresentations(
         { red: 0, green: 1, blue: 170 / 255, alpha },
         { document: doc, range },
         token,
@@ -137,13 +164,20 @@ test("editing RGB in a theme preserves the original rgba alpha, separators, quot
 });
 
 test("cached swatches and edits are discarded when the project or document changes during lookup", async () => {
-  for (const change of ["source", "version", "closed", "cancelled"]) {
+  for (const change of [
+    "source",
+    "version",
+    "closed",
+    "cancelled",
+    "disabled",
+  ]) {
     const h = fixture("color: '#abc'");
     const [swatch] = await h.colors();
     const colors = h.colors();
     const edits = h.edits(swatch.range);
     if (change === "source") h.state.current = false;
     if (change === "version") h.doc.version++;
+    if (change === "disabled") h.state.enabled = false;
     if (change === "closed") h.doc.isClosed = true;
     if (change === "cancelled") h.token.isCancellationRequested = true;
     assert.deepEqual(await colors, [], change);
@@ -158,4 +192,30 @@ test("managed YAML keeps ordinary color support without interpreting theme varia
     colors.map(({ range }) => text.slice(range.start, range.end)),
     ["'#123'"],
   );
+});
+
+test("turning off previews clears only Spook's swatches and edits without further project lookups", async () => {
+  for (const managed of [false, true]) {
+    const others = [...languages.registrations];
+    const h = fixture("color: '#abc'", managed);
+    const [swatch] = await h.colors();
+    const before = [...languages.registrations].at(-1);
+    const reads = h.state.reads;
+    const change = () =>
+      workspace.change({
+        affectsConfiguration: (key: string) => key === "spook.colors.preview",
+      });
+    h.state.enabled = false;
+    change();
+    assert.equal(languages.registrations.has(before), false);
+    assert.deepEqual(await h.colors(), []);
+    assert.deepEqual(await h.edits(swatch.range), []);
+    assert.equal(h.state.reads, reads);
+    h.state.enabled = true;
+    change();
+    assert.deepEqual(await h.colors(), [swatch]);
+    h.registration.dispose();
+    assert.equal(workspace.change, undefined);
+    assert.deepEqual([...languages.registrations], others);
+  }
 });

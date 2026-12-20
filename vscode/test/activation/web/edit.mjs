@@ -13,6 +13,7 @@ import { checkComparedInputs } from "../hallway/compare-inputs.mjs";
 import { checkFindEntity } from "../hallway/find-entity.mjs";
 import { checkHallway } from "../hallway/hallway.mjs";
 import { installHallway } from "../hallway/hallway-fixture.mjs";
+import { openHomeEditor } from "../home-editor.mjs";
 import { renameView } from "../rename-view.mjs";
 import {
   createCategory,
@@ -535,6 +536,26 @@ await workbench(testHome, async ({ home, page, command, status, picker }) => {
         "mdi:door-open",
       );
       assert.deepEqual(await dashboard(home.url, home.token), saved);
+      const editor = await openHomeEditor(
+        page.context().browser(),
+        home,
+        "1234567890123",
+      );
+      try {
+        await editor.goto(home.url + "/browser-test/night");
+        await editor
+          .locator("hui-button-card")
+          .filter({ hasText: "Open kitchen" })
+          .first()
+          .waitFor();
+        await editor
+          .locator("hui-markdown-card")
+          .filter({ hasText: "Keep this card" })
+          .first()
+          .waitFor();
+      } finally {
+        await editor.context().close();
+      }
       console.log(
         "Reopened a renamed dashboard button and icon with the sibling card and second view intact",
       );

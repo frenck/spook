@@ -131,3 +131,18 @@ test("a bare carriage return separates managed comments without changing offsets
     ["# first", "# second"],
   );
 });
+
+test("hiding comment diagnostics preserves anchor and directive spans and save review", () => {
+  const text = "%YAML 1.2\r\n---\r\n# 🌙\r\nvariables: &inputs {} # note";
+  const all = managedLossWarnings(text);
+  assert.deepEqual(managedLossWarnings(text, true), all);
+  assert.deepEqual(
+    managedLossWarnings(text, false),
+    all.filter(({ code }) => code !== "roundtrip.comment"),
+  );
+  assert.deepEqual(managedLossWarnings("# note\nsequence: []", false), []);
+  assert.deepEqual(
+    findLosses(text).map(({ kind }) => kind),
+    ["directive", "comment", "anchor", "comment"],
+  );
+});

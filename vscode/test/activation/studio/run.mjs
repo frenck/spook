@@ -1,3 +1,4 @@
+import { checkCleanup } from "./cleanup.mjs";
 import { checkFileScript, installFileScript } from "./script-definition.mjs";
 import {
   checkAutomationDefinition,
@@ -139,6 +140,7 @@ async function managed(page, home, rollback = false) {
   }
   await checkOptionalObserver(page, home, journal, open);
   await checkCompeting(page, home);
+  await checkCleanup(page, home);
   await checkRuns(page, home);
   await checkComparedInputs(page, home);
   await checkBlueprint(page, home);

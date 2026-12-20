@@ -125,9 +125,12 @@ export function registerYamlEditor(
     if (draft.kind !== "dashboard")
       local.push(...configurationSyntaxIssues(doc, draft.kind));
     local.push(
-      ...managedLossWarnings(text).map((issue) =>
-        diagnostic(issue, DiagnosticSeverity.Warning),
-      ),
+      ...managedLossWarnings(
+        text,
+        workspace
+          .getConfiguration("spook.cleanup", doc.uri)
+          .get("managedComments", true),
+      ).map((issue) => diagnostic(issue, DiagnosticSeverity.Warning)),
     );
     problems.set(doc.uri, local);
     if (issues.length) return capabilities.set(doc);

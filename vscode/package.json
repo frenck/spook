@@ -2836,6 +2836,32 @@
           "scope": "application",
           "description": "Warn about missing and disabled targets in open Spook drafts using the connected home’s registries and states."
         },
+        "spook.cleanup.managedComments": {
+          "type": "boolean",
+          "default": true,
+          "scope": "resource",
+          "description": "Warn about YAML comments that managed saves cannot preserve. Turning this off keeps the save review and other loss warnings."
+        },
+        "spook.colors.preview": {
+          "type": "boolean",
+          "default": true,
+          "scope": "resource",
+          "description": "Show Spook’s YAML color swatches and offer the color picker."
+        },
+        "spook.inlineDiagnosticsSeverity": {
+          "type": "string",
+          "enum": [
+            "all",
+            "errors"
+          ],
+          "default": "all",
+          "scope": "resource",
+          "enumDescriptions": [
+            "Show errors and warnings inline.",
+            "Show only errors inline."
+          ],
+          "description": "Choose which messages Spook shows beside YAML lines. This leaves squiggles, Problems and Error Lens settings unchanged."
+        },
         "spook.cleanup.deviceTriggers": {
           "type": "boolean",
           "default": true,

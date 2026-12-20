@@ -68,6 +68,7 @@ function host() {
     installed: false,
     errorLens: new Map<typeof first.document, Record<string, boolean>>(),
     mode: "auto",
+    severity: new Map<typeof first.document, string>(),
     disposed: false,
     reads: 0,
     issues: [issue(0, "Initial")],
@@ -95,8 +96,12 @@ function host() {
   });
   Object.assign(workspace, {
     getConfiguration: (section: string, doc: typeof first.document) => ({
-      get: (name: string) =>
-        section === "errorLens" ? state.errorLens.get(doc)?.[name] : state.mode,
+      get: (name: string, fallback?: string) => {
+        if (section === "errorLens") return state.errorLens.get(doc)?.[name];
+        if (name === "inlineDiagnosticsSeverity")
+          return state.severity.get(doc) ?? fallback;
+        return state.mode;
+      },
     }),
     onDidChangeConfiguration: listen("configuration"),
     onDidChangeTextDocument: listen("edit"),
@@ -213,5 +218,60 @@ test("edits clear both splits until fresh diagnostics arrive and unrelated event
   fire("diagnostics", { uris: [document.uri] });
   assert.equal(first.marks.length, 0);
   assert.equal(split.marks.length, 0);
+  registration.dispose();
+});
+
+test("errors-only filters inline messages per document and refreshes existing splits", () => {
+  const { first, state, fire } = host();
+  const split = editor();
+  split.document = first.document;
+  const managed = editor("spook");
+  window.visibleTextEditors.push(split, managed);
+  state.issues = [
+    issue(0, "Warning"),
+    issue(1, "Broken template", 0, "Spook templates"),
+    issue(2, "Info", 2),
+  ];
+  const config = {
+    affectsConfiguration: (key: string) =>
+      key === "spook.inlineDiagnosticsSeverity",
+  };
+  const registration = registerInlineDiagnostics();
+  assert.equal(first.marks.length, 2);
+  state.severity.set(first.document, "errors");
+  fire("configuration", config);
+  assert.deepEqual(
+    first.marks.map((m) => m.renderOptions.after.contentText),
+    ["Error · Broken template"],
+  );
+  assert.equal(first.marks, split.marks);
+  assert.equal(managed.marks.length, 2);
+  state.severity.set(first.document, "all");
+  fire("configuration", config);
+  assert.equal(first.marks.length, 2);
+  assert.equal(state.issues.length, 3);
+  registration.dispose();
+});
+
+test("errors-only respects off, auto and always with Error Lens installed", () => {
+  const { first, state, fire } = host();
+  state.installed = true;
+  state.severity.set(first.document, "errors");
+  state.issues = [issue(0, "Warning"), issue(1, "Error", 0)];
+  const registration = registerInlineDiagnostics();
+  assert.equal(first.marks.length, 0);
+  const config = {
+    affectsConfiguration: (key: string) => key === "spook.inlineDiagnostics",
+  };
+  state.mode = "always";
+  fire("configuration", config);
+  assert.deepEqual(
+    first.marks.map((mark) => mark.range.start.line),
+    [1],
+  );
+  state.mode = "off";
+  fire("configuration", config);
+  assert.equal(first.marks.length, 0);
+  assert.equal(state.reads, 1);
   registration.dispose();
 });

@@ -52,15 +52,20 @@ const warnings: Record<LossKind, string> = {
   directive: "Home Assistant discards this YAML directive when you save.",
 };
 
-// Show every occurrence in a managed document, including previously reviewed
-// losses. Keep the token text out of diagnostics.
-export function managedLossWarnings(text: string) {
-  return Array.from(losses(text), ({ kind, start, text }) => ({
-    start,
-    end: start + text.length,
-    message: warnings[kind],
-    code: "roundtrip." + kind,
-  }));
+// The comment preference applies only to diagnostics. Save review still
+// checks every loss through findLosses, including newly added comments.
+export function managedLossWarnings(text: string, showComments = true) {
+  const result = [];
+  for (const { kind, start, text: token } of losses(text)) {
+    if (!showComments && kind === "comment") continue;
+    result.push({
+      start,
+      end: start + token.length,
+      message: warnings[kind],
+      code: "roundtrip." + kind,
+    });
+  }
+  return result;
 }
 
 function lossKind(token: string): LossKind | undefined {

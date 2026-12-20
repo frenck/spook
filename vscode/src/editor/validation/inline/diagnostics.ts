@@ -13,7 +13,7 @@ import {
 } from "vscode";
 import { compact } from "../../hover/hover-card.ts";
 
-function messages(doc: TextDocument): DecorationOptions[] {
+function messages(doc: TextDocument, errorsOnly: boolean): DecorationOptions[] {
   const lines = new Map<
     number,
     { severity: DiagnosticSeverity; column: number; text: string }
@@ -28,7 +28,7 @@ function messages(doc: TextDocument): DecorationOptions[] {
       continue;
     if (
       severity !== DiagnosticSeverity.Error &&
-      severity !== DiagnosticSeverity.Warning
+      (errorsOnly || severity !== DiagnosticSeverity.Warning)
     )
       continue;
     const { line, character } = range.start;
@@ -85,14 +85,19 @@ export function registerInlineDiagnostics(): Disposable {
       if (changed && !changed.has(key)) continue;
       let marks = cache.get(doc);
       if (!marks) {
-        const mode = workspace
-          .getConfiguration("spook", doc)
-          .get<string>("inlineDiagnostics", "auto");
+        const settings = workspace.getConfiguration("spook", doc);
+        const mode = settings.get<string>("inlineDiagnostics", "auto");
         const enabled =
           mode === "always" ||
           (mode === "auto" && (!installed || !errorLensMessages(doc)));
         marks =
-          enabled && !doc.isClosed && !pending.has(key) ? messages(doc) : [];
+          enabled && !doc.isClosed && !pending.has(key)
+            ? messages(
+                doc,
+                settings.get<string>("inlineDiagnosticsSeverity", "all") ===
+                  "errors",
+              )
+            : [];
         cache.set(doc, marks);
       }
       if (marks.length) painted.add(editor);
@@ -114,6 +119,7 @@ export function registerInlineDiagnostics(): Disposable {
     workspace.onDidChangeConfiguration((event) => {
       if (
         event.affectsConfiguration("spook.inlineDiagnostics") ||
+        event.affectsConfiguration("spook.inlineDiagnosticsSeverity") ||
         event.affectsConfiguration("errorLens.enabled") ||
         event.affectsConfiguration("errorLens.messageEnabled")
       )

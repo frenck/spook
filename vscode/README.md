@@ -1136,14 +1136,17 @@ service payloads intact. Review the edits before saving.
 
 Search Settings for `@ext:frenck.spook` to adjust the feedback.
 
-| Setting                                | Default | What you can change                                           |
-| -------------------------------------- | ------- | ------------------------------------------------------------- |
-| `spook.cleanup.deviceTriggers`         | On      | Hide device trigger warnings independently.                   |
-| `spook.cleanup.legacySyntax`           | On      | Hide legacy key warnings while keeping quick fixes.           |
-| `spook.icons.preview`                  | On      | Hide inline icon previews while keeping hover and completion. |
-| `spook.templates.semanticHighlighting` | On      | Disable Spook’s Jinja highlighting in YAML.                   |
-| `spook.inlineDiagnostics`              | `auto`  | Leave inline messages to Error Lens or switch them off.       |
-| `spook.live.feedback`                  | `all`   | Show only results or stop live checks.                        |
+| Setting                                | Default | What you can change                                                                 |
+| -------------------------------------- | ------- | ----------------------------------------------------------------------------------- |
+| `spook.cleanup.deviceTriggers`         | On      | Hide device trigger warnings independently.                                         |
+| `spook.cleanup.legacySyntax`           | On      | Hide legacy key warnings while keeping quick fixes.                                 |
+| `spook.cleanup.managedComments`        | On      | Hide comment warnings during editing. Save review still checks for lost comments.   |
+| `spook.colors.preview`                 | On      | Hide Spook’s YAML color swatches and color picker.                                  |
+| `spook.inlineDiagnosticsSeverity`      | `all`   | Set to `errors` to keep warnings in Problems without printing them beside the line. |
+| `spook.icons.preview`                  | On      | Hide inline icon previews while keeping hover and completion.                       |
+| `spook.templates.semanticHighlighting` | On      | Disable Spook’s Jinja highlighting in YAML.                                         |
+| `spook.inlineDiagnostics`              | `auto`  | Leave inline messages to Error Lens or switch them off.                             |
+| `spook.live.feedback`                  | `all`   | Show only results or stop live checks.                                              |
 
 Dashboard gesture cleanup is available after validation. The action
 name and associated fields change together.
