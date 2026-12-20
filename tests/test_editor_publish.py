@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import ast
 import itertools
 import json
 import subprocess
@@ -309,3 +310,10 @@ def test_registry_missing(monkeypatch: pytest.MonkeyPatch) -> None:
         editor_publish.verify_registry("marketplace", TAG)
     attempts = 6
     assert run.call_count == attempts
+
+
+@pytest.mark.parametrize("filename", ["editor_package.py", "editor_publish.py"])
+def test_runner_python_syntax(filename: str) -> None:
+    """Signing and publication run on system Python outside the project environment."""
+    source = Path(editor_publish.__file__).with_name(filename)
+    ast.parse(source.read_text(), filename=filename, feature_version=(3, 11))

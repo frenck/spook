@@ -167,6 +167,11 @@ def verify_registry(registry: str, tag: str) -> None:
         else ("ovsx", f"frenck.spook@{version}")
     )
     tool = editor_package.EDITOR / "node_modules" / ".bin" / client
+    lookup_errors = (
+        subprocess.SubprocessError,
+        json.JSONDecodeError,
+        UnicodeDecodeError,
+    )
     for delay in (0, 5, 10, 20, 30, 45):
         if delay:
             time.sleep(delay)
@@ -178,7 +183,7 @@ def verify_registry(registry: str, tag: str) -> None:
                 timeout=20,
             )
             metadata = json.loads(result.stdout)
-        except subprocess.SubprocessError, json.JSONDecodeError, UnicodeDecodeError:
+        except lookup_errors:
             continue
         if registry_has_version(registry, version, metadata):
             return
