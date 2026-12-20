@@ -1,11 +1,11 @@
 import { isMap, isScalar, type Scalar } from "yaml";
 import { typo } from "../../validation/input-schema.ts";
 import { selectorHelp } from "./selector-help.ts";
-import { selectorMaps } from "./selector-position.ts";
+import { selectorMaps, type SelectorScope } from "./selector-position.ts";
 import { selectorValues } from "./selector-values.ts";
 
 type Problem = {
-  code: "blueprint.selector";
+  code: `${SelectorScope}.selector`;
   start: number;
   end: number;
   message: string;
@@ -29,7 +29,10 @@ function flag(value: Scalar<string>) {
   if (["0", "false", "no", "off", "disable"].includes(word)) return false;
 }
 
-export function selectorProblems(text: string) {
+export function selectorProblems(
+  text: string,
+  scope: SelectorScope = "blueprint",
+) {
   const result: Problem[] = [];
   if (!text.includes("selector")) return result;
   function issue(
@@ -45,7 +48,7 @@ export function selectorProblems(text: string) {
       ?.filter((choice) => typo(node.value.toLowerCase(), choice))
       .slice(0, 4);
     result.push({
-      code: "blueprint.selector",
+      code: `${scope}.selector`,
       start,
       end,
       message,
@@ -53,11 +56,16 @@ export function selectorProblems(text: string) {
       ...(replacements?.length && { replacements }),
     });
   }
-  for (const map of selectorMaps(text)) {
+  for (const map of selectorMaps(text, scope)) {
     if (map.items.some(({ key }) => !literal(key))) continue;
     if (map.items.length !== 1) {
       for (const { key } of map.items.slice(1))
-        issue(key, "An input can have only one selector type.");
+        issue(
+          key,
+          scope === "script"
+            ? "A field can have only one selector type."
+            : "An input can have only one selector type.",
+        );
       continue;
     }
     const { key, value } = map.items[0];
@@ -68,7 +76,9 @@ export function selectorProblems(text: string) {
     if (!options.length) {
       issue(
         key,
-        "Unknown blueprint selector.",
+        scope === "script"
+          ? "Unknown script field selector."
+          : "Unknown blueprint selector.",
         selectorHelp()
           .filter((item) => !item.legacy)
           .map((item) => item.name),

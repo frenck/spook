@@ -1,10 +1,8 @@
+import { selectorCard, selectorValueItems } from "./selector-items.ts";
 import { selectorHelp } from "./selector-help.ts";
 import { selectorValues } from "./selector-values.ts";
 import { selectorProblems } from "./selector-problems.ts";
-import {
-  selectorPosition,
-  selectorValuePosition,
-} from "./selector-position.ts";
+import { selectorPosition } from "./selector-position.ts";
 import { inputHover } from "./input-hover.ts";
 import {
   CodeAction,
@@ -175,23 +173,6 @@ async function at(
   }
 }
 
-function selectorCard(
-  item: ReturnType<typeof selectorHelp>[number],
-  selector?: string,
-) {
-  const title = selector ? selector + "." + item.name : item.name;
-  const card = new MarkdownString(
-    "**" + title + "**" + (item.required ? " · Required" : "") + "\n\n",
-  );
-  card.appendText(item.description);
-  const values = selector ? selectorValues(selector, item.name) : [];
-  if (values.length > 1)
-    card.appendMarkdown("\n\n" + values.map((v) => "`" + v + "`").join(" · "));
-  return card.appendMarkdown(
-    "\n\n[Home Assistant selectors](https://www.home-assistant.io/docs/blueprint/selectors/)",
-  );
-}
-
 async function suggestions(
   doc: TextDocument,
   source: ConfigurationSource,
@@ -201,29 +182,8 @@ async function suggestions(
 ) {
   const text = doc.getText();
   if (blueprintDomain(source.path)) {
-    const value = selectorValuePosition(text, offset);
-    if (value) {
-      const values = selectorValues(value.selector, value.option);
-      const field = selectorHelp(value.selector).find(
-        (field) => field.name === value.option,
-      );
-      if (!field) return;
-      const boolean = values[0] === "true";
-      const strip = boolean ? value.quote.length : 0;
-      const replace = range(doc, {
-        start: value.start - strip,
-        end: value.end + strip,
-      });
-      return values.map((name) => {
-        const item = new CompletionItem(name, CompletionItemKind.Value);
-        item.insertText = name;
-        item.range = replace;
-        if (strip) item.filterText = value.quote + name + value.quote;
-        item.detail = field.description;
-        item.documentation = selectorCard(field, value.selector);
-        return item;
-      });
-    }
+    const options = selectorValueItems(doc, text, offset, 0, "blueprint");
+    if (options) return options;
     const key = selectorPosition(text, offset);
     if (key) {
       if (!key.selector && key.existing.length) return [];

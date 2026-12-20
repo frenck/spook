@@ -329,6 +329,11 @@ const slots: Partial<Record<Section, Fields>> = {
   },
 };
 
+export const fieldKeys = Object.keys(slots.field!);
+export function fieldHelp(key: string) {
+  return lookup(slots.field, key)?.[1];
+}
+
 function lookup(fields: Fields | undefined, key: string) {
   return fields && Object.hasOwn(fields, key) ? fields[key] : undefined;
 }

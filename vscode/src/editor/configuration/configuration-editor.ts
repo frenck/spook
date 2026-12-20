@@ -1,3 +1,4 @@
+import { selectorProblems } from "./blueprints/selector-problems.ts";
 import { registerConfigurationFolder } from "./add-folder.ts";
 import { responseProblems } from "../validation/response-values.ts";
 import { durationProblems } from "../validation/duration.ts";
@@ -227,9 +228,14 @@ export function registerConfiguration(
         }
       }
       const domain = flowContext(source);
-      if (/\b(?:for|delay|timeout|response_variable)["']?\s*:/.test(text))
+      if (
+        /\b(?:for|delay|timeout|response_variable|selector)["']?\s*:/.test(text)
+      )
         for (const section of documentSections(doc, domain)) {
           const problems = [
+            ...(section.kind === "script"
+              ? selectorProblems(section.text, "script")
+              : []),
             ...durationProblems(section.text, section.kind).map((problem) => ({
               ...problem,
               code: "duration.unit",
@@ -245,7 +251,8 @@ export function registerConfiguration(
                 doc.positionAt(section.start + problem.end),
               ),
               problem.message,
-              problem.code === "response.empty"
+              problem.code === "response.empty" ||
+                ("uncertain" in problem && problem.uncertain)
                 ? DiagnosticSeverity.Warning
                 : DiagnosticSeverity.Error,
             );

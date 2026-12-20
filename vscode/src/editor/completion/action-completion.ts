@@ -1,3 +1,10 @@
+import {
+  selectorValueItems,
+  selectorCard,
+} from "../configuration/blueprints/selector-items.ts";
+import { selectorPosition } from "../configuration/blueprints/selector-position.ts";
+import { selectorHelp } from "../configuration/blueprints/selector-help.ts";
+import { scriptFieldValues } from "../scripts/field-values.ts";
 import { scriptInputsAt } from "./action-position.ts";
 import { durationStart } from "./duration-start.ts";
 import { durationHover } from "../hover/duration.ts";
@@ -90,6 +97,25 @@ export function registerActionCompletion(
         const stale = () => token.isCancellationRequested || !source.current();
         if (stale()) return;
         const offset = cursor - start;
+        if (kind === "script" && text.includes("fields")) {
+          const values = selectorValueItems(doc, text, offset, start, "script");
+          if (values) return values;
+          const field = scriptFieldValues(text, offset);
+          if (field)
+            return field.items.map(({ label, insert }) => {
+              const item = new CompletionItem(label, CompletionItemKind.Value);
+              item.range = new Range(
+                doc.positionAt(start + field.start),
+                doc.positionAt(start + field.end),
+              );
+              item.insertText = insert;
+              const quote = text[field.start];
+              if (quote === "'" || quote === '"')
+                item.filterText = quote + label;
+              item.detail = "Script input";
+              return item;
+            });
+        }
         const empty = kind && durationStart(text, offset, kind);
         const duration =
           empty ?? (kind && durationPosition(text, offset, kind));
@@ -121,7 +147,11 @@ export function registerActionCompletion(
         if (!span) {
           if (kind === "dashboard")
             return gestureItems(doc, text, start, offset);
-          if (!kind || !data) return;
+          if (
+            !kind ||
+            (!data && (kind !== "script" || !text.includes("fields")))
+          )
+            return;
           const items = await structureItems(
             doc,
             text,
@@ -260,6 +290,22 @@ export function registerActionCompletion(
               doc.positionAt(start + unit.end),
             ),
           );
+      }
+      if (kind === "script" && text.includes("fields")) {
+        const key = selectorPosition(text, offset, "script");
+        if (key?.word) {
+          const field = selectorHelp(key.selector).find(
+            (item) => item.name === key.word,
+          );
+          if (field)
+            return new Hover(
+              selectorCard(field, key.selector),
+              new Range(
+                doc.positionAt(start + key.start),
+                doc.positionAt(start + key.end),
+              ),
+            );
+        }
       }
       const key =
         kind === "dashboard"

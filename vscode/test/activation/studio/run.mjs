@@ -3,6 +3,7 @@ import {
   checkBlueprintInputs,
 } from "./blueprint-inputs.mjs";
 import { installSentences, checkSentences } from "./sentences.mjs";
+import { checkScriptSelector } from "./script-selector.mjs";
 import { checkUpgrade } from "../adoption/upgrade.mjs";
 import { checkUnrelated } from "./unrelated.mjs";
 import { checkNested, installNested } from "./nested.mjs";
@@ -145,7 +146,7 @@ try {
     );
   writeFileSync(
     join(project, "scripts", "welcome.yaml"),
-    "fields:\n  room:\n    name: Greeting location\nsequence: []\n",
+    "fields:\n  room:\n    name: Greeting location\n    selector:\n      number:\n        min: 0\n        max: 100\n        mode: box\nsequence: []\n",
   );
   writeFileSync(
     join(project, "scripts", "arrival.yaml"),
@@ -243,6 +244,7 @@ lovelace:
       .click();
     await checkSentences(page);
     await checkBlueprintInputs(page);
+    await checkScriptSelector(page);
     await offline(page);
   });
   assert.equal(

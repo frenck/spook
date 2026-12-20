@@ -8,7 +8,33 @@ import {
 import type { DocumentKind } from "../drafts/draft.ts";
 import type { HomeData } from "../home/home-data.ts";
 import { structurePosition } from "./structure-position.ts";
-import { structureSuggestions } from "./structure.ts";
+import { fieldHelp, fieldKeys } from "../hover/structure-hover.ts";
+import { selectorHelp } from "../configuration/blueprints/selector-help.ts";
+import { selectorCard } from "../configuration/blueprints/selector-items.ts";
+import { selectorValues } from "../configuration/blueprints/selector-values.ts";
+import { structureCatalog, structureSuggestions } from "./structure.ts";
+
+let offlineCatalog: ReturnType<typeof structureCatalog>;
+
+function offlineFields() {
+  if (offlineCatalog) return offlineCatalog;
+  const selectors = Object.fromEntries(
+    selectorHelp()
+      .filter((item) => !item.legacy)
+      .map(({ name }) => [
+        name,
+        selectorHelp(name)
+          .filter((item) => !item.legacy)
+          .map((item) => item.name),
+      ]),
+  );
+  offlineCatalog = structureCatalog({
+    actions: {},
+    field: fieldKeys,
+    selectors,
+  });
+  return offlineCatalog;
+}
 
 export async function structureItems(
   doc: TextDocument,
@@ -16,7 +42,7 @@ export async function structureItems(
   start: number,
   offset: number,
   kind: DocumentKind,
-  data: HomeData,
+  data?: HomeData,
 ) {
   const position = structurePosition(text, offset, kind);
   if (!position) return;
@@ -24,7 +50,12 @@ export async function structureItems(
     doc.positionAt(start + position.start),
     doc.positionAt(start + position.end),
   );
-  const catalog = await data.structure().catch(() => undefined);
+  const field = position.section === "field";
+  const selector =
+    position.section === "selector" || position.section === "settings";
+  const live = await data?.structure().catch(() => undefined);
+  const catalog = live ?? (field || selector ? offlineFields() : undefined);
+  const help = selector ? selectorHelp(position.selector) : [];
   return structureSuggestions(catalog, kind, position).map(
     ({ key, snippet, suggest }) => {
       const item = new CompletionItem(
@@ -38,7 +69,23 @@ export async function structureItems(
       // adjustment only sees leading whitespace and would misalign sibling keys.
       item.keepWhitespace = true;
       item.insertText = new SnippetString(snippet);
-      if (suggest)
+      if (field) item.detail = fieldHelp(key);
+      const option = help.find((entry) => entry.name === key);
+      if (option) {
+        item.detail =
+          (option.required ? "Required · " : "") + option.description;
+        item.documentation = selectorCard(option, position.selector);
+        item.sortText = (option.required ? "0" : "1") + key;
+      }
+      if (
+        suggest ||
+        (!position.hasValue &&
+          !position.comment &&
+          ((position.selector &&
+            selectorValues(position.selector, key).length) ||
+            (field &&
+              ["required", "advanced", "example", "default"].includes(key))))
+      )
         item.command = {
           command: "editor.action.triggerSuggest",
           title: "Suggest values",

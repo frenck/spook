@@ -141,3 +141,59 @@ test("only direct options of a single selector have value positions", () => {
   ])
     assert.equal(value(raw), undefined, raw);
 });
+
+test("script field selector keys and values use offsets in the original slice", () => {
+  const prefix = "fields:\r\n  Lamp:\r\n    selector:\r\n      ";
+  const partial = prefix + "ent";
+  assert.equal(selectorPosition(partial, partial.length), undefined);
+  assert.deepEqual(selectorPosition(partial, partial.length, "script"), {
+    start: prefix.length,
+    end: partial.length,
+    word: "ent",
+    existing: [],
+  });
+  const text =
+    prefix + "entity:\r\n        multiple: 'tr' # keep\r\nsequence: []";
+  const start = text.indexOf("multiple");
+  assert.deepEqual(selectorPosition(text, start, "script"), {
+    start,
+    end: start + 8,
+    word: "multiple",
+    existing: [],
+    selector: "entity",
+  });
+  const value = text.indexOf("'tr'") + 1;
+  assert.deepEqual(selectorValuePosition(text, value + 1, "script"), {
+    start: value,
+    end: value + 2,
+    quote: "'",
+    selector: "entity",
+    option: "multiple",
+  });
+});
+
+test("script scope never follows nested examples, sections or other documents", () => {
+  for (const prefix of [
+    "fields:\n  lamp:\n    example:",
+    "fields:\n  lamp:\n    default:",
+    "fields:\n  options:\n    input:\n      lamp:",
+    "blueprint:\n  input:\n    lamp:",
+    "hall:\n  fields:\n    lamp:",
+    "sequence:\n  - variables:\n      fields:\n        lamp:",
+    "fields:\n  lamp: &shared",
+  ]) {
+    const text =
+      prefix +
+      "\n          selector:\n            entity:\n              multiple: true";
+    assert.equal(
+      selectorPosition(text, text.indexOf("entity"), "script"),
+      undefined,
+      prefix,
+    );
+    assert.equal(
+      selectorValuePosition(text, text.length, "script"),
+      undefined,
+      prefix,
+    );
+  }
+});

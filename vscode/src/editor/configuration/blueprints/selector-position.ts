@@ -1,17 +1,19 @@
 import { isMap, isScalar, parseDocument, type YAMLMap } from "yaml";
 
+export type SelectorScope = "blueprint" | "script";
+
 function plainMap(node: unknown): node is YAMLMap {
   return isMap(node) && !node.tag && !node.anchor && !node.has("<<");
 }
 
 // A section can group inputs one level deep. Never follow a selector-shaped
 // object inside an input's default, an action or another arbitrary mapping.
-function* selectors(node: unknown, section = false): Generator<YAMLMap> {
+function* selectors(node: unknown, allowSections: boolean): Generator<YAMLMap> {
   if (!plainMap(node)) return;
   for (const { key, value } of node.items) {
     if (!isScalar(key) || key.tag || key.anchor || !plainMap(value)) continue;
     if (value.has("input")) {
-      if (!section) yield* selectors(value.get("input", true), true);
+      if (allowSections) yield* selectors(value.get("input", true), false);
       continue;
     }
     const selector = value.get("selector", true);
@@ -19,7 +21,10 @@ function* selectors(node: unknown, section = false): Generator<YAMLMap> {
   }
 }
 
-export function* selectorMaps(source: string) {
+export function* selectorMaps(
+  source: string,
+  scope: SelectorScope = "blueprint",
+) {
   const doc = parseDocument(source, {
     schema: "failsafe",
     resolveKnownTags: false,
@@ -27,10 +32,14 @@ export function* selectorMaps(source: string) {
     logLevel: "error",
   });
   if (doc.errors.length || !plainMap(doc.contents)) return;
+  if (scope === "script") {
+    yield* selectors(doc.contents.get("fields", true), false);
+    return;
+  }
   const meta = doc.contents.get("blueprint", true);
   if (!plainMap(meta)) return;
 
-  yield* selectors(meta.get("input", true));
+  yield* selectors(meta.get("input", true), true);
 }
 
 function directOptions(map: YAMLMap) {
@@ -46,7 +55,11 @@ function directOptions(map: YAMLMap) {
     return { selector: key.value, fields: value };
 }
 
-export function selectorPosition(text: string, offset: number) {
+export function selectorPosition(
+  text: string,
+  offset: number,
+  scope: SelectorScope = "blueprint",
+) {
   if (
     !Number.isInteger(offset) ||
     offset < 0 ||
@@ -98,7 +111,7 @@ export function selectorPosition(text: string, offset: number) {
       return { start, end, word, existing, ...(selector && { selector }) };
   }
 
-  for (const map of selectorMaps(source)) {
+  for (const map of selectorMaps(source, scope)) {
     const type = match(map);
     if (type) return type;
     const options = directOptions(map);
@@ -108,7 +121,11 @@ export function selectorPosition(text: string, offset: number) {
   }
 }
 
-export function selectorValuePosition(text: string, offset: number) {
+export function selectorValuePosition(
+  text: string,
+  offset: number,
+  scope: SelectorScope = "blueprint",
+) {
   if (
     !Number.isInteger(offset) ||
     offset < 0 ||
@@ -132,7 +149,7 @@ export function selectorValuePosition(text: string, offset: number) {
   // A probe gives an empty value a real range and excludes block scalar
   // content or a continued plain value extending onto the next line.
   const source = text.slice(0, start) + "x" + text.slice(end);
-  for (const map of selectorMaps(source)) {
+  for (const map of selectorMaps(source, scope)) {
     const options = directOptions(map);
     if (!options || options.fields.flow) continue;
     const pair = options.fields.items.find(

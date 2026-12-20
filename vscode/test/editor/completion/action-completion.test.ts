@@ -7,7 +7,7 @@ const stub =
   "data:text/javascript," +
   encodeURIComponent(`
   export const commands={}, env={}, window={}, workspace={}, Uri={}, ColorThemeKind={},
-    CompletionItemKind={}, Location={}, Position={}, SnippetString={}, SignatureInformation={},
+    CompletionItemKind={}, Location={}, Position={}, SignatureInformation={},
     SignatureHelp={}, ParameterInformation={}, Disposable={from(){}};
   export const languages = {
     registerCompletionItemProvider(_, provider){this.completion ??= provider},
@@ -15,6 +15,7 @@ const stub =
     registerSignatureHelpProvider(){}
   };
   export class Range {constructor(start,end){this.start=start;this.end=end}}
+  export class SnippetString {constructor(value){this.value=value}}
   export class CompletionItem {constructor(label){this.label=label}}
   export class Hover {constructor(contents,range){this.contents=contents;this.range=range}}
   export class MarkdownString {
@@ -283,5 +284,44 @@ test("a blank script launch mapping starts an input from the renamed target at t
   assert.deepEqual(
     [field.range.start, field.range.end],
     [start + text.length - 1, start + text.length],
+  );
+});
+
+test("script fields, selector settings, hovers and defaults work without a connection", async () => {
+  const start = 83;
+  const root = "fields:\n  lamp:\n    ";
+  const selector = root + "selector:\n      ";
+  const number = selector + "number:\n        ";
+  const complete = (text: string) =>
+    completionProvider({ text, start, kind: "script" })();
+  const find = async (text: string, label: string) =>
+    (await complete(text)).find(
+      (item: { label: string }) => item.label === label,
+    );
+  assert.match((await find(root + "req", "required")).detail, /required/);
+  assert.match(
+    (await find(selector + "num", "number")).insertText.value,
+    /^number:/,
+  );
+  assert.match((await find(number + "mo", "mode")).detail, /slider/);
+  const value = await find(number + "mode: sl", "slider");
+  assert.equal(value.insertText, "slider");
+  assert.equal(value.range.start, start + number.length + 6);
+  const hover = await languages.hover.provideHover(
+    { positionAt: (i: number) => i, offsetAt: (i: number) => i },
+    start + number.length + 1,
+    {},
+  );
+  assert.match(hover.contents.value, /number.mode/);
+  assert.equal(hover.range.start, start + number.length);
+  assert.equal((await find(root + "advanced: ", "true")).insertText, "true");
+  assert.equal(
+    (
+      await find(
+        selector + 'select:\n        options: ["on", "off"]\n    default: o',
+        "on",
+      )
+    ).insertText,
+    '"on"',
   );
 });

@@ -1,3 +1,4 @@
+import { selectorProblems } from "../configuration/blueprints/selector-problems.ts";
 import { responseProblems } from "../validation/response-values.ts";
 import { durationProblems } from "../validation/duration.ts";
 import { scriptInputProblems } from "../scripts/input-check.ts";
@@ -95,6 +96,16 @@ export function registerYamlEditor(
           diagnostic(
             { ...problem, code: "duration.unit" },
             DiagnosticSeverity.Error,
+          ),
+        );
+    if (!issues.length && draft.kind === "script")
+      for (const problem of selectorProblems(text, "script"))
+        local.push(
+          diagnostic(
+            problem,
+            problem.uncertain
+              ? DiagnosticSeverity.Warning
+              : DiagnosticSeverity.Error,
           ),
         );
     if (!issues.length && text.includes("response_variable"))

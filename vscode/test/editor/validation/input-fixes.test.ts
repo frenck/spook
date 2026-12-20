@@ -58,11 +58,12 @@ async function fixes(scope: "trigger" | "condition", prefix: string) {
 
 async function fixesAt(
   data: ReturnType<typeof homeData> | undefined,
-  kind: "automation" | "dashboard",
+  kind: "automation" | "dashboard" | "script",
   text: string,
   prefix: string,
   target: string,
   code: string,
+  message?: string,
 ) {
   const source = prefix + text;
   registerInputFixes(async () => ({
@@ -86,7 +87,18 @@ async function fixesAt(
     { start },
     {
       triggerKind: 2,
-      diagnostics: [{ source: "Spook", code, range: { contains: () => true } }],
+      diagnostics: [
+        {
+          source: "Spook",
+          code,
+          message,
+          range: {
+            contains: () => true,
+            isEqual: (r: { start: number; end: number }) =>
+              r.start === start && r.end === start + target.length,
+          },
+        },
+      ],
     },
     {},
   );
@@ -435,4 +447,27 @@ test("managed blueprint fixes replace the empty map and preserve its comment", a
   assert.equal(range.start, start + "input:".length);
   assert.equal(range.end, text.indexOf("\r\nmode:"));
   assert.equal(value, " # keep\r\n    lamp: ");
+});
+
+test("script selector fixes check the diagnostic and edit only its setting", async () => {
+  for (const prefix of ["", "# script 👻\r\n"]) {
+    const fix = (message: string) =>
+      fixesAt(
+        undefined,
+        "script",
+        "fields:\n  speed:\n    selector:\n      number:\n        mde: box # control\nsequence: []",
+        prefix,
+        "mde",
+        "script.selector",
+        message,
+      );
+    const { actions, start } = await fix(
+      "Unknown option for the number selector.",
+    );
+    assert.equal(actions.length, 1);
+    assert.equal(actions[0].edit.value, "mode");
+    assert.equal(actions[0].edit.range.start, start);
+    assert.equal(actions[0].edit.range.end, start + 3);
+    assert.equal((await fix("stale")).actions, undefined);
+  }
 });

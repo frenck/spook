@@ -1,3 +1,4 @@
+import { selectorProblems } from "../configuration/blueprints/selector-problems.ts";
 import { durationProblems } from "./duration.ts";
 import { scriptInputProblems } from "../scripts/input-check.ts";
 import { scriptInputEdit } from "../scripts/input-edit.ts";
@@ -42,6 +43,48 @@ export function registerInputFixes(resolve: ResolveSource) {
         const cancelled = () =>
           token.isCancellationRequested || !source.current();
         if (cancelled()) return;
+        if (
+          kind === "script" &&
+          context.diagnostics.some((d) => d.code === "script.selector")
+        ) {
+          for (const issue of selectorProblems(text, "script")) {
+            if (
+              !issue.replacements?.length ||
+              offset < issue.start ||
+              offset > issue.end
+            )
+              continue;
+            const span = new Range(
+              doc.positionAt(base + issue.start),
+              doc.positionAt(base + issue.end),
+            );
+            const diagnostic = context.diagnostics.find(
+              (d) =>
+                d.source === "Spook" &&
+                d.code === issue.code &&
+                d.range.isEqual(span) &&
+                d.message === issue.message,
+            );
+            if (!diagnostic) continue;
+            if (local) {
+              try {
+                checkSectionEdit(doc, { start: base, text });
+              } catch {
+                return;
+              }
+            }
+            return issue.replacements.map((replacement) => {
+              const fix = new CodeAction(
+                "Replace with “" + replacement + "”",
+                CodeActionKind.QuickFix,
+              );
+              fix.diagnostics = [diagnostic];
+              fix.edit = new WorkspaceEdit();
+              fix.edit.replace(doc.uri, span, replacement);
+              return fix;
+            });
+          }
+        }
         const unit = context.diagnostics.find(
           (issue) =>
             issue.source === "Spook" &&

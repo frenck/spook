@@ -1638,6 +1638,16 @@ to choose an enabled alternative. IDs already in the condition are omitted.
 
 ## Call a script
 
+When defining a script, press **Ctrl+Space** under an entry in `fields:`
+to add its description, selector or other settings. Under `selector:`, choose
+a control and hover over its settings for examples and the Home Assistant
+documentation. For a number selector, try **Ctrl+Space** after `mode:` to
+choose `box` or `slider`. **Quick Fix** can correct a misspelled setting.
+
+Spook suggests boolean values for `required` and `advanced`. For boolean and
+single-choice selectors it also suggests values for `default` and `example`.
+These suggestions work offline in local scripts and managed drafts.
+
 Hover over the action to see whether the caller waits. A direct call such as
 `script.welcome` waits for completion and receives errors. With
 `script.turn_on`, later actions continue while the script runs. Use a direct

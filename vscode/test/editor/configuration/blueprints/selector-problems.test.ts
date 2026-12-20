@@ -111,3 +111,29 @@ test("defer selector checks for unresolved tags, merges and unrelated YAML", () 
     assert.deepEqual(selectorProblems(blueprint(raw)), [], raw);
   assert.deepEqual(selectorProblems("selector: {entity: {mutiple: true}}"), []);
 });
+
+test("script diagnostics check only direct selectors on root fields", () => {
+  const text = `fields:
+  lamp:
+    selector: {entity: {mutiple: true}}
+    example: {selector: {entitty: {}}}
+  other:
+    input: {nested: {selector: {entitty: {}}}}
+  room:
+    selector: {aera: {}}
+sequence:
+  - variables: {fields: {device: {selector: {devic: {}}}}}
+`;
+  assert.deepEqual(selectorProblems(text), []);
+  const problems = selectorProblems(text, "script");
+  assert.deepEqual(
+    problems.map(({ start, end }) => text.slice(start, end)),
+    ["mutiple", "aera"],
+  );
+  for (const problem of problems) {
+    assert.equal(problem.code, "script.selector");
+    assert.doesNotMatch(problem.message, /blueprint/i);
+  }
+  assert.ok(problems[0].replacements?.includes("multiple"));
+  assert.deepEqual(selectorProblems(blueprint("{entitty: {}}"), "script"), []);
+});
