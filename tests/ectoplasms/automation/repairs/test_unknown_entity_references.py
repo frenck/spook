@@ -37,6 +37,7 @@ from custom_components.spook.references.action_extraction import (
     async_extract_entities_from_value,
 )
 from custom_components.spook.references.entity_filtering import async_get_all_services
+from custom_components.spook.references.entity_renames import async_setup_entity_renames
 from custom_components.spook.ectoplasms.automation.repairs.unknown_entity_references import (
     SpookRepair,
     extract_entities_from_automation_config,
@@ -870,6 +871,47 @@ async def test_plural_condition_entity_is_reported_unknown(
     assert await repair._async_compute_unknown_references(entity) == {
         "input_boolean.snooze_uptime_alerts"
     }
+
+
+@pytest.mark.parametrize("still_written", [False, True])
+async def test_a_device_action_on_a_renamed_entity_is_not_reported(
+    hass: HomeAssistant, entity_registry: er.EntityRegistry, *, still_written: bool
+) -> None:
+    """A device action naming its entity by registry ID survives a rename.
+
+    Home Assistant's list keeps the entity ID the registry ID stood for when
+    the automation loaded, here `button.old`. The step still names the same
+    entity, so that is no unknown reference, unless the old ID is also
+    written down somewhere else.
+    """
+    await async_setup_entity_renames(hass)
+    entry = entity_registry.async_get_or_create(
+        "button", "test", "restart", suggested_object_id="old"
+    )
+    entity_registry.async_update_entity("button.old", new_entity_id="button.new")
+    await hass.async_block_till_done()
+
+    actions: list[dict[str, Any]] = [
+        {
+            "device_id": "abc123",
+            "domain": "button",
+            "entity_id": entry.id,
+            "type": "press",
+        }
+    ]
+    if still_written:
+        actions.append({"action": "button.press", "entity_id": "button.old"})
+    entity = MockAutomationEntity(
+        raw_config={"actions": actions},
+        referenced_entities={"button.old"},
+    )
+    repair = SpookRepair(hass)
+    repair._known_entity_ids = {"button.new"}
+    repair._known_services = async_get_all_services(hass)
+
+    assert await repair._async_compute_unknown_references(entity) == (
+        {"button.old"} if still_written else set()
+    )
 
 
 async def test_an_entity_read_only_in_a_templated_key_of_data_is_reported(
