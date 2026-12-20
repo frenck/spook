@@ -2220,7 +2220,13 @@ correct package reached the registry.
 
 #### Check the packaged extension
 
-After packaging, run `npx playwright install chromium --only-shell` and
+Run `npm run test:desktop` in `vscode/` after packaging. This opens a
+temporary VS Code desktop test window with the unpacked VSIX, a fresh
+profile and a disposable configuration folder. It downloads stable VS Code
+unless `SPOOK_CODE_EXECUTABLE` points to a desktop executable. On Linux
+without a display, use `xvfb-run -a npm run test:desktop` as in CI.
+
+For the same offline authoring checks in a browser, run `npx playwright install chromium --only-shell` and
 `npm run test:web` from `vscode/`. The test starts stable VS Code Web in
 headless Chromium on localhost port 19397. It loads the packaged browser
 extension and opens a disposable virtual workspace. Set

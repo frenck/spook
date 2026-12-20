@@ -19,12 +19,15 @@ function codeOf(item) {
   return item.code?.value ?? item.code;
 }
 
-exports.run = async function () {
+exports.run = () => checkWorkspace("vscode-test-web", "web");
+exports.checkWorkspace = checkWorkspace;
+
+async function checkWorkspace(scheme, host) {
   const { workspace, window, languages, commands, Uri } = vscode;
   const extension = vscode.extensions.getExtension("frenck.spook");
-  check(extension, "Spook missing from the web host");
+  check(extension, "Packaged Spook extension missing");
   await extension.activate();
-  check(extension.isActive, "Web worker activation failed");
+  check(extension.isActive, "Packaged extension activation failed");
   for (const entry of extension.packageJSON.contributes.themes) {
     const file = Uri.joinPath(extension.extensionUri, entry.path);
     const theme = JSON.parse(
@@ -37,8 +40,8 @@ exports.run = async function () {
   }
   const folder = workspace.workspaceFolders?.[0]?.uri;
   check(
-    workspace.isTrusted && folder?.scheme === "vscode-test-web",
-    "Expected the virtual test workspace",
+    workspace.isTrusted && folder?.scheme === scheme,
+    "Expected the trusted test workspace",
   );
   const open = (name) => workspace.openTextDocument(Uri.joinPath(folder, name));
   const root = await open("configuration.yaml");
@@ -127,6 +130,9 @@ exports.run = async function () {
     ),
     "Missing include folder navigation",
   );
+  const yaml = vscode.extensions.getExtension("redhat.vscode-yaml");
+  if (yaml) await yaml.activate();
+  await checkIntegrationFix(root);
   const doc = await open("automations.yaml");
   await window.showTextDocument(doc);
   await eventually("Missing scoped Jinja function highlighting", () =>
@@ -201,9 +207,7 @@ exports.run = async function () {
   await commands.executeCommand("undo");
   check(doc.getText() === before, "Undo did not remove the snippet probe");
   await checkSmartSelection(doc);
-  const yaml = vscode.extensions.getExtension("redhat.vscode-yaml");
   if (yaml) {
-    await yaml.activate();
     const editor = await window.showTextDocument(doc);
     check(
       await editor.edit((edit) =>
@@ -266,17 +270,17 @@ exports.run = async function () {
     );
   });
   await checkVisibility(dashboard);
-  await checkDashboardFix(
+  await checkKeyFix(
     dashboard,
     "dashboard.visibility.condition",
-    "Change visibility condition",
+    "Change visibility condition from",
     "numeric_stat",
     "numeric_state",
   );
-  await checkDashboardFix(
+  await checkKeyFix(
     dashboard,
     "dashboard.card.field",
-    "Change card field",
+    "Change card field from",
     "hide_stat",
     "hide_state",
   );
@@ -295,11 +299,11 @@ exports.run = async function () {
   );
   if (!yaml) check(!edits?.length, "Unexpected formatter on unrelated YAML");
   console.log(
-    "Spook web host checks passed",
+    "Spook " + host + " host checks passed",
     vscode.version,
     extension.packageJSON.version,
   );
-};
+}
 
 async function checkSmartSelection(doc) {
   const { commands, window } = vscode;
@@ -723,34 +727,77 @@ async function checkVisibility(dashboard) {
   });
 }
 
-async function checkDashboardFix(dashboard, code, title, typo, correction) {
-  const before = dashboard.getText();
-  const issue = await eventually("Missing dashboard warning for " + typo, () =>
+async function checkIntegrationFix(doc) {
+  const { commands, window, workspace } = vscode;
+  const editor = await window.showTextDocument(doc);
+  const before = doc.getText();
+  const probe = [
+    "",
+    "rest_command:",
+    "  porch:",
+    "    urlx: !secret porch_url # keep",
+    "",
+  ].join(doc.eol === vscode.EndOfLine.CRLF ? "\r\n" : "\n");
+  check(
+    await editor.edit((edit) =>
+      edit.insert(doc.positionAt(before.length), probe),
+    ),
+    "Could not insert a temporary rest_command",
+  );
+  const edit = await checkKeyFix(
+    doc,
+    "configuration.integration",
+    "Change",
+    "urlx",
+    "url",
+  );
+  check(await workspace.applyEdit(edit), "Could not apply the integration fix");
+  check(
+    doc.isDirty && doc.getText() === before + probe.replace("urlx:", "url:"),
+    "Integration fix changed more than the option key",
+  );
+  await commands.executeCommand("undo");
+  check(
+    doc.getText() === before + probe,
+    "Undo did not restore the option typo",
+  );
+  await commands.executeCommand("undo");
+  await eventually(
+    "Integration probe left edits",
+    () => doc.getText() === before && !doc.isDirty,
+  );
+}
+
+async function checkKeyFix(doc, code, title, typo, correction) {
+  const before = doc.getText();
+  const issue = await eventually("Missing warning for " + typo, () =>
     vscode.languages
-      .getDiagnostics(dashboard.uri)
+      .getDiagnostics(doc.uri)
       .find(
         (item) =>
           item.source === "Spook" &&
           item.code === code &&
           item.severity === vscode.DiagnosticSeverity.Warning &&
-          dashboard.getText(item.range) === typo,
+          doc.getText(item.range) === typo,
       ),
   );
-  await eventually("Missing fix or matching review for " + typo, async () => {
+  const reason = "Missing fix or matching review for " + typo;
+  const edit = await eventually(reason, async () => {
     // Another YAML provider can cancel the request while diagnostics refresh.
     // Retry this read-only probe within the same deadline.
     const actions = await vscode.commands
       .executeCommand(
         "vscode.executeCodeActionProvider",
-        dashboard.uri,
+        doc.uri,
         issue.range,
         "quickfix",
+        10,
       )
       .then(undefined, (error) => {
         if (error?.name !== "Canceled") throw error;
       });
     const direct = actions?.find(
-      (action) => action.title === `${title} from “${typo}” to “${correction}”`,
+      (action) => action.title === `${title} “${typo}” to “${correction}”`,
     );
     const review = actions?.find(
       (action) => action.title === `Review “${typo}” → “${correction}”…`,
@@ -761,21 +808,23 @@ async function checkDashboardFix(dashboard, code, title, typo, correction) {
       review.isPreferred
     )
       return false;
-    const edits = direct.edit.get(dashboard.uri);
-    const preview = review.edit.get(dashboard.uri);
+    const edits = direct.edit.get(doc.uri);
+    const preview = review.edit.get(doc.uri);
     return (
       edits.length === 1 &&
       edits[0].range.isEqual(issue.range) &&
       edits[0].newText === correction &&
       preview.length === 1 &&
       preview[0].range.isEqual(edits[0].range) &&
-      preview[0].newText === edits[0].newText
+      preview[0].newText === edits[0].newText &&
+      direct.edit
     );
   });
   check(
-    dashboard.getText() === before,
-    "Inspecting the fix for " + typo + " changed the dashboard",
+    doc.getText() === before,
+    "Inspecting the fix for " + typo + " changed the document",
   );
+  return edit;
 }
 
 async function checkLocalTheme(dashboard, config) {
