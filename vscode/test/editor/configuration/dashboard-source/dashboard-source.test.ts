@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
+import { project } from "../../../../src/editor/configuration/project.ts";
 import {
   dashboardFiles,
   dashboardSource,
@@ -307,4 +308,44 @@ test("list nothing when the declarations can not be read exactly", () => {
     "base: &base {mode: yaml, filename: a.yaml}\nlovelace:\n  dashboards:\n    a-b: *base",
   ])
     assert.deepEqual(dashboardFiles(text), [], text);
+});
+
+const rooms = `lovelace:
+  dashboards:
+    rooms-board: {mode: yaml, filename: rooms.yaml}
+`;
+
+test("dashboard identity follows the declaration even when the layout is generated or included", async () => {
+  for (const payload of [
+    "views: []",
+    "strategy: {type: original-states}",
+    "views: !include views.yaml",
+    "!include layout.yaml",
+  ]) {
+    const data = await project(
+      files({
+        "configuration.yaml": rooms,
+        "rooms.yaml": payload,
+        "views.yaml": "[]",
+        "layout.yaml": "views: []",
+      }),
+    );
+    assert.equal(data.dashboardId("rooms.yaml"), "rooms-board", payload);
+    assert.equal(data.dashboardId("views.yaml"), undefined);
+    assert.equal(data.dashboardId("layout.yaml"), undefined);
+  }
+});
+
+test("reject ambiguous, invalid and conflicting dashboard file ownership", async () => {
+  for (const configuration of [
+    rooms + "    other-board: {mode: yaml, filename: rooms.yaml}\n",
+    rooms + "group: !include rooms.yaml\n",
+    rooms.replace("rooms-board", "invalid"),
+    rooms.replace("mode: yaml", "mode: storage"),
+  ]) {
+    const data = await project(
+      files({ "configuration.yaml": configuration, "rooms.yaml": "views: []" }),
+    );
+    assert.equal(data.dashboardId("rooms.yaml"), undefined, configuration);
+  }
 });

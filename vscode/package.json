@@ -301,14 +301,32 @@
         "icon": "$(open-preview)"
       },
       {
+        "command": "spook.viewYamlDashboard",
+        "title": "View YAML Dashboard in Home Assistant",
+        "category": "Spook",
+        "icon": "$(open-preview)"
+      },
+      {
         "command": "spook.openDashboardExternal",
         "title": "Open Saved Dashboard in External Browser",
         "category": "Spook",
         "icon": "$(link-external)"
       },
       {
+        "command": "spook.openYamlDashboardExternal",
+        "title": "Open YAML Dashboard in External Browser",
+        "category": "Spook",
+        "icon": "$(link-external)"
+      },
+      {
         "command": "spook.copyDashboardLink",
         "title": "Copy Saved Dashboard Link",
+        "category": "Spook",
+        "icon": "$(link)"
+      },
+      {
+        "command": "spook.copyYamlDashboardLink",
+        "title": "Copy YAML Dashboard Link",
         "category": "Spook",
         "icon": "$(link)"
       },
@@ -813,6 +831,12 @@
         "category": "Spook"
       },
       {
+        "command": "spook.openDeviceInHome",
+        "title": "Open Device in Home Assistant",
+        "icon": "$(link-external)",
+        "category": "Spook"
+      },
+      {
         "command": "spook.filterDiagnostics",
         "title": "Filter Repairs and Logs…",
         "icon": "$(filter)",
@@ -1182,12 +1206,24 @@
           "when": "!spook.newDraft && (resourceScheme == spook && resourcePath =~ /\\/dashboards\\/[^\\/]+[.]yaml$/)"
         },
         {
+          "command": "spook.viewYamlDashboard",
+          "when": "isWorkspaceTrusted && spook.fileDashboard && spook.linkedEditor"
+        },
+        {
           "command": "spook.openDashboardExternal",
           "when": "!spook.newDraft && (resourceScheme == spook && resourcePath =~ /\\/dashboards\\/[^\\/]+[.]yaml$/)"
         },
         {
+          "command": "spook.openYamlDashboardExternal",
+          "when": "isWorkspaceTrusted && spook.fileDashboard && spook.linkedEditor"
+        },
+        {
           "command": "spook.copyDashboardLink",
           "when": "!spook.newDraft && (resourceScheme == spook && resourcePath =~ /\\/dashboards\\/[^\\/]+[.]yaml$/)"
+        },
+        {
+          "command": "spook.copyYamlDashboardLink",
+          "when": "isWorkspaceTrusted && spook.fileDashboard && spook.linkedEditor"
         },
         {
           "command": "spook.checkTemplates",
@@ -1538,6 +1574,10 @@
           "when": "false"
         },
         {
+          "command": "spook.openDeviceInHome",
+          "when": "false"
+        },
+        {
           "command": "spook.filterDiagnostics",
           "when": "spook.connected"
         },
@@ -1789,13 +1829,28 @@
           "group": "1_spook"
         },
         {
+          "command": "spook.viewYamlDashboard",
+          "when": "isWorkspaceTrusted && spook.fileDashboard && spook.linkedEditor",
+          "group": "1_spook"
+        },
+        {
           "command": "spook.openDashboardExternal",
           "when": "!spook.newDraft && (resourceScheme == spook && resourcePath =~ /\\/dashboards\\/[^\\/]+[.]yaml$/)",
           "group": "1_spook"
         },
         {
+          "command": "spook.openYamlDashboardExternal",
+          "when": "isWorkspaceTrusted && spook.fileDashboard && spook.linkedEditor",
+          "group": "1_spook"
+        },
+        {
           "command": "spook.copyDashboardLink",
           "when": "!spook.newDraft && (resourceScheme == spook && resourcePath =~ /\\/dashboards\\/[^\\/]+[.]yaml$/)",
+          "group": "1_spook"
+        },
+        {
+          "command": "spook.copyYamlDashboardLink",
+          "when": "isWorkspaceTrusted && spook.fileDashboard && spook.linkedEditor",
           "group": "1_spook"
         },
         {
@@ -2442,6 +2497,11 @@
         {
           "command": "spook.openTreeEntity",
           "when": "view == spook.entities && (viewItem =~ /^spook\\.(entity|watched)(\\.(managed|yaml))?$/)",
+          "group": "1_entity@3"
+        },
+        {
+          "command": "spook.openDeviceInHome",
+          "when": "view == spook.entities && (viewItem == spook.device || viewItem == spook.esphomeDevice)",
           "group": "1_entity@3"
         },
         {

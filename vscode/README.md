@@ -222,7 +222,8 @@ Assistant is not configured to emit system log events.
 In **Home**, use **Group Entities By…** to browse by domain, label or
 location. The location tree includes floors, areas and devices.
 Use **Filter Entities…** to hide disabled, hidden or unavailable entities
-independently. Your Watch list stays visible. Use **Spook: Find Entity…** to search across the home by name, ID,
+independently. Right-click a device and choose **Open Device in Home Assistant**
+to see its device page. Your Watch list stays visible. Use **Spook: Find Entity…** to search across the home by name, ID,
 alias, label, location or state. Combine words such as `kitchen unavailable`
 to narrow the results. Search ignores accents and puts exact names and IDs
 first, followed by prefix matches. The picker shows up to 250 matches at
@@ -1281,6 +1282,14 @@ The browser may ask you to sign in separately.
 Use **Open Saved Dashboard in External Browser** to use your usual browser,
 or **Copy Saved Dashboard Link** to copy the same destination. Hosts without
 an integrated browser open the link externally by default.
+
+For a linked YAML dashboard, use **View YAML Dashboard in Home Assistant**,
+**Open YAML Dashboard in External Browser** or **Copy YAML Dashboard Link**.
+Spook matches the file to a single declaration in `configuration.yaml` and
+checks that the connected home lists that path in YAML mode. A saved file
+can link directly to a named view under the cursor. Unsaved edits, unnamed
+views and ambiguous view paths open the dashboard root. Home Assistant may
+still need to reload your changes. Spook sends no file contents for this check.
 
 Entity suggestions, hover and Go to Definition work
 in common card layouts, including sections, stacks, badges and entity lists.

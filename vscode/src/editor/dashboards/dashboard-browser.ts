@@ -9,13 +9,19 @@ export async function showDashboard(
   draft: Draft,
   api: EditorAPI | undefined,
   destination: "beside" | "external" | "copy",
+  valid: () => boolean,
 ) {
   const editor = window.activeTextEditor;
   if (editor?.document !== doc) return;
   const version = doc.version;
   const offset = doc.offsetAt(editor.selection.active);
   const base = await browserHome(draft.home);
-  if (!base || doc.isClosed || doc.version !== version) return;
+  const current = () =>
+    valid() &&
+    !doc.isClosed &&
+    doc.version === version &&
+    window.activeTextEditor === editor;
+  if (!base || !current()) return;
   const { url, view } = await dashboardLink(
     draft,
     doc.getText(),
@@ -23,14 +29,21 @@ export async function showDashboard(
     api,
     base,
   );
-  if (
-    doc.isClosed ||
-    doc.version !== version ||
-    window.activeTextEditor !== editor
-  )
-    return;
+  return visitDashboard(
+    destination,
+    url,
+    view ? "saved view" : "saved dashboard",
+    current,
+  );
+}
 
-  const label = view ? "saved view" : "saved dashboard";
+export async function visitDashboard(
+  destination: "beside" | "external" | "copy",
+  url: string,
+  label: string,
+  current: () => boolean,
+) {
+  if (!current()) return;
   if (destination === "copy") {
     await env.clipboard.writeText(url);
     window.setStatusBarMessage("$(link) Copied " + label + " link", 4000);
@@ -45,6 +58,7 @@ export async function showDashboard(
     destination === "beside" &&
     (await commands.getCommands(true)).includes(browser)
   ) {
+    if (!current()) return;
     try {
       await commands.executeCommand(browser, {
         url,
@@ -56,8 +70,8 @@ export async function showDashboard(
       // The command can be present in a host without browser support.
     }
   }
-  if (!(await env.openExternal(Uri.parse(url))))
-    throw new Error("Could not open the saved dashboard.");
+  if (current() && !(await env.openExternal(Uri.parse(url))))
+    throw new Error("Could not open the dashboard in Home Assistant.");
 }
 
 export async function showGeneratedDashboard(

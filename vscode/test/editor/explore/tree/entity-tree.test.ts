@@ -146,6 +146,9 @@ test("reveal follows the floor, area and device path; switching homes invalidate
   const [generation, id] = provider.getTreeItem(leaf).command!.arguments!;
   assert.equal(tree.clicked(generation, id)?.id, "switch.one");
   const original = leaf;
+  const device = provider.getParent(leaf);
+  assert.deepEqual(tree.selectedDevice(device), { id: "panel", name: "panel" });
+  assert.equal(tree.selectedDevice(leaf), undefined);
   for (const name of ["panel", "deck", "north"]) {
     leaf = provider.getParent(leaf);
     assert.equal(provider.getTreeItem(leaf).label, name);
@@ -154,6 +157,7 @@ test("reveal follows the floor, area and device path; switching homes invalidate
   tree.connect(h.remote("second"), h.data);
   await tree.load();
   assert.equal(tree.selected(original), undefined);
+  assert.equal(tree.selectedDevice(device), undefined);
   assert.equal(tree.clicked(generation, id), undefined);
   assert.equal(provider.getTreeItem(original).command, undefined);
   assert.deepEqual(provider.getChildren(leaf), []);
@@ -464,4 +468,23 @@ test("revealing a filtered entity offers a way back from an empty tree", async (
   chooseFilters();
   await h.tree.reveal("switch.one");
   assert.equal(h.tree.selected(h.revealed()), "switch.one");
+});
+
+test("ESPHome device rows keep their registry identity for browser navigation", async () => {
+  const h = host();
+  const id = "b".repeat(32);
+  h.tree.connect(h.remote("first"), {
+    ...h.data,
+    targets: async () =>
+      targetRegistry({
+        devices: [{ id, name: "Porch", integrations: ["esphome"] }],
+        entities: [{ id: "switch.one", device_id: id }],
+      }),
+  });
+  h.visible(true);
+  await h.tree.load();
+  await h.tree.reveal("switch.one");
+  const row = h.provider.getParent(h.revealed());
+  assert.equal(h.provider.getTreeItem(row).contextValue, "spook.esphomeDevice");
+  assert.deepEqual(h.tree.selectedDevice(row), { id, name: "Porch" });
 });

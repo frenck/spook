@@ -80,3 +80,20 @@ test("reject non-dashboard and unsafe root destinations", async () => {
     ),
   );
 });
+
+test("managed view links use the browser base with its path prefix", async () => {
+  const text = draft.text;
+  assert.deepEqual(
+    await dashboardLink(
+      draft,
+      text,
+      text.indexOf("café"),
+      api(item),
+      "https://proxy.example.net/home/ha/",
+    ),
+    {
+      url: "https://proxy.example.net/home/ha/my-home/caf%C3%A9",
+      view: true,
+    },
+  );
+});

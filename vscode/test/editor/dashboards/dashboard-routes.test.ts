@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import {
+  configuredViewPath,
   dashboardLinkAt,
   dashboardLinks,
   dashboardRoutes,
@@ -211,4 +212,43 @@ test("cursor lookup skips generated, custom and non-navigation values", () => {
     const text = "views: [" + view + "]";
     assert.equal(dashboardLinkAt(text, text.indexOf("other")), undefined, view);
   }
+});
+
+test("configured view links require a unique static name without an index fallback", () => {
+  const text =
+    "views:\r\n  - title: First\r\n  - path: café\r\n    cards: [{type: tile}]";
+  for (const token of ["  - path", "café", "tile"])
+    assert.equal(
+      configuredViewPath(text, text.indexOf(token), "rooms-board"),
+      "/rooms-board/café",
+    );
+  assert.equal(
+    configuredViewPath(text, text.indexOf("First"), "rooms-board"),
+    undefined,
+  );
+  assert.equal(
+    configuredViewPath(text, text.indexOf("tile"), "//other"),
+    undefined,
+  );
+  assert.equal(configuredViewPath(text, 0, "rooms-board"), undefined);
+});
+
+test("configured view links leave ambiguous and generated destinations at the dashboard root", () => {
+  for (const text of [
+    "views: [{path: home}, {path: home}]",
+    "views: [{path: home, strategy: {}}]",
+    "strategy: {}\nviews: [{path: home}]",
+    "views: [{path: home, type: custom:layout}]",
+    "views: [{path: '0'}]",
+    "views: [{path: '{{ room }}'}]",
+    "views: [{path: !include path.yaml}]",
+    "views: [&first {path: home}, *first]",
+    "views: [{path: &name home}, {path: *name}]",
+    "views: [{path: home}, {<<: {path: home}}]",
+  ])
+    assert.equal(
+      configuredViewPath(text, text.indexOf("path:"), "rooms-board"),
+      undefined,
+      text,
+    );
 });

@@ -54,6 +54,7 @@ import { sharedBlueprint } from "./blueprints/preview/source.ts";
 import { registerBlueprintEditing } from "./blueprints/edit.ts";
 import { registerBlueprintAuthoring } from "./blueprints/authoring.ts";
 import { registerActionCompletion } from "./completion/action-completion.ts";
+import { showYamlDashboard } from "./dashboards/yaml-browser.ts";
 import {
   showDashboard,
   showGeneratedDashboard,
@@ -336,13 +337,20 @@ export function registerDocuments(
   }
 
   function dashboard(destination: "beside" | "external" | "copy") {
-    return (doc: TextDocument, draft: Draft) =>
-      showDashboard(
+    return (doc: TextDocument, draft: Draft) => {
+      const remote = connected;
+      return showDashboard(
         doc,
         draft,
         connected?.home === draft.home ? api : undefined,
         destination,
+        () => connected === remote && lookup(doc.uri) === draft,
       );
+    };
+  }
+
+  function yamlDashboard(destination: "beside" | "external" | "copy") {
+    return () => showYamlDashboard(destination, projects, linked, current);
   }
 
   const command = documentCommands(files, current, openReference, sync.display);
@@ -567,6 +575,9 @@ export function registerDocuments(
     command("runHistory", recordings.history),
     command("inspect", inspection.start),
     command("previewCard", inspection.preview),
+    openCommand("viewYamlDashboard", yamlDashboard("beside")),
+    openCommand("openYamlDashboardExternal", yamlDashboard("external")),
+    openCommand("copyYamlDashboardLink", yamlDashboard("copy")),
     command("viewDashboard", dashboard("beside")),
     command("openDashboardExternal", dashboard("external")),
     command("copyDashboardLink", dashboard("copy")),

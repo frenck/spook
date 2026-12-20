@@ -1,4 +1,5 @@
 import {
+  isAlias,
   isMap,
   isScalar,
   isSeq,
@@ -107,21 +108,48 @@ export function dashboardRoutes(text: string, dashboardId: string): Route[] {
   return viewRoutes(draft(text), dashboardId).map(({ route }) => route);
 }
 
+function viewAt(text: string, offset: number, dashboardId: string) {
+  const root = draft(text, true);
+  const views = root?.get("views", true);
+  // An alias or merge may introduce a second copy of the selected path.
+  if (
+    !root ||
+    root.has("<<") ||
+    !isSeq(views) ||
+    views.items.some(
+      (view) =>
+        !isMap(view) || view.has("<<") || isAlias(view.get("path", true)),
+    )
+  )
+    return;
+  return viewRoutes(root, dashboardId).find(({ start, view }) => {
+    const end = view.range![1];
+    return (
+      start <= offset &&
+      (offset < end || (offset === end && text[end - 1] !== "\n"))
+    );
+  });
+}
+
+// File dashboards have no verified saved version to compare indexes against.
+export function configuredViewPath(
+  text: string,
+  offset: number,
+  dashboardId: string,
+): string | undefined {
+  const current = viewAt(text, offset, dashboardId);
+  if (!current?.named || !Number.isNaN(Number(current.view.get("path"))))
+    return;
+  return current.route.path;
+}
+
 export function savedViewPath(
   text: string,
   offset: number,
   savedText: string,
   dashboardId: string,
 ): string | undefined {
-  const current = viewRoutes(draft(text, true), dashboardId).find(
-    ({ start, view }) => {
-      const end = view.range![1];
-      return (
-        start <= offset &&
-        (offset < end || (offset === end && text[end - 1] !== "\n"))
-      );
-    },
-  );
+  const current = viewAt(text, offset, dashboardId);
   if (!current) return;
   const path = current.route.path;
   if (text === savedText) return path;

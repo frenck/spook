@@ -8,6 +8,7 @@ import {
   workspace,
   type TextEditor,
 } from "vscode";
+import { flowContext } from "../configuration/package-scope.ts";
 import type {
   configurationProjects,
   ConfigurationSource,
@@ -50,7 +51,7 @@ async function goToPath(editor: TextEditor, source?: ConfigurationSource) {
   const location = resolvePath(
     document.getText(),
     input.trim(),
-    source && { domain: source.data.domain(source.path), cursor },
+    source && { domain: flowContext(source), cursor },
   );
   if (!location) {
     void window.showInformationMessage(

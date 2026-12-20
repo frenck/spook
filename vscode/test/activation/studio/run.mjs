@@ -22,6 +22,10 @@ import { checkCompeting } from "./competing.mjs";
 import { checkDiagnostics } from "./diagnostics.mjs";
 import { checkRuns } from "./runs.mjs";
 import { checkLive } from "./live.mjs";
+import {
+  checkLinkedDashboard,
+  installLinkedDashboard,
+} from "./linked-dashboard.mjs";
 import assert from "node:assert/strict";
 import {
   mkdtempSync,
@@ -91,6 +95,7 @@ async function managed(page, home, rollback = false) {
   if (!rollback) {
     await checkFindEntity(page, home);
     await checkLive(page);
+    await checkLinkedDashboard(page, home);
     await checkIntegration(page, home);
     console.log("Linked file checks followed the cursor and stopped");
     await checkDiagnostics(page, join(root, "home/configuration.yaml"));
@@ -233,11 +238,15 @@ lovelace:
   writeFileSync(file, linked);
   home = await assistant(root, (config) => {
     installHallway(config);
+    installLinkedDashboard(config);
     installBlueprint(config);
     installIntegration(config);
     installDraftPair(config);
   });
+  preferences["spook.studio.browserUrl"] = home.url;
+  writeFileSync(settings, JSON.stringify(preferences));
   await run(browser, (page) => managed(page, home), home);
+  delete preferences["spook.studio.browserUrl"];
   writeFileSync(
     settings,
     JSON.stringify({

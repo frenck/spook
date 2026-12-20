@@ -400,6 +400,9 @@ export function registerEntities(
       const id = tree.selected(node);
       if (id) return openDefinition(remote, id);
     }),
+    command("openDeviceInHome", (remote, node) =>
+      openInHome(remote, "device", tree.selectedDevice(node)?.id),
+    ),
     command("openTreeEntity", (remote, node) =>
       openInHome(remote, "entity", tree.selected(node)),
     ),

@@ -446,6 +446,11 @@ export function project(
       },
       dashboards: [...dashboards],
       ...navigation,
+      dashboardId(file: string) {
+        if (area(file) !== "dashboard" || !links.has(file)) return;
+        const matches = declarations.filter((row) => row.file === file);
+        if (matches.length === 1) return matches[0].path.slice(1);
+      },
       dashboardViews(id: string) {
         const root = navigation
           .dashboardRoutes()
