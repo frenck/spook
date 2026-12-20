@@ -103,3 +103,21 @@ test("explain saved dashboard and view strategy settings only at the strategy ke
   ])
     assert.equal(dashboardHover(text, text.lastIndexOf("strategy")), undefined);
 });
+
+test("nested visibility help describes the dashboard condition and exact field", () => {
+  const text = `views:
+  - sections:
+      - visibility:
+          - condition: or
+            conditions:
+              - condition: "screen"
+                media_query: "(min-width: 700px)"`;
+  for (const word of ["screen", "media_query"]) {
+    const hover = dashboardHover(text, text.indexOf(word) + 2);
+    assert.ok(hover);
+    assert.equal(text.slice(hover.start, hover.end), word);
+    assert.match(hover.card.description ?? "", /media query/i);
+    assert.equal(hover.card.docs, "/dashboards/conditional/");
+  }
+  assert.equal(dashboardHover(text, text.indexOf("700px")), undefined);
+});

@@ -95,7 +95,7 @@ variables:
   );
   writeFileSync(
     join(folder, "dashboard.yaml"),
-    "views:\n  - title: Main\n    theme: AuroraMist\n    cards:\n      - type: tile\n        entity: light.test\n  - title: Other\n    cards: []\n",
+    "views:\n  - title: Main\n    theme: AuroraMist\n    cards:\n      - type: tile\n        entity: light.test\n        visibility:\n          - condition: state\n            entity: light.hall\n            state: 'on'\n  - title: Other\n    cards: []\n",
   );
   writeFileSync(
     join(folder, "automations.yaml"),

@@ -259,3 +259,25 @@ test("theme completions stay in literal, unshared built-in slots", () => {
     replaced: "Night Sky",
   });
 });
+
+test("visibility entity completion follows grid and sidebar sections only in static layouts", () => {
+  const section =
+    "sections:\n      - type: grid\n        visibility:\n          - condition: state\n            entity_id: light.h|all";
+  for (const path of [
+    section,
+    "sidebar:\n      " + section.replaceAll("\n", "\n  "),
+  ]) {
+    assert.deepEqual(inspect(view + path), {
+      kind: "entity",
+      replaced: "light.hall",
+    });
+    for (const unsafe of [
+      path.replace("grid", "custom:grid"),
+      path.replace("sections:", "sections: &shared"),
+      path.replace("visibility:", "visibility: !include"),
+      path.replace("light.h", "&shared light.h"),
+      path.replace("condition: state", "condition: !secret state"),
+    ])
+      assert.equal(inspect(view + unsafe), undefined, unsafe);
+  }
+});

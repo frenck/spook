@@ -325,3 +325,99 @@ test("script fields, selector settings, hovers and defaults work without a conne
     '"on"',
   );
 });
+
+const visibility = `views:
+  - cards:
+      - type: tile
+        entity: input_select.unrelated
+        visibility:
+          - condition: `;
+
+test("dashboard visibility offers frontend condition types without a home", async () => {
+  const start = 47;
+  const text = visibility + "nu";
+  const items = await completionProvider({ text, start, kind: "dashboard" })();
+  const numeric = items?.find(
+    (item: { label: string }) => item.label === "numeric_state",
+  );
+  assert.ok(numeric, "Expected a numeric state condition");
+  assert.equal(numeric.insertText, "numeric_state");
+  assert.deepEqual(
+    [numeric.range.start, numeric.range.end],
+    [start + visibility.length, start + text.length],
+  );
+});
+
+test("dashboard state and state_not suggest only the condition entity's states", async () => {
+  let reads = 0;
+  const data = {
+    async entities() {
+      reads++;
+      return [
+        { id: "input_select.unrelated", state: "Unrelated" },
+        {
+          id: "input_select.mode",
+          state: "Home",
+          options: ["Home", "Guests", "off"],
+        },
+      ];
+    },
+  } as unknown as CompletionSource["data"];
+  const start = 31;
+  for (const key of ["state", "state_not"]) {
+    const text =
+      visibility +
+      `state
+            entity: input_select.mode
+            ${key}: o`;
+    const items = await completionProvider({
+      text,
+      start,
+      kind: "dashboard",
+      data,
+    })();
+    const off = items?.find((item: { label: string }) => item.label === "off");
+    assert.ok(off, "Missing off for " + key);
+    assert.equal(off.insertText, '"off"');
+    assert.deepEqual(
+      [off.range.start, off.range.end],
+      [start + text.length - 1, start + text.length],
+    );
+    assert.ok(items.some((item: { label: string }) => item.label === "Guests"));
+    assert.ok(
+      !items.some((item: { label: string }) => item.label === "Unrelated"),
+    );
+  }
+  assert.equal(reads, 2);
+});
+
+test("visibility completion closes a started quote and skips states already listed", async () => {
+  const data = {
+    async entities() {
+      return [
+        {
+          id: "input_select.mode",
+          state: "Home",
+          options: ["Home", "I'm away"],
+        },
+      ];
+    },
+  } as unknown as CompletionSource["data"];
+  const text =
+    visibility +
+    `state
+            entity: input_select.mode
+            state:
+              - Home
+              - 'I`;
+  const items = await completionProvider({
+    text,
+    start: 0,
+    kind: "dashboard",
+    data,
+  })();
+  assert.deepEqual(
+    items?.map((item: { insertText: string }) => item.insertText),
+    ["I''m away'"],
+  );
+});

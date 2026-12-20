@@ -1400,6 +1400,10 @@ still need to reload your changes. Spook sends no file contents for this check.
 Entity suggestions, hover and Go to Definition work
 in common card layouts, including sections, stacks, badges and entity lists.
 
+- In card, badge and section `visibility` rules or a conditional card’s
+  `conditions`, press **Ctrl+Space** to choose a condition and its fields.
+  Hover for help, even offline. With a connected home, select an entity
+  to get suggestions for `state` or `state_not`.
 - Under `tap_action`, `hold_action` or `double_tap_action`, use **Ctrl+Space**
   on `action:` to pick a behavior. Hover over the value for help. On the next
   line Spook suggests fields for that behavior, such as `navigation_path`

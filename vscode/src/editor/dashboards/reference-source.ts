@@ -10,6 +10,10 @@ export function referenceSource(text: string) {
   const root = doc.contents;
   if (doc.errors.length || !isMap(root)) return;
 
+  return { root, safe: safeMaps(root) };
+}
+
+export function safeMaps(root: YAMLMap) {
   // A tagged or generated container also makes its descendants opaque.
   const safe = new Set<YAMLMap>();
   visit(root, {
@@ -37,5 +41,5 @@ export function referenceSource(text: string) {
       safe.add(node);
     },
   });
-  return { root, safe };
+  return safe;
 }

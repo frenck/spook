@@ -1,4 +1,9 @@
 import {
+  conditionFields,
+  conditionTypes,
+} from "../dashboards/visibility/catalog.ts";
+import { visibilityPosition } from "../dashboards/visibility/position.ts";
+import {
   gestureAction,
   gestureDocs as actions,
   gestureFields,
@@ -246,6 +251,21 @@ function child(slot: Slot, row: YAMLMap, key: string): Slot | undefined {
 }
 
 export function dashboardHover(text: string, offset: number) {
+  const condition = visibilityPosition(text, offset);
+  if (condition && condition.kind !== "state" && offset < condition.end) {
+    const { start, end, word } = condition;
+    const key = condition.kind === "key";
+    const choices = key ? conditionFields(condition.condition) : conditionTypes;
+    if (Object.hasOwn(choices, word)) {
+      const card: HoverCard = {
+        kind: key ? "field" : "condition",
+        title: word,
+        description: choices[word],
+        docs: "/dashboards/conditional/",
+      };
+      return { start, end, card };
+    }
+  }
   if (!overKey(text, offset)) {
     if (
       !text.includes("_action") ||

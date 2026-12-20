@@ -10,6 +10,7 @@ import { durationStart } from "./duration-start.ts";
 import { durationHover } from "../hover/duration.ts";
 import { numberRange } from "../hover/number-range.ts";
 import { durationPosition, durationKeys } from "./duration.ts";
+import { visibilityItems } from "../dashboards/visibility/completion.ts";
 import { gestureItems } from "../dashboards/gestures/completion.ts";
 import { directScript } from "../scripts/identities.ts";
 import { inputDocumentation } from "../home/documentation.ts";
@@ -147,8 +148,11 @@ export function registerActionCompletion(
         const span = inputs ?? (await positionFor(doc, source, offset));
         if (stale()) return;
         if (!span) {
-          if (kind === "dashboard")
-            return gestureItems(doc, text, start, offset);
+          if (kind === "dashboard") {
+            const items = await visibilityItems(doc, text, start, offset, data);
+            if (stale()) return;
+            return items ?? gestureItems(doc, text, start, offset);
+          }
           if (
             !kind ||
             (!data && (kind !== "script" || !text.includes("fields")))

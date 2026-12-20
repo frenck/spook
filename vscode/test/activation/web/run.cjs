@@ -256,6 +256,7 @@ exports.run = async function () {
       (action) => action.command?.command === "spook.moveDashboardCardTo",
     );
   });
+  await checkVisibility(dashboard);
   await checkLocalTheme(dashboard, await open("configuration.yaml"));
   const unrelated = await open("ordinary.yaml");
   await window.showTextDocument(unrelated);
@@ -275,6 +276,45 @@ exports.run = async function () {
     extension.packageJSON.version,
   );
 };
+
+async function checkVisibility(dashboard) {
+  const text = dashboard.getText();
+  const condition = dashboard.positionAt(
+    text.indexOf("condition: state") + "condition: st".length,
+  );
+  const stateKey = dashboard.positionAt(text.indexOf("state: 'on'") + 2);
+  for (const [position, label] of [
+    [condition, "numeric_state"],
+    [stateKey, "state_not"],
+  ]) {
+    await eventually(
+      "Missing dashboard visibility completion for " + label,
+      async () => {
+        const choices = await vscode.commands.executeCommand(
+          "vscode.executeCompletionItemProvider",
+          dashboard.uri,
+          position,
+        );
+        return choices?.items.some(
+          (item) => (item.label.label ?? item.label) === label,
+        );
+      },
+    );
+  }
+  await eventually("Missing dashboard state condition hover", async () => {
+    const hovers = await vscode.commands.executeCommand(
+      "vscode.executeHoverProvider",
+      dashboard.uri,
+      condition,
+    );
+    return hovers.some((card) => {
+      if (!card.range || dashboard.getText(card.range) !== "state")
+        return false;
+      const help = card.contents.map((content) => content.value).join(" ");
+      return /\bstate\b/i.test(help) && /\bentity\b/i.test(help);
+    });
+  });
+}
 
 async function checkLocalTheme(dashboard, config) {
   const { commands } = vscode;

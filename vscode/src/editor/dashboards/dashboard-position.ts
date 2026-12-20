@@ -1,3 +1,6 @@
+import { dashboardCards, opaque } from "./layout.ts";
+export { dashboardCards } from "./layout.ts";
+import { visibilityRows } from "./visibility/rows.ts";
 import { referenceSource } from "./reference-source.ts";
 import {
   isMap,
@@ -31,45 +34,6 @@ const gestures = [
   "icon_double_tap_action",
 ];
 
-// Only follow layout slots. A custom card's other settings and action
-// payloads can contain arbitrary mappings with the same keys.
-// Strategy payloads never describe a static layout, even for simple values.
-function opaque(node: YAMLMap, builtIn = true) {
-  const type = node.get("type");
-  return (
-    node.has("strategy") ||
-    (builtIn && typeof type === "string" && type.startsWith("custom:"))
-  );
-}
-
-function* cards(node: unknown, builtIn: boolean): Generator<YAMLMap> {
-  for (const card of rows(node)) {
-    if (opaque(card, builtIn)) continue;
-    yield card;
-    for (const key of ["cards", "card", "entities", "badges", "elements"])
-      yield* cards(card.get(key, true), builtIn);
-  }
-}
-
-export function* dashboardCards(root: YAMLMap, builtIn = false) {
-  if (root.has("strategy")) return;
-  for (const view of rows(root.get("views", true))) {
-    if (opaque(view, builtIn)) continue;
-    const header = view.get("header", true);
-    if (isMap(header) && !opaque(header, builtIn))
-      yield* cards(header.get("card", true), builtIn);
-    yield* cards(view.get("badges", true), builtIn);
-    yield* cards(view.get("cards", true), builtIn);
-    for (const container of [view, view.get("sidebar", true)]) {
-      if (!isMap(container) || opaque(container, builtIn)) continue;
-      for (const section of rows(container.get("sections", true))) {
-        if (opaque(section, builtIn)) continue;
-        yield* cards(section.get("cards", true), builtIn);
-      }
-    }
-  }
-}
-
 export function* dashboardActions(root: YAMLMap, builtIn = false) {
   for (const card of dashboardCards(root, builtIn)) {
     for (const key of gestures) {
@@ -100,28 +64,6 @@ function scalarList(value: unknown, offset: number) {
     isSeq(value) &&
     value.items.some((item) => isScalar(item) && at(item, offset))
   );
-}
-
-// Dashboard visibility uses its own condition language. Older state checks
-// omit "condition" and spell the entity key "entity".
-function conditionEntity(value: unknown, offset: number): boolean {
-  if (!isSeq(value) || value.tag) return false;
-  for (const row of rows(value)) {
-    if (row.tag || row.has("<<") || opaque(row)) continue;
-    const type = row.get("condition");
-    if (type === "and" || type === "or" || type === "not") {
-      if (conditionEntity(row.get("conditions", true), offset)) return true;
-    } else if (
-      type === "state" ||
-      type === "numeric_state" ||
-      (!row.has("condition") && (row.has("state") || row.has("state_not")))
-    ) {
-      if (row.has("entity") === row.has("entity_id")) continue;
-      const entity = row.get(row.has("entity") ? "entity" : "entity_id", true);
-      if (isScalar(entity) && !entity.tag && at(entity, offset)) return true;
-    }
-  }
-  return false;
 }
 
 function dashboardContext(
@@ -171,13 +113,25 @@ function dashboardContext(
     const result = tapContext(action, offset);
     if (result) return result;
   }
-  for (const card of dashboardCards(root, true)) {
+  // Dashboard visibility uses its own condition language. Older state checks
+  // omit "condition" and spell the entity key "entity".
+  for (const row of visibilityRows(root)) {
+    const type = row.get("condition");
     if (
-      conditionEntity(card.get("visibility", true), offset) ||
-      (card.get("type") === "conditional" &&
-        conditionEntity(card.get("conditions", true), offset))
-    )
-      return { kind: "entity" };
+      type === "state" ||
+      type === "numeric_state" ||
+      (!row.has("condition") && (row.has("state") || row.has("state_not")))
+    ) {
+      if (row.has("entity") === row.has("entity_id")) continue;
+      const entity = row.get(row.has("entity") ? "entity" : "entity_id", true);
+      if (
+        isScalar(entity) &&
+        !entity.tag &&
+        !entity.anchor &&
+        at(entity, offset)
+      )
+        return { kind: "entity" };
+    }
   }
 }
 

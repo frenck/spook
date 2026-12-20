@@ -1,3 +1,4 @@
+import { visibilityRows } from "./visibility/rows.ts";
 import { isMap, isScalar, isSeq, type YAMLMap } from "yaml";
 import { referenceSource } from "./reference-source.ts";
 import { rows } from "../completion/action-position.ts";
@@ -52,36 +53,26 @@ export function partEntities(
     const exclude = block.get("exclude", true);
     if (isMap(exclude) && safe.has(exclude)) ids(exclude);
   }
-  function visibility(value: unknown) {
-    for (const row of rows(value)) {
-      if (!safe.has(row)) continue;
-      const type = row.get("condition");
-      if (type === "and" || type === "or" || type === "not")
-        visibility(row.get("conditions", true));
-      else if (type === "location") target(row);
-      else if (
-        type === "state" ||
-        type === "numeric_state" ||
-        (!row.has("condition") && (row.has("state") || row.has("state_not")))
-      ) {
-        if (row.has("entity") && row.has("entity_id")) continue;
-        read("entity", row.get("entity", true) ?? row.get("entity_id", true));
-        if (type === "numeric_state") {
-          read("entity", row.get("above", true));
-          read("entity", row.get("below", true));
-        }
+
+  for (const row of visibilityRows(root, safe)) {
+    const type = row.get("condition");
+    if (type === "location") target(row);
+    else if (
+      type === "state" ||
+      type === "numeric_state" ||
+      (!row.has("condition") && (row.has("state") || row.has("state_not")))
+    ) {
+      if (row.has("entity") && row.has("entity_id")) continue;
+      read("entity", row.get("entity", true) ?? row.get("entity_id", true));
+      if (type === "numeric_state") {
+        read("entity", row.get("above", true));
+        read("entity", row.get("below", true));
       }
     }
   }
 
   for (const view of rows(root.get("views", true))) {
-    if (!safe.has(view)) continue;
-    read("entity", view.get("badges", true));
-    for (const container of [view, view.get("sidebar", true)]) {
-      if (!isMap(container) || !safe.has(container)) continue;
-      for (const section of rows(container.get("sections", true)))
-        if (safe.has(section)) visibility(section.get("visibility", true));
-    }
+    if (safe.has(view)) read("entity", view.get("badges", true));
   }
   for (const card of dashboardCards(root, true)) {
     if (!safe.has(card)) continue;
@@ -89,9 +80,6 @@ export function partEntities(
       read("entity", card.get(key, true));
     ids(card);
     if (card.get("type") === "area") read("area", card.get("area", true));
-    visibility(card.get("visibility", true));
-    if (card.get("type") === "conditional")
-      visibility(card.get("conditions", true));
   }
   for (const row of dashboardActions(root, true)) {
     if (safe.has(row) && row.get("action") === "more-info")

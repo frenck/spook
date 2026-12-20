@@ -95,3 +95,27 @@ test("exclude custom and generated descendants, tagged or encoded IDs and arbitr
   assert.deepEqual(partEntities("strategy: {}\n" + text), []);
   assert.deepEqual(partEntities("views: ["), []);
 });
+
+test("grid visibility references follow logical lists and skip malformed or opaque conditions", () => {
+  const text = `views:
+  - sections:
+      - type: grid
+        visibility:
+          - condition: and
+            conditions:
+              - condition: not
+                conditions: [{entity: light.ok, state: "off"}]
+              - condition: or
+                conditions: {entity: light.not_a_list, state: "on"}
+      - type: other
+        visibility: [{condition: state, entity: light.other}]
+    cards:
+      - type: conditional
+        conditions: {condition: state, entity: light.unlisted}
+        visibility: &shared [{condition: state, entity: light.anchored}]
+`;
+  assert.deepEqual(
+    partEntities(text).map((row) => row.value),
+    ["light.ok"],
+  );
+});
