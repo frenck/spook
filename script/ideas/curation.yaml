@@ -1944,6 +1944,9 @@ fix:
           - domain: sensor
             device_class: [voltage]
   rain_alert:
+    what: >-
+      Warns when rain starts or is expected in the next hour, so laundry, cushions
+      and windows can be dealt with.
     needs:
       - what: "rain: the forecast or a rain sensor outside"
         any_of:
