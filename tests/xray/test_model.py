@@ -404,6 +404,66 @@ async def test_a_part_losing_its_room_ticks_for_the_room_of_its_device(
     assert model.devices[outlet.id].area_id == kitchen.id
 
 
+async def test_a_twin_that_becomes_a_part_ticks_for_the_room_it_lands_in(
+    hass: HomeAssistant,
+    freezer: FrozenDateTimeFactory,
+    ticks: list[tuple[list[str], set[str | None]]],
+) -> None:
+    """Test the room a twin inherits through its own whole is named in the tick.
+
+    Two devices are one thing, and one of them is a part of a device in the
+    Kitchen. When the other loses the room it had, the roomless one takes the
+    lead and shows the Kitchen, and the Kitchen has to hear of it.
+    """
+    registry = dr.async_get(hass)
+    areas = ar.async_get(hass)
+    kitchen = areas.async_create("Kitchen")
+    hall = areas.async_create("Hall")
+    mac = "aa:bb:cc:dd:ee:ff"
+    shelly = _entry(hass, "shelly")
+    unifi = _entry(hass, "unifi")
+
+    def device(entry: MockConfigEntry, key: str, **kwargs: Any) -> dr.DeviceEntry:
+        return registry.async_get_or_create(
+            config_entry_id=entry.entry_id,
+            identifiers={(entry.domain, key)},
+            name=key,
+            manufacturer="Shelly",
+            model="Plus 1",
+            **kwargs,
+        )
+
+    whole = device(shelly, "whole")
+    registry.async_update_device(whole.id, area_id=kitchen.id)
+    part = device(
+        shelly,
+        "part",
+        via_device_id=whole.id,
+        connections={(dr.CONNECTION_NETWORK_MAC, mac)},
+    )
+    own = device(unifi, "own", connections={(dr.CONNECTION_NETWORK_MAC, mac)})
+    registry.async_update_device(own.id, area_id=hall.id)
+
+    model = async_read_model(hass)
+    assert model.devices[part.id].same_as == (own.id,)
+    assert model.devices[part.id].part_of == whole.id
+    # Without a room of its own it is in the room of its twin, in the Hall.
+    assert model.devices[part.id].area_id == hall.id
+
+    xray = async_get_xray(hass)
+    await xray.async_index()
+
+    registry.async_update_device(own.id, area_id=None)
+    await hass.async_block_till_done()
+    assert ticks == []
+
+    await _pass(hass, freezer)
+
+    assert ticks == [(["devices"], {kitchen.id, hall.id, None})]
+    model = await xray.async_index()
+    assert model.devices[part.id].area_id == kitchen.id
+
+
 async def test_a_part_is_where_the_device_it_is_in_is(hass: HomeAssistant) -> None:
     """Test a part with no room of its own is in the room of its device.
 

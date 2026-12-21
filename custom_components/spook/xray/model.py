@@ -1594,14 +1594,20 @@ def _async_device_areas(
     # its own, or losing it, moves the part into or out of that device's room.
     # That device may have no room of its own either, and inherit one from its
     # own whole or from a twin, so the chain is walked and the twins are read.
-    whole_id = async_whole_of(hass, device_id)
+    # A twin can be a part of another device, and start showing its room when
+    # this one loses a room of its own, so the walk starts at the twins too.
+    starting = [device_id]
+    if isinstance(now, dr.DeviceEntry):
+        starting.extend(twin.id for twin in async_twins(hass, now))
     walked = {device_id}
-    while whole_id is not None and whole_id not in walked:
-        walked.add(whole_id)
-        if (whole := registry.async_get(whole_id)) is not None:
-            areas.add(dr.async_get_effective_area_id(hass, whole))
-            areas.update(twin.area_id for twin in async_twins(hass, whole))
-        whole_id = async_whole_of(hass, whole_id)
+    for start in starting:
+        whole_id = async_whole_of(hass, start)
+        while whole_id is not None and whole_id not in walked:
+            walked.add(whole_id)
+            if (whole := registry.async_get(whole_id)) is not None:
+                areas.add(dr.async_get_effective_area_id(hass, whole))
+                areas.update(twin.area_id for twin in async_twins(hass, whole))
+            whole_id = async_whole_of(hass, whole_id)
 
     # A device that came, went, or got another connection may have joined
     # a twin it was not one with yet.
