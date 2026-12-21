@@ -573,12 +573,15 @@ def _async_read_devices(  # pylint: disable=too-many-locals
     # those are its parent's. Asking it for them anyway gets a warning.
     for child in child_devices:
         inherited = False
+        from_whole = False
         if child.area_id is None:
             # Without an area of its own, it is where its parent is. Home
-            # Assistant says so too, unless the parent is in its twin's.
+            # Assistant says so too, unless the parent is in its twin's or
+            # in the room of the device it is a part of.
             area_id = area_of_main.get(child.parent_device_id)
             parent = devices.get(child.parent_device_id)
             inherited = parent is not None and parent.area_inherited
+            from_whole = parent is not None and parent.area_from_whole
         else:
             area_id = child.area_id if child.area_id in areas else None
 
@@ -598,6 +601,7 @@ def _async_read_devices(  # pylint: disable=too-many-locals
             service=False,
             disabled=child.disabled_by is not None,
             area_inherited=inherited,
+            area_from_whole=from_whole,
         )
 
     return devices

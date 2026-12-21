@@ -52,6 +52,7 @@ from custom_components.spook.xray.model import (  # pylint: disable=ungrouped-im
     _ENTITY_FIELDS,
     _twin_leaders,
 )
+from custom_components.spook.xray.usage import async_ways_in
 import pytest
 from tests import registry_reads
 from tests.device_registry_helpers import simulate_composite_split
@@ -1962,6 +1963,52 @@ async def test_a_room_from_a_twin_says_so(hass: HomeAssistant) -> None:
         channel.id: True,
         own_channel.id: False,
     }
+
+
+async def test_a_child_of_a_part_is_in_its_room_but_not_in_a_room_of_its_own(
+    hass: HomeAssistant,
+) -> None:
+    """Test a child of a part takes the part's room, and Home Assistant has it in none.
+
+    A part with no room of its own is in the room of its whole, and a child
+    device of that part is drawn in the same room. Neither is in a room Home
+    Assistant knows about, so no room reaches the child through it.
+    """
+    registry = dr.async_get(hass)
+    areas = ar.async_get(hass)
+    kitchen = areas.async_create("Kitchen")
+    shelly = _entry(hass, "shelly")
+
+    def device(key: str, **kwargs: Any) -> dr.DeviceEntry:
+        return registry.async_get_or_create(
+            config_entry_id=shelly.entry_id,
+            identifiers={("shelly", key)},
+            name=key,
+            manufacturer="Shelly",
+            model="Plus 1",
+            **kwargs,
+        )
+
+    whole = device("whole")
+    registry.async_update_device(whole.id, area_id=kitchen.id)
+    part = device("part", via_device_id=whole.id)
+    child = registry.async_get_or_create_child(
+        config_entry_id=shelly.entry_id,
+        identifiers={("shelly", "part-1")},
+        name="Channel",
+        parent_device_id=part.id,
+    )
+
+    model = async_read_model(hass)
+
+    assert model.devices[part.id].area_id == kitchen.id
+    assert model.devices[part.id].area_from_whole
+    assert model.devices[child.id].area_id == kitchen.id
+    assert model.devices[child.id].area_from_whole
+    assert not model.devices[child.id].area_inherited
+
+    ways = async_ways_in(hass, model, [child.id], [])
+    assert kitchen.id not in ways.areas
 
 
 async def test_one_twin_stands_for_the_thing(  # pylint: disable=too-many-locals
