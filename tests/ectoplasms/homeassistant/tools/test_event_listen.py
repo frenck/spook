@@ -40,9 +40,10 @@ REDACTED = "**REDACTED**"
 CODE_SLOT = 3
 LONG_NOTE = "x" * 500
 
-# Context IDs and times are random or the clock: any four digits turn up in
-# them sooner or later. A secret leaks through what was heard, not those.
-RANDOM_PARTS = {"context", "time", "old_last_reported"}
+# The context IDs and the time of a heard event are random or the clock: any
+# four digits turn up in them sooner or later. A secret leaks through what was
+# heard, not those.
+RANDOM_PARTS = ("context", "time")
 
 
 async def _listening(
@@ -65,15 +66,34 @@ async def _listening(
     return result
 
 
-def _told(value: Any) -> str:
-    """Return the text of an answer, without its context IDs and times."""
+def _text(value: Any) -> str:
+    """Return every key and value in an answer as one text."""
     if isinstance(value, dict):
-        return " ".join(
-            _told(item) for key, item in value.items() if key not in RANDOM_PARTS
-        )
+        return " ".join(f"{key} {_text(item)}" for key, item in value.items())
     if isinstance(value, list):
-        return " ".join(_told(item) for item in value)
+        return " ".join(_text(item) for item in value)
     return str(value)
+
+
+def _told(answer: dict[str, Any]) -> str:
+    """Return the text of an answer, without the IDs and times of its events.
+
+    Only where the tool puts them: an event that has a time or a context in
+    its own data still has that checked.
+    """
+    events = []
+    for heard in answer["events"]:
+        data = heard["data"]
+        if heard["event_type"] == EVENT_STATE_REPORTED:
+            data = {
+                key: value for key, value in data.items() if key != "old_last_reported"
+            }
+        events.append(
+            {key: value for key, value in heard.items() if key not in RANDOM_PARTS}
+            | {"data": data}
+        )
+
+    return _text(answer | {"events": events})
 
 
 def test_read_only() -> None:
@@ -235,6 +255,30 @@ async def test_secrets_redacted_and_long_values_cut(
     assert service_data["note"].endswith(f"({len(LONG_NOTE)} characters)")
     assert "1234" not in _told(result.data)
     assert "hunter2" not in _told(result.data)
+
+
+async def test_a_leak_is_seen_under_any_name(
+    hass: HomeAssistant, call: CallTool, hass_admin_user: MockUser
+) -> None:
+    """The leak checks read the data of an event whole, its keys too."""
+
+    def _report() -> None:
+        hass.bus.async_fire(
+            "spook_lock_report",
+            {
+                "time": "opened with PIN 4444",
+                "context": {"note": "PIN 5555"},
+                "old_last_reported": "PIN 6666",
+                "7777": "slot",
+            },
+        )
+
+    result = await _listening(
+        hass, call, hass_admin_user, _report, event_types=["spook_lock_report"]
+    )
+
+    for code in ("4444", "5555", "6666", "7777"):
+        assert code in _told(result.data), code
 
 
 async def test_lock_codes_redacted(
