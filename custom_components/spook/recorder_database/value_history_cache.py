@@ -6,10 +6,14 @@ checked. Its numbers are read when it is set up, and read again each time
 the recorder has worked out the next 5 minutes of statistics, and at
 midnight, when the periods turn over.
 
-The check works out the window again. When that is not the window the
-numbers in memory are about, the numbers are not known yet: a new read
-starts, and the check never answers from an old window. Right after a
-whole 5 minutes, that is the case until the recorder has its statistics.
+The check works out the window again, ending where the recorder's
+statistics end. When that is not the window the numbers in memory are
+about, the numbers are not known yet: a new read starts, and the check
+never answers from an old window. Right after a whole 5 minutes, the
+recorder is still working out the last of them, a few seconds: the window
+ends 5 minutes earlier until it is done. A time trigger at 08:00 is the
+most common one there is, and gets an answer. A recorder further behind
+than that gets none.
 
 Conditions asking about the same sensor, window and comparison share one
 entry; it is let go when the last of them is unloaded.
@@ -39,9 +43,11 @@ from .history import (
     async_check_recorded,
 )
 from .value_history import (
+    STATISTICS_STEP,
     EntityValues,
     Windows,
     async_read_values,
+    floor_to,
     value_windows,
 )
 
@@ -84,18 +90,36 @@ class ValueHistoryEntry:  # pylint: disable=too-many-instance-attributes
     # they are not known. `None` until a read is in.
     windows: Windows | None = None
     answer: EntityValues | HistoryNotKnownError | None = None
+    # Where the recorder's statistics ended at the read of that answer.
+    compiled_until: datetime | None = None
     # The read going on, and the windows it is for.
     loading: asyncio.Task[None] | None = None
     loading_for: Windows | None = None
 
-    def expected_windows(self, now: datetime) -> Windows:
+    def expected_windows(
+        self, now: datetime, compiled_until: datetime | None = None
+    ) -> Windows:
         """Return the windows the answer has to be about, now."""
         return value_windows(
             self.window,
             self.compared_to,
             now,
             keep_days=get_instance(self.hass).keep_days,
+            compiled_until=compiled_until,
         )
+
+    def _recorder_done_until(self, now: datetime) -> datetime | None:
+        """Return where the statistics end, when only the last 5 minutes are missing.
+
+        Those the recorder works out a few seconds after they end. Further
+        behind, the recorder is stuck or stopped, and the window of now is
+        asked for: that one is not known.
+        """
+        if self.compiled_until is None:
+            return None
+        if self.compiled_until < floor_to(now, STATISTICS_STEP) - STATISTICS_STEP:
+            return None
+        return self.compiled_until
 
     @callback
     def async_answer(self, now: datetime) -> EntityValues:
@@ -104,7 +128,7 @@ class ValueHistoryEntry:  # pylint: disable=too-many-instance-attributes
         Never from another window: then a read starts, and the numbers are
         not known yet.
         """
-        expected = self.expected_windows(now)
+        expected = self.expected_windows(now, self._recorder_done_until(now))
         # Right after midnight nothing of today is worked out: the read
         # starts once the recorder has the first 5 minutes.
         if expected.empty:
@@ -163,17 +187,21 @@ class ValueHistoryEntry:  # pylint: disable=too-many-instance-attributes
         if read.compiled_until is None or read.compiled_until < windows.end:
             return
 
-        self._async_keep(windows, values)
+        self._async_keep(windows, values, read.compiled_until)
 
     @callback
     def _async_keep(
-        self, windows: Windows, answer: EntityValues | HistoryNotKnownError
+        self,
+        windows: Windows,
+        answer: EntityValues | HistoryNotKnownError,
+        compiled_until: datetime | None = None,
     ) -> None:
         """Keep an answer, unless a read for newer windows started meanwhile."""
         if self.loading_for != windows:
             return
         self.windows = windows
         self.answer = answer
+        self.compiled_until = compiled_until
 
     @callback
     def async_stop(self) -> None:

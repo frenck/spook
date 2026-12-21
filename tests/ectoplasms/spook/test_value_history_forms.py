@@ -439,13 +439,14 @@ async def test_any_and_all_never_guess(
     assert caught.value.message.startswith(f"{NO_STATISTICS}: ")
 
 
-async def test_a_new_window_waits_for_the_recorder(
+async def test_a_time_trigger_at_a_whole_5_minutes_gets_an_answer(
     hass: HomeAssistant, freezer: FrozenDateTimeFactory
 ) -> None:
-    """Test right after a whole 5 minutes, the old numbers are not used.
+    """Test right after a whole 5 minutes, the condition still answers.
 
-    Once the recorder has worked out those 5 minutes and says so, the
-    condition answers again.
+    The recorder works those 5 minutes out a few seconds later: until then
+    the window ends 5 minutes earlier. Further behind, the recorder is
+    stuck, and the condition says it does not know yet.
     """
     checker = await _condition(
         hass, statistic="highest", window={"period": "today"}, threshold=_above(27)
@@ -453,6 +454,9 @@ async def test_a_new_window_waits_for_the_recorder(
     assert checker.async_check() is True
 
     freezer.move_to(LAST_BLOCK + timedelta(minutes=5, seconds=3))
+    assert checker.async_check() is True
+
+    freezer.move_to(LAST_BLOCK + timedelta(minutes=10, seconds=3))
     with pytest.raises(HistoryConditionError) as caught:
         checker.async_check()
     assert caught.value.translation_key == "value_history_not_yet"

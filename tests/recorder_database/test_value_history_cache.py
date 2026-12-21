@@ -122,30 +122,47 @@ async def test_the_same_question_is_shared(hass: HomeAssistant) -> None:
     assert _listening(hass) == listening
 
 
-async def test_a_new_window_is_not_answered_from_the_old(
+async def test_a_whole_5_minutes_is_answered_until_the_recorder_is_done(
     hass: HomeAssistant, freezer: FrozenDateTimeFactory
 ) -> None:
-    """Test right after a whole 5 minutes, the numbers are not known yet.
+    """Test right after a whole 5 minutes, the window ends where the recorder is.
 
-    Not until the recorder has worked out those 5 minutes: the window of now
-    ends there, and the numbers in memory end 5 minutes earlier.
+    A time trigger at 08:00 checks the condition before the recorder has
+    worked out the 5 minutes that just ended. It gets the numbers up to
+    5 minutes earlier, not an error, and those 5 minutes once they are done.
     """
     entry, release = await async_use_value_history(hass, TEMPERATURE, TODAY, None)
     freezer.move_to(LAST_BLOCK + timedelta(minutes=5, seconds=3))
 
-    with pytest.raises(HistoryNotKnownError) as caught:
-        entry.async_answer(LAST_BLOCK + timedelta(minutes=5, seconds=3))
-    assert caught.value.translation_key == "value_history_not_yet"
-
-    # The read it started is in, but the recorder is not done yet.
-    await hass.async_block_till_done(wait_background_tasks=True)
-    with pytest.raises(HistoryNotKnownError):
-        entry.async_answer(LAST_BLOCK + timedelta(minutes=5, seconds=3))
+    values = entry.async_answer(LAST_BLOCK + timedelta(minutes=5, seconds=3))
+    assert values.now.end == LAST_BLOCK
 
     await _five_minutes_worked_out(hass)
 
     values = entry.async_answer(LAST_BLOCK + timedelta(minutes=5, seconds=10))
     assert values.now.end == LAST_BLOCK + timedelta(minutes=5)
+    release()
+
+
+async def test_a_recorder_further_behind_is_not_answered_for(
+    hass: HomeAssistant, freezer: FrozenDateTimeFactory
+) -> None:
+    """Test numbers more than the last 5 minutes behind are not an answer.
+
+    The recorder is stuck or stopped: the window of now is not known, and
+    the check never answers from an old window.
+    """
+    entry, release = await async_use_value_history(hass, TEMPERATURE, TODAY, None)
+    freezer.move_to(LAST_BLOCK + timedelta(minutes=10, seconds=3))
+
+    with pytest.raises(HistoryNotKnownError) as caught:
+        entry.async_answer(LAST_BLOCK + timedelta(minutes=10, seconds=3))
+    assert caught.value.translation_key == "value_history_not_yet"
+
+    # The read it started is in, but the recorder is not done yet.
+    await hass.async_block_till_done(wait_background_tasks=True)
+    with pytest.raises(HistoryNotKnownError):
+        entry.async_answer(LAST_BLOCK + timedelta(minutes=10, seconds=3))
     release()
 
 
