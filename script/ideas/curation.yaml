@@ -2289,9 +2289,16 @@ fix:
   brightness_follows_daylight:
     narrow:
       "sensor (illuminance)": outdoor
+  frost_warning:
+    # The forecast has the temperature and the dew point: no sensor of its own.
+    needs:
+      - what: weather
+        domain: weather
   drying_advice_for_laundry:
-    narrow:
-      "sensor (humidity)": outdoor
+    # The forecast has the humidity: no sensor of its own.
+    needs:
+      - what: weather
+        domain: weather
   cellar_dew_point:
     narrow:
       "sensor (humidity or temperature)": indoor and outdoor

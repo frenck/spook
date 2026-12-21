@@ -211,14 +211,14 @@ appliance_not_started:
   - select.select_option
   spook:
   - spook.sequence
-  - spook.was
+  - spook.value_history
   - spook.watchdog
   - spook_time_in_state
-  how_to_build: 'A time trigger at 21:00, with a not condition around Spook''s Was
-    condition: the dishwasher''s operation state was running today. When it did
-    not run, send a notification with a Start now action, and on that action set
-    the machine''s program select or button to run. Clear the notification when
-    the machine starts by itself.'
+  how_to_build: 'A time trigger at 21:00, with Spook''s Value history condition:
+    the highest power of the dishwasher today stayed below 100 W, so it did not
+    run. Send a notification with a Start now action, and on that action set the
+    machine''s program select or button to run. Clear the notification when the
+    machine starts by itself.'
   custom: []
   aliases:
   - Appliance loaded but not started
@@ -700,11 +700,6 @@ drying_advice_for_laundry:
   needs:
   - what: weather
     domain: weather
-  - what: sensor (humidity), outdoor
-    domain: sensor
-    device_class:
-    - humidity
-    unverified: true
   building_blocks:
   - time trigger
   spook:

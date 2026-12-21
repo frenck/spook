@@ -268,11 +268,6 @@ frost_warning:
   needs:
   - what: weather
     domain: weather
-  - what: sensor (temperature), outdoor
-    domain: sensor
-    device_class:
-    - temperature
-    unverified: true
   building_blocks:
   - time trigger
   - temperature.is_value condition

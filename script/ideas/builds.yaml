@@ -148,12 +148,12 @@ appliance_done:
     numeric state trigger with for: power.crossed_threshold trigger with for
 appliance_not_started:
   how_to_build: >-
-    A time trigger at 21:00, with a not condition around Spook's Was condition: the
-    dishwasher's operation state was running today. When it did not run, send a
-    notification with a Start now action, and on that action set the machine's program
-    select or button to run. Clear the notification when the machine starts by itself.
+    A time trigger at 21:00, with Spook's Value history condition: the highest power
+    of the dishwasher today stayed below 100 W, so it did not run. Send a notification
+    with a Start now action, and on that action set the machine's program select or
+    button to run. Clear the notification when the machine starts by itself.
   instead_of:
-    history_stats helper: spook.was condition
+    history_stats helper: spook.value_history condition
 aquarium_dosing_pump_safety:
   how_to_build: >-
     A script converts millilitres to seconds from the pump's flow rate, turns the pump off
