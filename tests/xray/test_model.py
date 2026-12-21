@@ -405,7 +405,7 @@ async def test_a_part_losing_its_room_ticks_for_the_room_of_its_device(
     assert model.devices[outlet.id].area_id == kitchen.id
 
 
-async def test_a_twin_that_becomes_a_part_ticks_for_the_room_it_lands_in(
+async def test_a_twin_that_becomes_a_part_ticks_for_the_room_it_lands_in(  # pylint: disable=too-many-locals
     hass: HomeAssistant,
     freezer: FrozenDateTimeFactory,
     ticks: list[tuple[list[str], set[str | None]]],
@@ -465,7 +465,7 @@ async def test_a_twin_that_becomes_a_part_ticks_for_the_room_it_lands_in(
     assert model.devices[part.id].area_id == kitchen.id
 
 
-async def test_a_twin_that_stops_being_one_ticks_for_the_room_it_lands_in(
+async def test_a_twin_that_stops_being_one_ticks_for_the_room_it_lands_in(  # pylint: disable=too-many-locals
     hass: HomeAssistant,
     freezer: FrozenDateTimeFactory,
     ticks: list[tuple[list[str], set[str | None]]],
@@ -525,7 +525,9 @@ async def test_a_twin_that_stops_being_one_ticks_for_the_room_it_lands_in(
     assert model.devices[part.id].area_id == kitchen.id
 
 
-async def test_a_part_is_where_the_device_it_is_in_is(hass: HomeAssistant) -> None:
+async def test_a_part_is_where_the_device_it_is_in_is(  # pylint: disable=too-many-locals
+    hass: HomeAssistant,
+) -> None:
     """Test a part with no room of its own is in the room of its device.
 
     The X-ray page says a part, like one outlet of a power strip, is where
@@ -1965,7 +1967,7 @@ async def test_a_room_from_a_twin_says_so(hass: HomeAssistant) -> None:
     }
 
 
-async def test_a_child_of_a_part_is_in_its_room_but_not_in_a_room_of_its_own(
+async def test_a_child_of_a_part_is_in_its_room_but_not_in_a_room_of_its_own(  # pylint: disable=too-many-locals
     hass: HomeAssistant,
 ) -> None:
     """Test a child of a part takes the part's room, and Home Assistant has it in none.
