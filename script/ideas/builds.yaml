@@ -3426,8 +3426,9 @@ thermostat_setpoint_reached:
 time_go_home_after_eight_hours:
   how_to_build: >-
     A time pattern trigger every 10 minutes, with a workday condition and Spook's Time
-    spent condition: the person was in the Work zone for at least 8 hours today.
-    Spook's quota condition (once per day) makes it fire once, without the helper
+    spent condition: the person was in the Work zone for at least 8 hours today. A
+    state condition that the person is still in the Work zone keeps it quiet once they
+    have left. Spook's quota condition (once per day) makes it fire once, without the helper
     boolean and the midnight reset the source used.
   instead_of:
     history_stats helper: spook.time_spent condition
