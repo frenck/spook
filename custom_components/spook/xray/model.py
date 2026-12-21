@@ -1565,6 +1565,27 @@ def _areas_drawn(model: Model | None, device_id: str | None) -> set[str | None]:
 
 
 @callback
+def _whole_chain_starts(
+    hass: HomeAssistant,
+    device_id: str,
+    before: ModelDevice | None,
+    now: dr.DeviceEntry | None,
+) -> list[str]:
+    """Return the devices whose whole chain a change to one may have moved.
+
+    The device itself, the twins it has now, and the twins it had before the
+    change: a twin can be a part of another device, and start showing the room
+    of its own whole when it stops being one.
+    """
+    starting = [device_id]
+    if before is not None:
+        starting.extend(before.same_as)
+    if isinstance(now, dr.DeviceEntry):
+        starting.extend(twin.id for twin in async_twins(hass, now))
+    return starting
+
+
+@callback
 def _async_device_areas(
     hass: HomeAssistant, model: Model | None, data: Mapping[str, Any]
 ) -> set[str | None]:
@@ -1596,11 +1617,8 @@ def _async_device_areas(
     # own whole or from a twin, so the chain is walked and the twins are read.
     # A twin can be a part of another device, and start showing its room when
     # this one loses a room of its own, so the walk starts at the twins too.
-    starting = [device_id]
-    if isinstance(now, dr.DeviceEntry):
-        starting.extend(twin.id for twin in async_twins(hass, now))
     walked = {device_id}
-    for start in starting:
+    for start in _whole_chain_starts(hass, device_id, before, now):
         whole_id = async_whole_of(hass, start)
         while whole_id is not None and whole_id not in walked:
             walked.add(whole_id)
