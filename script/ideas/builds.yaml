@@ -690,7 +690,8 @@ close_windows_before_heavy_rain:
     Spook's Rain expected trigger, in the next hour with an amount above 2 mm, fires
     when the forecast starts to have heavy rain. A window is open condition on the
     skylight, then notify, with Spook's cooldown condition so the warning comes once
-    per rain shower.
+    per rain shower. A window opened trigger on the skylight, with Rain expected as
+    a condition, warns when it is opened while the rain is already on its way.
   building_blocks:
     - spook.cooldown
   instead_of:
@@ -1042,7 +1043,8 @@ drying_rack_reminder_rain:
     Start when the 'laundry waiting' helper turns off after unloading, and store when
     it was hung. At an evening time, remind with a Put away button that clears the
     helper. When the place is outside, Spook's Rain expected trigger, in the next hour,
-    sends a separate warning while the laundry is still out.
+    sends a separate warning while the laundry is still out. Hanging it out while rain
+    is already expected gets the same check as a condition, and the warning right away.
   instead_of:
     weather.get_forecasts: spook.rain_expected trigger
 dumb_ev_charger_stops_80_percent:
@@ -2811,7 +2813,8 @@ rain_alert:
     Spook's Rain expected trigger, in the next hour, fires when the forecast starts
     to have rain. A rain sensor turning on catches the rain that comes anyway.
     Notify, with Spook's cooldown condition so it comes once per shower, and only while
-    the washing line toggle is on, if you have one.
+    the washing line toggle is on, if you have one. Turning that toggle on checks Rain
+    expected as a condition too, so rain that was already expected is not missed.
   instead_of:
     weather.get_forecasts: spook.rain_expected trigger
     weather.get_forecasts response: ~

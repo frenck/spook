@@ -821,13 +821,16 @@ close_windows_before_heavy_rain:
     domain: weather
   building_blocks:
   - window.is_open condition
+  - window.opened trigger
   spook:
   - spook.cooldown
   - spook.rain_expected
   how_to_build: Spook's Rain expected trigger, in the next hour with an amount above
     2 mm, fires when the forecast starts to have heavy rain. A window is open condition
     on the skylight, then notify, with Spook's cooldown condition so the warning
-    comes once per rain shower.
+    comes once per rain shower. A window opened trigger on the skylight, with Rain
+    expected as a condition, warns when it is opened while the rain is already on
+    its way.
   keywords:
   - rain window
   - skylight
