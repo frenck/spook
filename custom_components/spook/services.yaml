@@ -5403,10 +5403,12 @@ repairs_create:
       required: false
       selector:
         boolean:
-    is_fixable:
+    fixable:
       name: Fixable
       description: >-
-        Turn off to let people ignore the issue instead of confirming it.
+        When on, confirming the issue removes it. Turn off to let people
+        ignore or snooze it instead. The issue then stays until you remove
+        it with repairs.remove.
       required: false
       default: true
       selector:

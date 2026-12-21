@@ -18,9 +18,9 @@ if TYPE_CHECKING:
 
 @pytest.mark.parametrize(
     ("options", "expected"),
-    [({}, True), ({"is_fixable": False}, False), ({"is_fixable": True}, True)],
+    [({}, True), ({"fixable": False}, False), ({"fixable": True}, True)],
 )
-async def test_is_fixable(
+async def test_fixable(
     hass: HomeAssistant, options: dict[str, bool], *, expected: bool
 ) -> None:
     """Issues use the confirmation flow by default and can opt out."""
