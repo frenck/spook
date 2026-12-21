@@ -121,13 +121,149 @@
     },
     {
       "id": "entity-is-available",
-      "hash": "861f6a207f704e5e",
-      "source": "ba49cdc476b3130d",
+      "hash": "25d360671e94a068",
+      "source": "9783be92cf647877",
       "glossary": {
         "entity": "entidad"
       },
-      "model": "manual",
-      "date": "2026-11-25"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-19"
+    },
+    {
+      "id": "was",
+      "hash": "4eea0bfcfcb6438b",
+      "source": "7da5b136c34514fb",
+      "glossary": {
+        "entity": "entidad",
+        "state": "estado"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-19"
+    },
+    {
+      "id": "time-spent",
+      "hash": "d6e0fa897a372f89",
+      "source": "321dcde1d791d6fd",
+      "glossary": {
+        "entity": "entidad",
+        "state": "estado"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-19"
+    },
+    {
+      "id": "how-often",
+      "hash": "9288e46763c26ac4",
+      "source": "3015fa784d7fa113",
+      "glossary": {
+        "entity": "entidad",
+        "state": "estado",
+        "number": "número"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-19"
+    },
+    {
+      "id": "last-time",
+      "hash": "bad9087cd7263c91",
+      "source": "fb29f5d87a8684d6",
+      "glossary": {
+        "entity": "entidad",
+        "state": "estado"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-19"
+    },
+    {
+      "id": "value-history",
+      "hash": "42d4f9f099645f9e",
+      "source": "223127908ee43384",
+      "glossary": {
+        "number": "número"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-20"
+    },
+    {
+      "id": "rain-expected",
+      "hash": "dce6ceffc8ceb46b",
+      "source": "f8681be747678d9b",
+      "glossary": {
+        "entity": "entidad"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-20"
+    },
+    {
+      "id": "snow-expected",
+      "hash": "98a3bc89e0b02432",
+      "source": "85aee4bb2981b137",
+      "glossary": {
+        "entity": "entidad"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-20"
+    },
+    {
+      "id": "thunder-expected",
+      "hash": "bbfa97234452f8ce",
+      "source": "ab6f53dd960c77a9",
+      "glossary": {
+        "entity": "entidad"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-20"
+    },
+    {
+      "id": "temperature-expected",
+      "hash": "db1d2ccf57b7ffb5",
+      "source": "01ddcce67e8e5454",
+      "glossary": {
+        "entity": "entidad"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-20"
+    },
+    {
+      "id": "wind-expected",
+      "hash": "6453c04a301958a5",
+      "source": "439f3808c8c784b4",
+      "glossary": {
+        "entity": "entidad"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-20"
+    },
+    {
+      "id": "uv-expected",
+      "hash": "abf048e46667393a",
+      "source": "629941eb64736003",
+      "glossary": {
+        "entity": "entidad"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-20"
+    },
+    {
+      "id": "dry-stretch-expected",
+      "hash": "f62897626c8649f4",
+      "source": "f446bcc02b0df5cf",
+      "glossary": {
+        "entity": "entidad"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-20"
+    },
+    {
+      "id": "weather-expected",
+      "hash": "b8f065fecd7a31cb",
+      "source": "f5f7791ba263ec97",
+      "glossary": {
+        "cover": "persiana",
+        "entity": "entidad"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-20"
     }
   ]
 }

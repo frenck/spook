@@ -81,6 +81,12 @@ tools:
     description: Reads the state of many entities at once, with their attributes and since when, like every battery level or all lights that are on. By entity ID, a pattern like `sensor.*_battery`, or a whole domain. It changes nothing.
   spook__timeline:
     description: What happened between two moments, for one entity, one area or the whole home, with what caused each change.
+  spook__history:
+    description: 'Looks back at the history of entities, or of everything in an area, on a floor or with a label, for one state: was each in it, how long, how often did it go into it, and when was it last. Like "how many times did the front door open today" or "was any window in the bedroom open". Says so when the recorder does not keep that far back.'
+  spook__value_history:
+    description: 'Looks back at the numbers of sensors, or of everything in an area, on a floor or with a label: the highest, the lowest, the average and the usage in a window, and compared to a day, a week or a year earlier. Like "how much energy did we use yesterday" or "is it warmer than yesterday". Says so when a sensor has no statistics that far back.'
+  spook__weather_forecast:
+    description: 'What the forecast of your weather entities says, slot by slot: rain and the chance of it, temperature, wind, UV and more, for the next hours, today, tonight or tomorrow. Like "do I need an umbrella" or "will it freeze tonight". Says so when the forecast does not reach that far.'
   spook__why:
     description: 'Why an entity changed, like "why did the hallway light turn on": followed back through the automations and scripts to where it started. When it started with Home Assistant starting, or with a reload, it says so.'
   spook__why_not:

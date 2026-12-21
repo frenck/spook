@@ -3006,6 +3006,46 @@
       "date": "2026-12-11"
     },
     {
+      "id": "history",
+      "hash": "a305dfed3f78e8a9",
+      "source": "41fe8e1e0e02d699",
+      "glossary": {
+        "action": "acción",
+        "area": "área",
+        "label": "etiqueta",
+        "state": "estado",
+        "number": "número",
+        "try this action": "prueba esta acción"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-19"
+    },
+    {
+      "id": "value-history",
+      "hash": "a5a195ea755186ac",
+      "source": "6a17cfea361c5b6a",
+      "glossary": {
+        "action": "acción",
+        "area": "área",
+        "label": "etiqueta",
+        "number": "número",
+        "try this action": "prueba esta acción"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-19"
+    },
+    {
+      "id": "find-a-weather-window",
+      "hash": "aa3935760b7aa362",
+      "source": "7410b2679b91e649",
+      "glossary": {
+        "action": "acción",
+        "try this action": "prueba esta acción"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-20"
+    },
+    {
       "id": "statistics-set-sampling",
       "hash": "5d727d56ee3fcf34",
       "source": "5301d184281e0004",

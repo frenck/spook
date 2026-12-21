@@ -236,6 +236,32 @@ automation:
   front_door_light:
     name: Hallway light when the front door opens
     description: Made from the door light blueprint.
+  night_door_check:
+    name: Night door check
+    description: At eleven, asks about the locks when the front door or the back door was opened in the last hour.
+    message: "A door was opened in the last hour. Is everything locked?"
+  dehumidifier_break:
+    name: Dehumidifier break
+    description: Checks every 15 minutes, and gives the dehumidifier a rest once it ran six hours today.
+  welcome_light:
+    name: Welcome light
+    description: Turns on the hallway light the first time the front door opens today.
+  dehumidifier_check:
+    name: Dehumidifier check
+    description: Says so when the dehumidifier has not run for two days.
+    message: "The dehumidifier has not run for two days. Is the tank full?"
+  warm_living_room:
+    name: "Warm living room"
+    description: "Says so in the evening when the living room got warmer than 25 °C today."
+    message: "The living room got warmer than 25 °C today. Close the blinds earlier tomorrow?"
+  frost_tonight:
+    name: "Frost tonight"
+    description: "Says so when the forecast starts to have frost tonight."
+    message: "Frost tonight. Cover the plants on the balcony."
+  skip_watering:
+    name: "Skip watering"
+    description: "Skips watering the garden in the morning when rain is coming today."
+    message: "Rain is coming today. The garden can wait."
 
 script:
   goodnight: Goodnight
@@ -251,6 +277,7 @@ user:
 
 binary_sensor:
   front_door: Front door
+  back_door: Back door
   garage_door_contact: Garage door contact
   living_room_warming_up: Living room warming up
   basement_humid: Basement too humid
@@ -546,3 +573,6 @@ broken:
   basketball: Basketball hoop
   living_room_heater: Living room heater
   bathroom_heater: Bathroom heater
+
+weather:
+  home: Home

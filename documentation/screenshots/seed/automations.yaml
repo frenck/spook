@@ -519,3 +519,167 @@
       door_entity: binary_sensor.front_door
       light_target:
         entity_id: light.hallway_light
+
+# The history conditions, each looking back at the doors or the
+# dehumidifier.
+- id: "1732000000041"
+  alias: "${automation.night_door_check.name}"
+  description: "${automation.night_door_check.description}"
+  triggers:
+    - trigger: time
+      at: "23:00:00"
+  conditions:
+    - condition: spook.was
+      target:
+        entity_id:
+          - binary_sensor.front_door
+          - binary_sensor.back_door
+      options:
+        behavior: any
+        state: "on"
+        window:
+          hours: 1
+  actions:
+    - action: persistent_notification.create
+      data:
+        message: "${automation.night_door_check.message}"
+
+- id: "1732000000042"
+  alias: "${automation.dehumidifier_break.name}"
+  description: "${automation.dehumidifier_break.description}"
+  triggers:
+    - trigger: time_pattern
+      minutes: "/15"
+  conditions:
+    - condition: state
+      entity_id: humidifier.basement_dehumidifier
+      state: "on"
+    - condition: spook.time_spent
+      target:
+        entity_id: humidifier.basement_dehumidifier
+      options:
+        behavior: any
+        state: "on"
+        window:
+          active_choice: period
+          period: today
+        comparison: at_least
+        duration:
+          hours: 6
+  actions:
+    - action: humidifier.turn_off
+      target:
+        entity_id: humidifier.basement_dehumidifier
+
+- id: "1732000000043"
+  alias: "${automation.welcome_light.name}"
+  description: "${automation.welcome_light.description}"
+  triggers:
+    - trigger: state
+      entity_id: binary_sensor.front_door
+      to: "on"
+  conditions:
+    - condition: spook.how_often
+      target:
+        entity_id: binary_sensor.front_door
+      options:
+        behavior: any
+        state: "on"
+        window:
+          active_choice: period
+          period: today
+        comparison: at_most
+        times: 1
+  actions:
+    - action: light.turn_on
+      target:
+        entity_id: light.hallway_light
+
+- id: "1732000000044"
+  alias: "${automation.dehumidifier_check.name}"
+  description: "${automation.dehumidifier_check.description}"
+  triggers:
+    - trigger: time
+      at: "18:00:00"
+  conditions:
+    - condition: spook.last_time
+      target:
+        entity_id: humidifier.basement_dehumidifier
+      options:
+        behavior: any
+        state: "on"
+        comparison: more_than
+        how_long_ago:
+          days: 2
+  actions:
+    - action: persistent_notification.create
+      data:
+        message: "${automation.dehumidifier_check.message}"
+
+- id: "1732000000045"
+  alias: "${automation.warm_living_room.name}"
+  description: "${automation.warm_living_room.description}"
+  triggers:
+    - trigger: time
+      at: "20:00:00"
+  conditions:
+    - condition: spook.value_history
+      target:
+        entity_id: sensor.living_room_thermometer
+      options:
+        behavior: any
+        statistic: highest
+        window:
+          active_choice: period
+          period: today
+        threshold:
+          type: above
+          value:
+            number: 25
+  actions:
+    - action: persistent_notification.create
+      data:
+        message: "${automation.warm_living_room.message}"
+
+- id: "1732000000046"
+  alias: "${automation.frost_tonight.name}"
+  description: "${automation.frost_tonight.description}"
+  triggers:
+    - trigger: spook.temperature_expected
+      target:
+        entity_id: weather.home
+      options:
+        behavior: each
+        window:
+          active_choice: period
+          period: tonight
+        threshold:
+          type: below
+          value:
+            number: 0
+            unit_of_measurement: "°C"
+  actions:
+    - action: persistent_notification.create
+      data:
+        message: "${automation.frost_tonight.message}"
+
+- id: "1732000000047"
+  alias: "${automation.skip_watering.name}"
+  description: "${automation.skip_watering.description}"
+  triggers:
+    - trigger: time
+      at: "07:00:00"
+  conditions:
+    - condition: spook.rain_expected
+      target:
+        entity_id: weather.home
+      options:
+        behavior: any
+        window:
+          active_choice: period
+          period: today
+        chance: 60
+  actions:
+    - action: persistent_notification.create
+      data:
+        message: "${automation.skip_watering.message}"

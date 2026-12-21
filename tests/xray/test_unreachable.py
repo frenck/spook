@@ -211,6 +211,40 @@ async def test_a_device_that_goes_went_at_that_moment(
     assert lamp not in tracker._memory.unreachable
 
 
+async def test_a_device_goes_with_the_last_of_its_parts(
+    hass: HomeAssistant, freezer: FrozenDateTimeFactory
+) -> None:
+    """Test a device whose parts report is reachable, until the last part goes.
+
+    Shaped like a Lightwave Smart double socket: the device behind its link
+    has only a connectivity sensor, unavailable, and each socket is a device
+    behind it of the same maker and model.
+    """
+    home = _Home(hass, "lightwave_smart")
+    product = {"manufacturer": "LightwaveRF", "model": "L42"}
+    link = home.device("link", manufacturer="LightwaveRF", model="L2")
+    sockets = home.device("sockets", via_device_id=link, **product)
+    home.entity(sockets, "connectivity", STATE_UNAVAILABLE)
+    left = home.entity(home.device("left", via_device_id=sockets, **product), "on")
+    right = home.entity(home.device("right", via_device_id=sockets, **product), "on")
+    _settled(hass)
+    assert async_unreachable_since(hass, sockets) is None
+
+    await _later(hass, freezer, timedelta(minutes=1))
+    _set(hass, left, STATE_UNAVAILABLE)
+    await hass.async_block_till_done()
+    assert async_unreachable_since(hass, sockets) is None
+
+    went = await _later(hass, freezer, timedelta(minutes=1))
+    _set(hass, right, STATE_UNAVAILABLE)
+    await hass.async_block_till_done()
+    assert async_unreachable_since(hass, sockets) == Unreachable(at=went, exact=True)
+
+    _set(hass, right, STATE_ON)
+    await hass.async_block_till_done()
+    assert async_unreachable_since(hass, sockets) is None
+
+
 async def test_unknown_is_reachable(hass: HomeAssistant) -> None:
     """Test unknown is a device that talks, as X-ray marks it."""
     home = _Home(hass)

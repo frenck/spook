@@ -29,6 +29,45 @@
     },
     "triggered_by_user": {
       "condition": "mdi:account"
+    },
+    "was": {
+      "condition": "mdi:history"
+    },
+    "time_spent": {
+      "condition": "mdi:timer-outline"
+    },
+    "how_often": {
+      "condition": "mdi:counter"
+    },
+    "last_time": {
+      "condition": "mdi:clock-start"
+    },
+    "value_history": {
+      "condition": "mdi:chart-line"
+    },
+    "rain_expected": {
+      "condition": "mdi:weather-pouring"
+    },
+    "snow_expected": {
+      "condition": "mdi:weather-snowy"
+    },
+    "thunder_expected": {
+      "condition": "mdi:weather-lightning"
+    },
+    "temperature_expected": {
+      "condition": "mdi:thermometer"
+    },
+    "wind_expected": {
+      "condition": "mdi:weather-windy"
+    },
+    "uv_expected": {
+      "condition": "mdi:weather-sunny-alert"
+    },
+    "dry_expected": {
+      "condition": "mdi:weather-partly-cloudy"
+    },
+    "weather_expected": {
+      "condition": "mdi:weather-cloudy-clock"
     }
   },
   "triggers": {
@@ -103,6 +142,30 @@
     },
     "state_changed": {
       "trigger": "mdi:ghost-outline"
+    },
+    "rain_expected": {
+      "trigger": "mdi:weather-pouring"
+    },
+    "snow_expected": {
+      "trigger": "mdi:weather-snowy"
+    },
+    "thunder_expected": {
+      "trigger": "mdi:weather-lightning"
+    },
+    "temperature_expected": {
+      "trigger": "mdi:thermometer"
+    },
+    "wind_expected": {
+      "trigger": "mdi:weather-windy"
+    },
+    "uv_expected": {
+      "trigger": "mdi:weather-sunny-alert"
+    },
+    "dry_expected": {
+      "trigger": "mdi:weather-partly-cloudy"
+    },
+    "weather_expected": {
+      "trigger": "mdi:weather-cloudy-clock"
     }
   },
   "services": {
@@ -975,6 +1038,15 @@
     },
     "tag_update": {
       "service": "mdi:tag-edit-outline"
+    },
+    "history": {
+      "service": "mdi:history"
+    },
+    "value_history": {
+      "service": "mdi:chart-line"
+    },
+    "find_weather_window": {
+      "service": "mdi:calendar-search"
     }
   }
 }

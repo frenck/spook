@@ -218,6 +218,24 @@ automation:
   front_door_light:
     name: Flurlicht, wenn die Haustür aufgeht
     description: Aus der Blaupause für Licht an der Tür gemacht.
+  night_door_check:
+    name: Haustür-Check am Abend
+    description: Fragt um elf nach den Schlössern, wenn die Haustür oder die Hintertür in der letzten Stunde offen war.
+    message: "Eine Tür war in der letzten Stunde offen. Ist alles abgeschlossen?"
+  dehumidifier_break:
+    name: Pause für den Luftentfeuchter
+    description: Schaut alle 15 Minuten nach und gönnt dem Luftentfeuchter eine Pause, sobald er heute sechs Stunden gelaufen ist.
+  welcome_light:
+    name: Willkommenslicht
+    description: Schaltet das Flurlicht ein, wenn die Haustür heute zum ersten Mal aufgeht.
+  dehumidifier_check:
+    name: Luftentfeuchter prüfen
+    description: Sagt Bescheid, wenn der Luftentfeuchter zwei Tage nicht gelaufen ist.
+    message: "Der Luftentfeuchter ist zwei Tage nicht gelaufen. Ist der Tank voll?"
+  warm_living_room:
+    name: "Warmes Wohnzimmer"
+    description: "Sagt abends Bescheid, wenn das Wohnzimmer heute wärmer als 25 °C wurde."
+    message: "Das Wohnzimmer wurde heute wärmer als 25 °C. Morgen die Jalousien früher schließen?"
 
 script:
   goodnight: Gute Nacht
@@ -233,6 +251,7 @@ user:
 
 binary_sensor:
   front_door: Haustür
+  back_door: Hintertür
   garage_door_contact: Kontakt Garagentor
   living_room_warming_up: Wohnzimmer wird wärmer
   basement_humid: Keller zu feucht

@@ -2723,6 +2723,41 @@
       "date": "2026-12-11"
     },
     {
+      "id": "history",
+      "hash": "5ef33901a934618e",
+      "source": "41fe8e1e0e02d699",
+      "glossary": {
+        "action": "ação",
+        "area": "área",
+        "label": "etiqueta",
+        "state": "estado"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-19"
+    },
+    {
+      "id": "value-history",
+      "hash": "2e1a92a732b0e14b",
+      "source": "6a17cfea361c5b6a",
+      "glossary": {
+        "action": "ação",
+        "area": "área",
+        "label": "etiqueta"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-19"
+    },
+    {
+      "id": "find-a-weather-window",
+      "hash": "940658b1e0e8249b",
+      "source": "7410b2679b91e649",
+      "glossary": {
+        "action": "ação"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-20"
+    },
+    {
       "id": "statistics-set-sampling",
       "hash": "95782f40dbc2a3f2",
       "source": "5301d184281e0004",
