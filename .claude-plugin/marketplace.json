@@ -1,6 +1,6 @@
 {
   "name": "spook",
-  "description": "Agent skills for Spook, the Home Assistant custom integration that finds ghosts and adds the tools Home Assistant leaves out.",
+  "description": "Design, review and troubleshoot Home Assistant configurations with Spook's guides, offline or connected.",
   "owner": {
     "name": "Franck Nijhof",
     "url": "https://frenck.dev"
@@ -9,7 +9,7 @@
     {
       "name": "spook",
       "source": "./plugins/spook",
-      "description": "Spook's actions, triggers, conditions and repairs, for agents driving Home Assistant."
+      "description": "Design, review and troubleshoot Home Assistant configurations with Spook's guides, offline or connected."
     }
   ]
 }

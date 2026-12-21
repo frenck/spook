@@ -1,0 +1,4 @@
+interface:
+  display_name: "Home Assistant by Spook"
+  short_description: "Design, review and debug Home Assistant setups"
+  default_prompt: "Use $home-assistant to review this automation for missed triggers and explain how to verify the fix."

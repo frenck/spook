@@ -94,7 +94,7 @@ CURATION = ROOT / "script" / "ideas" / "curation.yaml"
 BUILDS = ROOT / "script" / "ideas" / "builds.yaml"
 CATALOGUE = SPOOK / "ideas" / "catalogue"
 IDS = ROOT / "script" / "ideas" / "ids.yaml"
-REFERENCES = ROOT / "plugins" / "spook" / "skills" / "spook" / "references"
+REFERENCES = ROOT / "plugins" / "spook" / "skills" / "home-assistant" / "references"
 ELEMENTS = ROOT / "frontend" / "dashboard" / "src" / "elements"
 
 GENERATED = (
