@@ -1,0 +1,89 @@
+{
+  "//": "GENERATED FILE. Do not edit: the next translation run overwrites it. Translated by a machine from documentation/content/16.vscode/05.vscode-dashboards.md. Something wrong? Report it, and it is fixed in what the machine works from: https://github.com/frenck/spook/issues/new/choose (see documentation/translations/corpus/README.md).",
+  "source": "documentation/content/16.vscode/05.vscode-dashboards.md",
+  "language": "fr",
+  "sections": [
+    {
+      "id": "frontmatter",
+      "hash": "709bc049b9b464bd",
+      "source": "c4746619e0fe9360",
+      "glossary": {
+        "dashboard": "tableau de bord"
+      },
+      "model": "claude-opus-5-5 (manual)",
+      "date": "2026-12-21"
+    },
+    {
+      "id": "intro",
+      "hash": "b41f923173f98184",
+      "source": "8b0e793ae164f14b",
+      "glossary": {
+        "dashboard": "tableau de bord"
+      },
+      "model": "claude-opus-5-5 (manual)",
+      "date": "2026-12-21"
+    },
+    {
+      "id": "opening-one",
+      "hash": "5d754d2ff4a2f9c8",
+      "source": "a92ab5d5d034c871",
+      "glossary": {
+        "Dashboards": "Tableaux de bord",
+        "automation": "automatisation",
+        "dashboard": "tableau de bord",
+        "sidebar": "barre latérale",
+        "list": "liste"
+      },
+      "model": "claude-opus-5-5 (manual)",
+      "date": "2026-12-21"
+    },
+    {
+      "id": "writing-cards",
+      "hash": "917d15ff8d9b80f2",
+      "source": "385d6a3da7a12805",
+      "glossary": {
+        "action": "action",
+        "condition": "condition",
+        "dashboard": "tableau de bord",
+        "entity": "entité",
+        "script": "script",
+        "state": "état"
+      },
+      "model": "claude-opus-5-5 (manual)",
+      "date": "2026-12-21"
+    },
+    {
+      "id": "seeing-it",
+      "hash": "d0882386a64035ef",
+      "source": "9e510c561181fa08",
+      "glossary": {
+        "dashboard": "tableau de bord"
+      },
+      "model": "claude-opus-5-5 (manual)",
+      "date": "2026-12-21"
+    },
+    {
+      "id": "moving-things-around",
+      "hash": "55e790dd5cc362fd",
+      "source": "be1552989a03679d",
+      "glossary": {
+        "action": "action",
+        "dashboard": "tableau de bord",
+        "entity": "entité"
+      },
+      "model": "claude-opus-5-5 (manual)",
+      "date": "2026-12-21"
+    },
+    {
+      "id": "pointing-at-the-real-thing",
+      "hash": "b4ae2d8cff6a6852",
+      "source": "f62029eb7fa1d691",
+      "glossary": {
+        "automation": "automatisation",
+        "script": "script"
+      },
+      "model": "claude-opus-5-5 (manual)",
+      "date": "2026-12-21"
+    }
+  ]
+}

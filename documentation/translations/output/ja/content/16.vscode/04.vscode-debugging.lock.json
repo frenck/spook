@@ -1,0 +1,119 @@
+{
+  "//": "GENERATED FILE. Do not edit: the next translation run overwrites it. Translated by a machine from documentation/content/16.vscode/04.vscode-debugging.md. Something wrong? Report it, and it is fixed in what the machine works from: https://github.com/frenck/spook/issues/new/choose (see documentation/translations/corpus/README.md).",
+  "source": "documentation/content/16.vscode/04.vscode-debugging.md",
+  "language": "ja",
+  "sections": [
+    {
+      "id": "frontmatter",
+      "hash": "e5d378a376718467",
+      "source": "0b1ce3f4ca76bfbc",
+      "glossary": {
+        "automation": "オートメーション",
+        "script": "スクリプト"
+      },
+      "model": "claude-opus-5-5 (manual)",
+      "date": "2026-12-21"
+    },
+    {
+      "id": "intro",
+      "hash": "d76daae32e5ec32c",
+      "source": "4ab53500a4d299b4",
+      "glossary": {
+        "automation": "オートメーション",
+        "script": "スクリプト"
+      },
+      "model": "claude-opus-5-5 (manual)",
+      "date": "2026-12-21"
+    },
+    {
+      "id": "opening-a-run",
+      "hash": "0dcb27fdeb1f01ec",
+      "source": "0ce2f91c250bfae3",
+      "glossary": {
+        "Timeline": "タイムライン",
+        "action": "アクション",
+        "automation": "オートメーション",
+        "condition": "条件",
+        "script": "スクリプト",
+        "sidebar": "サイドバー",
+        "trigger": "トリガー",
+        "list": "リスト"
+      },
+      "model": "claude-opus-5-5 (manual)",
+      "date": "2026-12-21"
+    },
+    {
+      "id": "going-through-it",
+      "hash": "74ff89b43753a20c",
+      "source": "6276fb93f9abde75",
+      "glossary": {
+        "condition": "条件"
+      },
+      "model": "claude-opus-5-5 (manual)",
+      "date": "2026-12-21"
+    },
+    {
+      "id": "following-a-call",
+      "hash": "e044ffad1e0340e4",
+      "source": "875403f266184809",
+      "glossary": {
+        "automation": "オートメーション",
+        "script": "スクリプト"
+      },
+      "model": "claude-opus-5-5 (manual)",
+      "date": "2026-12-21"
+    },
+    {
+      "id": "comparing-two-runs",
+      "hash": "d2ef67ffa828d8eb",
+      "source": "f390f8092c835e73",
+      "glossary": {},
+      "model": "claude-opus-5-5 (manual)",
+      "date": "2026-12-21"
+    },
+    {
+      "id": "which-run-touched-this-light",
+      "hash": "152434dab4d88be5",
+      "source": "5bf5ba200b9d1af0",
+      "glossary": {
+        "action": "アクション",
+        "automation": "オートメーション",
+        "entity": "エンティティ",
+        "entity ID": "エンティティ ID",
+        "script": "スクリプト",
+        "sidebar": "サイドバー",
+        "list": "リスト"
+      },
+      "model": "claude-opus-5-5 (manual)",
+      "date": "2026-12-21"
+    },
+    {
+      "id": "pausing-a-run",
+      "hash": "bf6e5c159bc830e5",
+      "source": "9e60a0999382db0a",
+      "glossary": {
+        "Variables": "変数",
+        "Continue": "続行",
+        "action": "アクション",
+        "automation": "オートメーション",
+        "blueprint": "ブループリント",
+        "script": "スクリプト",
+        "trigger": "トリガー"
+      },
+      "model": "claude-opus-5-5 (manual)",
+      "date": "2026-12-21"
+    },
+    {
+      "id": "what-if-it-restarts-halfway",
+      "hash": "f08cd96efdfaebfe",
+      "source": "a8e31df2e341ca7f",
+      "glossary": {
+        "automation": "オートメーション",
+        "restart": "再起動",
+        "trigger": "トリガー"
+      },
+      "model": "claude-opus-5-5 (manual)",
+      "date": "2026-12-21"
+    }
+  ]
+}

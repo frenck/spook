@@ -1,0 +1,119 @@
+{
+  "//": "GENERATED FILE. Do not edit: the next translation run overwrites it. Translated by a machine from documentation/content/16.vscode/02.vscode-editing.md. Something wrong? Report it, and it is fixed in what the machine works from: https://github.com/frenck/spook/issues/new/choose (see documentation/translations/corpus/README.md).",
+  "source": "documentation/content/16.vscode/02.vscode-editing.md",
+  "language": "zh-Hans",
+  "sections": [
+    {
+      "id": "frontmatter",
+      "hash": "ad80091857eb34c2",
+      "source": "abe13939ec6cfa7a",
+      "glossary": {
+        "automation": "自动化",
+        "scene": "场景",
+        "script": "脚本"
+      },
+      "model": "claude-opus-5-5 (manual)",
+      "date": "2026-12-21"
+    },
+    {
+      "id": "intro",
+      "hash": "5d34cbe8bb68a6ca",
+      "source": "0bc8ed3550ba43b6",
+      "glossary": {
+        "automation": "自动化",
+        "dashboard": "仪表盘",
+        "scene": "场景",
+        "script": "脚本"
+      },
+      "model": "claude-opus-5-5 (manual)",
+      "date": "2026-12-21"
+    },
+    {
+      "id": "opening-one",
+      "hash": "d937203e0aa4a9a7",
+      "source": "ee032919f856f0c2",
+      "glossary": {
+        "Automations": "自动化",
+        "Scripts": "脚本",
+        "Scenes": "场景",
+        "Dashboards": "仪表盘",
+        "Labels": "标签",
+        "automation": "自动化",
+        "dashboard": "仪表盘",
+        "entity": "实体",
+        "entity ID": "实体标识符",
+        "label": "标签",
+        "scene": "场景",
+        "script": "脚本",
+        "sidebar": "侧边栏",
+        "list": "列表"
+      },
+      "model": "claude-opus-5-5 (manual)",
+      "date": "2026-12-21"
+    },
+    {
+      "id": "drafts-and-saving",
+      "hash": "f740f16880420712",
+      "source": "6c86e3821f02e17b",
+      "glossary": {
+        "File": "文件",
+        "Save": "保存",
+        "scene": "场景"
+      },
+      "model": "claude-opus-5-5 (manual)",
+      "date": "2026-12-21"
+    },
+    {
+      "id": "check-before-you-save",
+      "hash": "c2a734a74f880426",
+      "source": "1a401e5a479378aa",
+      "glossary": {
+        "action": "动作",
+        "automation": "自动化",
+        "dashboard": "仪表盘",
+        "entity": "实体",
+        "script": "脚本",
+        "state": "状态"
+      },
+      "model": "claude-opus-5-5 (manual)",
+      "date": "2026-12-21"
+    },
+    {
+      "id": "new-duplicate-rename-delete",
+      "hash": "669f324ad654a040",
+      "source": "568a9c0c4f535303",
+      "glossary": {
+        "Automations": "自动化",
+        "Scripts": "脚本",
+        "Scenes": "场景",
+        "Dashboards": "仪表盘",
+        "automation": "自动化",
+        "blueprint": "蓝图",
+        "dashboard": "仪表盘",
+        "device": "设备",
+        "entity": "实体",
+        "entity ID": "实体标识符",
+        "icon": "图标",
+        "label": "标签",
+        "scene": "场景",
+        "script": "脚本",
+        "sidebar": "侧边栏",
+        "state": "状态"
+      },
+      "model": "claude-opus-5-5 (manual)",
+      "date": "2026-12-21"
+    },
+    {
+      "id": "drafts-that-survive",
+      "hash": "ff553925cf5d7cd7",
+      "source": "de4736db593a0d17",
+      "glossary": {
+        "automation": "自动化",
+        "sidebar": "侧边栏",
+        "list": "列表"
+      },
+      "model": "claude-opus-5-5 (manual)",
+      "date": "2026-12-21"
+    }
+  ]
+}

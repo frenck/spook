@@ -346,6 +346,49 @@ content/15.ai-agents/19.connect-openclaw.md:
 content/15.ai-agents/20.connect-opencode.md:
   "*": The steps are in the app of somebody else, which changes without telling us.
 
+content/16.vscode/00.vscode.md:
+  What makes it different: In words. Each of them has its picture on its own page.
+  Where your changes go: A table of where Save writes.
+  Where to start: An index. What it lists has its pictures on its own pages.
+
+content/16.vscode/01.vscode-installation.md:
+  Requirements: What you need, in words.
+  Installing the extension: Links to the stores, which are the pages of somebody else.
+  Next time: The same picker as the first time.
+  In Studio Code Server: The same VS Code, in an app of Home Assistant.
+  In your browser: The same VS Code, in a browser.
+  Opening it from Home Assistant: A button in Home Assistant itself.
+  Looking the part: The themes have a guide of their own, with pictures.
+
+content/16.vscode/03.vscode-live-values.md:
+  What goes where: A table of settings.
+
+content/16.vscode/04.vscode-debugging.md:
+  What if it restarts halfway?: What happens, not what it looks like.
+
+content/16.vscode/05.vscode-dashboards.md:
+  Opening one: A list of the kinds of dashboards.
+  Seeing it: The preview is a sketch of the cards, not what Home Assistant draws. A picture of it would pass for the real thing.
+
+content/16.vscode/06.vscode-exploring.md:
+  A terminal on your home: A terminal looks like a terminal.
+  Home Assistant itself: It is Home Assistant, in a tab of VS Code.
+
+content/16.vscode/07.vscode-configuration-files.md:
+  Choosing what to share: Code, to copy.
+  Saving: What Save does, in words.
+  What Spook understands: A list of files.
+  Check, reload, restart: Commands, and what each asks first.
+  Next to other YAML extensions: About settings, not something on a screen.
+
+content/16.vscode/08.vscode-copilot.md:
+  Guided workflows: A table of the workflows.
+  Checks Copilot can run: A list of tools.
+  Your home, through MCP: The setup has its own pages, the tools have theirs.
+
+content/16.vscode/09.vscode-settings.md:
+  "*": Tables of settings.
+
 content/data/snippets/weekday-morning.md:
   "*": Code, shown on the pages that use it.
 

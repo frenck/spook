@@ -109,6 +109,13 @@ const parts = computed(() => [
     description: t("hub.iconsText"),
   },
   {
+    title: t("nav.groups.vscode"),
+    to: "/vscode",
+    icon: "i-mdi-microsoft-visual-studio-code",
+    count: t("hub.pages", { count: pagesIn("vscode") }, pagesIn("vscode")),
+    description: t("hub.vscodeText"),
+  },
+  {
     title: t("hub.assistants"),
     to: "/ai-agents",
     icon: "i-mdi-robot-happy-outline",

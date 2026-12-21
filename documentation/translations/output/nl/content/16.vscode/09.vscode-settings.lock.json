@@ -1,0 +1,141 @@
+{
+  "//": "GENERATED FILE. Do not edit: the next translation run overwrites it. Translated by a machine from documentation/content/16.vscode/09.vscode-settings.md. Something wrong? Report it, and it is fixed in what the machine works from: https://github.com/frenck/spook/issues/new/choose (see documentation/translations/corpus/README.md).",
+  "source": "documentation/content/16.vscode/09.vscode-settings.md",
+  "language": "nl",
+  "sections": [
+    {
+      "id": "frontmatter",
+      "hash": "49ff9241355b9ef8",
+      "source": "5839189201bd555e",
+      "glossary": {
+        "sidebar": "zijbalk",
+        "template": "template"
+      },
+      "model": "claude-opus-5-5 (manual)",
+      "date": "2026-12-21"
+    },
+    {
+      "id": "intro",
+      "hash": "35400ae4acdb3e9c",
+      "source": "ba39c7a091cfd13f",
+      "glossary": {
+        "Settings": "Settings",
+        "User": "User",
+        "user": "gebruiker"
+      },
+      "model": "claude-opus-5-5 (manual)",
+      "date": "2026-12-21"
+    },
+    {
+      "id": "live-feedback",
+      "hash": "b80f6dbb001084c6",
+      "source": "9277943c8b5593df",
+      "glossary": {
+        "condition": "voorwaarde",
+        "template": "template",
+        "trigger": "trigger"
+      },
+      "model": "claude-opus-5-5 (manual)",
+      "date": "2026-12-21"
+    },
+    {
+      "id": "checks-while-you-type",
+      "hash": "1682e8a539137379",
+      "source": "5a09f7c0d7047b45",
+      "glossary": {
+        "action": "actie",
+        "automation": "automatisering",
+        "dashboard": "dashboard",
+        "device": "apparaat",
+        "script": "script",
+        "state": "status",
+        "template": "template",
+        "trigger": "trigger"
+      },
+      "model": "claude-opus-5-5 (manual)",
+      "date": "2026-12-21"
+    },
+    {
+      "id": "messages-beside-the-line",
+      "hash": "35b0074c98a84a9e",
+      "source": "4e71d81ecec785fd",
+      "glossary": {
+        "Problems": "Problems"
+      },
+      "model": "claude-opus-5-5 (manual)",
+      "date": "2026-12-21"
+    },
+    {
+      "id": "how-it-looks",
+      "hash": "de3aae4bb795721c",
+      "source": "4f84231202034c33",
+      "glossary": {
+        "icon": "icoon"
+      },
+      "model": "claude-opus-5-5 (manual)",
+      "date": "2026-12-21"
+    },
+    {
+      "id": "files-and-formatting",
+      "hash": "66ee0342b55f8a3f",
+      "source": "9c273f23c2582d7c",
+      "glossary": {
+        "automation": "automatisering",
+        "dashboard": "dashboard",
+        "entity": "entiteit",
+        "entity ID": "entiteit-ID",
+        "script": "script",
+        "template": "template"
+      },
+      "model": "claude-opus-5-5 (manual)",
+      "date": "2026-12-21"
+    },
+    {
+      "id": "drafts-and-dashboards",
+      "hash": "6cd70e789ab8f360",
+      "source": "d5ca21b3a73884e9",
+      "glossary": {
+        "dashboard": "dashboard"
+      },
+      "model": "claude-opus-5-5 (manual)",
+      "date": "2026-12-21"
+    },
+    {
+      "id": "debugging",
+      "hash": "631750c1ea9ec46e",
+      "source": "5be3114737ba036a",
+      "glossary": {
+        "automation": "automatisering",
+        "script": "script"
+      },
+      "model": "claude-opus-5-5 (manual)",
+      "date": "2026-12-21"
+    },
+    {
+      "id": "copilot",
+      "hash": "0fa2043615fa2ac6",
+      "source": "d3600d002859fc38",
+      "glossary": {},
+      "model": "claude-opus-5-5 (manual)",
+      "date": "2026-12-21"
+    },
+    {
+      "id": "sidebar-and-browser",
+      "hash": "28bd75c40772debc",
+      "source": "4890dd354a29df8d",
+      "glossary": {
+        "sidebar": "zijbalk"
+      },
+      "model": "claude-opus-5-5 (manual)",
+      "date": "2026-12-21"
+    },
+    {
+      "id": "the-rest",
+      "hash": "d9fd914e102f50ec",
+      "source": "6dc974210b614e3c",
+      "glossary": {},
+      "model": "claude-opus-5-5 (manual)",
+      "date": "2026-12-21"
+    }
+  ]
+}

@@ -1,0 +1,93 @@
+{
+  "//": "GENERATED FILE. Do not edit: the next translation run overwrites it. Translated by a machine from documentation/content/16.vscode/08.vscode-copilot.md. Something wrong? Report it, and it is fixed in what the machine works from: https://github.com/frenck/spook/issues/new/choose (see documentation/translations/corpus/README.md).",
+  "source": "documentation/content/16.vscode/08.vscode-copilot.md",
+  "language": "nl",
+  "sections": [
+    {
+      "id": "frontmatter",
+      "hash": "9053da2282939537",
+      "source": "9f9aee369158b054",
+      "glossary": {},
+      "model": "claude-opus-5-5 (manual)",
+      "date": "2026-12-21"
+    },
+    {
+      "id": "intro",
+      "hash": "04c7e65f83cf8932",
+      "source": "f6d8b05c0cd9e165",
+      "glossary": {
+        "automation": "automatisering"
+      },
+      "model": "claude-opus-5-5 (manual)",
+      "date": "2026-12-21"
+    },
+    {
+      "id": "it-just-knows",
+      "hash": "e262753f8302f7db",
+      "source": "c43ae5a01cf31726",
+      "glossary": {
+        "automation": "automatisering",
+        "dashboard": "dashboard",
+        "script": "script",
+        "template": "template"
+      },
+      "model": "claude-opus-5-5 (manual)",
+      "date": "2026-12-21"
+    },
+    {
+      "id": "asking-about-what-is-in-front-of-you",
+      "hash": "9b76e4f3cf4c68c8",
+      "source": "7a0f33a084956d0d",
+      "glossary": {
+        "entity": "entiteit",
+        "entity ID": "entiteit-ID",
+        "logs": "logboeken",
+        "repair": "reparatie"
+      },
+      "model": "claude-opus-5-5 (manual)",
+      "date": "2026-12-21"
+    },
+    {
+      "id": "guided-workflows",
+      "hash": "7292669223b0e7a8",
+      "source": "3264c443cf4c9b10",
+      "glossary": {
+        "alert": "alert",
+        "automation": "automatisering"
+      },
+      "model": "claude-opus-5-5 (manual)",
+      "date": "2026-12-21"
+    },
+    {
+      "id": "checks-copilot-can-run",
+      "hash": "c0116739d754fd6b",
+      "source": "c99ad867c8b7e054",
+      "glossary": {
+        "entity": "entiteit",
+        "restart": "herstarten",
+        "script": "script",
+        "trigger": "trigger"
+      },
+      "model": "claude-opus-5-5 (manual)",
+      "date": "2026-12-21"
+    },
+    {
+      "id": "reviewing-a-suggestion",
+      "hash": "a7083d1368285ced",
+      "source": "55df115f165b3b20",
+      "glossary": {},
+      "model": "claude-opus-5-5 (manual)",
+      "date": "2026-12-21"
+    },
+    {
+      "id": "your-home-through-mcp",
+      "hash": "acdb695822be0ffd",
+      "source": "afd34395483b4267",
+      "glossary": {
+        "AI agent": "AI-agent"
+      },
+      "model": "claude-opus-5-5 (manual)",
+      "date": "2026-12-21"
+    }
+  ]
+}

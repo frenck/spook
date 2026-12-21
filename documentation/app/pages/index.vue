@@ -848,6 +848,43 @@ const { data: example } = await useAsyncData("home-example", () =>
       />
     </UPageSection>
 
+    <!-- VS Code: the same Spook, for people who write their YAML. The
+         whole window, so it reads as an editor at a glance. -->
+    <UPageSection
+      orientation="horizontal"
+      reverse
+      :headline="t('home.vscode.headline')"
+      :title="t('home.vscode.title')"
+      :description="t('home.vscode.description')"
+      :links="[
+        {
+          label: t('home.vscode.more'),
+          to: localTo('/vscode'),
+          variant: 'link',
+          color: 'neutral',
+          trailingIcon: 'i-mdi-arrow-right',
+          class: 'px-0',
+        },
+        {
+          label: t('home.vscode.install'),
+          to: localTo('/vscode-installation'),
+          variant: 'link',
+          color: 'neutral',
+          trailingIcon: 'i-mdi-arrow-right',
+          class: 'px-0',
+        },
+      ]"
+      class="border-t border-muted"
+      :ui="{ header: 'reveal' }"
+    >
+      <Screenshot
+        name="vscode-window"
+        :alt="t('home.vscode.alt')"
+        from="left"
+        class="w-full"
+      />
+    </UPageSection>
+
     <UPageSection
       :headline="t('home.steps.headline')"
       :title="t('home.steps.title')"

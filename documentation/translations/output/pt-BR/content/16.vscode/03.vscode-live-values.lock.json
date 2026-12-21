@@ -1,0 +1,132 @@
+{
+  "//": "GENERATED FILE. Do not edit: the next translation run overwrites it. Translated by a machine from documentation/content/16.vscode/03.vscode-live-values.md. Something wrong? Report it, and it is fixed in what the machine works from: https://github.com/frenck/spook/issues/new/choose (see documentation/translations/corpus/README.md).",
+  "source": "documentation/content/16.vscode/03.vscode-live-values.md",
+  "language": "pt-BR",
+  "sections": [
+    {
+      "id": "frontmatter",
+      "hash": "66c8c9924c54fb7f",
+      "source": "e2db88ac3cb04ff1",
+      "glossary": {
+        "condition": "condição",
+        "entity": "entidade",
+        "entity ID": "ID da entidade",
+        "state": "estado",
+        "template": "template"
+      },
+      "model": "claude-opus-5-5 (manual)",
+      "date": "2026-12-21"
+    },
+    {
+      "id": "intro",
+      "hash": "236a7a541111f514",
+      "source": "eaaadfc87d58170f",
+      "glossary": {
+        "action": "ação",
+        "automation": "automação",
+        "condition": "condição",
+        "entity": "entidade",
+        "entity ID": "ID da entidade",
+        "script": "script",
+        "state": "estado",
+        "template": "template"
+      },
+      "model": "claude-opus-5-5 (manual)",
+      "date": "2026-12-21"
+    },
+    {
+      "id": "entities-by-their-name",
+      "hash": "53b5bac260b38463",
+      "source": "f2f017cf5b870a07",
+      "glossary": {
+        "action": "ação",
+        "area": "área",
+        "custom integration": "integração personalizada",
+        "device": "dispositivo",
+        "entity": "entidade",
+        "floor": "andar",
+        "integration": "integração",
+        "label": "etiqueta",
+        "state": "estado",
+        "template": "template"
+      },
+      "model": "claude-opus-5-5 (manual)",
+      "date": "2026-12-21"
+    },
+    {
+      "id": "hover-for-the-answer",
+      "hash": "564c964d3503d90f",
+      "source": "4a3c52a2d86b3988",
+      "glossary": {
+        "action": "ação",
+        "entity": "entidade",
+        "entity ID": "ID da entidade",
+        "state": "estado"
+      },
+      "model": "claude-opus-5-5 (manual)",
+      "date": "2026-12-21"
+    },
+    {
+      "id": "conditions-that-check-themselves",
+      "hash": "9668c47202609a53",
+      "source": "b65efb9ed653a6bc",
+      "glossary": {
+        "Enter": "Enter",
+        "automation": "automação",
+        "condition": "condição",
+        "script": "script",
+        "trigger": "gatilho",
+        "trigger ID": "ID do gatilho"
+      },
+      "model": "claude-opus-5-5 (manual)",
+      "date": "2026-12-21"
+    },
+    {
+      "id": "templates-with-their-result",
+      "hash": "1e5a026b83d06722",
+      "source": "07ed3b7e68098fc6",
+      "glossary": {
+        "template": "template"
+      },
+      "model": "claude-opus-5-5 (manual)",
+      "date": "2026-12-21"
+    },
+    {
+      "id": "what-does-this-target-hit",
+      "hash": "96461ddea1d62df2",
+      "source": "fc991614acaa044a",
+      "glossary": {
+        "action": "ação"
+      },
+      "model": "claude-opus-5-5 (manual)",
+      "date": "2026-12-21"
+    },
+    {
+      "id": "keep-an-eye-on-it",
+      "hash": "1bf4a8e0cc644710",
+      "source": "07014962aab5d03b",
+      "glossary": {
+        "automation": "automação",
+        "entity": "entidade",
+        "script": "script",
+        "sidebar": "barra lateral",
+        "template": "template"
+      },
+      "model": "claude-opus-5-5 (manual)",
+      "date": "2026-12-21"
+    },
+    {
+      "id": "what-goes-where",
+      "hash": "1e1746c5407cc91d",
+      "source": "78304aa9bd3c06da",
+      "glossary": {
+        "action": "ação",
+        "condition": "condição",
+        "template": "template",
+        "trigger": "gatilho"
+      },
+      "model": "claude-opus-5-5 (manual)",
+      "date": "2026-12-21"
+    }
+  ]
+}

@@ -15,6 +15,10 @@ npm run screenshots:report              # what is missing, without making any
 
 This is a manual run. It is not part of CI.
 
+The [VS Code screenshots](../../vscode/showcase/README.md) use the Studio
+test home and a separate capture command. They use the same picture format,
+languages and light and dark modes as the Home Assistant screenshots.
+
 ## What it does
 
 `run.ts` goes through the languages one at a time. Every language gets a

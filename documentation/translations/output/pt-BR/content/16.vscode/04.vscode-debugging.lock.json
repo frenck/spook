@@ -1,0 +1,117 @@
+{
+  "//": "GENERATED FILE. Do not edit: the next translation run overwrites it. Translated by a machine from documentation/content/16.vscode/04.vscode-debugging.md. Something wrong? Report it, and it is fixed in what the machine works from: https://github.com/frenck/spook/issues/new/choose (see documentation/translations/corpus/README.md).",
+  "source": "documentation/content/16.vscode/04.vscode-debugging.md",
+  "language": "pt-BR",
+  "sections": [
+    {
+      "id": "frontmatter",
+      "hash": "104ff16fc639de4e",
+      "source": "0b1ce3f4ca76bfbc",
+      "glossary": {
+        "automation": "automação",
+        "script": "script"
+      },
+      "model": "claude-opus-5-5 (manual)",
+      "date": "2026-12-21"
+    },
+    {
+      "id": "intro",
+      "hash": "ac91c14211b1db21",
+      "source": "4ab53500a4d299b4",
+      "glossary": {
+        "automation": "automação",
+        "script": "script"
+      },
+      "model": "claude-opus-5-5 (manual)",
+      "date": "2026-12-21"
+    },
+    {
+      "id": "opening-a-run",
+      "hash": "2bd865d8d8e3cc27",
+      "source": "0ce2f91c250bfae3",
+      "glossary": {
+        "Timeline": "Linha do tempo",
+        "action": "ação",
+        "automation": "automação",
+        "condition": "condição",
+        "script": "script",
+        "sidebar": "barra lateral",
+        "trigger": "gatilho"
+      },
+      "model": "claude-opus-5-5 (manual)",
+      "date": "2026-12-21"
+    },
+    {
+      "id": "going-through-it",
+      "hash": "0c6c7142a3d6fa94",
+      "source": "6276fb93f9abde75",
+      "glossary": {
+        "condition": "condição"
+      },
+      "model": "claude-opus-5-5 (manual)",
+      "date": "2026-12-21"
+    },
+    {
+      "id": "following-a-call",
+      "hash": "f567354bab30f658",
+      "source": "875403f266184809",
+      "glossary": {
+        "automation": "automação",
+        "script": "script"
+      },
+      "model": "claude-opus-5-5 (manual)",
+      "date": "2026-12-21"
+    },
+    {
+      "id": "comparing-two-runs",
+      "hash": "d2ef67ffa828d8eb",
+      "source": "f390f8092c835e73",
+      "glossary": {},
+      "model": "claude-opus-5-5 (manual)",
+      "date": "2026-12-21"
+    },
+    {
+      "id": "which-run-touched-this-light",
+      "hash": "c2d48be8e7adccf5",
+      "source": "5bf5ba200b9d1af0",
+      "glossary": {
+        "action": "ação",
+        "automation": "automação",
+        "entity": "entidade",
+        "entity ID": "ID da entidade",
+        "script": "script",
+        "sidebar": "barra lateral"
+      },
+      "model": "claude-opus-5-5 (manual)",
+      "date": "2026-12-21"
+    },
+    {
+      "id": "pausing-a-run",
+      "hash": "ee6598d1babad28f",
+      "source": "9e60a0999382db0a",
+      "glossary": {
+        "Variables": "Variáveis",
+        "Continue": "Continuar",
+        "action": "ação",
+        "automation": "automação",
+        "blueprint": "blueprint",
+        "script": "script",
+        "trigger": "gatilho"
+      },
+      "model": "claude-opus-5-5 (manual)",
+      "date": "2026-12-21"
+    },
+    {
+      "id": "what-if-it-restarts-halfway",
+      "hash": "7616583f7964270f",
+      "source": "a8e31df2e341ca7f",
+      "glossary": {
+        "automation": "automação",
+        "restart": "reiniciar",
+        "trigger": "gatilho"
+      },
+      "model": "claude-opus-5-5 (manual)",
+      "date": "2026-12-21"
+    }
+  ]
+}

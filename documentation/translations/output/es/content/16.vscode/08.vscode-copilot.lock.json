@@ -1,0 +1,97 @@
+{
+  "//": "GENERATED FILE. Do not edit: the next translation run overwrites it. Translated by a machine from documentation/content/16.vscode/08.vscode-copilot.md. Something wrong? Report it, and it is fixed in what the machine works from: https://github.com/frenck/spook/issues/new/choose (see documentation/translations/corpus/README.md).",
+  "source": "documentation/content/16.vscode/08.vscode-copilot.md",
+  "language": "es",
+  "sections": [
+    {
+      "id": "frontmatter",
+      "hash": "9053da2282939537",
+      "source": "9f9aee369158b054",
+      "glossary": {},
+      "model": "claude-opus-5-5 (manual)",
+      "date": "2026-12-21"
+    },
+    {
+      "id": "intro",
+      "hash": "d7d811e17653b791",
+      "source": "f6d8b05c0cd9e165",
+      "glossary": {
+        "automation": "automatización"
+      },
+      "model": "claude-opus-5-5 (manual)",
+      "date": "2026-12-21"
+    },
+    {
+      "id": "it-just-knows",
+      "hash": "990a891faa70d631",
+      "source": "c43ae5a01cf31726",
+      "glossary": {
+        "automation": "automatización",
+        "dashboard": "panel de control",
+        "script": "script",
+        "template": "plantilla",
+        "tools": "herramientas",
+        "list": "lista"
+      },
+      "model": "claude-opus-5-5 (manual)",
+      "date": "2026-12-21"
+    },
+    {
+      "id": "asking-about-what-is-in-front-of-you",
+      "hash": "6dbf57a586acaba3",
+      "source": "7a0f33a084956d0d",
+      "glossary": {
+        "entity": "entidad",
+        "entity ID": "ID de entidad",
+        "logs": "registros",
+        "repair": "reparación"
+      },
+      "model": "claude-opus-5-5 (manual)",
+      "date": "2026-12-21"
+    },
+    {
+      "id": "guided-workflows",
+      "hash": "d0c4edc9a6f4e787",
+      "source": "3264c443cf4c9b10",
+      "glossary": {
+        "alert": "alerta",
+        "automation": "automatización"
+      },
+      "model": "claude-opus-5-5 (manual)",
+      "date": "2026-12-21"
+    },
+    {
+      "id": "checks-copilot-can-run",
+      "hash": "124cca0a8e00aec4",
+      "source": "c99ad867c8b7e054",
+      "glossary": {
+        "entity": "entidad",
+        "restart": "reiniciar",
+        "script": "script",
+        "trigger": "disparador",
+        "tools": "herramientas"
+      },
+      "model": "claude-opus-5-5 (manual)",
+      "date": "2026-12-21"
+    },
+    {
+      "id": "reviewing-a-suggestion",
+      "hash": "a7083d1368285ced",
+      "source": "55df115f165b3b20",
+      "glossary": {},
+      "model": "claude-opus-5-5 (manual)",
+      "date": "2026-12-21"
+    },
+    {
+      "id": "your-home-through-mcp",
+      "hash": "6aab6551d7325b19",
+      "source": "afd34395483b4267",
+      "glossary": {
+        "AI agent": "agente de IA",
+        "tools": "herramientas"
+      },
+      "model": "claude-opus-5-5 (manual)",
+      "date": "2026-12-21"
+    }
+  ]
+}

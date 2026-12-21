@@ -1,0 +1,143 @@
+{
+  "//": "GENERATED FILE. Do not edit: the next translation run overwrites it. Translated by a machine from documentation/content/16.vscode/09.vscode-settings.md. Something wrong? Report it, and it is fixed in what the machine works from: https://github.com/frenck/spook/issues/new/choose (see documentation/translations/corpus/README.md).",
+  "source": "documentation/content/16.vscode/09.vscode-settings.md",
+  "language": "ja",
+  "sections": [
+    {
+      "id": "frontmatter",
+      "hash": "fa30f4119b5a670b",
+      "source": "5839189201bd555e",
+      "glossary": {
+        "sidebar": "サイドバー",
+        "template": "テンプレート"
+      },
+      "model": "claude-opus-5-5 (manual)",
+      "date": "2026-12-21"
+    },
+    {
+      "id": "intro",
+      "hash": "6eece2b14c88ad66",
+      "source": "ba39c7a091cfd13f",
+      "glossary": {
+        "Settings": "設定",
+        "User": "ユーザー",
+        "user": "ユーザー",
+        "list": "リスト"
+      },
+      "model": "claude-opus-5-5 (manual)",
+      "date": "2026-12-21"
+    },
+    {
+      "id": "live-feedback",
+      "hash": "2385ed87790eb544",
+      "source": "9277943c8b5593df",
+      "glossary": {
+        "condition": "条件",
+        "template": "テンプレート",
+        "trigger": "トリガー",
+        "list": "リスト"
+      },
+      "model": "claude-opus-5-5 (manual)",
+      "date": "2026-12-21"
+    },
+    {
+      "id": "checks-while-you-type",
+      "hash": "2ee11fa6e8e388f1",
+      "source": "5a09f7c0d7047b45",
+      "glossary": {
+        "action": "アクション",
+        "automation": "オートメーション",
+        "dashboard": "ダッシュボード",
+        "device": "デバイス",
+        "script": "スクリプト",
+        "state": "状態",
+        "template": "テンプレート",
+        "trigger": "トリガー"
+      },
+      "model": "claude-opus-5-5 (manual)",
+      "date": "2026-12-21"
+    },
+    {
+      "id": "messages-beside-the-line",
+      "hash": "743636426d4c1b19",
+      "source": "4e71d81ecec785fd",
+      "glossary": {
+        "Problems": "問題"
+      },
+      "model": "claude-opus-5-5 (manual)",
+      "date": "2026-12-21"
+    },
+    {
+      "id": "how-it-looks",
+      "hash": "e7f108b35e9fecc5",
+      "source": "4f84231202034c33",
+      "glossary": {
+        "icon": "アイコン"
+      },
+      "model": "claude-opus-5-5 (manual)",
+      "date": "2026-12-21"
+    },
+    {
+      "id": "files-and-formatting",
+      "hash": "b34779631fab9a92",
+      "source": "9c273f23c2582d7c",
+      "glossary": {
+        "automation": "オートメーション",
+        "dashboard": "ダッシュボード",
+        "entity": "エンティティ",
+        "entity ID": "エンティティ ID",
+        "script": "スクリプト",
+        "template": "テンプレート"
+      },
+      "model": "claude-opus-5-5 (manual)",
+      "date": "2026-12-21"
+    },
+    {
+      "id": "drafts-and-dashboards",
+      "hash": "2da55afa50231dc1",
+      "source": "d5ca21b3a73884e9",
+      "glossary": {
+        "dashboard": "ダッシュボード"
+      },
+      "model": "claude-opus-5-5 (manual)",
+      "date": "2026-12-21"
+    },
+    {
+      "id": "debugging",
+      "hash": "4cf03de72fece7c6",
+      "source": "5be3114737ba036a",
+      "glossary": {
+        "automation": "オートメーション",
+        "script": "スクリプト"
+      },
+      "model": "claude-opus-5-5 (manual)",
+      "date": "2026-12-21"
+    },
+    {
+      "id": "copilot",
+      "hash": "0fa2043615fa2ac6",
+      "source": "d3600d002859fc38",
+      "glossary": {},
+      "model": "claude-opus-5-5 (manual)",
+      "date": "2026-12-21"
+    },
+    {
+      "id": "sidebar-and-browser",
+      "hash": "f5bea67f170d7998",
+      "source": "4890dd354a29df8d",
+      "glossary": {
+        "sidebar": "サイドバー"
+      },
+      "model": "claude-opus-5-5 (manual)",
+      "date": "2026-12-21"
+    },
+    {
+      "id": "the-rest",
+      "hash": "d9fd914e102f50ec",
+      "source": "6dc974210b614e3c",
+      "glossary": {},
+      "model": "claude-opus-5-5 (manual)",
+      "date": "2026-12-21"
+    }
+  ]
+}

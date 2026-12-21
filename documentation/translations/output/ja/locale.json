@@ -8,6 +8,7 @@
     "docs": "ドキュメント",
     "themes": "テーマ",
     "icons": "アイコン",
+    "vscode": "VS Code",
     "blog": "ブログ",
     "about": "概要",
     "overview": "概要",
@@ -27,6 +28,7 @@
       "dashboards": "ダッシュボード",
       "themes": "テーマ",
       "icons": "アイコン",
+      "vscode": "VS Code",
       "ai-agents": "AIエージェント",
       "reference": "リファレンス",
       "enhanced-integrations": "統合",
@@ -167,6 +169,7 @@
     "codeEditorText": "YAMLやテンプレートを書くとき、Spookが一緒に読みます。IDの裏にある名前、保存前のチェック、そして今家で起きていること。",
     "assistants": "AIエージェント",
     "assistantsCount": "管理者向け",
+    "vscodeText": "オートメーション、スクリプト、シーン、ダッシュボードをVisual Studio Codeで編集します。家のリアルタイムの値と、何が起きたかを示す実行記録も一緒に見られます。",
     "assistantsText": "ChatGPT、Claude、Copilotのような、いつも使っているAIアプリをつないで、家のどこがおかしいか、何がどこで使われているか、下書きのオートメーションがちゃんと動くかを聞きましょう。",
     "themes": "テーマ",
     "themesText": "Home Assistantのための30以上のテーマ。ライトとダークがあり、目のため、画面のため、コードエディターでおなじみのクラシック、そしてお楽しみのものもあります。",
@@ -487,6 +490,14 @@
       "question": "うちの何がおかしいの？",
       "answer": "Spook 👻が2つ見つけました。Garden hubの統合がセットアップできず、再試行を続けています。そして3つの電池が少なくなっています：玄関ポーチ、外気温、物置のセンサーです。",
       "sketch": "会話のスケッチです。スクリーンショットではありません。"
+    },
+    "vscode": {
+      "headline": "Visual Studio Code 🧑‍💻",
+      "title": "自分で書きたいですか？",
+      "description": "Spook for Home Assistantは、Visual Studio Codeの拡張機能としても使えます。オートメーションを名前で開いて、YAMLとして編集し、そのまま保存して戻せます。ファイルも、SSHも、Sambaも要りません。入力している間、家の今の状態を私が表示します。そして記録された実行を、止まった行までさかのぼって見せます。",
+      "more": "VS CodeのSpook",
+      "install": "拡張機能をインストール",
+      "alt": "Spookの色のVS Code。ある家のHome Assistantサイドバーと、Spookへようこそ：リモートのHome Assistantへの接続、自分の家、サイドバーとエクスプローラーの役割。"
     },
     "steps": {
       "headline": "取り憑き方 🕯️",

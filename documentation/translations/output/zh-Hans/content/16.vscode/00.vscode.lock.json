@@ -1,0 +1,81 @@
+{
+  "//": "GENERATED FILE. Do not edit: the next translation run overwrites it. Translated by a machine from documentation/content/16.vscode/00.vscode.md. Something wrong? Report it, and it is fixed in what the machine works from: https://github.com/frenck/spook/issues/new/choose (see documentation/translations/corpus/README.md).",
+  "source": "documentation/content/16.vscode/00.vscode.md",
+  "language": "zh-Hans",
+  "sections": [
+    {
+      "id": "frontmatter",
+      "hash": "65238781af54838a",
+      "source": "76778a0302ebd7e1",
+      "glossary": {
+        "automation": "自动化",
+        "dashboard": "仪表盘",
+        "scene": "场景",
+        "script": "脚本"
+      },
+      "model": "claude-opus-5-5 (manual)",
+      "date": "2026-12-21"
+    },
+    {
+      "id": "intro",
+      "hash": "bb35b9346acc56eb",
+      "source": "6ce29727082b367a",
+      "glossary": {
+        "automation": "自动化",
+        "condition": "条件"
+      },
+      "model": "claude-opus-5-5 (manual)",
+      "date": "2026-12-21"
+    },
+    {
+      "id": "what-makes-it-different",
+      "hash": "439b30cc0db507a4",
+      "source": "26d92830dccc1acd",
+      "glossary": {
+        "automation": "自动化",
+        "condition": "条件",
+        "dashboard": "仪表盘",
+        "entity": "实体",
+        "entity ID": "实体标识符",
+        "scene": "场景",
+        "script": "脚本",
+        "state": "状态",
+        "template": "模板"
+      },
+      "model": "claude-opus-5-5 (manual)",
+      "date": "2026-12-21"
+    },
+    {
+      "id": "where-your-changes-go",
+      "hash": "123a24c74e5cc6f5",
+      "source": "dd9dccee96b93982",
+      "glossary": {
+        "automation": "自动化",
+        "dashboard": "仪表盘",
+        "scene": "场景",
+        "script": "脚本"
+      },
+      "model": "claude-opus-5-5 (manual)",
+      "date": "2026-12-21"
+    },
+    {
+      "id": "where-to-start",
+      "hash": "fc81697f419b9043",
+      "source": "44d6af82528e5f4f",
+      "glossary": {
+        "automation": "自动化",
+        "condition": "条件",
+        "dashboard": "仪表盘",
+        "device": "设备",
+        "logs": "日志",
+        "repair": "修复",
+        "scene": "场景",
+        "script": "脚本",
+        "state": "状态",
+        "template": "模板"
+      },
+      "model": "claude-opus-5-5 (manual)",
+      "date": "2026-12-21"
+    }
+  ]
+}

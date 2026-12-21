@@ -1,0 +1,81 @@
+{
+  "//": "GENERATED FILE. Do not edit: the next translation run overwrites it. Translated by a machine from documentation/content/16.vscode/00.vscode.md. Something wrong? Report it, and it is fixed in what the machine works from: https://github.com/frenck/spook/issues/new/choose (see documentation/translations/corpus/README.md).",
+  "source": "documentation/content/16.vscode/00.vscode.md",
+  "language": "it",
+  "sections": [
+    {
+      "id": "frontmatter",
+      "hash": "c72aa4458f5f2493",
+      "source": "76778a0302ebd7e1",
+      "glossary": {
+        "automation": "automazione",
+        "dashboard": "plancia",
+        "scene": "scena",
+        "script": "script"
+      },
+      "model": "claude-opus-5-5 (manual)",
+      "date": "2026-12-21"
+    },
+    {
+      "id": "intro",
+      "hash": "90cadc64b5ee9faa",
+      "source": "6ce29727082b367a",
+      "glossary": {
+        "automation": "automazione",
+        "condition": "condizione"
+      },
+      "model": "claude-opus-5-5 (manual)",
+      "date": "2026-12-21"
+    },
+    {
+      "id": "what-makes-it-different",
+      "hash": "f907bc58a8e6149c",
+      "source": "26d92830dccc1acd",
+      "glossary": {
+        "automation": "automazione",
+        "condition": "condizione",
+        "dashboard": "plancia",
+        "entity": "entità",
+        "entity ID": "ID entità",
+        "scene": "scena",
+        "script": "script",
+        "state": "stato",
+        "template": "modello"
+      },
+      "model": "claude-opus-5-5 (manual)",
+      "date": "2026-12-21"
+    },
+    {
+      "id": "where-your-changes-go",
+      "hash": "a8c279a92515065b",
+      "source": "dd9dccee96b93982",
+      "glossary": {
+        "automation": "automazione",
+        "dashboard": "plancia",
+        "scene": "scena",
+        "script": "script"
+      },
+      "model": "claude-opus-5-5 (manual)",
+      "date": "2026-12-21"
+    },
+    {
+      "id": "where-to-start",
+      "hash": "0e91a16c45b8bc5a",
+      "source": "44d6af82528e5f4f",
+      "glossary": {
+        "automation": "automazione",
+        "condition": "condizione",
+        "dashboard": "plancia",
+        "device": "dispositivo",
+        "logs": "registri",
+        "repair": "riparazione",
+        "scene": "scena",
+        "script": "script",
+        "state": "stato",
+        "template": "modello"
+      },
+      "model": "claude-opus-5-5 (manual)",
+      "date": "2026-12-21"
+    }
+  ]
+}

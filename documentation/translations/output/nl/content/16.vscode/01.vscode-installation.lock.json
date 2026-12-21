@@ -1,0 +1,102 @@
+{
+  "//": "GENERATED FILE. Do not edit: the next translation run overwrites it. Translated by a machine from documentation/content/16.vscode/01.vscode-installation.md. Something wrong? Report it, and it is fixed in what the machine works from: https://github.com/frenck/spook/issues/new/choose (see documentation/translations/corpus/README.md).",
+  "source": "documentation/content/16.vscode/01.vscode-installation.md",
+  "language": "nl",
+  "sections": [
+    {
+      "id": "frontmatter",
+      "hash": "36579c31c54745c0",
+      "source": "4e6ac832a4a39155",
+      "glossary": {
+        "automation": "automatisering"
+      },
+      "model": "claude-opus-5-5 (manual)",
+      "date": "2026-12-21"
+    },
+    {
+      "id": "intro",
+      "hash": "2ffc5cb4bc5b9abc",
+      "source": "16ec795185b645d8",
+      "glossary": {},
+      "model": "claude-opus-5-5 (manual)",
+      "date": "2026-12-21"
+    },
+    {
+      "id": "requirements",
+      "hash": "2b75453818d36115",
+      "source": "74dfc84231ea01c5",
+      "glossary": {},
+      "model": "claude-opus-5-5 (manual)",
+      "date": "2026-12-21"
+    },
+    {
+      "id": "installing-the-extension",
+      "hash": "fc4f1b79f73bcc3f",
+      "source": "2b8d6cdcdaecd222",
+      "glossary": {
+        "Install": "Install"
+      },
+      "model": "claude-opus-5-5 (manual)",
+      "date": "2026-12-21"
+    },
+    {
+      "id": "connecting-to-your-home",
+      "hash": "88b28572611fe887",
+      "source": "c14dd9403e949692",
+      "glossary": {
+        "automation": "automatisering",
+        "restart": "herstarten",
+        "sidebar": "zijbalk"
+      },
+      "model": "claude-opus-5-5 (manual)",
+      "date": "2026-12-21"
+    },
+    {
+      "id": "next-time",
+      "hash": "51014d22164fb65f",
+      "source": "9c0630f4f3150c30",
+      "glossary": {},
+      "model": "claude-opus-5-5 (manual)",
+      "date": "2026-12-21"
+    },
+    {
+      "id": "in-studio-code-server",
+      "hash": "31ae1f74d6601090",
+      "source": "93c03d8ae8321252",
+      "glossary": {},
+      "model": "claude-opus-5-5 (manual)",
+      "date": "2026-12-21"
+    },
+    {
+      "id": "in-your-browser",
+      "hash": "b00796b39785416e",
+      "source": "50cf3f951487d9ef",
+      "glossary": {},
+      "model": "claude-opus-5-5 (manual)",
+      "date": "2026-12-21"
+    },
+    {
+      "id": "opening-it-from-home-assistant",
+      "hash": "b43238fa351fbec3",
+      "source": "9b64842384388bf7",
+      "glossary": {
+        "automation": "automatisering",
+        "dashboard": "dashboard",
+        "script": "script"
+      },
+      "model": "claude-opus-5-5 (manual)",
+      "date": "2026-12-21"
+    },
+    {
+      "id": "looking-the-part",
+      "hash": "e3843775b6addc23",
+      "source": "81f038508d469a2d",
+      "glossary": {
+        "Home Assistant": "Home Assistant",
+        "icon": "icoon"
+      },
+      "model": "claude-opus-5-5 (manual)",
+      "date": "2026-12-21"
+    }
+  ]
+}

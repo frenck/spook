@@ -1,0 +1,111 @@
+{
+  "//": "GENERATED FILE. Do not edit: the next translation run overwrites it. Translated by a machine from documentation/content/16.vscode/07.vscode-configuration-files.md. Something wrong? Report it, and it is fixed in what the machine works from: https://github.com/frenck/spook/issues/new/choose (see documentation/translations/corpus/README.md).",
+  "source": "documentation/content/16.vscode/07.vscode-configuration-files.md",
+  "language": "es",
+  "sections": [
+    {
+      "id": "frontmatter",
+      "hash": "eb8ed5a8ef50f3d1",
+      "source": "9cd995397fcf8b94",
+      "glossary": {
+        "blueprint": "plano"
+      },
+      "model": "claude-opus-5-5 (manual)",
+      "date": "2026-12-21"
+    },
+    {
+      "id": "intro",
+      "hash": "50048ef1447afe92",
+      "source": "8ad744a5d20fe5c7",
+      "glossary": {
+        "blueprint": "plano",
+        "dashboard": "panel de control",
+        "list": "lista"
+      },
+      "model": "claude-opus-5-5 (manual)",
+      "date": "2026-12-21"
+    },
+    {
+      "id": "files-on-your-home",
+      "hash": "d234e31d49247a8f",
+      "source": "b11fa5a7ed8db221",
+      "glossary": {
+        "automation": "automatización",
+        "condition": "condición",
+        "template": "plantilla"
+      },
+      "model": "claude-opus-5-5 (manual)",
+      "date": "2026-12-21"
+    },
+    {
+      "id": "choosing-what-to-share",
+      "hash": "a3a27a1a6db852c6",
+      "source": "a87ce207cf9ac0ef",
+      "glossary": {
+        "label": "etiqueta",
+        "list": "lista"
+      },
+      "model": "claude-opus-5-5 (manual)",
+      "date": "2026-12-21"
+    },
+    {
+      "id": "saving",
+      "hash": "de107c14d729933e",
+      "source": "4d9aab6a84f74cc1",
+      "glossary": {},
+      "model": "claude-opus-5-5 (manual)",
+      "date": "2026-12-21"
+    },
+    {
+      "id": "a-folder-on-your-computer",
+      "hash": "ec876c5299e6100e",
+      "source": "42762180d19bc1c8",
+      "glossary": {},
+      "model": "claude-opus-5-5 (manual)",
+      "date": "2026-12-21"
+    },
+    {
+      "id": "what-spook-understands",
+      "hash": "3d16521aa504c2b6",
+      "source": "90562261ac96eff0",
+      "glossary": {
+        "automation": "automatización",
+        "blueprint": "plano",
+        "entity": "entidad",
+        "entity ID": "ID de entidad",
+        "helper": "ayudante",
+        "integration": "integración",
+        "scene": "escena",
+        "script": "script",
+        "template": "plantilla",
+        "trigger": "disparador",
+        "trigger ID": "ID del disparador"
+      },
+      "model": "claude-opus-5-5 (manual)",
+      "date": "2026-12-21"
+    },
+    {
+      "id": "check-reload-restart",
+      "hash": "88f039f6e3bd24f2",
+      "source": "670133459c7fead6",
+      "glossary": {
+        "automation": "automatización",
+        "restart": "reiniciar",
+        "script": "script",
+        "list": "lista"
+      },
+      "model": "claude-opus-5-5 (manual)",
+      "date": "2026-12-21"
+    },
+    {
+      "id": "next-to-other-yaml-extensions",
+      "hash": "db3cc0fcb28471ff",
+      "source": "3a936b8c9e55797b",
+      "glossary": {
+        "YAML": "YAML"
+      },
+      "model": "claude-opus-5-5 (manual)",
+      "date": "2026-12-21"
+    }
+  ]
+}

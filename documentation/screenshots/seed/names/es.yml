@@ -43,9 +43,12 @@ input_boolean:
   bedroom_lamp: Lámpara del dormitorio
   dehumidifier_power: Corriente del deshumidificador
   guest_mode: Modo invitados
+  hallway_motion: Movimiento en el pasillo
+  sleep_mode: Modo sueño
 
 input_number:
   bedroom_temperature: Temperatura del dormitorio
+  hallway_lux: Luminosidad del pasillo
   kitchen_fan_speed: Memoria del extractor
 
 input_select:
@@ -85,6 +88,9 @@ device_tracker:
   new_phone: Móvil nuevo
 
 automation:
+  hallway_motion:
+    name: Luz del pasillo al detectar movimiento
+    description: Enciende la luz del pasillo cuando alguien pasa a oscuras.
   hallway_light_at_sunset:
     name: Luz del pasillo al anochecer
     description: Enciende la luz del pasillo cuando se pone el sol.

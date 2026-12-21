@@ -152,6 +152,7 @@ export default defineAppConfig({
         "dashboards",
         "themes",
         "icons",
+        "vscode",
         "ai-agents",
         "enhanced-integrations",
         "reference",

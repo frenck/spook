@@ -1,0 +1,89 @@
+{
+  "//": "GENERATED FILE. Do not edit: the next translation run overwrites it. Translated by a machine from documentation/content/16.vscode/05.vscode-dashboards.md. Something wrong? Report it, and it is fixed in what the machine works from: https://github.com/frenck/spook/issues/new/choose (see documentation/translations/corpus/README.md).",
+  "source": "documentation/content/16.vscode/05.vscode-dashboards.md",
+  "language": "ja",
+  "sections": [
+    {
+      "id": "frontmatter",
+      "hash": "29df3eb24dce380e",
+      "source": "c4746619e0fe9360",
+      "glossary": {
+        "dashboard": "ダッシュボード"
+      },
+      "model": "claude-opus-5-5 (manual)",
+      "date": "2026-12-21"
+    },
+    {
+      "id": "intro",
+      "hash": "6a1409d4ac674a5c",
+      "source": "8b0e793ae164f14b",
+      "glossary": {
+        "dashboard": "ダッシュボード"
+      },
+      "model": "claude-opus-5-5 (manual)",
+      "date": "2026-12-21"
+    },
+    {
+      "id": "opening-one",
+      "hash": "b501fe0b84cf0ba6",
+      "source": "a92ab5d5d034c871",
+      "glossary": {
+        "Dashboards": "ダッシュボード",
+        "automation": "オートメーション",
+        "dashboard": "ダッシュボード",
+        "sidebar": "サイドバー",
+        "list": "リスト"
+      },
+      "model": "claude-opus-5-5 (manual)",
+      "date": "2026-12-21"
+    },
+    {
+      "id": "writing-cards",
+      "hash": "4ead7d3c9e8c59f9",
+      "source": "385d6a3da7a12805",
+      "glossary": {
+        "action": "アクション",
+        "condition": "条件",
+        "dashboard": "ダッシュボード",
+        "entity": "エンティティ",
+        "script": "スクリプト",
+        "state": "状態"
+      },
+      "model": "claude-opus-5-5 (manual)",
+      "date": "2026-12-21"
+    },
+    {
+      "id": "seeing-it",
+      "hash": "8765b6707da7f80b",
+      "source": "9e510c561181fa08",
+      "glossary": {
+        "dashboard": "ダッシュボード"
+      },
+      "model": "claude-opus-5-5 (manual)",
+      "date": "2026-12-21"
+    },
+    {
+      "id": "moving-things-around",
+      "hash": "8832050fddc40f2f",
+      "source": "be1552989a03679d",
+      "glossary": {
+        "action": "アクション",
+        "dashboard": "ダッシュボード",
+        "entity": "エンティティ"
+      },
+      "model": "claude-opus-5-5 (manual)",
+      "date": "2026-12-21"
+    },
+    {
+      "id": "pointing-at-the-real-thing",
+      "hash": "b82852761310f3d4",
+      "source": "f62029eb7fa1d691",
+      "glossary": {
+        "automation": "オートメーション",
+        "script": "スクリプト"
+      },
+      "model": "claude-opus-5-5 (manual)",
+      "date": "2026-12-21"
+    }
+  ]
+}

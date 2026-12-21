@@ -1,0 +1,148 @@
+{
+  "//": "GENERATED FILE. Do not edit: the next translation run overwrites it. Translated by a machine from documentation/content/16.vscode/06.vscode-exploring.md. Something wrong? Report it, and it is fixed in what the machine works from: https://github.com/frenck/spook/issues/new/choose (see documentation/translations/corpus/README.md).",
+  "source": "documentation/content/16.vscode/06.vscode-exploring.md",
+  "language": "pt-BR",
+  "sections": [
+    {
+      "id": "frontmatter",
+      "hash": "fcc8382949880bdc",
+      "source": "2771a47c8bbf4a7d",
+      "glossary": {
+        "device": "dispositivo",
+        "entity": "entidade",
+        "logs": "logs",
+        "repair": "reparo",
+        "sidebar": "barra lateral"
+      },
+      "model": "claude-opus-5-5 (manual)",
+      "date": "2026-12-21"
+    },
+    {
+      "id": "intro",
+      "hash": "34a3deb8bb60741e",
+      "source": "4342e87d37e90c97",
+      "glossary": {
+        "action": "ação",
+        "automation": "automação",
+        "condition": "condição",
+        "device": "dispositivo",
+        "icon": "ícone",
+        "logs": "logs",
+        "repair": "reparo",
+        "trigger": "gatilho"
+      },
+      "model": "claude-opus-5-5 (manual)",
+      "date": "2026-12-21"
+    },
+    {
+      "id": "the-house",
+      "hash": "fc62edb09f679390",
+      "source": "715b8d4af0abd9f6",
+      "glossary": {
+        "area": "área",
+        "automation": "automação",
+        "dashboard": "dashboard",
+        "device": "dispositivo",
+        "floor": "andar",
+        "scene": "cena",
+        "script": "script",
+        "state": "estado"
+      },
+      "model": "claude-opus-5-5 (manual)",
+      "date": "2026-12-21"
+    },
+    {
+      "id": "the-ghost",
+      "hash": "fc0446f1e513b6a5",
+      "source": "b53733175d9f4e99",
+      "glossary": {
+        "Icons": "Ícones",
+        "action": "ação",
+        "automation": "automação",
+        "condition": "condição",
+        "dashboard": "dashboard",
+        "device": "dispositivo",
+        "icon": "ícone",
+        "logs": "logs",
+        "repair": "reparo",
+        "scene": "cena",
+        "script": "script",
+        "sidebar": "barra lateral",
+        "template": "template",
+        "trigger": "gatilho"
+      },
+      "model": "claude-opus-5-5 (manual)",
+      "date": "2026-12-21"
+    },
+    {
+      "id": "devices-and-entities",
+      "hash": "936f9e215d7b9e07",
+      "source": "23d19c5a503498c5",
+      "glossary": {
+        "area": "área",
+        "attribute": "atributo",
+        "automation": "automação",
+        "dashboard": "dashboard",
+        "device": "dispositivo",
+        "entity": "entidade",
+        "floor": "andar",
+        "label": "etiqueta",
+        "script": "script",
+        "state": "estado"
+      },
+      "model": "claude-opus-5-5 (manual)",
+      "date": "2026-12-21"
+    },
+    {
+      "id": "finding-things",
+      "hash": "74e0cb0862c43776",
+      "source": "981b142c38917e8e",
+      "glossary": {
+        "area": "área",
+        "automation": "automação",
+        "dashboard": "dashboard",
+        "device": "dispositivo",
+        "entity": "entidade",
+        "floor": "andar",
+        "label": "etiqueta",
+        "script": "script",
+        "state": "estado"
+      },
+      "model": "claude-opus-5-5 (manual)",
+      "date": "2026-12-21"
+    },
+    {
+      "id": "repairs-and-logs",
+      "hash": "35218df1dbb5c3d7",
+      "source": "9a78296e6a2dd506",
+      "glossary": {
+        "automation": "automação",
+        "dashboard": "dashboard",
+        "integration": "integração",
+        "logs": "logs",
+        "repair": "reparo",
+        "script": "script"
+      },
+      "model": "claude-opus-5-5 (manual)",
+      "date": "2026-12-21"
+    },
+    {
+      "id": "a-terminal-on-your-home",
+      "hash": "adae77a8ef684c8d",
+      "source": "8f55a9c8b13fa578",
+      "glossary": {
+        "icon": "ícone"
+      },
+      "model": "claude-opus-5-5 (manual)",
+      "date": "2026-12-21"
+    },
+    {
+      "id": "home-assistant-itself",
+      "hash": "0af483fa0d2c8a40",
+      "source": "d969bf1cd0f1a286",
+      "glossary": {},
+      "model": "claude-opus-5-5 (manual)",
+      "date": "2026-12-21"
+    }
+  ]
+}

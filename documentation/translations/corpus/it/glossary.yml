@@ -392,3 +392,6 @@ pages:
     Happiness: Happiness
   10.dashboards/12.happiness-card.md:
     Happiness: Happiness
+  # Views and buttons of VS Code itself, as its Italian language pack names them.
+  16.vscode/04.vscode-debugging.md:
+    Timeline: Sequenza temporale

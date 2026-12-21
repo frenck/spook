@@ -1,0 +1,81 @@
+{
+  "//": "GENERATED FILE. Do not edit: the next translation run overwrites it. Translated by a machine from documentation/content/16.vscode/00.vscode.md. Something wrong? Report it, and it is fixed in what the machine works from: https://github.com/frenck/spook/issues/new/choose (see documentation/translations/corpus/README.md).",
+  "source": "documentation/content/16.vscode/00.vscode.md",
+  "language": "nl",
+  "sections": [
+    {
+      "id": "frontmatter",
+      "hash": "cbc40f0aa21ccf8c",
+      "source": "76778a0302ebd7e1",
+      "glossary": {
+        "automation": "automatisering",
+        "dashboard": "dashboard",
+        "scene": "scène",
+        "script": "script"
+      },
+      "model": "claude-opus-5-5 (manual)",
+      "date": "2026-12-21"
+    },
+    {
+      "id": "intro",
+      "hash": "762ca06c344ae88f",
+      "source": "6ce29727082b367a",
+      "glossary": {
+        "automation": "automatisering",
+        "condition": "voorwaarde"
+      },
+      "model": "claude-opus-5-5 (manual)",
+      "date": "2026-12-21"
+    },
+    {
+      "id": "what-makes-it-different",
+      "hash": "4af4cae79d2835d3",
+      "source": "26d92830dccc1acd",
+      "glossary": {
+        "automation": "automatisering",
+        "condition": "voorwaarde",
+        "dashboard": "dashboard",
+        "entity": "entiteit",
+        "entity ID": "entiteit-ID",
+        "scene": "scène",
+        "script": "script",
+        "state": "status",
+        "template": "template"
+      },
+      "model": "claude-opus-5-5 (manual)",
+      "date": "2026-12-21"
+    },
+    {
+      "id": "where-your-changes-go",
+      "hash": "7cc85316f03a79b0",
+      "source": "dd9dccee96b93982",
+      "glossary": {
+        "automation": "automatisering",
+        "dashboard": "dashboard",
+        "scene": "scène",
+        "script": "script"
+      },
+      "model": "claude-opus-5-5 (manual)",
+      "date": "2026-12-21"
+    },
+    {
+      "id": "where-to-start",
+      "hash": "21012ec19da4b265",
+      "source": "44d6af82528e5f4f",
+      "glossary": {
+        "automation": "automatisering",
+        "condition": "voorwaarde",
+        "dashboard": "dashboard",
+        "device": "apparaat",
+        "logs": "logboeken",
+        "repair": "reparatie",
+        "scene": "scène",
+        "script": "script",
+        "state": "status",
+        "template": "template"
+      },
+      "model": "claude-opus-5-5 (manual)",
+      "date": "2026-12-21"
+    }
+  ]
+}

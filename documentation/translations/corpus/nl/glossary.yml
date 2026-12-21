@@ -317,3 +317,18 @@ pages:
     Happiness: Happiness
   10.dashboards/12.happiness-card.md:
     Happiness: Happiness
+  # VS Code has no Dutch of its own: its menus, views and buttons are English.
+  # Spook's own views follow the Dutch of the extension.
+  16.vscode/01.vscode-installation.md:
+    Install: Install
+  16.vscode/02.vscode-editing.md:
+    File: File
+    Save: Save
+  16.vscode/04.vscode-debugging.md:
+    Timeline: Timeline
+    Variables: Variables
+    Continue: Continue
+  16.vscode/09.vscode-settings.md:
+    Settings: Settings
+    User: User
+    Problems: Problems

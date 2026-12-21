@@ -1,0 +1,89 @@
+{
+  "//": "GENERATED FILE. Do not edit: the next translation run overwrites it. Translated by a machine from documentation/content/16.vscode/05.vscode-dashboards.md. Something wrong? Report it, and it is fixed in what the machine works from: https://github.com/frenck/spook/issues/new/choose (see documentation/translations/corpus/README.md).",
+  "source": "documentation/content/16.vscode/05.vscode-dashboards.md",
+  "language": "zh-Hans",
+  "sections": [
+    {
+      "id": "frontmatter",
+      "hash": "79d2ca61b0d78d28",
+      "source": "c4746619e0fe9360",
+      "glossary": {
+        "dashboard": "仪表盘"
+      },
+      "model": "claude-opus-5-5 (manual)",
+      "date": "2026-12-21"
+    },
+    {
+      "id": "intro",
+      "hash": "138cd1045bf5520c",
+      "source": "8b0e793ae164f14b",
+      "glossary": {
+        "dashboard": "仪表盘"
+      },
+      "model": "claude-opus-5-5 (manual)",
+      "date": "2026-12-21"
+    },
+    {
+      "id": "opening-one",
+      "hash": "6274e8b113a453a3",
+      "source": "a92ab5d5d034c871",
+      "glossary": {
+        "Dashboards": "仪表盘",
+        "automation": "自动化",
+        "dashboard": "仪表盘",
+        "sidebar": "侧边栏",
+        "list": "列表"
+      },
+      "model": "claude-opus-5-5 (manual)",
+      "date": "2026-12-21"
+    },
+    {
+      "id": "writing-cards",
+      "hash": "342650ba0ec4420d",
+      "source": "385d6a3da7a12805",
+      "glossary": {
+        "action": "动作",
+        "condition": "条件",
+        "dashboard": "仪表盘",
+        "entity": "实体",
+        "script": "脚本",
+        "state": "状态"
+      },
+      "model": "claude-opus-5-5 (manual)",
+      "date": "2026-12-21"
+    },
+    {
+      "id": "seeing-it",
+      "hash": "413275bc0ce182d9",
+      "source": "9e510c561181fa08",
+      "glossary": {
+        "dashboard": "仪表盘"
+      },
+      "model": "claude-opus-5-5 (manual)",
+      "date": "2026-12-21"
+    },
+    {
+      "id": "moving-things-around",
+      "hash": "83d8021012b1b979",
+      "source": "be1552989a03679d",
+      "glossary": {
+        "action": "动作",
+        "dashboard": "仪表盘",
+        "entity": "实体"
+      },
+      "model": "claude-opus-5-5 (manual)",
+      "date": "2026-12-21"
+    },
+    {
+      "id": "pointing-at-the-real-thing",
+      "hash": "6ca553f3b3fd9d17",
+      "source": "f62029eb7fa1d691",
+      "glossary": {
+        "automation": "自动化",
+        "script": "脚本"
+      },
+      "model": "claude-opus-5-5 (manual)",
+      "date": "2026-12-21"
+    }
+  ]
+}

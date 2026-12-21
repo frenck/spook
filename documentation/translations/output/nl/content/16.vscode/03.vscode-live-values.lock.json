@@ -1,0 +1,132 @@
+{
+  "//": "GENERATED FILE. Do not edit: the next translation run overwrites it. Translated by a machine from documentation/content/16.vscode/03.vscode-live-values.md. Something wrong? Report it, and it is fixed in what the machine works from: https://github.com/frenck/spook/issues/new/choose (see documentation/translations/corpus/README.md).",
+  "source": "documentation/content/16.vscode/03.vscode-live-values.md",
+  "language": "nl",
+  "sections": [
+    {
+      "id": "frontmatter",
+      "hash": "276388b7d267cc6a",
+      "source": "e2db88ac3cb04ff1",
+      "glossary": {
+        "condition": "voorwaarde",
+        "entity": "entiteit",
+        "entity ID": "entiteit-ID",
+        "state": "status",
+        "template": "template"
+      },
+      "model": "claude-opus-5-5 (manual)",
+      "date": "2026-12-21"
+    },
+    {
+      "id": "intro",
+      "hash": "484e8ea41a8e0009",
+      "source": "eaaadfc87d58170f",
+      "glossary": {
+        "action": "actie",
+        "automation": "automatisering",
+        "condition": "voorwaarde",
+        "entity": "entiteit",
+        "entity ID": "entiteit-ID",
+        "script": "script",
+        "state": "status",
+        "template": "template"
+      },
+      "model": "claude-opus-5-5 (manual)",
+      "date": "2026-12-21"
+    },
+    {
+      "id": "entities-by-their-name",
+      "hash": "9a13ac9d89b89f7e",
+      "source": "f2f017cf5b870a07",
+      "glossary": {
+        "action": "actie",
+        "area": "ruimte",
+        "custom integration": "aangepaste integratie",
+        "device": "apparaat",
+        "entity": "entiteit",
+        "floor": "verdieping",
+        "integration": "integratie",
+        "label": "label",
+        "state": "status",
+        "template": "template"
+      },
+      "model": "claude-opus-5-5 (manual)",
+      "date": "2026-12-21"
+    },
+    {
+      "id": "hover-for-the-answer",
+      "hash": "0e4b13c3161ba9b9",
+      "source": "4a3c52a2d86b3988",
+      "glossary": {
+        "action": "actie",
+        "entity": "entiteit",
+        "entity ID": "entiteit-ID",
+        "state": "status"
+      },
+      "model": "claude-opus-5-5 (manual)",
+      "date": "2026-12-21"
+    },
+    {
+      "id": "conditions-that-check-themselves",
+      "hash": "9a77af2ad02166cc",
+      "source": "b65efb9ed653a6bc",
+      "glossary": {
+        "Enter": "Enter",
+        "automation": "automatisering",
+        "condition": "voorwaarde",
+        "script": "script",
+        "trigger": "trigger",
+        "trigger ID": "trigger-ID"
+      },
+      "model": "claude-opus-5-5 (manual)",
+      "date": "2026-12-21"
+    },
+    {
+      "id": "templates-with-their-result",
+      "hash": "1e5a026b83d06722",
+      "source": "07ed3b7e68098fc6",
+      "glossary": {
+        "template": "template"
+      },
+      "model": "claude-opus-5-5 (manual)",
+      "date": "2026-12-21"
+    },
+    {
+      "id": "what-does-this-target-hit",
+      "hash": "8a92d780cc4333e6",
+      "source": "fc991614acaa044a",
+      "glossary": {
+        "action": "actie"
+      },
+      "model": "claude-opus-5-5 (manual)",
+      "date": "2026-12-21"
+    },
+    {
+      "id": "keep-an-eye-on-it",
+      "hash": "eaa87007751bfcd1",
+      "source": "07014962aab5d03b",
+      "glossary": {
+        "automation": "automatisering",
+        "entity": "entiteit",
+        "script": "script",
+        "sidebar": "zijbalk",
+        "template": "template"
+      },
+      "model": "claude-opus-5-5 (manual)",
+      "date": "2026-12-21"
+    },
+    {
+      "id": "what-goes-where",
+      "hash": "768b677554ed362f",
+      "source": "78304aa9bd3c06da",
+      "glossary": {
+        "action": "actie",
+        "condition": "voorwaarde",
+        "template": "template",
+        "trigger": "trigger"
+      },
+      "model": "claude-opus-5-5 (manual)",
+      "date": "2026-12-21"
+    }
+  ]
+}

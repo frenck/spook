@@ -1,0 +1,120 @@
+{
+  "//": "GENERATED FILE. Do not edit: the next translation run overwrites it. Translated by a machine from documentation/content/16.vscode/02.vscode-editing.md. Something wrong? Report it, and it is fixed in what the machine works from: https://github.com/frenck/spook/issues/new/choose (see documentation/translations/corpus/README.md).",
+  "source": "documentation/content/16.vscode/02.vscode-editing.md",
+  "language": "it",
+  "sections": [
+    {
+      "id": "frontmatter",
+      "hash": "eb0cdd0d02ae0c43",
+      "source": "abe13939ec6cfa7a",
+      "glossary": {
+        "automation": "automazione",
+        "scene": "scena",
+        "script": "script"
+      },
+      "model": "claude-opus-5-5 (manual)",
+      "date": "2026-12-21"
+    },
+    {
+      "id": "intro",
+      "hash": "0e503bbd24b4c93a",
+      "source": "0bc8ed3550ba43b6",
+      "glossary": {
+        "automation": "automazione",
+        "dashboard": "plancia",
+        "scene": "scena",
+        "script": "script"
+      },
+      "model": "claude-opus-5-5 (manual)",
+      "date": "2026-12-21"
+    },
+    {
+      "id": "opening-one",
+      "hash": "441928f0599fdb9f",
+      "source": "ee032919f856f0c2",
+      "glossary": {
+        "Automations": "Automazioni",
+        "Scripts": "Script",
+        "Scenes": "Scene",
+        "Dashboards": "Plance",
+        "Labels": "Etichette",
+        "automation": "automazione",
+        "dashboard": "plancia",
+        "entity": "entità",
+        "entity ID": "ID entità",
+        "label": "etichetta",
+        "scene": "scena",
+        "script": "script",
+        "sidebar": "barra laterale",
+        "list": "lista"
+      },
+      "model": "claude-opus-5-5 (manual)",
+      "date": "2026-12-21"
+    },
+    {
+      "id": "drafts-and-saving",
+      "hash": "5a50aef488075383",
+      "source": "6c86e3821f02e17b",
+      "glossary": {
+        "File": "File",
+        "Save": "Salva",
+        "scene": "scena"
+      },
+      "model": "claude-opus-5-5 (manual)",
+      "date": "2026-12-21"
+    },
+    {
+      "id": "check-before-you-save",
+      "hash": "d73836e5e564acc4",
+      "source": "1a401e5a479378aa",
+      "glossary": {
+        "action": "azione",
+        "automation": "automazione",
+        "dashboard": "plancia",
+        "entity": "entità",
+        "script": "script",
+        "state": "stato",
+        "number": "numero"
+      },
+      "model": "claude-opus-5-5 (manual)",
+      "date": "2026-12-21"
+    },
+    {
+      "id": "new-duplicate-rename-delete",
+      "hash": "b9b1ee65b0880dd8",
+      "source": "568a9c0c4f535303",
+      "glossary": {
+        "Automations": "Automazioni",
+        "Scripts": "Script",
+        "Scenes": "Scene",
+        "Dashboards": "Plance",
+        "automation": "automazione",
+        "blueprint": "progetto",
+        "dashboard": "plancia",
+        "device": "dispositivo",
+        "entity": "entità",
+        "entity ID": "ID entità",
+        "icon": "icona",
+        "label": "etichetta",
+        "scene": "scena",
+        "script": "script",
+        "sidebar": "barra laterale",
+        "state": "stato"
+      },
+      "model": "claude-opus-5-5 (manual)",
+      "date": "2026-12-21"
+    },
+    {
+      "id": "drafts-that-survive",
+      "hash": "74ef0df365c6be1b",
+      "source": "de4736db593a0d17",
+      "glossary": {
+        "automation": "automazione",
+        "sidebar": "barra laterale",
+        "list": "lista"
+      },
+      "model": "claude-opus-5-5 (manual)",
+      "date": "2026-12-21"
+    }
+  ]
+}
