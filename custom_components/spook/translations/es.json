@@ -8160,6 +8160,10 @@
                 "counts_from": "Cuenta desde {when}",
                 "alone_badge": "No cuenta",
                 "alone_title": "Uno de menos de cinco no me cuesta felicidad por sí solo. Dos sí."
+            },
+            "switch": {
+                "refused": "No he podido confirmar ese interruptor. La página muestra cómo están las cosas ahora.",
+                "switched_off": "Ya no cuento: {check}"
             }
         },
         "spook_dashboard": {
