@@ -2871,7 +2871,7 @@ Data:
 - `domain` (optional, text): The integration whose logo the repair shows. Leave it out for Spook's. Use "homeassistant" for the Home Assistant logo, or the domain of an integration, like "hue", "zwave_js" or "mqtt", for its logo.
 - `severity` (optional, one of `warning`, `error`, `critical`): The severity of the issue. This will be used to determine the priority of the issue. If not set, "warning" will be used.
 - `persistent` (optional, boolean): If the issue should be persistent, which means it will survive restarts of Home Assistant. By default, issues are not persistent.
-- `fixable` (optional, boolean): When on, confirming the issue removes it. Turn off to let people ignore or snooze it instead. The issue then stays until you remove it with repairs.remove. Default: `true`.
+- `fixable` (optional, boolean): When on, confirming the issue removes it. Turn off to let people ignore or snooze it instead. Use repairs.remove to remove the issue. Enable persistent to keep it across Home Assistant restarts. Default: `true`.
 
 Documentation: https://spook.boo/repairs#create-issue
 

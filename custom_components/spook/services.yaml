@@ -5407,8 +5407,8 @@ repairs_create:
       name: Fixable
       description: >-
         When on, confirming the issue removes it. Turn off to let people
-        ignore or snooze it instead. The issue then stays until you remove
-        it with repairs.remove.
+        ignore or snooze it instead. Use repairs.remove to remove the issue.
+        Enable persistent to keep it across Home Assistant restarts.
       required: false
       default: true
       selector:
