@@ -19,11 +19,12 @@ const api =
   export const tree = {};
   export const searchHome = () => tree.search();
   export const entityTree = () => tree;
+  export const livePages = () => ({});
   export const registerGraph = () => ({});
   function idle() {}
   export function registerWatch() { return { refreshLinks: idle, update: idle }; }
   export {
-    idle as firmwareNavigation, idle as devices,
+    idle as organizeHome, idle as firmwareNavigation, idle as devices,
     idle as browseXray, idle as sourceEntity, idle as registerEntityDrop, idle as registerEntityPaste, idle as registerPasteCommand,
     idle as pickEntity, idle as inspectEntity,
     idle as pickDocumentEntity, idle as pickEntityUse
@@ -35,7 +36,9 @@ const hooks = registerHooks({
     return name === "vscode" ||
       (context.parentURL?.endsWith("/explore/entity-editor.ts") &&
         !name.startsWith("../../connection/") &&
+        name !== "../../i18n.ts" &&
         name !== "./targets/explain.ts" &&
+        name !== "../copilot-chat.ts" &&
         name !== "../scripts/identities.ts" &&
         name !== "../workspace/ownership.ts" &&
         name !== "../drafts/draft.ts")

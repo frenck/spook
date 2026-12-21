@@ -1,3 +1,4 @@
+import { t } from "../../i18n.ts";
 import type { Indicator } from "./live-draft.ts";
 
 // How much live feedback the editor shows. `results` hides the marks that only
@@ -60,7 +61,11 @@ export function liveMarks(
       continue;
     }
 
-    const draft = options.local ? "Draft · " : options.file ? "File · " : "";
+    const draft = options.local
+      ? t("Draft") + " · "
+      : options.file
+        ? t("File") + " · "
+        : "";
     const description = draft + indicator.description;
     if (tone === "pass" || tone === "fail") {
       lines.push({

@@ -1,3 +1,4 @@
+import { useDutch } from "../../dutch.ts";
 import assert from "node:assert/strict";
 import { registerHooks } from "node:module";
 import test from "node:test";
@@ -153,4 +154,31 @@ test("omit empty groups and respect cancellation", async () => {
     await pickReference("Home", id, empty, linked, empty),
     undefined,
   );
+});
+
+test("Dutch reference labels keep original paths, line numbers and selected hits", async (context) => {
+  useDutch(context);
+  window.showQuickPick = (
+    items: QuickPickItem[],
+    options: QuickPickOptions,
+  ) => {
+    assert.match(options.title!, /Deelresultaten · gekoppelde bestanden/);
+    assert.deepEqual(
+      items
+        .filter((item) => item.kind === QuickPickItemKind.Separator)
+        .map((item) => item.label),
+      ["Gekoppelde YAML", "Beheerde YAML"],
+    );
+    const choice = items.find((item) => item.label === "scripts.yaml");
+    assert.equal(choice?.description, "Actie · House · Regel 27");
+    return choice;
+  };
+  const selected = await pickReference(
+    "Home",
+    id,
+    managed,
+    { ...linked, truncated: true },
+    { hits: [], truncated: false },
+  );
+  assert.equal(selected?.linked, linked.hits[0]);
 });

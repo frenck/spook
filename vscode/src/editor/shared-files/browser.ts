@@ -1,3 +1,4 @@
+import { t } from "../../i18n.ts";
 import {
   commands,
   Disposable,
@@ -25,31 +26,39 @@ export function registerSharedBrowser(
       const paths = await listShared(remote);
       if (!active()) return;
       if (!paths?.length) {
-        const how = "How to Share Files";
+        const how = t("How to Share Files");
         const picked = await window.showInformationMessage(
           paths === null
-            ? `File sharing is off or unavailable on ${home}.`
-            : `No YAML files are shared on ${home}.`,
+            ? t("File sharing is off or unavailable on {0}.", home)
+            : t("No YAML files are shared on {0}.", home),
           how,
         );
-        if (picked === how && active())
+        if (picked && active())
           void window.showInformationMessage(
-            "Share selected YAML files with Home Assistant administrators",
+            t("Share selected YAML files with Home Assistant administrators"),
             {
               modal: true,
               detail: [
-                "Review each file for sensitive information. Other extensions in a trusted workspace may also read open files.",
-                "Create spook-editor.json beside configuration.yaml on the home. List exact file paths, for example",
+                t(
+                  "Review each file for sensitive information. Other extensions in a trusted workspace may also read open files.",
+                ),
+                t(
+                  "Create spook-editor.json beside configuration.yaml on the home. List exact file paths, for example",
+                ),
                 '{"files":["themes/evening.yaml","blueprints/automation/example/motion.yaml"]}',
-                "Only themes, dashboards and automation, script or template blueprints are supported. Remove the file to stop sharing.",
+                t(
+                  "Only themes, dashboards and automation, script or template blueprints are supported. Remove the file to stop sharing.",
+                ),
               ].join("\n\n"),
             },
           );
         return;
       }
       const picked = await window.showQuickPick(fileChoices(paths), {
-        title: `Shared YAML · ${home}`,
-        placeHolder: "Search shared files by name or folder to open read-only",
+        title: t("Shared YAML · {0}", home),
+        placeHolder: t(
+          "Search shared files by name or folder to open read-only",
+        ),
         matchOnDescription: true,
         matchOnDetail: true,
       });
@@ -59,7 +68,7 @@ export function registerSharedBrowser(
         void window.showErrorMessage(
           error instanceof Error
             ? error.message
-            : "Could not open shared YAML.",
+            : t("Could not open shared YAML."),
         );
     }
   }

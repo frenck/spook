@@ -1,3 +1,4 @@
+import { compareText } from "../../../i18n.ts";
 import { displayName } from "../../../connection/home.ts";
 import { actionMetadata } from "../../home/action-catalog.ts";
 import type { HomeData } from "../../home/home-data.ts";
@@ -65,5 +66,5 @@ export async function replacements(
       detail: [location, reading].filter(Boolean).join(" · "),
     });
   }
-  return options.sort((a, b) => a.label.localeCompare(b.label));
+  return options.sort((a, b) => compareText(a.label, b.label));
 }

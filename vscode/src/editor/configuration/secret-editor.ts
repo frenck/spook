@@ -1,3 +1,4 @@
+import { t } from "../../i18n.ts";
 import {
   CodeAction,
   CodeActionKind,
@@ -45,7 +46,7 @@ export async function secretDiagnostics(
     .map((ref) => {
       const item = new Diagnostic(
         range(doc, ref),
-        catalog.incomplete ? incomplete : missing,
+        t(catalog.incomplete ? incomplete : missing),
         catalog.incomplete
           ? DiagnosticSeverity.Information
           : DiagnosticSeverity.Warning,
@@ -90,7 +91,7 @@ export async function secretHover(
     card.appendMarkdown(
       "\n\n$(go-to-file) **Spook: Go to Secret Key** opens the file containing the value.",
     );
-  } else card.appendText(catalog.incomplete ? incomplete : missing);
+  } else card.appendText(t(catalog.incomplete ? incomplete : missing));
   return new Hover(card, range(doc, ref));
 }
 
@@ -102,7 +103,7 @@ async function goToSecret(source: ConfigurationSource, ref: SecretRef) {
   const key = catalog.keys.get(ref.name);
   if (!key) {
     void window.showInformationMessage(
-      catalog.incomplete ? incomplete : missing,
+      t(catalog.incomplete ? incomplete : missing),
     );
     return;
   }
@@ -113,7 +114,9 @@ async function goToSecret(source: ConfigurationSource, ref: SecretRef) {
     if (!source.current()) return;
     const selection = secretKeys(target.getText())?.get(ref.name);
     if (!selection) {
-      void window.showInformationMessage("The secret key changed. Try again.");
+      void window.showInformationMessage(
+        t("The secret key changed. Try again."),
+      );
       return;
     }
     await window.showTextDocument(target, {
@@ -121,7 +124,7 @@ async function goToSecret(source: ConfigurationSource, ref: SecretRef) {
       preview: false,
     });
   } catch {
-    void window.showWarningMessage("Could not open the secrets file.");
+    void window.showWarningMessage(t("Could not open the secrets file."));
   }
 }
 
@@ -135,22 +138,22 @@ async function chooseSecret(
   if (!catalog.keys.size) {
     void window.showInformationMessage(
       catalog.incomplete
-        ? incomplete
-        : "No secret keys found in this configuration.",
+        ? t(incomplete)
+        : t("No secret keys found in this configuration."),
     );
     return;
   }
   const picked = await window.showQuickPick(
     [...catalog.keys].map(([label, key]) => ({ label, description: key.path })),
     {
-      title: "Choose Secret Key",
+      title: t("Choose Secret Key"),
       matchOnDescription: true,
     },
   );
   if (!picked) return;
   if (!source.current() || window.activeTextEditor !== editor) {
     void window.showWarningMessage(
-      "The configuration changed. Choose a secret key again.",
+      t("The configuration changed. Choose a secret key again."),
     );
     return;
   }
@@ -161,7 +164,7 @@ async function chooseSecret(
       edit.replace(range(doc, ref), scalarText(picked.label, quote)),
     ))
   )
-    void window.showWarningMessage("Could not replace the secret key.");
+    void window.showWarningMessage(t("Could not replace the secret key."));
 }
 
 export function registerSecretCommands(
@@ -180,7 +183,7 @@ export function registerSecretCommands(
         target.version !== document.version)
     ) {
       void window.showInformationMessage(
-        "The editor changed. Choose a secret key again.",
+        t("The editor changed. Choose a secret key again."),
       );
       return;
     }
@@ -193,7 +196,9 @@ export function registerSecretCommands(
     );
     if (!source || !ref || editor !== window.activeTextEditor) {
       void window.showInformationMessage(
-        "Place the cursor on a !secret key in a trusted Home Assistant configuration.",
+        t(
+          "Place the cursor on a !secret key in a trusted Home Assistant configuration.",
+        ),
       );
       return;
     }
@@ -214,7 +219,7 @@ export function registerSecretCommands(
           );
           if (!issue) return;
           const action = new CodeAction(
-            "Choose Secret Key…",
+            t("Choose Secret Key") + "…",
             CodeActionKind.QuickFix,
           );
           action.diagnostics = [issue];

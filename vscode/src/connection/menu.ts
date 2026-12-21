@@ -1,3 +1,4 @@
+import { t } from "../i18n.ts";
 import { QuickPickItemKind, window, type QuickPickItem } from "vscode";
 import { studioHome } from "./home.ts";
 import type { Remote } from "./session.ts";
@@ -11,21 +12,26 @@ export async function homeMenu(
 ) {
   const items: Item[] = [];
   function section(label: string) {
-    items.push({ label, kind: QuickPickItemKind.Separator });
+    items.push({ label: t(label), kind: QuickPickItemKind.Separator });
   }
   function add(name: string, icon: string, title: string) {
-    items.push({ label: `$(${icon}) ${title}`, command: "spook." + name });
+    items.push({ label: `$(${icon}) ${t(title)}`, command: "spook." + name });
   }
   section("Edit");
   add("openDocument", "go-to-file", "Open…");
+  add("showExplorer", "files", "Show Home Assistant Documents");
   if (!mounted) {
-    add("showExplorer", "files", "Show Home in Explorer");
-    if (desktop && remote.client.result.capabilities.includes("editor.files"))
-      add("openWorkspace", "root-folder-opened", "Open Home as Workspace…");
+    if (
+      desktop &&
+      remote.client.result.capabilities.includes("editor.configuration_files")
+    )
+      add("openWorkspace", "root-folder-opened", "Open Remote Configuration…");
   }
   add("openAutomation", "file-code", "Open Automation…");
   add("openScript", "file-code", "Open Script…");
   add("openDashboard", "dashboard", "Open Dashboard…");
+  if (remote.client.result.capabilities.includes("scene.open"))
+    add("openScene", "symbol-color", "Open Scene…");
   section("Explore");
   add("findEntity", "search", "Find Entity…");
   add("showEntities", "list-tree", "Browse Entities");
@@ -42,7 +48,7 @@ export async function homeMenu(
   add("reconnect", "refresh", "Reconnect");
   if (desktop) add("manageHomes", "settings-gear", "Manage Homes…");
   if (remote.home !== studioHome) add("signOut", "sign-out", "Sign Out…");
-  add("mcpStatus", "plug", "Copilot and MCP…");
+  add("aiAssistance", "sparkle", "AI Assistance…");
   add("details", "info", "Connection Details");
   add("disconnect", "debug-disconnect", "Disconnect");
 

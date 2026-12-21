@@ -1,3 +1,4 @@
+import { t } from "../i18n.ts";
 import {
   activity,
   subscriptionGroup,
@@ -17,7 +18,11 @@ import {
   type CompatibilitySuccess,
   type Contract,
 } from "./compatibility.ts";
-import { AuthenticationError, negotiate } from "./handshake.ts";
+import {
+  AuthenticationError,
+  InvalidHandshake,
+  negotiate,
+} from "./handshake.ts";
 
 type Listener = (event: unknown) => void;
 
@@ -54,7 +59,7 @@ const guidance = {
   invalid_config:
     "Home Assistant could not validate this configuration. Check your draft.",
   not_editable:
-    "Only automations, scripts and dashboards managed by Home Assistant can be edited here.",
+    "Only automations, scripts, scenes and dashboards managed by Home Assistant can be edited here.",
   storage_error:
     "Home Assistant could not access the configuration file. Check its logs.",
   negotiation_required:
@@ -74,11 +79,13 @@ export function editorError(code: string) {
   const key = Object.hasOwn(guidance, code)
     ? (code as keyof typeof guidance)
     : "error";
-  return Object.assign(new Error(guidance[key]), { code: key });
+  return Object.assign(new Error(t(guidance[key])), { code: key });
 }
 
 // A slow inspector or completion request must not interrupt a concurrent save.
 const optionalReads = new Set([
+  "supervisor/ingress/info",
+  "supervisor/ingress/session",
   "config/entity_registry/get",
   "config_entries/get",
   "device_automation/condition/list",
@@ -98,6 +105,7 @@ const optionalReads = new Set([
   "lovelace/dashboards/list",
   "manifest/get",
   "repairs/list_issues",
+  "spook/agent_tools/list",
   "spook/editor/ownership",
   "spook/editor/action_schema",
   "spook/editor/audit",
@@ -118,6 +126,9 @@ const optionalReads = new Set([
   "spook/editor/linked_runs",
   "spook/editor/mdi_paths",
   "spook/editor/platform_schema",
+  "spook/editor/browser",
+  "spook/editor/point",
+  "spook/editor/preview_card",
   "spook/editor/search",
   "spook/editor/dashboard_routes",
   "spook/editor/dashboard_sources",
@@ -137,6 +148,7 @@ const optionalReads = new Set([
 const openCommands = new Set([
   "spook/editor/open_automation",
   "spook/editor/open_script",
+  "spook/editor/open_scene",
   "spook/editor/open_dashboard",
   "spook/editor/rename_dashboard",
   "spook/editor/dashboard_icon",
@@ -144,12 +156,14 @@ const openCommands = new Set([
 const createCommands = new Set([
   "spook/editor/create_automation",
   "spook/editor/create_script",
+  "spook/editor/create_scene",
   "spook/editor/create_dashboard",
 ]);
 
 const deleteCommands = new Set([
   "spook/editor/delete_automation",
   "spook/editor/delete_script",
+  "spook/editor/delete_scene",
   "spook/editor/delete_dashboard",
 ]);
 
@@ -167,6 +181,7 @@ function requestError(type: string, fallback: string) {
 const saveCommands = new Set([
   "spook/editor/save_automation",
   "spook/editor/save_script",
+  "spook/editor/save_scene",
   "spook/editor/save_dashboard",
 ]);
 
@@ -217,7 +232,7 @@ function validResult(type: string, value: unknown) {
     if (
       id !== null &&
       (typeof id !== "string" ||
-        !/^(automation|script)\.[a-z0-9_]+$/.test(id) ||
+        !/^(automation|script|scene)\.[a-z0-9_]+$/.test(id) ||
         !type.endsWith("_" + id.split(".")[0]))
     )
       return false;
@@ -242,6 +257,9 @@ interface Pending {
   timer: ReturnType<typeof setTimeout>;
 }
 
+const idleInterval = 45_000;
+const pongTimeout = 15_000;
+
 export async function connectEditor(
   socket: WebSocket,
   token: string,
@@ -249,14 +267,18 @@ export async function connectEditor(
   contract: Contract,
   onClose: (reason: string) => void,
   setup?: SetupHandler,
+  signal?: AbortSignal,
 ): Promise<EditorClient> {
   const { homeassistant, result } = await negotiate(
     socket,
     token,
     version,
     contract,
+    signal,
   ).catch((error) => {
     socket.close();
+    if (error instanceof InvalidHandshake)
+      throw editorError("invalid_response");
     if (error instanceof AuthenticationError) throw error;
     throw editorError(
       error?.name === "TimeoutError" ? "timeout" : "disconnected",
@@ -276,10 +298,36 @@ export async function connectEditor(
   const pending = new Map<number, Pending>();
   const listeners = new Map<number, { listener: Listener; group: string }>();
   const stats = activity();
+  let heartbeat: ReturnType<typeof setTimeout> | undefined;
+  let lastReceived = Date.now();
+  let pingId: number | undefined;
+
+  // Keep one timer per session. Busy event streams only update a timestamp.
+  function scheduleProbe(delay: number) {
+    heartbeat = setTimeout(probe, delay);
+    heartbeat.unref?.();
+  }
+
+  function probe() {
+    if (closed) return;
+    const idle = Math.max(0, Date.now() - lastReceived);
+    if (idle < idleInterval) return scheduleProbe(idleInterval - idle);
+
+    // Home Assistant replies with a pong instead of a normal request result.
+    pingId = nextId++;
+    heartbeat = setTimeout(() => close("timeout"), pongTimeout);
+    heartbeat.unref?.();
+    try {
+      socket.send(JSON.stringify({ type: "ping", id: pingId }));
+    } catch {
+      close();
+    }
+  }
 
   function close(reason = "disconnected", cause?: Pending) {
     if (closed) return;
     closed = true;
+    clearTimeout(heartbeat);
     socket.onclose = socket.onerror = socket.onmessage = null;
     socket.close();
     for (const entry of pending.values()) {
@@ -308,6 +356,15 @@ export async function connectEditor(
       close("invalid_response");
       return;
     }
+    if (message?.type === "pong") {
+      if (pingId === undefined || message.id !== pingId) return;
+      pingId = undefined;
+      clearTimeout(heartbeat);
+      scheduleProbe(idleInterval);
+      lastReceived = Date.now();
+      return;
+    }
+    lastReceived = Date.now();
     if (message?.type === "event") {
       // Home Assistant may emit before the acknowledgement or after disposal.
       const listener = listeners.get(message.id)?.listener;
@@ -432,7 +489,10 @@ export async function connectEditor(
   }
 
   if (result.reason !== null) {
+    const abort = () => close("closed");
+    signal?.addEventListener("abort", abort, { once: true });
     try {
+      signal?.throwIfAborted();
       if (!meetsMin(homeassistant, contract.homeassistant_min))
         throw new HomeAssistantUpgrade(
           homeassistant,
@@ -450,10 +510,12 @@ export async function connectEditor(
       }
       throw error;
     } finally {
+      signal?.removeEventListener("abort", abort);
       close();
     }
   }
 
+  scheduleProbe(idleInterval);
   return {
     homeassistant,
     result,

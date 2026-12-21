@@ -1,3 +1,4 @@
+import { compareText, t } from "../../i18n.ts";
 import { parseDocument } from "yaml";
 import { sections } from "../configuration/sections.ts";
 import { referenceTags } from "../configuration/tags.ts";
@@ -46,7 +47,7 @@ export function repairOptions(
       (a, b) =>
         b.priority - a.priority ||
         b.similarity - a.similarity ||
-        a.target.id.localeCompare(b.target.id),
+        compareText(a.target.id, b.target.id),
     )
     .map(({ target }) => target);
 }
@@ -65,7 +66,7 @@ export function repairEdits(
     !validTargetId(first.kind, replacement) ||
     replacement === first.id
   )
-    throw new Error("Choose a different target of the same kind.");
+    throw new Error(t("Choose a different target of the same kind."));
 
   // A stale selection could now point at an identical string in a comment or alias.
   const scanned =
@@ -89,7 +90,7 @@ export function repairEdits(
       actual.id !== id ||
       text.slice(start, end) !== id
     )
-      throw new Error("The target changed. Choose the reference again.");
+      throw new Error(t("The target changed. Choose the reference again."));
     const quote = text[start - 1];
     const value =
       optionItem(
@@ -109,7 +110,7 @@ export function repairEdits(
       logLevel: "error",
     });
     if (doc.errors.length || doc.warnings.length)
-      throw new Error("Check the YAML before replacing targets.");
+      throw new Error(t("Check the YAML before replacing targets."));
   }
   return edits;
 }

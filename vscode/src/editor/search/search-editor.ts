@@ -1,3 +1,4 @@
+import { countText, t } from "../../i18n.ts";
 import { completionPosition } from "../completion/action-position.ts";
 import { dashboardCursor } from "../dashboards/dashboard-position.ts";
 import { directScript } from "../scripts/identities.ts";
@@ -143,7 +144,7 @@ export function registerSearch(
     const [saved, recovered] = await Promise.all([
       Promise.all(
         terms.map((term) =>
-          savedFiles(remote, term).catch(() => ({
+          savedFiles(remote, term, mode === "text").catch(() => ({
             files: [],
             truncated: true,
           })),
@@ -177,7 +178,10 @@ export function registerSearch(
 
   async function search(remote: Remote, query: string, mode: SearchMode) {
     return window.withProgress(
-      { location: ProgressLocation.Window, title: "Searching " + remote.name },
+      {
+        location: ProgressLocation.Window,
+        title: t("Searching {0}", remote.name),
+      },
       async () => {
         return managed(remote, query, mode, () => current() === remote);
       },
@@ -190,14 +194,14 @@ export function registerSearch(
     if (!hits.length) {
       void window.showInformationMessage(
         truncated
-          ? "No matches in the partial search. Narrow your query."
-          : "No matches in managed YAML on " + remote.name + ".",
+          ? t("No matches in the partial search. Narrow your query.")
+          : t("No matches in managed YAML on {0}.", remote.name),
       );
       return;
     }
     const picked = await window.showQuickPick(items(hits), {
-      title: `${remote.name} · ${query} · ${hits.length} ${hits.length === 1 ? "match" : "matches"}${truncated ? " · Partial results" : ""}`,
-      placeHolder: "Filter by line, document ID or dashboard path",
+      title: `${remote.name} · ${query} · ${countText(hits.length, "{0} match", "{0} matches")}${truncated ? " · " + t("Partial results") : ""}`,
+      placeHolder: t("Filter by line, document ID or dashboard path"),
       matchOnDescription: true,
     });
     if (!picked?.hit || current() !== remote) return;
@@ -229,7 +233,9 @@ export function registerSearch(
     });
     if (!unchanged)
       void window.showInformationMessage(
-        "This draft has changed. Run the check or search again to locate the match.",
+        t(
+          "This draft has changed. Run the check or search again to locate the match.",
+        ),
       );
   }
 
@@ -290,7 +296,7 @@ export function registerSearch(
     const editor = window.activeTextEditor;
     const draft = editor && lookup(editor.document.uri);
     if (draft && draft.home !== remote.home)
-      throw new Error("Connect to the home that owns this draft first.");
+      throw new Error(t("Connect to the home that owns this draft first."));
     let id: string | undefined;
     if (editor && draft) {
       const doc = editor.document;
@@ -349,8 +355,8 @@ export function registerSearch(
           detail: [entity.state, entity.unit].filter(Boolean).join(" "),
         })),
         {
-          title: "Find entity references · " + remote.name,
-          placeHolder: "Choose an entity by name or ID",
+          title: t("Find entity references") + " · " + remote.name,
+          placeHolder: t("Choose an entity by name or ID"),
           matchOnDescription: true,
         },
       );
@@ -366,7 +372,7 @@ export function registerSearch(
     const [{ result, roles }, linked, xray] = await window.withProgress(
       {
         location: ProgressLocation.Window,
-        title: "Finding references to " + id,
+        title: t("Finding references to {0}", id),
       },
       () =>
         Promise.all([
@@ -419,7 +425,7 @@ export function registerSearch(
       }
     }
     void window.showInformationMessage(
-      "The linked configuration changed. Find references again.",
+      t("The linked configuration changed. Find references again."),
     );
   }
 
@@ -435,13 +441,17 @@ export function registerSearch(
         : "";
     const query = (
       await window.showInputBox({
-        title: "Search managed YAML · " + remote.name,
-        prompt: "Find text in automations, scripts and dashboards",
+        title: t("Search managed YAML") + " · " + remote.name,
+        prompt: remote.client.result.capabilities.includes(
+          "editor.search_scenes",
+        )
+          ? t("Find text in automations, scripts, scenes and dashboards")
+          : t("Find text in automations, scripts and dashboards"),
         value: selected,
         validateInput: (value) =>
           value.trim() && value.length <= 200
             ? undefined
-            : "Enter up to 200 characters.",
+            : t("Enter up to 200 characters."),
       })
     )?.trim();
     if (!query || current() !== remote) return;
@@ -457,7 +467,7 @@ export function registerSearch(
       } catch (error) {
         if (current() === remote)
           void window.showErrorMessage(
-            error instanceof Error ? error.message : "Search failed.",
+            error instanceof Error ? error.message : t("Search failed."),
           );
       }
     });
@@ -516,7 +526,7 @@ export function registerSearch(
     }
     if (truncated)
       void window.showWarningMessage(
-        "Only some matching Home Assistant references are shown.",
+        t("Only some matching Home Assistant references are shown."),
       );
     return locations;
   }
@@ -562,7 +572,7 @@ export function registerSearch(
           } catch {
             if (!stale())
               void window.showWarningMessage(
-                "Could not check references in Home Assistant.",
+                t("Could not check references in Home Assistant."),
               );
             return;
           }

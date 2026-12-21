@@ -385,3 +385,67 @@ test("devices with the same name in different rooms keep distinct completion det
   const [hover] = await targetItems(data, "device", "", undefined, "002");
   assert.equal(hover.detail, items[1].detail);
 });
+
+test("domain fast path preserves alternatives, unknowns, exclusions and hover", async () => {
+  const { data } = home();
+  async function labels(entity: unknown) {
+    return (await targetItems(data, "entity", "", { entity })).map(
+      (item) => item.label,
+    );
+  }
+  const both = ["light.desk", "sensor.room"];
+  assert.deepEqual(
+    await labels([{ domain: "light" }, { domain: ["sensor"] }]),
+    both,
+  );
+  assert.deepEqual(await labels({ domain: ["switch", "sensor"] }), [
+    "sensor.room",
+  ]);
+  assert.deepEqual(await labels({ domain: "lightbulb" }), []);
+  assert.deepEqual(await labels([{ domain: "light" }, { domain: 123 }]), both);
+  assert.deepEqual(
+    await labels({ domain: "light", exclude_entities: ["light.desk"] }),
+    [],
+  );
+  assert.deepEqual(
+    await labels({ filter: [{ domain: "sensor" }], domain: "light" }),
+    [],
+  );
+  const [outside] = await targetItems(
+    data,
+    "entity",
+    "",
+    { entity: { domain: "light" } },
+    "sensor.room",
+  );
+  assert.equal(outside.label, "sensor.room");
+});
+
+test("repeated area, name and floor appear once in the label while the card retains all three", async () => {
+  const data = homeData(
+    {
+      async request<T>(type: string) {
+        if (type === "get_states")
+          return [
+            {
+              entity_id: "light.desk",
+              state: "on",
+              attributes: { friendly_name: "Studio" },
+            },
+          ] as T;
+        return {
+          entities: [{ id: "light.desk", area_id: "work" }],
+          areas: [{ id: "work", name: "Studio", floor_id: "upper" }],
+          floors: [{ id: "upper", name: "Studio" }],
+        } as T;
+      },
+    },
+    ["target.registry"],
+  );
+  const [item] = await targetItems(data, "entity", "");
+  assert.equal(item.entityPreview?.label.description, "Studio");
+  assert.deepEqual(item.entityPreview?.card().facts, [
+    { label: "Area", value: "Studio" },
+    { label: "Floor", value: "Studio" },
+  ]);
+});

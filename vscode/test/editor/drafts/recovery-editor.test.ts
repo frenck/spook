@@ -221,19 +221,23 @@ function missingRecovery(
   window.showWarningMessage = (
     message: string,
     options?: { modal: boolean; detail: string },
-    ...actions: string[]
+    ...actions: { title: string }[]
   ) => {
     if (!options) {
       calls.push(message);
       return;
     }
     assert.ok(options.modal);
-    assert.deepEqual(actions, ["Retry", "Forget Recovery Entry"]);
+    assert.deepEqual(
+      actions.map((a) => a.title),
+      ["Retry", "Forget Recovery Entry"],
+    );
     assert.match(message, /New script.*one\.example/);
     assert.doesNotMatch(message + options.detail, /private|opaque/);
     assert.match(options.detail, /unconfirmed/);
     assert.match(options.detail, /Nothing changes in Home Assistant/);
-    return choices.shift();
+    const choice = choices.shift();
+    return actions.find((a) => a.title === choice);
   };
   window.showTextDocument = (doc: string) => calls.push(doc);
   return { calls, pick: () => draftRecovery(files, () => {}).pick(home) };

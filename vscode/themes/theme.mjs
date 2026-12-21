@@ -336,6 +336,11 @@ export function colorTheme(label, mode, palette, highContrast) {
     ],
     semanticHighlighting: true,
     semanticTokenColors: {
+      spookHeading: { foreground: primary, bold: true },
+      spookBold: { foreground: text, bold: true },
+      spookItalic: { foreground: text, italic: true },
+      spookCode: atom,
+      spookLink: { foreground: property, underline: true },
       property,
       variable,
       string,

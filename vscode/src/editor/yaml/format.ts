@@ -164,8 +164,11 @@ function read(text: string, mode: Mode) {
 
 // YAML folds line breaks in > scalars before printing. Keep the author's
 // template layout and change only the indentation of the original lines.
-function restoreBlocks(text: string, blocks: Block[], mode: Mode) {
-  const printed = read(text, mode);
+function restoreBlocks(
+  text: string,
+  blocks: Block[],
+  printed: Summary | undefined,
+) {
   if (!printed || printed.blocks.length !== blocks.length) return;
   let result = "";
   let offset = 0;
@@ -197,16 +200,49 @@ export function formatConfiguration(text: string, fragment = false) {
   return formatDocument(text, fragment ? "fragment" : "configuration");
 }
 
-function formatDocument(text: string, mode: Mode): string | undefined {
+type Summary = { signature: string; blocks: Block[] };
+
+function formatDocument(
+  text: string,
+  mode: Mode,
+  selection?: { start: number; end: number },
+): string | undefined {
   try {
-    const source = read(text.replaceAll("\r\n", "\n"), mode);
+    const normalized = text.replaceAll("\r\n", "\n");
+    const source = read(normalized, mode);
     if (!source) return;
+    // Printing, restoring blocks and applying a selection often produce
+    // identical YAML. Validate each distinct string once within this edit.
+    const summaries = new Map<string, Summary>([[normalized, source]]);
+    function inspect(value: string) {
+      const known = summaries.get(value);
+      if (known) return known;
+      const parsed = read(value, mode);
+      if (!parsed) return;
+      const { signature, blocks } = parsed;
+      const summary = { signature, blocks };
+      summaries.set(value, summary);
+      return summary;
+    }
     const printed = source.doc.toString({ indent: 2, lineWidth: 0 });
     const output = source.blocks.length
-      ? restoreBlocks(printed, source.blocks, mode)
+      ? restoreBlocks(printed, source.blocks, inspect(printed))
       : printed;
-    if (!output || source.signature !== read(output, mode)?.signature) return;
-    return text.includes("\r\n") ? output.replaceAll("\n", "\r\n") : output;
+    if (!output || source.signature !== inspect(output)?.signature) return;
+    const formatted = text.includes("\r\n")
+      ? output.replaceAll("\n", "\r\n")
+      : output;
+    if (!selection || formatted === text) return formatted;
+    const partial = formatLines(
+      text,
+      formatted,
+      selection.start,
+      selection.end,
+    );
+    if (partial === text) return text;
+    const original = inspect(text);
+    if (original && original.signature === inspect(partial)?.signature)
+      return partial;
   } catch {
     // An incomplete draft may not be representable by the YAML emitter.
     return undefined;
@@ -214,7 +250,7 @@ function formatDocument(text: string, mode: Mode): string | undefined {
 }
 
 export function formatRange(text: string, start: number, end: number) {
-  return formatLines(text, start, end, "draft") ?? text;
+  return formatDocument(text, "draft", { start, end }) ?? text;
 }
 
 export function formatConfigurationRange(
@@ -223,15 +259,21 @@ export function formatConfigurationRange(
   end: number,
   fragment = false,
 ) {
-  return formatLines(text, start, end, fragment ? "fragment" : "configuration");
+  return formatDocument(text, fragment ? "fragment" : "configuration", {
+    start,
+    end,
+  });
 }
 
 // Keep the surrounding document as the authority on indentation. Only take
 // complete lines from the formatted copy if the whole document still agrees.
-function formatLines(text: string, start: number, end: number, mode: Mode) {
-  const formatted = formatDocument(text, mode);
-  if (!formatted) return;
-  if (formatted === text || start >= end) return text;
+function formatLines(
+  text: string,
+  formatted: string,
+  start: number,
+  end: number,
+) {
+  if (start >= end) return text;
   const before = text.split("\n");
   const after = formatted.split("\n");
   if (after.at(-1) === "" && before.at(-1) !== "") after.pop();
@@ -246,8 +288,5 @@ function formatLines(text: string, start: number, end: number, mode: Mode) {
       return complete ? after[index] : line;
     })
     .join("\n");
-  const source = read(text, mode);
-  if (source && source.signature === read(output, mode)?.signature)
-    return output;
-  return undefined;
+  return output;
 }

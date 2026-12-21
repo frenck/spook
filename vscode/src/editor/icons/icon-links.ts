@@ -1,3 +1,4 @@
+import { t } from "../../i18n.ts";
 import {
   CodeAction,
   CodeActionKind,
@@ -148,7 +149,7 @@ export function registerIconLinks(resolve: ResolveSource) {
           (v) => v.start <= offset && offset <= v.end,
         );
         if (!value) return;
-        const title = "Choose Home Assistant icon…";
+        const title = t("Choose Home Assistant icon…");
         const action = new CodeAction(title, CodeActionKind.QuickFix);
         action.command = {
           title,
@@ -183,7 +184,7 @@ export function registerIconLinks(resolve: ResolveSource) {
     );
     if (!changed)
       void window.showWarningMessage(
-        "The editor changed. Choose an icon again.",
+        t("The editor changed. Choose an icon again."),
       );
   });
   return Disposable.from(hover, quickFix, follow);

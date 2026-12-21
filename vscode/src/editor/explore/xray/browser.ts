@@ -1,3 +1,4 @@
+import { t } from "../../../i18n.ts";
 import { QuickPickItemKind, window, type QuickPickItem } from "vscode";
 import { validLinkId } from "../../../connection/entity-link.ts";
 import type { Remote } from "../../../connection/session.ts";
@@ -5,7 +6,7 @@ import type { HomeData } from "../../home/home-data.ts";
 import { readXray, type Focus, type Relationship } from "./relationships.ts";
 
 type Choice = QuickPickItem & {
-  action?: "back" | "inspect";
+  action?: "back" | "inspect" | "explain";
   link?: Relationship;
 };
 const icons = {
@@ -20,11 +21,12 @@ export async function browseXray(
   current: () => boolean,
   data?: HomeData,
   openDashboard?: (id: string) => Promise<unknown>,
+  explain?: (summary: string[]) => Promise<void>,
 ): Promise<string | undefined> {
   if (!validLinkId("entity", id) || !current()) return;
   if (!remote.client.result.capabilities.includes("xray.browse")) {
     void window.showInformationMessage(
-      "Update Spook and reconnect to browse X-ray.",
+      t("Update Spook and reconnect to browse X-ray."),
     );
     return;
   }
@@ -39,25 +41,30 @@ export async function browseXray(
     const previous = path.at(-2);
     if (previous)
       items.push({
-        label: "$(arrow-left) Back",
+        label: "$(arrow-left) " + t("Back"),
         description: previous.label,
         action: "back",
       });
     if (focus.kind === "entity")
       items.push({
-        label: "$(inspect) Inspect entity",
+        label: "$(inspect) " + t("Inspect entity"),
         description: focus.id,
         action: "inspect",
       });
+    if (explain && groups.size)
+      items.push({
+        label: "$(sparkle) " + t("Explain with Copilot…"),
+        action: "explain",
+      });
     for (const [label, links] of groups) {
-      items.push({ label, kind: QuickPickItemKind.Separator });
+      items.push({ label: t(label), kind: QuickPickItemKind.Separator });
       for (const link of links) {
         const { target, name, evidence, missing } = link;
         items.push({
           label: `$(${missing ? "warning" : icons[target.kind]}) ${name}`,
           description: [
             name !== target.id && target.id,
-            missing && "Missing",
+            missing && t("Missing"),
             evidence,
           ]
             .filter(Boolean)
@@ -69,13 +76,30 @@ export async function browseXray(
     const selected = await window.showQuickPick(items, {
       title: "X-ray · " + focus.label,
       placeHolder:
-        notes.join(" ") ||
+        notes.map((note) => t(note)).join(" ") ||
         (groups.size
-          ? "Follow a relationship or search by name, ID or role"
-          : "No relationships found"),
+          ? t("Follow a relationship or search by name, ID or role")
+          : t("No relationships found")),
       matchOnDescription: true,
     });
     if (!selected || !current()) return;
+    if (selected.action === "explain" && explain) {
+      // These group labels come from the local relationship classifier.
+      const counts = Array.from(
+        groups,
+        ([label, links]) => t(label) + " ×" + links.length,
+      );
+      const missing = Array.from(groups.values()).reduce(
+        (count, rows) => count + rows.filter((row) => row.missing).length,
+        0,
+      );
+      if (missing) counts.push(t("Missing") + " ×" + missing);
+      await explain([
+        focus.kind === "entity" ? t("Entity") : t("Device"),
+        ...counts,
+      ]);
+      return;
+    }
     if (selected.action === "inspect") return focus.id;
     if (selected.action === "back") {
       path.pop();
@@ -85,13 +109,14 @@ export async function browseXray(
     const { target, missing } = selected.link;
     if (missing) {
       void window.showInformationMessage(
-        "Home Assistant no longer knows " + target.id + ".",
+        t("Home Assistant no longer knows {0}.", target.id),
       );
       continue;
     }
     if (target.kind === "dashboard") {
       if (openDashboard) await openDashboard(target.id);
-      else void window.showInformationMessage("Dashboard · " + target.id);
+      else
+        void window.showInformationMessage(t("Dashboard") + " · " + target.id);
       return;
     }
     path.push({ ...target, label: selected.link.name });

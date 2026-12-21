@@ -1,12 +1,36 @@
 import {
+  FileChangeType,
+  type FileChangeEvent,
   RelativePattern,
   Uri,
   workspace,
   type FileSystemWatcher,
+  type TextDocument,
   type WorkspaceFolder,
 } from "vscode";
 import { isConfigurationFolder } from "./link-offer.ts";
 import { configuration } from "./paths.ts";
+import type { configurationProjects } from "./workspace.ts";
+
+// The mounted provider reports external changes even after a tab closes.
+// Only a buffer that may have supplied different YAML needs a fresh read on
+// close. Remember edits through discard, which can clear isDirty first.
+export function configurationBuffers(changed: (uri: Uri) => void) {
+  const edited = new WeakSet(
+    workspace.textDocuments.filter((doc) => doc.isDirty),
+  );
+  return {
+    edit(doc: TextDocument) {
+      if (doc.uri.scheme === "spook-config") edited.add(doc);
+      changed(doc.uri);
+    },
+    close(doc: TextDocument) {
+      if (doc.uri.scheme !== "spook-config" || doc.isDirty || edited.has(doc))
+        changed(doc.uri);
+      edited.delete(doc);
+    },
+  };
+}
 
 function watchFolder(
   folder: WorkspaceFolder,
@@ -83,7 +107,14 @@ export function configurationWatchers(
     const current = new Set<string>();
     for (const folder of folders) {
       const { uri } = folder;
-      if (uri.scheme === "spook" || uri.query || uri.fragment) continue;
+      // Mounted configurations send changes directly from the provider.
+      if (
+        uri.scheme === "spook" ||
+        uri.scheme === "spook-config" ||
+        uri.query ||
+        uri.fragment
+      )
+        continue;
       const key = uri.toString();
       current.add(key);
       if (!roots.has(key))
@@ -104,4 +135,28 @@ export function configurationWatchers(
       roots.clear();
     },
   };
+}
+
+// One mounted provider owns one folder. Reuse its existing notifications
+// for saves and external changes without starting another watch or poll.
+export function remoteConfigurationChanges(
+  projects: Pick<
+    ReturnType<typeof configurationProjects>,
+    "edit" | "invalidate"
+  >,
+  changes: readonly FileChangeEvent[],
+) {
+  if (!workspace.isTrusted || !changes.length) return;
+  const folder = workspace.getWorkspaceFolder(changes[0].uri);
+  if (folder?.uri.scheme !== "spook-config") return;
+  for (const { uri, type } of changes) {
+    // Root notifications cover reconnects and changed grants. A create,
+    // delete or directory event can also change include expansion.
+    if (type !== FileChangeType.Changed || !/\.ya?ml$/i.test(uri.path)) {
+      projects.invalidate(folder);
+      return folder;
+    }
+    projects.edit(folder, uri);
+  }
+  return folder;
 }

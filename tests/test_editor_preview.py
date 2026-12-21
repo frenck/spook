@@ -243,7 +243,7 @@ def test_duplicate_builtin(
     assert manifest.read_text() == original
 
 
-@pytest.mark.parametrize("change", ["missing", "stale", "extra"])
+@pytest.mark.parametrize("change", ["missing", "stale", "extra", "redirected"])
 def test_bundle_drift(tmp_path: Path, change: str) -> None:
     """Reject missing, stale or unexpected files in the staged extension."""
     vsix = tmp_path / editor_package.EXTENSION
@@ -259,6 +259,9 @@ def test_bundle_drift(tmp_path: Path, change: str) -> None:
         )
     if change == "extra":
         (root / "dist/unused.cjs").write_bytes(b"extra")
+    if change == "redirected":
+        original = root.rename(tmp_path / "original")
+        root.symlink_to(original, target_is_directory=True)
     with pytest.raises(ValueError, match="differs from the VSIX"):
         editor_preview.verify_bundle(root, vsix)
 
@@ -289,15 +292,85 @@ def test_bundle_symlink(
     assert not list(outside.iterdir())
 
 
-def test_wrong_archive(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
-    """Never unpack changed sources, even with a verified release."""
-    checks = []
+@pytest.fixture(name="checks")
+def fixture_checks(monkeypatch: pytest.MonkeyPatch) -> list[tuple[str, str]]:
+    """Record the release checks without requiring a published release."""
+    checks: list[tuple[str, str]] = []
     monkeypatch.setattr(
         editor_package, "verify_record", lambda tag: checks.append(("record", tag))
     )
     monkeypatch.setattr(
         editor_package, "verify", lambda tag: checks.append(("pair", tag))
     )
+    return checks
+
+
+@pytest.fixture(name="installed")
+def fixture_installed(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
+    """Install a matching built-in under an extracted Studio filesystem."""
+    monkeypatch.setattr(editor_package, "DIST", tmp_path)
+    target = (
+        tmp_path
+        / "rootfs/usr/local/lib/code-server/lib/vscode/extensions"
+        / "frenck.spook-6.1.1"
+    )
+    target.mkdir(parents=True)
+    manifest = b'{"publisher":"frenck","name":"spook","version":"6.1.1"}'
+    with ZipFile(tmp_path / editor_package.EXTENSION, "w") as archive:
+        archive.writestr("extension/package.json", manifest)
+        archive.writestr("extension/dist/desktop.cjs", b"desktop")
+    (target / "package.json").write_bytes(manifest)
+    (target / "dist").mkdir()
+    (target / "dist/desktop.cjs").write_bytes(b"desktop")
+    return target
+
+
+def test_verify_installed(
+    tmp_path: Path, installed: Path, checks: list[tuple[str, str]]
+) -> None:
+    """Verify both release checks and leave the installed extension intact."""
+    editor_preview.verify_installed("v6.1.1", tmp_path / "rootfs")
+    assert checks == [("record", "v6.1.1"), ("pair", "v6.1.1")]
+    assert (installed / "dist/desktop.cjs").read_bytes() == b"desktop"
+
+
+@pytest.mark.usefixtures("checks")
+@pytest.mark.parametrize(
+    ("change", "error"),
+    [
+        ("missing", "differs from the VSIX"),
+        ("stale", "differs from the VSIX"),
+        ("duplicate", r"frenck\.spook"),
+        ("helper", r"keesschollaart\.vscode-home-assistant"),
+        ("redirected", "symlink"),
+    ],
+)
+def test_installed_drift(
+    tmp_path: Path, installed: Path, change: str, error: str
+) -> None:
+    """Reject missing, changed, competing or redirected Studio built-ins."""
+    if change == "missing":
+        installed.rename(tmp_path / "removed")
+    elif change == "stale":
+        (installed / "dist/desktop.cjs").write_bytes(b"DESKTOP")
+    elif change == "redirected":
+        parent = tmp_path / "rootfs/usr/local/lib"
+        original = parent.rename(tmp_path / "original")
+        parent.symlink_to(original, target_is_directory=True)
+    else:
+        other = installed.parent / "renamed"
+        other.mkdir()
+        (other / "package.json").write_text(
+            '{"publisher":"Frenck","name":"Spook"}'
+            if change == "duplicate"
+            else '{"publisher":"KeesSchollaart","name":"vscode-home-assistant"}'
+        )
+    with pytest.raises(ValueError, match=error):
+        editor_preview.verify_installed("v6.1.1", tmp_path / "rootfs")
+
+
+def test_wrong_archive(tmp_path: Path, checks: list[tuple[str, str]]) -> None:
+    """Never unpack changed sources, even with a verified release."""
     archive = tmp_path / "studio.tgz"
     archive.write_bytes(b"unexpected archive")
     output = tmp_path / "app"

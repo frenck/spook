@@ -1,3 +1,4 @@
+import { t } from "../../i18n.ts";
 import {
   DataTransferItem,
   DocumentDropEdit,
@@ -15,18 +16,30 @@ import {
 } from "vscode";
 import { yamlSelector, type ResolveSource } from "../completion/source.ts";
 import type { HomeData } from "../home/home-data.ts";
-import { labels, type Entry, type Group, type Section } from "./catalog.ts";
+import {
+  unavailableEntry,
+  type Entry,
+  type Group,
+  type Section,
+} from "./catalog.ts";
 import { planInsertion } from "./catalog-insertion.ts";
 
 const mime = "application/vnd.spook.catalog";
 
 export const dropProblems = {
-  home: "Drop it on an automation or script linked to this home.",
+  get home() {
+    return t("Drop it on an automation or script linked to this home.");
+  },
   slot: (scope: Entry["scope"]) =>
-    `Drop the ${scope} on a blank ${scope} row or an empty list such as ${scope}s: [].`,
-  unavailable: (scope: Entry["scope"]) =>
-    `This ${scope} is unavailable. Refresh the catalog.`,
-  readOnly: "This editor is read-only.",
+    t(
+      "Drop on a blank row in {0} or on an empty list such as {1}.",
+      scope + "s",
+      scope + "s: []",
+    ),
+  unavailable: unavailableEntry,
+  get readOnly() {
+    return t("This editor is read-only.");
+  },
 };
 
 type Drag = { handle: string; node: Entry; data: HomeData };
@@ -122,7 +135,7 @@ export function catalogDragAndDrop(
           }
           drag = undefined;
 
-          return dropEdit(doc, offset, plan, labels[node.scope]);
+          return dropEdit(doc, offset, plan, node.scope);
         },
       },
       { dropMimeTypes: [mime] },
@@ -147,7 +160,7 @@ function dropEdit(
   doc: TextDocument,
   offset: number,
   plan: { start: number; end: number; snippet: string },
-  label: string,
+  scope: Entry["scope"],
 ) {
   const { start, end, snippet } = plan;
   const split = offset > start && offset < end ? offset : end;
@@ -162,7 +175,7 @@ function dropEdit(
       TextEdit.delete(new Range(doc.positionAt(split), doc.positionAt(end))),
     );
 
-  const edit = new DocumentDropEdit("", "Insert " + label.toLowerCase());
+  const edit = new DocumentDropEdit("", t("Insert {0}", t(scope)));
   edit.additionalEdit = new WorkspaceEdit();
   edit.additionalEdit.set(doc.uri, edits);
   return edit;

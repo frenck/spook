@@ -16,6 +16,14 @@ def test_generated_catalog() -> None:
     ), "Run uv run python script/editor_catalog.py"
 
 
+def test_generated_units() -> None:
+    """Update unit suggestions when the locked Core changes."""
+    assert (
+        editor_catalog.OUTPUT.with_name("units.json").read_text(encoding="utf-8")
+        == editor_catalog.render_units()
+    ), "Run uv run python script/editor_catalog.py"
+
+
 def _version(value: str) -> tuple[int, int]:
     """Accept the old 0.x releases and the calendar versions that followed."""
     assert re.fullmatch(r"0\.[1-9][0-9]{0,2}|20[0-9]{2}\.(?:[1-9]|1[0-2])", value)

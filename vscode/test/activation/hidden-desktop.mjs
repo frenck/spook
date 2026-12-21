@@ -1,14 +1,12 @@
-// A hidden Electron window has no OS focus. Without focus emulation VS Code
+// Hidden and background macOS test windows can lack OS focus. Without focus emulation VS Code
 // can route Undo to a DOM input instead of the editor. Use a private pipe
 // to the disposable test process so there is no listening debugging port.
 import { spawn } from "node:child_process";
 
 const [executable, ...args] = process.argv.slice(2);
-const child = spawn(
-  executable,
-  [...args, "--hidden-window", "--remote-debugging-pipe"],
-  { stdio: ["ignore", "inherit", "inherit", "pipe", "pipe"] },
-);
+const child = spawn(executable, [...args, "--remote-debugging-pipe"], {
+  stdio: ["ignore", "inherit", "inherit", "pipe", "pipe"],
+});
 for (const signal of ["SIGINT", "SIGTERM"])
   process.once(signal, () => child.kill(signal));
 

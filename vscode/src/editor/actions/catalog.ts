@@ -1,3 +1,4 @@
+import { t } from "../../i18n.ts";
 import type { HomeData } from "../home/home-data.ts";
 import type { Scope } from "../home/platform-data.ts";
 import {
@@ -18,6 +19,17 @@ export const labels = {
   condition: "Condition",
   action: "Action",
 };
+
+export function unavailableEntry(scope: Kind) {
+  switch (scope) {
+    case "trigger":
+      return t("This trigger is unavailable. Refresh the catalog.");
+    case "condition":
+      return t("This condition is unavailable. Refresh the catalog.");
+    case "action":
+      return t("This action is unavailable. Refresh the catalog.");
+  }
+}
 
 export function key(node: Entry) {
   return node.scope + ":" + node.id;
@@ -55,6 +67,11 @@ async function section(
 }
 
 export async function catalog(data: HomeData, filter: string) {
+  const plurals = {
+    trigger: t("Triggers"),
+    condition: t("Conditions"),
+    action: t("Actions"),
+  };
   const scopes: Kind[] = ["trigger", "condition", "action"];
   const results = await Promise.allSettled(
     scopes.map((scope) => section(data, scope, filter)),
@@ -62,8 +79,7 @@ export async function catalog(data: HomeData, filter: string) {
   const sections: Section[] = [];
   const unavailable: string[] = [];
   results.forEach((result, index) => {
-    if (result.status === "rejected")
-      unavailable.push(labels[scopes[index]] + "s");
+    if (result.status === "rejected") unavailable.push(plurals[scopes[index]]);
     else if (result.value.count) sections.push(result.value);
   });
   return { sections, unavailable };

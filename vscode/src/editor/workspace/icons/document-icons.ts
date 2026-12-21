@@ -1,6 +1,7 @@
 import { ThemeIcon, Uri, type IconPath } from "vscode";
 import type { HomeData } from "../../home/home-data.ts";
-import { iconId } from "../../icons/icon-catalog.ts";
+import { homeAssistantLogo } from "../../../home-assistant-logo.ts";
+import { canonicalIcon, iconId } from "../../icons/icon-catalog.ts";
 import { iconImage } from "../../icons/icon-drawings.ts";
 
 // VS Code requests siblings together. Resolve their drawings in batches within
@@ -29,6 +30,8 @@ export function documentIcons(paths: HomeData["icons"]) {
   }
 
   return async (name: string, fallback: string): Promise<IconPath> => {
+    if (canonicalIcon(name) === "mdi:home-assistant")
+      return Uri.parse("data:image/svg+xml;base64," + btoa(homeAssistantLogo));
     if (!paths || !iconId(name)) return new ThemeIcon(fallback);
     const icon = await new Promise<IconPath | undefined>((resolve) => {
       if (!pending.size) queueMicrotask(flush);

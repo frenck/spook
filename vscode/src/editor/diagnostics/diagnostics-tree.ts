@@ -1,3 +1,4 @@
+import { countText, locale, t } from "../../i18n.ts";
 import { accessible } from "../accessibility.ts";
 import {
   ThemeColor,
@@ -10,6 +11,8 @@ import {
   filtered,
   integrationPage,
   logDescription,
+  levelLabel,
+  severityLabel,
   logSeverity,
   logsSummary,
   logTitle,
@@ -56,8 +59,8 @@ const severityLabels: Record<Severity, string> = {
 function objectLabel(item: Repair) {
   if (item.objectLabel) return item.objectLabel;
   return item.integration
-    ? "Integration · " + item.integration
-    : "Other repairs";
+    ? t("Integration") + " · " + item.integration
+    : t("Other repairs");
 }
 
 const tones: Record<Severity, string> = {
@@ -117,16 +120,19 @@ export function diagnosticNodes(
       let children = rows;
       if (grouping !== "flat") {
         const severity = grouping === "severity" ? item.severity : undefined;
-        const label = severity ? severityLabels[severity] : objectLabel(item);
-        const existing = groups.get(label);
+        const label = severity
+          ? t(severityLabels[severity])
+          : objectLabel(item);
+        const key = severity ?? label;
+        const existing = groups.get(key);
         if (existing) children = existing;
         else {
           children = [];
-          groups.set(label, children);
+          groups.set(key, children);
           rows.push(
             node({
               kind: "repairs",
-              id: "group/" + grouping + "/" + label,
+              id: "group/" + grouping + "/" + key,
               label,
               severity,
               rows: children,
@@ -182,7 +188,7 @@ export function diagnosticNodes(
 }
 
 export function groupItem(group: Node, filters: Filters) {
-  const label = group.label ?? groupLabels[group.kind];
+  const label = group.label ?? t(groupLabels[group.kind]);
   const empty = !group.rows?.length;
   const item = new TreeItem(
     label,
@@ -195,10 +201,10 @@ export function groupItem(group: Node, filters: Filters) {
   item.id = group.id;
   if (group.label) {
     const count = group.rows?.length ?? 0;
-    item.description = String(count);
+    item.description = count.toLocaleString(locale);
     item.accessibilityInformation = accessible(
       label,
-      count + (count === 1 ? " repair" : " repairs"),
+      countText(count, "{0} repair", "{0} repairs"),
     );
     item.iconPath = group.severity
       ? severityIcon(group.severity)
@@ -208,9 +214,9 @@ export function groupItem(group: Node, filters: Filters) {
   item.contextValue =
     group.kind === "repairs" ? "spook.repairsGroup" : "spook.logsGroup";
   if (group.unavailable) {
-    item.description = "Unavailable";
+    item.description = t("Unavailable");
     item.accessibilityInformation = accessible(label, item.description);
-    item.tooltip = group.unavailable + " Refresh to try again.";
+    item.tooltip = group.unavailable + t(" Refresh to try again.");
     item.iconPath = new ThemeIcon("circle-slash");
     return item;
   }
@@ -219,10 +225,10 @@ export function groupItem(group: Node, filters: Filters) {
   );
   item.description = empty
     ? filtered(filters)
-      ? "Nothing matches"
+      ? t("Nothing matches")
       : group.kind === "repairs"
-        ? "All clear"
-        : "Nothing to report"
+        ? t("All clear")
+        : t("Nothing to report")
     : group.summary;
   item.accessibilityInformation = accessible(label, item.description);
   return item;
@@ -230,13 +236,13 @@ export function groupItem(group: Node, filters: Filters) {
 
 export function rowItem(leaf: Node) {
   const { row } = leaf;
-  if (!row) return new TreeItem("Unavailable");
+  if (!row) return new TreeItem(t("Unavailable"));
   const label = row.type === "repair" ? row.item.title : logTitle(row.item);
   const item = new TreeItem(label);
   item.id = leaf.id;
   item.command = {
     command: "spook.showDiagnostic",
-    title: "Show Details",
+    title: t("Show Details"),
     arguments: [leaf.generation, leaf.kind, leaf.id],
   };
   const suffix =
@@ -246,7 +252,7 @@ export function rowItem(leaf: Node) {
     const { item: repair } = row;
     item.description = repairDescription(repair);
     item.accessibilityInformation = accessible(
-      repair.severity,
+      severityLabel(repair.severity).toLocaleLowerCase(locale),
       label,
       item.description,
     );
@@ -261,7 +267,7 @@ export function rowItem(leaf: Node) {
   const now = Date.now();
   item.description = logDescription(row.item, now);
   item.accessibilityInformation = accessible(
-    row.item.level,
+    levelLabel(row.item.level),
     label,
     logDescription(row.item, now, true),
   );

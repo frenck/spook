@@ -1,3 +1,4 @@
+import { countText, t } from "../../../i18n.ts";
 import {
   CompletionItem,
   CompletionItemKind,
@@ -50,8 +51,7 @@ export async function customizeHelp(
   if (!entities || !valid() || !home.current()) return;
   const targets = customizeTargets(entities, key.domain, key.existing);
   const range = new Range(doc.positionAt(key.start), doc.positionAt(key.end));
-  const countText = (count: number) =>
-    count === 1 ? "1 entity" : count + " entities";
+
   if (hover) {
     const id = text.slice(key.start, key.end).toLowerCase();
     const target = targets.find((item) => item.id === id);
@@ -63,10 +63,10 @@ export async function customizeHelp(
           : {
               kind: "field",
               title: id,
-              description:
-                "These attributes apply to the entire domain. The connected home currently reports " +
-                countText(target.count) +
-                " in this domain.",
+              description: t(
+                "These attributes apply to the entire domain. The connected home currently reports {0} in this domain.",
+                countText(target.count, "{0} entity", "{0} entities"),
+              ),
             },
         undefined,
         home.data,
@@ -85,7 +85,7 @@ export async function customizeHelp(
     item.range = range;
     item.detail = entity
       ? [name, entity.state, entity.unit].filter(Boolean).join(" ")
-      : countText(count);
+      : countText(count, "{0} entity", "{0} entities");
     item.filterText = name ? id + " " + name : id;
     const literal =
       !quoted && /^(?:true|false|on|off|yes|no|null|\d.*)$/i.test(id)
@@ -97,7 +97,7 @@ export async function customizeHelp(
       item.keepWhitespace = true;
       item.command = {
         command: "editor.action.triggerSuggest",
-        title: "Choose an attribute",
+        title: t("Choose an attribute"),
       };
     }
     return item;

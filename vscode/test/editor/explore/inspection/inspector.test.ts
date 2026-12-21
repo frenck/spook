@@ -190,3 +190,12 @@ test("distinguish a same-name device from the entity and its assigned area", asy
     "openDevice",
   );
 });
+
+test("the entity inspector offers Copilot only when enabled", async () => {
+  const { remote } = host("explain", "explain");
+  assert.equal(await inspectEntity(remote, leaf, () => true, false), undefined);
+  assert.equal(
+    await inspectEntity(remote, leaf, () => true, false, false, false, true),
+    "explain",
+  );
+});

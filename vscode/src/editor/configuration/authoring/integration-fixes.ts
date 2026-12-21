@@ -1,3 +1,4 @@
+import { t } from "../../../i18n.ts";
 import {
   CodeAction,
   CodeActionKind,
@@ -50,8 +51,8 @@ export function registerIntegrationFixes(local: ConfigurationFile) {
           const old = doc.getText().slice(start, end);
           for (const review of [false, true]) {
             const title = review
-              ? `Review “${old}” → “${replacement}”…`
-              : `Change “${old}” to “${replacement}”`;
+              ? t("Review “{0}” → “{1}”…", old, replacement)
+              : t("Change “{0}” to “{1}”", old, replacement);
             const action = new CodeAction(title, CodeActionKind.QuickFix);
             action.diagnostics = [diagnostic];
             plans.set(action, () => {

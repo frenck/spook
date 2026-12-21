@@ -1,3 +1,4 @@
+import { compareText, t } from "../../i18n.ts";
 // What a home can reload, read from the services it advertises right now.
 // Nothing here is a fixed menu: a reload that the home does not offer (an
 // integration that is not installed, an older Home Assistant) is not listed.
@@ -34,8 +35,11 @@ const known = new Map<string, Known>([
     {
       label: "Automations",
       group: "Automations and scripts",
-      scope:
-        "Added, changed and removed automations across all YAML files and the automation editor.",
+      get scope() {
+        return t(
+          "Added, changed and removed automations across all YAML files and the automation editor.",
+        );
+      },
     },
   ],
   [
@@ -43,8 +47,11 @@ const known = new Map<string, Known>([
     {
       label: "Scripts",
       group: "Automations and scripts",
-      scope:
-        "Added, changed and removed scripts across all YAML files and the script editor.",
+      get scope() {
+        return t(
+          "Added, changed and removed scripts across all YAML files and the script editor.",
+        );
+      },
     },
   ],
   [
@@ -52,7 +59,11 @@ const known = new Map<string, Known>([
     {
       label: "Scenes",
       group: "Scenes",
-      scope: "All YAML scenes. This also removes dynamically created scenes.",
+      get scope() {
+        return t(
+          "All YAML scenes. This also removes dynamically created scenes.",
+        );
+      },
     },
   ],
   [
@@ -60,7 +71,11 @@ const known = new Map<string, Known>([
     {
       label: "Template entities",
       group: "Templates",
-      scope: "Template sensors and other template entities defined in YAML.",
+      get scope() {
+        return t(
+          "Template sensors and other template entities defined in YAML.",
+        );
+      },
     },
   ],
   [
@@ -68,7 +83,9 @@ const known = new Map<string, Known>([
     {
       label: "Custom templates",
       group: "Templates",
-      scope: "Jinja macros from the custom_templates folder.",
+      get scope() {
+        return t("Jinja macros from the custom_templates folder.");
+      },
     },
   ],
   [
@@ -76,7 +93,9 @@ const known = new Map<string, Known>([
     {
       label: "Themes",
       group: "Themes",
-      scope: "Dashboard themes defined in YAML.",
+      get scope() {
+        return t("Dashboard themes defined in YAML.");
+      },
     },
   ],
   [
@@ -84,17 +103,32 @@ const known = new Map<string, Known>([
     {
       label: "Core settings",
       group: "Core",
-      scope:
-        "Core YAML settings, including customizations, units and allowlists. Integrations in packages have their own reloads.",
+      get scope() {
+        return t(
+          "Core YAML settings, including customizations, units and allowlists. Integrations in packages have their own reloads.",
+        );
+      },
     },
   ],
   [
     "person.reload",
-    { label: "People", group: "Core", scope: "People defined in YAML." },
+    {
+      label: "People",
+      group: "Core",
+      get scope() {
+        return t("People defined in YAML.");
+      },
+    },
   ],
   [
     "zone.reload",
-    { label: "Zones", group: "Core", scope: "Zones defined in YAML." },
+    {
+      label: "Zones",
+      group: "Core",
+      get scope() {
+        return t("Zones defined in YAML.");
+      },
+    },
   ],
 ]);
 
@@ -116,17 +150,24 @@ for (const [domain, label] of Object.entries(helpers))
   known.set(`${domain}.reload`, {
     label,
     group: "Helpers",
-    scope: `${label} defined in YAML.`,
+    get scope() {
+      return t("{0} defined in YAML.", t(label));
+    },
   });
 
 export const reloadAll: ReloadTarget = {
   domain: "homeassistant",
   service: "reload_all",
-  label: "All YAML configuration",
+  get label() {
+    return t("All YAML configuration");
+  },
   group: "Everything",
   broad: true,
-  scope:
-    "Core settings, themes, custom templates and supported integration reloads, including scenes. Dynamically created scenes may be removed.",
+  get scope() {
+    return t(
+      "Core settings, themes, custom templates and supported integration reloads, including scenes. Dynamically created scenes may be removed.",
+    );
+  },
 };
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -151,7 +192,8 @@ function target(domain: string, service: string): ReloadTarget | undefined {
   if (name === `${reloadAll.domain}.${reloadAll.service}`) return reloadAll;
 
   const entry = known.get(name);
-  if (entry) return { domain, service, broad: false, ...entry };
+  if (entry)
+    return { domain, service, broad: false, ...entry, label: t(entry.label) };
 
   // Any other integration that offers the standard reload action.
   if (service !== "reload") return undefined;
@@ -159,9 +201,9 @@ function target(domain: string, service: string): ReloadTarget | undefined {
     domain,
     service,
     broad: false,
-    label: `${titleCase(domain)} integration`,
+    label: t("{0} integration", titleCase(domain)),
     group: "Integrations",
-    scope: `Runs the ${domain} integration’s reload action.`,
+    scope: t("Runs the {0} integration’s reload action.", domain),
   };
 }
 
@@ -187,7 +229,7 @@ export function reloadTargets(services: unknown): ReloadTarget[] {
   return targets.sort(
     (a, b) =>
       reloadGroups.indexOf(a.group) - reloadGroups.indexOf(b.group) ||
-      a.label.localeCompare(b.label),
+      compareText(a.label, b.label),
   );
 }
 

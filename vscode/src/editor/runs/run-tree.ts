@@ -1,3 +1,4 @@
+import { countText, locale, t } from "../../i18n.ts";
 import type { Remote } from "../../connection/session.ts";
 import { documentCategories } from "../workspace/document-categories.ts";
 import {
@@ -18,7 +19,7 @@ export async function automationRoots(remote: Remote) {
     documentCategories(remote, "automation"),
     "automation",
   );
-  if (folder.unavailable) throw new Error("Could not load automations.");
+  if (folder.unavailable) throw new Error(t("Could not load automations."));
   return [...folder.categories, ...folder.children];
 }
 
@@ -49,20 +50,20 @@ export async function recentRuns(
 ): Promise<RunNode[]> {
   const { remote, ref, traceKey: key } = file;
   if (!key)
-    return [{ message: "An automation ID is required to record runs." }];
+    return [{ message: t("An automation ID is required to record runs.") }];
   const raw = await remote.client
     .request("trace/list", { domain: "automation", item_id: key })
     .catch(() => undefined);
   if (!Array.isArray(raw))
-    return [{ message: "Could not load runs. Refresh to retry." }];
-  if (!raw.length) return [{ message: "No recorded runs" }];
+    return [{ message: t("Could not load runs. Refresh to retry.") }];
+  if (!raw.length) return [{ message: t("No recorded runs") }];
   const seen = new Set<string>();
   const history = runs(raw, "automation", key).filter((run) => {
     if (seen.has(run.id)) return false;
     seen.add(run.id);
     return true;
   });
-  if (!history.length) return [{ message: "No usable run records" }];
+  if (!history.length) return [{ message: t("No usable run records") }];
   // A rare failure may be older than the most recent 25 successful runs.
   const matches =
     filter === "All runs"
@@ -73,15 +74,19 @@ export async function recentRuns(
     match: { domain: "automation", id: ref.id, key, run },
   }));
   if (filter !== "All runs") {
-    const total =
-      history.length +
-      (history.length === 1 ? " recorded run" : " recorded runs");
+    const total = countText(
+      history.length,
+      "{0} recorded run",
+      "{0} recorded runs",
+    );
     const count =
       matches.length > rows.length
-        ? "Showing " + rows.length + " of " + matches.length + " matches"
-        : matches.length === 1
-          ? "1 match"
-          : matches.length + " matches";
+        ? t(
+            "Showing {0} of {1} matches",
+            rows.length.toLocaleString(locale),
+            matches.length.toLocaleString(locale),
+          )
+        : countText(matches.length, "{0} match", "{0} matches");
     rows.push({ message: count + " · " + total });
   }
   return rows;

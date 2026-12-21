@@ -1,3 +1,4 @@
+import { t } from "../i18n.ts";
 import { SignInProblem } from "./problem.ts";
 
 // The editor decides where the browser comes back to after Home Assistant
@@ -20,7 +21,7 @@ export function callbackFor(resolved: string, extensionId: string): Callback {
   try {
     url = new URL(resolved);
   } catch {
-    throw unsuitable("This editor gave no usable callback address.");
+    throw unsuitable(t("This editor gave no usable callback address."));
   }
 
   const loopback = url.hostname === "localhost" || url.hostname === "127.0.0.1";
@@ -31,20 +32,20 @@ export function callbackFor(resolved: string, extensionId: string): Callback {
   // for a development server on this machine.
   if (!secure && !(url.protocol === "http:" && loopback)) {
     throw unsuitable(
-      "This editor cannot receive a callback from your browser.",
+      t("This editor cannot receive a callback from your browser."),
     );
   }
 
   if (url.username || url.password) {
     throw unsuitable(
-      "The callback address of this editor contains credentials.",
+      t("The callback address of this editor contains credentials."),
     );
   }
 
   // A fragment is not allowed in a redirect address, and would never reach us.
   if (url.hash) {
     throw unsuitable(
-      "The callback address of this editor contains a fragment.",
+      t("The callback address of this editor contains a fragment."),
     );
   }
 
@@ -54,12 +55,12 @@ export function callbackFor(resolved: string, extensionId: string): Callback {
     url.hostname.startsWith("[");
   if (address && !loopback) {
     throw unsuitable(
-      "The callback address of this editor is a bare IP address.",
+      t("The callback address of this editor is a bare IP address."),
     );
   }
 
   if (resolved.length > maxLength) {
-    throw unsuitable("The callback address of this editor is too long.");
+    throw unsuitable(t("The callback address of this editor is too long."));
   }
 
   // The standard web callback names the extension it is meant for. If it names
@@ -70,7 +71,7 @@ export function callbackFor(resolved: string, extensionId: string): Callback {
     authority.toLowerCase() !== extensionId.toLowerCase()
   ) {
     throw unsuitable(
-      "The callback address of this editor is for another extension.",
+      t("The callback address of this editor is for another extension."),
     );
   }
 

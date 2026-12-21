@@ -1,3 +1,4 @@
+import { t } from "../../i18n.ts";
 import { window, type TextDocument } from "vscode";
 import type { CompletionSource } from "../completion/source.ts";
 import { referenceSource } from "./reference-source.ts";
@@ -30,7 +31,7 @@ export async function chooseReference(
   const parsed = referenceSource(text);
   if (!parsed) {
     void window.showInformationMessage(
-      "Check the dashboard YAML before looking for references.",
+      t("Check the dashboard YAML before looking for references."),
     );
     return;
   }
@@ -40,12 +41,12 @@ export async function chooseReference(
       ({ start, end }) => !part || (start >= part.start && end <= part.end),
     )
     .sort((a, b) => a.start - b.start);
-  const scope = part ? plain(part.name) : "Entire dashboard";
+  const scope = part ? plain(part.name) : t("Entire dashboard");
   if (!references.length) {
     void window.showInformationMessage(
       part
-        ? "No recognized references in this " + part.kind + "."
-        : "No recognized references in this dashboard.",
+        ? t("No recognized references in this {0}.", t(part.kind))
+        : t("No recognized references in this dashboard."),
     );
     return;
   }
@@ -78,8 +79,8 @@ export async function chooseReference(
       label: "$(" + icon + ") " + plain(name || value),
       description: [
         name && name !== value && plain(value),
-        type,
-        "Line " + line,
+        t(type),
+        t("Line {0}", line),
       ]
         .filter(Boolean)
         .join(" · "),
@@ -87,8 +88,8 @@ export async function chooseReference(
     };
   });
   const result = await window.showQuickPick(items, {
-    title: "Dashboard References · " + scope,
-    placeHolder: "Search by name, ID, type or path to jump to its YAML",
+    title: t("Dashboard References · {0}", scope),
+    placeHolder: t("Search by name, ID, type or path to jump to its YAML"),
     matchOnDescription: true,
   });
   return result?.reference;

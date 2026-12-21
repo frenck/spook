@@ -325,6 +325,7 @@ test("allow a Home Assistant on this machine over http", async (t) => {
   browser(host, (state) => ["code=good&state=" + state]);
 
   assert.equal(await signIn("http://localhost:8123"), "access");
+  assert.equal(await signIn("http://[::1]:8123"), "access");
 });
 
 test("refresh in this tab only and revoke a single home without touching the other", async (t) => {

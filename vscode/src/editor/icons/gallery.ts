@@ -1,3 +1,4 @@
+import { countText, t } from "../../i18n.ts";
 import { mapping } from "../../protocol/values.ts";
 import type { HomeData } from "../home/home-data.ts";
 import { iconBrowser } from "./icon-browser.ts";
@@ -6,6 +7,7 @@ import { iconImage } from "./icon-drawings.ts";
 
 type Action = { type: "copy" | "insert"; id: string };
 type Search = {
+  filters: { query: string; set: string };
   request: number;
   matches: IconChoice[];
   shown: Set<string>;
@@ -30,12 +32,12 @@ export function gallery(
     browser = undefined;
     let message: string | undefined;
     if (!home.iconCatalog) {
-      message = "Update Spook and reconnect to browse icons.";
+      message = t("Update Spook and reconnect to browse icons.");
     } else {
       const icons = await home.iconCatalog(force).catch(() => undefined);
       if (disposed || version !== revision) return;
-      if (!icons) message = "Could not load icons. Refresh to try again.";
-      else if (!icons.length) message = "This home returned no icons.";
+      if (!icons) message = t("Could not load icons. Refresh to try again.");
+      else if (!icons.length) message = t("This home returned no icons.");
       else browser = iconBrowser(icons);
     }
     send({
@@ -68,6 +70,7 @@ export function gallery(
       generation,
       request: search.request,
       total: search.matches.length,
+      countLabel: countText(search.matches.length, "{0} icon", "{0} icons"),
       offset,
       items,
     });
@@ -95,6 +98,7 @@ export function gallery(
       (!set || browser.sets.includes(set))
     ) {
       current = {
+        filters: { query, set },
         request,
         matches: browser.search(query.trim(), set),
         shown: new Set(),
@@ -117,6 +121,7 @@ export function gallery(
   return {
     load,
     receive,
+    filters: () => current?.filters,
     dispose() {
       disposed = true;
       browser = undefined;

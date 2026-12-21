@@ -28,7 +28,7 @@ test("repairs and logs load side by side, with translations for the issue domain
       },
       calls,
     ),
-    "nl",
+    "pt-br",
   );
   assert.equal(snapshot.repairs.status, "ready");
   assert.equal(snapshot.logs.status, "ready");
@@ -41,7 +41,7 @@ test("repairs and logs load side by side, with translations for the issue domain
     [
       "frontend/get_translations",
       {
-        language: "nl",
+        language: "pt-BR",
         category: "issues",
         integration: ["zha", "hue", "mqtt"],
       },

@@ -353,3 +353,12 @@ test("package, scene, blueprint and action fragments keep their independent file
     assert.equal(formatConfiguration(expected, true), expected);
   }
 });
+
+test("a range beside a folded block preserves CRLF and unselected spacing", () => {
+  const text =
+    "- alias:    Hello\r\n  description: >-\r\n    {{ name }}\r\n  actions:    []\r\n";
+  const end = text.indexOf("  description");
+  const expected = text.replace("alias:    ", "alias: ");
+  assert.equal(formatConfigurationRange(text, 0, end), expected);
+  assert.equal(formatConfigurationRange(expected, 0, end), expected);
+});

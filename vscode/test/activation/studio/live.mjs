@@ -230,10 +230,6 @@ export async function checkLive(page) {
   }
 
   await morning.click();
-  await command("Start Live Checks in File");
-  await page
-    .getByRole("button", { name: "Start Live Checks", exact: true })
-    .click();
   await listening("time_pattern");
   await evening.click();
   await listening("sun");

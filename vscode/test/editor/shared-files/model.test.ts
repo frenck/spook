@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import {
+  configurationPath,
   fileChoices,
   validPath,
 } from "../../../src/editor/shared-files/model.ts";
@@ -86,4 +87,25 @@ test("show exact searchable paths and group by specific folder before human titl
   );
   assert.equal(choices[1].label, "Wall v2");
   assert.deepEqual(fileChoices(paths.reverse()), choices);
+});
+
+test("custom templates require an exact workspace path under custom_templates", () => {
+  for (const path of [
+    "custom_templates/tool.jinja",
+    "custom_templates/sub/macro.jinja",
+  ]) {
+    assert.equal(configurationPath(path), true);
+    assert.equal(validPath(path), false);
+  }
+  for (const path of [
+    "tool.jinja",
+    "themes/tool.jinja",
+    "custom_templates/tool.yaml",
+    "custom_templates/../tool.jinja",
+    "custom_templates/.private.jinja",
+    "custom_templates/secrets.yaml/tool.jinja",
+    "custom_templates/tool.jinja.bak",
+  ]) {
+    assert.equal(configurationPath(path), false);
+  }
 });

@@ -1,3 +1,4 @@
+import { t } from "../../i18n.ts";
 import {
   isAlias,
   isMap,
@@ -219,8 +220,8 @@ function transform(
   return {
     id,
     title: launch
-      ? "Call " + id + " and wait for it to finish"
-      : "Start " + id + " without waiting",
+      ? t("Call {0} and wait for it to finish", id)
+      : t("Start {0} without waiting", id),
     changes,
   };
 }

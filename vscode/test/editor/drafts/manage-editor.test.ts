@@ -59,7 +59,7 @@ function fixture(
     message: string,
     options?: { modal: boolean },
   ) => {
-    if (options?.modal) return confirm ? "Delete" : undefined;
+    if (options?.modal) return confirm ? { id: "delete" } : undefined;
     warnings.push(message);
   };
   window.setStatusBarMessage = () => {};
@@ -131,4 +131,50 @@ test("a write guard can veto a confirmed deletion without changing the draft or 
   assert.deepEqual(calls, []);
   assert.deepEqual(warnings, []);
   await fixture({ deleted: true }, false, false, veto).run();
+});
+
+test("rename prefills the saved name and refuses changes to the draft or connection during input", async () => {
+  for (const change of ["dirty", "edit", "reconnect", "cancel"]) {
+    const item = {
+      key: "hall",
+      revision: "one",
+      config: { alias: "Hall" },
+      ownership: "managed",
+    } as const;
+    const draft = new Draft(home, { ...ref }, item);
+    const doc = {
+      getText: () => draft.text,
+      version: 1,
+      isDirty: change === "dirty",
+    };
+    let remote = {
+      home,
+      client: { result: { capabilities: ["script.save"] } },
+    } as unknown as Remote;
+    let prompts = 0;
+    window.showInputBox = ({ value }: { value: string }) => {
+      prompts++;
+      assert.equal(value, "Hall");
+      if (change === "edit") doc.version++;
+      if (change === "reconnect") remote = { ...remote };
+      return change === "cancel" ? undefined : "New name";
+    };
+    const { rename } = documentManagement(
+      { open: async () => item } as unknown as EditorAPI,
+      () => remote,
+      async () => assert.fail("Unexpected save"),
+      async () => assert.fail("Unexpected review"),
+      async () => assert.fail("Unexpected pin change"),
+    );
+    const run = rename(doc as TextDocument, draft);
+    if (change === "cancel") await run;
+    else
+      await assert.rejects(
+        run,
+        change === "dirty" ? /local draft/ : /draft changed/,
+      );
+    assert.equal(prompts, change === "dirty" ? 0 : 1);
+    assert.equal(draft.ref.id, "script.hall");
+    assert.equal(draft.key, "hall");
+  }
 });

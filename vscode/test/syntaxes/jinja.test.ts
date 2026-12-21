@@ -5,6 +5,7 @@ import { join } from "node:path";
 import test from "node:test";
 import manifest from "../../package.json" with { type: "json" };
 import mode from "../../syntaxes/home-assistant.tmLanguage.json" with { type: "json" };
+import standalone from "../../syntaxes/custom-template.tmLanguage.json" with { type: "json" };
 import grammar from "../../syntaxes/jinja.tmLanguage.json" with { type: "json" };
 
 test("recognize Jinja delimiters, whitespace control and unfinished YAML values", () => {
@@ -58,7 +59,7 @@ test(
     const require = createRequire(import.meta.url);
     const textmate = require("vscode-textmate");
     const onig = require("vscode-oniguruma");
-    const grammars = [grammar, mode];
+    const grammars = [grammar, mode, standalone];
     for (const file of readdirSync(directory!)) {
       if (file.endsWith(".tmLanguage.json")) {
         grammars.push(JSON.parse(readFileSync(join(directory!, file), "utf8")));
@@ -78,6 +79,21 @@ test(
       getInjections: (scope: string) =>
         injection?.injectTo?.includes(scope) ? [grammar.scopeName] : [],
     });
+    const jinja = await registry.loadGrammar(standalone.scopeName);
+    const macro = jinja.tokenizeLine(
+      "{% macro title() %}{{ states('sensor.room') }}{% endmacro %}",
+      textmate.INITIAL,
+    );
+    assert.ok(
+      macro.tokens.some((t: { scopes: string[] }) =>
+        t.scopes.includes("keyword.control.jinja"),
+      ),
+    );
+    assert.ok(
+      macro.tokens.some((t: { scopes: string[] }) =>
+        t.scopes.includes("support.function.jinja"),
+      ),
+    );
     for (const id of ["source.yaml", mode.scopeName]) {
       const yaml = await registry.loadGrammar(id);
       let stack = textmate.INITIAL;

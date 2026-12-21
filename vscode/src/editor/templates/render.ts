@@ -1,3 +1,4 @@
+import { t } from "../../i18n.ts";
 import type { EditorClient } from "../../protocol/client.ts";
 import { mapping } from "../../protocol/values.ts";
 
@@ -35,13 +36,14 @@ export function renderOnce(
   template: string,
   timeout = 8000,
   signal?: AbortSignal,
+  variables?: Record<string, unknown>,
 ): Promise<Rendered> {
   return new Promise((resolve) => {
     let stop: (() => void) | undefined;
     let done = false;
     const timer = setTimeout(
       () =>
-        finish({ error: "Home Assistant did not return a result in time." }),
+        finish({ error: t("Home Assistant did not return a result in time.") }),
       timeout,
     );
 
@@ -61,7 +63,7 @@ export function renderOnce(
       resolve(output);
     }
     function cancel() {
-      finish({ error: "Template rendering cancelled." });
+      finish({ error: t("Template rendering cancelled.") });
     }
     if (signal?.aborted) return cancel();
     signal?.addEventListener("abort", cancel, { once: true });
@@ -72,6 +74,7 @@ export function renderOnce(
           "render_template",
           {
             template,
+            ...(variables && { variables }),
             strict: true,
             report_errors: true,
             timeout: 2,
@@ -89,8 +92,9 @@ export function renderOnce(
         if (done) void cleanup();
       } catch {
         finish({
-          error:
+          error: t(
             "Home Assistant could not render this template. Check its syntax and your connection.",
+          ),
         });
       }
     }
@@ -99,16 +103,16 @@ export function renderOnce(
 }
 
 function resultText(value: unknown) {
-  if (value === "") return 'Empty string\n\n""';
-  if (value === null) return "No value\n\nnull";
-  if (typeof value === "string") return "Text\n\n" + value;
+  if (value === "") return t("Empty string") + '\n\n""';
+  if (value === null) return t("No value") + "\n\nnull";
+  if (typeof value === "string") return t("Text") + "\n\n" + value;
   const label = Array.isArray(value)
-    ? "List"
+    ? t("List")
     : typeof value === "object"
-      ? "Mapping"
+      ? t("Mapping")
       : typeof value === "boolean"
-        ? "Boolean"
-        : "Number";
+        ? t("Boolean")
+        : t("Number");
   return label + "\n\n" + JSON.stringify(value, null, 2);
 }
 
@@ -119,24 +123,28 @@ function preview(values: string[]) {
   return (
     first.join(", ") +
     (values.length > first.length
-      ? " and " + (values.length - first.length) + " more"
+      ? " " + t("and {0} more", values.length - first.length)
       : "")
   );
 }
 
 export function renderedText(output: Rendered) {
-  if ("error" in output) return "Template error\n\n" + output.error;
+  if ("error" in output) return t("Template error") + "\n\n" + output.error;
   const text = resultText(output.result);
   if (!output.listeners) return text;
   const { all, entities, domains, time } = output.listeners;
   const details = [];
-  if (all) details.push("All entity states");
+  if (all) details.push(t("All entity states"));
   else {
-    if (entities.length) details.push("Entities · " + preview(entities));
-    if (domains.length) details.push("Domains · " + preview(domains));
+    if (entities.length) details.push(t("Entities · {0}", preview(entities)));
+    if (domains.length) details.push(t("Domains · {0}", preview(domains)));
   }
-  if (time) details.push("Time · every minute");
+  if (time) details.push(t("Time · every minute"));
   return (
-    text + "\n\nDependencies\n\n" + (details.join("\n") || "None reported")
+    text +
+    "\n\n" +
+    t("Dependencies") +
+    "\n\n" +
+    (details.join("\n") || t("None reported"))
   );
 }

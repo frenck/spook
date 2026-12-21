@@ -1,3 +1,4 @@
+import { locale, t } from "../../../i18n.ts";
 import { env, window, type QuickPickItem } from "vscode";
 import { validLinkId } from "../../../connection/entity-link.ts";
 import type { Remote } from "../../../connection/session.ts";
@@ -8,6 +9,7 @@ import { recentStates, historyHours } from "./history.ts";
 import type { Leaf } from "../tree/inventory.ts";
 
 type Action =
+  | "explain"
   | "graph"
   | "xray"
   | "openEntity"
@@ -35,28 +37,31 @@ function choices(
     (id) => `${domainName(id, leaf.domainTitles)} (${id})`,
   );
   const location = [
-    leaf.deviceName && "Device · " + leaf.deviceName,
-    leaf.areaName && "Area · " + leaf.areaName,
-    leaf.floorName && "Floor · " + leaf.floorName,
+    leaf.deviceName && t("Device") + " · " + leaf.deviceName,
+    leaf.areaName && t("Area") + " · " + leaf.areaName,
+    leaf.floorName && t("Floor") + " · " + leaf.floorName,
   ]
     .filter(Boolean)
     .join("   ·   ");
   const details = [
     integrations?.length &&
-      (integrations.length === 1 ? "Integration · " : "Integrations · ") +
-        integrations.join(", "),
+      (integrations.length === 1
+        ? t("Integration") + " · "
+        : t("Integrations") + " · ") + integrations.join(", "),
     location || card.location,
     card.limits,
     ...(card.facts ?? []).map(({ label, value }) => label + " · " + value),
   ];
   const times = [
-    card.changed && "Changed " + new Date(card.changed).toLocaleString(),
-    card.updated && "Updated " + new Date(card.updated).toLocaleString(),
+    card.changed &&
+      t("Changed {0}", new Date(card.changed).toLocaleString(locale)),
+    card.updated &&
+      t("Updated {0}", new Date(card.updated).toLocaleString(locale)),
   ];
   const items: Choice[] = [
     {
       action: "copy",
-      label: "$(copy) Copy entity ID",
+      label: "$(copy) " + t("Copy entity ID"),
       description: leaf.id,
       detail: display(details.filter(Boolean).join("   ·   "), 180),
     },
@@ -64,70 +69,76 @@ function choices(
   if (leaf.entity && !leaf.disabled)
     items.push({
       action: "attributes",
-      label: "$(list-tree) Inspect attributes…",
-      description: "Search current values and copy templates",
+      label: "$(list-tree) " + t("Inspect attributes…"),
+      description: t("Search current values and copy templates"),
       detail: times.filter(Boolean).join("   ·   "),
     });
   items.push({
     action: "history",
-    label: "$(history) State history…",
-    description: "Last " + historyHours + " hours",
+    label: "$(history) " + t("State history…"),
+    description: t("Last {0} hours", historyHours),
   });
   if (canOpen || /^(automation|script)\./.test(leaf.id))
     items.push({
       action: "definition",
-      label: "$(go-to-file) Open definition",
+      label: "$(go-to-file) " + t("Open definition"),
     });
   items.push(
     {
       action: "watch",
       label: pinned
-        ? "$(pinned) Remove from watch list"
-        : "$(pin) Add to watch list",
+        ? "$(pinned) " + t("Remove from watch list")
+        : "$(pin) " + t("Add to watch list"),
     },
-    { action: "reveal", label: "$(list-tree) Reveal in entity tree" },
+    { action: "reveal", label: "$(list-tree) " + t("Reveal in entity tree") },
   );
   if (validLinkId("entity", leaf.id))
     items.push({
       action: "openEntity",
-      label: "$(link-external) Find entity in Home Assistant",
+      label: "$(link-external) " + t("Find entity in Home Assistant"),
       description: leaf.id,
     });
   if (validLinkId("device", leaf.device))
     items.push({
       action: "openDevice",
-      label: "$(link-external) Open device in Home Assistant",
+      label: "$(link-external) " + t("Open device in Home Assistant"),
       description: leaf.deviceName && display(leaf.deviceName),
     });
   if (local)
     items.push({
       action: "localReferences",
-      label: "$(references) Find references in folder…",
+      label: "$(references) " + t("Find references in folder…"),
     });
   const { capabilities } = remote.client.result;
   if (capabilities.includes("xray.browse"))
     items.push(
       {
         action: "graph",
-        label: "$(type-hierarchy) Open X-ray graph beside editor",
+        label: "$(type-hierarchy) " + t("Open X-ray graph beside editor"),
       },
       {
         action: "xray",
-        label: "$(type-hierarchy) Explore dependencies with X-ray…",
+        label: "$(type-hierarchy) " + t("Explore dependencies with X-ray…"),
       },
     );
   if (capabilities.includes("editor.search"))
     items.push({
       action: "references",
-      label: "$(references) Find all references…",
+      label: "$(references) " + t("Find all references…"),
     });
   if (capabilities.includes("entity.runs") && leaf.entity)
-    items.push({ action: "runs", label: "$(debug-alt) Find recorded runs…" });
+    items.push({
+      action: "runs",
+      label: "$(debug-alt) " + t("Find recorded runs…"),
+    });
   if (leaf.entity && !leaf.disabled)
-    items.push({ action: "copyState", label: "$(copy) Copy raw state" });
+    items.push({
+      action: "copyState",
+      label: "$(copy) " + t("Copy raw state"),
+    });
   items.push({
     action: "copyTemplate",
-    label: "$(symbol-snippet) Copy state template",
+    label: "$(symbol-snippet) " + t("Copy state template"),
   });
   return items;
 }
@@ -144,12 +155,12 @@ export async function inspectAttributes(
     .then((states) => attributes(states, id));
   if (!current()) return;
   if (!items.length) {
-    void window.showInformationMessage("No current attributes for " + id + ".");
+    void window.showInformationMessage(t("No current attributes for {0}.", id));
     return;
   }
   const picked = await window.showQuickPick(items, {
-    title: "Attributes · " + id,
-    placeHolder: "Search by name or value, then choose what to copy",
+    title: t("Attributes") + " · " + id,
+    placeHolder: t("Search by name or value, then choose what to copy"),
     matchOnDescription: true,
   });
   if (!current()) return;
@@ -158,12 +169,12 @@ export async function inspectAttributes(
   const choice = await window.showQuickPick(
     [
       {
-        label: "$(copy) Copy attribute name",
+        label: "$(copy) " + t("Copy attribute name"),
         detail: picked.label,
         text: picked.name,
       },
       {
-        label: "$(symbol-snippet) Copy template",
+        label: "$(symbol-snippet) " + t("Copy template"),
         detail: display(template, 180),
         text: template,
       },
@@ -173,10 +184,10 @@ export async function inspectAttributes(
   if (!current()) return;
   if (!choice) return "back" as const;
   await env.clipboard.writeText(choice.text);
-  window.setStatusBarMessage("$(check) Copied to clipboard", 2500);
+  window.setStatusBarMessage("$(check) " + t("Copied to clipboard"), 2500);
 }
 
-async function inspectHistory(
+export async function inspectHistory(
   remote: Remote,
   id: string,
   current: () => boolean,
@@ -185,26 +196,31 @@ async function inspectHistory(
   if (!current()) return;
   if (!result) {
     void window.showInformationMessage(
-      "Could not read state history from " +
-        remote.name +
-        ". Check the connection and the Home Assistant History integration.",
+      t(
+        "Could not read state history from {0}. Check the connection and the Home Assistant History integration.",
+        remote.name,
+      ),
     );
     return;
   }
-  const period = "Last " + historyHours + " hours";
+  const period = t("Last {0} hours", historyHours);
   if (!result.items.length) {
     void window.showInformationMessage(
-      `No recorded state changes for ${id} in the last ${historyHours} hours.`,
+      t(
+        "No recorded state changes for {0} in the last {1} hours.",
+        id,
+        historyHours,
+      ),
     );
     return;
   }
-  const formatter = new Intl.DateTimeFormat(undefined, {
+  const formatter = new Intl.DateTimeFormat(locale, {
     dateStyle: "medium",
     timeStyle: "medium",
   });
   const picked = await window.showQuickPick(
     result.items.map(({ state, timestamp }) => ({
-      label: display(state) || "(empty)",
+      label: display(state) || t("(empty)"),
       description: formatter.format(timestamp),
       state,
     })),
@@ -213,18 +229,19 @@ async function inspectHistory(
         id,
         period,
         result.limited
-          ? "Latest " + result.items.length + " changes"
-          : "State changes",
+          ? t("Latest {0} changes", result.items.length)
+          : t("State changes"),
       ].join(" · "),
-      placeHolder:
+      placeHolder: t(
         "Search by time or state and select to copy the recorded value",
+      ),
       matchOnDescription: true,
     },
   );
   if (!current()) return;
   if (!picked) return "back" as const;
   await env.clipboard.writeText(picked.state);
-  window.setStatusBarMessage("$(check) Copied recorded state", 2500);
+  window.setStatusBarMessage("$(check) " + t("Copied recorded state"), 2500);
 }
 
 export async function inspectEntity(
@@ -234,10 +251,13 @@ export async function inspectEntity(
   pinned: boolean,
   local = false,
   canOpen = false,
+  copilot = false,
 ): Promise<Action | undefined> {
   if (!current()) return;
   const card = targetCard("entity", leaf, leaf.entity);
   const items = choices(remote, leaf, pinned, card, local, canOpen);
+  if (copilot)
+    items.push({ action: "explain", label: "$(sparkle) " + t("Ask Copilot…") });
   const title = [
     display(card.title, 64),
     display(card.value ?? "", 48),
@@ -246,7 +266,7 @@ export async function inspectEntity(
   while (current()) {
     const choice = await window.showQuickPick(items, {
       title,
-      placeHolder: "Choose an entity action",
+      placeHolder: t("Choose an entity action"),
       matchOnDescription: true,
       matchOnDetail: true,
     });
@@ -264,7 +284,10 @@ export async function inspectEntity(
           : `{{ states('${leaf.id}') }}`;
       if (text !== undefined) {
         await env.clipboard.writeText(text);
-        window.setStatusBarMessage("$(check) Copied to clipboard", 2500);
+        window.setStatusBarMessage(
+          "$(check) " + t("Copied to clipboard"),
+          2500,
+        );
       }
       return;
     }

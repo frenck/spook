@@ -1,3 +1,4 @@
+import { t } from "../../i18n.ts";
 import type { Remote } from "../../connection/session.ts";
 import { browserHome } from "../../connection/browser.ts";
 import { commands, env, Uri, window, type TextDocument } from "vscode";
@@ -32,7 +33,7 @@ export async function showDashboard(
   return visitDashboard(
     destination,
     url,
-    view ? "saved view" : "saved dashboard",
+    view ? t("saved view") : t("saved dashboard"),
     current,
   );
 }
@@ -46,11 +47,11 @@ export async function visitDashboard(
   if (!current()) return;
   if (destination === "copy") {
     await env.clipboard.writeText(url);
-    window.setStatusBarMessage("$(link) Copied " + label + " link", 4000);
+    window.setStatusBarMessage("$(link) " + t("Copied {0} link", label), 4000);
     return;
   }
   window.setStatusBarMessage(
-    "$(browser) Opening " + label + " in Home Assistant",
+    "$(browser) " + t("Opening {0} in Home Assistant", label),
     4000,
   );
   const browser = "workbench.action.browser.open";
@@ -71,7 +72,7 @@ export async function visitDashboard(
     }
   }
   if (current() && !(await env.openExternal(Uri.parse(url))))
-    throw new Error("Could not open the dashboard in Home Assistant.");
+    throw new Error(t("Could not open the dashboard in Home Assistant."));
 }
 
 export async function showGeneratedDashboard(
@@ -80,14 +81,17 @@ export async function showGeneratedDashboard(
   current: () => Remote | undefined,
 ) {
   if (current() !== remote || !/^[a-z0-9_-]+$/.test(id)) return;
-  const open = "View in Home Assistant";
+  const open = t("View in Home Assistant");
   const answer = await window.showInformationMessage(
-    `Home Assistant generates “${id}”. There is no saved dashboard configuration to edit.`,
+    t(
+      "Home Assistant generates “{0}”. There is no saved dashboard configuration to edit.",
+      id,
+    ),
     open,
   );
-  if (answer !== open || current() !== remote) return;
+  if (!answer || current() !== remote) return;
   const base = await browserHome(remote.home);
   if (!base || current() !== remote) return;
   if (!(await env.openExternal(Uri.parse(new URL(id, base).href))))
-    throw new Error("Could not open the dashboard in Home Assistant.");
+    throw new Error(t("Could not open the dashboard in Home Assistant."));
 }

@@ -1,3 +1,4 @@
+import { t } from "../../i18n.ts";
 import { homeURL } from "../../connection/home.ts";
 import { savedViewPath } from "./dashboard-routes.ts";
 import { render, type Draft, type EditorAPI } from "../drafts/draft.ts";
@@ -13,7 +14,7 @@ export async function dashboardLink(
 ) {
   const id = draft.ref.id;
   if (draft.kind !== "dashboard" || !/^[a-z0-9_-]+$/.test(id))
-    throw new Error("Select a dashboard first.");
+    throw new Error(t("Select a dashboard first."));
   const saved = api && render((await draft.remote(api)).config);
   const path = saved && savedViewPath(text, offset, saved, id);
   return {

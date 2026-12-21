@@ -76,7 +76,9 @@ test("managed selectors require YAML on Spook schemes", (t) => {
       "spook-saved",
       "spook-trace",
       "spook-run-diff",
-    ].map((scheme) => ({ scheme, language: "yaml" })),
+    ].flatMap((scheme) =>
+      ["yaml", "spook-yaml"].map((language) => ({ scheme, language })),
+    ),
   );
 });
 
@@ -85,7 +87,10 @@ test("local tokens require a current configuration source", async (t) => {
   let current = false;
   const disposable = registerConfigurationHighlighting({
     selector,
-    source: async () => (current ? {} : undefined),
+    source: async () =>
+      current
+        ? { data: { area: () => "root", domain: () => undefined } }
+        : undefined,
   } as unknown as ConfigurationFile);
   t.after(() => disposable.dispose());
   const provider = registered();

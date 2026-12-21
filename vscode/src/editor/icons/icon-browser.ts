@@ -1,3 +1,4 @@
+import { compareText } from "../../i18n.ts";
 import { iconChoices, type IconChoice } from "./icon-catalog.ts";
 
 // Start with familiar Home Assistant icons. Name and keyword matches still
@@ -38,7 +39,7 @@ export function iconBrowser(icons: IconChoice[]) {
   const ordered = icons
     .slice()
     .sort(
-      (a, b) => ranks.get(a.id)! - ranks.get(b.id)! || a.id.localeCompare(b.id),
+      (a, b) => ranks.get(a.id)! - ranks.get(b.id)! || compareText(a.id, b.id),
     );
   const groups = new Map<string, IconChoice[]>();
   for (const icon of ordered) {

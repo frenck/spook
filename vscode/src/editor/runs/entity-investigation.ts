@@ -1,24 +1,30 @@
+import { locale, t } from "../../i18n.ts";
 import { commands, window, type Uri, type ExtensionContext } from "vscode";
 import type { Remote } from "../../connection/session.ts";
 import { display } from "../explore/inspection/attributes.ts";
 import type { Entity } from "../home/entities.ts";
-import { entityRuns, type RunMatch } from "./run-matches.ts";
+import { entityRuns, type EntityMatch, type RunMatch } from "./run-matches.ts";
 import { runTimestamp, runDuration, type RecordedVisit } from "./trace-data.ts";
 
-const evidence = {
-  target: "$(target) Action targeted entity",
-  context: "$(link) Shares current state context",
-  configured: "$(file-code) Target in YAML only",
-};
+function evidence(kind: EntityMatch["evidence"]) {
+  switch (kind) {
+    case "target":
+      return "$(target) " + t("Action targeted entity");
+    case "context":
+      return "$(link) " + t("Shares current state context");
+    case "configured":
+      return "$(file-code) " + t("Target in YAML only");
+  }
+}
 
 function visitChoices(visits: RecordedVisit[]) {
-  const clock = new Intl.DateTimeFormat(undefined, {
+  const clock = new Intl.DateTimeFormat(locale, {
     hour: "2-digit",
     minute: "2-digit",
     second: "2-digit",
     fractionalSecondDigits: 3,
   });
-  const digits = new Intl.NumberFormat(undefined, { minimumIntegerDigits: 3 });
+  const digits = new Intl.NumberFormat(locale, { minimumIntegerDigits: 3 });
   const totals = new Map<string, number>();
   const seen = new Map<string, number>();
   for (const { path } of visits) totals.set(path, (totals.get(path) ?? 0) + 1);
@@ -40,10 +46,10 @@ function visitChoices(visits: RecordedVisit[]) {
       )
       .join("");
     return {
-      label: "Visit " + (index + 1) + " · " + stamp,
+      label: t("Visit {0}", index + 1) + " · " + stamp,
       description:
         total > 1
-          ? path + " · Occurrence " + occurrence + " of " + total
+          ? path + " · " + t("Occurrence {0} of {1}", occurrence, total)
           : path,
       visit,
     };
@@ -68,7 +74,9 @@ export function registerEntityInvestigation(
     if (remote !== current()) return;
     if (!remote.client.result.capabilities.includes("entity.runs"))
       throw new Error(
-        "Update Spook in Home Assistant and reconnect to search recorded runs by entity.",
+        t(
+          "Update Spook in Home Assistant and reconnect to search recorded runs by entity.",
+        ),
       );
     const result = await remote.client.request("spook/editor/entity_runs", {
       entity_id: id,
@@ -77,10 +85,15 @@ export function registerEntityInvestigation(
     const { matches, limited } = entityRuns(result);
     if (!matches.length) {
       void window.showInformationMessage(
-        "No matching runs found for " +
-          id +
-          (limited ? " in the partial search." : " in retained traces.") +
-          " Indirect targets may be missing.",
+        limited
+          ? t(
+              "No matching runs found for {0} in the partial search. Indirect targets may be missing.",
+              id,
+            )
+          : t(
+              "No matching runs found for {0} in retained traces. Indirect targets may be missing.",
+              id,
+            ),
       );
       return;
     }
@@ -89,25 +102,27 @@ export function registerEntityInvestigation(
         const name = nameOf?.(match.id);
         const count = match.visits?.length ?? 0;
         const description = [
-          match.run.outcome,
+          t(match.run.outcome),
           runDuration(match.run),
-          count > 1 ? count + " visits" : undefined,
-          match.visitsLimited ? "Partial visit history" : undefined,
-          match.sharedContext ? "Shares current state context" : undefined,
+          count > 1 ? t("{0} visits", count.toLocaleString(locale)) : undefined,
+          match.visitsLimited ? t("Partial visit history") : undefined,
+          match.sharedContext ? t("Shares current state context") : undefined,
         ]
           .filter(Boolean)
           .join(" · ");
         return {
-          label: evidence[match.evidence] + (name ? " · " + display(name) : ""),
+          label: evidence(match.evidence) + (name ? " · " + display(name) : ""),
           description,
           detail: match.id + " · " + runTimestamp(match.run),
           match,
         };
       }),
       {
-        title: id + " · " + (limited ? "Partial results" : "Retained runs"),
-        placeHolder:
+        title:
+          id + " · " + (limited ? t("Partial results") : t("Retained runs")),
+        placeHolder: t(
           "Choose a run to inspect. A match does not confirm a state change.",
+        ),
         matchOnDescription: true,
         matchOnDetail: true,
       },
@@ -119,10 +134,11 @@ export function registerEntityInvestigation(
       const choice = await window.showQuickPick(visitChoices(visits), {
         title: id + " · " + match.id,
         placeHolder: match.visitsLimited
-          ? "Only the first " +
-            visits.length +
-            " visits are available. Choose one to inspect."
-          : "Choose the recorded action to inspect.",
+          ? t(
+              "Only the first {0} visits are available. Choose one to inspect.",
+              visits.length.toLocaleString(locale),
+            )
+          : t("Choose the recorded action to inspect."),
         matchOnDescription: true,
       });
       if (!choice || current() !== remote) return;
@@ -155,7 +171,7 @@ export function registerEntityInvestigation(
         }
         const home = doc && draftHome(doc.uri);
         if (home && home !== remote.home)
-          throw new Error("Connect to the home that owns this draft first.");
+          throw new Error(t("Connect to the home that owns this draft first."));
         const range =
           home &&
           editor &&
@@ -175,8 +191,8 @@ export function registerEntityInvestigation(
               description: name ? id : undefined,
             })),
             {
-              title: "Find recorded runs · " + remote.name,
-              placeHolder: "Choose an entity by name or ID",
+              title: t("Find recorded runs") + " · " + remote.name,
+              placeHolder: t("Choose an entity by name or ID"),
               matchOnDescription: true,
             },
           ));
@@ -187,7 +203,7 @@ export function registerEntityInvestigation(
           void window.showErrorMessage(
             error instanceof Error
               ? error.message
-              : "Could not search recorded runs.",
+              : t("Could not search recorded runs."),
           );
       }
     }),

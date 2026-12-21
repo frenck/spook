@@ -1,3 +1,4 @@
+import { t } from "../../i18n.ts";
 import {
   isAlias,
   isMap,
@@ -51,15 +52,15 @@ function checkNumber(value: unknown, settings: Record<string, unknown>) {
       /[^\x00-\x7f]/.test(raw)
     )
       return;
-    if (!raw) return "Enter a number.";
+    if (!raw) return t("Enter a number.");
     value = Number(raw.replace(/(?<=\d)_(?=\d)/g, ""));
   }
   if (typeof value !== "number" || Number.isNaN(value))
-    return "Enter a number.";
+    return t("Enter a number.");
   if (typeof settings.min === "number" && value < settings.min)
-    return "The number is below the minimum for this input.";
+    return t("The number is below the minimum for this input.");
   if (typeof settings.max === "number" && value > settings.max)
-    return "The number is above the maximum for this input.";
+    return t("The number is above the maximum for this input.");
 }
 
 const registrySelectors = new Set(["device", "area", "floor", "label"]);
@@ -82,17 +83,19 @@ function check(
         ))
     )
       return;
-    return "Home Assistant converts this value to a boolean. Use true or false to make the intent clear.";
+    return t(
+      "Home Assistant converts this value to a boolean. Use true or false to make the intent clear.",
+    );
   }
   if (registrySelectors.has(type) && typeof value !== "string")
-    return "Use text for the " + type + " ID.";
+    return t("Use text for the {0} ID.", t(type));
   if (type === "entity") {
     if (
       typeof value === "string" &&
       /^(?:[a-z0-9_]+\.[a-z0-9_]+|[a-f0-9]{32})$/i.test(value)
     )
       return;
-    return "Choose an entity ID or entity registry ID.";
+    return t("Choose an entity ID or entity registry ID.");
   }
   if (type === "select") {
     if (settings.custom_value === true) return;
@@ -102,7 +105,7 @@ function check(
     );
     if (!options.every((option) => typeof option === "string")) return;
     if (!options.includes(String(value)))
-      return "Choose one of the options for this input.";
+      return t("Choose one of the options for this input.");
   }
 }
 
@@ -185,7 +188,7 @@ function mappingIssues(values: unknown, fields: BlueprintInput[]): Issue[] {
           start: key.range[0],
           end: key.range[1],
           code: "blueprint.empty_input",
-          message: `Choose a value for ${input.name}.`,
+          message: t("Choose a value for {0}.", input.name),
         });
       continue;
     }
@@ -210,7 +213,7 @@ function mappingIssues(values: unknown, fields: BlueprintInput[]): Issue[] {
         issues.push({ start, end, message, code: "blueprint.input." + type });
     }
     if (multiple && !isSeq(value)) {
-      report(value, "This input expects a list of values.");
+      report(value, t("This input expects a list of values."));
       continue;
     }
     for (const item of multiple && isSeq(value) ? value.items : [value]) {

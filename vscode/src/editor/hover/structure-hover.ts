@@ -1,3 +1,4 @@
+import { t } from "../../i18n.ts";
 import { isMap, isScalar, parseDocument, type YAMLMap } from "yaml";
 import {
   automationSlots,
@@ -331,7 +332,8 @@ const slots: Partial<Record<Section, Fields>> = {
 
 export const fieldKeys = Object.keys(slots.field!);
 export function fieldHelp(key: string) {
-  return lookup(slots.field, key)?.[1];
+  const description = lookup(slots.field, key)?.[1];
+  return description && t(description);
 }
 
 function lookup(fields: Fields | undefined, key: string) {
@@ -492,7 +494,12 @@ export function structureHover(text: string, offset: number, kind: Kind) {
           description,
           docs = kind === "script" ? script : automation,
         ] = info;
-        const card: HoverCard = { kind: "field", title, description, docs };
+        const card: HoverCard = {
+          kind: "field",
+          title: t(title),
+          description: t(description),
+          docs,
+        };
         return { start, end, card };
       }
   }

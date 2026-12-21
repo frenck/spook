@@ -1,3 +1,4 @@
+import { t } from "../../i18n.ts";
 import { isMap, isScalar, parseDocument, visit } from "yaml";
 import { entityUses } from "../explore/entity-at.ts";
 import { dashboardOutline } from "../navigation/dashboard-outline.ts";
@@ -47,8 +48,8 @@ export function dashboardContent(text: string): Content {
     )
       item.name =
         item.name[0].toUpperCase() + item.name.slice(1).replace(/[-_]/gu, " ");
-    if (headers.has(item.start)) item.name = "Header › " + item.name;
-    if (item.kind === "badge" && !item.detail) item.detail = "Badge";
+    if (headers.has(item.start)) item.name = t("Header") + " › " + item.name;
+    if (item.kind === "badge" && !item.detail) item.detail = t("Badge");
     item.children.forEach(describe);
   }
   const structure = trimOutline(text, dashboardOutline(contents));

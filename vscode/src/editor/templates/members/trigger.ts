@@ -1,3 +1,4 @@
+import { t } from "../../../i18n.ts";
 import { isMap, isScalar, isSeq, parseDocument, type YAMLMap } from "yaml";
 import {
   mappedTriggerIds,
@@ -360,7 +361,7 @@ function rowMembers(
       fieldsFor(platform, path.slice(1)) ?? {},
     )) {
       const byPlatform = fields.get(name) ?? new Map<string, string>();
-      byPlatform.set(platform, description);
+      byPlatform.set(platform, t(description));
       fields.set(name, byPlatform);
     }
   }
@@ -368,8 +369,8 @@ function rowMembers(
     name,
     detail:
       byPlatform.size === names.size
-        ? detail
-        : "Only for " + [...byPlatform.keys()].join(", "),
+        ? t(detail)
+        : t("Only for {0}", [...byPlatform.keys()].join(", ")),
     description:
       new Set(byPlatform.values()).size === 1
         ? [...byPlatform.values()][0]

@@ -1,3 +1,4 @@
+import { t } from "../../i18n.ts";
 import { validLinkId } from "../../connection/entity-link.ts";
 import type { Remote } from "../../connection/session.ts";
 import { domainName } from "../home/domain-names.ts";
@@ -28,16 +29,16 @@ export function shortcuts({ remote, local }: Find) {
     iconPath: new ThemeIcon(icon),
     tooltip,
   });
-  const definition = button("definition", "go-to-file", "Open definition");
+  const definition = button("definition", "go-to-file", t("Open definition"));
   const references = has("editor.search")
-    ? button("references", "references", "Find all references")
+    ? button("references", "references", t("Find all references…"))
     : local
-      ? button("localReferences", "references", "Find references in folder")
+      ? button("localReferences", "references", t("Find references in folder…"))
       : undefined;
   const external = button(
     "openEntity",
     "link-external",
-    "Find entity in Home Assistant",
+    t("Find entity in Home Assistant"),
   );
   return (leaf: Leaf) => {
     const buttons: Button[] = [];
@@ -80,7 +81,7 @@ export async function pickEntity(
   let query = search("");
   if (!query.follow.length) {
     void window.showInformationMessage(
-      "No entities available on " + home + ".",
+      t("No entities available on {0}.", home),
     );
     return;
   }
@@ -88,8 +89,9 @@ export async function pickEntity(
   const buttons = find && shortcuts(find);
 
   picker.title = title + " · " + home;
-  picker.placeholder =
-    "Filter by entity ID, name, alias, location, label or state";
+  picker.placeholder = t(
+    "Filter by entity ID, name, alias, location, label or state",
+  );
   // A state change should never move the selection under the user's cursor.
   function paint(refresh = false) {
     const active = refresh && picker.activeItems[0]?.leaf.id;

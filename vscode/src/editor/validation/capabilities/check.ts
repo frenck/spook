@@ -1,3 +1,4 @@
+import { t } from "../../../i18n.ts";
 import { mapping } from "../../../protocol/values.ts";
 import { fieldsOf } from "../../completion/action-fields.ts";
 import { hasEntityOptions } from "../../completion/entity-options.ts";
@@ -50,8 +51,17 @@ function checkFields(
         end,
         replacements: [],
         message: who
-          ? `${who} does not advertise support for “${name}” in ${call.action}.`
-          : `None of the selected entities advertise support for “${name}” in ${call.action}.`,
+          ? t(
+              "{0} does not advertise support for “{1}” in {2}.",
+              who,
+              name,
+              call.action,
+            )
+          : t(
+              "None of the selected entities advertise support for “{0}” in {1}.",
+              name,
+              call.action,
+            ),
       });
       continue;
     }
@@ -59,13 +69,19 @@ function checkFields(
       const range = numberTarget(call.action, name, entities);
       if (range && (value.number < range.min || value.number > range.max)) {
         const subject =
-          entities.length === 1 ? entities[0].id : "all selected entities";
+          entities.length === 1 ? entities[0].id : t("all selected entities");
         const unit = range.unit ? " " + range.unit : "";
         issues.push({
           code: "action.range",
           start: value.start,
           end: value.end,
-          message: `Choose a value from ${range.min} to ${range.max}${unit} for ${subject}.`,
+          message: t(
+            "Choose a value from {0} to {1}{2} for {3}.",
+            range.min,
+            range.max,
+            unit,
+            subject,
+          ),
           replacements: [],
         });
       }

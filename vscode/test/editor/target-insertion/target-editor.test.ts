@@ -87,14 +87,30 @@ async function insert(change?: "membership" | "editor" | "connection") {
     message: string,
   ) => messages.push(message);
   let picks = 0;
+  window.createQuickPick = () => {
+    let accept: () => void;
+    return {
+      items: [] as Choice[],
+      selectedItems: [] as Choice[],
+      onDidChangeValue() {},
+      onDidAccept(fn: () => void) {
+        accept = fn;
+      },
+      onDidHide() {},
+      dispose() {},
+      show() {
+        picks++;
+        const floor = this.items.find((row) => row.field === "floor_id");
+        assert.ok(floor);
+        assert.match(floor.label, /First floor/);
+        assert.equal(floor.id, "upper");
+        this.selectedItems = [floor];
+        accept();
+      },
+    };
+  };
   window.showQuickPick = async (rows: Choice[]) => {
-    if (++picks === 1) {
-      const floor = rows.find((row) => row.field === "floor_id");
-      assert.ok(floor);
-      assert.match(floor.label, /First floor/);
-      assert.equal(floor.id, "upper");
-      return floor;
-    }
+    picks++;
     const action = rows.find((row) => row.id === "light.turn_on");
     assert.ok(action);
     assert.match(action.label, /Turn on/);

@@ -3,6 +3,7 @@ import test from "node:test";
 import { targetRegistry } from "../../../src/editor/targets/target-registry.ts";
 import { homeData } from "../../../src/editor/home/home-data.ts";
 import {
+  availableReplacement,
   EntityRenames,
   needsRepair,
   replacements,
@@ -156,4 +157,27 @@ test("confirmed rename history distinguishes missing entities from reused IDs an
     found[0].message,
     /sensor\.previous.*renamed to.*sensor\.current/,
   );
+});
+
+test("replacement validation uses one lookup and honors disabled registry entries over stale states", () => {
+  const inventory = {
+    registry: {
+      ...registry,
+      list: () => assert.fail("unexpected registry sort"),
+    },
+    states: new Map(states).set("sensor.old", {
+      id: "sensor.old",
+      state: "on",
+    }),
+  };
+  assert.equal(availableReplacement(inventory, "entity", "sensor.idle"), true);
+  assert.equal(availableReplacement(inventory, "entity", "sensor.old"), false);
+  assert.equal(availableReplacement(inventory, "entity", "sensor.on"), true);
+  assert.equal(
+    availableReplacement(inventory, "entity", "sensor.missing"),
+    false,
+  );
+  assert.equal(availableReplacement(inventory, "area", "sensor.on"), false);
+  assert.equal(availableReplacement(inventory, "area", "kitchen"), true);
+  assert.equal(replacements(inventory, "entity").length, 4);
 });

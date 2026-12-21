@@ -360,3 +360,58 @@ actions:
     [],
   );
 });
+
+test("preview bounded state expressions in template triggers, conditions and actions", () => {
+  const values = [
+    "{{ states('sensor.lux') | float(0) < 20 }}",
+    "{{ has_value('sensor.lux') and not is_state('light.hall', 'on') }}",
+    "{{ state_attr('light.hall', 'brightness') | int(0) > 40 }}",
+    "{{ (states('sensor.lux') | float(0) + 2) | round(1) }}",
+  ];
+  const yaml = `triggers:
+  - trigger: template
+    value_template: "${values[0]}"
+conditions:
+  - condition: template
+    value_template: "${values[1]}"
+  - "${values[2]}"
+actions:
+  - action: light.turn_on
+    data:
+      brightness: >-
+        ${values[3]}`;
+  const result = observers(yaml);
+  assert.deepEqual(
+    result.map((o) => o.fields.template),
+    values,
+  );
+  for (const o of result) {
+    assert.equal(o.type, "render_template");
+    assert.ok(
+      yaml.slice(...o.templateRange!).includes(String(o.fields.template)),
+    );
+  }
+});
+
+test("automatic renders exclude dynamic calls, run context and unbounded expressions", () => {
+  for (const expr of [
+    "states(trigger.entity_id)",
+    "states('sensor.a') | custom",
+    "states('sensor.a') + secret",
+    "states('sensor.a') if trigger else 0",
+    "states('sensor.a') }} {{ arbitrary()",
+    "states('sensor.a').lower()",
+    "state_attr('light.a', attr)",
+    "states('sensor.a') ** 10",
+    Array(9).fill("states('sensor.a')").join(" + "),
+  ]) {
+    assert.deepEqual(
+      observers(`sequence:
+  - action: notify.send_message
+    data:
+      message: "{{ ${expr} }}"`),
+      [],
+      expr,
+    );
+  }
+});

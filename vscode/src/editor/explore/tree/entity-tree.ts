@@ -1,3 +1,6 @@
+import { countText, locale, t } from "../../../i18n.ts";
+import { focusedTreeItem } from "../../focused-tree-item.ts";
+import { entityIcon } from "../entity-icon.ts";
 import { accessible } from "../../accessibility.ts";
 import {
   EventEmitter,
@@ -22,7 +25,7 @@ import {
   type Leaf,
   type Grouping,
 } from "./inventory.ts";
-import { entityDrag } from "./entity-drop.ts";
+import { entityDrag, type LocationDrop } from "./entity-drop.ts";
 import { watchList } from "./watch.ts";
 
 type Catalog = ReturnType<typeof inventory>;
@@ -44,34 +47,38 @@ const icons = {
 
 const filterKey = "spook.entityFilters";
 const filters = [
-  { key: "hidden", label: "Hidden", description: "Hidden in Home Assistant" },
+  {
+    key: "hidden",
+    label: t("Hidden"),
+    description: t("Hidden in Home Assistant"),
+  },
   {
     key: "disabled",
-    label: "Disabled",
-    description: "Disabled in the entity registry",
+    label: t("Disabled"),
+    description: t("Disabled in the entity registry"),
   },
   {
     key: "unavailable",
-    label: "Unavailable",
-    description: "Current state is unavailable",
+    label: t("Unavailable"),
+    description: t("Current state is unavailable"),
   },
 ] as const;
 const groupingKey = "spook.entityGrouping";
 const groupings = [
   {
     mode: "location",
-    label: "Location",
-    description: "Floor, area and device",
+    label: t("Location"),
+    description: t("Floor, area and device"),
   },
   {
     mode: "domain",
-    label: "Domain",
-    description: "light, sensor, switch and more",
+    label: t("Domain"),
+    description: t("light, sensor, switch and more"),
   },
   {
     mode: "label",
-    label: "Label",
-    description: "Includes labels inherited from devices and areas",
+    label: t("Label"),
+    description: t("Includes labels inherited from devices and areas"),
   },
 ] as const;
 
@@ -154,7 +161,12 @@ function sameTitles(before: DomainTitles, after: DomainTitles) {
   );
 }
 
-export function entityTree(context: ExtensionContext) {
+export function entityTree(
+  context: ExtensionContext,
+  welcomeVisible?: (visible: boolean) => void,
+  move?: LocationDrop,
+  onCatalog?: (catalog: Catalog) => void,
+) {
   const changes = new EventEmitter<Node | Node[] | undefined>();
   const excluded = context.globalState.get(filterKey);
   let exclusions = new Set(
@@ -225,19 +237,30 @@ export function entityTree(context: ExtensionContext) {
   }
 
   function item(node: Node) {
-    if (!valid(node)) return new TreeItem("Disconnected");
+    if (!valid(node)) return new TreeItem(t("Disconnected"));
     const { value, path } = node;
     if (value.kind !== "entity") {
       const name = display(value.name);
       const root = new TreeItem(name, TreeItemCollapsibleState.Collapsed);
       root.id = path;
+      if (
+        value.kind === "floor" ||
+        value.kind === "area" ||
+        value.kind === "label"
+      )
+        root.contextValue = "spook." + value.kind;
+      if (value.kind === "device" && valid(node))
+        root.command = {
+          command: "spook.inspectTreeDevice",
+          title: t("Inspect Device"),
+          arguments: [node],
+        };
       if (value.kind === "device")
         root.contextValue = value.esphome
           ? "spook.esphomeDevice"
           : "spook.device";
       if (value.kind === "domain")
         root.tooltip = value.name + " (" + value.id + ")";
-      root.iconPath = new ThemeIcon(icons[value.kind]);
       const count = node.filteredCount ?? value.count;
       root.description = String(count);
       root.accessibilityInformation = accessible(
@@ -245,9 +268,9 @@ export function entityTree(context: ExtensionContext) {
         value.kind !== "group" &&
           (value.esphome ? "ESPHome device" : value.kind),
         value.kind === "domain" && name !== value.id && value.id,
-        count + (count === 1 ? " entity" : " entities"),
+        countText(count, "{0} entity", "{0} entities"),
       );
-      return root;
+      return withIcon(node, root, value.icon, icons[value.kind]);
     }
     const entry = leaf(value.id) ?? value;
     const pinned = pins.has(entry.id);
@@ -263,12 +286,12 @@ export function entityTree(context: ExtensionContext) {
       row.contextValue += ".yaml";
     const state =
       pins.get(entry.id) === node ? watchReading(entry) : reading(entry);
-    row.description = entry.hidden ? state + " · Hidden" : state;
+    row.description = entry.hidden ? t("{0} · Hidden", state) : state;
     row.accessibilityInformation = accessible(
       name,
       name !== entry.id && entry.id,
       row.description,
-      pinned && "Watched",
+      pinned && t("Watched"),
     );
     const fallback = entry.disabled
       ? "circle-slash"
@@ -281,12 +304,33 @@ export function entityTree(context: ExtensionContext) {
     if (selected(node))
       row.command = {
         command: "spook.inspectTreeEntity",
-        title: "Inspect Entity",
-        arguments: [generation, entry.id],
+        title: t("Inspect Entity"),
+        arguments: [generation, entry.id, pins.get(entry.id) === node],
       };
-    if (entry.entity?.icon && data?.icons)
-      return resolveIcon(entry.entity.icon, fallback).then((icon) => {
-        if (!valid(node)) return new TreeItem("Disconnected");
+    if (
+      data?.icons &&
+      !entry.disabled &&
+      entry.entity &&
+      entry.entity.state !== "unavailable"
+    ) {
+      return entityIcon(data, entry).then((name) =>
+        valid(node)
+          ? withIcon(node, row, name, fallback)
+          : new TreeItem(t("Disconnected")),
+      );
+    }
+    return withIcon(node, row, entry.entity?.icon, fallback);
+  }
+
+  function withIcon(
+    node: Node,
+    row: TreeItem,
+    name: string | undefined,
+    fallback: string,
+  ) {
+    if (name && data?.icons)
+      return resolveIcon(name, fallback).then((icon) => {
+        if (!valid(node)) return new TreeItem(t("Disconnected"));
         row.iconPath = icon;
         return row;
       });
@@ -296,7 +340,7 @@ export function entityTree(context: ExtensionContext) {
 
   const view = window.createTreeView<Node>("spook.entities", {
     canSelectMany: true,
-    dragAndDropController: entityDrag(() => active, selected),
+    dragAndDropController: entityDrag(() => active, selected, move),
     treeDataProvider: {
       onDidChangeTreeData: changes.event,
       getTreeItem: item,
@@ -366,11 +410,12 @@ export function entityTree(context: ExtensionContext) {
     );
     view.description =
       exclusions.size && catalog && active
-        ? active.name +
-          " · Filtered · " +
-          tree.visible.size +
-          " of " +
-          catalog.entities.size
+        ? t(
+            "{0} · Filtered · {1} of {2}",
+            active.name,
+            tree.visible.size.toLocaleString(locale),
+            catalog.entities.size.toLocaleString(locale),
+          )
         : active?.name;
     changes.fire(undefined);
   }
@@ -387,18 +432,17 @@ export function entityTree(context: ExtensionContext) {
         return {
           ...option,
           description: catalog
-            ? count === 1
-              ? "1 entity"
-              : count + " entities"
+            ? countText(count, "{0} entity", "{0} entities")
             : undefined,
           detail: option.description,
           picked: exclusions.has(option.key),
         };
       }),
       {
-        title: "Hide in Entity Tree",
-        placeHolder:
+        title: t("Hide in Entity Tree"),
+        placeHolder: t(
           "Select which entities to hide. Clear all to show every entity. Watch is unchanged.",
+        ),
         canPickMany: true,
       },
     );
@@ -415,10 +459,10 @@ export function entityTree(context: ExtensionContext) {
         ...option,
         description:
           option.mode === grouping
-            ? "Current · " + option.description
+            ? t("Current · {0}", option.description)
             : option.description,
       })),
-      { title: "Group Entities By" },
+      { title: t("Group Entities By") },
     );
     if (!result || expected !== generation || result.mode === grouping) return;
     grouping = result.mode;
@@ -462,17 +506,18 @@ export function entityTree(context: ExtensionContext) {
           previous = states;
           catalog = inventory(registry, states, titles);
           regroup();
+          if (registry?.complete) onCatalog?.(catalog);
           if (watchVisible && pins.size) watchChanges.fire();
         }
         previousTitles = titles;
         view.message = !registry?.complete
-          ? "Entity registry information is incomplete."
+          ? t("Entity registry information is incomplete.")
           : undefined;
         return catalog;
       })
       .catch((error) => {
         if (request === pending?.result && view.visible)
-          view.message = "Could not load entities. Refresh to try again.";
+          view.message = t("Could not load entities. Refresh to try again.");
         throw error;
       })
       .finally(() => {
@@ -482,12 +527,13 @@ export function entityTree(context: ExtensionContext) {
     return request;
   }
 
-  async function refresh() {
-    if (!view.visible || !data) return;
+  async function refresh(explicit = false) {
+    if ((!view.visible && !explicit) || !data) return;
     // The request reports failures to the view. Explicit callers still reject.
-    await load(false)?.catch(() => undefined);
+    await load(explicit)?.catch(() => undefined);
   }
   function visibility() {
+    welcomeVisible?.(view.visible);
     if (view.visible) void refresh();
   }
   context.subscriptions.push(
@@ -525,18 +571,50 @@ export function entityTree(context: ExtensionContext) {
       watched.visible(value);
     },
     selected,
+    async renameTarget(value?: unknown) {
+      // Watch supplies its own pin even if Devices and Entities is collapsed.
+      const id = selected(value);
+      if (id && watchVisible && pins.get(id) === value) {
+        const pin = pins.get(id)!;
+        // A pin can outlive its original state and friendly name.
+        pin.value = leaf(id) ?? pin.value;
+        return pin;
+      }
+      // A context menu supplies its node. F2 must follow keyboard focus.
+      if (!view.visible || view.selection.length > 1) return;
+      const node =
+        value === undefined ? await focusedTreeItem(view) : (value as Node);
+      if (
+        node &&
+        tree.nodes.has(node) &&
+        view.visible &&
+        view.selection.length <= 1
+      )
+        return node;
+    },
+    location(value: unknown, includePins = false) {
+      const node = value as Node;
+      if (
+        tree.nodes.has(node) ||
+        (includePins && watchVisible && selected(node))
+      )
+        return node.value;
+    },
+    homeData: () => data,
     selectedDevice(value: unknown) {
       const node = value as Node;
       if (node?.value?.kind === "device" && valid(node))
         return { id: node.value.id, name: node.value.name };
     },
-    refresh() {
+    refresh(explicit = false) {
+      // A local registry write also schedules a delayed event refresh. The
+      // immediate reload may already have the same snapshot. Keep node
+      // identities in that case so a new move is not cancelled mid-picker.
       pending = undefined;
-      previous = undefined;
       watchRequest = undefined;
       watchRegistry = undefined;
       if (watchVisible && pins.size) watchChanges.fire();
-      return refresh();
+      return refresh(explicit);
     },
     reload() {
       data?.invalidateTargets();
@@ -554,11 +632,14 @@ export function entityTree(context: ExtensionContext) {
           .filter(({ key }) => exclusions.has(key) && matches(entry, key))
           .map(({ label }) => label);
         const choice = await window.showInformationMessage(
-          id +
-            " matches the " +
-            new Intl.ListFormat("en").format(reasons) +
-            (reasons.length === 1 ? " filter." : " filters."),
-          "Filter Entities…",
+          t(
+            reasons.length === 1
+              ? "{0} matches the {1} filter."
+              : "{0} matches the {1} filters.",
+            id,
+            new Intl.ListFormat(locale).format(reasons),
+          ),
+          t("Filter Entities…"),
         );
         if (!choice || expected !== generation) return;
         await filter();

@@ -1,3 +1,4 @@
+import type { RepairRequest } from "../protocol/repair-flow.ts";
 import type { SetupHandler } from "../protocol/setup.ts";
 import {
   connectEditor,
@@ -10,13 +11,17 @@ export type Remote = {
   home: string;
   name: string;
   client: EditorClient;
+  repairRequest?: RepairRequest;
   mcpServer?: boolean;
+  supervisor?: boolean;
+  detachDebuggers?: Set<() => Promise<void>>;
 };
 
 export type StudioConnection = (
   version: string,
   contract: Contract,
   closed: (reason?: string) => void,
+  signal?: AbortSignal,
 ) => Promise<Remote>;
 
 export async function connectHome(
@@ -27,6 +32,7 @@ export async function connectHome(
   closed: (reason?: string) => void,
   setup?: SetupHandler,
   socket: (url: string) => WebSocket = (url) => new WebSocket(url),
+  signal?: AbortSignal,
 ): Promise<Remote> {
   return connectSocket(
     home,
@@ -36,6 +42,7 @@ export async function connectHome(
     contract,
     closed,
     setup,
+    signal,
   );
 }
 
@@ -47,6 +54,7 @@ export async function connectSocket(
   contract: Contract,
   closed: (reason?: string) => void,
   setup?: SetupHandler,
+  signal?: AbortSignal,
 ): Promise<Remote> {
   const client = await connectEditor(
     socket,
@@ -55,17 +63,50 @@ export async function connectSocket(
     contract,
     closed,
     setup,
+    signal,
   );
+  signal?.addEventListener("abort", client.close, { once: true });
   try {
+    signal?.throwIfAborted();
     const config = await client.request<{ components?: unknown }>("get_config");
     const mcpServer =
       Array.isArray(config?.components) &&
       config.components.includes("mcp_server");
-    return { home, client, name: remoteName(config, home), mcpServer };
+    const supervisor =
+      Array.isArray(config?.components) && config.components.includes("hassio");
+    return {
+      home,
+      client,
+      name: remoteName(config, home),
+      mcpServer,
+      supervisor,
+    };
   } catch (error) {
     client.close();
     throw error;
+  } finally {
+    signal?.removeEventListener("abort", client.close);
   }
+}
+
+// A shared debugger subscription can keep runs paused after socket close.
+// Give every attached debugger a chance to release its own pauses first.
+async function closeRemote(remote: Remote) {
+  const detach = remote.detachDebuggers;
+  if (detach?.size) {
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    try {
+      await Promise.race([
+        Promise.allSettled([...detach].map(async (close) => close())),
+        new Promise<void>((resolve) => {
+          timer = setTimeout(resolve, 3000);
+        }),
+      ]);
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+  remote.client.close();
 }
 
 type Subscription = { dispose(): void };
@@ -105,13 +146,16 @@ export class Session {
   }
 
   async switchTo(open: Open, signal?: AbortSignal, watch?: SessionWatch) {
+    if (signal?.aborted) throw editorError("disconnected");
     const generation = ++this.generation;
-    let closed = false;
+    let failure: Error | undefined;
+    let interrupt: ((error: Error) => void) | undefined;
     const current = () =>
-      !signal?.aborted && !closed && generation === this.generation;
+      !signal?.aborted && !failure && generation === this.generation;
     let remote: Remote | undefined;
     remote = await open((reason) => {
-      closed = true;
+      failure = editorError(reason ?? "disconnected");
+      interrupt?.(failure);
       if (!remote || this.current !== remote) return;
       this.subscription?.dispose();
       this.subscription = undefined;
@@ -121,31 +165,45 @@ export class Session {
         this.dropped?.(remote.home);
     });
     let subscription: Subscription | undefined;
+    const abort = () => interrupt?.(editorError("disconnected"));
     try {
-      if (!current()) throw editorError("disconnected");
+      if (!current()) throw failure ?? editorError("disconnected");
+      // A socket can close while the keychain or account prompt is pending.
+      // Keep the original reason so permission failures never trigger a retry.
+      const interrupted = new Promise<never>((_, reject) => {
+        interrupt = reject;
+      });
+      signal?.addEventListener("abort", abort, { once: true });
       if (watch) {
-        subscription = await watch(remote);
-        if (!current()) throw editorError("disconnected");
+        const watching = watch(remote).then((listener) => {
+          if (current()) subscription = listener;
+          else listener.dispose();
+        });
+        await Promise.race([watching, interrupted]);
+        if (!current()) throw failure ?? editorError("disconnected");
       }
       if (this.guard) {
-        await this.guard(remote, current);
-        if (!current()) throw editorError("disconnected");
+        await Promise.race([this.guard(remote, current), interrupted]);
+        if (!current()) throw failure ?? editorError("disconnected");
       }
     } catch (error) {
       subscription?.dispose();
       remote.client.close();
       throw error;
+    } finally {
+      interrupt = undefined;
+      signal?.removeEventListener("abort", abort);
     }
     const previous = this.current;
     this.subscription?.dispose();
     this.subscription = subscription;
     this.current = remote;
     this.changed(remote);
-    previous?.client.close();
+    if (previous) await closeRemote(previous);
     return remote;
   }
 
-  disconnect(home?: string) {
+  async disconnect(home?: string) {
     if (home && this.current?.home !== home) return;
     this.generation++;
     const previous = this.current;
@@ -153,7 +211,7 @@ export class Session {
     this.subscription = undefined;
     this.current = undefined;
     this.changed();
-    previous?.client.close();
+    if (previous) await closeRemote(previous);
   }
 }
 

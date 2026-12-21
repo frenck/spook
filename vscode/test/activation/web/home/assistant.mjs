@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { execFileSync, spawn } from "node:child_process";
 import { randomBytes } from "node:crypto";
 import { once } from "node:events";
-import { mkdirSync, writeFileSync } from "node:fs";
+import { mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { createServer } from "node:net";
 import { join } from "node:path";
 import { setTimeout as delay } from "node:timers/promises";
@@ -160,6 +160,9 @@ function documents(url, token) {
   }
 
   return {
+    async automationAlias() {
+      return (await config("Automation")).alias;
+    },
     async removeAutomation() {
       const result = await config("Automation", { method: "DELETE" });
       if (result.result !== "ok")
@@ -258,11 +261,18 @@ export async function assistant(
     await dashboard(url, token, true);
     const docs = documents(url, token);
 
-    async function restart() {
+    async function restart(replacementZip) {
       await close();
       if (child.exitCode !== 0)
         throw new Error("Test home did not shut down cleanly");
       try {
+        if (replacementZip) {
+          // Replace only the component in this disposable home. Retain the
+          // account, configuration, port and storage across the restart.
+          const component = join(config, "custom_components/spook");
+          rmSync(component, { recursive: true });
+          execFileSync("unzip", ["-q", replacementZip, "-d", component]);
+        }
         await start(async () => {
           const response = await fetch(
             url + "/api/config/config_entries/entry?domain=spook",

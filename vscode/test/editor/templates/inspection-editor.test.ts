@@ -42,6 +42,7 @@ function host(
 ) {
   const opened: string[] = [];
   const subscriptions: ((event: unknown) => void)[] = [];
+  const sent: unknown[] = [];
   let stops = 0;
   const remote = {
     name: "Home",
@@ -52,6 +53,7 @@ function host(
         listener: (event: unknown) => void,
       ) {
         assert.equal(fields.template, expression);
+        sent.push(fields);
         subscriptions.push(listener);
         return () => stops++;
       },
@@ -59,7 +61,7 @@ function host(
   } as unknown as Remote;
   const document = {
     version: 2,
-    uri: "spook://test",
+    uri: { path: "/test.yaml", toString: () => "spook://test" },
     offsetAt: Number,
     getText: () => file,
   };
@@ -84,11 +86,17 @@ function host(
       ...source,
       current: () => true,
     }),
+    async () => ({
+      domain: "automation",
+      inputs: new Map([["trigger.platform", "state"]]),
+      run: { start: 0, id: "run", outcome: "Finished", failed: false },
+    }),
   );
   const render = commands["spook.renderTemplate"] as (
     guard?: unknown,
   ) => Promise<void>;
   return {
+    sent,
     editor,
     document,
     clear,
@@ -217,4 +225,64 @@ test("inspect and render use the actual line break between linked sections", asy
       assert.equal(h.stops(), 1);
     }
   }
+});
+
+test("review recorded inputs, edit them and render only while the original source is current", async () => {
+  const expression = "{{ trigger.platform }} </script>";
+  const h = host({ kind: "automation" }, expression);
+  const responses: { sample?: string; result: string }[] = [];
+  let receive!: (message: unknown) => Promise<void>;
+  const webview = {
+    html: "",
+    postMessage(data: (typeof responses)[number]) {
+      responses.push(data);
+    },
+    onDidReceiveMessage(handler: typeof receive) {
+      receive = handler;
+    },
+  };
+  window.createWebviewPanel = () => ({
+    webview,
+    onDidDispose() {},
+    dispose() {},
+  });
+  await commands["spook.renderTemplateWithInputs"]();
+  assert.match(webview.html, /base-uri 'none'/);
+  assert.match(webview.html, /form-action 'none'/);
+  assert.ok(webview.html.includes("&lt;/script&gt;"));
+  await receive({ action: "load" });
+  assert.deepEqual(JSON.parse(responses[0].sample!), {
+    trigger: { platform: "state" },
+  });
+  for (const text of [
+    "false",
+    "null",
+    "[]",
+    "{",
+    '{"n":1e999}',
+    " ".repeat(33000) + "{}",
+  ]) {
+    await receive({ action: "render", text });
+    assert.match(responses.at(-1)!.result, /JSON object/);
+  }
+  assert.equal(h.sent.length, 0);
+  const variables = { trigger: { platform: "time" } };
+  const action = { action: "render", text: JSON.stringify(variables) };
+  const pending = receive(action);
+  assert.deepEqual(h.sent, [
+    {
+      template: expression,
+      strict: true,
+      report_errors: true,
+      timeout: 2,
+      variables,
+    },
+  ]);
+  h.subscriptions[0]({ result: "time" });
+  await pending;
+  assert.match(responses.at(-1)!.result, /Text\n\ntime/);
+  h.document.version++;
+  await receive(action);
+  assert.equal(h.sent.length, 1);
+  assert.match(responses.at(-1)!.result, /changed/);
 });

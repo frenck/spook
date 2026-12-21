@@ -1,3 +1,5 @@
+import { parseCallback } from "../connection/oauth-callback.ts";
+import { t } from "../i18n.ts";
 import { createHash, randomBytes } from "node:crypto";
 import { createServer } from "node:http";
 import { once } from "node:events";
@@ -30,7 +32,7 @@ async function exchange(
 ) {
   const response = await post(home, "auth/token", fields, signal);
   if (response.status >= 500)
-    throw Object.assign(new Error("Home Assistant unavailable"), {
+    throw Object.assign(new Error(t("Home Assistant unavailable")), {
       code: "disconnected",
     });
   const data = await response.json();
@@ -40,10 +42,11 @@ async function exchange(
     typeof data.access_token !== "string" ||
     !data.access_token
   ) {
-    throw new Error("Token exchange failed");
+    throw new Error(t("Token exchange failed"));
   }
   return {
     accessToken: data.access_token as string,
+    lifetime: data.expires_in as unknown,
     refreshToken: data.refresh_token as unknown,
   };
 }
@@ -54,12 +57,13 @@ const transient = new Set([
   "ENOTFOUND",
   "ETIMEDOUT",
   "EHOSTUNREACH",
+  "ENETUNREACH",
   "EAI_AGAIN",
   "UND_ERR_CONNECT_TIMEOUT",
   "UND_ERR_SOCKET",
 ]);
 
-export async function refresh(
+async function refreshGrant(
   home: string,
   session: Session,
   signal?: AbortSignal,
@@ -80,14 +84,43 @@ export async function refresh(
       transient.has(String(error.cause.code))
     )
       throw Object.assign(
-        new Error("Home Assistant unavailable", { cause: error.cause }),
+        new Error(t("Home Assistant unavailable"), { cause: error.cause }),
         {
           code: "disconnected",
         },
       );
     throw error;
   });
-  return tokens?.accessToken;
+  return tokens;
+}
+
+export async function refresh(
+  home: string,
+  session: Session,
+  signal?: AbortSignal,
+) {
+  return (await refreshGrant(home, session, signal))?.accessToken;
+}
+
+export async function mcpGrant(
+  home: string,
+  session: Session,
+  signal: AbortSignal,
+) {
+  const started = Date.now();
+  const result = await refreshGrant(home, session, signal);
+  if (
+    !result ||
+    typeof result.lifetime !== "number" ||
+    !Number.isFinite(result.lifetime) ||
+    result.lifetime <= 0 ||
+    !/^[a-zA-Z0-9._~-]+$/.test(result.accessToken)
+  )
+    return;
+  return {
+    accessToken: result.accessToken,
+    expiresAt: started + Math.min(result.lifetime, 1800) * 1000,
+  };
 }
 
 // Background reconnect must leave credentials and display names intact.
@@ -105,7 +138,9 @@ export async function refreshSaved(
   const current = await homes.get(home);
   if (signal.aborted || current?.refreshToken !== saved.refreshToken) return;
   if (!token)
-    throw new AuthenticationError("Home Assistant rejected the saved session.");
+    throw new AuthenticationError(
+      t("Home Assistant rejected the saved session."),
+    );
   verified?.(saved);
   return token;
 }
@@ -114,7 +149,7 @@ export async function revoke(home: string, session: Session) {
   const response = await post(home, "auth/revoke", {
     token: session.refreshToken,
   });
-  if (!response.ok) throw new Error("Revocation failed");
+  if (!response.ok) throw new Error(t("Revocation failed"));
 }
 
 export async function authorize(
@@ -132,7 +167,7 @@ export async function authorize(
     await once(server, "listening", { signal });
     const address = server.address();
     if (!address || typeof address === "string")
-      throw new Error("Missing callback port");
+      throw new Error(t("Missing callback port"));
     const host = "127.0.0.1:" + address.port;
     const clientId = "http://" + host + "/";
     const redirect = clientId + "callback";
@@ -154,29 +189,29 @@ export async function authorize(
         res.setHeader("Cache-Control", "no-store");
         res.setHeader("Referrer-Policy", "no-referrer");
         res.setHeader("Content-Type", "text/plain; charset=utf-8");
-        const query = new URLSearchParams(req.url?.split("?")[1]);
-        if (
-          req.method !== "GET" ||
-          req.headers.host !== host ||
-          !req.url?.startsWith("/callback?") ||
-          query.get("state") !== state
-        ) {
-          res.writeHead(400).end("Invalid callback.");
+        const prefix = "/callback?";
+        const result =
+          req.method === "GET" &&
+          req.headers.host === host &&
+          req.url?.startsWith(prefix)
+            ? parseCallback(req.url.slice(prefix.length), state)
+            : undefined;
+        if (!result) {
+          res.writeHead(400).end(t("Invalid callback."));
           return;
         }
-        const value = query.get("code");
-        if (!value || query.has("error")) {
-          res.writeHead(400).end("Sign-in cancelled. Return to VS Code.");
-          reject(new Error("Sign-in denied"));
+        if ("error" in result) {
+          res.writeHead(400).end(t("Sign-in cancelled. Return to VS Code."));
+          reject(new Error(t("Sign-in denied")));
           return;
         }
         res.end(
-          "Return to VS Code to finish signing in. You can close this tab.",
+          t("Return to VS Code to finish signing in. You can close this tab."),
         );
-        resolve(value);
+        resolve(result.code);
       });
       open(login.href).then((ok) => {
-        if (!ok) reject(new Error("Browser did not open"));
+        if (!ok) reject(new Error(t("Browser did not open")));
       }, reject);
     });
     signal.throwIfAborted();
@@ -196,7 +231,7 @@ export async function authorize(
       typeof tokens.refreshToken !== "string" ||
       !tokens.refreshToken
     )
-      throw new Error("Missing refresh token");
+      throw new Error(t("Missing refresh token"));
     return {
       accessToken: tokens.accessToken,
       session: { clientId, refreshToken: tokens.refreshToken },

@@ -45,6 +45,39 @@ export function browserDashboard(
   return config;
 }
 
+// A local custom element stands in for a third-party dashboard resource.
+// Only Home Assistant creates the element and supplies its saved options.
+export async function checkCustomCard(page, home) {
+  await page.evaluate(() => {
+    customElements.define(
+      "solar-arc-card",
+      class extends HTMLElement {
+        setConfig({ display }) {
+          if (
+            typeof display.arc_width !== "number" ||
+            typeof display.show_labels !== "boolean"
+          )
+            throw new Error("Missing custom card display options");
+          this.textContent = `Arc width ${display.arc_width} · Labels ${display.show_labels ? "on" : "off"}`;
+        }
+      },
+    );
+    history.pushState(null, "", "/browser-test/garden");
+    window.dispatchEvent(new Event("location-changed"));
+  });
+  await page.waitForURL(home.url + "/browser-test/garden");
+  await page
+    .locator("hui-markdown-card")
+    .filter({ hasText: "Keep this view" })
+    .first()
+    .waitFor();
+  await page
+    .locator("solar-arc-card")
+    .filter({ hasText: "Arc width 8 · Labels off" })
+    .first()
+    .waitFor();
+}
+
 export async function withSocket(url, token, run) {
   const socket = new WebSocket(url.replace("http:", "ws:") + "/api/websocket");
   const receive = async () =>

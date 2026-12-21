@@ -22,4 +22,6 @@ export const { browseXray } =
   await import("../../../src/editor/explore/xray/browser.ts");
 export const { searchHome } =
   await import("../../../src/editor/explore/home-picker.ts");
+export const { livePages } =
+  await import("../../../src/editor/explore/inspection/pages.ts");
 hooks.deregister();

@@ -1,3 +1,4 @@
+import { t } from "../../../i18n.ts";
 import { isMap, isScalar, type Node, type Pair, type YAMLMap } from "yaml";
 import type { Analysis, Section } from "./types.ts";
 
@@ -7,17 +8,18 @@ type Entry = { key: string; description: string };
 // takes one value, and `modes` holds `light`, `dark` or both.
 const MODES: Entry = {
   key: "modes",
-  description:
+  description: t(
     "Variables for the light and dark mode of this theme. They override the variables of the theme itself.",
+  ),
 };
 const MODE_KEYS: Entry[] = [
   {
     key: "light",
-    description: "Variables used when the frontend is in light mode.",
+    description: t("Variables used when the frontend is in light mode."),
   },
   {
     key: "dark",
-    description: "Variables used when the frontend is in dark mode.",
+    description: t("Variables used when the frontend is in dark mode."),
   },
 ];
 
@@ -26,49 +28,57 @@ const MODE_KEYS: Entry[] = [
 const VARIABLES: Entry[] = [
   [
     "primary-color",
-    "Main color of the interface, like the header and buttons.",
+    t("Main color of the interface, like the header and buttons."),
   ],
   [
     "accent-color",
-    "Color for highlights, like sliders and toggles that are on.",
+    t("Color for highlights, like sliders and toggles that are on."),
   ],
-  ["primary-background-color", "Background of the dashboard behind the cards."],
+  [
+    "primary-background-color",
+    t("Background of the dashboard behind the cards."),
+  ],
   [
     "secondary-background-color",
-    "Background of secondary surfaces, like dialogs and the more info header.",
+    t(
+      "Background of secondary surfaces, like dialogs and the more info header.",
+    ),
   ],
-  ["card-background-color", "Background of cards."],
-  ["primary-text-color", "Color of the main text."],
+  ["card-background-color", t("Background of cards.")],
+  ["primary-text-color", t("Color of the main text.")],
   [
     "secondary-text-color",
-    "Color of secondary text, like descriptions and timestamps.",
+    t("Color of secondary text, like descriptions and timestamps."),
   ],
   [
     "text-primary-color",
-    "Text on top of the primary color, like the header title.",
+    t("Text on top of the primary color, like the header title."),
   ],
-  ["disabled-text-color", "Color of disabled text."],
-  ["divider-color", "Color of dividing lines."],
-  ["error-color", "Color for errors."],
-  ["warning-color", "Color for warnings."],
-  ["success-color", "Color for success."],
-  ["info-color", "Color for information."],
-  ["state-icon-color", "Color of entity icons in their default state."],
-  ["state-icon-active-color", "Color of entity icons when they are active."],
-  ["app-header-background-color", "Background of the dashboard header."],
-  ["app-header-text-color", "Text color of the dashboard header."],
-  ["sidebar-background-color", "Background of the sidebar."],
-  ["sidebar-text-color", "Text color of the sidebar."],
-  ["sidebar-icon-color", "Icon color of the sidebar."],
-  ["sidebar-selected-icon-color", "Icon color of the selected sidebar item."],
+  ["disabled-text-color", t("Color of disabled text.")],
+  ["divider-color", t("Color of dividing lines.")],
+  ["error-color", t("Color for errors.")],
+  ["warning-color", t("Color for warnings.")],
+  ["success-color", t("Color for success.")],
+  ["info-color", t("Color for information.")],
+  ["state-icon-color", t("Color of entity icons in their default state.")],
+  ["state-icon-active-color", t("Color of entity icons when they are active.")],
+  ["app-header-background-color", t("Background of the dashboard header.")],
+  ["app-header-text-color", t("Text color of the dashboard header.")],
+  ["sidebar-background-color", t("Background of the sidebar.")],
+  ["sidebar-text-color", t("Text color of the sidebar.")],
+  ["sidebar-icon-color", t("Icon color of the sidebar.")],
+  [
+    "sidebar-selected-icon-color",
+    t("Icon color of the selected sidebar item."),
+  ],
   [
     "ha-card-background",
-    "Background of cards, overriding the card background color.",
+    t("Background of cards, overriding the card background color."),
   ],
-  ["ha-card-border-radius", "Corner radius of cards, like 12px."],
-  ["ha-card-border-width", "Border width of cards, like 1px."],
-  ["ha-card-border-color", "Border color of cards."],
-  ["ha-card-box-shadow", "Shadow of cards, or none."],
+  ["ha-card-border-radius", t("Corner radius of cards, like 12px.")],
+  ["ha-card-border-width", t("Border width of cards, like 1px.")],
+  ["ha-card-border-color", t("Border color of cards.")],
+  ["ha-card-box-shadow", t("Shadow of cards, or none.")],
 ].map(([key, description]) => ({ key, description }));
 
 // Entity customization, as `core_config.py` validates it: friendly_name and
@@ -76,24 +86,26 @@ const VARIABLES: Entry[] = [
 const ATTRIBUTES: Entry[] = [
   {
     key: "friendly_name",
-    description: "Name shown for the entity in the frontend.",
+    description: t("Name shown for the entity in the frontend."),
   },
-  { key: "icon", description: "Icon for the entity, like mdi:lamp." },
+  { key: "icon", description: t("Icon for the entity, like mdi:lamp.") },
   {
     key: "entity_picture",
-    description: "URL of a picture shown instead of the icon.",
+    description: t("URL of a picture shown instead of the icon."),
   },
   {
     key: "assumed_state",
-    description:
+    description: t(
       "Show separate on and off buttons, because the state can't be read back. true or false.",
+    ),
   },
   {
     key: "device_class",
-    description:
+    description: t(
       "Device class, changing how the frontend shows the state and its icon.",
+    ),
   },
-  { key: "unit_of_measurement", description: "Unit shown with the state." },
+  { key: "unit_of_measurement", description: t("Unit shown with the state.") },
 ];
 
 const BOOLEANS = new Set([
@@ -155,8 +167,11 @@ export function appearance(section: Section): Analysis {
     report(
       node,
       themes
-        ? "Themes take a mapping of theme names to their variables."
-        : `${domain} takes a mapping of what to customize to its attributes.`,
+        ? t("Themes take a mapping of theme names to their variables.")
+        : t(
+            "{0} takes a mapping of what to customize to its attributes.",
+            domain,
+          ),
     );
   }
 
@@ -169,7 +184,7 @@ export function appearance(section: Section): Analysis {
     };
 
     if (themes) {
-      analysis.symbols.push({ ...symbol, detail: "theme" });
+      analysis.symbols.push({ ...symbol, detail: t("theme") });
       theme(entry.value, entry.key, report, explain);
       continue;
     }
@@ -201,7 +216,7 @@ function theme(
   if (!isMap(body)) {
     report(
       filled(body) ?? owner,
-      "A theme takes a mapping of variables to their values.",
+      t("A theme takes a mapping of variables to their values."),
     );
     return;
   }
@@ -217,21 +232,21 @@ function theme(
     if (!isMap(pair.value)) {
       report(
         filled(pair.value) ?? pair.key,
-        "modes takes light, dark or both, each with their variables.",
+        t("modes takes light, dark or both, each with their variables."),
       );
       continue;
     }
 
     const modes = pair.value.items.map((item) => scalar(item.key));
     if (!modes.includes("light") && !modes.includes("dark"))
-      report(pair.key, "modes needs light, dark or both.");
+      report(pair.key, t("modes needs light, dark or both."));
 
     for (const mode of pair.value.items) {
       const entry = MODE_KEYS.find(
         (candidate) => candidate.key === scalar(mode.key),
       );
       if (!entry) {
-        report(mode.key, "Only light and dark go under modes.");
+        report(mode.key, t("Only light and dark go under modes."));
         continue;
       }
 
@@ -239,7 +254,7 @@ function theme(
       if (!isMap(mode.value)) {
         report(
           filled(mode.value) ?? mode.key,
-          `${entry.key} takes a mapping of variables to their values.`,
+          t("{0} takes a mapping of variables to their values.", entry.key),
         );
         continue;
       }
@@ -258,12 +273,15 @@ function variable(pair: Pair, report: Report, explain: Explain) {
   if (name.startsWith("--"))
     report(
       pair.key,
-      `Leave out the leading --: Home Assistant adds it, so this becomes --${name}.`,
+      t(
+        "Leave out the leading --: Home Assistant adds it, so this becomes --{0}.",
+        name,
+      ),
     );
   if (!isScalar(pair.value) || pair.value.value == null) {
     report(
       filled(pair.value) ?? pair.key,
-      `${name} takes a single value, like a color.`,
+      t("{0} takes a single value, like a color.", name),
     );
   }
 }
@@ -277,13 +295,19 @@ function checkTarget(
   if (domain === "customize" && !ENTITY_ID.test(name.toLowerCase())) {
     report(
       key,
-      `${name} is not a valid entity ID. Use customize_domain for a whole domain, or customize_glob for a pattern.`,
+      t(
+        "{0} is not a valid entity ID. Use customize_domain for a whole domain, or customize_glob for a pattern.",
+        name,
+      ),
     );
   }
   if (domain === "customize_domain" && !DOMAIN.test(name)) {
     report(
       key,
-      `${name} is not a domain. customize_domain matches whole domains, like light. Use customize for one entity.`,
+      t(
+        "{0} is not a domain. customize_domain matches whole domains, like light. Use customize for one entity.",
+        name,
+      ),
     );
   }
 }
@@ -297,7 +321,7 @@ function customization(
   if (!isMap(body)) {
     report(
       filled(body) ?? owner,
-      "Customization takes a mapping of attributes to their values.",
+      t("Customization takes a mapping of attributes to their values."),
     );
     return;
   }
@@ -314,12 +338,12 @@ function customization(
       name === "friendly_name" &&
       (value == null || typeof value === "object")
     ) {
-      report(filled(pair.value) ?? pair.key, "friendly_name takes a name.");
+      report(filled(pair.value) ?? pair.key, t("friendly_name takes a name."));
     }
     if (name === "assumed_state" && !isBoolean(value)) {
       report(
         filled(pair.value) ?? pair.key,
-        "assumed_state takes true or false.",
+        t("assumed_state takes true or false."),
       );
     }
   }

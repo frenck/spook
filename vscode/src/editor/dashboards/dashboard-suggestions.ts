@@ -1,3 +1,4 @@
+import { t } from "../../i18n.ts";
 import { optionItem, type Suggestion } from "../completion/completion-items.ts";
 import type { HomeData } from "../home/home-data.ts";
 import type { Theme } from "./dashboard-data.ts";
@@ -26,7 +27,7 @@ export async function dashboardSuggestions(
     const items = new Map<string, Suggestion>();
     function add({ name, colors, modes }: Theme, local: boolean) {
       if ((hover && name !== hover) || items.has(name)) return;
-      const source = local ? "Local YAML" : "Loaded in Home Assistant";
+      const source = local ? t("Local YAML") : t("Loaded in Home Assistant");
       const detail = [source, ...modes].join(" · ");
       items.set(name, {
         ...optionItem({ value: name }, quote),
@@ -37,7 +38,9 @@ export async function dashboardSuggestions(
           value: detail,
           colors,
           description: local
-            ? "This preview uses the local definition. Home Assistant may have a different version loaded."
+            ? t(
+                "This preview uses the local definition. Home Assistant may have a different version loaded.",
+              )
             : undefined,
         },
       });
@@ -66,7 +69,7 @@ export async function dashboardSuggestions(
         kind: "navigation",
         title,
         id: path,
-        value: path.includes("/", 1) ? "View" : "Dashboard",
+        value: path.includes("/", 1) ? t("View") : t("Dashboard"),
       },
     });
   }

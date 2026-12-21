@@ -1,3 +1,4 @@
+import { t } from "../../i18n.ts";
 import {
   commands,
   Range,
@@ -61,19 +62,16 @@ export function draftEdits({
   const roundTrip = roundTripGuard({
     globalState,
     async ask(review) {
-      const once = "Save";
-      const remember = "Save and Remember These Changes";
       const choice = await window.showWarningMessage(
         review.message,
         { modal: true, detail: review.detail },
-        once,
-        remember,
+        { title: t("Save"), id: "publish" as const },
+        {
+          title: t("Save and Remember These Changes"),
+          id: "remember" as const,
+        },
       );
-      return choice === once
-        ? "publish"
-        : choice === remember
-          ? "remember"
-          : undefined;
+      return choice?.id;
     },
   });
   function readGuard(doc: TextDocument, draft: Draft) {
@@ -91,7 +89,7 @@ export function draftEdits({
         doc.version !== expectedVersion ||
         draft.revision !== expectedRevision
       )
-        throw new Error("The draft or connection changed. Try again.");
+        throw new Error(t("The draft or connection changed. Try again."));
     }
     check();
     return check;
@@ -115,16 +113,21 @@ export function draftEdits({
     const item = await draft.remote(api);
     check();
     const choice = await window.showWarningMessage(
-      `Replace the draft of ${draft.ref.id} with the saved ${draft.kind} from ${homeHost(draft.home)}?`,
-      { modal: true, detail: "Local changes will be discarded." },
-      "Reload",
+      t(
+        "Replace the draft of {0} with the saved {1} from {2}?",
+        draft.ref.id,
+        t(draft.kind),
+        homeHost(draft.home),
+      ),
+      { modal: true, detail: t("Local changes will be discarded.") },
+      t("Reload"),
     );
-    if (choice !== "Reload") return;
+    if (!choice) return;
     check();
     const latest = await draft.remote(api);
     check();
     if (latest.revision !== item.revision)
-      throw new Error("Home Assistant changed again. Reload cancelled.");
+      throw new Error(t("Home Assistant changed again. Reload cancelled."));
     const before = doc.getText();
     const saved = render(item.config);
     const text = before.includes("\r\n")
@@ -139,18 +142,18 @@ export function draftEdits({
         text,
       );
       if (!(await workspace.applyEdit(edit)))
-        throw new Error("Could not replace the draft.");
+        throw new Error(t("Could not replace the draft."));
       version++;
       check(version);
       if (doc.getText() !== text)
-        throw new Error("The draft changed. Reload cancelled.");
+        throw new Error(t("The draft changed. Reload cancelled."));
     }
     stopInspection(doc);
     draft.reset(item, text);
     await persist(doc.uri, draft);
     check(version, item.revision);
     if (doc.getText() !== text || !(await doc.save()))
-      throw new Error("Could not confirm the reloaded draft.");
+      throw new Error(t("Could not confirm the reloaded draft."));
   }
 
   async function restorePrevious(doc: TextDocument, draft: Draft) {
@@ -159,7 +162,9 @@ export function draftEdits({
     function check() {
       attached();
       if (doc.isDirty || doc.getText() !== draft.text)
-        throw new Error("The draft or connection changed. Restore cancelled.");
+        throw new Error(
+          t("The draft or connection changed. Restore cancelled."),
+        );
     }
     check();
     const { saved, previous } = await draft.reviewPrevious(api);
@@ -175,10 +180,14 @@ export function draftEdits({
     );
     check();
     const choice = await window.showInformationMessage(
-      `Restore the previous revision of ${draft.ref.id} from ${homeHost(draft.home)} locally? Home Assistant will stay unchanged.`,
-      "Restore Locally",
+      t(
+        "Restore the previous revision of {0} from {1} locally? Home Assistant will stay unchanged.",
+        draft.ref.id,
+        homeHost(draft.home),
+      ),
+      t("Restore Locally"),
     );
-    if (choice !== "Restore Locally") return;
+    if (!choice) return;
     check();
     const reviewed = await draft.reviewPrevious(api);
     check();
@@ -186,7 +195,7 @@ export function draftEdits({
       reviewed.previous !== previous ||
       reviewed.saved.revision !== saved.revision
     )
-      throw new Error("The document changed. Restore cancelled.");
+      throw new Error(t("The document changed. Restore cancelled."));
     const before = doc.getText();
     const restored = before.includes("\r\n")
       ? previous.text.replace(/\r?\n/g, "\r\n")
@@ -198,22 +207,22 @@ export function draftEdits({
       restored,
     );
     if (!(await workspace.applyEdit(edit)))
-      throw new Error("Could not restore the previous revision.");
+      throw new Error(t("Could not restore the previous revision."));
     attached(version + 1);
     stopInspection(doc);
     if (doc.getText() !== restored || !(await doc.save()))
       throw new Error(
-        "Review the draft. The local restore could not be confirmed.",
+        t("Review the draft. The local restore could not be confirmed."),
       );
     attached(version + 1);
     if (doc.isDirty || doc.getText() !== restored || draft.text !== restored)
       throw new Error(
-        "Review the draft. The local restore could not be confirmed.",
+        t("Review the draft. The local restore could not be confirmed."),
       );
     await window.showTextDocument(doc, { preview: false });
     attached(version + 1);
     window.setStatusBarMessage(
-      "Spook: Restored locally. Review before saving to Home Assistant.",
+      t("Spook: Restored locally. Review before saving to Home Assistant."),
       6000,
     );
   }
@@ -221,13 +230,15 @@ export function draftEdits({
   async function save(doc: TextDocument, draft: Draft, expected?: string) {
     if (expected !== undefined && expected !== doc.getText())
       throw new Error(
-        "The draft changed during rename. Review the local edits before saving.",
+        t(
+          "The draft changed during rename. Review the local edits before saving.",
+        ),
       );
     // Local staging can outlive a reconnect, even to the same address.
     const remote = current();
     const { ref, revision } = draft;
     if (doc.isDirty && !(await doc.save()))
-      throw new Error("Could not stage this draft locally.");
+      throw new Error(t("Could not stage this draft locally."));
     if (
       doc.isClosed ||
       doc.isDirty ||
@@ -239,10 +250,10 @@ export function draftEdits({
       (expected !== undefined && expected !== draft.text)
     )
       throw new Error(
-        "The draft changed. Save again to publish the latest edit.",
+        t("The draft changed. Save again to publish the latest edit."),
       );
     if (!draft.snapshot) {
-      window.setStatusBarMessage("Spook: No local changes", 2500);
+      window.setStatusBarMessage(t("Spook: No local changes"), 2500);
       return;
     }
     const submitted = doc.getText();
@@ -262,10 +273,13 @@ export function draftEdits({
     function check() {
       if (!valid() || doc.getText() !== submitted)
         throw new Error(
-          "The draft or connection changed during review. Save again to publish the latest edit.",
+          t(
+            "The draft or connection changed during review. Save again to publish the latest edit.",
+          ),
         );
     }
     if (
+      draft.kind !== "scene" &&
       remote?.home === draft.home &&
       (data?.supportsSchemas || data?.supportsPlatforms)
     ) {
@@ -278,21 +292,20 @@ export function draftEdits({
       if (fields.length) {
         const lines = fields
           .slice(0, 5)
-          .map(
-            ({ start, message }) =>
-              `Line ${doc.positionAt(start).line + 1} · ${message}`,
+          .map(({ start, message }) =>
+            t("Line {0} · {1}", doc.positionAt(start).line + 1, message),
           );
         if (fields.length > lines.length)
-          lines.push(`And ${fields.length - lines.length} more.`);
+          lines.push(t("And {0} more.", fields.length - lines.length));
         const choice = await window.showWarningMessage(
-          "This draft contains fields the connected home rejects.",
+          t("This draft contains fields the connected home rejects."),
           { modal: true, detail: lines.join("\n") },
-          "Review",
-          "Save Anyway",
+          { title: t("Review"), id: "review" },
+          { title: t("Save Anyway"), id: "save" },
         );
         if (!choice) return;
         check();
-        if (choice === "Review") {
+        if (choice.id === "review") {
           const editor = await window.showTextDocument(doc, { preview: false });
           check();
           const { start, end } = fields[0];
@@ -303,14 +316,28 @@ export function draftEdits({
           editor.revealRange(editor.selection);
           return;
         }
-        if (choice !== "Save Anyway") return;
+        if (choice.id !== "save") return;
       }
     }
     if (!(await roundTrip.confirm(draft, submitted))) return;
+    if (draft.kind === "scene" && remote?.home === draft.home) {
+      check();
+      const choice = await window.showWarningMessage(
+        t("Save this scene to {0}?", remote.name),
+        {
+          modal: true,
+          detail: t(
+            "Home Assistant reloads scenes after saving. This clears temporary scenes created with scene.create. Saving does not activate the scene.",
+          ),
+        },
+        t("Save Scene"),
+      );
+      if (!choice) return;
+    }
     check();
     if (draft.isNew) {
       if (!remote)
-        throw new Error("Reconnect to Home Assistant to create this draft.");
+        throw new Error(t("Reconnect to Home Assistant to create this draft."));
       const created = await firstSave(
         draft,
         remote,
@@ -337,16 +364,25 @@ export function draftEdits({
       if (!doc.isClosed) paint(doc);
       if (folder && !assigned) {
         void window.showWarningMessage(
-          `Created ${created.ref.id} on ${remote.name}, but couldn't confirm its category “${folder.name}”. Refresh Explorer and use Change Category if needed.`,
+          t(
+            "Created {0} on {1}, but couldn't confirm its category “{2}”. Refresh the home view and use Change Category if needed.",
+            created.ref.id,
+            remote.name,
+            folder.name,
+          ),
         );
         return;
       }
       window.setStatusBarMessage(
-        "$(check) Created " +
-          created.ref.id +
-          (folder ? " in " + folder.name : "") +
-          " on " +
-          remote.name,
+        "$(check) " +
+          (folder
+            ? t(
+                "Created {0} in {1} on {2}",
+                created.ref.id,
+                folder.name,
+                remote.name,
+              )
+            : t("Created {0} on {1}", created.ref.id, remote.name)),
         4000,
       );
       return;
@@ -361,7 +397,7 @@ export function draftEdits({
           submitted,
           (_, config, saved) => {
             check();
-            if (draft.kind !== "dashboard")
+            if (draft.kind !== "dashboard" && draft.kind !== "scene")
               preserveBlueprintDefaults(
                 config.use_blueprint,
                 saved.config.use_blueprint,
@@ -412,21 +448,41 @@ export function draftEdits({
         }
       } catch {
         void window.showWarningMessage(
-          "Saved to Home Assistant, but the local recovery copy could not be updated.",
+          t(
+            "Saved to Home Assistant, but the local recovery copy could not be updated.",
+          ),
         );
       }
       if (!result.loaded) {
         const guidance =
           (!closed || recovered) && draft.recovery?.previous
-            ? (closed ? " Reopen the document and run " : " Run ") +
-              "Spook: Review Previous Revision to compare and restore locally."
+            ? " " +
+              (closed
+                ? t(
+                    "Reopen the document and run {0}",
+                    t(
+                      "Spook: Review Previous Revision to compare and restore locally.",
+                    ),
+                  )
+                : t(
+                    "Run {0}",
+                    t(
+                      "Spook: Review Previous Revision to compare and restore locally.",
+                    ),
+                  ))
             : "";
         void window.showWarningMessage(
-          `Saved ${draft.ref.id}. Home Assistant stored the change, but reload was not confirmed. Spook cannot verify which version is running. ${result.load_error ?? ""}${guidance}`,
+          t(
+            "Saved {0}. Home Assistant stored the change, but reload was not confirmed. Spook cannot verify which version is running.",
+            draft.ref.id,
+          ) +
+            " " +
+            (result.load_error ?? "") +
+            guidance,
         );
       } else
         window.setStatusBarMessage(
-          `$(check) Saved ${draft.ref.id} on ${homeHost(draft.home)}${draft.text !== submitted || (!closed && doc.getText() !== submitted) ? " · Newer edits remain local" : ""}`,
+          `$(check) ${t("Saved {0} on {1}", draft.ref.id, homeHost(draft.home))}${draft.text !== submitted || (!closed && doc.getText() !== submitted) ? " · " + t("Newer edits remain local") : ""}`,
           4000,
         );
     } finally {

@@ -1,3 +1,4 @@
+import { t } from "../../../i18n.ts";
 import {
   DocumentLink,
   languages,
@@ -59,7 +60,7 @@ export function registerBlueprintLinks(
           const link = new DocumentLink(
             new Range(doc.positionAt(source.start), doc.positionAt(source.end)),
           );
-          link.tooltip = "Open blueprint in linked configuration folder";
+          link.tooltip = t("Open blueprint in linked configuration folder");
           targets.set(link, () =>
             valid() ? projectUri(source.folder, source.path) : undefined,
           );

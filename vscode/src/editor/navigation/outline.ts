@@ -4,12 +4,15 @@ import type { DocumentKind } from "../drafts/draft.ts";
 import { flowOutline, scriptOutline } from "./flow-outline.ts";
 import type { OutlineItem } from "./outline-item.ts";
 
-export function outline(text: string, kind: DocumentKind): OutlineItem[] {
-  // Keep the recoverable part of an unfinished document navigable.
-  const { contents } = parseDocument(text, {
+// Keep the recoverable part of an unfinished document navigable.
+export function outline(
+  text: string,
+  kind: DocumentKind,
+  { contents } = parseDocument(text, {
     stringKeys: true,
     prettyErrors: false,
-  });
+  }),
+): OutlineItem[] {
   if (!isMap(contents)) return [];
   const items =
     kind === "dashboard"

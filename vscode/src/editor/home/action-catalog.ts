@@ -1,3 +1,4 @@
+import { compareText } from "../../i18n.ts";
 import { mapping } from "../../protocol/values.ts";
 
 type Action = {
@@ -46,7 +47,7 @@ export function actionCatalog(services: unknown): Action[] {
     }
     actions.push(action);
   }
-  return actions.sort((a, b) => a.id.localeCompare(b.id));
+  return actions.sort((a, b) => compareText(a.id, b.id));
 }
 
 export function actionMetadata(services: unknown, action: string) {

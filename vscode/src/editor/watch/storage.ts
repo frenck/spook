@@ -1,3 +1,4 @@
+import { t } from "../../i18n.ts";
 import type { SecretStorage } from "vscode";
 import { mapping } from "../../protocol/values.ts";
 
@@ -25,7 +26,9 @@ function checked(value: unknown): TemplatePin {
     value.name.length > 64 ||
     /[\p{Cc}\p{Cf}\p{Zl}\p{Zp}]|\$\(/u.test(value.name)
   )
-    throw new Error("Choose a single-line watch name of up to 64 characters.");
+    throw new Error(
+      t("Choose a single-line watch name of up to 64 characters."),
+    );
   const { template } = value;
   if (
     typeof template !== "string" ||
@@ -34,7 +37,7 @@ function checked(value: unknown): TemplatePin {
     /!secret\b/i.test(template)
   )
     throw new Error(
-      "Choose a template of up to 4096 characters without secrets.",
+      t("Choose a template of up to 4096 characters without secrets."),
     );
   // A Watch row can also hold a rendered value. Never persist that value.
   return { name: value.name.trim(), template };
@@ -54,7 +57,7 @@ export function templatePins(secrets: SecretStorage) {
     } catch {
       // JSON parse errors can contain private template fragments.
     }
-    throw new Error("The saved template watches could not be read.");
+    throw new Error(t("The saved template watches could not be read."));
   }
 
   // Sign-out and Watch may have separate stores backed by the same secrets.
@@ -91,7 +94,7 @@ export function templatePins(secrets: SecretStorage) {
       } else {
         if (pins.length >= limit)
           throw new Error(
-            "Remove a saved template before saving more than 10.",
+            t("Remove a saved template before saving more than 10."),
           );
         pins.push(next);
       }

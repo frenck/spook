@@ -1,13 +1,14 @@
+import { t } from "../../i18n.ts";
 import {
   isAlias,
   isMap,
   isNode,
   isScalar,
   parseDocument,
-  visit,
   type YAMLMap,
 } from "yaml";
 import { actionName, actionSteps } from "../completion/action-position.ts";
+import { literalMaps } from "../configuration/literal-maps.ts";
 import { placeholders } from "../configuration/tags.ts";
 import type { DocumentKind } from "../drafts/draft.ts";
 
@@ -88,8 +89,9 @@ function check(step: YAMLMap): Problem | undefined {
       code: "response.stop_error",
       start: keyRange[0],
       end: keyRange[1],
-      message:
+      message: t(
         "A stop with error enabled cannot return a response. Remove response_variable or disable error.",
+      ),
     };
 
   const [start, end] =
@@ -103,8 +105,8 @@ function check(step: YAMLMap): Problem | undefined {
         start,
         end,
         message: stop
-          ? "Name the variable to return to the caller."
-          : "Name the variable that will store the action response.",
+          ? t("Name the variable to return to the caller.")
+          : t("Name the variable that will store the action response."),
       };
     }
   }
@@ -112,7 +114,7 @@ function check(step: YAMLMap): Problem | undefined {
     code: "response.type",
     start,
     end,
-    message: "response_variable must be a string naming a variable.",
+    message: t("response_variable must be a string naming a variable."),
   };
 }
 
@@ -136,25 +138,7 @@ export function responseProblems(text: string, kind: DocumentKind): Problem[] {
   )
     return [];
 
-  // A merge, shared collection or computed key can change the owning step.
-  const safe = new Set<YAMLMap>();
-  visit(doc, {
-    Collection(_, node) {
-      if (node.tag || node.anchor) return visit.SKIP;
-      if (!isMap(node)) return;
-      for (const { key } of node.items)
-        if (
-          !isScalar(key) ||
-          key.tag ||
-          key.anchor ||
-          typeof key.value !== "string" ||
-          key.value === "<<" ||
-          /\{[{%#]|\[\[/.test(key.value)
-        )
-          return visit.SKIP;
-      safe.add(node);
-    },
-  });
+  const safe = literalMaps(root);
   const result: Problem[] = [];
   for (const step of actionSteps(root)) {
     if (!safe.has(step) || !step.has("response_variable")) continue;

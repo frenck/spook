@@ -1,8 +1,10 @@
+import { t } from "../../i18n.ts";
 import type { ExtensionContext } from "vscode";
 import { identity, type Draft, type Snapshot } from "./draft.ts";
 import {
   localDrafts,
   readSnapshot,
+  recoveryBatchSize,
   type TabAddress,
   type LocalDraft,
 } from "./restore.ts";
@@ -80,7 +82,12 @@ export function recoveryStore({ workspaceState: state, secrets }: Storage) {
     });
   }
 
-  async function raw(id: string, home?: string, missing?: LocalDraft[]) {
+  async function raw(
+    id: string,
+    home?: string,
+    missing?: LocalDraft[],
+    current?: () => boolean,
+  ) {
     const locator = state.get<Locator | Forgotten>(recoveryPrefix + id);
     // A keychain can become available again after the user forgot a draft.
     // Only a new local edit may replace this marker with a recovery address.
@@ -90,17 +97,19 @@ export function recoveryStore({ workspaceState: state, secrets }: Storage) {
       if (value !== undefined) return value;
       // Only a scoped recovery record promises a copy. A tab alone does not.
       const { home, ref, key } = locator;
-      if (namespace) missing?.push({ home, ref, key, id, dirty: false });
+      missing?.push({ home, ref, key, id, dirty: false });
       throw new Error(
-        "The local recovery copy is missing. Use Spook: Open Local Draft… to review it.",
+        t(
+          "The local recovery copy is missing. Use Spook: Open Local Draft… to review it.",
+        ),
       );
     }
-    if (
-      locator?.ref
-        ? (await identity(locator.home, locator.ref.kind, locator.key)) === id
-        : (await legacyTabs(id, home)).length
-    )
-      return secrets.get("spook.draft." + id);
+    const legacy = locator?.ref
+      ? (await identity(locator.home, locator.ref.kind, locator.key)) === id
+      : (await legacyTabs(id, home)).length > 0;
+    // The search can be cancelled during the legacy identity lookup.
+    if (current && !current()) return;
+    if (legacy) return secrets.get("spook.draft." + id);
     return namespace ? secrets.get(secretKey(id)) : undefined;
   }
 
@@ -167,7 +176,7 @@ export function recoveryStore({ workspaceState: state, secrets }: Storage) {
   function persistIfUnchanged(
     address: TabAddress,
     draft: Draft,
-    expected: NonNullable<Draft["recovery"]>,
+    expected: Snapshot,
     current: () => boolean,
   ): Promise<boolean> {
     const snapshot = draft.recovery;
@@ -190,6 +199,13 @@ export function recoveryStore({ workspaceState: state, secrets }: Storage) {
   async function read(id: string) {
     await pending;
     return readSnapshot(await raw(id));
+  }
+
+  // A directory change can immediately reopen a filename while the prior
+  // address is still being migrated to a separate recovery locator.
+  async function restorableTab(key: string) {
+    await pending;
+    return tab(key);
   }
 
   function remember(key: string, address: TabAddress) {
@@ -255,15 +271,15 @@ export function recoveryStore({ workspaceState: state, secrets }: Storage) {
 
   // Account changes must also protect previous revisions and damaged copies.
   // Presence is sufficient here. Never deserialize the draft for this check.
-  async function hasDrafts(home: string) {
+  async function hasDrafts(home?: string) {
     await pending;
     const seen = new Set<string>();
-    for (const { ref, key } of activeAddresses(home)) {
+    for (const { home: owner, ref, key } of activeAddresses(home)) {
       try {
-        const id = await identity(home, ref.kind, key);
+        const id = await identity(owner, ref.kind, key);
         if (seen.has(id)) continue;
         seen.add(id);
-        if ((await raw(id, home)) !== undefined) return true;
+        if ((await raw(id, owner)) !== undefined) return true;
       } catch {
         return true;
       }
@@ -281,24 +297,35 @@ export function recoveryStore({ workspaceState: state, secrets }: Storage) {
     if (!home || !current()) return results;
     // A draft can have both a recovery locator and an older tab address.
     const seen = new Set<string>();
-    for (const address of activeAddresses(home)) {
+    const addresses = activeAddresses(home).filter(include);
+    for (let i = 0; i < addresses.length; i += recoveryBatchSize) {
       if (!current()) return [];
-      if (!include(address)) continue;
-      const { ref, key } = address;
-      const id = await identity(home, ref.kind, key);
-      if (!current()) return [];
-      if (seen.has(id)) continue;
-      seen.add(id);
-      const local = { home, ref, key, id, dirty: false };
-      try {
-        await pending;
-        const snapshot = readSnapshot(await raw(id, home));
-        if (snapshot && snapshot.text !== snapshot.base)
-          results.push({ local, text: snapshot.text });
-      } catch {
-        // An unreadable local edit still masks the saved document.
-        results.push({ local });
-      }
+      const batch = addresses.slice(i, i + recoveryBatchSize);
+      const ids = await Promise.all(
+        batch.map(({ ref, key }) => identity(home, ref.kind, key)),
+      );
+      // Deduplicate in locator order before reads can complete out of order.
+      const entries = await Promise.all(
+        batch.map(async ({ ref, key }, index) => {
+          const id = ids[index];
+          if (seen.has(id)) return;
+          seen.add(id);
+          const local = { home, ref, key, id, dirty: false };
+          try {
+            await pending;
+            if (!current()) return;
+            const snapshot = readSnapshot(
+              await raw(id, home, undefined, current),
+            );
+            if (snapshot && snapshot.text !== snapshot.base)
+              return { local, text: snapshot.text };
+          } catch {
+            // An unreadable local edit still masks the saved document.
+            return { local };
+          }
+        }),
+      );
+      for (const entry of entries) if (entry) results.push(entry);
     }
     return current() ? results : [];
   }
@@ -342,7 +369,6 @@ export function recoveryStore({ workspaceState: state, secrets }: Storage) {
       const { id, home, ref, key } = entry;
       const record = state.get<Locator | Forgotten>(recoveryPrefix + id);
       if (
-        !namespace ||
         !record ||
         "forgotten" in record ||
         !record.scoped ||
@@ -351,14 +377,14 @@ export function recoveryStore({ workspaceState: state, secrets }: Storage) {
         record.ref.kind !== ref.kind ||
         record.ref.id !== ref.id ||
         (await identity(home, ref.kind, key)) !== id ||
-        (await secrets.get(secretKey(id))) !== undefined ||
+        (namespace && (await secrets.get(secretKey(id))) !== undefined) ||
         !current()
       )
         return false;
       // Retire old tab locators without deleting any secret.
       if (
         !(await retireTabs(id, home, current)) ||
-        (await secrets.get(secretKey(id))) !== undefined ||
+        (namespace && (await secrets.get(secretKey(id))) !== undefined) ||
         !current()
       )
         return false;
@@ -378,6 +404,7 @@ export function recoveryStore({ workspaceState: state, secrets }: Storage) {
     persistIfUnchanged,
     read,
     tab,
+    restorableTab,
     remember,
     forget,
     hasDrafts,

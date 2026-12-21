@@ -406,3 +406,30 @@ test("pins for documents now owned by YAML files leave normal file choices in pl
   assert.ok(items.every((item) => !item.description.includes("Pinned")));
   assert.deepEqual(items[2].file, { key: "original" });
 });
+
+test("the picker translates ownership and missing documents without changing Explorer's kind identifiers", async () => {
+  const { initializeTranslations } = await import("../../../src/i18n.ts");
+  const { documentCatalog } =
+    await import("../../../src/editor/workspace/document-picker.ts");
+  const labels: Record<string, string> = {
+    dashboards: "overzichten",
+    "Managed · Read only": "Beheerd · Alleen-lezen",
+    "YAML file · Requires a linked source · Save writes to file":
+      "YAML-bestand · Gekoppelde bron vereist · Opslaan schrijft naar bestand",
+  };
+  initializeTranslations("nl", {
+    t: (key: string) => labels[key] ?? key,
+  } as Parameters<typeof initializeTranslations>[1]);
+  const { remote } = fixture(["dashboard.open"]);
+  const { items } = await documentChoices(remote);
+  assert.deepEqual(
+    items.map((item) => item.detail),
+    [
+      "Beheerd · Alleen-lezen",
+      "YAML-bestand · Gekoppelde bron vereist · Opslaan schrijft naar bestand",
+    ],
+  );
+  const offline = fixture(all, true).remote;
+  assert.deepEqual((await documentChoices(offline)).missing, ["overzichten"]);
+  assert.deepEqual((await documentCatalog(offline)).missing, ["dashboard"]);
+});

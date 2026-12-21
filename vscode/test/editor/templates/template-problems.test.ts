@@ -5,6 +5,8 @@ import type { Diagnostic, ExtensionContext } from "vscode";
 import type { Remote } from "../../../src/connection/session.ts";
 import type { Draft } from "../../../src/editor/drafts/draft.ts";
 
+import { documentSections } from "../../../src/editor/configuration/sections.ts";
+import { setImmediate as tick } from "node:timers/promises";
 import { actionIssues } from "../../../src/editor/validation/action-issues.ts";
 import { targetReferences } from "../../../src/editor/targets/target-references.ts";
 
@@ -12,7 +14,7 @@ const api =
   "data:text/javascript," +
   encodeURIComponent(`
 export const commands={registerCommand(id,callback){this[id]=callback}};
-export const window={setStatusBarMessage(){}, showErrorMessage(message){throw new Error(message)}};
+export const window={onDidChangeVisibleTextEditors(){},setStatusBarMessage(){}, showErrorMessage(message){throw new Error(message)}};
 export const languages={onDidChangeDiagnostics(fn){this.changed=fn},registerCodeActionsProvider(selector,provider){this.provider=provider}};
 export const workspace={
   isTrusted:true,getConfiguration:()=>({get:(_,fallback)=>fallback}),
@@ -66,9 +68,20 @@ const finding = {
   },
 };
 
-function fixture(issue: unknown = finding, yaml = text) {
+function fixture(
+  issue: unknown = finding,
+  yaml = text,
+  scheme = "spook",
+  auto = false,
+) {
   const text = yaml;
-  const uri = { scheme: "spook", toString: () => "spook:/ghost.yaml" };
+  const uri = {
+    scheme,
+    path: "/ghost.yaml",
+    toString: () => scheme + ":/ghost.yaml",
+  };
+  let linked = true;
+  const sent: string[] = [];
   const doc = {
     uri,
     version: 1,
@@ -85,6 +98,13 @@ function fixture(issue: unknown = finding, yaml = text) {
       result: { capabilities: ["template.check"] },
       async request(type: string, payload: unknown) {
         assert.equal(type, "spook/template/check");
+        if (scheme !== "spook") {
+          const { text } = payload as { text: string };
+          sent.push(text);
+          const start = text.lastIndexOf("On");
+          return { findings: [{ ...finding, from: start, to: start + 2 }] };
+        }
+        sent.push((payload as { text: string }).text);
         assert.deepEqual(payload, {
           mode: "yaml",
           text,
@@ -113,13 +133,27 @@ function fixture(issue: unknown = finding, yaml = text) {
   });
   window.activeTextEditor = { document: doc };
   workspace.textDocuments = [doc];
+  workspace.getConfiguration = () => ({ get: () => auto });
+  window.visibleTextEditors = [window.activeTextEditor];
   const changeHome = registerTemplateChecks(
     { subscriptions: [] } as unknown as ExtensionContext,
-    (id) => (id === uri ? draft : undefined),
+    (id) => (id === uri && scheme === "spook" ? draft : undefined),
+    async (document) =>
+      linked
+        ? {
+            sections: documentSections(document, "script"),
+            current: () => linked,
+          }
+        : undefined,
   );
   changeHome(remote);
   return {
     doc,
+    sent,
+    unlink: () => {
+      linked = false;
+      changeHome.refreshFiles();
+    },
     reconnect: () => changeHome({ ...remote }),
     published: () => published,
     reply(next: unknown) {
@@ -307,4 +341,68 @@ test("failed rechecks keep same-version fixes and reconcile local warnings until
   h.local([]);
   assert.deepEqual(h.published(), []);
   assert.deepEqual(await h.fixes(previous), []);
+});
+
+const linkedYaml = `private:
+  sequence:
+    - delay: !secret delay
+ghost:
+  alias: 👻
+  sequence:
+    - wait_template: "{{ is_state('input_boolean.ghost', 'On') }}"
+`.replaceAll("\n", "\r\n");
+
+test("file template checks isolate a script and map fixes back to the original UTF-16 range", async () => {
+  for (const scheme of ["file", "spook-config"]) {
+    const h = fixture(finding, linkedYaml, scheme);
+    await h.check();
+    assert.equal(h.sent.length, 1);
+    assert.doesNotMatch(h.sent[0], /private|!secret/);
+    const at = linkedYaml.lastIndexOf("On");
+    const range = new Range(at, at + 2);
+    assert.deepEqual(h.published()[0].range, range);
+    const actions = await h.fixes(h.published(), at);
+    assert.equal(actions.length, 2);
+    assert.deepEqual(actions[0].edit.changes, [
+      { uri: h.doc.uri, range, text: "on", metadata: undefined },
+    ]);
+    h.unlink();
+    assert.deepEqual(h.published(), []);
+    assert.deepEqual(await h.fixes(), []);
+  }
+});
+
+test("automatic file checks respect the debounce and drop pending work after unlink", async (t) => {
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  const h = fixture(finding, linkedYaml, "spook-config", true);
+  t.mock.timers.tick(749);
+  await tick();
+  assert.equal(h.sent.length, 0);
+  t.mock.timers.tick(1);
+  await tick();
+  assert.equal(h.sent.length, 1);
+  assert.equal(h.published().length, 1);
+  h.reconnect();
+  t.mock.timers.tick(750);
+  h.unlink();
+  await tick();
+  assert.equal(h.sent.length, 1);
+  assert.deepEqual(h.published(), []);
+});
+
+test("automatic template checks skip managed drafts containing apparent credentials", async (t) => {
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  const blocked = fixture(
+    finding,
+    text + "# password: private\n",
+    "spook",
+    true,
+  );
+  t.mock.timers.tick(750);
+  await tick();
+  assert.deepEqual(blocked.sent, []);
+  const safe = fixture(finding, text, "spook", true);
+  t.mock.timers.tick(750);
+  await tick();
+  assert.equal(safe.sent.length, 1);
 });

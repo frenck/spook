@@ -1,3 +1,4 @@
+import { t } from "../../../i18n.ts";
 import {
   commands,
   StatusBarAlignment,
@@ -24,7 +25,7 @@ export function registerCompetingEdits(
     StatusBarAlignment.Left,
     90,
   );
-  status.name = "Spook linked file changes";
+  status.name = t("Spook linked file changes");
 
   function source(doc: TextDocument) {
     const { uri } = doc;
@@ -40,13 +41,18 @@ export function registerCompetingEdits(
       ? "automation"
       : uri.path.endsWith("/scripts.yaml")
         ? "script"
-        : undefined;
+        : uri.path.endsWith("/scenes.yaml")
+          ? "scene"
+          : undefined;
     if (!kind) return;
     const folder = workspace.getWorkspaceFolder(uri);
     if (
       folder &&
       folder.uri.scheme === uri.scheme &&
-      folder.uri.authority === uri.authority &&
+      (folder.uri.authority === uri.authority ||
+        (uri.scheme === "spook-config" &&
+          folder.uri.authority.toLowerCase() ===
+            uri.authority.toLowerCase())) &&
       folder.uri.path.replace(/\/$/, "") + "/" + managedFile(kind) ===
         uri.path &&
       linked(folder)
@@ -69,7 +75,10 @@ export function registerCompetingEdits(
     const remote = current();
     throw Object.assign(
       new Error(
-        `Home Assistant rewrites all of ${managedFile(draft.kind)}, which has unsaved edits in a linked folder. Save or revert those edits first, then try again. Home Assistant has not written this change.`,
+        t(
+          "Home Assistant rewrites all of {0}, which has unsaved edits in a linked folder. Save or revert those edits first, then try again. Home Assistant has not written this change.",
+          managedFile(draft.kind) ?? file.fileName,
+        ),
       ),
       {
         code: "linked_file_dirty",
@@ -91,10 +100,11 @@ export function registerCompetingEdits(
     if (!doc || !remote) return status.hide();
     const draft = files.lookup(doc.uri);
     if (draft && competing(draft)) {
-      const warning = "Unsaved " + managedFile(draft.kind);
+      const warning = t("Unsaved {0}", managedFile(draft.kind) ?? draft.kind);
       status.text = "$(warning) " + warning;
-      status.tooltip =
-        "Review the linked file. Save or revert its edits before publishing this draft to Home Assistant.";
+      status.tooltip = t(
+        "Review the linked file. Save or revert its edits before publishing this draft to Home Assistant.",
+      );
       status.accessibilityInformation = accessible(warning, status.tooltip);
       status.command = "spook.reviewLinkedFile";
       return status.show();
@@ -115,10 +125,11 @@ export function registerCompetingEdits(
     if (!edits.length) return status.hide();
     const warning =
       edits.length === 1
-        ? "Pending " + kind + " edit"
-        : edits.length + " pending " + kind + " edits";
-    const guidance =
-      "Home Assistant rewrites this file when you publish a managed draft. Review local drafts before editing here.";
+        ? t("Pending {0} edit", t(kind))
+        : t("{0} pending {1} edits", edits.length, t(kind));
+    const guidance = t(
+      "Home Assistant rewrites this file when you publish a managed draft. Review local drafts before editing here.",
+    );
     status.text = "$(warning) " + warning;
     status.tooltip = [guidance, ...edits.slice(0, 5)].join("\n");
     status.accessibilityInformation = accessible(warning, guidance);

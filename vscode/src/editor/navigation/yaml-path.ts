@@ -1,3 +1,4 @@
+import { t } from "../../i18n.ts";
 import { isMap, isNode, isScalar, isSeq, parseDocument, type Node } from "yaml";
 
 import { sections } from "../configuration/sections.ts";
@@ -17,9 +18,11 @@ function root(text: string) {
     keepSourceTokens: true,
   });
   if (doc.errors.some((error) => error.code === "DUPLICATE_KEY"))
-    throw new Error("Resolve duplicate YAML keys before navigating by path.");
+    throw new Error(
+      t("Resolve duplicate YAML keys before navigating by path."),
+    );
   if (doc.errors.length)
-    throw new Error("Fix the YAML syntax before navigating by path.");
+    throw new Error(t("Fix the YAML syntax before navigating by path."));
   return doc.contents;
 }
 
@@ -108,7 +111,9 @@ export function pathAt(text: string, offset: number): string | undefined {
 function segments(input: string): Segment[] {
   const start = /(?:^|[\s@:(])data(?=\[)/u.exec(input);
   const invalid = new Error(
-    "Enter a YAML path such as data['actions'][0] or paste a validation error.",
+    t(
+      "Enter a YAML path such as data['actions'][0] or paste a validation error.",
+    ),
   );
   if (!start) throw invalid;
   const parts: Segment[] = [];
@@ -143,7 +148,8 @@ function segments(input: string): Segment[] {
     offset = segment.lastIndex;
   }
   const rest = input.slice(offset);
-  if (/\bdata\[/u.test(rest)) throw new Error("Paste one YAML path at a time.");
+  if (/\bdata\[/u.test(rest))
+    throw new Error(t("Paste one YAML path at a time."));
   if (/^\s+\[/u.test(rest) || (rest && !/^(?:[.,:;]?(?:\s|$)|\))/u.test(rest)))
     throw invalid;
   return parts;
@@ -173,7 +179,7 @@ export function resolvePath(
   const exact = locate(document, parts);
   if (exact) return exact;
   if (!configuration)
-    throw new Error("This YAML path does not exist in the current draft.");
+    throw new Error(t("This YAML path does not exist in the current draft."));
 
   // Home Assistant may validate a single automation or script. Restrict
   // relative paths to the section under the cursor, never a sibling.
@@ -195,7 +201,9 @@ export function resolvePath(
     }
   }
   throw new Error(
-    "Could not find that path in this file or the current automation or script.",
+    t(
+      "Could not find that path in this file or the current automation or script.",
+    ),
   );
 }
 

@@ -100,3 +100,34 @@ test("refresh stays silent when Home Assistant rejects the refresh token", async
   assert.equal(await sessions.refresh(home), undefined);
   assert.deepEqual(sessions.homes(), []);
 });
+
+test("repair access is bound to the web login that opened it", async (t) => {
+  const sessions = new WebSessions();
+  const remote = { home } as import("../../src/connection/session.ts").Remote;
+  const calls: string[] = [];
+  t.mock.method(globalThis, "fetch", async (url: URL, options: RequestInit) => {
+    calls.push(String(url));
+    if (String(url).endsWith("auth/token"))
+      return Response.json({ access_token: "fresh" });
+    assert.equal(
+      new Headers(options.headers).get("authorization"),
+      "Bearer fresh",
+    );
+    return Response.json({ type: "form" });
+  });
+  sessions.remember(home, { clientId: home, refreshToken: "first" });
+  const watch = await sessions.repairWatch(home)!(remote);
+  const request = remote.repairRequest!;
+  await request(
+    undefined,
+    { handler: "spook", issue_id: "welcome" },
+    new AbortController().signal,
+  );
+  sessions.remember(home, { clientId: home, refreshToken: "next" });
+  await assert.rejects(
+    request("a".repeat(32), {}, new AbortController().signal),
+  );
+  assert.equal(calls.filter((url) => url.includes("repairs/issues")).length, 1);
+  watch.dispose();
+  assert.equal(remote.repairRequest, undefined);
+});

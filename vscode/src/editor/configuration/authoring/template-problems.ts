@@ -1,3 +1,4 @@
+import { t } from "../../../i18n.ts";
 import { isMap, isScalar, isSeq, type Node, type YAMLMap } from "yaml";
 import { typo } from "../../validation/input-schema.ts";
 import { configurationSections } from "./domains.ts";
@@ -47,7 +48,7 @@ export function templateProblems(node: unknown): Analysis["issues"] {
         row.value != null &&
         !/\{[{%#]/.test(String(row.value))
       )
-        warn(row, `Each ${label} must be a YAML mapping.`);
+        warn(row, t("Each {0} must be a YAML mapping.", label));
     }
   }
   function unknown(
@@ -68,15 +69,15 @@ export function templateProblems(node: unknown): Analysis["issues"] {
           : undefined;
     warn(
       key,
-      `Unknown ${label} option.` +
-        (replacement ? ` Did you mean “${replacement}”?` : ""),
+      t("Unknown {0} option.", label) +
+        (replacement ? " " + t("Did you mean {0}?", `“${replacement}”`) : ""),
     );
   }
   function checkEntity(map: YAMLMap, platform: string, triggered: boolean) {
     const names = fields(map);
     if (!names) return;
     const allowed = sensors.get(platform);
-    const label = "template " + platform.replaceAll("_", " ");
+    const label = t("template {0}", platform.replaceAll("_", " "));
     let invalid = false;
     for (const [name, key] of names) {
       if (
@@ -84,7 +85,10 @@ export function templateProblems(node: unknown): Analysis["issues"] {
         (name === "conditions" ||
           (platform === "binary_sensor" && name === "auto_off"))
       )
-        warn(key, `“${name}” requires triggers in the same template block.`);
+        warn(
+          key,
+          t("“{0}” requires triggers in the same template block.", name),
+        );
       else if (allowed && !allowed.includes(name)) {
         invalid = true;
         unknown(names, key, name, allowed, label);
@@ -97,16 +101,16 @@ export function templateProblems(node: unknown): Analysis["issues"] {
             state.value !== "total" &&
             !/\{[{%#]/.test(String(state.value)))
         )
-          warn(key, "“last_reset” requires “state_class” to be “total”.");
+          warn(key, t("“last_reset” requires “state_class” to be “total”."));
       }
     }
     if (allowed && !invalid && !names.has("state")) {
       const first = names.get("name") ?? names.values().next().value ?? map;
-      warn(first, `This ${label} needs a “state” template.`);
+      warn(first, t("This {0} needs a “state” template.", label));
     }
   }
 
-  for (const map of rows(node, "template block")) {
+  for (const map of rows(node, t("template block"))) {
     const names = fields(map);
     if (!names || names.has("use_blueprint") || names.has("blueprint"))
       continue;
@@ -115,32 +119,38 @@ export function templateProblems(node: unknown): Analysis["issues"] {
     for (const [name, key] of names) {
       const modern = legacy.includes(name) ? name + "s" : name;
       if (!keys.includes(name))
-        unknown(names, key, name, keys, "template block");
+        unknown(names, key, name, keys, t("template block"));
       else if (modern !== name && names.has(modern))
         warn(
           key,
-          `Use only “${modern}” instead of combining it with “${name}”.`,
+          t("Use only “{0}” instead of combining it with “{1}”.", modern, name),
         );
       else if (
         names.has("button") &&
         ["triggers", "trigger_variables", "actions"].includes(modern)
       )
-        warn(key, `Template buttons cannot share a block with “${name}”.`);
+        warn(key, t("Template buttons cannot share a block with “{0}”.", name));
       else if (
         !triggered &&
         (modern === "trigger_variables" || modern === "actions")
       )
-        warn(key, `“${name}” requires triggers in the same template block.`);
+        warn(
+          key,
+          t("“{0}” requires triggers in the same template block.", name),
+        );
       else if (
         modern === "triggers" &&
         !hasPlatform &&
         [...names.keys()].every((k) => keys.includes(k))
       )
-        warn(key, "Add a template entity in the same block as these triggers.");
+        warn(
+          key,
+          t("Add a template entity in the same block as these triggers."),
+        );
       else if (platforms.includes(name))
         for (const row of rows(
           map.get(name, true),
-          "template " + name.replaceAll("_", " "),
+          t("template {0}", name.replaceAll("_", " ")),
         ))
           checkEntity(row, name, triggered);
     }

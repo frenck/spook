@@ -36,16 +36,19 @@ export function structurePosition(
     .slice(lineStart, newline < 0 ? undefined : newline)
     .replace(/\r$/, "");
   const column = offset - lineStart;
-  const mode = /^( *mode:[ \t]+)(["']?)(\w*)\2(?:[ \t]+#.*)?[ \t]*$/.exec(line);
-  if (mode && column >= mode[1].length + mode[2].length) {
-    const start = lineStart + mode[1].length + mode[2].length;
-    const end = start + mode[3].length;
+  const prefix = /^ *mode:[ \t]+/.exec(line)?.[0];
+  const mode =
+    prefix &&
+    /^(["']?)(\w*)\1[ \t]*(?:(?<=[ \t])#.*)?$/.exec(line.slice(prefix.length));
+  if (prefix && mode && column >= prefix.length + mode[1].length) {
+    const start = lineStart + prefix.length + mode[1].length;
+    const end = start + mode[2].length;
     if (offset > end) return;
     const source = text.slice(0, start) + "value" + text.slice(end);
     const root = parseDocument(source, { stringKeys: true }).contents;
     if (!isMap(root) || root.has("use_blueprint")) return;
     const value = root.get("mode", true);
-    if (!isScalar(value) || value.range?.[0] !== start - mode[2].length) return;
+    if (!isScalar(value) || value.range?.[0] !== start - mode[1].length) return;
     return {
       start,
       end,

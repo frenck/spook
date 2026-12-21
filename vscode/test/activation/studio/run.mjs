@@ -1,6 +1,7 @@
 import { reportHost } from "../host-report.mjs";
 import { checkTranslated } from "./translated.mjs";
 import { checkAccessibleChecks } from "./accessibility.mjs";
+import { checkIconPages } from "./icon-pages.mjs";
 import {
   installCatalog,
   checkCatalog,
@@ -29,7 +30,9 @@ import { checkUnrelated } from "./unrelated.mjs";
 import { checkMount } from "./mount.mjs";
 import { checkGit } from "./git.mjs";
 import { checkBrowse } from "./browse.mjs";
+import { checkWelcome, checkOrganize } from "./sidebar-review.mjs";
 import { checkLayout } from "./layout.mjs";
+import { checkLegacyUpgrade } from "./legacy.mjs";
 import { checkNested, installNested } from "./nested.mjs";
 import { checkRestart } from "./recovery.mjs";
 import { server } from "./server.mjs";
@@ -38,7 +41,7 @@ import { checkBlueprint } from "../hallway/blueprint.mjs";
 import { checkMovieNight } from "../hallway/movie-night.mjs";
 import { checkComparedInputs } from "../hallway/compare-inputs.mjs";
 import { checkFindEntity } from "../hallway/find-entity.mjs";
-import { checkPair } from "./pair.mjs";
+import { checkPair, checkIntegrationRestart } from "./pair.mjs";
 import { checkListing } from "../adoption/listing.mjs";
 import {
   checkMixed,
@@ -61,19 +64,23 @@ import { checkDiagnostics } from "./diagnostics.mjs";
 import { checkDebugger } from "../debug/studio.mjs";
 import { checkRuns } from "./runs.mjs";
 import { seedRename, checkRename, restoreRename } from "./entity-rename.mjs";
-import { checkLinkedReferences } from "./linked-references.mjs";
+import {
+  checkLinkedReferences,
+  openLinkedFolder,
+} from "./linked-references.mjs";
 import {
   checkDashboardOutline,
   installDashboardOutline,
 } from "./outline-dashboard.mjs";
 import { checkLive } from "./live.mjs";
-import { checkUnlinkedDashboard } from "./unlinked-dashboard.mjs";
+import { checkUnlinkedSources } from "./unlinked-sources.mjs";
 import {
   checkLinkedDashboard,
   installLinkedDashboard,
 } from "./linked-dashboard.mjs";
 import assert from "node:assert/strict";
 import {
+  appendFileSync,
   mkdtempSync,
   mkdirSync,
   readFileSync,
@@ -141,13 +148,13 @@ async function managed(page, home, rollback = false) {
   if (!rollback) {
     await checkBrowse(page);
     await checkFindEntity(page, home);
-    await checkUnlinkedDashboard(page, home);
+    await checkUnlinkedSources(page, home, join(root, "home"));
     await checkLive(page);
     await checkScriptDefault(page);
     await checkScriptLaunch(page);
     await checkAutomationDefinition(page);
     await checkFileScript(page);
-    await checkMixed(page, project);
+    await checkMixed(page, project, home);
     await checkLinkedDashboard(page, home);
     await checkIntegration(page, home);
     console.log("Linked file checks followed the cursor and stopped");
@@ -278,11 +285,18 @@ lovelace:
   use("dist/spook.vsix");
   const testedVersion = installed;
   browser = await chromium.launch();
+  if (process.env.SPOOK_LEGACY_ZIP) {
+    await checkLegacyUpgrade(
+      { directory, root, extensions, browser, installed, preferences },
+      process.env.SPOOK_LEGACY_ZIP,
+    );
+  }
   const empty = join(root, "empty");
   mkdirSync(empty);
+  await run(browser, checkWelcome, undefined, empty);
   await run(browser, (page) => checkListing(page, installed), undefined, empty);
   console.log(
-    "Verified the installed Spook listing, version, icon and three walkthrough steps",
+    "Verified the installed Spook listing, version, icon, release notes link and four walkthrough steps",
   );
   const repository = join(root, "repository");
   installNested(repository);
@@ -356,10 +370,23 @@ lovelace:
     installIntegration(config);
     installDraftPair(config);
     installFileScript(config);
+    appendFileSync(
+      join(config, "configuration.yaml"),
+      `
+history:
+automation yard:
+  - id: "yard_file_check"
+    alias: Yard file check
+    triggers:
+      - trigger: event
+        event_type: spook_test_yard
+    actions: []
+`,
+    );
   });
   writeFileSync(
     join(project, "packages", "customizations.yaml"),
-    "homeassistant:\n  customize:\n    'light.hal':\n      friendly_name: Entry lamp\n",
+    "homeassistant:\n  customize:\n    'light.hal':\n      friendly_name: Entry lamp\n      icon: mdi:lamp\n",
   );
   const accessibleProfile = join(root, "accessible-profile");
   mkdirSync(join(accessibleProfile, "User"), { recursive: true });
@@ -379,7 +406,10 @@ lovelace:
     extensions,
     folder: project,
     browser,
-    check: checkAccessibleChecks,
+    async check(page) {
+      await checkAccessibleChecks(page);
+      await checkIconPages(page);
+    },
     home,
     installed,
   });
@@ -400,7 +430,6 @@ lovelace:
     JSON.stringify({
       ...preferences,
       "spook.references.includeManaged": true,
-      "spook.debug.enabled": true,
     }),
   );
   await seedRename(home, project);
@@ -412,6 +441,8 @@ lovelace:
     folder: project,
     browser,
     check: async (page) => {
+      await openLinkedFolder(page);
+      await checkOrganize(page, home);
       await checkLinkedReferences(page);
       await checkRename(page);
       await checkStateFix(page);
@@ -450,7 +481,7 @@ mqtt:
     "Unrelated configuration.yaml triggered no Studio traffic or link prompt",
   );
   await run(browser, (page) => managed(page, home), home);
-  checkSecretLogs(profile);
+  checkSecretLogs(profile, home.token);
   assert.deepEqual(JSON.parse(readFileSync(settings, "utf8")), preferences);
   writeFileSync(
     settings,
@@ -504,10 +535,20 @@ mqtt:
       assert.notEqual(priorVersion, installed);
       await run(
         browser,
-        (page) => checkPair(page, priorHome, "Original", "New extension"),
+        async (page) => {
+          await checkPair(page, priorHome, "Original", "New extension");
+          await checkIntegrationRestart(
+            page,
+            priorHome,
+            join(root, "negotiated.jsonl"),
+            previousZip,
+            priorVersion,
+            installed,
+          );
+        },
         priorHome,
         alt,
-        priorVersion,
+        [priorVersion, installed, priorVersion],
       );
     } finally {
       await priorHome.close();

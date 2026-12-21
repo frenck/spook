@@ -52,10 +52,12 @@ async function checkDutchEntity(page) {
     .waitFor();
   await keyboard.press("F1");
   await picker.getByPlaceholder(placeholder, { exact: true }).waitFor();
-  await input.fill(">Spook: Find Entity…");
-  await rows.filter({ hasText: "Find Entity…" }).first().waitFor();
+  await input.fill(">Spook: Entiteit zoeken…");
+  await rows.filter({ hasText: "Entiteit zoeken…" }).first().waitFor();
   await keyboard.press("Enter");
-  await picker.getByText("Find entity · Test Home", { exact: true }).waitFor();
+  await picker
+    .getByText("Entiteit zoeken · Test Home", { exact: true })
+    .waitFor();
 
   const id = "automation.browser_smoke";
   const domain = "Automatisering";
@@ -69,7 +71,7 @@ async function checkDutchEntity(page) {
   await result.and(picker.locator(".monaco-list-row.focused")).waitFor();
   await keyboard.press("Enter");
   await rows
-    .filter({ hasText: "Copy entity ID" })
+    .filter({ hasText: "Entiteit-ID kopiëren" })
     .filter({ hasText: id })
     .waitFor();
   await keyboard.press("Escape");

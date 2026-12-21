@@ -1,3 +1,5 @@
+import { chatEnabled, prepareQuestion } from "../copilot-chat.ts";
+import { t } from "../../i18n.ts";
 import { registeredScripts } from "../scripts/identities.ts";
 import { documentOwnership } from "../workspace/ownership.ts";
 import { firmwareNavigation } from "../esphome/navigation.ts";
@@ -17,16 +19,23 @@ import {
   type WorkspaceFolder,
   workspace,
 } from "vscode";
+import { openTab } from "../../connection/integrated-browser.ts";
 import { browserHome } from "../../connection/browser.ts";
-import { entityLink, validLinkId } from "../../connection/entity-link.ts";
+import {
+  entityLink,
+  validLinkId,
+  type Destination,
+} from "../../connection/entity-link.ts";
 import type { Remote } from "../../connection/session.ts";
 import type { ResolveSource } from "../completion/source.ts";
 import { entityReference, type DocumentRef } from "../drafts/draft.ts";
 import { sourceEntity } from "./entity-at.ts";
 import type { Leaf } from "./tree/inventory.ts";
+import { organizeHome } from "./tree/organize.ts";
 import { entityTree } from "./tree/entity-tree.ts";
 import { searchHome } from "./home-picker.ts";
 import { pickEntity } from "./entity-picker.ts";
+import { livePages } from "./inspection/pages.ts";
 import { inspectEntity } from "./inspection/inspector.ts";
 import { compareTarget, explainTarget } from "./targets/explain.ts";
 import { pickDocumentEntity, pickEntityUse } from "./document-entities.ts";
@@ -40,10 +49,12 @@ import type { ResolveInput } from "../navigation/entities/navigation.ts";
 
 type Actions = {
   inputEntity?: ResolveInput;
+  welcomeVisible?: (visible: boolean) => void;
   evidence: (
     remote: Remote,
     owner: DocumentRef,
     target: Focus,
+    direct?: boolean,
   ) => Promise<void>;
   original: (uri: Uri) => string | undefined;
   data: () => HomeData | undefined;
@@ -69,7 +80,42 @@ export function registerEntities(
   let picking: AbortController | undefined;
   const graph = registerGraph(context);
   const firmware = firmwareNavigation(current, actions.linked, diagram);
-  const tree = entityTree(context);
+  const tree = entityTree(
+    context,
+    actions.welcomeVisible,
+    async (source, target, cancelled) => {
+      await organizeHome(tree, current, "move", source, target, cancelled);
+    },
+    (catalog) => pages.refresh(catalog),
+  );
+  const pages = livePages(
+    current,
+    {
+      definition: openDefinition,
+      reveal: (id: string) => tree.reveal(id),
+      runs: actions.runs,
+      local: actions.localReferences,
+      folders: actions.hasFolders,
+    },
+    openInHome,
+    copy,
+    actions.evidence,
+    {
+      data: actions.data,
+      watchChanges: tree.watchChanges,
+      watched: (id: string) => tree.watched.ids().includes(id),
+      toggle,
+      graph: diagram,
+      device: openDevice,
+    },
+  );
+  async function openDevice(remote: Remote, id: string): Promise<void> {
+    const catalog = await tree.load();
+    if (current() !== remote) return;
+    const details = catalog?.deviceDetails(id);
+    if (details) pages.device(remote, details.target, details.leaves);
+  }
+  context.subscriptions.push(pages);
   const { watched } = tree;
   const watch = registerWatch(
     context,
@@ -96,7 +142,7 @@ export function registerEntities(
             void window.showErrorMessage(
               error instanceof Error
                 ? error.message
-                : "Could not inspect this home.",
+                : t("Could not inspect this home."),
             );
         }
       },
@@ -105,7 +151,7 @@ export function registerEntities(
 
   async function copy(id: string) {
     await env.clipboard.writeText(id);
-    window.setStatusBarMessage("$(check) Copied " + id, 2500);
+    window.setStatusBarMessage("$(check) " + t("Copied {0}", id), 2500);
   }
 
   async function toggle(remote: Remote, id: string) {
@@ -114,18 +160,16 @@ export function registerEntities(
       await commands.executeCommand("spook.watch.focus");
   }
 
-  async function openInHome(
-    remote: Remote,
-    kind: "entity" | "device",
-    id?: string,
-  ) {
+  async function openInHome(remote: Remote, kind: Destination, id?: string) {
     const allowed = () =>
       remote === current() && (kind !== "device" || workspace.isTrusted);
     if (!allowed() || !validLinkId(kind, id)) return;
     const base = await browserHome(remote.home);
     if (!base || !allowed()) return;
+    if ((await openTab(remote, allowed, { kind, id }, base)) || !allowed())
+      return;
     if (!(await env.openExternal(Uri.parse(entityLink(base, kind, id)))))
-      throw new Error("Could not open Home Assistant in your browser.");
+      throw new Error(t("Could not open Home Assistant in your browser."));
   }
 
   async function diagram(
@@ -155,6 +199,15 @@ export function registerEntities(
       () => current() === remote,
       actions.data(),
       (dashboard) => actions.open(remote, { kind: "dashboard", id: dashboard }),
+      chatEnabled()
+        ? (counts) =>
+            prepareQuestion(
+              t(
+                "Explain these Home Assistant dependencies and the risks of a change",
+              ),
+              ...counts,
+            )
+        : undefined,
     );
     if (entity && current() === remote) await inspect(remote, entity);
   }
@@ -178,7 +231,7 @@ export function registerEntities(
           const action = registeredScripts(owners).action(id);
           if (!action)
             throw new Error(
-              "Could not identify a unique script key for " + id + ".",
+              t("Could not identify a unique script key for {0}.", id),
             );
           return actions.openDefinition(remote, id, action);
         }
@@ -193,7 +246,7 @@ export function registerEntities(
     const leaf = picked ?? tree.leaf(id);
     if (!leaf) {
       void window.showInformationMessage(
-        id + " is not available on " + remote.name + ".",
+        t("{0} is not available on {1}.", id, remote.name),
       );
       return;
     }
@@ -206,9 +259,24 @@ export function registerEntities(
       !!leaf.source &&
         actions.hasFolders() &&
         (leaf.source !== "helper" || leaf.entity?.editable === false),
+      chatEnabled(),
     );
     if (current() !== remote) return;
     switch (result) {
+      case "explain": {
+        const domain = id.split(".")[0];
+        return prepareQuestion(
+          t(
+            "Explain how to use this type of Home Assistant entity in an automation",
+          ),
+          /^[a-z][a-z0-9_]{0,48}$/.test(domain)
+            ? t("Domain") + " · " + domain
+            : "",
+          leaf.disabled ? t("Disabled") : "",
+          leaf.hidden ? t("Hidden") : "",
+          leaf.entity?.state === "unavailable" ? t("Unavailable") : "",
+        );
+      }
       case "graph":
         return diagram(remote, id);
       case "xray":
@@ -304,7 +372,7 @@ export function registerEntities(
           : pickEntity(
               remote.name,
               catalog.entities.values(),
-              mode === "watch" ? "Toggle watch" : "Find entity",
+              mode === "watch" ? t("Toggle watch") : t("Find entity"),
               controller.signal,
               mode === "find"
                 ? { remote, local: actions.hasFolders() }
@@ -343,7 +411,7 @@ export function registerEntities(
     if (remote !== current()) return;
     if (!selected)
       throw new Error(
-        "Open a managed document or a linked configuration file.",
+        t("Open a managed document or a linked configuration file."),
       );
     const { source, offset } = selected;
     const { text, kind } = selected.source;
@@ -357,10 +425,12 @@ export function registerEntities(
       mode !== "list" &&
       (source.templateFlow || (kind !== "automation" && kind !== "script"))
     )
-      throw new Error("Place the cursor in an automation or script.");
+      throw new Error(t("Place the cursor in an automation or script."));
     if (mode === "compare" && !selected.managed)
       throw new Error(
-        "Open a managed automation or script to compare its target with the saved version.",
+        t(
+          "Open a managed automation or script to compare its target with the saved version.",
+        ),
       );
     if (!valid()) return;
     const catalog = await tree.load();
@@ -369,7 +439,7 @@ export function registerEntities(
     if (mode === "compare") {
       const saved = actions.original(selected.uri);
       if (saved === undefined)
-        throw new Error("There is no saved version to compare with.");
+        throw new Error(t("There is no saved version to compare with."));
       id = await compareTarget(
         remote,
         saved,
@@ -422,13 +492,30 @@ export function registerEntities(
     command("showEntities", async () =>
       commands.executeCommand("spook.entities.focus"),
     ),
+    command("createFloor", () => organizeHome(tree, current, "floor")),
+    command("createArea", (_, node) =>
+      organizeHome(tree, current, "area", node),
+    ),
+    command("renameRegistryItem", async (remote, node, selected) => {
+      if (Array.isArray(selected) && selected.length > 1) return;
+      const target = await tree.renameTarget(node);
+      if (target && current() === remote)
+        await organizeHome(tree, current, "rename", target);
+    }),
+    command("moveToArea", (_, node) =>
+      organizeHome(tree, current, "move", node),
+    ),
     command("filterEntities", async () => tree.filter()),
     command("groupEntities", async () => tree.group()),
     command("refreshEntities", async () => tree.reload()),
     command("findHome", (remote) => choose(remote, "search")),
     command("findEntity", (remote) => choose(remote, "find")),
     command("inspectEntity", (remote) => choose(remote, "inspect")),
-    command("inspectTreeEntity", async (remote, generation, id) => {
+    command("inspectTreeDevice", async (remote, node) => {
+      const device = tree.selectedDevice(node);
+      if (device) await openDevice(remote, device.id);
+    }),
+    command("inspectTreeEntity", async (remote, generation, id, watch) => {
       if (
         typeof generation !== "number" ||
         typeof id !== "string" ||
@@ -436,7 +523,9 @@ export function registerEntities(
       )
         return;
       await tree.load();
-      return inspect(remote, id);
+      if (watch) return inspect(remote, id);
+      const leaf = tree.clicked(generation, id);
+      if (leaf && current() === remote) pages.entity(remote, leaf);
     }),
     command("toggleWatch", async (remote, node) => {
       if (!node) return choose(remote, "watch");
@@ -461,7 +550,9 @@ export function registerEntities(
       if (remote !== current()) return;
       if (!slug) {
         void window.showInformationMessage(
-          "Home Assistant has no verified Device Builder app for this ESPHome device.",
+          t(
+            "Home Assistant has no verified Device Builder app for this ESPHome device.",
+          ),
         );
         return;
       }
@@ -472,7 +563,7 @@ export function registerEntities(
         workspace.isTrusted &&
         !(await env.openExternal(Uri.parse(new URL("app/" + slug, base).href)))
       )
-        throw new Error("Could not open Device Builder in your browser.");
+        throw new Error(t("Could not open Device Builder in your browser."));
     }),
     command("xrayGraph", async (remote, node) => {
       if (!node) return choose(remote, "graph");
@@ -515,6 +606,14 @@ export function registerEntities(
   );
   return {
     selected: tree.selected,
+    sceneMembers(node: unknown) {
+      const value = tree.location(node);
+      if (value?.kind === "entity") return [value.id];
+      if (value?.kind === "device")
+        return value.members
+          .filter((entry) => entry.kind === "entity")
+          .map((entry) => entry.id);
+    },
     refreshLinks: watch.refreshLinks,
     nameOf: (id: string) => tree.leaf(id)?.name,
     async addWatch(remote: Remote, id: string) {
@@ -531,12 +630,13 @@ export function registerEntities(
     connect(remote?: Remote, source?: HomeData) {
       picking?.abort();
       graph.clear();
+      pages.disconnectExcept(remote);
       tree.connect(remote, source);
       watch.update(remote);
     },
     registryChanged() {
       clearTimeout(timer);
-      timer = setTimeout(() => void tree.refresh(), 350);
+      timer = setTimeout(() => void tree.refresh(pages.hasOpen()), 350);
     },
   };
 }

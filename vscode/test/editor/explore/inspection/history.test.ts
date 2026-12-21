@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import {
+  liveHistory,
   recentStates,
   historyLimit,
 } from "../../../../src/editor/explore/inspection/history.ts";
@@ -63,4 +64,57 @@ test("bound the list to the most recent changes and accept empty history", async
     items: [],
     limited: false,
   });
+});
+
+test("chart includes the initial state, preserves gaps and ignores attribute-only changes", async () => {
+  const { chartStates } =
+    await import("../../../../src/editor/explore/inspection/history.ts");
+  const result = await chartStates(
+    {
+      async request<T>(_type: string, args?: Record<string, unknown>) {
+        assert.equal(args?.include_start_time_state, true);
+        assert.deepEqual(args?.entity_ids, [entity]);
+        assert.equal(args?.no_attributes, true);
+        return {
+          [entity]: [
+            { s: "13", lu: end - 3601, lc: end - 8000 },
+            { s: "13", lu: end - 80, lc: end - 300 },
+            { s: "unavailable", lu: end - 70 },
+            { s: "14", lu: end - 5 },
+            { s: "15", lu: end + 1 },
+          ],
+        } as T;
+      },
+    },
+    entity,
+    1,
+    now,
+  );
+  assert.deepEqual(result.items, [
+    { state: "13", timestamp: now - 3600000 },
+    { state: "unavailable", timestamp: now - 70000 },
+    { state: "14", timestamp: now - 5000 },
+  ]);
+});
+
+test("disappearing and restored states produce a gap even before Recorder answers", (t) => {
+  t.mock.timers.enable({ apis: ["Date"], now });
+  const h = liveHistory();
+  const reading = {
+    id: entity,
+    state: "11",
+    changed: new Date(now).toISOString(),
+  };
+  h.begin(undefined);
+  h.capture(reading);
+  t.mock.timers.tick(1000);
+  h.capture(undefined);
+  t.mock.timers.tick(1000);
+  h.capture(reading);
+  h.merge({ items: [], start: now - 1000, end: now, limited: false });
+  assert.deepEqual(h.plot(3)?.items, [
+    { state: "11", timestamp: now },
+    { state: "unavailable", timestamp: now + 1000 },
+    { state: "11", timestamp: now + 2000 },
+  ]);
 });

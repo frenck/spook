@@ -1,3 +1,4 @@
+import type { parseDocument } from "yaml";
 import type { CompletionSource } from "../completion/source.ts";
 import { referenceCard, type HoverCard } from "../hover/hover-card.ts";
 import {
@@ -9,9 +10,13 @@ import { members, memberCard } from "./members/catalog.ts";
 import { helperCard, methodCard } from "./documentation/helpers.ts";
 import { jinjaPosition } from "./template-position.ts";
 
-export async function templateHover(source: CompletionSource, offset: number) {
+export async function templateHover(
+  source: CompletionSource,
+  offset: number,
+  document?: ReturnType<typeof parseDocument>,
+) {
   const { text, data } = source;
-  const position = jinjaPosition(text, offset);
+  const position = jinjaPosition(text, offset, document);
   if (!position) return;
   const { path, start, end, quote, locals } = position;
   const name = text.slice(start, end);

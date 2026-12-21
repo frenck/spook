@@ -1,3 +1,4 @@
+import { t } from "../../i18n.ts";
 import { mapping } from "../../protocol/values.ts";
 
 type Config = Record<string, unknown>;
@@ -109,12 +110,12 @@ export function planMerge(base: Config, local: Config, remote: Config) {
     conflicts,
     resolve(choices: Choice[]): Config {
       if (choices.length !== conflicts.length)
-        throw new Error("Choose a version for each conflict.");
+        throw new Error(t("Choose a version for each conflict."));
       let index = 0;
       const result = merge(base, local, remote, [], (conflict) => {
         const choice = choices[index++];
         if (choice !== "local" && choice !== "remote")
-          throw new Error("Choose a version for each conflict.");
+          throw new Error(t("Choose a version for each conflict."));
         return conflict[choice];
       });
       return structuredClone(result);

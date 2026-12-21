@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { Session } from "../../../../src/connection/session.ts";
 import test from "node:test";
 import type { Remote } from "../../../../src/connection/session.ts";
 import { attach } from "../../../../src/editor/runs/debug/session.ts";
@@ -9,7 +10,7 @@ const item = { domain, item_id: target.key };
 const point = { ...item, node: "action/0", run_id: "*" };
 const tick = () => new Promise((resolve) => setImmediate(resolve));
 
-function home() {
+function home(scoped = false) {
   const hits: unknown[] = [];
   const warnings: string[] = [];
   const writes: unknown[] = [];
@@ -22,9 +23,15 @@ function home() {
     before: (_type: string) => {},
   };
   const client = {
+    result: { capabilities: scoped ? ["debug.scope"] : [] },
     async subscribe(type: string, fields: unknown, onEvent: typeof listener) {
-      assert.equal(type, "trace/debug/breakpoint/subscribe");
-      assert.deepEqual(fields, {});
+      assert.equal(
+        type,
+        scoped
+          ? "spook/editor/debug_scope"
+          : "trace/debug/breakpoint/subscribe",
+      );
+      assert.deepEqual(fields, scoped ? item : {});
       state.subscriptions++;
       listener = onEvent;
       state.before(type);
@@ -65,6 +72,7 @@ function home() {
   };
   const remote = { home: "https://example.test", client } as unknown as Remote;
   return {
+    remote,
     state,
     list,
     writes,
@@ -78,6 +86,8 @@ function home() {
         (e) => hits.push(e),
         (s) => warnings.push(s),
       ),
+    scopedHit: (run_id: string, scope: unknown) =>
+      listener?.({ ...item, node: point.node, run_id, scope }),
     fire: (node = "action/0", run_id = "run", item_id: string = item.item_id) =>
       listener?.({ ...item, item_id, run_id, node }),
   };
@@ -249,3 +259,83 @@ test("a second simultaneous resume cannot control a subsequent pause", async () 
   ]);
   assert.equal(h.warnings.length, 0);
 });
+
+test("negotiated snapshots stay with their own run and malformed scopes fall back to changes", async () => {
+  const h = home(true);
+  const session = await h.start();
+  await session.set([point.node]);
+  const scope = [
+    {
+      name: "trigger",
+      value: "Trigger",
+      children: [{ name: "platform", value: "time_pattern" }],
+    },
+    {
+      name: "this",
+      value: "Entity",
+      children: [{ name: "entity_id", value: "automation.porch" }],
+    },
+    { name: "sleeping", value: "false" },
+    { name: "lux", value: "12" },
+    {
+      name: "repeat",
+      value: "1 field",
+      children: [{ name: "index", value: "2" }],
+    },
+  ];
+  h.scopedHit("a", scope);
+  h.scopedHit("b", [{ name: "password", value: "private" }]);
+  await tick();
+  assert.deepEqual(h.hits, [
+    { runId: "a", path: point.node, scope },
+    { runId: "b", path: point.node },
+  ]);
+  await session.close();
+  assert.equal(h.state.releases, 1);
+});
+
+for (const code of ["not_found", "timeout"])
+  test("detach after a step returns " + code, async () => {
+    const h = home();
+    const link = await h.start();
+    await link.set([point.node]);
+    h.fire();
+    await tick();
+    h.state.before = (type) => {
+      if (type === "trace/debug/step")
+        throw Object.assign(new Error(), { code });
+    };
+    await assert.rejects(link.resume("run", "step"));
+    await link.close();
+    if (code === "timeout") {
+      assert.equal(h.writes.length, 1);
+      assert.equal(h.warnings.length, 1);
+    } else
+      assert.deepEqual(h.writes.at(-1), [
+        "trace/debug/continue",
+        { ...item, run_id: "run" },
+      ]);
+  });
+for (const switching of [true, false])
+  test(
+    "release pauses before " + (switching ? "switching" : "disconnecting"),
+    async () => {
+      const h = home();
+      h.remote.client.close = () => {
+        h.writes.push("closed");
+      };
+      const session = new Session(() => {});
+      await session.switchTo(async () => h.remote);
+      const link = await h.start();
+      await link.set([point.node]);
+      h.fire();
+      await tick();
+      if (switching) await session.switchTo(async () => home().remote);
+      else await session.disconnect();
+      assert.deepEqual(h.writes.slice(-2), [
+        ["trace/debug/continue", { ...item, run_id: "run" }],
+        "closed",
+      ]);
+      assert.equal(h.state.releases, 1);
+    },
+  );

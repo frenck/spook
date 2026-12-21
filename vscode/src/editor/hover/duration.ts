@@ -1,3 +1,4 @@
+import { locale, t } from "../../i18n.ts";
 import { isMap, isScalar, parseDocument, visit, type YAMLMap } from "yaml";
 import { durationKeys, durationPosition } from "../completion/duration.ts";
 import { placeholders } from "../configuration/tags.ts";
@@ -11,6 +12,15 @@ const units = new Map<string, [number, string]>([
   ["seconds", [1_000, "One second is 1,000 milliseconds."]],
   ["milliseconds", [1, "One millisecond is one thousandth of a second."]],
 ]);
+
+function formatUnit(name: string, value: number) {
+  return new Intl.NumberFormat(locale, {
+    style: "unit",
+    unit: name.slice(0, -1),
+    unitDisplay: "long",
+    useGrouping: false,
+  }).format(value);
+}
 
 function total(row: YAMLMap, allowed: string[]) {
   let remaining = 0;
@@ -39,11 +49,10 @@ function total(row: YAMLMap, allowed: string[]) {
   const parts: string[] = [];
   for (const [name, [size]] of units) {
     const count = Math.floor(remaining / size);
-    if (count)
-      parts.push(count + " " + (count === 1 ? name.slice(0, -1) : name));
+    if (count) parts.push(formatUnit(name, count));
     remaining %= size;
   }
-  return parts.join(", ") || "0 seconds";
+  return parts.join(", ") || formatUnit("seconds", 0);
 }
 
 export async function durationHover(
@@ -93,8 +102,9 @@ export async function durationHover(
   return {
     start,
     end: start + name.length,
-    title: "Duration · " + name,
+    title: t("Duration · {0}", name),
     description:
-      unit[1] + (amount ? " The total duration is " + amount + "." : ""),
+      t(unit[1]) +
+      (amount ? " " + t("The total duration is {0}.", amount) : ""),
   };
 }

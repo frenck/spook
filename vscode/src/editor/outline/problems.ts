@@ -1,3 +1,4 @@
+import { compareText, t } from "../../i18n.ts";
 import type { Diagnostic, TextDocument } from "vscode";
 import type { CompletionSource } from "../completion/source.ts";
 import { display } from "../explore/inspection/attributes.ts";
@@ -36,7 +37,7 @@ export function problemGroup(
     rows.set(identity, {
       id: `problems/${start}/${stop}`,
       label,
-      description: "Line " + (issue.range.start.line + 1),
+      description: t("Line {0}", issue.range.start.line + 1),
       icon: issue.severity === error ? "error" : "warning",
       target: { start, end: stop },
       children: [],
@@ -51,7 +52,7 @@ export function problemGroup(
           : 1
         : a.target!.start - b.target!.start ||
           a.target!.end - b.target!.end ||
-          a.label.localeCompare(b.label),
+          compareText(a.label, b.label),
     )
     .slice(0, limit);
   const counts = new Map<string, number>();
@@ -62,10 +63,10 @@ export function problemGroup(
   }
   return {
     id: "problems",
-    label: "Problems",
+    label: t("Problems"),
     icon: "issues",
     description:
-      rows.size > limit ? `${limit} of ${rows.size}` : String(rows.size),
+      rows.size > limit ? t("{0} of {1}", limit, rows.size) : String(rows.size),
     children,
   };
 }

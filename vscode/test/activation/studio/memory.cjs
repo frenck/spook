@@ -42,7 +42,7 @@ function startSampling(traffic) {
       const { heapUsed, rss, external } = process.memoryUsage();
       const sample = {
         label,
-        heapMiB: mib(heapUsed),
+        heapMiB: heapUsed / 1048576,
         rssMiB: mib(rss),
         externalMiB: mib(external),
         timers: process

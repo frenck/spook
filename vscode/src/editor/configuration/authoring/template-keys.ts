@@ -1,3 +1,4 @@
+import { t } from "../../../i18n.ts";
 import { isMap, isScalar, isSeq, type YAMLMap } from "yaml";
 import type { Fields } from "./configuration-key.ts";
 
@@ -26,28 +27,34 @@ export const platforms = [
 
 export const section: Fields = {
   triggers: [
-    "Template triggers",
-    "Update the entities in this block when a trigger fires.",
+    t("Template triggers"),
+    t("Update the entities in this block when a trigger fires."),
   ],
   trigger_variables: [
-    "Trigger variables",
-    "Define variables for use in trigger templates when Home Assistant sets up this block.",
+    t("Trigger variables"),
+    t(
+      "Define variables for use in trigger templates when Home Assistant sets up this block.",
+    ),
   ],
   conditions: [
-    "Update conditions",
-    "Check these conditions after a trigger fires and before running actions or updating entities.",
+    t("Update conditions"),
+    t(
+      "Check these conditions after a trigger fires and before running actions or updating entities.",
+    ),
   ],
   actions: [
-    "Template actions",
-    "Run actions after a trigger fires and use their response variables in entity templates.",
+    t("Template actions"),
+    t(
+      "Run actions after a trigger fires and use their response variables in entity templates.",
+    ),
   ],
   variables: [
-    "Shared variables",
-    "Define variables for all template entities in this block.",
+    t("Shared variables"),
+    t("Define variables for all template entities in this block."),
   ],
   unique_id: [
-    "Unique ID prefix",
-    "Prefix the unique IDs of all template entities in this block.",
+    t("Unique ID prefix"),
+    t("Prefix the unique IDs of all template entities in this block."),
   ],
 };
 for (const platform of platforms) {
@@ -60,68 +67,82 @@ for (const platform of platforms) {
 
 const blueprint: Fields = {
   use_blueprint: [
-    "Template blueprint",
-    "Create a template entity from a blueprint by specifying its path and inputs.",
+    t("Template blueprint"),
+    t(
+      "Create a template entity from a blueprint by specifying its path and inputs.",
+    ),
   ],
   name: [
-    "Entity name",
-    "Override the name of the entity created by the blueprint.",
+    t("Entity name"),
+    t("Override the name of the entity created by the blueprint."),
   ],
   unique_id: [
-    "Unique ID",
-    "Assign a stable identifier to the entity created by the blueprint.",
+    t("Unique ID"),
+    t("Assign a stable identifier to the entity created by the blueprint."),
   ],
 };
 const instance: Fields = {
   path: [
-    "Blueprint path",
-    "Specify the YAML file relative to the blueprints/template directory.",
+    t("Blueprint path"),
+    t("Specify the YAML file relative to the blueprints/template directory."),
   ],
   input: [
-    "Blueprint inputs",
-    "Map input names declared in the blueprint to their values for this entity.",
+    t("Blueprint inputs"),
+    t(
+      "Map input names declared in the blueprint to their values for this entity.",
+    ),
   ],
 };
 const common: Fields = {
   name: [
-    "Entity name",
-    "Set the name of this template entity using text or a template.",
+    t("Entity name"),
+    t("Set the name of this template entity using text or a template."),
   ],
   default_entity_id: [
-    "Default entity ID",
-    "Suggest an entity ID, including the domain, when Home Assistant creates the entity.",
+    t("Default entity ID"),
+    t(
+      "Suggest an entity ID, including the domain, when Home Assistant creates the entity.",
+    ),
   ],
   unique_id: [
-    "Unique ID",
-    "Give the entity a stable identifier so you can customize it in the user interface.",
+    t("Unique ID"),
+    t(
+      "Give the entity a stable identifier so you can customize it in the user interface.",
+    ),
   ],
   availability: [
-    "Availability template",
-    "Control whether the entity is available. Return true when the source data is ready.",
+    t("Availability template"),
+    t(
+      "Control whether the entity is available. Return true when the source data is ready.",
+    ),
   ],
   icon: [
-    "Entity icon",
-    "Set a static icon or choose one dynamically with a template.",
+    t("Entity icon"),
+    t("Set a static icon or choose one dynamically with a template."),
   ],
   picture: [
-    "Entity picture",
-    "Set the picture URL for this entity using text or a template.",
+    t("Entity picture"),
+    t("Set the picture URL for this entity using text or a template."),
   ],
   attributes: [
-    "Entity attributes",
-    "Define extra state attributes with individual templates or a template returning a mapping.",
+    t("Entity attributes"),
+    t(
+      "Define extra state attributes with individual templates or a template returning a mapping.",
+    ),
   ],
   variables: [
-    "Entity variables",
-    "Define variables for use in this entity’s templates.",
+    t("Entity variables"),
+    t("Define variables for use in this entity’s templates."),
   ],
 };
 export function entity(platform: string, triggered: boolean): Fields {
   const fields = { ...common };
   if (triggered)
     fields.conditions = [
-      "Entity conditions",
-      "Update this entity only when these conditions pass after the trigger fires.",
+      t("Entity conditions"),
+      t(
+        "Update this entity only when these conditions pass after the trigger fires.",
+      ),
     ];
   if (
     [
@@ -140,42 +161,56 @@ export function entity(platform: string, triggered: boolean): Fields {
     ].includes(platform)
   )
     fields.state = [
-      "State template",
-      "Render the value that Home Assistant uses as this entity’s state.",
+      t("State template"),
+      t("Render the value that Home Assistant uses as this entity’s state."),
     ];
-  if (platform === "sensor" || platform === "binary_sensor") {
+  if (
+    platform === "sensor" ||
+    platform === "binary_sensor" ||
+    platform === "number"
+  ) {
     fields.device_class = [
-      "Device class",
-      "Describe what the sensor measures so Home Assistant can display it correctly.",
+      t("Device class"),
+      t(
+        "Describe what the entity measures so Home Assistant can display it correctly.",
+      ),
     ];
     fields.unit_of_measurement = [
-      "Unit of measurement",
-      "Set the unit for the sensor value.",
+      t("Unit of measurement"),
+      t("Set the unit for the entity value."),
     ];
   }
   if (platform === "sensor") {
     fields.state_class = [
-      "State class",
-      "Describe how the value changes over time for long-term statistics.",
+      t("State class"),
+      t("Describe how the value changes over time for long-term statistics."),
     ];
     fields.last_reset = [
-      "Last reset",
-      "For a sensor with state class total, render the time when the total last reset.",
+      t("Last reset"),
+      t(
+        "For a sensor with state class total, render the time when the total last reset.",
+      ),
     ];
   }
   if (platform === "binary_sensor") {
     fields.delay_on = [
-      "On delay",
-      "Set how long the state template must stay true before the sensor turns on.",
+      t("On delay"),
+      t(
+        "Set how long the state template must stay true before the sensor turns on.",
+      ),
     ];
     fields.delay_off = [
-      "Off delay",
-      "Set how long the state template must stay false before the sensor turns off.",
+      t("Off delay"),
+      t(
+        "Set how long the state template must stay false before the sensor turns off.",
+      ),
     ];
     if (triggered)
       fields.auto_off = [
-        "Automatic turn-off",
-        "Turn the binary sensor off automatically after the specified duration.",
+        t("Automatic turn-off"),
+        t(
+          "Turn the binary sensor off automatically after the specified duration.",
+        ),
       ];
   }
   return fields;

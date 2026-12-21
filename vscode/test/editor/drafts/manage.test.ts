@@ -91,3 +91,29 @@ test("dashboard rename preserves local YAML and deletion uses the new revision",
     ["spook/editor/delete_dashboard", { key: "dash-home", revision: "two" }],
   ]);
 });
+
+test("scene rename uses the saved name and edits only the top-level name", async () => {
+  const { remote, calls } = fixture();
+  remote.client.result.capabilities = ["scene.save"];
+  const item = {
+    ...saved,
+    key: "42",
+    config: {
+      name: "Movie night",
+      entities: { "light.hall": { state: "on", name: "Hall" } },
+    },
+  };
+  const draft = new Draft(home, { kind: "scene", id: "scene.movie" }, item);
+  const api = { open: async () => item } as unknown as EditorAPI;
+  assert.equal(await savedName(api, remote, draft), "Movie night");
+  assert.equal(requireSaved(remote, draft, "rename"), remote);
+  const text =
+    "name: Movie night # keep\nentities:\n  light.hall: {state: 'on', name: Hall}\n";
+  const edit = renameAlias(text, "Film: night", "name");
+  assert.equal(
+    text.slice(0, edit.start) + edit.text + text.slice(edit.end),
+    text.replace("Movie night", '"Film: night"'),
+  );
+  await assert.rejects(renameDashboard(remote, draft, "Cinema"), /dashboard/);
+  assert.deepEqual(calls, []);
+});

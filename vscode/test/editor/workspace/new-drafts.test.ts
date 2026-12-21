@@ -12,7 +12,14 @@ import {
 const stub =
   "data:text/javascript," +
   encodeURIComponent(`
-export const commands={},languages={},FileType={File:1},FileChangeType={Changed:1},
+export const commands={},languages={
+  async setTextDocumentLanguage(doc, languageId) {
+    workspace.closed(doc);
+    doc.languageId=languageId;
+    workspace.opened(doc);
+    return doc;
+  }
+},FileType={File:1},FileChangeType={Changed:1},
   FileSystemError={FileNotFound:()=>new Error("Missing file"),Unavailable:message=>new Error(message)},
   Location={},Position={},SymbolInformation={},SymbolKind={};
 export class Disposable {}
@@ -29,7 +36,7 @@ export const workspace={
   onDidCloseTextDocument(listener){this.closed=listener},
   async openTextDocument(uri){
     const text=new TextDecoder().decode(await this.provider.readFile(uri));
-    const document={uri,isClosed:false,isDirty:false,getText:()=>text};
+    const document={uri,languageId:"yaml",isClosed:false,isDirty:false,getText:()=>text};
     this.textDocuments.push(document);
     this.opened(document);
     return document;
@@ -41,7 +48,7 @@ export const workspace={
   },
 };
 `);
-const { workspace } = await import(stub);
+const { workspace, languages } = await import(stub);
 const hooks = registerHooks({
   resolve(name, context, next) {
     return name === "vscode"
@@ -68,7 +75,7 @@ const item: ManagedDocument = {
 const submitted = "# local comment\n" + render(item.config);
 const edited = submitted.replace("Hall", "Evening");
 
-function fixture() {
+function fixture(current?: () => { home: string; name: string }) {
   const state = new Map<string, unknown>();
   const secrets = new Map<string, string>();
   const context = {
@@ -107,7 +114,7 @@ function fixture() {
       return { revision: "r2", loaded: true, load_error: null };
     },
   };
-  const reload = () => registerFiles(context, api);
+  const reload = () => registerFiles(context, api, undefined, current);
   return { reload, files: reload(), api, state, secrets, calls };
 }
 
@@ -142,6 +149,7 @@ test("recover a pending draft offline and adopt the created document in the orig
   const restored = await restarted.reopenLocal(found[0]);
   assert.equal(restored.uri.toString(), doc.uri.toString());
   assert.equal(restored.getText(), submitted);
+  assert.equal(restored.languageId, "spook-yaml");
   const previous = restarted.lookup(restored.uri)!;
   await restarted.adopt(restored.uri, previous, submitted, ref, item);
   const managed = restarted.lookup(restored.uri)!;
@@ -275,8 +283,9 @@ test("switching YAML language mode keeps the same draft and its save location", 
   const { files, calls } = fixture();
   const doc = await files.openNew(home, "automation", submitted);
   const draft = files.lookup(doc.uri)!;
-  workspace.closed(doc);
-  workspace.opened(doc);
+  assert.equal(doc.languageId, "spook-yaml");
+  await languages.setTextDocumentLanguage(doc, "yaml");
+  assert.equal(doc.languageId, "yaml");
   assert.equal(files.lookup(doc.uri), draft);
   await write(doc.uri, edited);
   assert.equal((await files.localChanges()).found[0].key, draft.key);
@@ -385,7 +394,9 @@ test("a confirmed write after tab closure retires the submitted copy or retains 
       revision: "r2",
       config: { ...item.config, alias: "Evening" },
     });
+    const opened = await restarted.openRegistered(next);
     const restored = restarted.lookup(next)!;
+    workspace.close(opened);
     assert.equal(restored.snapshot, undefined);
     assert.equal(
       restored.recovery?.previous?.text,
@@ -422,4 +433,72 @@ test("large reference searches evict old detached addresses without fetching YAM
   await assert.rejects(workspace.provider.stat(first), /Missing file/);
   assert.equal((await workspace.provider.stat(last)).type, 1);
   assert.deepEqual(calls, []);
+});
+
+test("automatic Home Assistant YAML leaves local YAML alone", () => {
+  fixture();
+  const doc = {
+    uri: { scheme: "file", path: "/local/configuration.yaml" },
+    languageId: "yaml",
+  };
+  workspace.opened(doc);
+  assert.equal(doc.languageId, "yaml");
+});
+
+test("breadcrumbs use the connected home's name without changing document identity", async () => {
+  let name = "Canal House";
+  const { files } = fixture(() => ({ home, name }));
+  const uri = await files.sourceUri(home, ref, item.key);
+  assert.equal(uri.path, "/Canal House/automations/hall.yaml");
+  name = "North / West";
+  const renamed = await files.sourceUri(home, ref, item.key);
+  assert.equal(renamed.authority, uri.authority);
+  assert.equal(renamed.path, "/North ∕ West/automations/hall.yaml");
+  name = "..";
+  assert.equal(
+    (await files.sourceUri(home, ref, item.key)).path,
+    "/house.example/automations/hall.yaml",
+  );
+  const other = await files.sourceUri("https://other.example/", ref, item.key);
+  assert.equal(other.path, "/other.example/automations/hall.yaml");
+  assert.notEqual(other.authority, uri.authority);
+});
+
+test("a failed editor open leaves only the durable recovery copy", async (t) => {
+  const { files } = fixture();
+  const open = t.mock.method(workspace, "openTextDocument", async () => {
+    throw Error("cancelled");
+  });
+  await assert.rejects(
+    files.openNew(home, "automation", submitted),
+    /cancelled/,
+  );
+  const [entry] = (await files.localChanges()).found;
+  assert.ok(entry);
+  await assert.rejects(files.reopenLocal(entry), /cancelled/);
+  for (const call of open.mock.calls)
+    assert.equal(files.lookup(call.arguments[0]), undefined);
+  open.mock.restore();
+  const doc = await files.reopenLocal(entry);
+  assert.equal(doc.getText(), submitted);
+  workspace.close(doc);
+});
+
+test("reopening a newer remote revision retires an obsolete undo copy", async () => {
+  const { files, api, reload } = fixture();
+  const uri = await files.attach(home, ref, item);
+  const doc = await workspace.openTextDocument(uri);
+  await write(uri, edited);
+  const draft = files.lookup(uri)!;
+  api.save = async () => ({ revision: "r2", loaded: false, load_error: null });
+  await draft.publish(api, edited);
+  await files.persist(uri, draft);
+  workspace.close(doc);
+  assert.equal(await files.hasDrafts(home), true);
+  const restarted = reload();
+  const opened = await restarted.openRegistered(
+    await restarted.attach(home, ref, { ...item, revision: "r3" }),
+  );
+  workspace.close(opened);
+  assert.equal(await restarted.hasDrafts(home), false);
 });

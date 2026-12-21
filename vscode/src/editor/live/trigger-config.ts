@@ -1,3 +1,4 @@
+import { t } from "../../i18n.ts";
 import { scheduleTrigger } from "./schedule-trigger.ts";
 import { mapping } from "../../protocol/values.ts";
 import type { YAMLMap } from "yaml";
@@ -24,8 +25,10 @@ export function stateTriggerRule(config: unknown) {
     !ids.every((id) => typeof id === "string" && entity.test(id))
   )
     return;
-  const name = trigger === "state" ? "State" : "Numeric state";
-  return name + " trigger for " + ids.join(", ") + ".";
+  const targets = ids.join(", ");
+  return trigger === "state"
+    ? t("State trigger for {0}.", targets)
+    : t("Numeric state trigger for {0}.", targets);
 }
 
 export function triggerConfig(

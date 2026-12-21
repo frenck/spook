@@ -1,3 +1,4 @@
+import { t } from "../../i18n.ts";
 import {
   commands,
   Selection,
@@ -30,8 +31,8 @@ function choice(part: DashboardPart, doc: TextDocument) {
     part,
     label: `$(${icons[part.kind]}) ${part.name.replaceAll("$(", "\\$(")}`,
     description: [
-      (part.detail || part.kind).replaceAll("$(", "\\$("),
-      `Line ${line}`,
+      (part.detail || t(part.kind)).replaceAll("$(", "\\$("),
+      t("Line {0}", line),
     ].join(" · "),
     detail: [part.breadcrumb, part.search]
       .filter(Boolean)
@@ -65,7 +66,9 @@ export function registerDashboardNavigation(
       source.text !== doc.getText()
     ) {
       void window.showInformationMessage(
-        "Open a managed dashboard or a YAML dashboard declared in configuration.yaml.",
+        t(
+          "Open a managed dashboard or a YAML dashboard declared in configuration.yaml.",
+        ),
       );
       return;
     }
@@ -94,20 +97,24 @@ export function registerDashboardNavigation(
         [
           ...items,
           {
-            label: "$(unfold) Show entire dashboard",
+            label: "$(unfold) " + t("Show entire dashboard"),
             part: undefined,
             detail: items.length
               ? undefined
               : generated
-                ? "Home Assistant generates the cards from a strategy at runtime."
-                : "No dashboard parts found. Check the views list in this YAML.",
+                ? t(
+                    "Home Assistant generates the cards from a strategy at runtime.",
+                  )
+                : t(
+                    "No dashboard parts found. Check the views list in this YAML.",
+                  ),
           },
         ],
         {
-          title: focus ? "Focus Dashboard Part" : "Go to Dashboard Part",
+          title: focus ? t("Focus Dashboard Part") : t("Go to Dashboard Part"),
           placeHolder: items.length
-            ? "Search by title, entity ID, action or navigation path"
-            : "No dashboard parts to navigate",
+            ? t("Search by title, entity ID, action or navigation path")
+            : t("No dashboard parts to navigate"),
           matchOnDescription: true,
           matchOnDetail: true,
         },

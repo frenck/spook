@@ -1,3 +1,4 @@
+import { isSafeVariableName } from "./step-changes.ts";
 import { mapping } from "../../protocol/values.ts";
 import { safeValue, type RecordedInputs } from "./input-diff.ts";
 import { timestamp, type RecordedVisit } from "./trace-data.ts";
@@ -26,13 +27,15 @@ export function recordedInputs(
   )
     return;
   const variables = entry.changed_variables;
-  const data = new Map<string, number | boolean | string>();
+  const data = new Map<string, number | boolean | string | null>();
   if (trigger) {
     const details = variables.trigger;
     if (!mapping(details)) return;
     for (const field of ["idx", "platform", "entity_id"]) {
+      if (!Object.hasOwn(details, field)) continue;
       const value = details[field];
       const key = "trigger." + field;
+      data.set(key, null);
       if (
         (typeof value === "string" || typeof value === "number") &&
         safeValue(key, value)
@@ -43,15 +46,13 @@ export function recordedInputs(
   }
   if (!mapping(config.fields)) return;
   for (const [name, field] of Object.entries(config.fields)) {
-    if (
-      !mapping(field) ||
-      !mapping(field.selector) ||
-      !Object.hasOwn(variables, name)
-    )
-      continue;
+    if (!isSafeVariableName(name) || !Object.hasOwn(variables, name)) continue;
     const value = variables[name];
     const key = "field." + name;
-    if (!safeValue(key, value)) continue;
+    // Keep presence only so the other side cannot report a missing field.
+    data.set(key, null);
+    if (!mapping(field) || !mapping(field.selector) || !safeValue(key, value))
+      continue;
     const selector = field.selector;
     if (Object.keys(selector).length !== 1) continue;
     if (

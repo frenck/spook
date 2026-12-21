@@ -1,3 +1,4 @@
+import { t } from "../../i18n.ts";
 import { isScalar, type YAMLMap } from "yaml";
 import { automationSlots } from "../automations/automation-rows.ts";
 
@@ -34,8 +35,9 @@ export function deviceCleanup(
     advice.push({
       start,
       end,
-      message:
+      message: t(
         "This device trigger may need updating if you replace the device. Review whether an entity state or event trigger can detect the same change before switching.",
+      ),
     });
   }
   return advice;

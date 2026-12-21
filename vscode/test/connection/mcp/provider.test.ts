@@ -1,8 +1,12 @@
 import assert from "node:assert/strict";
+import { once } from "node:events";
+import { createServer } from "node:http";
 import test from "node:test";
 import { setImmediate as tick } from "node:timers/promises";
 import type { ExtensionContext } from "vscode";
-import type { Remote } from "../../../src/connection/session.ts";
+import { desktopMcp } from "../../../src/desktop/mcp-proxy.ts";
+import { sessionWatch } from "../../../src/desktop/session-watch.ts";
+import { Session, type Remote } from "../../../src/connection/session.ts";
 import {
   commands,
   workspace,
@@ -34,6 +38,8 @@ function remote(home: string, name = "Home", homeassistant = "2026.12.1") {
 }
 
 function host({
+  proxy = undefined as typeof desktopMcp.start | undefined,
+  desktop = false,
   browserUrl = "",
   supported = true,
   trusted = true,
@@ -89,6 +95,21 @@ function host({
     trust.add(listener);
     return { dispose: () => trust.delete(listener) };
   };
+  const events = new Map<string, () => void>();
+  const on = (kind: string) => (listener: () => void) => {
+    events.set(kind, listener);
+    return { dispose: () => events.delete(kind) };
+  };
+  workspace.onDidChangeWorkspaceFolders = on("folders");
+  workspace.createFileSystemWatcher = (pattern: string) => {
+    assert.equal(pattern, "**/.vscode/mcp.json");
+    return {
+      onDidCreate: on("create"),
+      onDidChange: on("change"),
+      onDidDelete: on("delete"),
+      dispose() {},
+    };
+  };
   workspace.fs = {
     async readFile(uri: { path: string }) {
       reads.push(uri.path);
@@ -100,12 +121,21 @@ function host({
 
   let current: Remote | undefined;
   const context = { subscriptions } as unknown as ExtensionContext;
-  const { update, status } = registerMcp(context, () => current);
+  const { update, status } = registerMcp(
+    context,
+    () => current,
+    desktop
+      ? desktopMcp
+      : proxy
+        ? { ...desktopMcp, start: proxy, ready: () => true }
+        : undefined,
+  );
   const changes: number[] = [];
   provider?.onDidChangeMcpServerDefinitions(() => changes.push(changes.length));
 
   return {
     status,
+    events,
     contexts,
     reads,
     registered,
@@ -290,6 +320,7 @@ test("enabling MCP with an unsaved secrets.yaml tab publishes only the server ad
   mcp.connect(home);
   assert.deepEqual(await mcp.definitions(), []);
   notify([{ type: "added", entry: { domain: "mcp_server", state: "loaded" } }]);
+  assert.equal(home.mcpServer, true);
   const [offered] = await mcp.definitions();
   const resolved = await mcp.provider().resolveMcpServerDefinition(offered);
   assert.ok(resolved);
@@ -438,6 +469,7 @@ test("discover setup, disable and removal without reconnecting or leaking change
   assert.equal(first.uri.toString(), "https://home.example.org/api/mcp");
   assert.equal(await mcp.status(), "offered");
   send([{ type: "updated", entry: { ...entry, disabled_by: "user" } }]);
+  assert.equal(await mcp.status(), "inactive");
   assert.equal(
     await mcp.provider().resolveMcpServerDefinition(first),
     undefined,
@@ -478,4 +510,258 @@ test("explain opt-out, trust, server and URL prerequisites separately", async ()
       assert.equal(subscribed, false);
     mcp.dispose();
   }
+});
+
+test("desktop discovery works without resolve and reuses the proxy until disconnect", async (t) => {
+  let launches = 0;
+  let lifetime!: AbortSignal;
+  const mcp = host({
+    proxy: async (_, signal) => {
+      lifetime = signal;
+      launches++;
+      return {
+        url: "http://127.0.0.1:12345/api/mcp",
+        authorization: "Bearer local-only",
+      };
+    },
+  });
+  t.after(() => mcp.dispose());
+  mcp.connect(remote("https://home.example/"));
+  const [original] = await mcp.definitions();
+  assert.equal(launches, 1);
+  const start = (server: Definition) =>
+    mcp.provider().resolveMcpServerDefinition(server);
+  assert.equal(await start({ ...original }), undefined);
+  const result = await start(original);
+  assert.equal(result?.headers?.Authorization, "Bearer local-only");
+  assert.equal(result?.uri.toString(), "http://127.0.0.1:12345/api/mcp");
+  assert.equal(original.headers?.Authorization, "Bearer local-only");
+  assert.equal(original.uri.toString(), "http://127.0.0.1:12345/api/mcp");
+  assert.equal(original, result);
+  await start(original);
+  assert.equal(launches, 1);
+  assert.equal(lifetime.aborted, false);
+  mcp.connect(undefined);
+  assert.equal(lifetime.aborted, true);
+});
+test("desktop rejects late authorization after account replacement, opt-out or disconnect", async () => {
+  for (const mode of ["replace", "disable", "disconnect"]) {
+    let enter!: (signal: AbortSignal) => void;
+    let finish!: () => void;
+    const entered = new Promise<AbortSignal>((resolve) => {
+      enter = resolve;
+    });
+    const pending = new Promise<void>((resolve) => {
+      finish = resolve;
+    });
+    const mcp = host({
+      proxy: async (_, signal) => {
+        enter(signal);
+        await pending;
+        return { url: "http://127.0.0.1:12345/api/mcp", authorization: "late" };
+      },
+    });
+    mcp.connect(remote("https://home.example/"));
+    const result = mcp.definitions();
+    const signal = await entered;
+    if (mode === "disable") mcp.setEnabled(false);
+    else
+      mcp.connect(
+        mode === "replace" ? remote("https://home.example/") : undefined,
+      );
+    assert.ok(signal.aborted);
+    finish();
+    assert.deepEqual(await result, []);
+    mcp.dispose();
+  }
+});
+test("Studio never borrows a desktop credential", async () => {
+  const mcp = host({
+    browserUrl: "https://studio.example/",
+    proxy: async () => assert.fail(),
+  });
+  mcp.connect(remote("https://studio-code-server.invalid/"));
+  const [server] = await mcp.definitions();
+  assert.equal(await mcp.provider().resolveMcpServerDefinition(server), server);
+  mcp.dispose();
+});
+
+test("workspace MCP file and folder changes keep status and published definitions in sync", async () => {
+  const path = "/project/.vscode/mcp.json";
+  const duplicate = JSON.stringify({
+    servers: { home: { url: "https://home.example.org/api/mcp" } },
+  });
+  const files: Record<string, string> = {
+    "/other/.vscode/mcp.json": duplicate,
+  };
+  let lifetime!: AbortSignal;
+  const mcp = host({
+    files,
+    proxy: async (_, signal) => {
+      lifetime = signal;
+      return { url: "http://127.0.0.1:12345/api/mcp", authorization: "local" };
+    },
+  });
+  mcp.connect(remote("https://home.example.org/"));
+  const [original] = await mcp.definitions();
+  await mcp.provider().resolveMcpServerDefinition(original);
+  async function check(event: string, offered: boolean) {
+    mcp.events.get(event)!();
+    assert.equal(await mcp.status(), offered ? "offered" : "duplicate");
+    assert.equal((await mcp.definitions()).length, offered ? 1 : 0);
+    assert.equal(mcp.context(), offered);
+  }
+  files[path] = duplicate;
+  await check("create", false);
+  assert.equal(lifetime.aborted, true);
+  files[path] = "{}";
+  await check("change", true);
+  files[path] = duplicate;
+  await check("change", false);
+  delete files[path];
+  await check("delete", true);
+  workspace.workspaceFolders.push({ uri: { path: "/other" } });
+  await check("folders", false);
+  workspace.workspaceFolders.pop();
+  await check("folders", true);
+  mcp.dispose();
+  assert.equal(mcp.events.size, 0);
+});
+
+test("desktop editing stays available while a new login is saved, MCP waits for verification", async (t) => {
+  const mcp = host({ desktop: true });
+  const session = new Session(mcp.connect);
+  const target = remote("https://home.example.org/");
+  target.client.close = () => {};
+  t.after(() => {
+    session.disconnect();
+    mcp.dispose();
+  });
+  await session.switchTo(async () => target);
+  assert.equal(session.current, target);
+  assert.equal(await mcp.status(), "signin");
+  assert.deepEqual(await mcp.definitions(), []);
+  let finish!: () => void;
+  const pending = new Promise<void>((resolve) => {
+    finish = resolve;
+  });
+  const watch = sessionWatch(
+    { onDidChange: () => ({ dispose() {} }) },
+    {
+      get: async () => {
+        await pending;
+        return { home: target.home, clientId: "editor", refreshToken: "saved" };
+      },
+    },
+    target.home,
+    "saved",
+  );
+  const saving = session.watchSaved(target, watch);
+  assert.deepEqual(await mcp.definitions(), []);
+  finish();
+  await saving;
+  assert.equal(await mcp.status(), "offered");
+  assert.equal((await mcp.definitions()).length, 1);
+});
+
+test("MCP workspace events cannot bypass the account switch pause or republish after disposal", async (t) => {
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  const mcp = host({
+    proxy: async () => ({
+      url: "http://127.0.0.1:12345/api/mcp",
+      authorization: "local",
+    }),
+  });
+  const connect = () => mcp.connect(remote("https://home.example.org/"));
+  connect();
+  assert.equal((await mcp.definitions()).length, 1);
+  connect();
+  mcp.events.get("change")!();
+  mcp.events.get("folders")!();
+  mcp.setEnabled(true);
+  t.mock.timers.tick(1999);
+  assert.deepEqual(await mcp.definitions(), []);
+  assert.equal(mcp.context(), false);
+  t.mock.timers.tick(1);
+  assert.equal((await mcp.definitions()).length, 1);
+  connect();
+  mcp.dispose();
+  const changes = mcp.changes.length;
+  t.mock.timers.tick(2000);
+  assert.equal(mcp.changes.length, changes);
+  assert.equal(mcp.context(), false);
+});
+
+test("desktop proxy failure never publishes the unauthenticated home", async () => {
+  const mcp = host({
+    proxy: async () => {
+      throw new Error("listen failed");
+    },
+  });
+  mcp.connect(remote("https://home.example/"));
+  assert.deepEqual(await mcp.definitions(), []);
+  assert.equal(await mcp.status(), "failed");
+  mcp.dispose();
+});
+
+test("Agent Host can call tools concurrently from discovery alone", async (t) => {
+  let exchanges = 0;
+  const calls: string[] = [];
+  const home = createServer((req, res) => {
+    req.resume();
+    if (req.url === "/auth/token") {
+      exchanges++;
+      res.end(
+        JSON.stringify({ access_token: "upstream-only", expires_in: 300 }),
+      );
+      return;
+    }
+    assert.equal(req.url, "/api/mcp");
+    calls.push(req.headers.authorization ?? "");
+    res.end("{}");
+  });
+  const mcp = host({ desktop: true });
+  t.after(() => {
+    mcp.dispose();
+    home.close();
+    home.closeAllConnections();
+  });
+  home.listen(0, "127.0.0.1");
+  await once(home, "listening");
+  const address = home.address();
+  assert.ok(address && typeof address !== "string");
+  const url = "http://127.0.0.1:" + address.port + "/";
+  const target = remote(url);
+  const saved = { home: url, clientId: "editor", refreshToken: "saved-only" };
+  const sub = await sessionWatch(
+    { onDidChange: () => ({ dispose() {} }) },
+    { get: async () => saved },
+    url,
+    saved.refreshToken,
+  )(target);
+  t.after(() => sub.dispose());
+  mcp.connect(target);
+  const [server] = await mcp.definitions();
+  assert.doesNotMatch(JSON.stringify(server), /saved-only|upstream-only/);
+  assert.notEqual(server.uri.toString(), url + "api/mcp");
+  const send = (headers?: Record<string, string>) =>
+    fetch(server.uri.toString(), {
+      method: "POST",
+      headers: { ...headers, "Content-Type": "application/json" },
+      body: "{}",
+    }).then(async (response) => {
+      await response.text();
+      return response.status;
+    });
+  assert.equal(await send(), 403);
+  assert.deepEqual(
+    await Promise.all([
+      send(server.headers),
+      send(server.headers),
+      send(server.headers),
+    ]),
+    [200, 200, 200],
+  );
+  assert.equal(exchanges, 1);
+  assert.deepEqual(calls, Array(3).fill("Bearer upstream-only"));
 });

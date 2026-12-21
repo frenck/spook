@@ -3,6 +3,7 @@ import { inBlueprintInput } from "./blueprints/input-hover.ts";
 import { templateFlows } from "./template-flows.ts";
 import { templateSource } from "../variables/template-scope.ts";
 import { flowContext } from "./package-scope.ts";
+import { workspaceHome } from "../workspace/home-workspace.ts";
 import { linkedSource } from "./source/linked-source.ts";
 import { workspace, type ExtensionContext, type TextDocument } from "vscode";
 import type { Remote } from "../../connection/session.ts";
@@ -33,6 +34,7 @@ export function registerLinkedEditor(
     select,
     changed,
     connectLinked,
+    workspaceHome(context, "spook-config"),
   );
 
   async function localSource(doc: TextDocument) {
@@ -151,6 +153,10 @@ export function registerLinkedEditor(
       ),
     refreshStatus: binding.refresh,
     configurationCreated: binding.configurationCreated,
+    activeConfiguration: binding.activeConfiguration,
+    activeDashboard: binding.activeDashboard,
+    updateTopics: binding.updateTopics,
+    activeTopics: binding.activeTopics,
     changeHome(home?: HomeData) {
       data = home && linkedData(home);
       void binding.refresh();

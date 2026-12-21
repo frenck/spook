@@ -1,0 +1,96 @@
+import { htmlText, scriptValue } from "../../webview-text.ts";
+import { t, locale } from "../../i18n.ts";
+export function previewPage() {
+  const nonce = crypto.randomUUID();
+  return `<!doctype html>
+<html lang="${locale}"><head><meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; form-action 'none'; script-src 'nonce-${nonce}'; style-src 'nonce-${nonce}'">
+<style nonce="${nonce}">
+body {padding: 20px; overflow-wrap:anywhere; color:var(--vscode-editor-foreground)}
+h1 {font-size:1.55em;margin:0} h2 {font-size:1.1em;margin:0}
+header,nav,.row {display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+header,.row {justify-content:space-between}
+small,p,.unsupported {color:var(--vscode-descriptionForeground)}
+p {line-height:1.45}
+nav {border-bottom:1px solid var(--vscode-panel-border);margin:18px 0;gap:0}
+button {border:none;border-bottom:3px solid transparent;padding:10px 14px;background:none;color:inherit;cursor:pointer}
+button[aria-pressed=true] {border-color:var(--vscode-focusBorder);font-weight:bold}
+button:hover {background:var(--vscode-list-hoverBackground)}
+main {columns:300px;column-gap:14px}
+section {min-width:0;display:grid;align-content:start;gap:12px;border:1px solid var(--vscode-panel-border);border-radius:14px;background:var(--vscode-sideBar-background);padding:16px}
+main>section {break-inside:avoid;margin-bottom:14px}
+.row,.heading,.vertical-stack,.horizontal-stack,.grid {border:0;background:none;padding:0}
+.row {display:flex;padding:5px 0}
+.unsupported {border-style:dashed}
+strong {color:var(--vscode-textLink-foreground);font-size:1.5em}
+.row strong {font-size:1em}
+.markdown div {white-space:pre-wrap;line-height:1.5}
+.horizontal-stack {grid-auto-flow:column;grid-auto-columns:minmax(0,1fr)}
+.glance {grid-template-columns:repeat(auto-fit,minmax(min(100%,90px),1fr))}
+h2 {grid-column:1/-1}
+${Array.from({ length: 12 }, (_, i) => ".cols" + (i + 1) + "{grid-template-columns:repeat(" + (i + 1) + ",minmax(0,1fr))}").join("")}
+</style></head>
+<body><header><h1>${htmlText("Dashboard preview")}</h1><small id="status" role="status"></small></header>
+<p>${htmlText("Read-only layout preview. Markdown and templates appear as text. Actions, visibility rules, themes and custom cards do not run.")}</p>
+<nav aria-label="${htmlText("Views")}"></nav><main></main>
+<script nonce="${nonce}">
+const api=acquireVsCodeApi(), main=document.querySelector("main"), nav=document.querySelector("nav"), statusLine=document.querySelector("#status");
+const rows=[];
+function add(parent,tag,text){
+  const node=document.createElement(tag);
+  if(text)node.textContent=text;
+  parent.append(node);
+  return node;
+}
+function updateText(node,text){
+  if(node.textContent!==text)node.textContent=text;
+}
+function draw(parent,card){
+  const el=add(parent,"section");
+  el.className=card.kind;
+  if(card.kind==="unsupported"){
+    el.textContent=(card.title||${scriptValue(t("Item"))})+" · "+${scriptValue(t("Preview unavailable"))};
+    return;
+  }
+  if(card.kind==="grid")el.classList.add("cols"+card.columns);
+  if(card.id){
+    const name=add(el,"span",card.title||card.id);
+    name.title=card.id;
+    rows.push({card,name,state:add(el,"strong","—")});
+  }else if(card.title)add(el,"h2",card.title);
+  if(card.text)add(el,"div",card.text);
+  for(const child of card.children||[])draw(el,child);
+}
+window.addEventListener("message",({data})=>{
+  const model=data.model||data.navigation;
+  if(model){
+    document.querySelector("h1").textContent=model.title;
+    const restoreFocus=nav.contains(document.activeElement);
+    nav.replaceChildren();main.replaceChildren();rows.length=0;
+    model.tabs.forEach((title,i)=>{
+      const button=add(nav,"button",title);
+      button.setAttribute("aria-pressed",String(i===model.index));
+      button.onclick=()=>api.postMessage(i);
+    });
+    if(restoreFocus)nav.children[model.index]?.focus({preventScroll:true});
+  }
+  if(data.error){
+    if(!data.navigation)nav.replaceChildren();
+    main.textContent=data.error;rows.length=0;statusLine.textContent="";
+    return;
+  }
+  if(data.model){
+    if(!model.cards.length)main.textContent=${scriptValue(t("No cards to preview in this view."))};
+    for(const card of model.cards)draw(main,card);
+  }
+  updateText(statusLine,data.status);
+  const states=new Map(data.values);
+  for(const {card,name,state} of rows){
+    const reading=states.get(card.id);
+    updateText(name,card.title||reading?.name||card.id);
+    updateText(state,reading?.value||"—");
+  }
+});
+api.postMessage("ready");
+</script></body></html>`;
+}

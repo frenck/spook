@@ -234,3 +234,59 @@ test("linked YAML changes during recovery storage clear the creation marker befo
     "spook/editor/open_automation",
   ]);
 });
+
+test("first scene save requires a name and reopens the registered scene without activation", async () => {
+  const { remote, events } = setup();
+  remote.client.result.capabilities = [
+    "scene.open",
+    "scene.create",
+    "scene.save",
+  ];
+  const yaml = 'name: "  Movie night  "\nentities:\n  light.hall: "off"\n';
+  const draft = new Draft(
+    remote.home,
+    { kind: "scene", id: "New scene" },
+    { key: "new:scene", snapshot: { text: yaml, revision: "" } },
+  );
+  const save = (submitted: string) =>
+    firstSave(
+      draft,
+      remote,
+      submitted,
+      () => true,
+      async () => {
+        events.push("persist " + draft.revision);
+      },
+    );
+  await assert.rejects(save("name: '  '\nentities: {}"), /name/);
+  assert.equal(events.length, 0);
+  const config = { name: "Movie night", entities: { "light.hall": "off" } };
+  const item = { key: "42", revision: "saved", config, ownership: "managed" };
+  remote.client.request = async <T>(
+    type: string,
+    fields?: Record<string, unknown>,
+  ) => {
+    events.push(type);
+    if (type === "spook/editor/create_scene") {
+      assert.deepEqual(fields, { config });
+      return {
+        key: item.key,
+        revision: item.revision,
+        entity_id: "scene.movie_night_2",
+        loaded: true,
+      } as T;
+    }
+    assert.equal(type, "spook/editor/open_scene");
+    assert.deepEqual(fields, { entity_id: "scene.movie_night_2" });
+    return item as T;
+  };
+  assert.deepEqual(await save(yaml), {
+    ref: { kind: "scene", id: "scene.movie_night_2" },
+    item,
+  });
+  assert.deepEqual(events, [
+    "persist creating",
+    "spook/editor/create_scene",
+    "spook/editor/open_scene",
+  ]);
+});

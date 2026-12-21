@@ -19,10 +19,14 @@ export async function checkUnrelated(page) {
   const ready = "No local drafts in this workspace.";
   await command("Spook: Open Local Draft");
   await page.getByText(ready, { exact: true }).first().waitFor();
-  // Prove the activity bar rendered before checking for an absent view.
+  // The welcome entry remains available, but must not take over the editor.
   const bar = page.locator(".activitybar:visible");
   await bar.locator('[aria-label^="Explorer"]:visible').first().waitFor();
-  assert.equal(await bar.locator('[aria-label^="Spook"]:visible').count(), 0);
+  await bar.locator('[aria-label^="Spook"]:visible').first().waitFor();
+  assert.equal(
+    await page.locator(".tab").filter({ hasText: "Welcome to Spook" }).count(),
+    0,
+  );
   assert.equal(
     await page
       .locator(".sidebar:visible .pane-header:visible")

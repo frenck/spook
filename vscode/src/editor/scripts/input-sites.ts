@@ -1,6 +1,7 @@
-import { isMap, isScalar, parseDocument, visit, type YAMLMap } from "yaml";
+import { isMap, isScalar, parseDocument, type YAMLMap } from "yaml";
 import { actionSteps } from "../completion/action-position.ts";
 import type { ValidationSection } from "../configuration/sections.ts";
+import { literalMaps } from "../configuration/literal-maps.ts";
 import { placeholders } from "../configuration/tags.ts";
 import { directScript } from "./identities.ts";
 import { scriptTarget } from "./target.ts";
@@ -46,27 +47,7 @@ export function* scriptCalls(
   )
     return;
 
-  // A dynamic key or merge can introduce another action, target or field.
-  // Ignore descendants of such mappings but retain independent sibling calls.
-  const safe = new Set<YAMLMap>();
-  visit(doc, {
-    Collection(_, node) {
-      if (node.tag || node.anchor) return visit.SKIP;
-      if (!isMap(node)) return;
-      for (const { key } of node.items) {
-        if (
-          !isScalar(key) ||
-          key.tag ||
-          key.anchor ||
-          typeof key.value !== "string" ||
-          key.value === "<<" ||
-          /\{[{%#]|\[\[/.test(key.value)
-        )
-          return visit.SKIP;
-      }
-      safe.add(node);
-    },
-  });
+  const safe = literalMaps(root);
 
   function literal(node: unknown): Field | undefined {
     if (

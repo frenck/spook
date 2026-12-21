@@ -24,6 +24,12 @@ const required = new Set([
   "usernamehw.errorlens",
   "esphome.esphome-vscode",
 ]);
+const studio = "--studio-7.2.0";
+if (process.argv.includes(studio)) {
+  required.add("emilast.logfilehighlighter");
+  required.add("lukas-tr.materialdesignicons-intellisense");
+  required.add("oderwat.indent-rainbow");
+}
 assert.ok(
   process.env.SPOOK_CODE_SERVER_ROOT,
   "Set SPOOK_CODE_SERVER_ROOT to the standalone code-server directory.",
@@ -158,7 +164,7 @@ try {
   const companions = new Map();
   for (const path of process.argv
     .slice(2)
-    .filter((arg) => arg !== "--managed")) {
+    .filter((arg) => arg !== "--managed" && arg !== studio)) {
     const m = JSON.parse(readFileSync(join(path, "package.json"), "utf8"));
     const id = (m.publisher + "." + m.name).toLowerCase();
     assert.ok(required.delete(id), "Unexpected extension " + id);

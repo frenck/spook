@@ -345,3 +345,9 @@ test("required keys stay strings under Home Assistant YAML resolution", async ()
     undefined,
   );
 });
+
+test("skip ambiguous template service owners", async () => {
+  const text =
+    "actions:\n  - action: light.turn_on¦\n    service_template: example";
+  assert.equal(await edit(text, schema("brightness")), undefined);
+});

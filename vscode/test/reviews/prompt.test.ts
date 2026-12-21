@@ -62,8 +62,12 @@ function setup(t: TestContext, marketplace = true) {
   workspace.getConfiguration = () => ({ get: () => prefs.enabled });
   window.activeTextEditor = { document };
   window.showInformationMessage = async (...items: unknown[]) => {
-    prompts.push(items);
-    return prefs.review ? "Leave a Review" : undefined;
+    prompts.push(
+      items.map((item) =>
+        typeof item === "string" ? item : (item as { title: string }).title,
+      ),
+    );
+    return prefs.review ? items[1] : undefined;
   };
   env.openExternal = async (url: string) => {
     links.push(url);

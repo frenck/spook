@@ -1,3 +1,4 @@
+import { t } from "../../../i18n.ts";
 import type { HomeData } from "../../home/home-data.ts";
 import type { HoverCard } from "../../hover/hover-card.ts";
 import { cardTypes } from "../card-types.ts";
@@ -52,7 +53,7 @@ export async function cardAttributeHover(
     kind: "option",
     title,
     id: slot.entity,
-    description: kind + " of " + slot.entity + ".",
+    description: t("{0} of {1}.", t(kind), slot.entity),
     docs: cardTypes[slot.type].docs,
   };
   return { start: slot.start, end: slot.end, card };

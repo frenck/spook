@@ -1,3 +1,4 @@
+import { syntaxMessage } from "../../yaml/syntax-message.ts";
 import { isAlias, isMap, isScalar, isSeq, parseDocument, visit } from "yaml";
 import { referenceTags } from "../tags.ts";
 
@@ -28,16 +29,6 @@ function simple(node: unknown, text: string) {
   return { name: node.value, start, end };
 }
 
-const syntaxMessages: Record<string, string> = {
-  DUPLICATE_KEY: "This YAML key appears more than once in the same mapping.",
-  BAD_INDENT: "Check YAML indentation and closing brackets or braces.",
-  TAB_AS_INDENT: "Use spaces instead of tabs for YAML indentation.",
-  MISSING_CHAR: "Check for a missing colon, quote or closing delimiter.",
-  BAD_DQ_ESCAPE: "Invalid escape in a double-quoted YAML string.",
-  MULTIPLE_DOCS: "Use a single YAML document in this file.",
-  UNEXPECTED_TOKEN: "Unexpected YAML token. Check the surrounding syntax.",
-};
-
 // Only report failures confirmed by the editor's string-key parser. YAML
 // 1.1 may treat distinct keys such as yes and true as the same boolean.
 function syntaxProblems(text: string) {
@@ -53,7 +44,7 @@ function syntaxProblems(text: string) {
     return {
       start,
       end,
-      message: syntaxMessages[code] ?? "Check the YAML syntax here.",
+      message: syntaxMessage(code),
     };
   });
 }

@@ -1,3 +1,4 @@
+import { t } from "../../../i18n.ts";
 import {
   CodeAction,
   CodeActionKind,
@@ -74,8 +75,12 @@ export function registerDashboardEditing(
     if (!found || !found.available.includes(operation)) {
       void window.showInformationMessage(
         found && (operation === "moveTo" || operation === "copyTo")
-          ? "This card has no compatible destination for that change. Check the other views and sections."
-          : "Place the cursor on a card in a Home Assistant dashboard where this action is available.",
+          ? t(
+              "This card has no compatible destination for that change. Check the other views and sections.",
+            )
+          : t(
+              "Place the cursor on a card in a Home Assistant dashboard where this action is available.",
+            ),
       );
       return;
     }
@@ -101,15 +106,15 @@ export function registerDashboardEditing(
           index,
         })),
         {
-          title: actions[operation][1],
-          placeHolder: "Choose a view or section to review the change",
+          title: t(actions[operation][1]),
+          placeHolder: t("Choose a view or section to review the change"),
           matchOnDetail: true,
         },
       );
       if (!choice || !valid() || window.activeTextEditor !== editor) return;
       const result = transfer.change(choice.index, copy);
       if (result) {
-        title = copy ? "Copy Dashboard Card" : "Move Dashboard Card";
+        title = copy ? t("Copy Dashboard Card") : t("Move Dashboard Card");
         change = { start: 0, end: source.text.length, ...result };
       }
     } else if (operation !== "copy") {
@@ -119,7 +124,7 @@ export function registerDashboardEditing(
           .getConfiguration("spook.dashboards")
           .get("reviewCardEdits", false)
       )
-        title = actions[operation][1];
+        title = t(actions[operation][1]);
     }
     if (change) {
       const { start, end, text, cursor } = change;
@@ -153,7 +158,9 @@ export function registerDashboardEditing(
       }
     }
     void window.showWarningMessage(
-      "Spook couldn’t preserve this card’s YAML. The document was left unchanged.",
+      t(
+        "Spook couldn’t preserve this card’s YAML. The document was left unchanged.",
+      ),
     );
   }
 
@@ -172,7 +179,8 @@ export function registerDashboardEditing(
           offset,
         };
         return found.available.map((operation) => {
-          const [command, title] = actions[operation];
+          const [command, label] = actions[operation];
+          const title = t(label);
           const action = new CodeAction(title, kind);
           action.command = { command, title, arguments: [target] };
           return action;

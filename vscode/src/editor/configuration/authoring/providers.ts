@@ -1,3 +1,4 @@
+import { t } from "../../../i18n.ts";
 import { customizeHelp } from "./customize-help.ts";
 import type { BlueprintHome } from "../blueprints/editor.ts";
 import { registerPhrases } from "./phrase-providers.ts";
@@ -102,7 +103,7 @@ export function registerAuthoring(
             if (item.filterText === "use_blueprint")
               item.command = {
                 command: "editor.action.triggerSuggest",
-                title: "Choose a template blueprint",
+                title: t("Choose a template blueprint"),
               };
             return item;
           });
@@ -117,6 +118,14 @@ export function registerAuthoring(
               );
               item.insertText = key + (/^\s*:/.test(suffix) ? "" : ": ");
               item.documentation = description;
+              if (
+                key === "unit_of_measurement" &&
+                item.insertText === key + ": "
+              )
+                item.command = {
+                  command: "editor.action.triggerSuggest",
+                  title: t("Suggest units"),
+                };
               item.detail = "Home Assistant";
               return item;
             }),

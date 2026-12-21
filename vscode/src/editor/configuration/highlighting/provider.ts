@@ -5,6 +5,7 @@ import {
   SemanticTokensLegend,
   workspace,
 } from "vscode";
+import { flowContext } from "../package-scope.ts";
 import type { ConfigurationFile } from "../file-providers.ts";
 import { templateTokens, tokenTypes } from "./tokens.ts";
 
@@ -17,7 +18,9 @@ export function registerConfigurationHighlighting(local?: ConfigurationFile) {
       "spook-saved",
       "spook-trace",
       "spook-run-diff",
-    ].map((scheme) => ({ scheme, language: "yaml" }));
+    ].flatMap((scheme) =>
+      ["yaml", "spook-yaml"].map((language) => ({ scheme, language })),
+    );
   let registration: Disposable | undefined;
   function unregister() {
     registration?.dispose();
@@ -44,7 +47,8 @@ export function registerConfigurationHighlighting(local?: ConfigurationFile) {
             )
               return;
             const version = doc.version;
-            if (local && !(await local.source(doc))) return;
+            const source = await local?.source(doc);
+            if (local && !source) return;
             if (
               registration !== provider ||
               doc.isClosed ||
@@ -53,7 +57,10 @@ export function registerConfigurationHighlighting(local?: ConfigurationFile) {
             )
               return;
             const builder = new SemanticTokensBuilder();
-            for (const { start, length, type } of templateTokens(doc)) {
+            for (const { start, length, type } of templateTokens(
+              doc,
+              source && flowContext(source),
+            )) {
               const position = doc.positionAt(start);
               builder.push(
                 position.line,

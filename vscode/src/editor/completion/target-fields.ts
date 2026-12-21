@@ -1,3 +1,4 @@
+import { t } from "../../i18n.ts";
 import { numberTarget } from "./number-target.ts";
 import type { Entity } from "../home/entities.ts";
 import type { HomeData } from "../home/home-data.ts";
@@ -70,7 +71,7 @@ export function sharedOptions(
   const label =
     entities.length === 1
       ? entities[0].name || entities[0].id
-      : `All ${entities.length} selected entities`;
+      : t("All {0} selected entities", entities.length);
   return [...first]
     .filter((value) => others.every((options) => options.has(value)))
     .map((value) => ({ value, label }));
@@ -85,10 +86,15 @@ export function fieldSupport(filter: unknown, entities: Entity[]) {
     matches,
     label:
       entities.length === 1
-        ? (matches ? "Supported" : "Not supported") +
-          " by " +
-          (entities[0].name || entities[0].id)
-        : `${matches} of ${entities.length} selected entities support this field`,
+        ? t(
+            matches ? "Supported by {0}" : "Not supported by {0}",
+            entities[0].name || entities[0].id,
+          )
+        : t(
+            "{0} of {1} selected entities support this field",
+            matches,
+            entities.length,
+          ),
   };
 }
 

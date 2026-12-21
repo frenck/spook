@@ -1,3 +1,4 @@
+import { t } from "../../i18n.ts";
 import { display } from "../explore/inspection/attributes.ts";
 import { selectorProblems } from "../configuration/blueprints/selector-problems.ts";
 import { durationProblems } from "./duration.ts";
@@ -67,8 +68,8 @@ function replacementFixes(
       const after = display(replacement);
       const fix = new CodeAction(
         review
-          ? `Review “${before}” → “${after}”…`
-          : `Replace “${before}” with “${after}”`,
+          ? t("Review “{0}” → “{1}”…", before, after)
+          : t("Replace “{0}” with “{1}”", before, after),
         CodeActionKind.QuickFix,
       );
       if (diagnostic) fix.diagnostics = [diagnostic];
@@ -95,7 +96,7 @@ export function registerInputFixes(resolve: ResolveSource) {
           return;
         const cursor = doc.offsetAt(range.start);
         const source = await resolve(doc, cursor);
-        if (!source?.kind) return;
+        if (!source?.kind || source.kind === "scene") return;
         const { data, text, kind, start: base } = source;
         const dashboard = kind === "dashboard";
         const offset = cursor - base;
@@ -192,7 +193,7 @@ export function registerInputFixes(resolve: ResolveSource) {
             issue.range.contains(range.start),
         );
         if (data && incompatible) {
-          const title = "Choose a compatible entity…";
+          const title = t("Choose a compatible entity…");
           const action = new CodeAction(title, CodeActionKind.QuickFix);
           action.command = {
             command: "spook.chooseActionTarget",
@@ -235,7 +236,7 @@ export function registerInputFixes(resolve: ResolveSource) {
             ),
             fix.text,
             fix.title,
-            "Review missing blueprint inputs…",
+            t("Review missing blueprint inputs…"),
             blueprintIssue,
           );
         }
@@ -290,8 +291,8 @@ export function registerInputFixes(resolve: ResolveSource) {
             doc,
             span,
             edit.text,
-            "Add script inputs — " + issue.missing.join(", "),
-            "Review missing script inputs…",
+            t("Add script inputs — {0}", issue.missing.join(", ")),
+            t("Review missing script inputs…"),
             scriptIssue,
           );
         }
@@ -339,8 +340,8 @@ export function registerInputFixes(resolve: ResolveSource) {
           }
           const review = new CodeAction(
             plan.snippet
-              ? "Review addition of required response_variable…"
-              : "Review removal of unsupported response_variable…",
+              ? t("Review addition of required response_variable…")
+              : t("Review removal of unsupported response_variable…"),
             CodeActionKind.QuickFix,
           );
           review.diagnostics = [response];
@@ -425,7 +426,7 @@ export function registerInputFixes(resolve: ResolveSource) {
         );
         for (const plan of plans ?? []) {
           const action = new CodeAction(
-            "Add missing required fields — " + plan.fields.join(", "),
+            t("Add missing required fields — {0}", plan.fields.join(", ")),
             CodeActionKind.QuickFix,
           );
           const edit = SnippetTextEdit.replace(

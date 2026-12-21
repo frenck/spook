@@ -189,3 +189,128 @@ test("only included files can forward a tagged scalar in explicit, document and 
   state.current = false;
   assert.deepEqual(await whole(), []);
 });
+
+function linked(scheme: string, text: string, area = "root") {
+  const { doc, state } = fixture(scheme, text);
+  const sent: string[] = [];
+  let active = true;
+  const remote = {
+    client: {
+      result: { capabilities: ["template.format"] },
+      async request(type: string, { template }: { template: string }) {
+        assert.equal(type, "spook/template/format");
+        sent.push(template);
+        return {
+          changed: true,
+          formatted: template.replace("{{", "{{ ").replace("}}", " }}"),
+        };
+      },
+    },
+  };
+  const source = {
+    path: "configuration.yaml",
+    current: () => state.current,
+    data: { area: () => area, domain: () => undefined, parents: () => [] },
+  };
+  const args = [
+    { doc, selector: [], source: async () => source },
+    async () => (active ? { current: () => active } : undefined),
+    () => remote,
+  ] as unknown as Parameters<typeof registerConfigurationFormatting>;
+  workspace.getConfiguration = () => ({ get: () => true });
+  registerConfigurationFormatting(...args);
+  return {
+    sent,
+    unlink: () => {
+      active = false;
+    },
+    whole: () => languages.full.provideDocumentFormattingEdits(doc, {}, {}),
+    range: (start: number, end: number) =>
+      languages.selection.provideDocumentRangeFormattingEdits(
+        doc,
+        { start, end },
+        {},
+        {},
+      ),
+  };
+}
+
+test("linked and mounted formatting sends only recognized expressions and preserves list prefixes", async () => {
+  const text = `automation:
+  - alias: Lamp
+    triggers: []
+    actions:
+      - action: light.turn_on
+        data:
+          brightness: "{{a}}"
+  - alias: Another
+    triggers: []
+    actions:
+      - action: light.turn_on
+        data:
+          brightness: "{{b}}"
+other:
+  key: !secret abc
+  message: "{{private}}"
+`;
+  for (const scheme of ["file", "spook-config"]) {
+    const h = linked(scheme, text);
+    const all = await h.whole();
+    assert.deepEqual(h.sent, ["{{a}}", "{{b}}"]);
+    assert.equal(
+      all[0].text,
+      text.replace("{{a}}", "{{ a }}").replace("{{b}}", "{{ b }}"),
+    );
+    h.sent.length = 0;
+    const start = text.indexOf('"{{b}}"');
+    assert.deepEqual(await h.range(start, start + 7), [
+      { range: { start, end: start + 7 }, text: '"{{ b }}"' },
+    ]);
+    assert.deepEqual(h.sent, ["{{b}}"]);
+    h.sent.length = 0;
+    assert.deepEqual(await h.range(start + 1, start + 6), []);
+    h.unlink();
+    assert.deepEqual(await h.whole(), []);
+    assert.deepEqual(h.sent, []);
+  }
+});
+
+test("template formatting discards a late result after unlink", async () => {
+  const h = linked(
+    "file",
+    `script:
+  hallway:
+    sequence:
+      - action: light.turn_on
+        data:
+          brightness: "{{a}}"
+`,
+  );
+  const result = h.whole();
+  await Promise.resolve();
+  await Promise.resolve();
+  assert.deepEqual(h.sent, ["{{a}}"]);
+  h.unlink();
+  assert.deepEqual(await result, []);
+});
+
+test("do not transmit Jinja from an anchored script collection or restricted workspace", async () => {
+  const script = `script: &shared
+  hallway:
+    sequence:
+      - action: light.turn_on
+        data:
+          brightness: "{{a}}"
+copy: *shared
+`;
+  const anchored = linked("file", script);
+  await anchored.whole();
+  assert.deepEqual(anchored.sent, []);
+  const restricted = linked(
+    "spook-config",
+    script.replace(" &shared", "").replace("copy: *shared", ""),
+  );
+  workspace.isTrusted = false;
+  await restricted.whole();
+  assert.deepEqual(restricted.sent, []);
+});

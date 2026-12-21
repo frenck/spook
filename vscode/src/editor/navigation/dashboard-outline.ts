@@ -1,7 +1,16 @@
 import { isMap, isScalar, isSeq, type YAMLMap } from "yaml";
+import { t } from "../../i18n.ts";
 import { outlineItem, type OutlineItem } from "./outline-item.ts";
 
 type Part = "view" | "section" | "card" | "badge" | "entity";
+
+const roles: Record<Part, string> = {
+  view: "View",
+  section: "Section",
+  card: "Card",
+  badge: "Badge",
+  entity: "Entity",
+};
 
 function label(map: YAMLMap, ...keys: string[]) {
   for (const key of keys) {
@@ -37,8 +46,8 @@ function describe(map: YAMLMap, kind: Part, index: number) {
   const type = label(map, "type");
   const role =
     kind === "view" && map.get("subview") === true
-      ? "Subview"
-      : kind[0].toUpperCase() + kind.slice(1);
+      ? t("Subview")
+      : t(roles[kind]);
   const primary =
     title ??
     (kind === "card" || kind === "badge" || kind === "entity"
@@ -101,7 +110,7 @@ function sidebarSections(view: YAMLMap, sidebar: unknown) {
     )
       continue;
     const item = describe(section, "section", index);
-    item.name = "Sidebar › " + item.name;
+    item.name = t("Sidebar") + " › " + item.name;
     result.push(item);
   }
   return result;

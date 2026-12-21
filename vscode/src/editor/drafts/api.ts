@@ -1,3 +1,4 @@
+import { compareText, t } from "../../i18n.ts";
 import type { Remote } from "../../connection/session.ts";
 import type { DocumentKind, EditorAPI } from "./draft.ts";
 import { displayName, homeHost } from "../../connection/home.ts";
@@ -9,7 +10,7 @@ export function documentItems(
 ) {
   if (kind === "dashboard") {
     if (!Array.isArray(result))
-      throw new Error("Home Assistant did not return its dashboards.");
+      throw new Error(t("Home Assistant did not return its dashboards."));
     return result
       .flatMap((dashboard) => {
         const path: unknown = dashboard?.url_path;
@@ -26,7 +27,7 @@ export function documentItems(
       .sort(byName);
   }
   if (!Array.isArray(result))
-    throw new Error("Home Assistant did not return its states.");
+    throw new Error(t("Home Assistant did not return its states."));
   return result
     .flatMap((state) => {
       const id: unknown = state?.entity_id;
@@ -36,9 +37,18 @@ export function documentItems(
         !/^[a-z_]+\.[a-z0-9_]+$/.test(id)
       )
         return [];
+      const name = displayName(state.attributes?.friendly_name, id);
+      const key = id.slice(kind.length + 1);
+      const label =
+        kind === "scene" && (name === id || name === key)
+          ? key
+              .replaceAll("_", " ")
+              .trim()
+              .replace(/^./, (c) => c.toUpperCase()) || id
+          : name;
       return [
         {
-          label: displayName(state.attributes?.friendly_name, id),
+          label,
           description: id,
         },
       ];
@@ -49,7 +59,7 @@ export function documentItems(
 type Item = { label: string; description: string };
 function byName(a: Item, b: Item) {
   return (
-    a.label.localeCompare(b.label) || a.description.localeCompare(b.description)
+    compareText(a.label, b.label) || compareText(a.description, b.description)
   );
 }
 
@@ -63,11 +73,16 @@ export function editorAPI(
     const active = current();
     if (!active || active.home !== home)
       throw new Error(
-        `Connect to ${homeHost(home)} to work on this draft. Your draft is still here.`,
+        t(
+          "Connect to {0} to work on this draft. Your draft is still here.",
+          homeHost(home),
+        ),
       );
     if (!active.client.result.capabilities.includes(capability))
       throw new Error(
-        "Update Spook in Home Assistant and reconnect to edit this document.",
+        t(
+          "Update Spook in Home Assistant and reconnect to edit this document.",
+        ),
       );
     return active.client;
   }

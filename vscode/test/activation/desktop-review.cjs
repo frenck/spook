@@ -26,6 +26,19 @@ const cases = {
     "trigger_platform",
     "Review platform → trigger…",
   ],
+  State: [
+    "- condition: time",
+    '"on"',
+    "onn",
+    "condition.state",
+    'Review “onn” → “"on"”…',
+    (word) => `- condition: state
+    entity_id: automation.browser_smoke
+    state: ${word} # keep this
+  - condition: state
+    entity_id: automation.browser_smoke
+    state: "{{ requested_state }}"\n  `,
+  ],
   Dashboard: [
     "name: Kitchen",
     "name",
@@ -39,22 +52,31 @@ const cases = {
     "second",
     "duration.unit",
     "Review “second” → “seconds”…",
+    (word) => "- delay:\n      " + word + ": 4\n  ",
   ],
 };
 
 exports.checkReview = async (kind, editor, unchanged) => {
+  await checkCase(kind, editor, unchanged);
+  if (kind === "Automation")
+    await checkCase(
+      "State",
+      await window.showTextDocument(editor.document),
+      unchanged,
+    );
+};
+
+async function checkCase(kind, editor, unchanged) {
   const doc = editor.document;
   const before = doc.getText();
-  const [anchor, correct, typo, code, title] = cases[kind];
+  const [anchor, correct, typo, code, title, insert] = cases[kind];
   const start = before.indexOf(anchor);
   assert.ok(start >= 0, "Missing " + kind + " anchor");
-  const insert = kind === "Script";
   const range = new Range(
     doc.positionAt(start),
     doc.positionAt(start + (insert ? 0 : correct.length)),
   );
-  const change = (word) =>
-    insert ? "- delay:\n      " + word + ": 4\n  " : word;
+  const change = insert ?? ((word) => word);
   const changed = (word) =>
     before.slice(0, start) +
     change(word) +
@@ -63,15 +85,22 @@ exports.checkReview = async (kind, editor, unchanged) => {
   const legacy = changed(typo);
   assert.ok(await editor.edit((edit) => edit.replace(range, change(typo))));
   assert.equal(doc.getText(), legacy);
-  const warning = () =>
+  const warnings = () =>
     languages
       .getDiagnostics(doc.uri)
-      .find(
+      .filter(
         (item) =>
           item.source === "Spook" && (item.code?.value ?? item.code) === code,
       );
+  const warning = () => warnings()[0];
   const issue = await until("Missing warning for " + code, warning);
   assert.equal(doc.getText(issue.range), typo);
+  if (kind === "State")
+    assert.equal(
+      warnings().length,
+      1,
+      "A dynamic state must not receive a typo warning",
+    );
   for (const accept of [false, true]) {
     // Diagnostics can reach the extension host before the workbench has
     // synchronized the corresponding code actions. Retry only the lookup.
@@ -121,7 +150,12 @@ exports.checkReview = async (kind, editor, unchanged) => {
         accept ? "refactorPreview.apply" : "refactorPreview.discard",
       );
       await applying;
-      await until("Preview not closed", () => preview.isClosed);
+      // VS Code 1.100 can retain the preview model after the action settles.
+      // Check the user is back in the original document instead.
+      await until(
+        "Draft did not regain focus",
+        () => window.activeTextEditor?.document === doc,
+      );
       if (accept)
         await until("Apply failed", () => doc.getText() === corrected);
       assert.equal(doc.getText(), accept ? corrected : legacy);
@@ -147,4 +181,4 @@ exports.checkReview = async (kind, editor, unchanged) => {
     kind +
       ": verified native review, discard, apply and undo without publishing",
   );
-};
+}

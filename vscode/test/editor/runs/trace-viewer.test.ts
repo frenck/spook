@@ -15,7 +15,7 @@ const stub =
  export const languages={registerDefinitionProvider(){},registerCodeLensProvider(_,provider){this.lenses=provider.provideCodeLenses}};
  export const window={
    createStatusBarItem(){return this.status={show(){},hide(){}}},
-   createTextEditorDecorationType(){},
+   createTextEditorDecorationType(options){return options},
    onDidChangeActiveTextEditor(){},
  };
  export const workspace={
@@ -26,15 +26,17 @@ const stub =
      return {uri,positionAt:line=>({line}),lineAt:line=>({range:{start:{line}}})};
    },
  };
- export const Uri={from:parts=>({...parts,toString:()=>parts.authority})};
+ export const OverviewRulerLane={Left:1};
+ export const Uri={joinPath:(_,dir,name)=>dir+"/"+name,from:parts=>({...parts,toString:()=>parts.authority})};
  export const env={},ColorThemeKind={},StatusBarAlignment={},TextEditorRevealType={};
+ export class EventEmitter {fire(){languages.refreshes=(languages.refreshes??0)+1} event=()=>{}}
  export class Range {constructor(start,end){this.start=start;this.end=end}}
  export class Selection extends Range {}
  export class ThemeColor {}
  export class Location {}
  export class CodeLens {constructor(range,command){this.range=range;this.command=command}}
  export class MarkdownString {
-   appendText(){return this}
+   value="";appendText(text){this.value+=text;return this}
    appendMarkdown(){return this}
  }
 `);
@@ -56,14 +58,34 @@ async function viewer(
     import("../../../src/connection/session.ts").Remote | undefined,
   visit?: RecordedVisit,
   choose?: Parameters<typeof registerTraceViewer>[2],
+  changes?: Recording["changes"],
 ) {
+  type Marker = { gutterIconPath?: string };
+  const decorated = new Map<Marker, string[]>();
+  const repainted: string[] = [];
+  function hovers(icon: string) {
+    return [...decorated].flatMap(([mark, values]) =>
+      mark.gutterIconPath === icon ? values : [],
+    );
+  }
   const messages: string[] = [];
   const lines: number[] = [];
   window.showInformationMessage = (message: string) => messages.push(message);
   window.showTextDocument = (document: unknown) =>
     (window.activeTextEditor = {
       document,
-      setDecorations() {},
+      setDecorations(
+        mark: Marker,
+        options: { hoverMessage: { value: string } }[],
+      ) {
+        if (mark.gutterIconPath) {
+          repainted.push(mark.gutterIconPath);
+          decorated.set(
+            mark,
+            options.map((option) => option.hoverMessage.value),
+          );
+        }
+      },
       revealRange(range: { start: { line: number } }) {
         lines.push(range.start.line);
       },
@@ -86,6 +108,7 @@ async function viewer(
     text: "actions: []",
     run: { id: "run", outcome: "Finished", start: 0, failed: false },
     labels: new Map(),
+    changes,
     steps,
     ranges: new Map([
       ["condition/0", { start: 1, end: 2 }],
@@ -95,6 +118,9 @@ async function viewer(
   await show(recording, visit);
   return {
     recording,
+    show,
+    repainted,
+    hovers,
     lines,
     messages,
     next: commands["spook.nextRunIssue"],
@@ -273,7 +299,7 @@ test("repeat lenses count failures, unmet conditions and calls independently", a
       lens.range.start.line,
       lens.command?.title,
       lens.command?.command,
-      lens.command?.arguments,
+      lens.command?.arguments?.slice(0, 3),
     ]),
     [
       [
@@ -380,4 +406,145 @@ test("step both ways through repeated visits without wrapping or calling Home As
   assert.match(window.status.text, /1\/4 · Passed/);
   assert.deepEqual(h.lines, [1, 1, 3, 3, 3, 3, 1]);
   assert.deepEqual(requests, []);
+});
+
+test("Copilot lens selects the failed visit once per line", async () => {
+  workspace.isTrusted = true;
+  workspace.getConfiguration = () => ({ get: () => false });
+  try {
+    await viewer([
+      { path: "action/0", time: 1, failed: false, outcome: "Not passed" },
+      { path: "action/0", time: 2, failed: true, outcome: "Failed" },
+    ]);
+    const doc = window.activeTextEditor.document;
+    const lenses = languages
+      .lenses(doc)
+      .filter(
+        (l: import("vscode").CodeLens) =>
+          l.command?.arguments?.[2] === "explain",
+      );
+    assert.equal(lenses.length, 1);
+    assert.equal(lenses[0].command.arguments[1], 1);
+    const calls: unknown[] = [];
+    commands.executeCommand = (...args: unknown[]) => calls.push(args);
+    await commands["spook.traceStepLens"](...lenses[0].command.arguments);
+    assert.deepEqual(calls, [["spook.askCopilot", doc.uri]]);
+  } finally {
+    workspace.isTrusted = false;
+  }
+});
+
+test("gutter marks and hovers follow each loop visit without extra requests", async () => {
+  const first = {
+    path: "action/0",
+    time: 1,
+    failed: false,
+    outcome: "Recorded",
+  };
+  const second = { ...first, time: 2 };
+  const failed = {
+    path: "condition/0",
+    time: 3,
+    failed: true,
+    outcome: "Failed",
+  };
+  const { hovers, repainted } = await viewer(
+    [first, second, failed],
+    undefined,
+    first,
+    undefined,
+    new Map([
+      [first, [{ label: "level", description: "85" }]],
+      [second, [{ label: "level", description: "86" }]],
+    ]),
+  );
+  const hover = () => hovers("media/trace-step.svg")[0];
+  assert.match(hover(), /Visit 1 \/ 2.*level = 85/);
+  assert.doesNotMatch(hover(), /level = 86/);
+  assert.match(hovers("media/fail.svg")[0], /Earlier change.*level = 86/);
+  repainted.length = 0;
+  await commands["spook.nextTraceStep"]();
+  assert.deepEqual(repainted, ["media/trace-step.svg"]);
+  assert.match(hover(), /Visit 2 \/ 2.*level = 86/);
+});
+
+test("ordinary step navigation moves focus without resending gutter marks", async () => {
+  const first = {
+    path: "condition/0",
+    time: 1,
+    failed: false,
+    outcome: "Passed",
+  };
+  const second = { ...first, path: "action/0", time: 2, outcome: "Recorded" };
+  const { repainted, lines } = await viewer([first, second], undefined, first);
+  repainted.length = 0;
+  await commands["spook.nextTraceStep"]();
+  await commands["spook.previousTraceStep"]();
+  assert.deepEqual(lines, [1, 3, 1]);
+  assert.deepEqual(repainted, []);
+});
+
+test("leaving an earlier visit restores the last outcome and clears its old icon", async () => {
+  const first = {
+    path: "condition/0",
+    time: 1,
+    failed: false,
+    outcome: "Passed",
+  };
+  const other = { ...first, path: "action/0", time: 2, outcome: "Recorded" };
+  const last = { ...first, time: 3, outcome: "Not passed" };
+  const { hovers } = await viewer([first, other, last], undefined, first);
+  assert.match(hovers("media/pass.svg")[0], /Visit 1/);
+  await commands["spook.nextTraceStep"]();
+  assert.deepEqual(hovers("media/pass.svg"), []);
+  assert.match(hovers("media/trace-stop.svg")[0], /Visit 2/);
+  await commands["spook.previousTraceStep"]();
+  assert.deepEqual(hovers("media/trace-stop.svg"), []);
+  assert.match(hovers("media/pass.svg")[0], /Visit 1/);
+});
+
+test("refresh preserves a working trace on failure and invalidates obsolete lenses", async () => {
+  const step = {
+    path: "action/0",
+    time: 1,
+    failed: true,
+    outcome: "Failed",
+    child: { domain: "script" as const, key: "child", runId: "id" },
+  };
+  const { recording, show, lines } = await viewer([step]);
+  const doc = window.activeTextEditor.document;
+  const old = languages
+    .lenses(doc)
+    .find(
+      (lens: import("vscode").CodeLens) =>
+        lens.command?.arguments?.[2] === "follow",
+    );
+  const open = workspace.openTextDocument;
+  workspace.textDocuments = [doc];
+  try {
+    workspace.openTextDocument = async () => {
+      throw new Error("failed");
+    };
+    await assert.rejects(show(recording));
+    assert.equal(show.snapshot(doc.uri)?.steps, recording.steps);
+    let fail!: (error: Error) => void;
+    workspace.openTextDocument = () =>
+      new Promise((_, reject) => {
+        fail = reject;
+      });
+    const pending = show(recording);
+    workspace.openTextDocument = open;
+    const steps = [{ ...step, child: undefined }];
+    await show({ ...recording, steps });
+    fail(new Error("late"));
+    await assert.rejects(pending);
+    assert.equal(show.snapshot(doc.uri)?.steps, steps);
+    assert.ok(languages.refreshes);
+    const count = lines.length;
+    await commands["spook.traceStepLens"](...old.command.arguments);
+    assert.equal(lines.length, count);
+  } finally {
+    workspace.openTextDocument = open;
+    workspace.textDocuments = [];
+  }
 });

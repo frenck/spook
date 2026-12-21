@@ -1,3 +1,4 @@
+import { t } from "../../i18n.ts";
 import {
   commands,
   Range,
@@ -17,7 +18,7 @@ import type { LocalDraft } from "./restore.ts";
 function draftLabel(entry: LocalDraft, files: DraftFiles) {
   if (entry.name) return entry.name;
   if (!entry.key.startsWith("new:")) return entry.ref.id;
-  const fallback = "New " + entry.ref.kind;
+  const fallback = t("New {0}", t(entry.ref.kind));
   const name =
     entry.ref.id === entry.key ? fallback : displayName(entry.ref.id, fallback);
   const doc = workspace.textDocuments.find(({ uri }) => {
@@ -30,7 +31,12 @@ function draftLabel(entry: LocalDraft, files: DraftFiles) {
   });
   if (!doc) return name;
   try {
-    return displayName(parseDraft(doc.getText(), entry.ref.kind).alias, name);
+    return displayName(
+      parseDraft(doc.getText(), entry.ref.kind)[
+        entry.ref.kind === "scene" ? "name" : "alias"
+      ],
+      name,
+    );
   } catch {
     // Keep an incomplete draft discoverable under its original blueprint name.
     return name;
@@ -50,12 +56,14 @@ export function draftRecovery(
     );
     if (unreadable > missing.length)
       void window.showWarningMessage(
-        "Some local drafts could not be read. Their recovery copies were left untouched.",
+        t(
+          "Some local drafts could not be read. Their recovery copies were left untouched.",
+        ),
       );
     if (!found.length && !missing.length) {
       if (!unreadable)
         void window.showInformationMessage(
-          "No local drafts in this workspace.",
+          t("No local drafts in this workspace."),
         );
       return;
     }
@@ -65,15 +73,19 @@ export function draftRecovery(
         label: draftLabel(entry, files),
         description: labels.get(entry.home)!,
         detail: [
-          (entry.key.startsWith("new:") ? "New " : "") + entry.ref.kind,
+          entry.key.startsWith("new:")
+            ? t("New {0}", t(entry.ref.kind))
+            : t(entry.ref.kind),
           entry.name && !entry.key.startsWith("new:") && entry.ref.id,
           missing.includes(entry)
-            ? "Missing recovery copy"
+            ? t("Missing recovery copy")
             : entry.dirty
-              ? "Unsaved changes"
-              : "Saved locally",
+              ? t("Unsaved changes")
+              : t("Saved locally"),
           entry.creationPending &&
-            "Creation unconfirmed. Check Home Assistant before creating another copy.",
+            t(
+              "Creation unconfirmed. Check Home Assistant before creating another copy.",
+            ),
         ]
           .filter(Boolean)
           .join(" · "),
@@ -81,9 +93,9 @@ export function draftRecovery(
       })),
       {
         title: home
-          ? "Local Drafts · " + homeHost(home)
-          : "Local Drafts in This Workspace",
-        placeHolder: "Open a draft by name or home",
+          ? t("Local Drafts") + " · " + homeHost(home)
+          : t("Local Drafts in This Workspace"),
+        placeHolder: t("Open a draft by name or home"),
         matchOnDescription: true,
         matchOnDetail: true,
       },
@@ -91,27 +103,39 @@ export function draftRecovery(
     if (!selected) return;
     if (missing.includes(selected.entry)) {
       const { entry, label } = selected;
-      const forget = "Forget Recovery Entry";
+      const forget = { title: t("Forget Recovery Entry"), id: "forget" };
       const choice = await window.showWarningMessage(
-        `Missing recovery copy for “${label}” on ${selected.description}.`,
+        t(
+          "Missing recovery copy for “{0}” on {1}.",
+          label,
+          selected.description,
+        ),
         {
           modal: true,
           detail: [
-            "VS Code could not find this draft in secure storage. Retry to check again.",
+            t(
+              "VS Code could not find this draft in secure storage. Retry to check again.",
+            ),
             entry.key.startsWith("new:") &&
-              "Creation is unconfirmed. Check Home Assistant before creating another copy.",
-            "Forgetting this entry removes the local recovery link permanently. Nothing changes in Home Assistant.",
+              t(
+                "Creation is unconfirmed. Check Home Assistant before creating another copy.",
+              ),
+            t(
+              "Forgetting this entry removes the local recovery link permanently. Nothing changes in Home Assistant.",
+            ),
           ]
             .filter(Boolean)
             .join("\n\n"),
         },
-        "Retry",
+        { title: t("Retry"), id: "retry" },
         forget,
       );
-      if (choice === "Retry") return pick(home);
-      if (choice === forget && !(await files.forgetMissing(entry)))
+      if (choice?.id === "retry") return pick(home);
+      if (choice?.id === "forget" && !(await files.forgetMissing(entry)))
         void window.showWarningMessage(
-          "The recovery entry changed. Open Local Drafts again to review it.",
+          t(
+            "The recovery entry changed. Open Local Drafts again to review it.",
+          ),
         );
       return;
     }
@@ -122,7 +146,9 @@ export function draftRecovery(
   function original(draft: Draft) {
     if (draft.original === undefined)
       throw new Error(
-        "This older draft has no local original. Connect to its home to compare with the saved version.",
+        t(
+          "This older draft has no local original. Connect to its home to compare with the saved version.",
+        ),
       );
     return draft.original;
   }
@@ -141,18 +167,24 @@ export function draftRecovery(
     if (draft.isNew) {
       const version = doc.version;
       const discard = await window.showWarningMessage(
-        "Discard this new " + draft.kind + " and its local recovery copy?",
+        t("Discard this new {0} and its local recovery copy?", t(draft.kind)),
         {
           modal: true,
           detail:
             draft.revision === "creating"
-              ? `Creation was not confirmed. Check ${homeHost(draft.home)} before creating another copy. Discarding only removes the local draft.`
-              : `This removes the local draft for ${homeHost(draft.home)}.`,
+              ? t(
+                  "Creation was not confirmed. Check {0} before creating another copy. Discarding only removes the local draft.",
+                  homeHost(draft.home),
+                )
+              : t(
+                  "This removes the local draft for {0}.",
+                  homeHost(draft.home),
+                ),
         },
-        "Discard",
+        t("Discard"),
       );
       if (
-        discard !== "Discard" ||
+        !discard ||
         doc.isClosed ||
         doc.version !== version ||
         files.lookup(doc.uri) !== draft
@@ -198,20 +230,20 @@ export function draftRecovery(
     const text = original(draft);
     const version = doc.version;
     if (doc.getText() === text && !draft.snapshot) {
-      window.setStatusBarMessage("Spook: No local changes", 2500);
+      window.setStatusBarMessage(t("Spook: No local changes"), 2500);
       return;
     }
     const action = await window.showWarningMessage(
-      "Revert local changes to " + draft.ref.id + "?",
+      t("Revert local changes to {0}?", draft.ref.id),
       {
         modal: true,
-        detail:
-          "Restore the original text from " +
-          homeHost(draft.home) +
-          ". Home Assistant will not be changed.",
+        detail: t(
+          "Restore the original text from {0}. Home Assistant will not be changed.",
+          homeHost(draft.home),
+        ),
       },
-      "Revert Local Changes",
-      "Compare with Original",
+      { title: t("Revert Local Changes"), id: "revert" },
+      { title: t("Compare with Original"), id: "compare" },
     );
     if (!action) return;
     if (
@@ -220,8 +252,10 @@ export function draftRecovery(
       files.lookup(doc.uri) !== draft ||
       draft.original !== text
     )
-      throw new Error("The draft changed. Review it again before reverting.");
-    if (action === "Compare with Original") return compareOriginal(doc, draft);
+      throw new Error(
+        t("The draft changed. Review it again before reverting."),
+      );
+    if (action.id === "compare") return compareOriginal(doc, draft);
     const edit = new WorkspaceEdit();
     edit.replace(
       doc.uri,
@@ -229,7 +263,7 @@ export function draftRecovery(
       text,
     );
     if (!(await workspace.applyEdit(edit)))
-      throw new Error("Could not restore the original text.");
+      throw new Error(t("Could not restore the original text."));
     stopInspection(doc);
     if (
       doc.isClosed ||
@@ -239,7 +273,9 @@ export function draftRecovery(
       draft.snapshot
     )
       throw new Error(
-        "The local draft changed or could not be saved. Review the current text.",
+        t(
+          "The local draft changed or could not be saved. Review the current text.",
+        ),
       );
   }
   return { pick, compareOriginal, revertLocal };

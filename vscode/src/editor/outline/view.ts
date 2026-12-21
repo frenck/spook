@@ -1,3 +1,4 @@
+import { countText, t } from "../../i18n.ts";
 import {
   EventEmitter,
   ThemeIcon,
@@ -23,7 +24,7 @@ export type Model = {
 export type States = ReadonlyMap<string, Entity> | undefined;
 
 function reading(entity: Entity) {
-  return [entity.state || "(empty)", entity.unit].filter(Boolean).join(" ");
+  return [entity.state || t("(empty)"), entity.unit].filter(Boolean).join(" ");
 }
 
 function entityIcon(entity: Entity | undefined, known: boolean) {
@@ -38,17 +39,21 @@ function entityRow(item: TreeItem, id: string, uses: number, states: States) {
   const value = entity
     ? display(reading(entity))
     : states
-      ? "No state"
+      ? t("No state")
       : undefined;
   const name = entity?.name && display(entity.name);
-  const count = uses > 1 ? uses + " uses" : undefined;
+  const count = uses > 1 ? countText(uses, "{0} use", "{0} uses") : undefined;
   item.description = [value, name, count].filter(Boolean).join(" · ");
   if (value || count) {
     const state = entity
-      ? "State " +
-        (entity.state === "unknown" || entity.state === "unavailable"
-          ? entity.state
-          : value)
+      ? t(
+          "State {0}",
+          entity.state === "unknown"
+            ? t("Unknown")
+            : entity.state === "unavailable"
+              ? t("unavailable")
+              : (value ?? ""),
+        )
       : value;
     item.accessibilityInformation = {
       label: [id, name !== id && name, state, count].filter(Boolean).join(", "),
@@ -83,7 +88,7 @@ export function createOutlineView() {
     else if (node.accessibilityLabel)
       item.accessibilityInformation = { label: node.accessibilityLabel };
     else if (node.id.startsWith("problems/")) {
-      const severity = node.icon === "error" ? "Error" : "Warning";
+      const severity = node.icon === "error" ? t("Error") : t("Warning");
       item.accessibilityInformation = {
         label: [severity, node.description, node.label].join(", "),
       };
@@ -91,7 +96,7 @@ export function createOutlineView() {
     if ((node.target || node.match) && shown)
       item.command = {
         command: revealCommand,
-        title: node.match ? "Open Recorded Run" : "Show in Document",
+        title: node.match ? t("Open Recorded Run") : t("Show in Document"),
         arguments: [shown.generation, node.id],
       };
     return item;

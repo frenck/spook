@@ -1,3 +1,4 @@
+import { compareText } from "../../i18n.ts";
 import { displayName } from "../../connection/home.ts";
 import type { EditorClient } from "../../protocol/client.ts";
 import { mapping } from "../../protocol/values.ts";
@@ -101,6 +102,6 @@ export async function blueprints(
       result.push({ path, name, ...description(metadata.description), inputs });
   }
   return result.sort(
-    (a, b) => a.name.localeCompare(b.name) || a.path.localeCompare(b.path),
+    (a, b) => compareText(a.name, b.name) || compareText(a.path, b.path),
   );
 }

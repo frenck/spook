@@ -171,5 +171,37 @@ test("the YAML read budget applies across folders", async () => {
   assert.deepEqual(await findFirmware([home, away], "lamp", current), {
     problem: "incomplete",
   });
-  assert.equal(reads.length, 128);
+  // The second directory cannot fit in the remaining budget.
+  assert.equal(reads.length, 80);
+});
+
+test("overlaps at most four reads and checks later batches for duplicates", async () => {
+  const tree: Record<string, string | number> = { [root]: 2 };
+  for (let i = 0; i < 10; i++)
+    tree[root + "/" + i + ".yaml"] = i % 9 === 0 ? source : "";
+  const reads = host(tree);
+  const read = workspace.fs.readFile;
+  let active = 0;
+  let peak = 0;
+  workspace.fs.readFile = async (file: Uri) => {
+    peak = Math.max(peak, ++active);
+    const bytes = await read(file);
+    active--;
+    return bytes;
+  };
+  assert.deepEqual(await findFirmware([home], "lamp", current), {
+    problem: "ambiguous",
+  });
+  assert.equal(peak, 4);
+  assert.equal(reads.length, 10);
+});
+
+test("stops scheduling batches when the lookup becomes stale", async () => {
+  const tree: Record<string, string | number> = { [root]: 2 };
+  for (let i = 0; i < 8; i++) tree[root + "/" + i + ".yaml"] = source;
+  const reads = host(tree);
+  assert.deepEqual(await findFirmware([home], "lamp", () => !reads.length), {
+    problem: "incomplete",
+  });
+  assert.equal(reads.length, 1);
 });

@@ -1,3 +1,4 @@
+import { t } from "../../i18n.ts";
 import {
   commands,
   languages,
@@ -18,7 +19,7 @@ import {
   type ResolveSource,
 } from "../completion/source.ts";
 import { outlineStates } from "./states.ts";
-import { covers, readContent, type Place } from "./content.ts";
+import { covers, outlineDocument, readContent, type Place } from "./content.ts";
 import type { Draft } from "../drafts/draft.ts";
 import type { RunMatch } from "../runs/run-matches.ts";
 import { problemGroup } from "./problems.ts";
@@ -30,9 +31,9 @@ import { createOutlineView, revealCommand, type Model } from "./view.ts";
 // Typing and moving the cursor settle before the YAML is read again.
 const settle = 300;
 
-const noDocument = "Open a managed document or a linked configuration file.";
-const nothingFound = "No triggers, entities or dependencies found yet.";
-const noStates = "Entity states are not available.";
+const noDocument = t("Open a managed document or a linked configuration file.");
+const nothingFound = t("No triggers, entities or dependencies found yet.");
+const noStates = t("Entity states are not available.");
 
 // A document, and where the cursor was when its outline was asked for.
 // A linked file resolves to the automation or script at that offset.
@@ -113,7 +114,7 @@ export function registerOutline(
     view.visible && window.state.focused ? current() : undefined;
   const monitor = outlineStates(active, (source, states) => {
     if (following?.source === source && following.remote === active()) {
-      view.tree.message = states ? undefined : noStates;
+      view.tree.message = states ? undefined : t(noStates);
       view.update(states);
     }
   });
@@ -133,7 +134,7 @@ export function registerOutline(
 
   function describe() {
     view.tree.description = following
-      ? [following.title, fileName(following.doc), pinned && "Pinned"]
+      ? [following.title, fileName(following.doc), pinned && t("Pinned")]
           .filter(Boolean)
           .join(" · ")
       : undefined;
@@ -158,7 +159,7 @@ export function registerOutline(
     if (history && history.draft === shown.draft && history.rows?.length)
       nodes.push({
         id: "runs",
-        label: "Recent runs",
+        label: t("Recent runs"),
         description: String(history.rows.length),
         icon: "history",
         children: history.rows,
@@ -169,9 +170,9 @@ export function registerOutline(
       shown.model,
       monitor.states,
       !nodes.length
-        ? nothingFound
+        ? t(nothingFound)
         : shown.ids.length && !monitor.states && !monitor.pending
-          ? noStates
+          ? t(noStates)
           : undefined,
     );
   }
@@ -194,7 +195,10 @@ export function registerOutline(
     paint(shown);
   }
 
-  function details(shown: Following) {
+  function details(
+    shown: Following,
+    parsed?: ReturnType<typeof outlineDocument>,
+  ) {
     const { remote, draft, source } = shown;
     if (history && (history.remote !== remote || history.draft !== draft))
       stopHistory();
@@ -214,7 +218,7 @@ export function registerOutline(
       });
       history = { remote, draft, stop };
     }
-    void resolvedTargets(remote, source, () => !currentView(shown))
+    void resolvedTargets(remote, source, () => !currentView(shown), parsed?.doc)
       .then((targets) => {
         if (!targets || !currentView(shown)) return;
         shown.targets = targets;
@@ -229,7 +233,7 @@ export function registerOutline(
     stopHistory();
     following = undefined;
     monitor.stop();
-    view.show(undefined, undefined, noDocument);
+    view.show(undefined, undefined, t(noDocument));
     describe();
   }
 
@@ -295,7 +299,8 @@ export function registerOutline(
     }
 
     // Read in one go while the source is current, so lines match the offsets.
-    const content = readContent(source);
+    const parsed = outlineDocument(source);
+    const content = readContent(source, parsed);
     if (
       remote &&
       doc.uri.scheme === "spook" &&
@@ -344,7 +349,7 @@ export function registerOutline(
       ids: entities,
       remote,
     };
-    details(following);
+    details(following, parsed);
     problems(following);
     describe();
   }
@@ -381,7 +386,9 @@ export function registerOutline(
       following.version !== following.doc.version
     ) {
       void window.showInformationMessage(
-        "Open a managed document or a linked configuration file to pin its outline.",
+        t(
+          "Open a managed document or a linked configuration file to pin its outline.",
+        ),
       );
       return;
     }
@@ -431,7 +438,9 @@ export function registerOutline(
       } catch {
         if (currentView(shown))
           void window.showErrorMessage(
-            "This run is no longer available. Refresh the document outline to see retained runs.",
+            t(
+              "This run is no longer available. Refresh the document outline to see retained runs.",
+            ),
           );
       }
       return;
@@ -448,7 +457,7 @@ export function registerOutline(
         preview: false,
       });
     } catch {
-      void window.showErrorMessage("Could not open " + fileName(doc) + ".");
+      void window.showErrorMessage(t("Could not open {0}.", fileName(doc)));
     }
   }
 

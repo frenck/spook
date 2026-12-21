@@ -305,6 +305,7 @@ test("data keys and options use the live selector labels, units and choices", as
   assert.equal(key?.card?.value, "Required");
   assert.equal(key?.card?.description, "Select an operating mode.");
   assert.deepEqual(key?.card?.facts?.at(-1), {
+    kind: "choices",
     label: "Choices",
     value: "fast, slow, quiet, auto +1",
   });

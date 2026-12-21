@@ -1,3 +1,4 @@
+import { t } from "../../i18n.ts";
 import {
   Disposable,
   EventEmitter,
@@ -21,10 +22,11 @@ import { validPath } from "./model.ts";
 import { readShared, SharedFileRevoked } from "./protocol.ts";
 
 const scheme = "spook-shared";
-const readonlyMessage = "Files shared by Home Assistant are read-only.";
+const readonlyMessage = () =>
+  t("Files shared by Home Assistant are read-only.");
 
 function denyWrite(): never {
-  throw FileSystemError.NoPermissions(readonlyMessage);
+  throw FileSystemError.NoPermissions(readonlyMessage());
 }
 
 type Grant = {
@@ -33,6 +35,7 @@ type Grant = {
   mtime: number;
   size: number;
   initial?: Uint8Array;
+  refreshPending?: boolean;
   reading?: Promise<Uint8Array>;
 };
 
@@ -56,7 +59,7 @@ export function registerSharedFiles(
   function check(remote: Remote | undefined, id: string | undefined) {
     if (!workspace.isTrusted)
       throw FileSystemError.NoPermissions(
-        "Trust this workspace to open shared files.",
+        t("Trust this workspace to open shared files."),
       );
     if (
       !remote ||
@@ -66,7 +69,7 @@ export function registerSharedFiles(
       id !== authority
     )
       throw FileSystemError.Unavailable(
-        "Reconnect and select this shared file again.",
+        t("Reconnect and select this shared file again."),
       );
     return remote;
   }
@@ -128,7 +131,7 @@ export function registerSharedFiles(
       file.reading = readShared(remote, file.path).then((text) => {
         if (lookup(uri).file !== file)
           throw FileSystemError.Unavailable(
-            "The shared file changed. Open it again.",
+            t("The shared file changed. Open it again."),
           );
         const bytes = encoder.encode(text);
         file.size = bytes.byteLength;
@@ -145,11 +148,15 @@ export function registerSharedFiles(
         throw error;
       } finally {
         delete file.reading;
+        if (file.refreshPending && grants.get(uri.toString()) === file) {
+          delete file.refreshPending;
+          refresh([file]);
+        }
       }
     },
     readDirectory() {
       throw FileSystemError.NoPermissions(
-        "Select an individual shared file in Spook.",
+        t("Select an individual shared file in Spook."),
       );
     },
     createDirectory: denyWrite,
@@ -172,7 +179,10 @@ export function registerSharedFiles(
     if (!connected || connected !== current() || !workspace.isTrusted) return;
     const changes: FileChangeEvent[] = [];
     for (const file of files) {
-      if (file.reading) continue;
+      if (file.reading) {
+        file.refreshPending = true;
+        continue;
+      }
       file.mtime = Math.max(Date.now(), file.mtime + 1);
       delete file.initial;
       changes.push({ uri: file.uri, type: FileChangeType.Changed });
@@ -184,7 +194,7 @@ export function registerSharedFiles(
     check(remote, authority);
     if (!validPath(path))
       throw FileSystemError.NoPermissions(
-        "Select a shared file from the list.",
+        t("Select a shared file from the list."),
       );
     const uri = Uri.from({ scheme, authority, path: "/" + path });
     const key = uri.toString();
@@ -238,7 +248,7 @@ export function registerSharedFiles(
     events,
     workspace.registerFileSystemProvider(scheme, provider, {
       isCaseSensitive: true,
-      isReadonly: new MarkdownString(readonlyMessage),
+      isReadonly: new MarkdownString(readonlyMessage()),
     }),
     workspace.onDidCloseTextDocument(({ uri }) => release(uri)),
     window.tabGroups.onDidChangeTabs(({ closed }) => {

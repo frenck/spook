@@ -49,7 +49,10 @@ export function iconPosition(text: string, cursor: number) {
   const line = text.lastIndexOf("\n", cursor - 1) + 1;
   const before = text.slice(line, cursor);
   // A quoted flow key can be followed immediately by a colon and an ID.
-  const head = /[a-zA-Z0-9_:-]+$/.exec(before)?.[0] ?? "";
+  let startOfToken = before.length;
+  while (startOfToken && /[a-zA-Z0-9_:-]/.test(before[startOfToken - 1]))
+    startOfToken--;
+  const head = before.slice(startOfToken);
   const tail = /^[a-zA-Z0-9_:-]+/.exec(text.slice(cursor))?.[0] ?? "";
   if (iconId(head.replace(/^:/, "") + tail)) {
     const icon = iconValues(text).find(
@@ -69,30 +72,14 @@ export function iconPosition(text: string, cursor: number) {
   const suffix = /^([a-zA-Z0-9_:-]*)(["']?)(?=\s*(?:#|[,}\]]|$))/m.exec(
     text.slice(cursor),
   );
-  if (!suffix || quote !== suffix[2]) return;
+  if (!suffix || suffix.index !== 0 || quote !== suffix[2]) return;
   const start = cursor - query.length;
   const end = cursor + suffix[1].length;
   const value = text.slice(start, end);
   if (!/^[\p{L}\p{M}\p{N}_-]*(?::[\p{L}\p{M}\p{N}_-]*)?$/u.test(value)) return;
   // A trailing colon can turn a partial icon into a YAML mapping. Substitute
   // a plain value while checking that it really belongs to an icon key.
-  const doc = parseDocument(
-    text.slice(0, start) + "placeholder" + text.slice(end),
-    { stringKeys: true, prettyErrors: false },
-  );
-  let found = false;
-  visit(doc, {
-    Pair(_, pair) {
-      if (
-        isScalar(pair.key) &&
-        fields.has(String(pair.key.value)) &&
-        isScalar(pair.value) &&
-        pair.value.range?.[0] === start - quote.length
-      ) {
-        found = true;
-        return visit.BREAK;
-      }
-    },
-  });
-  if (found) return { start, end, query, value };
+  const probe = text.slice(0, start) + "mdi:home" + text.slice(end);
+  if (iconValues(probe).some((icon) => icon.start === start))
+    return { start, end, query, value };
 }

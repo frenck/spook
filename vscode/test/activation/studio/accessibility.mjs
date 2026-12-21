@@ -1,4 +1,6 @@
 import assert from "node:assert/strict";
+import { expect } from "playwright/test";
+import { menuAction } from "../keyboard.mjs";
 
 // Exercise the accessibility tree and keyboard path. No platform speech
 // synthesizer is involved in this headless profile.
@@ -115,7 +117,7 @@ export async function checkAccessibleChecks(page) {
   await keyboard.press("Tab");
   const row = hover.locator(".hover-row:focus");
   await row.waitFor();
-  assert.match(await row.ariaSnapshot(), /Hallway illuminance/);
+  await expect.poll(() => row.ariaSnapshot()).toMatch(/Hallway illuminance/);
 
   // Studio registers Accessible View providers after the workbench restores.
   // An early shortcut can leave the hover focused without opening the view.
@@ -158,7 +160,11 @@ export async function checkAccessibleChecks(page) {
   await save.waitFor();
   const tab = page.locator(".tab.active");
   await tab.and(page.locator(".dirty")).waitFor();
-  await command("Focus on Local Drafts View");
+  await keyboard.press("F1");
+  await pick(
+    ">Home Assistant: Focus on Local Drafts View",
+    "Focus on Local Drafts View",
+  );
   await picker.waitFor({ state: "hidden" });
   const draft = page.getByRole("treeitem", {
     name: "Hallway lighting, automation.hallway_lighting, Unsaved changes, Automation",
@@ -168,8 +174,16 @@ export async function checkAccessibleChecks(page) {
   await keyboard.press("Home");
   await keyboard.press("ArrowDown");
   await waitForActiveOption(draft);
-  await keyboard.press("ControlOrMeta+1");
+  // Use the focused tree row to review the local edit without publishing it.
+  await menuAction(page, "Compare with Original");
+  const comparison = tab.filter({ hasText: "Original ↔ Draft" });
+  await comparison.waitFor();
+  await page.locator(".monaco-diff-editor:visible").waitFor();
+  await keyboard.press("ControlOrMeta+w");
+  await comparison.waitFor({ state: "hidden" });
   await page.locator(".monaco-editor.focused:visible").first().waitFor();
+  await tab.and(page.locator(".dirty")).waitFor();
+  await save.waitFor();
   await keyboard.press("ControlOrMeta+z");
   await tab.and(page.locator(".tab:not(.dirty)")).waitFor();
   await save.waitFor({ state: "hidden" });

@@ -125,12 +125,20 @@ export function collectScriptLinks(text: string, lines: LineCounter) {
   }
 
   function calls(root: YAMLMap) {
+    let notifies = false;
     for (const { value, invokes, kind } of scriptSlots(root)) {
+      if (
+        kind === "action" &&
+        typeof value.value === "string" &&
+        /^notify\.[a-z0-9_]+$/.test(value.value)
+      )
+        notifies = true;
       if (isSeq(value))
         for (const item of value.items)
           record(item, false, invokes, kind === "entity");
       else record(value, false, invokes, kind === "entity");
     }
+    return notifies;
   }
 
   return { record, calls, links };

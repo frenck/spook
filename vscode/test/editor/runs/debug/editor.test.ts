@@ -10,7 +10,7 @@ const stub =
   encodeURIComponent(`
   const disposable = {dispose(){}};
   export const commands={registerCommand(id,fn){this[id]=fn;return disposable;}};
-  export const debug={registerDebugAdapterDescriptorFactory(type,factory){this.factory=factory;return disposable;}};
+  export const debug={registerDebugConfigurationProvider(type,provider){this.provider=provider;return disposable;},registerDebugAdapterDescriptorFactory(type,factory){this.factory=factory;return disposable;}};
   export const workspace={
     getConfiguration(){return {get:(key,fallback)=>key==="debug.enabled"?this.enabled??fallback:fallback}},
     onDidChangeConfiguration(fn){this.changed=fn;return disposable;},
@@ -34,9 +34,12 @@ hooks.deregister();
 const { workspace, commands, debug, window } = await import(stub);
 const tick = () => new Promise((resolve) => setImmediate(resolve));
 
-function host() {
+function host(
+  text = "sequence:\n  - delay: 1\n",
+  kind: "automation" | "script" = "script",
+  key = "test",
+) {
   const home = "https://example.test/";
-  const text = "sequence:\n  - delay: 1\n";
   const uri = {
     scheme: "spook",
     path: "/test.yaml",
@@ -51,8 +54,8 @@ function host() {
   };
   const draft = new Draft(
     home,
-    { kind: "script", id: "script.test" },
-    { key: "test", snapshot: { text, base: text, revision: "saved" } },
+    { kind, id: kind + ".test" },
+    { key, snapshot: { text, base: text, revision: "saved" } },
   );
   const state = {
     reads: 0,
@@ -66,6 +69,11 @@ function host() {
     subscribing: () => {},
   };
   const prompts: string[] = [];
+  const warnings: string[] = [];
+  const actions: unknown[][] = [];
+  commands.executeCommand = async (...args: unknown[]) => {
+    actions.push(args);
+  };
   const remote = {
     home,
     name: "Test",
@@ -94,13 +102,20 @@ function host() {
   } as unknown as Remote;
   workspace.isTrusted = true;
   workspace.enabled = true;
-  window.activeTextEditor = { document: doc };
+  const cursor = { isEqual: (other: unknown) => other === cursor };
+  window.activeTextEditor = { document: doc, selection: { active: cursor } };
   window.showWarningMessage = async (
     message: string,
-    options?: { modal: boolean; detail: string },
+    options?: string | { modal: boolean; detail: string },
     choice?: string,
   ) => {
-    if (!options?.modal) return;
+    if (typeof options === "string" || !options?.modal) {
+      warnings.push(message);
+      state.confirm();
+      return state.approve ? options : undefined;
+    }
+    assert.equal(choice, "Attach Debugger");
+    assert.doesNotMatch(options.detail, /disposable|test home/i);
     prompts.push(message + " " + options.detail);
     state.confirm();
     if (state.approve) return choice;
@@ -118,11 +133,20 @@ function host() {
     context,
     () => connected,
     () => draft,
+    async () => ({
+      ref: { kind: "script", id: "script.renamed" },
+      open: async (selected) => {
+        if (selected()) actions.push(["open", "script.renamed"]);
+      },
+    }),
   );
   return {
     state,
     doc,
     prompts,
+    warnings,
+    actions,
+    draft,
     create,
     start: () => commands["spook.attachDebugger"](),
     switchHome() {
@@ -135,11 +159,11 @@ function host() {
   };
 }
 
-test("debugging requires trust, explicit opt-in, a clean document and modal consent", async () => {
+test("debugging requires trust, an enabled debugger, a clean document and modal consent", async () => {
   const h = host();
-  workspace.enabled = undefined;
+  workspace.enabled = false;
   await h.start();
-  workspace.enabled = true;
+  workspace.enabled = undefined;
   workspace.isTrusted = false;
   await h.start();
   workspace.isTrusted = true;
@@ -255,4 +279,100 @@ test("disposal while awaiting a subscription releases the late listener", async 
   await tick();
   assert.equal(h.state.subscribed, 1);
   assert.equal(h.state.released, 1);
+});
+
+test("Run and Debug resolves an empty configuration to a single approved attach", async () => {
+  const h = host();
+  const resolve = (config = {}) =>
+    debug.provider.resolveDebugConfiguration(undefined, config);
+  assert.equal(await resolve({ noDebug: true }), undefined);
+  assert.equal(
+    await resolve({ type: "spook", request: "attach", nonce: "fake" }),
+    undefined,
+  );
+  h.state.approve = false;
+  assert.equal(await resolve(), undefined);
+  h.state.approve = true;
+  const config = await resolve();
+  assert.equal(h.prompts.length, 2);
+  assert.equal(config.type, "spook");
+  assert.equal(config.request, "attach");
+  assert.equal(h.state.starts, 0);
+  assert.equal(h.state.subscribed, 0);
+  assert.ok((await h.create(config)).adapter);
+  assert.equal(h.state.subscribed, 1);
+  await assert.rejects(h.create(config));
+  h.dispose();
+  await tick();
+  assert.equal(h.state.released, 1);
+});
+
+test("F5 offers the managed item from Explorer without starting a debug session", async () => {
+  const h = host();
+  h.doc.uri.scheme = "spook-config";
+  const resolve = () => debug.provider.resolveDebugConfiguration(undefined, {});
+  assert.equal(await resolve(), undefined);
+  assert.match(h.warnings[0], /managed YAML/);
+  assert.deepEqual(h.actions, [["open", "script.renamed"]]);
+  h.state.confirm = h.switchHome;
+  await resolve();
+  assert.equal(h.actions.length, 1);
+  assert.equal(h.state.subscribed, 0);
+  h.dispose();
+});
+
+test("debug recovery targets the original draft and never publishes on a stale prompt", async () => {
+  const h = host();
+  h.doc.isDirty = true;
+  await h.start();
+  assert.deepEqual(h.actions, [["spook.saveDocument", h.doc.uri]]);
+  assert.equal(h.state.reads, 0);
+  h.doc.isDirty = false;
+  h.draft.text += "# staged";
+  h.state.confirm = () => {
+    h.doc.version++;
+  };
+  await h.start();
+  assert.match(h.warnings[1], /Save your local edits/);
+  assert.equal(h.actions.length, 1);
+  assert.equal(h.state.subscribed, 0);
+  h.dispose();
+});
+
+test("unsupported actions offer recorded runs and disabled trace storage explains the setting", async () => {
+  for (const [text, reason] of [
+    ["actions:\n  - parallel: [{delay: 1}]\n", /share a line/],
+    ["use_blueprint: {path: example.yaml}\n", /Blueprint/],
+  ] as const) {
+    const h = host(text, "automation");
+    await h.start();
+    assert.match(h.warnings[0], reason);
+    assert.deepEqual(h.actions, [["spook.runHistory", h.doc.uri]]);
+    assert.equal(h.state.reads, 0);
+    h.dispose();
+  }
+  const h = host("trace: {stored_traces: 0}\nsequence: [{delay: 1}]\n");
+  await h.start();
+  assert.match(h.warnings[0], /trace.stored_traces/);
+  assert.deepEqual(h.actions, []);
+  h.dispose();
+});
+
+test("a stale saved revision offers comparison instead of attaching", async () => {
+  const h = host();
+  h.state.revision = "changed";
+  await h.start();
+  assert.deepEqual(h.actions, [["spook.compareDocument", h.doc.uri]]);
+  assert.equal(h.state.subscribed, 0);
+  h.dispose();
+});
+
+test("F5 offers to publish new drafts without attempting a subscription", async () => {
+  const h = host("sequence: []", "script", "new:sample");
+  await debug.provider.resolveDebugConfiguration(undefined, {});
+  assert.match(h.warnings[0], /new script/);
+  assert.deepEqual(h.actions, [["spook.saveDocument", h.doc.uri]]);
+  assert.equal(h.state.reads, 0);
+  assert.equal(h.state.subscribed, 0);
+  h.dispose();
 });

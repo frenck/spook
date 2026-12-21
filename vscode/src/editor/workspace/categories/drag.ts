@@ -13,6 +13,7 @@ function parent(root: ExplorerFolder, file: ExplorerFile) {
   if (
     root.unavailable ||
     root.kind === "dashboard" ||
+    root.kind === "scene" ||
     root.kind !== file.ref.kind ||
     root.remote !== file.remote ||
     !root.remote.client.result.capabilities.includes("editor.change_category")

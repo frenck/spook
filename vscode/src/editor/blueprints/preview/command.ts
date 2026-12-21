@@ -1,3 +1,4 @@
+import { t } from "../../../i18n.ts";
 import { commands, window, workspace, type ExtensionContext } from "vscode";
 import type { ResolveSource } from "../../completion/source.ts";
 import { instance } from "../../configuration/blueprints/inputs.ts";
@@ -14,10 +15,11 @@ export function registerBlueprintPreview(
 
   async function preview() {
     if (!workspace.isTrusted)
-      return warn("Blueprint inspection needs a trusted workspace.");
+      return warn(t("Blueprint inspection needs a trusted workspace."));
     const editor = window.activeTextEditor;
-    const hint =
-      "Place the cursor in an automation or script that uses a blueprint.";
+    const hint = t(
+      "Place the cursor in an automation or script that uses a blueprint.",
+    );
     if (!editor) return warn(hint);
     const doc = editor.document;
     const version = doc.version;
@@ -27,7 +29,12 @@ export function registerBlueprintPreview(
     try {
       const source = await resolve(doc, offset);
       if (!valid()) return;
-      if (!source || !source.kind || source.kind === "dashboard")
+      if (
+        !source ||
+        !source.kind ||
+        source.kind === "dashboard" ||
+        source.kind === "scene"
+      )
         return warn(hint);
       const current = () => valid() && source.current();
       if (!current()) return;
@@ -38,8 +45,12 @@ export function registerBlueprintPreview(
       if (definition === undefined)
         return warn(
           doc.uri.scheme === "spook"
-            ? "This home hasn’t shared a readable copy of the blueprint. Open the instance in a linked configuration folder or ask the owner to share the blueprint YAML."
-            : "Could not read the blueprint in this configuration folder. Check the path under use_blueprint.",
+            ? t(
+                "This home hasn’t shared a readable copy of the blueprint. Open the instance in a linked configuration folder or ask the owner to share the blueprint YAML.",
+              )
+            : t(
+                "Could not read the blueprint in this configuration folder. Check the path under use_blueprint.",
+              ),
         );
       const result = expandBlueprint(
         source.kind,
@@ -52,7 +63,9 @@ export function registerBlueprintPreview(
     } catch {
       if (valid())
         return warn(
-          "Could not open the blueprint preview. Try opening the instance again.",
+          t(
+            "Could not open the blueprint preview. Try opening the instance again.",
+          ),
         );
     }
   }

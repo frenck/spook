@@ -1,3 +1,4 @@
+import { countText, t } from "../../i18n.ts";
 import { isMap, isScalar, parseDocument, visit } from "yaml";
 import { placeholders } from "../configuration/tags.ts";
 import type { Section } from "../configuration/sections.ts";
@@ -15,6 +16,7 @@ export type Binding = {
   definition: Span;
   references: Span[];
   description?: string;
+  scriptField?: true;
   fieldType?: string;
 };
 
@@ -45,13 +47,14 @@ export function variableBindings(
       if (!isScalar(key) || !key.range) continue;
       const binding = bindings.get(key.range[0]);
       if (!binding) continue;
+      binding.scriptField = true;
       if (!isMap(field)) continue;
       const description = field.get("description");
       if (typeof description === "string") binding.description = description;
       const selector = field.get("selector", true);
       const type = isMap(selector) && selector.items[0]?.key;
       binding.fieldType = [
-        field.get("required") === true ? "Required" : "Optional",
+        field.get("required") === true ? t("Required") : t("Optional"),
         isScalar(type) && typeof type.value === "string" && type.value,
       ]
         .filter(Boolean)
@@ -141,11 +144,11 @@ export function variableCard(binding: Binding, line: number): HoverCard {
     value: binding.detail,
     id: binding.fieldType,
     description: binding.description,
-    location:
-      "Line " +
-      line +
-      " · " +
-      count +
-      (count === 1 ? " reference" : " references"),
+    location: countText(
+      count,
+      "Line {1} · {0} reference",
+      "Line {1} · {0} references",
+      line,
+    ),
   };
 }

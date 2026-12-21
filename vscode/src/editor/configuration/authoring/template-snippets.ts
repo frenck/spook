@@ -1,3 +1,4 @@
+import { t } from "../../../i18n.ts";
 import { configurationSuggestions } from "./configuration-key.ts";
 
 type Snippet = { label: string; start: number; insert: string };
@@ -33,7 +34,7 @@ export function templateSnippets(
   const child = eol + " ".repeat(start - line + space.length + 2);
   return [
     {
-      label: "sensor · Template sensor",
+      label: "sensor · " + t("Template sensor"),
       start,
       insert:
         space +
@@ -44,7 +45,7 @@ export function templateSnippets(
         "  state: \"{{ states('${2:sensor.example}') }}\"$0",
     },
     {
-      label: "binary_sensor · Template binary sensor",
+      label: "binary_sensor · " + t("Template binary sensor"),
       start,
       insert:
         space +
@@ -55,7 +56,7 @@ export function templateSnippets(
         "  state: \"{{ is_state('${2:binary_sensor.example}', 'on') }}\"$0",
     },
     {
-      label: "use_blueprint · Template blueprint",
+      label: "use_blueprint · " + t("Template blueprint"),
       start,
       insert:
         space +

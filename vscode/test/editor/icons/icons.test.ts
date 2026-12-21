@@ -109,6 +109,58 @@ test("cache paths and missing names for a single connection", async () => {
   ]);
 });
 
+test("overlapping batches share drawings across aliases and respect the request limit", async () => {
+  const calls: string[][] = [];
+  const load = iconPaths(
+    {
+      async request<T>(_type: string, fields?: Record<string, unknown>) {
+        const names = fields?.names as string[];
+        calls.push(names);
+        return Object.fromEntries(names.map((name) => [name, "M0 0Z"])) as T;
+      },
+    },
+    true,
+  );
+  const names = Array.from({ length: 65 }, (_, i) => `mdi:lamp-${i}`);
+  const [first, second] = await Promise.all([
+    load(names),
+    load(["hass:lamp-0", "mdi:lamp-64", "spook:ghost"]),
+  ]);
+  assert.deepEqual(calls, [
+    names.slice(0, 64),
+    names.slice(64),
+    ["spook:ghost"],
+  ]);
+  assert.equal(first.get("mdi:lamp-0"), "M0 0Z");
+  assert.deepEqual([...second.values()], ["M0 0Z", "M0 0Z", "M0 0Z"]);
+});
+
+test("a failed shared drawing request can be retried", async () => {
+  let calls = 0;
+  const load = iconPaths(
+    {
+      async request<T>() {
+        if (++calls === 1) throw new Error("offline");
+        return { lamp: "M0 0Z" } as T;
+      },
+    },
+    false,
+  );
+  await Promise.all([
+    assert.rejects(load(["mdi:lamp"]), /offline/),
+    assert.rejects(load(["hass:lamp"]), /offline/),
+  ]);
+  assert.equal(calls, 1);
+  assert.equal((await load(["mdi:lamp"])).get("mdi:lamp"), "M0 0Z");
+  assert.equal(calls, 2);
+});
+
+test("icon completion skips long tokens before spaces and closing quotes", () => {
+  const token = "a".repeat(50_000);
+  for (const text of [`name: ${token} `, `name: "${token}"`])
+    assert.equal(iconPosition(text, text.length), undefined);
+});
+
 test("icon completion and hover keep surrounding YAML intact", () => {
   for (const raw of [
     "icon: |",
@@ -125,6 +177,9 @@ test("icon completion and hover keep surrounding YAML intact", () => {
     assert.equal(text.slice(position.start, raw.indexOf("|")), position.query);
   }
   for (const raw of [
+    "icon: |!secret lamp\nname: test\n",
+    "base: &base\n  icon: |\ncopy: *base",
+    "icon: |\nicon: mdi:lamp",
     "# icon: mdi:|",
     "name: mdi:|",
     "content: >\n  icon: mdi:|",

@@ -1,7 +1,7 @@
 import { isMap, parseDocument, type YAMLMap } from "yaml";
 import { automationSlots } from "../automations/automation-rows.ts";
 import type { DocumentKind } from "../drafts/draft.ts";
-import { scanTargets } from "../targets/target-references.ts";
+import { targetsInMap } from "../targets/target-references.ts";
 
 type Role = "Trigger" | "Condition" | "Action";
 
@@ -33,27 +33,41 @@ function slotRoles(root: YAMLMap, kind: DocumentKind) {
 export function referenceRoles(
   text: string,
   kind: DocumentKind,
-  id: string,
+  id?: string,
 ): Map<number, string> {
+  const doc = parseDocument(text, { stringKeys: true, logLevel: "error" });
+  if (doc.errors.length || doc.warnings.length || !isMap(doc.contents))
+    return new Map();
+  return rolesInMap(text, kind, doc.contents, id);
+}
+
+export function rolesInMap(
+  text: string,
+  kind: DocumentKind,
+  root: YAMLMap,
+  id?: string,
+) {
   const result = new Map<number, string>();
-  const refs = scanTargets(text, kind)?.filter(
-    (ref) => ref.kind === "entity" && ref.id === id,
+  const refs = targetsInMap(text, kind, root).filter(
+    (ref) => ref.kind === "entity" && (!id || ref.id === id),
   );
-  if (!refs?.length) return result;
+  if (!refs.length) return result;
   if (kind === "dashboard") {
     for (const ref of refs) result.set(ref.start, "Display");
     return result;
   }
 
-  const doc = parseDocument(text, { stringKeys: true, logLevel: "error" });
-  if (doc.errors.length || doc.warnings.length || !isMap(doc.contents))
-    return result;
-  const slots = slotRoles(doc.contents, kind);
-
+  // Targets are ordered by offset. Only consider slots enclosing each
+  // target, even when indexing all the targets in a long sequence.
+  const slots = slotRoles(root, kind).sort((a, b) => a.start - b.start);
+  let active: typeof slots = [];
+  let next = 0;
   for (const ref of refs) {
+    while (next < slots.length && slots[next].start <= ref.start)
+      active.push(slots[next++]);
+    active = active.filter((slot) => slot.end > ref.start);
     let best: { span: number; role: string; priority: number } | undefined;
-    for (const slot of slots) {
-      if (ref.start < slot.start || ref.start >= slot.end) continue;
+    for (const slot of active) {
       const span = slot.end - slot.start;
       if (
         !best ||

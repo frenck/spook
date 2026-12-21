@@ -1,3 +1,4 @@
+import { useDutch } from "../../dutch.ts";
 import test from "node:test";
 import assert from "node:assert/strict";
 import type { Remote } from "../../../src/connection/session.ts";
@@ -19,7 +20,7 @@ const helper: Leaf = {
   source: "helper",
   entity: { id: "input_number.lux", state: "12", editable: false },
 };
-type Row = { leaf: Leaf; buttons: { action: string }[] };
+type Row = { leaf: Leaf; buttons: { action: string; tooltip: string }[] };
 
 function open(
   capabilities: string[],
@@ -261,4 +262,19 @@ test("an exact ID accepts the latest row before the host updates its active sele
   h.accept();
   h.controller.abort();
   assert.equal((await h.result)?.leaf.id, "input_number.lux");
+});
+
+test("entity shortcuts use the editor language", async (t) => {
+  useDutch(t);
+  const h = open(["editor.search", "script.open"]);
+  assert.deepEqual(
+    h.picker.items[0].buttons.map((b) => b.tooltip),
+    [
+      "Definitie openen",
+      "Zoek alle referenties…",
+      "Zoek entiteit in Home Assistant",
+    ],
+  );
+  h.controller.abort();
+  await h.result;
 });

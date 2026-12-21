@@ -1,3 +1,5 @@
+import { t } from "../../i18n.ts";
+import { captureScene } from "./scene-capture-editor.ts";
 import { prepareBlueprint } from "../blueprints/create.ts";
 import type { DraftFiles } from "../workspace/draft-files.ts";
 import {
@@ -26,6 +28,10 @@ export function registerCreation(
   current: () => Remote | undefined,
   select: () => Promise<Remote | undefined>,
   openNew: DraftFiles["openNew"],
+  scene?: {
+    lookup: DraftFiles["lookup"];
+    members: (node: unknown) => string[] | undefined;
+  },
 ) {
   async function open(
     home: string,
@@ -40,7 +46,11 @@ export function registerCreation(
       : await openNew(...args);
     if (current() !== remote) {
       void window.showInformationMessage(
-        `The new ${kind} is in Local Drafts for ${remote?.home === home ? remote.name : homeHost(home)}.`,
+        t(
+          "The new {0} is in Local Drafts for {1}.",
+          t(kind),
+          remote?.home === home ? remote.name : homeHost(home),
+        ),
       );
       return;
     }
@@ -61,9 +71,11 @@ export function registerCreation(
     const remote = current() ?? (category ? undefined : await select());
     if (!remote || current() !== remote) return;
     if (!canCreate(remote, kind))
-      throw new Error(`Update Spook and reconnect to create a ${kind}.`);
+      throw new Error(
+        t("Update Spook and reconnect to create a {0}.", t(kind)),
+      );
     let plan;
-    if (fromBlueprint && kind !== "dashboard") {
+    if (fromBlueprint && kind !== "dashboard" && kind !== "scene") {
       const picked = await prepareBlueprint(
         remote,
         kind,
@@ -75,10 +87,43 @@ export function registerCreation(
     await open(remote.home, kind, plan, remote, category);
   }
 
-  for (const kind of ["automation", "script", "dashboard"] as const) {
+  context.subscriptions.push(
+    commands.registerCommand(
+      "spook.captureScene",
+      async (node?: unknown, selection?: unknown[]) => {
+        try {
+          const remote = current() ?? (node ? undefined : await select());
+          if (!remote || current() !== remote) return;
+          const ids = new Set<string>();
+          if (node && (node as ExplorerFolder).kind === "scene") {
+            if ((node as ExplorerFolder).remote !== remote) return;
+          } else if (node) {
+            for (const item of selection?.includes(node) ? selection : [node]) {
+              const members = scene?.members(item);
+              if (!members) return;
+              for (const id of members) ids.add(id);
+            }
+          }
+          const plan = await captureScene(remote, current, ids, scene?.lookup);
+          if (plan && current() === remote)
+            await open(remote.home, "scene", plan, remote);
+        } catch (error) {
+          void window.showErrorMessage(
+            error instanceof Error
+              ? error.message
+              : t("Could not capture scene."),
+          );
+        }
+      },
+    ),
+  );
+
+  for (const kind of ["automation", "script", "dashboard", "scene"] as const) {
     const command = newCommand(kind);
     const variants =
-      kind === "dashboard" ? [command] : [command, command + "FromBlueprint"];
+      kind === "dashboard" || kind === "scene"
+        ? [command]
+        : [command, command + "FromBlueprint"];
     for (const id of variants) {
       context.subscriptions.push(
         commands.registerCommand(id, async (folder?: Target) => {
@@ -112,7 +157,7 @@ export function registerCreation(
             void window.showErrorMessage(
               error instanceof Error
                 ? error.message
-                : "Could not create document.",
+                : t("Could not create document."),
             );
           }
         }),
@@ -121,7 +166,7 @@ export function registerCreation(
   }
   return async (doc: TextDocument, draft: Draft) => {
     if (!doc || doc.isClosed || !draft?.home)
-      throw new Error("Open the draft again before duplicating it.");
+      throw new Error(t("Open the draft again before duplicating it."));
     const remote = current();
     const plan = starter(draft.kind, {
       text: doc.getText(),
@@ -131,7 +176,7 @@ export function registerCreation(
     await open(draft.home, draft.kind, plan, remote);
     if (current() === remote)
       window.setStatusBarMessage(
-        `Created a local copy for ${homeHost(draft.home)}.`,
+        t("Created a local copy for {0}.", homeHost(draft.home)),
         4000,
       );
   };

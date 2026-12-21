@@ -39,13 +39,25 @@ export function receiver(before: string) {
 // Only completed Jinja statements in this YAML scalar affect later expressions.
 export class Bindings {
   private readonly scopes = [new Map<string, string>()];
-  statement(raw: string) {
-    const code = raw.replace(/^[-+]?\s*|\s*[-+]?$/g, "");
+  statement(raw: string, separators: number[]) {
+    const code = raw.replace(/^[-+]|[-+]$/g, "").trim();
     const current = this.scopes.at(-1)!;
-    const assignment = /^set\s+([\w,\s]+)=/.exec(code);
+    const assignment = /^set\s+(\w[\w,\s]*)=/.exec(code);
     if (assignment) {
       for (const name of assignment[1].split(","))
         current.set(name.trim(), "Template variable");
+    } else if (/^with\b/.test(code)) {
+      const local = new Map<string, string>();
+      // Only commas outside strings and nested expressions start bindings.
+      let start = 0;
+      for (const end of [...separators, raw.length]) {
+        const part = raw.slice(start, end);
+        const binding = start ? part : part.replace(/^[-+]?\s*with\b/, "");
+        const name = /^\s*(\w+)\s*=(?!=)/.exec(binding)?.[1];
+        if (name) local.set(name, "Template variable");
+        start = end + 1;
+      }
+      this.scopes.push(local);
     } else if (/^for\s/.test(code)) {
       const local = new Map([["loop", "Jinja loop"]]);
       const names = /^for\s+(.+?)\s+in\s/s.exec(code)?.[1];
@@ -60,7 +72,10 @@ export class Bindings {
         if (name) local.set(name, "Macro parameter");
       }
       this.scopes.push(local);
-    } else if (/^(?:endfor|endmacro)\b/.test(code) && this.scopes.length > 1)
+    } else if (
+      /^(?:endfor|endmacro|endwith)\b/.test(code) &&
+      this.scopes.length > 1
+    )
       this.scopes.pop();
   }
   names() {

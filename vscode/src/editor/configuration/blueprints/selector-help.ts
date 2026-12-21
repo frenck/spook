@@ -1,3 +1,4 @@
+import { t } from "../../../i18n.ts";
 import { optionDescription } from "./selector-options.ts";
 
 // Home Assistant selector registry. Keep legacy keys available for hover.
@@ -5,64 +6,64 @@ const types: Record<
   string,
   [description: string, options: string[], required?: string[]]
 > = {
-  action: ["Build a sequence of actions to run.", []],
+  action: [t("Build a sequence of actions to run."), []],
   addon: [
-    "Choose an installed app using the older selector name.",
+    t("Choose an installed app using the older selector name."),
     ["name", "slug"],
   ],
-  app: ["Choose an installed Home Assistant app.", ["name", "slug"]],
+  app: [t("Choose an installed Home Assistant app."), ["name", "slug"]],
   area: [
-    "Choose areas such as rooms.",
+    t("Choose areas such as rooms."),
     ["entity", "device", "multiple", "reorder"],
   ],
-  assist_pipeline: ["Choose an Assist pipeline for voice commands.", []],
+  assist_pipeline: [t("Choose an Assist pipeline for voice commands."), []],
   attribute: [
-    "Pick an attribute of a specific entity.",
+    t("Pick an attribute of a specific entity."),
     ["entity_id", "hide_attributes"],
     ["entity_id"],
   ],
   automation_behavior: [
-    "Choose how a trigger or condition behaves.",
+    t("Choose how a trigger or condition behaves."),
     ["mode", "translation_key"],
     ["mode"],
   ],
-  backup_location: ["Choose where Home Assistant stores a backup.", []],
-  boolean: ["Switch a true or false value on or off.", []],
+  backup_location: [t("Choose where Home Assistant stores a backup."), []],
+  boolean: [t("Switch a true or false value on or off."), []],
   choose: [
-    "Let the user choose between different input controls.",
+    t("Let the user choose between different input controls."),
     ["choices", "translation_key"],
     ["choices"],
   ],
-  color_rgb: ["Pick a color as red, green and blue values.", []],
+  color_rgb: [t("Pick a color as red, green and blue values."), []],
   color_temp: [
-    "Choose a light color temperature.",
+    t("Choose a light color temperature."),
     ["unit", "min", "max", "max_mireds", "min_mireds"],
   ],
-  condition: ["Build conditions to check before running actions.", []],
-  config_entry: ["Choose a configured integration entry.", ["integration"]],
+  condition: [t("Build conditions to check before running actions."), []],
+  config_entry: [t("Choose a configured integration entry."), ["integration"]],
   constant: [
-    "Supply a fixed value with a label.",
+    t("Supply a fixed value with a label."),
     ["label", "translation_key", "value"],
     ["value"],
   ],
   conversation_agent: [
-    "Choose an agent to process conversation requests.",
+    t("Choose an agent to process conversation requests."),
     ["language"],
   ],
-  country: ["Choose a country by its code.", ["countries", "no_sort"]],
-  date: ["Pick a calendar date.", []],
-  datetime: ["Pick a calendar date and time together.", []],
+  country: [t("Choose a country by its code."), ["countries", "no_sort"]],
+  date: [t("Pick a calendar date."), []],
+  datetime: [t("Pick a calendar date and time together."), []],
   device: [
-    "Choose devices from the device registry.",
+    t("Choose devices from the device registry."),
     ["integration", "manufacturer", "model", "entity", "multiple", "filter"],
   ],
   device_class: [
-    "Choose a device class for an entity domain.",
+    t("Choose a device class for an entity domain."),
     ["domain", "multiple"],
     ["domain"],
   ],
   duration: [
-    "Enter a span of time using separate time units.",
+    t("Enter a span of time using separate time units."),
     [
       "enable_day",
       "enable_second",
@@ -72,7 +73,7 @@ const types: Record<
     ],
   ],
   entity: [
-    "Choose entity IDs, optionally filtered by domain or device class.",
+    t("Choose entity IDs, optionally filtered by domain or device class."),
     [
       "integration",
       "domain",
@@ -84,33 +85,33 @@ const types: Record<
       "filter",
     ],
   ],
-  file: ["Upload a file with an accepted format.", ["accept"], ["accept"]],
-  floor: ["Choose floors from this home.", ["entity", "device", "multiple"]],
-  icon: ["Pick an icon by name.", ["placeholder"]],
-  label: ["Choose labels assigned to items in this home.", ["multiple"]],
+  file: [t("Upload a file with an accepted format."), ["accept"], ["accept"]],
+  floor: [t("Choose floors from this home."), ["entity", "device", "multiple"]],
+  icon: [t("Pick an icon by name."), ["placeholder"]],
+  label: [t("Choose labels assigned to items in this home."), ["multiple"]],
   language: [
-    "Choose a language by its code.",
+    t("Choose a language by its code."),
     ["languages", "native_name", "no_sort"],
   ],
   location: [
-    "Choose a point on a map and optionally a radius.",
+    t("Choose a point on a map and optionally a radius."),
     ["radius", "icon"],
   ],
   media: [
-    "Browse media to select content for playback.",
+    t("Browse media to select content for playback."),
     ["accept", "multiple", "image_upload"],
   ],
   number: [
-    "Enter a number using a field or slider.",
+    t("Enter a number using a field or slider."),
     ["min", "max", "step", "unit_of_measurement", "mode", "translation_key"],
   ],
   numeric_threshold: [
-    "Configure a numeric comparison or threshold crossing.",
+    t("Configure a numeric comparison or threshold crossing."),
     ["mode", "unit_of_measurement", "number", "entity"],
     ["mode"],
   ],
   object: [
-    "Collect structured data as a mapping or a list of mappings.",
+    t("Collect structured data as a mapping or a list of mappings."),
     [
       "fields",
       "multiple",
@@ -120,42 +121,42 @@ const types: Record<
     ],
   ],
   qr_code: [
-    "Show data as a QR code.",
+    t("Show data as a QR code."),
     ["data", "scale", "error_correction_level"],
     ["data"],
   ],
   select: [
-    "Choose from a list of predefined values.",
+    t("Choose from a list of predefined values."),
     ["options", "multiple", "custom_value", "mode", "translation_key", "sort"],
     ["options"],
   ],
   serial_port: [
-    "Choose a serial port on the Home Assistant host.",
+    t("Choose a serial port on the Home Assistant host."),
     ["extra_recommended_domains"],
   ],
   state: [
-    "Pick a state, optionally using an entity or attribute.",
+    t("Pick a state, optionally using an entity or attribute."),
     ["entity_id", "hide_states", "attribute", "multiple"],
   ],
   state_class: [
-    "Choose how sensor values contribute to statistics.",
+    t("Choose how sensor values contribute to statistics."),
     ["multiple", "state_classes"],
   ],
-  statistic: ["Choose a statistic tracked by Home Assistant.", ["multiple"]],
+  statistic: [t("Choose a statistic tracked by Home Assistant."), ["multiple"]],
   target: [
-    "Choose entities, devices, areas, floors or labels as a target.",
+    t("Choose entities, devices, areas, floors or labels as a target."),
     ["entity", "device", "primary_entities_only"],
   ],
-  template: ["Write a Jinja template.", []],
+  template: [t("Write a Jinja template."), []],
   text: [
-    "Enter text in a single line or a larger field.",
+    t("Enter text in a single line or a larger field."),
     ["multiline", "prefix", "suffix", "type", "autocomplete", "multiple"],
   ],
-  theme: ["Choose a frontend theme.", ["include_default"]],
-  time: ["Pick a time of day.", []],
-  trigger: ["Build triggers that start an automation.", []],
+  theme: [t("Choose a frontend theme."), ["include_default"]],
+  time: [t("Pick a time of day."), []],
+  trigger: [t("Build triggers that start an automation."), []],
   unit_of_measurement: [
-    "Choose a unit of measurement for a sensor.",
+    t("Choose a unit of measurement for a sensor."),
     ["device_classes", "state_classes", "context"],
   ],
 };
@@ -173,7 +174,7 @@ export function selectorHelp(selector?: string) {
       name,
       description:
         description +
-        (required?.length ? " Requires " + required.join(", ") + "." : ""),
+        (required?.length ? " " + t("Requires {0}.", required.join(", ")) : ""),
       required: false,
       legacy: name === "addon",
     }));

@@ -1,3 +1,4 @@
+import { t } from "../../i18n.ts";
 import {
   cachedAnalysis,
   configurationYaml,
@@ -19,7 +20,7 @@ export function cleanupProblems(
     ? suggestions(doc, domain).map(({ title, findings: [{ code, span }] }) => ({
         ...span,
         code,
-        message: "Legacy Home Assistant syntax. " + title + ".",
+        message: t("Legacy Home Assistant syntax. {0}.", title),
       }))
     : [];
   if (

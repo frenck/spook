@@ -1,3 +1,4 @@
+import { compareText, t } from "../../i18n.ts";
 import {
   commands,
   env,
@@ -40,14 +41,14 @@ function loaded(components: unknown, titles: DomainTitles) {
         label: display(domainName(domain, titles)) || domain,
         description: domain,
         detail: names.length
-          ? "Loaded platforms · " + names.join(", ")
+          ? t("Loaded platforms · {0}", names.join(", "))
           : undefined,
       };
     })
     .sort(
       (a, b) =>
-        a.label.localeCompare(b.label) ||
-        a.description.localeCompare(b.description),
+        compareText(a.label, b.label) ||
+        compareText(a.description, b.description),
     );
 }
 
@@ -70,21 +71,22 @@ export function registerIntegrations(
       if (!valid()) return;
       if (!Array.isArray(config?.components)) {
         void window.showWarningMessage(
-          "Could not read the loaded components from Home Assistant.",
+          t("Could not read the loaded components from Home Assistant."),
         );
         return;
       }
       const items = loaded(config.components, titles);
       if (!items.length) {
         void window.showInformationMessage(
-          "Home Assistant reported no loaded integration domains.",
+          t("Home Assistant reported no loaded integration domains."),
         );
         return;
       }
       const selected = await window.showQuickPick(items, {
-        title: "Loaded components · " + display(remote.name),
-        placeHolder:
+        title: t("Loaded components") + " · " + display(remote.name),
+        placeHolder: t(
           "Search name or domain. Enter opens Integrations. Some components have no configuration entries.",
+        ),
         matchOnDescription: true,
         matchOnDetail: true,
       });
@@ -102,7 +104,9 @@ export function registerIntegrations(
       }
       if (valid())
         void window.showWarningMessage(
-          "Could not open Integrations. Check the Home Assistant browser address.",
+          t(
+            "Could not open Integrations. Check the Home Assistant browser address.",
+          ),
         );
     }),
   );

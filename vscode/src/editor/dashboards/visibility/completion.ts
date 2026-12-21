@@ -1,3 +1,4 @@
+import { t } from "../../../i18n.ts";
 import {
   CompletionItem,
   CompletionItemKind,
@@ -74,8 +75,8 @@ export async function visibilityItems(
         name,
         key ? CompletionItemKind.Property : CompletionItemKind.EnumMember,
       );
-      item.documentation = description;
-      item.detail = "Dashboard visibility";
+      item.documentation = t(description);
+      item.detail = t("Dashboard visibility");
       item.range = replace;
       const value = list ? "[" + name + "]" : name;
       item.insertText =
@@ -96,7 +97,7 @@ export async function visibilityItems(
       )
         item.command = {
           command: "editor.action.triggerSuggest",
-          title: "Suggest values",
+          title: t("Suggest values"),
         };
       return item;
     });

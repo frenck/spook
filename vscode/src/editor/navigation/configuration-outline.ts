@@ -1,3 +1,4 @@
+import { t } from "../../i18n.ts";
 import { templateOutline } from "./template-outline.ts";
 import {
   isMap,
@@ -52,7 +53,7 @@ function automations(node: unknown) {
   const items = isSeq(node) ? node.items : [node];
   return items.flatMap((item, index) =>
     isMap(item)
-      ? [flow(item, `Automation ${index + 1}`, flowOutline(item))]
+      ? [flow(item, t("Automation {0}", index + 1), flowOutline(item))]
       : [],
   );
 }
@@ -67,7 +68,7 @@ function scripts(node: unknown) {
     (isMap(sequence) && !sequence.has("sequence")) ||
     (isMap(instance) && instance.has("path"))
   )
-    return [flow(node, "Script", scriptOutline(node))];
+    return [flow(node, t("Script"), scriptOutline(node))];
 
   const items: OutlineItem[] = [];
   for (const { key, value } of node.items) {

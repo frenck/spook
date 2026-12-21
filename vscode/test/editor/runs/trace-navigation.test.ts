@@ -40,6 +40,7 @@ function setup(open = true) {
   const draft = {
     uri: "spook:/draft",
     isClosed: false,
+    version: 1,
     getText: () => text,
     positionAt: (offset: number) => offset,
   };
@@ -140,3 +141,20 @@ for (const change of [
     assert.deepEqual(host.calls, ["reopen"]);
   });
 }
+
+test("definition lookups reuse matches until the draft changes", () => {
+  const host = setup();
+  let reads = 0;
+  host.draft.getText = () => {
+    reads++;
+    return host.draft.version === 1
+      ? text
+      : text.replace("turn_on", "turn_off");
+  };
+  assert.ok(host.definition());
+  assert.ok(host.definition());
+  assert.equal(reads, 1);
+  host.draft.version++;
+  assert.equal(host.definition(), undefined);
+  assert.equal(reads, 2);
+});

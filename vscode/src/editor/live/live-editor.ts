@@ -1,3 +1,4 @@
+import { t } from "../../i18n.ts";
 import { registerLinkedLive } from "./linked-live.ts";
 import { conditionFeed } from "./condition-feed.ts";
 import { conditionValues } from "./condition-rule.ts";
@@ -21,7 +22,8 @@ import { cardMarkdown } from "../hover/hover-markdown.ts";
 import { LiveDraft } from "./live-draft.ts";
 import { liveFeedback, liveMarks } from "./live-marks.ts";
 
-const verdictSource = "Evaluated by Home Assistant. No actions are run.";
+const verdictSource = () =>
+  t("Evaluated by Home Assistant. No actions are run.");
 
 const colors = {
   quiet: "descriptionForeground",
@@ -97,7 +99,7 @@ export function registerLiveEditor(
     const view = views.get(doc);
     if (!view || view.timer || view.paused) {
       void window.showInformationMessage(
-        "Live checks aren’t ready for this document.",
+        t("Live checks aren’t ready for this document."),
       );
       return;
     }
@@ -108,13 +110,13 @@ export function registerLiveEditor(
       .map((mark) => ({
         // Keep the verdict and its evidence together when detail is hidden.
         label: [
-          `Line ${mark.line + 1} · ${display(mark.description, 300)}`,
+          t("Line {0} · {1}", mark.line + 1, display(mark.description, 300)),
           ...conditionValues(mark.condition, values).map(({ label, value }) =>
-            display(`${label} currently reads ${value}`, 300),
+            display(t("{0} currently reads {1}", label, value), 300),
           ),
         ].join(" · "),
         detail:
-          [mark.rule && display(mark.rule, 300), mark.icon && verdictSource]
+          [mark.rule && display(mark.rule, 300), mark.icon && verdictSource()]
             .filter(Boolean)
             .join(" ") || undefined,
         line: mark.line,
@@ -131,14 +133,14 @@ export function registerLiveEditor(
       );
       void window.showInformationMessage(
         waiting
-          ? "Waiting for live trigger or condition results."
-          : "No live trigger or condition checks to show here.",
+          ? t("Waiting for live trigger or condition results.")
+          : t("No live trigger or condition checks to show here."),
       );
       return;
     }
     const selected = await window.showQuickPick(rows, {
-      title: "Live checks · Snapshot",
-      placeHolder: "Choose a trigger or condition to go to its YAML",
+      title: t("Live checks · Snapshot"),
+      placeHolder: t("Choose a trigger or condition to go to its YAML"),
       matchOnDetail: true,
     });
     if (
@@ -186,7 +188,7 @@ export function registerLiveEditor(
         range: new Range(doc.positionAt(mark.start), doc.positionAt(mark.end)),
         hoverMessage: cardMarkdown({
           kind: "template",
-          title: local ? "Draft template" : "Template result",
+          title: local ? t("Draft template") : t("Template result"),
           value: mark.value,
         }),
       });
@@ -199,15 +201,15 @@ export function registerLiveEditor(
       const range = doc.lineAt(mark.line).range;
       const hoverMessage = cardMarkdown({
         kind: mark.icon ?? mark.kind,
-        title: mark.icon ? mark.description + " now" : mark.description,
+        title: mark.icon ? t("{0} now", mark.description) : mark.description,
         description: mark.rule,
-        location: `Line ${mark.line + 1}`,
+        location: t("Line {0}", mark.line + 1),
         facts: mark.icon
           ? [
               ...conditionValues(mark.condition, values),
               {
-                label: "Live check",
-                value: verdictSource,
+                label: t("Live check"),
+                value: verdictSource(),
               },
             ]
           : undefined,
@@ -283,7 +285,7 @@ export function registerLiveEditor(
       };
       views.set(doc, view);
       view.paused = false;
-      view.live.updateLinked(section);
+      view.live.updateLinked(section, previews());
       followConditions();
     },
     remove,
@@ -307,6 +309,7 @@ export function registerLiveEditor(
       followConditions();
       return;
     }
+    files.autoStart();
     for (const doc of visible) {
       if (doc.uri.scheme !== "spook") {
         if (views.has(doc)) paint(doc);
@@ -349,9 +352,11 @@ export function registerLiveEditor(
         event.affectsConfiguration("workbench.reduceMotion")
       )
         sync();
-      if (event.affectsConfiguration("spook.templates.preview"))
+      if (event.affectsConfiguration("spook.templates.preview")) {
+        files.refresh();
         for (const [doc, view] of views)
           if (doc.uri.scheme === "spook") update(doc, view.live);
+      }
     }),
     workspace.onDidSaveTextDocument((doc) => {
       if (views.has(doc)) paint(doc);

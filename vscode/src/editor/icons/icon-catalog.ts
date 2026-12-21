@@ -97,11 +97,26 @@ function iconResources(
 
 export function domainIcons(client: Pick<EditorClient, "request">) {
   const load = iconResources(client, "entity_component");
-  return async (domain: string) => {
+  return async (
+    source: string | { id: string; deviceClass?: string; state?: string },
+  ) => {
+    const domain =
+      typeof source === "string" ? source : source.id.split(".")[0];
+    const { deviceClass, state } = typeof source === "string" ? {} : source;
     const group = (await load())?.[domain];
-    const entry = mapping(group) && group._;
-    const icon = mapping(entry) && entry.default;
-    return iconId(icon) ? icon : fallbackDomainIcon(domain);
+    function resolve(resource: unknown) {
+      if (!mapping(resource)) return;
+      const active = state && mapping(resource.state) && resource.state[state];
+      if (iconId(active)) return active;
+      if (iconId(resource.default)) return resource.default;
+    }
+    if (deviceClass) {
+      const icon =
+        resolve(mapping(group) && group[deviceClass]) ??
+        fallbackDomainIcon(deviceClass);
+      if (icon) return icon;
+    }
+    return resolve(mapping(group) && group._) ?? fallbackDomainIcon(domain);
   };
 }
 

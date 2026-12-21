@@ -19,25 +19,40 @@ debug_managed:
         level: "{{ count + 1 }}"
     - variables:
         done: true
-    - repeat:
-        count: 2
-        sequence:
-          - variables:
-              level: "{{ count + repeat.index }}"
+    - sequence:
+        - repeat:
+            count: 2
+            sequence:
+              - variables:
+                  level: "{{ count + repeat.index }}"
+    - if:
+        - condition: template
+          value_template: "{{ done }}"
+      then:
+        - variables:
+            ready: true
 debug_fixture:
   mode: parallel
   sequence:
     - variables:
+        lux: 27
+        secret_code: 72345
         first: "{{ seed + 1 }}"
     - variables:
         second: "{{ first + 1 }}"
     - parallel:
         - sequence:
-            - variables:
-                left: 1
+            - repeat:
+                for_each: [true]
+                sequence:
+                  - variables:
+                      left: 1
         - sequence:
-            - variables:
-                right: 2
+            - repeat:
+                for_each: [false]
+                sequence:
+                  - variables:
+                      right: 2
     - variables:
         done: true
 `,

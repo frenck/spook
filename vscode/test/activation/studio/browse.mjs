@@ -66,17 +66,42 @@ export async function checkBrowse(page) {
   await picker.waitFor({ state: "hidden" });
   console.log("Found Prism and inspected the installed porch blueprint inputs");
 
-  // Connection Details requests get_config before taking its activity snapshot.
-  await browse("Connection Details", "Test Home · Connection Details");
-  await input.fill("Home data");
-  await picker
-    .getByRole("option", {
-      name: /Home data.*\b[1-9]\d* requests? · median \d+ ms · p95 \d+ ms · \d+ failed · \d+ timed out/,
-    })
+  await checkDetails(page);
+}
+
+export async function checkDetails(page) {
+  const { input, rows } = commands(page);
+  await page.keyboard.press("F1");
+  await input.fill(">Spook: Connection Details");
+  await rows.filter({ hasText: "Connection Details" }).first().waitFor();
+  await page.keyboard.press("Enter");
+  const content = page
+    .frameLocator("iframe.webview:visible")
+    .frameLocator("iframe#active-frame");
+  await content
+    .getByRole("heading", { name: "Test Home", exact: true })
     .waitFor();
-  await page.keyboard.press("Escape");
-  await picker.waitFor({ state: "hidden" });
+  await content.getByText("Studio Code Server", { exact: true }).waitFor();
+  await content
+    .locator("dl div")
+    .filter({
+      hasText: /Home data\s*\d+ requests? · median \d+ ms · p95 \d+ ms/,
+    })
+    .first()
+    .waitFor();
+  await content.getByRole("button", { name: "Test Connection" }).press("Enter");
+  await content.getByRole("button", { name: "Test Connection" }).waitFor();
+  await content.getByText(/Connected · \d+ ms/).waitFor();
+  await page
+    .locator(".tab.active")
+    .filter({ hasText: "Connection Details" })
+    .click();
+  await page.keyboard.press("ControlOrMeta+w");
+  await page
+    .locator(".tab")
+    .filter({ hasText: "Connection Details" })
+    .waitFor({ state: "hidden" });
   console.log(
-    "Found Home data request latency by keyboard in Connection Details",
+    "Inspected request latency and retested the connection in the details tab",
   );
 }

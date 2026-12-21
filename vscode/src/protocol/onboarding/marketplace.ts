@@ -1,3 +1,4 @@
+import { t } from "../../i18n.ts";
 import type { EditorClient } from "../client.ts";
 import { meetsMin } from "../compatibility.ts";
 import { mapping } from "../values.ts";
@@ -87,10 +88,10 @@ export async function install(request: Request, offer: Offer): Promise<void> {
     offer.version.slice(1),
   );
   if (current?.id !== offer.id || current.version !== offer.version)
-    throw new Error("The Marketplace listing changed.");
+    throw new Error(t("The Marketplace listing changed."));
   const result = await request("marketplace/repository/install", {
     repository: current.id,
     version: current.version,
   });
-  if (result !== null) throw new Error("Could not confirm installation.");
+  if (result !== null) throw new Error(t("Could not confirm installation."));
 }

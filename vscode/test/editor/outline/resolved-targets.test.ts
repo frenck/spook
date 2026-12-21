@@ -2,6 +2,10 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import type { Remote } from "../../../src/connection/session.ts";
 import type { CompletionSource } from "../../../src/editor/completion/source.ts";
+import {
+  outlineDocument,
+  readContent,
+} from "../../../src/editor/outline/content.ts";
 import { indexNodes } from "../../../src/editor/outline/nodes.ts";
 import { resolvedTargets } from "../../../src/editor/outline/resolved-targets.ts";
 
@@ -164,4 +168,72 @@ test("stop on cancellation, stale documents and unsupported or malformed respons
     );
     assert.equal(failed.calls.length, 1);
   }
+});
+
+test("probe once, then overlap distinct lookups and keep source order", async () => {
+  let activeRequests = 0;
+  let peak = 0;
+  const { calls, remote } = home(async () => {
+    const index = calls.length;
+    peak = Math.max(peak, ++activeRequests);
+    await Promise.resolve();
+    if (index === 2) await Promise.resolve();
+    activeRequests--;
+    return {
+      includes: [
+        {
+          type: "device",
+          id: "device_" + index,
+          entities: ["light.lamp_" + index],
+        },
+      ],
+      excludes: [],
+    };
+  });
+  const group = await resolvedTargets(remote, script, active);
+  assert.equal(peak, 4);
+  assert.deepEqual(
+    group?.children.map((row) => row.children[0].label),
+    Array.from({ length: 8 }, (_, i) => "light.lamp_" + (i + 1)),
+  );
+});
+
+test("cancel the remaining batches after a pending target becomes stale", async () => {
+  let stale = false;
+  const { calls, remote } = home(async () => {
+    await Promise.resolve();
+    if (calls.length > 1) stale = true;
+    return result;
+  });
+  assert.equal(await resolvedTargets(remote, script, () => stale), undefined);
+  assert.equal(calls.length, 5);
+});
+
+test("the shared managed outline retains references and rejects unsafe selectors", async () => {
+  const { calls, remote } = home();
+  const flow = source(actions + "\n  - action: script.arrival");
+  const parsed = outlineDocument(flow);
+  assert.ok(parsed);
+  const content = readContent(flow, parsed);
+  assert.ok(content.structure.length);
+  assert.deepEqual(
+    content.uses?.map((use) => use.id),
+    ["script.arrival"],
+  );
+  assert.equal(
+    (await resolvedTargets(remote, flow, active, parsed.doc))?.children.length,
+    2,
+  );
+  const anchored = source(actions.replace("target: {", "target: &shared {"));
+  const unsafe = outlineDocument(anchored);
+  assert.ok(unsafe);
+  assert.equal(
+    await resolvedTargets(remote, anchored, active, unsafe.doc),
+    undefined,
+  );
+  assert.equal(
+    outlineDocument(source(actions.replace("private", "!secret token"))),
+    undefined,
+  );
+  assert.equal(calls.length, 1);
 });

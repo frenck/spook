@@ -1,3 +1,4 @@
+import { t } from "../../../i18n.ts";
 import {
   CompletionItem,
   CompletionItemKind,
@@ -48,8 +49,11 @@ export function registerTemplateSnippets(resolve: ResolveSource): Disposable {
       const range = new Range(doc.positionAt(offset - prefix.length), position);
       const newline = source.text.includes("\r\n") ? "\r\n" : "\n";
       return choices.map(([key, label, body]) => {
-        const item = new CompletionItem(label, CompletionItemKind.Snippet);
-        item.detail = "Jinja template snippet";
+        const item = new CompletionItem(
+          key === "set" ? t(label) : label,
+          CompletionItemKind.Snippet,
+        );
+        item.detail = t("Jinja template snippet");
         item.range = range;
         item.filterText = key;
         item.keepWhitespace = true;

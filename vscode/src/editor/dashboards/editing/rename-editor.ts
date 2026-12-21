@@ -1,3 +1,4 @@
+import { countText, t } from "../../../i18n.ts";
 import {
   FilePermission,
   languages,
@@ -18,7 +19,7 @@ import { managedLinks } from "./managed-links.ts";
 import { renameLinks, renameView, viewNameAt, type Change } from "./rename.ts";
 
 type Files = Pick<DraftFiles, "lookup" | "dashboardCopies" | "referenceUri">;
-const stale = "A dashboard or its connection changed. Try the rename again.";
+const stale = t("A dashboard or its connection changed. Try the rename again.");
 
 function range(
   doc: TextDocument,
@@ -143,7 +144,9 @@ export function registerViewRename(
           ((await workspace.fs.stat(uri)).permissions ?? 0) &
             FilePermission.Readonly
         )
-          throw new Error("A dashboard is read-only. No files were changed.");
+          throw new Error(
+            t("A dashboard is read-only. No files were changed."),
+          );
       }
       check();
       if (others.length) {
@@ -159,28 +162,35 @@ export function registerViewRename(
           return (
             label +
             " · " +
-            (numbers.length === 1 ? "line " : "lines ") +
-            numbers.slice(0, 6).join(", ") +
-            (numbers.length > 6 ? "…" : "")
+            t(
+              numbers.length === 1 ? "line {0}" : "lines {0}",
+              numbers.slice(0, 6).join(", ") + (numbers.length > 6 ? "…" : ""),
+            )
           );
         });
         const count =
           plan.reduce((sum, file) => sum + file.changes.length, 0) - 1;
         const scope = local
-          ? "VS Code may save these files automatically."
-          : "Save each changed draft to publish it to Home Assistant.";
+          ? t("VS Code may save these files automatically.")
+          : t("Save each changed draft to publish it to Home Assistant.");
         const choice = await window.showWarningMessage(
-          `Rename “${path}” to “${next}” and update ${count} ${count === 1 ? "link" : "links"}?`,
+          countText(
+            count,
+            "Rename “{1}” to “{2}” and update {0} link?",
+            "Rename “{1}” to “{2}” and update {0} links?",
+            path,
+            next,
+          ),
           {
             modal: true,
             detail: [
               ...lines,
               "",
               scope,
-              "Check custom cards, templates and external links separately.",
+              t("Check custom cards, templates and external links separately."),
             ].join("\n"),
           },
-          "Rename and Update Links",
+          t("Rename and Update Links"),
         );
         if (!choice || token.isCancellationRequested) return;
         check();

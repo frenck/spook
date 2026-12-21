@@ -137,3 +137,61 @@ test("picker choices use one read and track the chosen session independently of 
   assert.equal(await second.rename("Stale"), false);
   assert.equal((await homes.get(a))?.name, undefined);
 });
+
+test("different storage wrappers preserve a legacy login and both additions", async () => {
+  const legacy = { ...garage, home: "https://original.example/" };
+  const secrets = storage({ "spook.session": JSON.stringify(legacy) });
+  const first = new Homes({ ...secrets });
+  const second = new Homes({ ...secrets });
+  await Promise.all([
+    first.update("https://kitchen.example/", kitchen),
+    second.update("https://garage.example/", garage),
+  ]);
+  assert.equal((await first.list()).length, 3);
+  assert.deepEqual(await second.get(legacy.home), legacy);
+});
+
+test("separate extension hosts serialize credential updates", async (t) => {
+  const { execFile } = await import("node:child_process");
+  const { promisify } = await import("node:util");
+  const { mkdtemp, readFile, writeFile, rm } = await import("node:fs/promises");
+  const { tmpdir } = await import("node:os");
+  const { join } = await import("node:path");
+  const dir = await mkdtemp(join(tmpdir(), "spook-test-"));
+  t.after(() => rm(dir, { recursive: true, force: true }));
+  const file = join(dir, "sessions");
+  await writeFile(file, "[]");
+  const module = new URL("../../src/desktop/homes.ts", import.meta.url);
+  const script = `
+    import {Homes} from ${JSON.stringify(module.href)};
+    import {readFile,writeFile} from "node:fs/promises";
+    import {setTimeout} from "node:timers/promises";
+    const [file,home] = process.argv.slice(1);
+    const homes = new Homes({
+      get: () => readFile(file,"utf8"),
+      async store(_,value) {
+        if (home === "crash") process.exit(0);
+        await setTimeout(100);
+        await writeFile(file,value);
+      },
+    });
+    await homes.update(home,{clientId:"client",refreshToken:home});
+  `;
+  const addresses = ["https://garage.example/", "https://kitchen.example/"];
+  const run = (home: string) =>
+    promisify(execFile)(
+      process.execPath,
+      ["--input-type=module", "-e", script, file, home],
+      {
+        env: { ...process.env, TMPDIR: dir, TMP: dir, TEMP: dir },
+      },
+    );
+  // An interrupted write leaves a lock whose owner is no longer alive.
+  await run("crash");
+  await Promise.all(addresses.map(run));
+  const sessions = JSON.parse(await readFile(file, "utf8"));
+  assert.deepEqual(
+    sessions.map((s: { home: string }) => s.home).sort(),
+    addresses,
+  );
+});

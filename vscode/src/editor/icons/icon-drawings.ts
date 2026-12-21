@@ -12,7 +12,7 @@ function geometry(path: unknown): path is string {
 
 // Rebuild the SVG locally. Neither server-provided markup nor URLs belong
 // in the editor, including for icon sets registered by a custom integration.
-export function iconImage(drawing: unknown, dark: boolean, size = 16) {
+export function iconGeometry(drawing: unknown) {
   const {
     path,
     secondaryPath,
@@ -37,11 +37,22 @@ export function iconImage(drawing: unknown, dark: boolean, size = 16) {
     box[3] <= 0
   )
     return;
+  return { path, secondaryPath, viewBox: box.join(" ") };
+}
+export function iconImage(drawing: unknown, dark: boolean, size = 16) {
+  const shape = iconGeometry(drawing);
+  if (!shape) return;
+  const { path, secondaryPath, viewBox } = shape;
   const secondary = secondaryPath
     ? `<path opacity=".3" d="${secondaryPath}"/>`
     : "";
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="${box.join(" ")}" fill="${dark ? "#c8c8c8" : "#505050"}">${secondary}<path d="${path}"/></svg>`;
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="${viewBox}" fill="${dark ? "#c8c8c8" : "#505050"}">${secondary}<path d="${path}"/></svg>`;
   return "data:image/svg+xml;base64," + btoa(svg);
+}
+
+export function drawingLifetime(id: string, drawing: unknown) {
+  if (!drawing) return 5_000;
+  return id.startsWith("mdi:") || id.startsWith("spook:") ? Infinity : 30_000;
 }
 
 export function iconPaths(
@@ -49,32 +60,50 @@ export function iconPaths(
   catalog: boolean,
 ) {
   const cache = new Map<string, { drawing: unknown; expires: number }>();
+  const pending = new Map<string, Promise<Record<string, unknown>>>();
+  const key = (id: string) => (catalog ? id : id.slice(4));
+
+  async function fetchBatch(missing: string[]) {
+    const paths = await client.request<Record<string, unknown>>(
+      catalog ? "spook/editor/icons" : "spook/editor/mdi_paths",
+      { names: missing.map(key) },
+    );
+    for (const id of missing) {
+      const drawing = paths?.[key(id)];
+      cache.set(id, {
+        drawing,
+        expires: Date.now() + drawingLifetime(id, drawing),
+      });
+    }
+    while (cache.size > 512) cache.delete(cache.keys().next().value!);
+    return paths;
+  }
+
   return async (names: string[]) => {
     const ids = [...new Set(names.filter(iconId).map(canonicalIcon))];
     const missing = ids.filter(
       (id) =>
         (catalog || /^mdi:[a-z0-9-]{1,100}$/.test(id)) &&
-        (cache.get(id)?.expires ?? 0) <= Date.now(),
+        (cache.get(id)?.expires ?? 0) <= Date.now() &&
+        !pending.has(id),
     );
-    if (missing.length) {
-      const paths = await client.request<Record<string, unknown>>(
-        catalog ? "spook/editor/icons" : "spook/editor/mdi_paths",
-        { names: catalog ? missing : missing.map((id) => id.slice(4)) },
-      );
-      for (const id of missing) {
-        const drawing = paths?.[catalog ? id : id.slice(4)];
-        const fixed =
-          drawing && (id.startsWith("mdi:") || id.startsWith("spook:"));
-        cache.set(id, {
-          drawing,
-          expires: fixed ? Infinity : Date.now() + (drawing ? 30_000 : 5_000),
-        });
-      }
+    for (let offset = 0; offset < missing.length; offset += 64) {
+      const batch = missing.slice(offset, offset + 64);
+      const request = fetchBatch(batch).finally(() => {
+        for (const id of batch) pending.delete(id);
+      });
+      for (const id of batch) pending.set(id, request);
     }
-    const result = new Map(
-      names.map((name) => [name, cache.get(canonicalIcon(name))?.drawing]),
+    const drawings = await Promise.all(
+      names.map(async (name) => {
+        const id = canonicalIcon(name);
+        const request = pending.get(id);
+        const drawing = request
+          ? (await request)?.[key(id)]
+          : cache.get(id)?.drawing;
+        return [name, drawing] as const;
+      }),
     );
-    while (cache.size > 512) cache.delete(cache.keys().next().value!);
-    return result;
+    return new Map(drawings);
   };
 }

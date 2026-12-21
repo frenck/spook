@@ -1,3 +1,4 @@
+import { t } from "../../i18n.ts";
 import {
   commands,
   window,
@@ -13,8 +14,8 @@ import { linkedSection } from "./linked-section.ts";
 type Source = { sections: Section[]; current(): boolean };
 type Projection = NonNullable<ReturnType<typeof linkedSection>>;
 
-// Consent belongs to one open file and one connection. It is never stored
-// in workspace settings or transferred to another editor on a home switch.
+// resolve() verifies that the folder is linked to or mounted from the
+// current home. Only the section under the cursor can be subscribed.
 export function registerLinkedLive(
   context: ExtensionContext,
   current: () => Remote | undefined,
@@ -30,6 +31,7 @@ export function registerLinkedLive(
   let timer: ReturnType<typeof setTimeout> | undefined;
   let expiry: ReturnType<typeof setTimeout> | undefined;
   let generation = 0;
+  const paused = new WeakSet<TextDocument>();
   const enabled = () =>
     workspace.isTrusted &&
     workspace.getConfiguration("spook.live").get("feedback") !== "off";
@@ -65,11 +67,12 @@ export function registerLinkedLive(
     show(doc, section);
   }
 
-  async function start() {
+  async function start(automatic = false) {
     const editor = window.activeTextEditor;
     const remote = current();
     if (!editor || !remote || !enabled() || session) return;
     const doc = editor.document;
+    if (automatic && paused.has(doc)) return;
     const version = doc.version;
     const request = ++generation;
     const valid = () =>
@@ -81,28 +84,18 @@ export function registerLinkedLive(
       version === doc.version;
     const source = await resolve(doc);
     if (!valid()) return;
-    if (
-      !source?.current() ||
-      !linkedSection(doc, source.sections, offset(editor))
-    ) {
-      void window.showInformationMessage(
-        "Place the cursor inside a linked YAML automation or script with no blueprint, tags or aliases.",
-      );
+    const section =
+      source?.current() && linkedSection(doc, source.sections, offset(editor));
+    if (!source || !section) {
+      if (!automatic)
+        void window.showInformationMessage(
+          t(
+            "Place the cursor inside a linked YAML automation or script with no blueprint, tags or aliases.",
+          ),
+        );
       return;
     }
-    const action = "Start Live Checks";
-    const answer = await window.showInformationMessage(
-      `Check triggers and conditions in ${doc.uri.path.split("/").pop()} on ${remote.name}?`,
-      {
-        modal: true,
-        detail:
-          "Checks follow the automation or script under your cursor in this file. Spook sends supported trigger and condition values, including unsaved edits, to Home Assistant. It skips action templates and never runs actions. Checks stop when you hide this file or disconnect.",
-      },
-      action,
-    );
-    if (answer !== action || !valid() || !source.current()) return;
-    const section = linkedSection(doc, source.sections, offset(editor));
-    if (!section) return;
+    paused.delete(doc);
     session = { doc, remote, editor };
     void commands.executeCommand("setContext", "spook.fileChecks", true);
     display(doc, source, section);
@@ -122,8 +115,25 @@ export function registerLinkedLive(
     else release();
   }
 
+  function autoStart() {
+    const editor = window.activeTextEditor;
+    if (
+      session ||
+      !editor ||
+      editor.document.uri.scheme === "spook" ||
+      !/\.ya?ml$/i.test(editor.document.uri.path) ||
+      paused.has(editor.document) ||
+      !current() ||
+      !enabled()
+    )
+      return;
+    ++generation;
+    clearTimeout(timer);
+    timer = setTimeout(() => void start(true).catch(() => {}), 250);
+  }
+
   function refresh() {
-    if (!session) return;
+    if (!session) return autoStart();
     if (!enabled() || current() !== session.remote) return stop();
     const request = ++generation;
     clearTimeout(timer);
@@ -143,7 +153,9 @@ export function registerLinkedLive(
   }
 
   function follow(editor?: TextEditor) {
-    if (!session || !editor || session.doc !== editor.document) return;
+    if (!editor) return;
+    if (session && session.doc !== editor.document) stop();
+    if (!session) return autoStart();
     session.editor = editor;
     if (active && active.version === session.doc.version) {
       const position = offset(editor);
@@ -154,8 +166,11 @@ export function registerLinkedLive(
   }
 
   context.subscriptions.push(
-    commands.registerCommand("spook.startFileChecks", start),
-    commands.registerCommand("spook.stopFileChecks", stop),
+    commands.registerCommand("spook.startFileChecks", () => start()),
+    commands.registerCommand("spook.stopFileChecks", () => {
+      if (session) paused.add(session.doc);
+      stop();
+    }),
     window.onDidChangeActiveTextEditor(follow),
     window.onDidChangeTextEditorSelection(({ textEditor }) => {
       if (textEditor === window.activeTextEditor) follow(textEditor);
@@ -173,5 +188,5 @@ export function registerLinkedLive(
     }),
     { dispose: stop },
   );
-  return { stop, refresh };
+  return { stop, refresh, autoStart };
 }

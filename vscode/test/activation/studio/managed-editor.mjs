@@ -128,7 +128,7 @@ async function checkSharedUndo(page, line, tabs) {
   await line(marker).waitFor();
 
   await switchAway();
-  await command("Show Home in Explorer");
+  await command("Show Home Assistant Documents");
   const rows = page.locator(".sidebar .monaco-list-row:visible");
   const folder = rows.filter({ hasText: /^Automations/ }).first();
   await folder.waitFor();

@@ -1,3 +1,4 @@
+import { mayCallScript } from "../scripts/callers.ts";
 import { configurationSyntaxIssues } from "../validation/configuration-syntax.ts";
 import { selectorProblems } from "../configuration/blueprints/selector-problems.ts";
 import { responseProblems } from "../validation/response-values.ts";
@@ -8,7 +9,7 @@ import {
 } from "../scripts/input-check.ts";
 import { managedLossWarnings } from "../roundtrip/losses.ts";
 import { callProblems } from "../templates/calls/problems.ts";
-import { syntaxProblems } from "./syntax-problems.ts";
+import { originalMessages, syntaxProblems } from "./syntax-problems.ts";
 import { registerTargetPicker } from "../validation/capabilities/picker.ts";
 import { checkCapabilities } from "../validation/capabilities/check.ts";
 import { visibleCapabilities } from "../validation/capabilities/visible.ts";
@@ -68,7 +69,10 @@ export function registerYamlEditor(
   const timers = new Map<TextDocument, ReturnType<typeof setTimeout>>();
   let connected: Remote | undefined;
   const triggerIssues = registerTriggerTools(context, lookup);
-  const checks = registerTemplateChecks(context, lookup);
+  const checks = registerTemplateChecks(context, lookup, async (doc) => {
+    const source = await linked(doc);
+    return source?.data ? source : undefined;
+  });
 
   let catalogRevision = 0;
   const visible = () =>
@@ -94,7 +98,7 @@ export function registerYamlEditor(
     const local = issues.length
       ? issues.map((issue) => diagnostic(issue, DiagnosticSeverity.Error))
       : triggerIssues(doc);
-    if (!issues.length)
+    if (!issues.length && draft.kind !== "scene")
       for (const problem of durationProblems(text, draft.kind))
         local.push(
           diagnostic(
@@ -122,7 +126,7 @@ export function registerYamlEditor(
               : DiagnosticSeverity.Error,
           ),
         );
-    if (draft.kind !== "dashboard")
+    if (draft.kind !== "dashboard" && draft.kind !== "scene")
       local.push(...configurationSyntaxIssues(doc, draft.kind));
     local.push(
       ...managedLossWarnings(
@@ -133,15 +137,15 @@ export function registerYamlEditor(
       ).map((issue) => diagnostic(issue, DiagnosticSeverity.Warning)),
     );
     problems.set(doc.uri, local);
-    if (issues.length) return capabilities.set(doc);
+    if (issues.length || draft.kind === "scene") return capabilities.set(doc);
     const data = dataFor(doc);
     if (!data) return capabilities.set(doc);
     const version = doc.version;
     const request = catalogRevision;
-    const scriptRequest = text.includes("script.") ? scriptRevision : undefined;
+    const scriptRequest = scriptRevisions.get(doc);
     const cancelled = () =>
       request !== catalogRevision ||
-      (scriptRequest !== undefined && scriptRequest !== scriptRevision) ||
+      scriptRequest !== scriptRevisions.get(doc) ||
       doc.isClosed ||
       doc.version !== version ||
       dataFor(doc) !== data;
@@ -240,23 +244,28 @@ export function registerYamlEditor(
   }
 
   // The file provider can release a draft before our close handler runs.
-  let scriptRevision = 0;
-  const scripts = new WeakSet(
-    workspace.textDocuments.filter((doc) => lookup(doc.uri)?.kind === "script"),
-  );
+  const scriptRevisions = new WeakMap<TextDocument, symbol>();
+  const scripts = new WeakMap<TextDocument, Draft>();
+  function rememberScript(doc: TextDocument) {
+    const draft = lookup(doc.uri);
+    if (draft?.kind === "script") scripts.set(doc, draft);
+    return scripts.get(doc);
+  }
+  workspace.textDocuments.forEach(rememberScript);
   function refreshCallers(doc: TextDocument) {
-    if (!scripts.has(doc) && lookup(doc.uri)?.kind !== "script") return;
-    scripts.add(doc);
-    scriptRevision++;
+    const script = rememberScript(doc);
+    if (!script) return;
     invalidateScripts();
     for (const caller of workspace.textDocuments) {
       if (
         caller !== doc &&
         !caller.isClosed &&
         dataFor(caller) &&
-        caller.getText().includes("script.")
-      )
+        mayCallScript(caller, script)
+      ) {
+        scriptRevisions.set(caller, Symbol());
         schedule(caller);
+      }
     }
   }
 
@@ -327,7 +336,13 @@ export function registerYamlEditor(
     for (const doc of workspace.textDocuments)
       if (doc.uri.scheme === "spook") check(doc);
   }
-  return { changeHome, refreshConfiguration, refreshActions, refreshVisible };
+  return {
+    changeHome,
+    refreshConfiguration,
+    refreshActions,
+    refreshVisible,
+    refreshFileTemplates: checks.refreshFiles,
+  };
 }
 
 function checkActionsOnEdit() {
@@ -403,8 +418,15 @@ function diagnosticsFor(doc: TextDocument) {
       start,
       end,
       message,
+      original,
       code,
-    }: { start: number; end: number; message: string; code?: string },
+    }: {
+      start: number;
+      end: number;
+      message: string;
+      code?: string;
+      original?: string;
+    },
     severity: DiagnosticSeverity,
   ) => {
     const issue = new Diagnostic(
@@ -412,6 +434,7 @@ function diagnosticsFor(doc: TextDocument) {
       message,
       severity,
     );
+    if (original) originalMessages.set(issue, original);
     issue.source = "Spook";
     if (code) issue.code = code;
     else if (severity === DiagnosticSeverity.Warning)

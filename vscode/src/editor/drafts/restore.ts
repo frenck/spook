@@ -1,5 +1,6 @@
+import { compareText, t } from "../../i18n.ts";
 import { displayName } from "../../connection/home.ts";
-import { draftTitle } from "../workspace/changes/title.ts";
+import { draftTitle, maxTitleSourceLength } from "../workspace/changes/title.ts";
 import {
   Draft,
   identity,
@@ -26,7 +27,7 @@ export async function restoreDraft(
 ) {
   const { home, ref, key } = address;
   if ((await identity(home, ref.kind, key)) !== authority)
-    throw new Error("This tab does not match the saved document.");
+    throw new Error(t("This tab does not match the saved document."));
   // A new tab's ref is a display label. It cannot identify a remote document.
   if (key.startsWith("new:")) {
     if (
@@ -35,7 +36,7 @@ export async function restoreDraft(
       snapshot.previous ||
       (snapshot.revision !== "" && snapshot.revision !== "creating")
     )
-      throw new Error("This new draft has no matching local recovery copy.");
+      throw new Error(t("This new draft has no matching local recovery copy."));
     return new Draft(home, ref, { key, snapshot });
   }
   if (snapshot && (!snapshot.previous || snapshot.text !== snapshot.base))
@@ -44,7 +45,7 @@ export async function restoreDraft(
   const item = await api.open(home, ref);
   if (item.key !== key)
     throw new Error(
-      "This document was replaced. Open it again from Home Assistant.",
+      t("This document was replaced. Open it again from Home Assistant."),
     );
   return new Draft(home, ref, item, snapshot);
 }
@@ -92,7 +93,29 @@ export function readSnapshot(raw: string | undefined): Snapshot | undefined {
   } catch {
     // Parse errors may include fragments of the private YAML.
   }
-  throw new Error("The local recovery copy could not be read.");
+  throw new Error(t("The local recovery copy could not be read."));
+}
+
+export const recoveryBatchSize = 8;
+
+// A dirty editor can change independently of its staged draft. Cache only the
+// title result for the exact buffer, leaving status and conflict checks live.
+const titles = new WeakMap<
+  Draft,
+  { kind: Draft["kind"]; text: string; name?: string }
+>();
+
+function openTitle(draft: Draft, text: string) {
+  const { kind } = draft;
+  const previous = titles.get(draft);
+  if (previous?.kind === kind && previous.text === text) return previous.name;
+  if (text.length > maxTitleSourceLength) {
+    titles.delete(draft);
+    return;
+  }
+  const name = draftTitle(text, kind);
+  titles.set(draft, { kind, text, name });
+  return name;
 }
 
 export async function localDrafts(
@@ -118,7 +141,7 @@ export async function localDrafts(
         key,
         dirty,
         ...(cache && {
-          name: draftTitle(text ?? draft.text, ref.kind),
+          name: openTitle(draft, text ?? draft.text),
           hasOriginal: draft.original !== undefined,
           conflict: draft.conflict,
           ...(draft.accessIssue && { accessIssue: draft.accessIssue }),
@@ -130,9 +153,9 @@ export async function localDrafts(
       });
   }
   // Limit concurrent secret reads when a workspace has many historical tabs.
-  for (let i = 0; i < addresses.length; i += 8) {
+  for (let i = 0; i < addresses.length; i += recoveryBatchSize) {
     await Promise.all(
-      addresses.slice(i, i + 8).map(async ({ home, ref, key }) => {
+      addresses.slice(i, i + recoveryBatchSize).map(async ({ home, ref, key }) => {
         const id = await identity(home, ref.kind, key);
         if (seen.has(id)) return;
         seen.add(id);
@@ -171,7 +194,7 @@ export async function localDrafts(
     );
   }
   found.sort(
-    (a, b) => a.home.localeCompare(b.home) || a.ref.id.localeCompare(b.ref.id),
+    (a, b) => compareText(a.home, b.home) || compareText(a.ref.id, b.ref.id),
   );
   return { found, unreadable };
 }

@@ -199,11 +199,11 @@ function tokenAt(text: string, cursor: number) {
   const after = line.slice(column);
   const key =
     /^[ \t]*(\w[\w.-]*|)$/.exec(before) ??
-    (/^[\w.-]*:/.test(after)
+    (/^[\w.-]*[ \t]*:/.test(after)
       ? /^[ \t]*(?:-[ \t]+)+(\w[\w.-]*|)$/.exec(before)
       : null);
   if (key) {
-    const suffix = /^[\w.-]*(?::[ \t]*|(?=\s|$))/.exec(after);
+    const suffix = /^[\w.-]*(?:[ \t]*:[ \t]*|(?=\s|$))/.exec(after);
     if (!suffix) return;
     const start = cursor - key[1].length;
     return { start, end: cursor + suffix[0].length, offset: start, key: true };
@@ -235,13 +235,20 @@ export function positionAt<T extends { kind: string }>(
   text: string,
   cursor: number,
   resolve: (root: YAMLMap, offset: number) => T | undefined,
+  original?: ReturnType<typeof parseDocument>,
 ): ({ start: number; end: number } & T) | undefined {
   const token = tokenAt(text, cursor);
   if (!token) return;
   const { start, end, offset, key } = token;
-  const source =
-    text.slice(0, start) + (key ? "field: " : "value") + text.slice(end);
-  const root = parseDocument(source, { stringKeys: true }).contents;
+  // Hovering a complete value needs no placeholder. Keep repairing partial
+  // keys and malformed documents for completion and hover alike.
+  const root =
+    original && !original.errors.length && !key && start < end
+      ? original.contents
+      : parseDocument(
+          text.slice(0, start) + (key ? "field: " : "value") + text.slice(end),
+          { stringKeys: true },
+        ).contents;
   if (!isMap(root)) return;
   const result = resolve(root, offset);
   if (result && key === (result.kind === "field"))

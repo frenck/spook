@@ -37,21 +37,37 @@ export function draftStep(
   kind: "automation" | "script",
   path: string,
 ): Span | undefined {
-  const parent = path.split("/", 2).join("/");
+  return draftSteps(recorded, draft, kind, [path]).get(path);
+}
+
+export function draftSteps(
+  recorded: string,
+  draft: string,
+  kind: "automation" | "script",
+  paths: string[],
+) {
   function locate(text: string) {
     const steps = new Map<string, string>();
-    const span = indexSteps(text, kind, [path], steps).get(path);
-    const value = steps.get(parent);
-    if (!span || !value) return;
-    for (const [other, candidate] of steps) {
-      if (other !== parent && candidate === value) return;
+    const spans = indexSteps(text, kind, paths, steps);
+    const seen = new Set<string>();
+    const duplicate = new Set<string>();
+    for (const value of steps.values()) {
+      if (seen.has(value)) duplicate.add(value);
+      seen.add(value);
     }
-    return { span, value };
+    for (const [path, value] of steps)
+      if (duplicate.has(value)) steps.delete(path);
+    return { spans, steps };
   }
   const before = locate(recorded);
-  if (!before) return;
   const after = locate(draft);
-  return before.value === after?.value ? after.span : undefined;
+  for (const path of after.spans.keys()) {
+    const parent = path.split("/", 2).join("/");
+    const value = before.steps.get(parent);
+    if (!before.spans.has(path) || !value || value !== after.steps.get(parent))
+      after.spans.delete(path);
+  }
+  return after.spans;
 }
 
 function indexSteps(

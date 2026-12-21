@@ -1,3 +1,4 @@
+import { t } from "../../../i18n.ts";
 import { Range, ViewColumn, window, type TextDocument } from "vscode";
 import type { DocumentRef } from "../../drafts/draft.ts";
 import { evidenceRanges } from "./evidence.ts";
@@ -8,21 +9,22 @@ export async function revealEvidence(
   owner: DocumentRef,
   target: Focus,
   current: () => boolean,
+  direct = false,
 ) {
   const ranges = evidenceRanges(owner.kind, doc.getText(), target);
   const version = doc.version;
   let match = ranges[0];
-  if (ranges.length > 1) {
+  if (!direct && ranges.length > 1) {
     const picked = await window.showQuickPick(
       ranges.map((range) => {
         const { line, character } = doc.positionAt(range.start);
         return {
-          label: `Line ${line + 1}, column ${character + 1}`,
+          label: t("Line {0}, column {1}", line + 1, character + 1),
           description: target.id,
           range,
         };
       }),
-      { title: "Show reference in " + owner.id },
+      { title: t("Show reference in {0}", owner.id) },
     );
     if (!picked) return;
     match = picked.range;
@@ -37,6 +39,8 @@ export async function revealEvidence(
   });
   if (!match && current())
     void window.showInformationMessage(
-      "X-ray found a relationship in the saved home, but this YAML has no matching literal reference.",
+      t(
+        "X-ray found a relationship in the saved home, but this YAML has no matching literal reference.",
+      ),
     );
 }

@@ -1,3 +1,4 @@
+import { t } from "../../i18n.ts";
 import { isMap, isScalar, isSeq, type YAMLMap } from "yaml";
 import { typo } from "../validation/input-schema.ts";
 import { cardFields } from "./card-fields.ts";
@@ -53,7 +54,9 @@ export function cardProblems(
         row,
         "state_filter",
         "dashboard.card.conflict",
-        "Use either conditions or state_filter at this level of the Entity filter card.",
+        t(
+          "Use either conditions or state_filter at this level of the Entity filter card.",
+        ),
       );
   }
 
@@ -63,7 +66,7 @@ export function cardProblems(
     if (!token || !Object.hasOwn(cardTypes, token.value)) continue;
     const { value: type, start, end } = token;
     const fields = cardFields(type);
-    const title = cardTypes[type].title;
+    const title = t(cardTypes[type].title);
     const provided = new Set<string>();
     for (const { key } of row.items) {
       const name = literal(key, text);
@@ -79,7 +82,11 @@ export function cardProblems(
         start: name.start,
         end: name.end,
         code: "dashboard.card.field",
-        message: `Possible typo in the ${title} card. Did you mean “${replacement}”?`,
+        message: t(
+          "Possible typo in the {0} card. Did you mean “{1}”?",
+          title,
+          replacement,
+        ),
         replacement,
       });
     }
@@ -102,7 +109,9 @@ export function cardProblems(
         row,
         "show_all",
         "dashboard.card.conflict",
-        "Use show_all without entities or geo_location_sources on the Map card.",
+        t(
+          "Use show_all without entities or geo_location_sources on the Map card.",
+        ),
       );
     if (inherited.has(row)) provided.add("entities");
     const missing = missingFields(row, type, provided);
@@ -130,7 +139,7 @@ export function cardProblems(
           start: node.range[0],
           end: node.range[1],
           code: "dashboard.card.required",
-          message: `Add at least one entity to the ${title} card.`,
+          message: t("Add at least one entity to the {0} card.", title),
         });
         continue;
       }
@@ -139,7 +148,12 @@ export function cardProblems(
           row,
           key,
           "dashboard.card.shape",
-          `The ${title} card expects ${list ? "a list" : "a single card mapping"} under “${key}”.`,
+          t(
+            "The {0} card expects {1} under “{2}”.",
+            title,
+            list ? t("a list") : t("a single card mapping"),
+            key,
+          ),
         );
       }
     }
@@ -148,7 +162,13 @@ export function cardProblems(
         start,
         end,
         code: "dashboard.card.required",
-        message: `The ${title} card needs ${missing.map((group) => group.map((key) => "“" + key + "”").join(" or ")).join(" and ")}.`,
+        message: t(
+          "The {0} card needs {1}.",
+          title,
+          missing
+            .map((group) => group.map((key) => "“" + key + "”").join(t(" or ")))
+            .join(t(" and ")),
+        ),
       });
   }
   return results.sort((a, b) => a.start - b.start);

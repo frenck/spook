@@ -1,5 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import type { Remote } from "../../../src/connection/session.ts";
+import { sessionWatch } from "../../../src/desktop/session-watch.ts";
 import type { Home } from "../../../src/connection/home.ts";
 import { Homes } from "../../../src/desktop/homes.ts";
 import {
@@ -8,6 +10,7 @@ import {
   manageHomes,
   renameHome,
   signOutHome,
+  signOutForRemote,
   validateName,
   type Action,
   type ConnectionDeps,
@@ -300,3 +303,76 @@ test("a replacement login keeps its name when the rename prompt is open", async 
   assert.equal((await homes.get(address))?.name, "New");
   assert.match(log[0], /session .*changed/);
 });
+
+async function connected(t: import("node:test").TestContext) {
+  const fixture = await setup();
+  const { deps, homes } = fixture;
+  const remote = { home: address, name: "Home" } as Remote;
+  deps.ui.pickHome = async () => assert.fail("unexpected picker");
+  assert.equal(signOutForRemote(deps, remote), undefined);
+  const watch = await sessionWatch(
+    { onDidChange: () => ({ dispose() {} }) },
+    homes,
+    address,
+    session.refreshToken,
+  )(remote);
+  t.after(() => watch.dispose());
+  return { ...fixture, signOut: signOutForRemote(deps, remote)! };
+}
+
+test("sign out only the watched desktop login, never another saved home", async (t) => {
+  const { homes, signOut, revoked, disconnected } = await connected(t);
+  await homes.update("https://other.example/", {
+    ...session,
+    refreshToken: "other",
+  });
+  await signOut(() => true);
+  assert.deepEqual(revoked, [address + " secret-token"]);
+  assert.deepEqual(disconnected, [address]);
+  assert.equal(await homes.get(address), undefined);
+  assert.ok(await homes.get("https://other.example/"));
+});
+
+test("a replacement login at the same address before clicking sign out stays intact", async (t) => {
+  const { homes, signOut, revoked, disconnected } = await connected(t);
+  await homes.update(address, { ...session, refreshToken: "other" });
+  await signOut(() => true);
+  assert.deepEqual(revoked, []);
+  assert.deepEqual(disconnected, []);
+  assert.equal((await homes.get(address))?.refreshToken, "other");
+});
+
+for (const phase of ["network", "drafts", "revoke"]) {
+  test(
+    "switching homes during " + phase + " never disconnects the new session",
+    async (t) => {
+      const { deps, homes, signOut, revoked, disconnected } =
+        await connected(t);
+      let active = true;
+      if (phase === "network")
+        deps.confirmNetwork = async () => {
+          active = false;
+          return true;
+        };
+      if (phase === "drafts")
+        deps.depart = async (_, __, leave) => {
+          active = false;
+          await leave();
+        };
+      if (phase === "revoke") {
+        const revoke = deps.revoke;
+        deps.revoke = async (home, saved) => {
+          active = false;
+          await revoke(home, saved);
+        };
+      }
+      await signOut(() => active);
+      assert.deepEqual(disconnected, []);
+      assert.deepEqual(
+        revoked,
+        phase === "revoke" ? [address + " secret-token"] : [],
+      );
+      assert.equal(!!(await homes.get(address)), phase !== "revoke");
+    },
+  );
+}

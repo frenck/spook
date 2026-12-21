@@ -1,3 +1,4 @@
+import { t } from "../../i18n.ts";
 import { window, type QuickPickItem } from "vscode";
 import { isAlias, isMap, isScalar, isSeq, parseDocument, visit } from "yaml";
 import { displayName } from "../../connection/home.ts";
@@ -106,8 +107,8 @@ export async function pickInput(
               option.label,
               typeof value === "boolean"
                 ? value
-                  ? "Yes"
-                  : "No"
+                  ? t("Yes")
+                  : t("No")
                 : option.value,
             ),
             description: option.label ? option.value : undefined,
@@ -124,14 +125,15 @@ export async function pickInput(
         ? selected.includes(choice.value)
         : selected === choice.value;
       if (choice.picked && !multiple)
-        choice.detail = ["Current selection", choice.detail]
+        choice.detail = [t("Current selection"), choice.detail]
           .filter(Boolean)
           .join(" · ");
     }
     const config = {
       title,
       placeHolder:
-        prompt || (multiple ? "Choose one or more values" : "Choose a value"),
+        prompt ||
+        (multiple ? t("Choose one or more values") : t("Choose a value")),
       matchOnDescription: true,
       matchOnDetail: true,
       ignoreFocusOut: true,
@@ -178,7 +180,7 @@ export async function pickInput(
     title,
     prompt: [
       kind || target
-        ? "No matching choices available. Enter YAML manually."
+        ? t("No matching choices available. Enter YAML manually.")
         : undefined,
       prompt,
       hint,
@@ -194,18 +196,18 @@ export async function pickInput(
           ? String(initial)
           : JSON.stringify(initial),
     placeHolder: text
-      ? "Enter text"
+      ? t("Enter text")
       : number
-        ? "Enter a number"
-        : "Enter a YAML value, list or mapping",
+        ? t("Enter a number")
+        : t("Enter a YAML value, list or mapping"),
     validateInput: (value) =>
       parse(value)
         ? undefined
         : text
-          ? "Enter a value."
+          ? t("Enter a value.")
           : number
-            ? "Enter a number within the allowed range."
-            : "Enter valid YAML without tags, anchors or aliases.",
+            ? t("Enter a number within the allowed range.")
+            : t("Enter valid YAML without tags, anchors or aliases."),
   });
   if (current() && value !== undefined) return parse(value);
 }

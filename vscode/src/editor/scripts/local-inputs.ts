@@ -1,3 +1,4 @@
+import { t } from "../../i18n.ts";
 import {
   CompletionItem,
   CompletionItemKind,
@@ -84,7 +85,7 @@ export async function localInputItems(
     if (suggestion.suggestValues && !right[0].includes(":"))
       item.command = {
         command: "editor.action.triggerSuggest",
-        title: "Suggest values",
+        title: t("Suggest values"),
       };
     if (suggestion.required) item.sortText = "!" + suggestion.label;
     return item;

@@ -1,3 +1,4 @@
+import { t } from "../../../i18n.ts";
 import {
   isAlias,
   isMap,
@@ -82,21 +83,22 @@ export function aliasAnalysis(doc: Document, cursor?: number) {
       const target = declarations.get(node.source);
       let message: string | undefined;
       if (!/^[\w-]+$/.test(node.source))
-        message =
-          "Use letters A–Z or a–z, digits, underscores or hyphens in an alias name.";
+        message = t(
+          "Use letters A–Z or a–z, digits, underscores or hyphens in an alias name.",
+        );
       else if (!target)
-        message =
-          "Define &" +
-          node.source +
-          " earlier in this file. Home Assistant loads included files separately.";
+        message = t(
+          "Define &{0} earlier in this file. Home Assistant loads included files separately.",
+          node.source,
+        );
       else if (path.some((ancestor) => ancestor === target))
-        message = "An alias cannot refer to its enclosing anchor.";
+        message = t("An alias cannot refer to its enclosing anchor.");
       else if (
         merge &&
         !allowed(target) &&
         (!isSeq(target) || list || target.items.some((item) => isScalar(item)))
       )
-        message = "A YAML merge needs a mapping or a list of mappings.";
+        message = t("A YAML merge needs a mapping or a list of mappings.");
       if (message)
         issues.push({ start, end, message, code: "alias.reference" });
     },

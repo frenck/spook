@@ -1,3 +1,4 @@
+import { t } from "../../i18n.ts";
 import {
   CompletionItem,
   CompletionItemKind,
@@ -72,8 +73,9 @@ export async function structureItems(
       if (field) item.detail = fieldHelp(key);
       const option = help.find((entry) => entry.name === key);
       if (option) {
-        item.detail =
-          (option.required ? "Required · " : "") + option.description;
+        item.detail = option.required
+          ? t("Required · {0}", option.description)
+          : option.description;
         item.documentation = selectorCard(option, position.selector);
         item.sortText = (option.required ? "0" : "1") + key;
       }
@@ -88,7 +90,7 @@ export async function structureItems(
       )
         item.command = {
           command: "editor.action.triggerSuggest",
-          title: "Suggest values",
+          title: t("Suggest values"),
         };
       return item;
     },

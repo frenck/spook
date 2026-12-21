@@ -427,3 +427,33 @@ test("draft errors give a location without copying YAML or tag names into notifi
     });
   }
 });
+
+test("merging the saved document into a CRLF buffer leaves no pending edits", () => {
+  const draft = new Draft(home, entity, stored);
+  const text = render(stored.config).replaceAll("\n", "\r\n");
+  draft.rebase({ ...stored, revision: "B" }, text);
+  assert.equal(draft.original, text);
+  assert.equal(draft.snapshot, undefined);
+});
+
+test("formatting-only saves preserve the previous revision", async () => {
+  for (const loaded of [true, false]) {
+    const draft = new Draft(home, entity, stored);
+    let latest = stored;
+    const remote = api({
+      async open() {
+        return latest;
+      },
+      async save() {
+        latest = { ...stored, revision: "B", config: parseDraft(proposed) };
+        return { revision: "B", loaded, load_error: null };
+      },
+    });
+    draft.text = proposed;
+    await draft.publish(remote, draft.text, undefined, () => true);
+    draft.text = "# comment\n" + proposed;
+    await draft.publish(remote, draft.text, undefined, () => true);
+    assert.equal((await draft.reviewPrevious(remote)).previous.revision, "A");
+    assert.equal(draft.recovery?.previous?.revision, loaded ? undefined : "A");
+  }
+});

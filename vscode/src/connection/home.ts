@@ -1,3 +1,4 @@
+import { t } from "../i18n.ts";
 // A stable profile key for the bundled home. Never a network destination.
 export const studioHome = "https://studio-code-server.invalid/";
 
@@ -20,7 +21,9 @@ export function plainLAN(url: URL) {
 export class IngressAddressError extends Error {
   constructor() {
     super(
-      "Enter the Home Assistant base address. An app ingress link contains a private session path.",
+      t(
+        "Enter the Home Assistant base address. An app ingress link contains a private session path.",
+      ),
     );
   }
 }
@@ -33,7 +36,7 @@ export function homeURL(address: string): string {
     path = decodeURIComponent(url.pathname);
   } catch {
     // URL parser exceptions can include the original input.
-    throw new Error("Invalid Home Assistant address");
+    throw new Error(t("Invalid Home Assistant address"));
   }
   // Proxies can encode the same path more than once. Inspect the ASCII
   // escapes without rewriting the URL or rejecting a literal percent sign.
@@ -41,7 +44,7 @@ export function homeURL(address: string): string {
     if (/\/api\/+hassio_ingress(?:\/|$)/i.test(path.replaceAll("\\", "/")))
       throw new IngressAddressError();
     if (!/%[0-7][\da-f]/i.test(path)) break;
-    if (depth === 4) throw new Error("Invalid Home Assistant address");
+    if (depth === 4) throw new Error(t("Invalid Home Assistant address"));
     path = path.replace(/%([0-7][\da-f])/gi, (_, hex) =>
       String.fromCharCode(parseInt(hex, 16)),
     );
@@ -55,7 +58,7 @@ export function homeURL(address: string): string {
     url.href.includes("?") ||
     url.href.includes("#")
   ) {
-    throw new Error("Invalid Home Assistant address");
+    throw new Error(t("Invalid Home Assistant address"));
   }
   url.pathname = url.pathname.replace(/\/+$/, "") + "/";
   return url.href;
@@ -68,14 +71,14 @@ export function confirmationAddress(home: string) {
   try {
     return homeURL(home);
   } catch {
-    return "Invalid Home Assistant address";
+    return t("Invalid Home Assistant address");
   }
 }
 
 export function endpoint(address: string): string {
   const home = homeURL(address);
   if (home === studioHome)
-    throw new Error("This home requires Studio Code Server.");
+    throw new Error(t("This home requires Studio Code Server."));
   const url = new URL("api/websocket", home);
   url.protocol = url.protocol === "https:" ? "wss:" : "ws:";
   return url.href;
@@ -88,4 +91,15 @@ export function displayName(value: unknown, fallback: string) {
         .trim()
         .slice(0, 120)
     : fallback;
+}
+
+// The friendly name is one display segment. The URI authority identifies the document.
+export function homeBreadcrumb(home: string, connected?: Home) {
+  const name = displayName(
+    connected?.home === home ? connected.name : undefined,
+    "",
+  )
+    .replace(/[/\\]+/g, "∕")
+    .trim();
+  return name && name !== "." && name !== ".." ? name : homeHost(home);
 }

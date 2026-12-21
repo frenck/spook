@@ -1,3 +1,4 @@
+import { t } from "../../../i18n.ts";
 import { displayName } from "../../../connection/home.ts";
 import type { Entity } from "../../home/entities.ts";
 
@@ -61,13 +62,13 @@ export function stateMembers(path: string[], entities: Entity[]): Member[] {
         if (!choices.has(group))
           choices.set(group, {
             name: group,
-            detail: "Entity domain",
+            detail: t("Entity domain"),
             description: `states.${group}`,
           });
       } else if (group === domain) {
         choices.set(id, {
           name: id,
-          detail: displayName(entity.name, "Entity"),
+          detail: displayName(entity.name, t("Entity")),
           description: entity.id,
         });
       }
@@ -86,7 +87,7 @@ export function stateMembers(path: string[], entities: Entity[]): Member[] {
   if (path.length === 3)
     return Object.entries(properties).map(([name, detail]) => ({
       name,
-      detail,
+      detail: t(detail),
       description: entity.id,
     }));
   if (field !== "attributes") return [];
@@ -100,7 +101,7 @@ export function attributes(entity: Entity) {
     )
     .map((name) => ({
       name,
-      detail: "State attribute",
+      detail: t("State attribute"),
       description: entity.id,
     }));
 }

@@ -1,3 +1,4 @@
+import { t } from "../../i18n.ts";
 import {
   Diagnostic,
   DiagnosticSeverity,
@@ -111,7 +112,7 @@ export function registerTargetProblems(
       data,
       kind: draft.kind,
       templates:
-        draft.kind === "dashboard"
+        draft.kind === "dashboard" || draft.kind === "scene"
           ? []
           : templateEntityReferences(doc.getText(), draft.kind),
       refs: targetReferences(doc.getText(), draft.kind),
@@ -214,7 +215,9 @@ export function registerTargetProblems(
               : "Not found",
             description: issue.renamedTo
               ? issue.message
-              : "Use Quick Fix to choose a replacement from the connected home.",
+              : t(
+                  "Use Quick Fix to choose a replacement from the connected home.",
+                ),
           }),
           new Range(doc.positionAt(ref.start), doc.positionAt(ref.end)),
         );

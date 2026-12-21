@@ -1,3 +1,4 @@
+import { t } from "../../../i18n.ts";
 import { isMap, isScalar, isSeq, type YAMLMap } from "yaml";
 import platforms from "./platform-migrations.json" with { type: "json" };
 import catalog from "./integrations.json" with { type: "json" };
@@ -17,30 +18,32 @@ type IntegrationSchema = {
   platforms?: Record<string, IntegrationSchema>;
 };
 type Domain = Field & { name: string; empty?: boolean };
-const domains: Record<string, Domain> = catalog.domains;
+function domains(): Record<string, Domain> {
+  return catalog.domains;
+}
 export const platformDomains = new Set(
   Object.keys(platforms).map((key) => key.split(".")[0]),
 );
 export const catalogVersion = catalog.version;
-export const integrationSections: Fields = Object.fromEntries(
-  Object.entries(domains)
-    .filter(([, meta]) => !meta.deprecated)
-    .map(([domain, meta]) => [
-      domain,
-      [
-        meta.name,
-        meta.empty
-          ? "Enable this integration with an empty YAML section."
-          : meta.platforms
-            ? "Configure a YAML platform for " + meta.name + "."
-            : "Configure " +
-              meta.name +
-              " in YAML. Options reflect Home Assistant " +
-              catalog.version +
-              ".",
-      ],
-    ]),
-);
+export function integrationSections(): Fields {
+  const result: Fields = {};
+  for (const [domain, meta] of Object.entries(domains())) {
+    if (meta.deprecated) continue;
+    result[domain] = [
+      meta.name,
+      meta.empty
+        ? t("Enable this integration with an empty YAML section.")
+        : meta.platforms
+          ? t("Configure a YAML platform for {0}.", meta.name)
+          : t(
+              "Configure {0} in YAML. Options reflect Home Assistant {1}.",
+              meta.name,
+              catalog.version,
+            ),
+    ];
+  }
+  return result;
+}
 
 // Dedicated providers know these richer shapes, including blueprint instances.
 const dedicated = new Set([
@@ -63,8 +66,8 @@ const dedicated = new Set([
   "input_text",
 ]);
 export function catalogDomain(domain: string) {
-  return !dedicated.has(domain) && Object.hasOwn(domains, domain)
-    ? domains[domain]
+  return !dedicated.has(domain) && Object.hasOwn(domains(), domain)
+    ? domains()[domain]
     : undefined;
 }
 
@@ -181,7 +184,7 @@ export function integrationFields(
       .map(([key, field]) => {
         const title = key.replaceAll("_", " ");
         const detail = [
-          field.required ? "Required" : "",
+          field.required ? t("Required") : "",
           field.type === "port" ? "port (1 to 65535)" : field.type,
           field.list ? "list" : field.fields ? "mapping" : "",
           key !== "platform" && field.options?.join(", "),
@@ -192,7 +195,7 @@ export function integrationFields(
           key,
           [
             title.charAt(0).toUpperCase() + title.slice(1),
-            [domains[domain].name, detail, "Home Assistant " + catalog.version]
+            [domains()[domain].name, detail, "Home Assistant " + catalog.version]
               .filter(Boolean)
               .join(" · "),
           ],

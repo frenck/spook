@@ -1,3 +1,4 @@
+import { t } from "../../i18n.ts";
 import type { HoverCard } from "../hover/hover-card.ts";
 
 type Owner =
@@ -30,5 +31,5 @@ export function fieldOwner(card: HoverCard, owner: Owner): HoverCard {
         : owner.name;
   if (!id) return card;
   const field = card.id !== card.title && card.id !== id ? card.id : undefined;
-  return { ...card, id: [label, id, field].filter(Boolean).join(" · ") };
+  return { ...card, id: [t(label), id, field].filter(Boolean).join(" · ") };
 }

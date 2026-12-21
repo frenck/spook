@@ -1,3 +1,4 @@
+import { withHomeLock } from "./home-lock.ts";
 import type { SecretStorage } from "vscode";
 import type { Home } from "../connection/home.ts";
 import type { Session } from "./oauth.ts";
@@ -5,7 +6,7 @@ import type { Session } from "./oauth.ts";
 type Saved = Home & Session;
 export const sessionKey = "spook.session";
 type Storage = Pick<SecretStorage, "get" | "store" | "delete">;
-const writes = new WeakMap<Storage, Promise<void>>();
+let writes = Promise.resolve();
 
 // Names show up in pickers and the status bar: one short line, nothing hidden.
 export const maxNameLength = 64;
@@ -38,26 +39,24 @@ export class Homes {
   // Every home shares one secret. Serialize the entire read-modify-write
   // operation, including the session check made after a departure prompt.
   private change<T>(apply: (entries: Saved[]) => Promise<T>) {
-    const pending = writes.get(this.secrets) ?? Promise.resolve();
-    const result = pending.then(() => this.all()).then(apply);
-    writes.set(
-      this.secrets,
-      result.then(
-        () => {},
-        () => {},
-      ),
+    const result = writes.then(() =>
+      withHomeLock(async () => apply(await this.all())),
+    );
+    writes = result.then(
+      () => {},
+      () => {},
     );
     return result;
   }
 
   async list(): Promise<Home[]> {
-    await writes.get(this.secrets);
+    await writes;
     return (await this.all()).map(({ home, name }) => ({ home, name }));
   }
   // Keep the session identity private while the user chooses a home and an
   // action. Another window may sign in at the same address during either step.
   async choices() {
-    await writes.get(this.secrets);
+    await writes;
     return (await this.all()).map(({ home, name, refreshToken }) => ({
       entry: { home, name },
       rename: (value: string) => this.rename(home, value, refreshToken),
@@ -68,7 +67,7 @@ export class Homes {
     }));
   }
   async get(home: string) {
-    await writes.get(this.secrets);
+    await writes;
     return (await this.all()).find((entry) => entry.home === home);
   }
   update(home: string, session?: Session & { name?: string }) {

@@ -31,11 +31,13 @@ function setup(choice?: string, mode = "drafts") {
   window.showWarningMessage = async (
     title: string,
     options?: { detail: string },
-    ...buttons: string[]
+    ...buttons: { title: string }[]
   ) => {
-    messages.push([title, options?.detail, ...buttons].join(" "));
-    if (choice && options) assert.ok(buttons.includes(choice));
-    return choice;
+    messages.push(
+      [title, options?.detail, ...buttons.map((b) => b.title)].join(" "),
+    );
+    if (choice && options) assert.ok(buttons.some((b) => b.title === choice));
+    return buttons.find((b) => b.title === choice);
   };
   const guard = draftDeparture(
     {

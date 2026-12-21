@@ -1,5 +1,7 @@
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import test from "node:test";
+import { stringify } from "yaml";
 import {
   parseDraft,
   type DocumentKind,
@@ -305,4 +307,37 @@ test("entity_id, nested targets and event payloads keep their own valid upgrades
       .replace("service_template:", "action:")
       .replaceAll("data_template:", "data:"),
   );
+});
+
+test("offline legacy syntax matches backend lint codes and source paths", () => {
+  const cases: {
+    kind: "automation" | "script";
+    config: object;
+    findings: [string, ...(string | number)[]][];
+  }[] = JSON.parse(
+    readFileSync(
+      new URL(
+        "../../../../tests/fixtures/editor_legacy_syntax.json",
+        import.meta.url,
+      ),
+      "utf8",
+    ),
+  );
+  for (const { kind, config, findings } of cases) {
+    const text = stringify(config);
+    const locate = validationLocations(text);
+    const fixes = configurationSyntaxFixes(
+      { version: 1, getText: () => text },
+      kind,
+    );
+    const actual = fixes.flatMap((fix) =>
+      fix.findings.map(({ code, span }) => [code, span.start, span.end]),
+    );
+    const expected = findings.map(([code, ...path]) => {
+      const { key, exact } = locate(path);
+      assert.ok(key && exact);
+      return [code, key.start, key.end];
+    });
+    assert.deepEqual(actual.sort(), expected.sort(), text);
+  }
 });

@@ -1,16 +1,13 @@
+import { t } from "../../../i18n.ts";
 import type { Remote } from "../../../connection/session.ts";
 import { mapping } from "../../../protocol/values.ts";
+import { currentScope, type Variable } from "./scope.ts";
 
+export type Hit = { runId: string; path: string; scope?: Variable[] };
 type Target = { domain: "automation" | "script"; key: string };
 type Mode = "continue" | "step" | "stop";
 
 const base = "trace/debug/breakpoint/";
-const conflict = new Error(
-  "Another debugger may be using this automation or script. Check its breakpoints in Home Assistant.",
-);
-const uncertain =
-  "Lost track of live breakpoints. Check Home Assistant for paused runs and remaining breakpoints.";
-const ended = new Error("This debugging session is no longer active.");
 const active = new Set<string>();
 
 // Core has no owner token or conditional write. Exact snapshots detect changes
@@ -21,22 +18,31 @@ export async function attach(
   remote: Remote,
   target: Target,
   current: () => boolean,
-  hit: (event: { runId: string; path: string }) => void,
+  hit: (event: Hit) => void,
   failed: (message: string) => void,
 ) {
+  const conflict = new Error(
+    t(
+      "Another debugger may be using this automation or script. Check its breakpoints in Home Assistant.",
+    ),
+  );
+  const uncertain = t(
+    "Lost track of live breakpoints. Check Home Assistant for paused runs and remaining breakpoints.",
+  );
+  const ended = new Error(t("This debugging session is no longer active."));
   const { client } = remote;
+  const scoped = client.result?.capabilities.includes("debug.scope");
   const item = { domain: target.domain, item_id: target.key };
   const identity = JSON.stringify([remote.home, item.domain, item.item_id]);
   const prefix = item.domain === "automation" ? "action/" : "sequence/";
   const valid = (path: string) =>
     path.startsWith(prefix) &&
-    /^(action|sequence)\/\d+(?:\/(?:then|else|default|sequence|repeat\/sequence|choose\/\d+\/sequence)\/\d+)*$/.test(
+    /^(action|sequence)\/\d+(?:\/(?:then|else|default|sequence|repeat\/sequence|parallel\/\d+\/sequence|choose\/\d+\/sequence)\/\d+)*$/.test(
       path,
     );
   const paths = new Set<string>();
   const stepping = new Set<string>();
-  const paused = new Set<string>();
-  const resuming = new Set<string>();
+  const paused = new Map<string, { resuming: boolean }>();
   let unsubscribe: (() => void) | undefined;
   let closing: Promise<void> | undefined;
   let tail = Promise.resolve();
@@ -94,13 +100,14 @@ export async function attach(
         if (ambiguous) throw conflict;
         for (const path of paths) await clear(path);
         for (const id of stepping) await clear("*", id);
-        for (const run_id of paused) {
+        for (const run_id of paused.keys()) {
           await verify();
           await client.request("trace/debug/continue", { ...item, run_id });
         }
       } catch {
         failed(uncertain);
       } finally {
+        remote.detachDebuggers?.delete(close);
         ready = false;
         unsubscribe?.();
         active.delete(identity);
@@ -124,6 +131,15 @@ export async function attach(
   }
 
   function event(value: unknown) {
+    if (scoped && mapping(value) && value.ended === true) {
+      void close();
+      failed(
+        t(
+          "The Home Assistant debugger subscription ended. Reattach to continue debugging.",
+        ),
+      );
+      return;
+    }
     if (
       !mapping(value) ||
       value.domain !== item.domain ||
@@ -144,12 +160,16 @@ export async function attach(
     }
     // A hit can arrive while a clear is pending. Remember it for detach
     // even if the editor is already gone. Core resumes a whole run at once.
-    paused.add(runId);
+    const stop = paused.get(runId) ?? { resuming: false };
+    paused.set(runId, stop);
     if (ready && !closing)
       void run(async () => {
         await verify();
         check();
-        if (paused.has(runId)) hit({ runId, path });
+        if (paused.get(runId) === stop && !stop.resuming) {
+          const scope = scoped ? currentScope(value.scope) : undefined;
+          hit({ runId, path, ...(scope && { scope }) });
+        }
       }).catch((error) => {
         if (error !== conflict && error !== ended) failed(uncertain);
       });
@@ -161,10 +181,13 @@ export async function attach(
   try {
     await verify();
     check();
-    unsubscribe = await client.subscribe(base + "subscribe", {}, event);
+    unsubscribe = scoped
+      ? await client.subscribe("spook/editor/debug_scope", item, event)
+      : await client.subscribe(base + "subscribe", {}, event);
     check();
     await verify();
     check();
+    (remote.detachDebuggers ??= new Set()).add(close);
     ready = true;
   } catch (error) {
     unsubscribe?.();
@@ -172,7 +195,9 @@ export async function attach(
     if (!current()) throw ended;
     if (error === conflict) throw conflict;
     throw new Error(
-      "Could not attach the Home Assistant debugger. Check administrator access and trace support.",
+      t(
+        "Could not attach the Home Assistant debugger. Check administrator access and trace support.",
+      ),
     );
   }
 
@@ -181,7 +206,7 @@ export async function attach(
       const wanted = new Set(requested);
       if (requested.some((node) => !valid(node)))
         return Promise.reject(
-          new Error("Choose a supported action breakpoint."),
+          new Error(t("Choose a supported action breakpoint.")),
         );
       return run(async () => {
         for (const node of paths) if (!wanted.has(node)) await clear(node);
@@ -196,24 +221,40 @@ export async function attach(
       });
     },
     resume(runId: string, mode: Mode) {
-      if (!paused.has(runId) || resuming.has(runId))
+      const stop = paused.get(runId);
+      if (!stop || stop.resuming)
         return Promise.reject(
-          new Error("This run is not paused by this debugger."),
+          new Error(t("This run is not paused by this debugger.")),
         );
-      resuming.add(runId);
+      stop.resuming = true;
       return run(async () => {
         await verify();
         check();
         if (!paused.delete(runId)) throw ended;
-        await client.request("trace/debug/" + mode, { ...item, run_id: runId });
+        // A new hit can arrive before the reply. Restore the old pause
+        // only on a rejection, never replay a command after a lost reply.
+        try {
+          await client.request("trace/debug/" + mode, {
+            ...item,
+            run_id: runId,
+          });
+        } catch (error) {
+          if (
+            mapping(error) &&
+            ["timeout", "disconnected", "invalid_response"].includes(
+              String(error.code),
+            )
+          )
+            ambiguous = true;
+          else if (!paused.has(runId)) paused.set(runId, stop);
+          throw error;
+        }
         // Step installs a persistent run wildcard. Continue removes it,
         // but stop leaves it behind even after the run has finished.
         if (mode === "step") stepping.add(runId);
         else if (mode === "continue") stepping.delete(runId);
         else if (stepping.has(runId)) await clear("*", runId);
         await verify();
-      }).finally(() => {
-        resuming.delete(runId);
       });
     },
     close,

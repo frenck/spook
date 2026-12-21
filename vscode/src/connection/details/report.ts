@@ -1,3 +1,4 @@
+import { countText, t } from "../../i18n.ts";
 import { activityGroups, subscriptionGroups } from "../../protocol/activity.ts";
 import { mapping } from "../../protocol/values.ts";
 import { displayName } from "../home.ts";
@@ -14,12 +15,24 @@ export function activityRows(
 ) {
   const { pending, subscriptions, count, p50, p95, failed, timeouts } =
     activity;
-  const rows: { label: string; description: string }[] = [];
+  const rows: {
+    label: string;
+    description: string;
+    key?: string;
+    group?: "active" | "requests";
+    category?: string;
+    metric?: number;
+  }[] = [];
   if (measured(pending))
-    rows.push({ label: "Pending requests", description: String(pending) });
+    rows.push({
+      key: "Pending requests",
+      label: t("Pending requests"),
+      description: String(pending),
+    });
   if (measured(subscriptions))
     rows.push({
-      label: "Active subscriptions",
+      key: "Active subscriptions",
+      label: t("Active subscriptions"),
       description: String(subscriptions),
     });
   for (const group of activity.subscriptionGroups ?? []) {
@@ -29,20 +42,25 @@ export function activityRows(
       group.count > 0
     )
       rows.push({
-        label: "Active · " + group.label,
+        label: t("Active") + " · " + t(group.label),
+        group: "active",
+        category: t(group.label),
         description: String(group.count),
       });
   }
   if (!measured(count) || count > 100) return rows;
   rows.push({
-    label: "Recent requests",
-    description: `${count} completed (up to 100)`,
+    key: "Recent requests",
+    label: t("Recent requests"),
+    description: t("{0} completed (up to 100)", count),
+    metric: count,
   });
   if (!count) return rows;
   if (measured(p50) && measured(p95) && p50 <= p95)
     rows.push({
-      label: "Latency",
-      description: `Median ${p50} ms · 95th percentile ${p95} ms`,
+      key: "Latency",
+      label: t("Latency"),
+      description: t("Median {0} ms · 95th percentile {1} ms", p50, p95),
     });
   if (
     measured(failed) &&
@@ -51,8 +69,10 @@ export function activityRows(
     failed <= count
   )
     rows.push({
-      label: "Failures",
-      description: `${failed} total · ${timeouts} timed out`,
+      key: "Failures",
+      label: t("Failures"),
+      description: t("{0} total · {1} timed out", failed, timeouts),
+      metric: failed,
     });
   for (const group of activity.groups) {
     const { label, count: size, p50, p95, failed, timeouts } = group;
@@ -72,9 +92,18 @@ export function activityRows(
       timeouts <= failed &&
       failed <= size;
     rows.push({
-      label: `Requests · ${label}`,
+      label: t("Requests") + " · " + t(label),
+      group: "requests",
+      category: t(label),
       description: complete
-        ? `${size} request${size === 1 ? "" : "s"} · median ${p50} ms · p95 ${p95} ms · ${failed} failed · ${timeouts} timed out`
+        ? t(
+            "{0} · median {1} ms · p95 {2} ms · {3} failed · {4} timed out",
+            countText(size, "{0} request", "{0} requests"),
+            p50,
+            p95,
+            failed,
+            timeouts,
+          )
         : String(size),
     });
   }
@@ -91,6 +120,7 @@ const features = {
     "automation.delete",
   ],
   Scripts: ["script.open", "script.create", "script.save", "script.delete"],
+  Scenes: ["scene.open", "scene.create", "scene.save", "scene.delete"],
   Dashboards: [
     "dashboard.open",
     "dashboard.routes",
@@ -104,6 +134,7 @@ const features = {
   Documents: [
     "editor.files",
     "editor.shared_yaml",
+    "editor.configuration_files",
     "editor.search",
     "editor.validate",
     "editor.audit",
@@ -137,6 +168,7 @@ const features = {
 
 const names: Record<string, string> = {
   "editor.files": "workspace files",
+  "editor.configuration_files": "read shared configuration files",
   "editor.shared_yaml": "browse shared YAML",
   "editor.find": "search Home Assistant by synonym and location",
   "editor.esphome": "find ESPHome devices",
@@ -178,9 +210,9 @@ export function featureGroups(
   return Object.entries(features).flatMap(([label, keys]) => {
     const description = keys
       .filter((key) => offered(key) === supported)
-      .map((key) => names[key] ?? key.split(".")[1])
+      .map((key) => t(names[key] ?? key.split(".")[1]))
       .join(", ");
-    return description ? [{ label, description }] : [];
+    return description ? [{ label: t(label), description }] : [];
   });
 }
 
@@ -202,14 +234,17 @@ export async function connectionReport({ client }: Remote) {
   const account = mapping(user) ? user : undefined;
   const admin = account?.is_admin;
   return {
-    status: config ? `Connected · ${config.ms} ms` : "Connection test failed",
-    identity: displayName(account?.name, "Name unavailable"),
+    latency: config?.ms,
+    status: config
+      ? t("Connected · {0} ms", config.ms)
+      : t("Connection test failed"),
+    identity: displayName(account?.name, t("Name unavailable")),
     permissions:
       admin === true
-        ? "Administrator"
+        ? t("Administrator")
         : admin === false
-          ? "Not an administrator"
-          : "Permissions unverified",
-    mcp: !config ? "Unknown" : config.mcp ? "Loaded" : "Not loaded",
+          ? t("Not an administrator")
+          : t("Permissions unverified"),
+    mcp: !config ? t("Unknown") : config.mcp ? t("Loaded") : t("Not loaded"),
   };
 }

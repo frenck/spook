@@ -30,7 +30,7 @@ const expected = {
   current,
 };
 const ref = { kind: "automation", id: expected.entity_id } as const;
-function fixture() {
+function fixture(options: { uri?: unknown; home?: string } = {}) {
   const calls: unknown[] = [];
   const errors: string[] = [];
   const statuses: string[] = [];
@@ -75,12 +75,17 @@ function fixture() {
       },
     },
   } as unknown as Remote;
-  const draft = { home: remote.home, key: "42", revision: "abc", ref } as Draft;
+  const draft = {
+    home: options.home ?? remote.home,
+    key: "42",
+    revision: "abc",
+    ref,
+  } as Draft;
   let active: Remote | undefined = remote;
   const move = registerCategoryChange(
     { subscriptions: [] } as unknown as ExtensionContext,
     () => active,
-    () => draft,
+    (uri) => (!options.uri || uri === options.uri ? draft : undefined),
   );
   return {
     run,
@@ -106,6 +111,40 @@ function fixture() {
     },
   };
 }
+
+test("an explicit document takes precedence over the active editor", async () => {
+  const uri = {};
+  const { run, calls, statuses } = fixture({ uri });
+  await run(uri);
+  assert.equal(calls.length, 2);
+  assert.equal(statuses.length, 1);
+});
+
+test("reject dashboards and other homes without falling back to the active editor", async () => {
+  const { run, calls, file } = fixture();
+  await run({ ...file, ref: { kind: "dashboard", id: "hall" } });
+  await run({ ...file, remote: { ...file.remote } });
+  assert.deepEqual(calls, []);
+  const other = fixture({ home: "https://other.example.test/" });
+  await other.run();
+  assert.deepEqual(other.calls, []);
+});
+
+test("known registry errors keep their message and are never retried", async () => {
+  for (const code of [
+    "unauthorized",
+    "not_editable",
+    "negotiation_required",
+    "storage_error",
+  ]) {
+    const { run, responses, calls, errors, statuses } = fixture();
+    responses.change = Object.assign(new Error("Rejected " + code), { code });
+    await run();
+    assert.deepEqual(errors, ["Rejected " + code]);
+    assert.equal(calls.length, 2);
+    assert.deepEqual(statuses, []);
+  }
+});
 
 test("Explorer reassignment confirms the exact home, document and both categories", async () => {
   const { run, remote, calls, statuses, confirmations } = fixture();

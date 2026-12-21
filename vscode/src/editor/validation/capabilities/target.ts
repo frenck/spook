@@ -1,3 +1,4 @@
+import { t } from "../../../i18n.ts";
 import { domainName } from "../../home/domain-names.ts";
 import { entityDomains } from "../../home/entities.ts";
 import { mapping } from "../../../protocol/values.ts";
@@ -6,10 +7,12 @@ import { entityMatch } from "../../targets/entity-filter.ts";
 import type { Target } from "../../targets/target-registry.ts";
 
 const reasons = {
-  domain: "domain",
-  device_class: "device class",
-  integration: "integration",
-  supported_features: "reported features",
+  device_class:
+    "The device class of “{0}” does not match the target filter for “{1}”.",
+  integration:
+    "The integration of “{0}” does not match the target filter for “{1}”.",
+  supported_features:
+    "The reported features of “{0}” do not match the target filter for “{1}”.",
 };
 
 export function targetMismatch(
@@ -42,7 +45,9 @@ export function targetMismatch(
   for (const filter of filters) {
     if (
       !mapping(filter) ||
-      Object.keys(filter).some((key) => !Object.hasOwn(reasons, key))
+      Object.keys(filter).some(
+        (key) => key !== "domain" && !Object.hasOwn(reasons, key),
+      )
     )
       return;
     if (Object.hasOwn(filter, "domain")) {
@@ -64,7 +69,12 @@ export function targetMismatch(
       .slice(0, 4)
       .map((domain) => domainName(domain))
       .join(", ");
-    return `“${action}” cannot target “${state.id}”. Choose from ${names}${domains.length > 4 ? "…" : ""}.`;
+    return t(
+      "“{0}” cannot target “{1}”. Choose from {2}.",
+      action,
+      state.id,
+      names + (domains.length > 4 ? "…" : ""),
+    );
   }
 
   // Only explain a constraint if it rules out every remaining alternative.
@@ -80,6 +90,6 @@ export function targetMismatch(
           "no",
       )
     )
-      return `The ${reasons[key]} of “${state.id}” ${key === "supported_features" ? "do" : "does"} not match the target filter for “${action}”.`;
+      return t(reasons[key], state.id, action);
   }
 }

@@ -77,10 +77,11 @@ async function host() {
       setStatusBarMessage:()=>{},
     };
     export const Uri={joinPath:(...parts)=>parts.join("/")};
-    export const ColorThemeKind={};
+    export const ColorThemeKind={}, ViewColumn={Active:-1};
     export class Range {constructor(start,end){this.start=start;this.end=end}}
   `);
   const mock = await import(api);
+  mock.copied.length = mock.warnings.length = 0;
   const hooks = registerHooks({
     resolve(name, context, next) {
       return name === "vscode"
@@ -103,9 +104,10 @@ async function host() {
     start: 0,
     current: () => true,
   }));
-  const messages: { type: string; generation: number }[] = [];
+  const messages: { type: string; generation: number; filters?: unknown }[] =
+    [];
   let receive!: (message: unknown) => Promise<void>;
-  await mock.window.provider.resolveWebviewView({
+  const sidebar = {
     visible: true,
     onDidDispose: () => ({ dispose() {} }),
     onDidChangeVisibility: () => ({ dispose() {} }),
@@ -121,8 +123,37 @@ async function host() {
         return { dispose() {} };
       },
     },
-  });
+  };
+  await mock.window.provider.resolveWebviewView(sidebar);
+  const tabMessages: typeof messages = [];
+  let tabReceive!: typeof receive;
+  const panel = {
+    visible: true,
+    active: true,
+    onDidChangeViewState: () => ({ dispose() {} }),
+    onDidDispose: () => ({ dispose() {} }),
+    reveal() {
+      this.active = true;
+    },
+    webview: {
+      ...sidebar.webview,
+      html: "",
+      postMessage: async (message: (typeof messages)[number]) => {
+        tabMessages.push(message);
+        return true;
+      },
+      onDidReceiveMessage(handler: typeof receive) {
+        tabReceive = handler;
+        return { dispose() {} };
+      },
+    },
+  };
+  mock.window.createWebviewPanel = () => panel;
   return {
+    open: mock.handlers.get("spook.openIconBrowser"),
+    panel,
+    tabMessages,
+    tabReceive: (message: unknown) => tabReceive(message),
     window: mock.window,
     copied: mock.copied,
     warnings: mock.warnings,
@@ -187,6 +218,77 @@ test("only insert into an icon value linked to the active home", async () => {
   connect(first);
   await receive(copy);
   assert.deepEqual(copied, ["phu:lamp"]);
+});
+
+test("the Icons tab has independent results and inserts only into its original home and cursor", async () => {
+  const {
+    open,
+    panel,
+    tabReceive,
+    tabMessages,
+    messages,
+    receive,
+    connect,
+    link,
+    window,
+    copied,
+  } = await host();
+  const data = {
+    iconCatalog: async () => [{ id: "mdi:lamp", keywords: [] }],
+  };
+  link(data);
+  connect(data);
+  await receive({ type: "ready" });
+  await receive({
+    ...search,
+    generation: messages[0].generation,
+    query: "lamp",
+    set: "mdi",
+  });
+  const edits: string[] = [];
+  const original = {
+    document: {
+      version: 1,
+      getText: () => "icon: mdi:home",
+      offsetAt: Number,
+      positionAt: Number,
+    },
+    selections: [{}],
+    selection: { active: 10, start: 10, end: 10, isEqual: () => true },
+    async edit(fn: (builder: unknown) => void) {
+      fn({ replace: (_: unknown, id: string) => edits.push(id) });
+      return true;
+    },
+  };
+  window.activeTextEditor = original;
+  window.showTextDocument = async () => (window.activeTextEditor = original);
+  open();
+  window.activeTextEditor = undefined;
+  assert.match(panel.webview.html, /class="expanded"/);
+  assert.match(panel.webview.html, /base-uri 'none'/);
+  assert.match(panel.webview.html, /form-action 'none'/);
+  assert.match(panel.webview.html, /default-src 'none'/);
+  await tabReceive({ type: "ready" });
+  const generation = tabMessages.find((m) => m.type === "reset")!.generation;
+  await tabReceive({ ...search, generation });
+  assert.deepEqual(tabMessages.find((m) => m.type === "reset")?.filters, {
+    query: "lamp",
+    set: "mdi",
+  });
+  assert.equal(messages.length, 2);
+  const copy = { type: "copy", generation, id: "mdi:lamp" };
+  await tabReceive(copy);
+  assert.deepEqual(copied, ["mdi:lamp"]);
+  const insert = { ...copy, type: "insert" };
+  await tabReceive(insert);
+  assert.deepEqual(edits, ["mdi:lamp"]);
+  original.document.version++;
+  await tabReceive(insert);
+  connect(data);
+  await tabReceive(insert);
+  await tabReceive(copy);
+  assert.deepEqual(edits, ["mdi:lamp"]);
+  assert.deepEqual(copied, ["mdi:lamp"]);
 });
 
 const search = {
@@ -263,6 +365,7 @@ test("draw only requested rows and reject malformed, duplicate or skipped reques
     request: 2,
     offset: 0,
     total: 0,
+    countLabel: "0 icons",
     items: [],
   });
 });
@@ -302,6 +405,7 @@ test("ignore late drawings after a search or disposal and return only safe previ
     generation: 1,
     request: 2,
     total: 2,
+    countLabel: "2 icons",
     offset: 0,
     items: [
       { id: "phu:desk", keywords: ["lamp"], image },

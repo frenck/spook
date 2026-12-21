@@ -1,9 +1,12 @@
+import { compareText } from "../../i18n.ts";
 import { mapping } from "../../protocol/values.ts";
 
 export type TargetKind = "entity" | "device" | "area" | "floor" | "label";
 export type Target = {
   id: string;
   name?: string;
+  icon?: string;
+  level?: number;
   detail?: string;
   search: string;
   disabled?: boolean;
@@ -45,6 +48,16 @@ function entries(value: unknown, kind?: TargetKind) {
     const target: Target = { id: row.id, search: row.id };
     const name = text(row.name);
     if (name) target.name = name;
+    if (kind === "area" || kind === "floor") {
+      const icon = text(row.icon);
+      if (icon) target.icon = icon;
+    }
+    if (
+      kind === "floor" &&
+      typeof row.level === "number" &&
+      Number.isSafeInteger(row.level)
+    )
+      target.level = row.level;
     const integrations = strings(row.integrations).filter((id) =>
       /^[a-z0-9_]+$/.test(id),
     );
@@ -74,8 +87,11 @@ function entries(value: unknown, kind?: TargetKind) {
 
 type Registry = Omit<
   ReturnType<typeof buildRegistry>,
-  "members" | "contextFields" | "renamedEntity"
+  "entityLocation" | "members" | "contextFields" | "renamedEntity"
 > & {
+  entityLocation?(
+    id: string,
+  ): { device?: string; area?: string; floor?: string } | undefined;
   renamedEntity?(id: string): string | undefined;
   contextFields?(entityId: string): string[];
   members?(kind: TargetKind, id: string): string[] | undefined;
@@ -90,8 +106,8 @@ function buildRegistry(raw: unknown) {
   const registry = {
     entity: entries(source.entities, "entity"),
     device: entries(source.devices, "device"),
-    area: entries(source.areas),
-    floor: entries(source.floors),
+    area: entries(source.areas, "area"),
+    floor: entries(source.floors, "floor"),
     label: entries(source.labels),
   };
 
@@ -185,6 +201,16 @@ function buildRegistry(raw: unknown) {
     *targets(kind: TargetKind) {
       for (const { target } of registry[kind].values()) yield target;
     },
+    entityLocation(id: string) {
+      const entry = registry.entity.get(id);
+      if (!entry) return;
+      const { device, area, floor } = location("entity", entry);
+      return {
+        device: device?.target.name,
+        area: area?.target.name ?? area?.target.id,
+        floor: floor?.target.name ?? floor?.target.id,
+      };
+    },
     membership(kind: TargetKind, id: string) {
       const entry = registry[kind].get(id);
       if (!entry) return;
@@ -217,8 +243,8 @@ function buildRegistry(raw: unknown) {
       }
       return result.sort(
         (a, b) =>
-          (a.name ?? a.id).localeCompare(b.name ?? b.id) ||
-          a.id.localeCompare(b.id),
+          compareText(a.name ?? a.id, b.name ?? b.id) ||
+          compareText(a.id, b.id),
       );
     },
   };

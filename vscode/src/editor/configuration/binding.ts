@@ -1,3 +1,5 @@
+import { instructionTopics } from "./instruction-topics.ts";
+import { locale, t } from "../../i18n.ts";
 import { isMap, isSeq } from "yaml";
 import { blueprintDomain } from "./paths.ts";
 import { configurationYaml, documentSections } from "./sections.ts";
@@ -12,6 +14,7 @@ import {
 } from "vscode";
 import { confirmationAddress, homeHost } from "../../connection/home.ts";
 import type { Remote } from "../../connection/session.ts";
+import type { HomeWorkspace } from "../workspace/home-workspace.ts";
 import { openCommand } from "../workspace/document-commands.ts";
 import { isConfigurationFolder, linkOffer } from "./link-offer.ts";
 import type {
@@ -19,13 +22,13 @@ import type {
   ConfigurationSource,
 } from "./workspace.ts";
 
-const list = new Intl.ListFormat("en");
+let list: Intl.ListFormat | undefined;
 
 function localChecks(source: ConfigurationSource, flows: string[]) {
   const { data, path } = source;
-  const checks = ["YAML syntax", "includes"];
+  const checks = [t("YAML syntax"), t("includes")];
   const area = data.area(path)?.split(":")[0];
-  if (blueprintDomain(path)) checks.push("blueprint inputs");
+  if (blueprintDomain(path)) checks.push(t("blueprint inputs"));
   else if (area === "dashboard") {
     if (
       data
@@ -35,18 +38,20 @@ function localChecks(source: ConfigurationSource, flows: string[]) {
             route.file === path && route.start === 0 && route.end === 0,
         )
     )
-      checks.push("dashboard navigation and gestures");
+      checks.push(t("dashboard navigation and gestures"));
   } else if (area === "root" || area === "package" || area === "packages")
-    checks.push("supported configuration sections");
-  else if (area === "homeassistant") checks.push("customization and packages");
-  else if (area === "frontend") checks.push("themes");
-  else if (area === "sentences") checks.push("custom sentences");
-  else if (area?.startsWith("customize")) checks.push("customization");
-  else if (area === "themes") checks.push("theme structure");
+    checks.push(t("supported configuration sections"));
+  else if (area === "homeassistant")
+    checks.push(t("customization and packages"));
+  else if (area === "frontend") checks.push(t("themes"));
+  else if (area === "sentences") checks.push(t("custom sentences"));
+  else if (area?.startsWith("customize")) checks.push(t("customization"));
+  else if (area === "themes") checks.push(t("theme structure"));
   else if (area && area !== "automation" && area !== "script")
-    checks.push(area.replaceAll("_", " ") + " structure");
-  for (const kind of new Set(flows)) checks.push(kind + " steps");
-  return "Local checks cover " + list.format(checks) + ".";
+    checks.push(t("{0} structure", area.replaceAll("_", " ")));
+  for (const kind of new Set(flows)) checks.push(t("{0} steps", t(kind)));
+  list ??= new Intl.ListFormat(locale);
+  return t("Local checks cover {0}.", list.format(checks));
 }
 
 function bindingKey(folder: WorkspaceFolder) {
@@ -60,13 +65,18 @@ export function registerBindings(
   select: () => Promise<Remote | undefined>,
   changed: () => void,
   connectLinked: (home: string) => Promise<Remote | undefined>,
+  mountedWorkspace?: HomeWorkspace,
 ) {
   // Keep the choice outside versioned workspace settings. A checkout must
   // never decide which home's data is available in its editors.
   const state = context.workspaceState;
 
   const linkedHome = (folder: WorkspaceFolder) =>
-    state.get<string>(bindingKey(folder));
+    folder.uri.scheme === "spook-config"
+      ? mountedWorkspace?.root.toString() === folder.uri.toString()
+        ? mountedWorkspace.home
+        : undefined
+      : state.get<string>(bindingKey(folder));
   const offer = linkOffer(
     context,
     (folder) => !!linkedHome(folder),
@@ -74,7 +84,7 @@ export function registerBindings(
   );
 
   const status = languages.createLanguageStatusItem("spook.configuration", []);
-  status.name = "Spook configuration";
+  status.name = t("Spook configuration");
   let revision = 0;
   let configurationFile = false;
   function setFile(value: boolean) {
@@ -85,6 +95,18 @@ export function registerBindings(
       "spook.configurationFile",
       value,
     );
+  }
+  let topics = "";
+  let atCursor: (() => string) | undefined;
+  function updateTopics() {
+    const next = atCursor?.() ?? "";
+    if (topics === next) return;
+    topics = next;
+    void commands.executeCommand("setContext", "spook.fileTopics", topics);
+  }
+  function clearTopics() {
+    atCursor = undefined;
+    updateTopics();
   }
   let fileDashboard = false;
   function setDashboard(value: boolean) {
@@ -120,12 +142,30 @@ export function registerBindings(
       setLinked(false);
       setDashboard(false);
       setFile(false);
+      clearTopics();
       status.selector = [];
       return;
     }
     setFile(true);
+    const classify = instructionTopics(doc, source);
+    const version = doc.version;
+    atCursor = () => {
+      const active = window.activeTextEditor;
+      if (
+        !workspace.isTrusted ||
+        active?.document !== doc ||
+        doc.version !== version ||
+        doc.isClosed
+      )
+        return "";
+      return classify(
+        active.selection ? doc.offsetAt(active.selection.active) : 0,
+      );
+    };
+    updateTopics();
     const dashboard = source.data.area(source.path) === "dashboard";
     setDashboard(dashboard);
+    const mounted = source.folder.uri.scheme === "spook-config";
     const home = linkedHome(source.folder);
     const remote = current();
     const active = home && remote?.home === home;
@@ -149,39 +189,47 @@ export function registerBindings(
       remote.client.result.capabilities.includes("target.registry") &&
       workspace.getConfiguration("spook.targets").get("checkOnEdit", true);
     const scope = broken
-      ? "Fix YAML syntax errors to enable structural checks."
+      ? t("Fix YAML syntax errors to enable structural checks.")
       : localChecks(
           source,
           sections.map((section) => section.kind),
         );
-    status.text = active
-      ? "$(link) Spook · Linked"
-      : home
-        ? "$(debug-pause) Spook · Link paused"
-        : "$(file-code) Spook · Local YAML";
+    status.text = mounted
+      ? "$(remote) Spook · " + t("Remote YAML")
+      : active
+        ? "$(link) Spook · " + t("Linked")
+        : home
+          ? "$(debug-pause) Spook · " + t("Link paused")
+          : "$(file-code) Spook · " + t("Local YAML");
     const connection = home
       ? active
-        ? (targets
-            ? "Suggestions and target checks from "
-            : "Suggestions from ") + homeHost(home)
-        : "Connect to " + homeHost(home) + " to resume suggestions."
-      : "Link this folder to use suggestions from Home Assistant.";
+        ? t(
+            targets
+              ? "Suggestions and target checks from {0}"
+              : "Suggestions from {0}",
+            homeHost(home),
+          )
+        : t("Connect to {0} to resume suggestions.", homeHost(home))
+      : mounted
+        ? t("These files are shared by Home Assistant.")
+        : t("Link this folder to use suggestions from Home Assistant.");
     status.detail = [
       scope,
-      source.data.limited && "The include scan was incomplete.",
+      source.data.limited && t("The include scan was incomplete."),
       connection,
     ]
       .filter(Boolean)
       .join(" ");
-    status.command =
-      home && !active
+    status.command = mounted
+      ? undefined
+      : home && !active
         ? {
             command: "spook.resumeConfiguration",
-            title: "Connect to Linked Home…",
+            title: t("Connect to Linked Home…"),
           }
         : home
-          ? { command: "spook.unlinkConfiguration", title: "Unlink Folder…" }
-          : { command: "spook.linkConfiguration", title: "Link Folder…" };
+          ? { command: "spook.unlinkConfiguration", title: t("Unlink Folder…") }
+          : { command: "spook.linkConfiguration", title: t("Link Folder…") };
     status.selector = {
       scheme: source.folder.uri.scheme,
       pattern: "**/*.{yaml,yml}",
@@ -208,7 +256,7 @@ export function registerBindings(
       return [
         {
           label: folder.name,
-          description: home ? homeHost(home) : "Local YAML",
+          description: home ? homeHost(home) : t("Local YAML"),
           detail: folder.uri.toString(true),
           folder,
         },
@@ -217,8 +265,8 @@ export function registerBindings(
     if (!choices.length)
       throw new Error(
         operation === "link"
-          ? "Open a workspace folder with configuration.yaml at its root."
-          : "No configuration folder is linked to Home Assistant.",
+          ? t("Open a workspace folder with configuration.yaml at its root.")
+          : t("No configuration folder is linked to Home Assistant."),
       );
     if (operation === "resume") {
       const paused = choices.filter(
@@ -229,7 +277,7 @@ export function registerBindings(
     if (choices.length === 1) return choices[0].folder;
     return (
       await window.showQuickPick(choices, {
-        title: "Select a Home Assistant configuration folder",
+        title: t("Select a Home Assistant configuration folder"),
         matchOnDescription: true,
         matchOnDetail: true,
       })
@@ -238,13 +286,14 @@ export function registerBindings(
 
   async function configure(operation: Operation, requested?: WorkspaceFolder) {
     if (!workspace.isTrusted) {
-      const manage = "Manage Workspace Trust";
+      const manage = t("Manage Workspace Trust");
       const choice = await window.showInformationMessage(
-        "Spook needs a trusted folder to follow configuration includes. If you trust this folder, enable workspace trust and run the command again.",
+        t(
+          "Spook needs a trusted folder to follow configuration includes. If you trust this folder, enable workspace trust and run the command again.",
+        ),
         manage,
       );
-      if (choice === manage)
-        await commands.executeCommand("workbench.trust.manage");
+      if (choice) await commands.executeCommand("workbench.trust.manage");
       return;
     }
     const folder = requested ?? (await chooseFolder(operation));
@@ -252,35 +301,37 @@ export function registerBindings(
     offer.suppress(folder);
     const key = bindingKey(folder);
     const previous = linkedHome(folder);
-    const previousLabel = previous && confirmationAddress(previous);
+    const previousLabel = previous ? confirmationAddress(previous) : "";
     const name = folder.name;
     const unchanged = async () => {
       if (
         !(await isConfigurationFolder(folder)) ||
         linkedHome(folder) !== previous
       )
-        throw new Error("The configuration or its link changed. Try again.");
+        throw new Error(t("The configuration or its link changed. Try again."));
     };
     if (operation === "resume") {
       if (!previous || current()?.home === previous) {
         void window.showInformationMessage(
           previous
-            ? "Already connected to " + previousLabel
-            : "Link this folder first.",
+            ? t("Already connected to {0}", previousLabel)
+            : t("Link this folder first."),
         );
         return;
       }
       const answer = await window.showInformationMessage(
-        `Connect to ${previousLabel} for ${name}?`,
+        t("Connect to {0} for {1}?", previousLabel, name),
         {
           modal: true,
           detail: current()
-            ? "This switches the active home for this window. Other folder links stay in place."
-            : "Resume live suggestions and checks for this folder.",
+            ? t(
+                "This switches the active home for this window. Other folder links stay in place.",
+              )
+            : t("Resume live suggestions and checks for this folder."),
         },
-        "Connect",
+        t("Connect"),
       );
-      if (answer !== "Connect") return;
+      if (!answer) return;
       await unchanged();
       await connectLinked(previous);
       return;
@@ -289,22 +340,27 @@ export function registerBindings(
     const link = operation === "link";
     if (!link && !previous) {
       void window.showInformationMessage(
-        `${name} is not linked to Home Assistant.`,
+        t("{0} is not linked to Home Assistant.", name),
       );
       return;
     }
-    const another = "Choose Another Home…";
+    const another = { title: t("Choose Another Home…") };
     let remote = link ? current() : undefined;
     if (remote && previous === remote.home) {
       const answer = await window.showInformationMessage(
-        `${name} is already linked to ${remote.name} (${confirmationAddress(remote.home)}).`,
+        t(
+          "{0} is already linked to {1} ({2}).",
+          name,
+          remote.name,
+          confirmationAddress(remote.home),
+        ),
         another,
       );
       if (answer !== another) return;
       remote = undefined;
     }
 
-    const action = link ? "Link Folder" : "Unlink Folder";
+    const action = { title: link ? t("Link Folder") : t("Unlink Folder") };
     while (true) {
       if (link && !remote) {
         await unchanged();
@@ -314,16 +370,27 @@ export function registerBindings(
       }
       const answer = await window.showInformationMessage(
         remote
-          ? `Link ${name} to ${remote.name} (${confirmationAddress(remote.home)})?`
-          : `Unlink ${name} from ${previousLabel}?`,
+          ? t(
+              "Link {0} to {1} ({2})?",
+              name,
+              remote.name,
+              confirmationAddress(remote.home),
+            )
+          : t("Unlink {0} from {1}?", name, previousLabel),
         {
           modal: true,
           detail: [
             folder.uri.toString(true),
-            remote && previous ? `Replaces the link to ${previousLabel}.` : "",
+            remote && previous
+              ? t("Replaces the link to {0}.", previousLabel)
+              : "",
             remote
-              ? "Use live suggestions and hovers while connected to this home. Saving still writes to your files."
-              : "Stop showing live suggestions and hovers in this folder. Your connection and files stay unchanged.",
+              ? t(
+                  "Get live suggestions and entity states. Live checks send supported triggers, conditions and template expressions, including unsaved edits, to this home. Optional validation and template diagnostics send the relevant automation or script. Saving still writes to your files.",
+                )
+              : t(
+                  "Stop live suggestions, hovers and checks in this folder. Your connection and files stay unchanged.",
+                ),
           ]
             .filter(Boolean)
             .join("\n\n"),
@@ -340,7 +407,7 @@ export function registerBindings(
     }
     await unchanged();
     if (remote && current() !== remote)
-      throw new Error("The connection changed. Try again.");
+      throw new Error(t("The connection changed. Try again."));
 
     await state.update(key, remote?.home);
     changed();
@@ -353,6 +420,7 @@ export function registerBindings(
     {
       dispose: () => {
         setLinked(false);
+        clearTopics();
         revision++;
       },
     },
@@ -364,6 +432,7 @@ export function registerBindings(
       setLinked(false);
       setDashboard(false);
       setFile(false);
+      clearTopics();
       status.selector = [];
       void refresh();
     }),
@@ -381,5 +450,14 @@ export function registerBindings(
   function matches(source: ConfigurationSource) {
     return source.current() && linked(source.folder);
   }
-  return { linked, matches, refresh, configurationCreated: offer.refresh };
+  return {
+    linked,
+    matches,
+    refresh,
+    configurationCreated: offer.refresh,
+    activeConfiguration: () => configurationFile,
+    activeDashboard: () => fileDashboard,
+    updateTopics,
+    activeTopics: () => topics,
+  };
 }

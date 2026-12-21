@@ -135,8 +135,14 @@ export async function checkCatalog(page) {
     .waitFor();
   for (const review of [false, true]) {
     await typo.click();
-    await keyboard.press("Home");
-    await keyboard.press("ArrowRight");
+    await keyboard.press("End");
+    for (const _ of "rlx: http://127.0.0.1/status")
+      await keyboard.press("ArrowLeft");
+    await page
+      .locator(".statusbar-item:visible")
+      .filter({ hasText: /Ln 4, Col 6\b/ })
+      .first()
+      .waitFor();
     if (review) {
       await reviewFix(page, "Review “urlx” → “url”…", async () => {
         await tab.and(page.locator(":not(.dirty)")).waitFor();

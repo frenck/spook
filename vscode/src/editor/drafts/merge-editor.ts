@@ -1,3 +1,4 @@
+import { t } from "../../i18n.ts";
 import { homeHost } from "../../connection/home.ts";
 import {
   commands,
@@ -38,7 +39,7 @@ type Review = Source & {
 };
 
 function summary(value: unknown) {
-  if (value === undefined) return "Removed";
+  if (value === undefined) return t("Removed");
   const text = JSON.stringify(value);
   return text.length > 140 ? text.slice(0, 139) + "…" : text;
 }
@@ -51,19 +52,23 @@ async function propose(
   compare: () => Promise<void>,
 ) {
   const local = parseDraft(text, draft.kind);
+  const keep = { label: t("Keep Draft"), id: "local" as const };
+  const useSaved = { label: t("Use Home Assistant"), id: "remote" as const };
+  const compareSaved = {
+    label: t("Compare with Saved"),
+    id: "compare" as const,
+  };
   if (draft.original === undefined) {
-    const choice = await window.showQuickPick(
-      ["Keep Draft", "Use Home Assistant", "Compare with Saved"],
-      {
-        title: draft.ref.id,
-        placeHolder:
-          "The original is unavailable. Choose a whole version to review.",
-      },
-    );
+    const choice = await window.showQuickPick([keep, useSaved, compareSaved], {
+      title: draft.ref.id,
+      placeHolder: t(
+        "The original is unavailable. Choose a whole version to review.",
+      ),
+    });
     if (!choice) return;
     check();
-    if (choice === "Compare with Saved") return compare();
-    return choice === "Keep Draft" ? text : render(saved.config);
+    if (choice.id === "compare") return compare();
+    return choice.id === "local" ? text : render(saved.config);
   }
   const plan = planMerge(
     parseDraft(draft.original, draft.kind),
@@ -74,22 +79,24 @@ async function propose(
   for (const [index, conflict] of plan.conflicts.entries()) {
     const pick = await window.showQuickPick(
       [
-        { label: "Keep Draft", detail: summary(conflict.local) },
-        { label: "Use Home Assistant", detail: summary(conflict.remote) },
+        { ...keep, detail: summary(conflict.local) },
+        { ...useSaved, detail: summary(conflict.remote) },
         {
-          label: "Compare with Saved",
-          detail: "Open the full diff. Run Resolve Changes again when ready.",
+          ...compareSaved,
+          detail: t(
+            "Open the full diff. Run Resolve Changes again when ready.",
+          ),
         },
       ],
       {
         title: `${draft.ref.id} · ${index + 1}/${plan.conflicts.length} · ${conflict.path.join(".")}`,
-        placeHolder: "Original: " + summary(conflict.base),
+        placeHolder: t("Original: {0}", summary(conflict.base)),
       },
     );
     if (!pick) return;
     check();
-    if (pick.label === "Compare with Saved") return compare();
-    choices.push(pick.label === "Keep Draft" ? "local" : "remote");
+    if (pick.id === "compare") return compare();
+    choices.push(pick.id);
   }
   return mergeYaml(text, draft.kind, plan.resolve(choices));
 }
@@ -109,11 +116,12 @@ export function registerMerge(
     StatusBarAlignment.Left,
     90,
   );
-  status.text = "$(check) Apply to Draft";
-  status.tooltip =
-    "Update the local draft. Save separately to publish to Home Assistant.";
+  status.text = "$(check) " + t("Apply to Draft");
+  status.tooltip = t(
+    "Update the local draft. Save separately to publish to Home Assistant.",
+  );
   status.accessibilityInformation = accessible(
-    "Apply to Draft",
+    t("Apply to Draft"),
     status.tooltip,
   );
   status.command = "spook.applyMerge";
@@ -145,7 +153,7 @@ export function registerMerge(
   function check(review: Source, version = review.version) {
     if (!valid(review, version))
       throw new Error(
-        "The draft or connection changed. Resolve changes again.",
+        t("The draft or connection changed. Resolve changes again."),
       );
   }
 
@@ -165,7 +173,9 @@ export function registerMerge(
       if (latest.revision !== saved.revision) {
         reviews.delete(key);
         throw new Error(
-          "Home Assistant changed again. Resolve changes again from the draft.",
+          t(
+            "Home Assistant changed again. Resolve changes again from the draft.",
+          ),
         );
       }
       let version = review.version;
@@ -182,7 +192,7 @@ export function registerMerge(
           doc.getText() !== text
         )
           throw new Error(
-            "Could not apply the merge. Check the draft before saving.",
+            t("Could not apply the merge. Check the draft before saving."),
           );
         version++;
       }
@@ -206,15 +216,15 @@ export function registerMerge(
       await window.showTextDocument(doc, { preview: false });
       window.setStatusBarMessage(
         draft.snapshot
-          ? "Merged locally. Save to publish to Home Assistant."
-          : "Draft matches Home Assistant.",
+          ? t("Merged locally. Save to publish to Home Assistant.")
+          : t("Draft matches Home Assistant."),
         4000,
       );
     } catch (error) {
       if (reviews.get(key) === review && !valid(review)) reviews.delete(key);
       display();
       void window.showErrorMessage(
-        error instanceof Error ? error.message : "Could not merge changes.",
+        error instanceof Error ? error.message : t("Could not merge changes."),
       );
     } finally {
       draft.busy = false;
@@ -239,7 +249,7 @@ export function registerMerge(
   return async function resolve(doc: TextDocument, draft: Draft) {
     const remote = current();
     if (!remote || remote.home !== draft.home)
-      throw new Error("Connect to the draft’s home first.");
+      throw new Error(t("Connect to the draft’s home first."));
     const version = doc.version;
     const revision = draft.revision;
     const source = { doc, draft, remote, version, revision, ref: draft.ref };
@@ -249,7 +259,7 @@ export function registerMerge(
     check(source);
     if (saved.revision === revision) {
       window.setStatusBarMessage(
-        "No incoming changes from Home Assistant.",
+        t("No incoming changes from Home Assistant."),
         3000,
       );
       return;

@@ -1,14 +1,14 @@
+import { t } from "../../i18n.ts";
+import type { Remote } from "../../connection/session.ts";
 import { referral } from "../../referral.ts";
 import { documentationUrl } from "../home/documentation.ts";
 import type { HomeData } from "../home/home-data.ts";
 import { migrationsAt } from "./authoring/migration-check.ts";
 import { integrationProblems } from "./authoring/integration-problems.ts";
 import { registerScriptNavigation } from "../navigation/script-navigation.ts";
+import { registerTemplateImports } from "../templates/import-navigation.ts";
 import { scriptLookup } from "../navigation/script-lookup.ts";
-import { selectorProblems } from "./blueprints/selector-problems.ts";
 import { registerConfigurationFolder } from "./add-folder.ts";
-import { responseProblems } from "../validation/response-values.ts";
-import { durationProblems } from "../validation/duration.ts";
 import { registerDashboardLinks } from "../dashboards/route-references.ts";
 import { flowContext } from "./package-scope.ts";
 import { aliasAnalysis } from "../yaml/anchors/aliases.ts";
@@ -38,6 +38,7 @@ import {
   Range,
   workspace,
   type ExtensionContext,
+  type FileChangeEvent,
   type WorkspaceFolder,
   type TextDocument,
   Uri,
@@ -57,14 +58,19 @@ import {
   type BlueprintHome,
 } from "./blueprints/editor.ts";
 import { registerConfigurationSymbols } from "../navigation/workspace-symbols.ts";
-import { configurationWatchers } from "./watchers.ts";
+import {
+  configurationBuffers,
+  configurationWatchers,
+  remoteConfigurationChanges,
+} from "./watchers.ts";
 import { fileProviders } from "./file-providers.ts";
 import { registerGoToIncludingFile } from "./parents/go-to.ts";
 import { registerIncludingFiles } from "./parents/references.ts";
 import { registerPathCommands } from "../navigation/path-commands.ts";
 import { configurationTriggerIssues } from "../automations/trigger-tools.ts";
 import { configurationSyntaxIssues } from "../validation/configuration-syntax.ts";
-import { configurationYaml, documentSections } from "./sections.ts";
+import { sectionProblems } from "./section-problems.ts";
+import { configurationYaml } from "./sections.ts";
 import { scriptFieldDefinition } from "./script-field.ts";
 import { configuration, type Link } from "./project.ts";
 
@@ -115,13 +121,15 @@ export function registerConfiguration(
     onRefresh?: () => void;
     onConfigurationCreated?: (folder: WorkspaceFolder) => void;
     live?: BlueprintHome;
+    current?: () => Remote | undefined;
   } = {},
 ) {
   const live = options.live ?? (async () => undefined);
-  const providers = fileProviders(projects, live);
+  const providers = fileProviders(projects, live, options.current);
   let connection = 0;
   const problems = syntaxProblems(languages, "spook.includes");
   const selector = { pattern: "**/*.{yaml,yml}" };
+  const buffers = configurationBuffers((uri) => changed(uri, true));
   const watchers = configurationWatchers(
     selector.pattern,
     changed,
@@ -175,7 +183,7 @@ export function registerConfiguration(
     for (const ref of source.data.missingPaths(source.path)) {
       const problem = new Diagnostic(
         range(doc, ref),
-        "Enter a path after this include tag.",
+        t("Enter a path after this include tag."),
         DiagnosticSeverity.Error,
       );
       problem.code = "include.missing-path";
@@ -184,7 +192,7 @@ export function registerConfiguration(
     for (const ref of source.data.missingSecretKeys(source.path)) {
       const problem = new Diagnostic(
         range(doc, ref),
-        "Enter a key after !secret.",
+        t("Enter a key after !secret."),
         DiagnosticSeverity.Error,
       );
       problem.code = "secret.missing-key";
@@ -195,7 +203,9 @@ export function registerConfiguration(
       diagnostics.push(
         new Diagnostic(
           new Range(0, 0, 0, 1),
-          "Spook reached the include scan limit. Some files were not checked.",
+          t(
+            "Spook reached the include scan limit. Some files were not checked.",
+          ),
           DiagnosticSeverity.Information,
         ),
       );
@@ -322,38 +332,15 @@ export function registerConfiguration(
         }
       }
       const domain = flowContext(source);
-      if (
-        /\b(?:for|delay|timeout|response_variable|selector)["']?\s*:/.test(text)
-      )
-        for (const section of documentSections(doc, domain)) {
-          const problems = [
-            ...(section.kind === "script"
-              ? selectorProblems(section.text, "script")
-              : []),
-            ...durationProblems(section.text, section.kind).map((problem) => ({
-              ...problem,
-              code: "duration.unit",
-            })),
-            ...(section.text.includes("response_variable")
-              ? responseProblems(section.text, section.kind)
-              : []),
-          ];
-          for (const problem of problems) {
-            const item = new Diagnostic(
-              new Range(
-                doc.positionAt(section.start + problem.start),
-                doc.positionAt(section.start + problem.end),
-              ),
-              problem.message,
-              problem.code === "response.empty" ||
-                ("uncertain" in problem && problem.uncertain)
-                ? DiagnosticSeverity.Warning
-                : DiagnosticSeverity.Error,
-            );
-            item.code = problem.code;
-            diagnostics.push(item);
-          }
-        }
+      for (const problem of sectionProblems(doc, domain)) {
+        const item = new Diagnostic(
+          range(doc, problem),
+          problem.message,
+          problem.warning ? DiagnosticSeverity.Warning : DiagnosticSeverity.Error,
+        );
+        item.code = problem.code;
+        diagnostics.push(item);
+      }
       diagnostics.push(
         ...configurationTriggerIssues(doc, domain),
         ...configurationSyntaxIssues(doc, domain),
@@ -384,6 +371,10 @@ export function registerConfiguration(
     if (!folder) return;
     if (editing) projects.edit(folder, uri);
     else projects.invalidate(folder);
+    refreshFolder(folder);
+  }
+
+  function refreshFolder(folder: WorkspaceFolder) {
     for (const doc of workspace.textDocuments)
       if (folderOf(doc.uri) === folder) {
         notes.delete(doc);
@@ -405,6 +396,7 @@ export function registerConfiguration(
     registerIncludeCheck(projects),
     registerConfigurationSymbols(projects),
     // F12 and references can arrive before the first debounced file check.
+    registerTemplateImports(projects),
     registerScriptNavigation(
       { selector, source: projects.get },
       async (doc) => (await options.live?.(doc))?.data,
@@ -429,17 +421,17 @@ export function registerConfiguration(
       if (event.affectsConfiguration("spook.cleanup")) refresh();
     }),
     workspace.onDidOpenTextDocument((doc) => {
-      if (doc.isDirty) changed(doc.uri, true);
+      if (doc.isDirty) buffers.edit(doc);
       else if (folderOf(doc.uri)) refresh();
     }),
     workspace.onDidCloseTextDocument((doc) => {
       release(doc);
       providers.remove(doc);
       problems.delete(doc.uri);
-      changed(doc.uri, true);
+      buffers.close(doc);
     }),
     workspace.onDidChangeTextDocument(({ document, contentChanges }) => {
-      if (contentChanges.length) changed(document.uri, true);
+      if (contentChanges.length) buffers.edit(document);
     }),
     languages.registerDefinitionProvider(selector, {
       async provideDefinition(doc, position, token) {
@@ -549,7 +541,7 @@ export function registerConfiguration(
                 if (addSpace && name !== "!env_var")
                   item.command = {
                     command: "editor.action.triggerSuggest",
-                    title: "Suggest a value",
+                    title: t("Suggest a value"),
                   };
                 return item;
               },
@@ -588,7 +580,7 @@ export function registerConfiguration(
               if (directory)
                 item.command = {
                   command: "editor.action.triggerSuggest",
-                  title: "Suggest paths in this folder",
+                  title: t("Suggest paths in this folder"),
                 };
               return item;
             },
@@ -603,9 +595,15 @@ export function registerConfiguration(
     ),
   );
   refresh();
-  return () => {
-    releaseAll();
-    for (const doc of workspace.textDocuments)
-      if (folderOf(doc.uri)) void check(doc);
+  return {
+    recheck() {
+      releaseAll();
+      for (const doc of workspace.textDocuments)
+        if (folderOf(doc.uri)) void check(doc);
+    },
+    onFilesChanged(changes: readonly FileChangeEvent[]) {
+      const folder = remoteConfigurationChanges(projects, changes);
+      if (folder) refreshFolder(folder);
+    },
   };
 }

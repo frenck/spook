@@ -3,6 +3,7 @@ import test from "node:test";
 import { parse } from "yaml";
 import {
   sections,
+  checkSectionEdit,
   documentSections,
   configurationYaml,
   sectionMapping,
@@ -135,4 +136,38 @@ test("configuration syntax accepts Home Assistant tags without resolving them", 
   doc.version++;
   doc.getText = () => "triggers: [";
   assert.ok(configurationYaml(doc).errors.length);
+});
+
+test("section edit checks isolate tags and anchored parents across versions", () => {
+  let text = `automation:
+  - alias: First
+    actions: []
+  - alias: !secret title
+    actions: []
+  - alias: Third
+    actions: []
+script: &shared
+  hello:
+    sequence: []
+  world:
+    sequence: []
+automation last:
+  - alias: Last
+    actions: []
+`;
+  const doc = { version: 1, getText: () => text };
+  const items = documentSections(doc);
+  assert.equal(items.length, 6);
+  for (const index of [1, 3, 4])
+    assert.throws(
+      () => checkSectionEdit(doc, items[index]),
+      /anchored or tagged/,
+    );
+  for (const index of [0, 2, 5]) checkSectionEdit(doc, items[index]);
+  text = text.replace("!secret ", "").replace("&shared", "");
+  doc.version++;
+  for (const item of documentSections(doc)) checkSectionEdit(doc, item);
+  text = "actions: [";
+  doc.version++;
+  assert.throws(() => checkSectionEdit(doc, items[0]), /YAML errors/);
 });

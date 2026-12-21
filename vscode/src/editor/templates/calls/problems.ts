@@ -1,7 +1,7 @@
 import { isMap, isSeq, parseDocument, visit, type Scalar } from "yaml";
 import type { ValidationSection } from "../../configuration/sections.ts";
 import type { HomeData } from "../../home/home-data.ts";
-import { variablesIn } from "../../variables/variable-scope.ts";
+import { variableLookup } from "../../variables/variable-scope.ts";
 import { checkCall, type CallProblem } from "./check.ts";
 import { scanCalls } from "./scan.ts";
 
@@ -58,6 +58,7 @@ export async function callProblems(
     if (doc.errors.length) continue;
     const root = isSeq(doc.contents) ? doc.contents.items[0] : doc.contents;
     if (!isMap(root) || root.has("use_blueprint")) continue;
+    const lookup = variableLookup(root, kind);
     visit(root, {
       Scalar(key, node) {
         const value = node.value;
@@ -69,21 +70,22 @@ export async function callProblems(
           !/\{[{%]/.test(value)
         )
           return;
-        const calls = scanCalls(value);
-        if (!calls.length) return;
-        const map = scalarOffsets(text, node, value);
-        if (!map) return;
-        const scope = variablesIn(root, map[calls[0].start], kind);
-        if (!scope.length) return;
-        for (const call of calls) {
+        // A valid call needs neither source offsets nor a walk through the
+        // preceding actions. Resolve those once per scalar with a candidate
+        // diagnostic, then discard calls shadowed by a local declaration.
+        let map: number[] | undefined;
+        let shadowed: ReturnType<typeof lookup>;
+        for (const call of scanCalls(value)) {
           const fn = catalog.get(call.kind + ":" + call.name);
-          if (
-            !fn ||
-            (call.kind === "function" &&
-              scope.some((v) => v.name === call.name))
-          )
-            continue;
-          for (const problem of checkCall(call, fn)) {
+          if (!fn) continue;
+          const problems = checkCall(call, fn);
+          if (!problems.length) continue;
+          map ??= scalarOffsets(text, node, value);
+          if (!map) return;
+          shadowed ??= lookup(map[call.start]);
+          if (!shadowed) return;
+          if (call.kind === "function" && shadowed(call.name)) continue;
+          for (const problem of problems) {
             const start = map[problem.start],
               last = map[problem.end - 1];
             if (start === undefined || last === undefined) continue;

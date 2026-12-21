@@ -1,11 +1,17 @@
+![Happy Spook](../happy-dark.gif)
+
 # Where do you edit today?
 
-## In Home Assistant
+## Remote Home Assistant
 
-Choose **Open…** and sign in as an administrator. Search by name or entity ID. Open an automation, script or dashboard to get a local draft.
+Connect without SSH, Samba or a local copy. Pick a view in the Activity Bar.
 
-## In configuration.yaml
+- **Home Assistant** (house) opens UI-managed automations, scripts, scenes and dashboards as YAML.
+- **Explorer** shows the configuration files your home shares on desktop. Save and Auto Save write editable files directly to your home.
+- **Spook** (ghost) shows repairs, logs and automation runs.
 
-Use **File → Open Folder…** to open the folder that contains `configuration.yaml`. Choose **Keep Offline** to explore the files locally, or **Link Folder…** to get suggestions from your home.
+## Local configuration
 
-You can change your mind later with **Spook: Link Configuration to Home Assistant…**.
+Open the folder containing `configuration.yaml`. Choose **Link Folder…** for suggestions from your home or **Keep Offline** to work locally.
+
+[Like Spook? Star it on GitHub](https://github.com/frenck/spook)

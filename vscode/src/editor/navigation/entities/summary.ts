@@ -1,3 +1,4 @@
+import { locale, t } from "../../../i18n.ts";
 import {
   CodeLens,
   commands,
@@ -35,8 +36,10 @@ function summary(entity: Entity) {
     "State at lookup · " + card.value,
     card.limits && "Range · " + card.limits,
     ...(card.facts ?? []).map(({ label, value }) => label + " · " + value),
-    card.changed && "Last changed · " + new Date(card.changed).toLocaleString(),
-    card.updated && "Last updated · " + new Date(card.updated).toLocaleString(),
+    card.changed &&
+      "Last changed · " + new Date(card.changed).toLocaleString(locale),
+    card.updated &&
+      "Last updated · " + new Date(card.updated).toLocaleString(locale),
   ]
     .filter((line) => line !== undefined)
     .map((line) => compact(line.replace(/\p{Cf}/gu, ""), 256))
@@ -159,7 +162,7 @@ export function registerEntitySummary(
           return [
             new CodeLens(new Range(0, 0, 0, 0), {
               command,
-              title: "Inspect Entity",
+              title: t("Inspect Entity"),
               arguments: [key],
             }),
           ];

@@ -1,10 +1,12 @@
 import assert from "node:assert/strict";
 import { registerHooks } from "node:module";
 import test from "node:test";
+import { useDutch } from "../dutch.ts";
 import type { ExtensionContext, StatusBarItem, Uri } from "vscode";
 import { editorAPI } from "../../src/editor/drafts/api.ts";
 import { SetupRequired } from "../../src/protocol/setup.ts";
 import { studioHome } from "../../src/connection/home.ts";
+import { connectSocket } from "../../src/connection/session.ts";
 import type { Remote, StudioConnection } from "../../src/connection/session.ts";
 
 const api =
@@ -194,9 +196,13 @@ test("Studio startup warns once about denied access and ignores a stale reconnec
   assert.deepEqual(controller.calls, [studioHome]);
 });
 
-test("Reconnect on a version warning opens the same home explicitly", async () => {
+test("Dutch Reconnect on a version warning opens the same home explicitly", async (context) => {
+  useDutch(context);
   let attempts = 0;
-  window.showWarningMessage = async () => "Reconnect";
+  window.showWarningMessage = async (_message: string, action: string) => {
+    assert.equal(action, "Opnieuw verbinden");
+    return action;
+  };
   const controller = start({
     saved: studioHome,
     async studio() {
@@ -214,9 +220,12 @@ test("Reconnect on a version warning opens the same home explicitly", async () =
 test("inactive Studio integration offers a check without blocking startup or opening a stale browser", async () => {
   let answer!: (button: string) => void;
   let notices = 0;
-  window.showInformationMessage = (message: string, action: string) => {
+  window.showInformationMessage = (
+    message: string,
+    action: { title: string },
+  ) => {
     assert.match(message, /Studio Code Server.*isn’t running/);
-    assert.equal(action, "Check Integration");
+    assert.equal(action.title, "Check Integration");
     notices++;
     return new Promise<string>((resolve) => {
       answer = resolve;
@@ -247,10 +256,13 @@ test("Studio startup offers setup once and waits for explicit setup and retry", 
   };
   const notices: { message: string; actions: string[] }[] = [];
   let choose!: (action: string) => void;
-  window.showInformationMessage = (message: string, ...actions: string[]) => {
-    notices.push({ message, actions });
-    return new Promise<string>((resolve) => {
-      choose = resolve;
+  window.showInformationMessage = (
+    message: string,
+    ...actions: { title: string }[]
+  ) => {
+    notices.push({ message, actions: actions.map((a) => a.title) });
+    return new Promise((resolve) => {
+      choose = (title) => resolve(actions.find((a) => a.title === title));
     });
   };
   let attempts = 0;
@@ -315,14 +327,18 @@ for (const { name, issue, message, choice } of linkedCases) {
       return true;
     };
     let respond!: (answer?: string) => void;
-    window.showInformationMessage = async (notice: string, action: string) => {
-      if (action === "Check Integration") {
+    window.showInformationMessage = async (
+      notice: string,
+      action: { title: string },
+    ) => {
+      if (action.title === "Check Integration") {
         assert.match(notice, message);
         return action;
       }
-      assert.equal(action, "Retry Connection");
-      return new Promise<string | undefined>((resolve) => {
-        respond = resolve;
+      assert.equal(action.title, "Retry Connection");
+      return new Promise((resolve) => {
+        respond = (title) =>
+          resolve(title === action.title ? action : undefined);
       });
     };
     const requests: unknown[] = [];
@@ -486,3 +502,188 @@ for (const outcome of ["cancel", "success", "disconnect", "dispose"] as const) {
     },
   );
 }
+
+test("the sidebar waits out discovery, reconnects and interactive sign-in", async () => {
+  const controller = start();
+  assert.equal(controller.disconnected(), false);
+  await controller.startup();
+  assert.equal(controller.session.current?.home, studioHome);
+  assert.equal(controller.disconnected(), false);
+  controller.disconnect();
+  assert.equal(controller.disconnected(), true);
+  const picking = controller.select();
+  assert.equal(controller.disconnected(), false);
+  await picking;
+  assert.equal(controller.disconnected(), true);
+  controller.dispose();
+  assert.equal(controller.disconnected(), false);
+});
+
+test("a new home can drop while the previous debugger is detaching", async (t) => {
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  const old = "https://previous.example/";
+  let drop!: (reason?: string) => void;
+  const controller = start({
+    saved: old,
+    async studio(_version, _contract, closed) {
+      drop = closed;
+      return { home: studioHome, client: { close() {} } } as Remote;
+    },
+  });
+  await controller.startup();
+  await controller.session.switchTo(
+    async () =>
+      ({
+        home: old,
+        client: { close() {} },
+        detachDebuggers: new Set([() => new Promise<void>(() => {})]),
+      }) as Remote,
+  );
+  const switching = controller.select({ home: studioHome });
+  await new Promise((resolve) => setImmediate(resolve));
+  assert.equal(controller.session.current?.home, studioHome);
+  drop("disconnected");
+  t.mock.timers.tick(3000);
+  await switching;
+  t.mock.timers.tick(1000);
+  await controller.startup();
+  assert.deepEqual(controller.calls, [old, studioHome, studioHome]);
+  assert.equal(controller.session.current?.home, studioHome);
+  controller.dispose();
+});
+
+function studioFixture() {
+  const contract = {
+    protocol_min: 1,
+    protocol_max: 1,
+    homeassistant_min: "2026.12.1",
+  };
+  const sockets: WebSocket[] = [];
+  const sent: string[] = [];
+  let closes = 0;
+  const controller = start({
+    saved: studioHome,
+    studio(version, _, closed, signal) {
+      const socket = {
+        send(data: string) {
+          sent.push(JSON.parse(data).type);
+        },
+        close() {
+          closes++;
+        },
+      } as unknown as WebSocket;
+      sockets.push(socket);
+      return connectSocket(
+        studioHome,
+        socket,
+        "fixture",
+        version,
+        contract,
+        closed,
+        undefined,
+        signal,
+      );
+    },
+  });
+  const flush = () => new Promise((resolve) => setImmediate(resolve));
+  async function handshake() {
+    await flush();
+    const socket = sockets.at(-1)!;
+    function receive(message: object) {
+      socket.onmessage?.(
+        new MessageEvent("message", { data: JSON.stringify(message) }),
+      );
+    }
+    function success(id: number, result: unknown) {
+      receive({ type: "result", id, success: true, result });
+    }
+    receive({ type: "auth_required" });
+    receive({ type: "auth_ok", ha_version: contract.homeassistant_min });
+    success(1, {
+      ...contract,
+      protocol: 1,
+      version: "1.2.3",
+      reason: null,
+      capabilities: [],
+    });
+    await flush();
+    assert.equal(sent.at(-1), "get_config");
+    return { socket, success, receive };
+  }
+  return { controller, handshake, sent, sockets, closes: () => closes };
+}
+
+test("disconnect cancels a stalled configuration request", async () => {
+  const { controller, handshake, closes } = studioFixture();
+  const startup = controller.startup();
+  await handshake();
+  await controller.disconnect();
+  assert.equal(closes(), 1);
+  assert.equal(await startup, undefined);
+  assert.equal(controller.session.current, undefined);
+});
+
+test("restarting Home Assistant discards stale subscriptions and never repeats a save", async (t) => {
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  const { controller, handshake, sent, sockets } = studioFixture();
+  const first = await handshake();
+  first.success(2, {});
+  const remote = await controller.startup();
+  assert.ok(remote);
+  let events = 0;
+  const listening = remote.client.subscribe(
+    "subscribe_events",
+    {},
+    () => events++,
+  );
+  first.success(3, null);
+  const stop = await listening;
+  const save = "spook/editor/save_automation";
+  const writing = remote.client.request(save);
+  first.socket.onclose?.({} as CloseEvent);
+  await assert.rejects(writing, { code: "uncertain_save" });
+  t.mock.timers.tick(1000);
+  const second = await handshake();
+  second.success(2, {});
+  await controller.startup();
+  first.receive({ type: "event", id: 3, event: {} });
+  stop();
+  assert.equal(events, 0);
+  assert.equal(sockets.length, 2);
+  assert.equal(sent.filter((type) => type === save).length, 1);
+  assert.equal(sent.at(-1), "get_config");
+  assert.ok(controller.session.current);
+  assert.notEqual(controller.session.current, remote);
+  controller.dispose();
+});
+
+test("a silent socket reconnects without replaying an in-flight save", async (t) => {
+  t.mock.timers.enable({ apis: ["setTimeout", "Date"] });
+  const { controller, handshake, sent, sockets, closes } = studioFixture();
+  const first = await handshake();
+  first.success(2, {});
+  const remote = await controller.startup();
+  assert.ok(remote);
+  t.mock.timers.tick(45_000);
+  assert.equal(sent.at(-1), "ping");
+  const save = "spook/editor/save_automation";
+  const writing = remote.client.request(save);
+  t.mock.timers.tick(14_999);
+  assert.equal(closes(), 0);
+  t.mock.timers.tick(1);
+  await assert.rejects(writing, { code: "uncertain_save" });
+  assert.equal(closes(), 1);
+  assert.equal(controller.session.current, undefined);
+  t.mock.timers.tick(1000);
+  const second = await handshake();
+  second.success(2, {});
+  await controller.startup();
+  first.receive({ type: "pong", id: 3 });
+  assert.equal(sockets.length, 2);
+  assert.equal(sent.filter((type) => type === save).length, 1);
+  assert.ok(controller.session.current);
+  controller.dispose();
+  t.mock.timers.tick(120_000);
+  assert.equal(sent.at(-1), "get_config");
+  assert.equal(sockets.length, 2);
+});

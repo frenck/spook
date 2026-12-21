@@ -6,6 +6,7 @@ import ast
 import itertools
 import json
 import subprocess
+import sys
 from unittest.mock import Mock
 from pathlib import Path
 
@@ -278,6 +279,56 @@ def test_malformed_registry_response(registry: str, metadata: object) -> None:
     assert not registry_has_version(registry, VERSION, metadata)
 
 
+@pytest.mark.parametrize("registry", ["marketplace", "open-vsx"])
+@pytest.mark.parametrize(
+    ("response", "expected"),
+    [
+        (b"package\n0:200", True),
+        (b"missing\n0:404", False),
+        (b"missing\n1:404", None),
+        (b"package\n2:200", True),
+        (b"changed\n0:200", None),
+        (b"package\n0:503", None),
+        (b"forbidden\n0:403", None),
+        (b"404", None),
+    ],
+)
+def test_registry_matches(
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+    registry: str,
+    response: bytes,
+    expected: object,
+) -> None:
+    """Only a missing version permits upload and only identical bytes permit reuse."""
+    (tmp_path / "spook.vsix").write_bytes(b"package")
+    monkeypatch.setattr(editor_publish.editor_package, "DIST", tmp_path)
+    monkeypatch.setattr(editor_publish.shutil, "which", lambda name: f"/bin/{name}")
+    run = Mock(return_value=Mock(stdout=response))
+    monkeypatch.setattr(editor_publish.subprocess, "run", run)
+    if expected is None:
+        with pytest.raises(RuntimeError, match=r"\S"):
+            editor_publish.registry_matches(registry, TAG)
+    else:
+        assert editor_publish.registry_matches(registry, TAG) is expected
+    run.assert_called_once()
+    command = run.call_args.args[0]
+    assert Path(command[0]).name == "curl"
+    assert "--write-out" in command
+    assert (
+        command[command.index("--write-out") + 1] == "\n%{num_redirects}:%{http_code}"
+    )
+    if registry == "marketplace":
+        assert command[-1] == (
+            "https://marketplace.visualstudio.com/_apis/public/gallery/publishers/"
+            "frenck/vsextensions/spook/6.1.1/vspackage"
+        )
+    else:
+        assert command[-1] == (
+            "https://open-vsx.org/api/frenck/spook/6.1.1/file/frenck.spook-6.1.1.vsix"
+        )
+
+
 @pytest.mark.parametrize(
     ("registry", "client", "identifier", "response"),
     [
@@ -304,7 +355,10 @@ def test_registry_indexing(
     )
     monkeypatch.setattr(editor_publish.time, "sleep", wait)
     monkeypatch.setattr(editor_publish.subprocess, "run", run)
+    matches = Mock(return_value=True)
+    monkeypatch.setattr(editor_publish, "registry_matches", matches)
     editor_publish.verify_registry(registry, TAG)
+    matches.assert_called_once_with(registry, TAG)
     assert [item.args for item in wait.call_args_list] == [(5,), (10,), (20,)]
     assert run.call_count == wait.call_count + 1
     for call in run.call_args_list:
@@ -312,6 +366,54 @@ def test_registry_indexing(
         assert Path(command[0]).name == client
         assert command[1:] == ["show", identifier, "--json"]
         assert call.kwargs["timeout"] > 0
+
+
+@pytest.mark.parametrize("registry", ["marketplace", "open-vsx"])
+@pytest.mark.parametrize(
+    ("download", "retry"),
+    [
+        (b"pending\n0:404", True),
+        (b"pending\n1:404", True),
+        (b"busy\n0:503", True),
+        (b"forbidden\n0:403", False),
+        (b"wrong package\n0:200", False),
+    ],
+)
+def test_registry_readback(
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+    registry: str,
+    download: bytes,
+    *,
+    retry: bool,
+) -> None:
+    """Retry temporary download failures but stop on a conflict or denial."""
+    (tmp_path / "spook.vsix").write_bytes(b"package")
+    monkeypatch.setattr(editor_publish.editor_package, "DIST", tmp_path)
+    monkeypatch.setattr(editor_publish.shutil, "which", lambda name: f"/bin/{name}")
+    metadata = MARKETPLACE if registry == "marketplace" else OPEN_VSX
+    listing = Mock(stdout=json.dumps(metadata).encode())
+    run = Mock(
+        side_effect=[
+            listing,
+            Mock(stdout=download),
+            listing,
+            Mock(stdout=b"package\n0:200"),
+        ]
+    )
+    wait = Mock()
+    monkeypatch.setattr(editor_publish.time, "sleep", wait)
+    monkeypatch.setattr(editor_publish.subprocess, "run", run)
+    if retry:
+        editor_publish.verify_registry(registry, TAG)
+        wait.assert_called_once_with(5)
+    else:
+        with pytest.raises(RuntimeError, match=r"Different VSIX|Could not check"):
+            editor_publish.verify_registry(registry, TAG)
+        wait.assert_not_called()
+    assert [call.args[0][1] for call in run.call_args_list] == ["show", "--disable"] * (
+        2 if retry else 1
+    )
 
 
 def test_registry_missing(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -351,6 +453,68 @@ def test_studio_release_preview() -> None:
     assert 'studio/preview.sh "$RELEASE_TAG" ' in preview["run"]
 
 
+def test_stable_release_checkout(tmp_path: Path) -> None:
+    """Only hand off packages from the event commit with unchanged sources."""
+    workflow = Path(__file__).parents[1] / ".github/workflows/release.yaml"
+    steps = yaml.safe_load(workflow.read_text())["jobs"]["frontends"]["steps"]
+    before, after = [
+        i
+        for i, step in enumerate(steps)
+        if "git status --porcelain" in step.get("run", "")
+    ]
+    build = next(
+        i
+        for i, step in enumerate(steps)
+        if "npm run build:release" in step.get("run", "")
+    )
+    package = next(i for i, step in enumerate(steps) if step.get("id") == "packages")
+    upload = next(
+        i
+        for i, step in enumerate(steps)
+        if step.get("with", {}).get("name") == "packages"
+    )
+    assert before < build < package < after < upload
+    assert steps[before] == steps[after]
+    assert steps[before]["if"] == "steps.tag.outputs.paired == 'true'"
+    script = steps[before]["run"]
+    # Isolate Git from the caller's index, hooks and user configuration.
+    env = {"HOME": str(tmp_path), "GIT_CONFIG_NOSYSTEM": "1"}
+
+    def run(command: str, sha: str = "") -> int:
+        return subprocess.run(  # noqa: S603 - Local fixture and checked-in workflow.
+            ["/bin/bash", "-e", "-c", command],
+            cwd=tmp_path,
+            env={**env, "GITHUB_SHA": sha},
+            check=False,
+        ).returncode
+
+    (tmp_path / ".gitignore").write_text("dist/\n")
+    source = tmp_path / "source"
+    source.write_text("original")
+    assert (
+        run(
+            "git init -q && git add . && "
+            "git -c user.name=Fixture -c user.email=test@example.invalid commit -qm fixture && "
+            "git rev-parse HEAD > dist-sha"
+        )
+        == 0
+    )
+    record = tmp_path / "dist-sha"
+    sha = record.read_text().strip()
+    record.unlink()
+    (tmp_path / "dist").mkdir()
+    (tmp_path / "dist/test.vsix").write_bytes(b"built")
+    assert run(script, sha) == 0
+    assert run(script, "0" * 40) != 0
+    source.write_text("changed")
+    assert run(script, sha) != 0
+    assert run("git add source") == 0
+    assert run(script, sha) != 0
+    assert run("git restore --staged --worktree source") == 0
+    (tmp_path / "new-source").touch()
+    assert run(script, sha) != 0
+
+
 def test_release_host_matrix() -> None:
     """Require both hosts to exercise the exact release record used by signing."""
     workflow = Path(__file__).parents[1] / ".github/workflows/release.yaml"
@@ -360,7 +524,7 @@ def test_release_host_matrix() -> None:
     assert not editor["strategy"]["fail-fast"]
     assert editor["needs"] == "frontends"
     assert set(sign["needs"]) == {"frontends", "editor"}
-    assert sign["if"] == editor["if"] == "needs.frontends.outputs.stable == 'true'"
+    assert sign["if"] == editor["if"] == "needs.frontends.outputs.paired == 'true'"
     assert build["outputs"]["record"] == "${{ steps.packages.outputs.record }}"
     packages = next(step for step in build["steps"] if step.get("id") == "packages")
     assert "record=$(sha256sum vscode/dist/release.json" in packages["run"]
@@ -378,6 +542,85 @@ def test_release_host_matrix() -> None:
         assert f'= "${key}"' in step["run"]
 
 
+def test_source_archives_verified_before_signing() -> None:
+    """Verify both downloaded source archives before Sigstore signs them."""
+    workflow = Path(__file__).parents[1] / ".github/workflows/release.yaml"
+    steps = yaml.safe_load(workflow.read_text())["jobs"]["sign"]["steps"]
+    verify = next(step for step in steps if "--verify-archives" in step.get("run", ""))
+    sign = next(step for step in steps if step.get("uses", "").startswith("sigstore/"))
+    assert steps.index(verify) < steps.index(sign)
+    assert "if" not in verify
+    assert not verify.get("continue-on-error")
+    assert verify["env"]["RELEASE_TAG"] == "${{ github.event.release.tag_name }}"
+    script = verify["run"].replace("${RELEASE_TAG}", "$RELEASE_TAG")
+    command = 'python3 script/editor_package.py --verify-archives "$RELEASE_TAG"'
+    assert command in script.splitlines()
+    assert (
+        script.index("for ext in zip tar.gz; do")
+        < script.index('--output "vscode/dist/$RELEASE_TAG.${ext}"')
+        < script.index("done")
+        < script.index(command)
+    )
+
+
+def test_registry_authentication() -> None:
+    """Only Open VSX needs a stored token for the first publication."""
+    workflow = Path(__file__).parents[1] / ".github/workflows/release.yaml"
+    job = yaml.safe_load(workflow.read_text())["jobs"]["registries"]
+    assert job["permissions"] == {"contents": "read", "id-token": "write"}
+    steps = job["steps"]
+    marketplace = next(s for s in steps if "/vsce publish " in s.get("run", ""))
+    assert "--oidc --packagePath vscode/dist/spook.vsix" in marketplace["run"]
+    assert "VSCE_PAT" not in json.dumps(job)
+    [bootstrap] = [s for s in steps if "secrets." in json.dumps(s)]
+    assert "matrix.registry == 'open-vsx'" in bootstrap["if"]
+    assert bootstrap["env"] == {"OVSX_PAT": "${{ secrets.OVSX_PAT }}"}
+    assert "/ovsx publish --packagePath vscode/dist/spook.vsix" in bootstrap["run"]
+
+
+def test_registry_upload_guard() -> None:
+    """Check existing bytes before handing a token to either publisher."""
+    workflow = Path(__file__).parents[1] / ".github/workflows/release.yaml"
+    steps = yaml.safe_load(workflow.read_text())["jobs"]["registries"]["steps"]
+    existing = next(step for step in steps if step.get("id") == "existing")
+    assert "--check-registry" in existing["run"]
+    assert "secrets." not in json.dumps(existing)
+    assert not existing.get("continue-on-error")
+    for client in ("vsce", "ovsx"):
+        upload = next(
+            step for step in steps if f"/{client} publish " in step.get("run", "")
+        )
+        assert steps.index(existing) < steps.index(upload)
+        assert "steps.existing.outputs.present == 'false'" in upload["if"]
+
+
+@pytest.mark.parametrize("reply", ["true", "false", "", "unexpected", "true\nfalse"])
+def test_registry_preflight_output(tmp_path: Path, reply: str) -> None:
+    """Fail before the upload decision if the check gives an ambiguous answer."""
+    workflow = Path(__file__).parents[1] / ".github/workflows/release.yaml"
+    steps = yaml.safe_load(workflow.read_text())["jobs"]["registries"]["steps"]
+    script = next(step["run"] for step in steps if step.get("id") == "existing")
+    output = tmp_path / "output"
+    result = subprocess.run(  # noqa: S603 - Run the checked-in step with a stub publisher.
+        [
+            "/bin/bash",
+            "-eo",
+            "pipefail",
+            "-c",
+            'python3() { echo "$REPLY"; }\n' + script,
+        ],
+        cwd=tmp_path,
+        env={"REPLY": reply, "GITHUB_OUTPUT": str(output)},
+        check=False,
+    )
+    if reply in {"true", "false"}:
+        assert result.returncode == 0
+        assert output.read_text() == f"present={reply}\n"
+    else:
+        assert result.returncode != 0
+        assert not output.exists()
+
+
 def test_registry_verification_retry() -> None:
     """A listing timeout can be retried without repeating an upload or exposing a PAT."""
     workflow = Path(__file__).parents[1] / ".github/workflows/release.yaml"
@@ -385,7 +628,11 @@ def test_registry_verification_retry() -> None:
     upload = jobs["registries"]
     verify = jobs["verify-registries"]
     assert set(verify["needs"]) == {"registries", "sign"}
-    assert "if" not in verify
+    # Even a failed upload can leave the package publicly available.
+    assert verify["if"] == (
+        "!cancelled() && needs.sign.result == 'success' && "
+        "(needs.registries.result == 'success' || needs.registries.result == 'failure')"
+    )
     assert verify["permissions"] == {"contents": "read"}
     assert verify["strategy"] == upload["strategy"]
     assert set(verify["strategy"]["matrix"]["registry"]) == {"marketplace", "open-vsx"}
@@ -410,8 +657,8 @@ def test_registry_verification_retry() -> None:
     [
         ({}, "Distribution verified", 0),
         (
-            {"PUBLISH_EDITORS": "false", "UPLOAD": "skipped", "LISTINGS": "skipped"},
-            "Registry publication disabled",
+            {"STABLE": "false", "UPLOAD": "skipped", "LISTINGS": "skipped"},
+            "Beta verified",
             0,
         ),
         *[
@@ -419,10 +666,10 @@ def test_registry_verification_retry() -> None:
             for job in ("BUILD", "EDITOR", "SIGN", "RELEASE", "UPLOAD", "LISTINGS")
         ],
         ({"LISTINGS": "skipped"}, "Distribution incomplete", 1),
-        ({"PUBLISH_EDITORS": "false"}, "Distribution incomplete", 1),
+        ({"STABLE": "false"}, "Distribution incomplete", 1),
         (
             {
-                "PUBLISH_EDITORS": "false",
+                "STABLE": "false",
                 "RELEASE": "failure",
                 "UPLOAD": "skipped",
                 "LISTINGS": "skipped",
@@ -435,7 +682,7 @@ def test_registry_verification_retry() -> None:
 def test_distribution_report(
     tmp_path: Path, changes: dict[str, str], outcome: str, exit_code: int
 ) -> None:
-    """Only confirmed releases can report success, even with registries disabled."""
+    """Only confirmed releases can report success, including GitHub-only betas."""
     workflow = Path(__file__).parents[1] / ".github/workflows/release.yaml"
     report = yaml.safe_load(workflow.read_text())["jobs"]["report"]["steps"][0]
     summary = tmp_path / "summary.md"
@@ -453,7 +700,7 @@ def test_distribution_report(
             "RELEASE": "success",
             "UPLOAD": "success",
             "LISTINGS": "success",
-            "PUBLISH_EDITORS": "true",
+            "STABLE": "true",
             **changes,
         },
         check=False,
@@ -465,7 +712,7 @@ def test_distribution_report(
 
 
 def test_report_inputs() -> None:
-    """Collect every stable gate and use the same publication choice as the build."""
+    """Use the same tag classification for registry uploads and reporting."""
     workflow = Path(__file__).parents[1] / ".github/workflows/release.yaml"
     jobs = yaml.safe_load(workflow.read_text())["jobs"]
     report = jobs["report"]
@@ -479,17 +726,59 @@ def test_report_inputs() -> None:
     }
     assert set(report["needs"]) == set(gates.values())
     assert report["permissions"] == {}
-    assert report["if"] == "always() && needs.frontends.outputs.stable == 'true'"
+    assert report["if"] == "always() && needs.frontends.outputs.paired == 'true'"
     env = report["steps"][0]["env"]
     for name, job in gates.items():
         assert env[name] == "${{ needs." + job + ".result }}"
-    assert env["PUBLISH_EDITORS"] == "${{ needs.frontends.outputs.publish }}"
-    assert "needs.frontends.outputs.publish == 'true'" in jobs["registries"]["if"]
-    assert "vars.SPOOK_PUBLISH_EDITORS == 'true'" in jobs["registries"]["if"]
-    build = jobs["frontends"]
-    setting = build["outputs"]["publish"]
-    assert setting == "${{ steps.tag.outputs.publish }}"
-    assert any(
-        step.get("env", {}).get("SPOOK_PUBLISH_EDITORS") == setting
-        for step in build["steps"]
+    assert env["STABLE"] == "${{ needs.frontends.outputs.stable }}"
+    assert jobs["registries"]["if"] == "needs.frontends.outputs.stable == 'true'"
+    assert jobs["frontends"]["outputs"]["stable"] == "${{ steps.tag.outputs.stable }}"
+
+
+@pytest.mark.parametrize("registry", ["marketplace", "open-vsx"])
+def test_registry_rejects_beta(registry: str) -> None:
+    """Reject preview tags before querying either registry."""
+    with pytest.raises(ValueError, match="stable tag"):
+        editor_publish.registry_matches(registry, "v6.2.0.beta1")
+    with pytest.raises(ValueError, match="stable tag"):
+        editor_publish.verify_registry(registry, "v6.2.0.beta1")
+
+
+@pytest.mark.parametrize(
+    ("tag", "preview", "paired"),
+    [
+        ("v6.2.0.beta1", "true", "true"),
+        ("v6.2.0.beta1", "false", "true"),
+        ("v6.2.0", "false", "true"),
+        ("v6.2.0.rc1", "true", "false"),
+        ("v6.2.0", "true", None),
+    ],
+)
+def test_release_channel(
+    tmp_path: Path, tag: str, preview: str, paired: str | None
+) -> None:
+    """Run the workflow classifier and prevent accidental stable publication."""
+    root = Path(__file__).parents[1]
+    workflow = yaml.safe_load((root / ".github/workflows/release.yaml").read_text())
+    steps = workflow["jobs"]["frontends"]["steps"]
+    command = next(step["run"] for step in steps if step.get("id") == "tag")
+    output = tmp_path / "output"
+    result = subprocess.run(  # noqa: S603 - Checked-in workflow with fixture tags.
+        ["/bin/bash", "-e", "-c", command],
+        cwd=root,
+        env={
+            "PATH": str(Path(sys.executable).parent),
+            "RELEASE_TAG": tag,
+            "PRERELEASE": preview,
+            "GITHUB_OUTPUT": str(output),
+        },
+        check=False,
     )
+    if paired is None:
+        assert result.returncode != 0
+        assert not output.exists()
+    else:
+        assert result.returncode == 0
+        assert f"paired={paired}" in output.read_text().splitlines()
+        stable = "true" if tag == "v6.2.0" else "false"
+        assert f"stable={stable}" in output.read_text().splitlines()

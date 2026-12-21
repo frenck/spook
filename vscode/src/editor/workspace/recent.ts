@@ -1,3 +1,4 @@
+import { t } from "../../i18n.ts";
 import type { Memento } from "vscode";
 import { mapping } from "../../protocol/values.ts";
 import type { DocumentRef } from "../drafts/draft.ts";
@@ -17,6 +18,7 @@ function reference(value: unknown): DocumentRef | undefined {
   if (kind === "dashboard" && /^[a-z0-9_-]+$/.test(id)) return { kind, id };
   if (kind === "automation" && /^automation\.[a-z0-9_]+$/.test(id))
     return { kind, id };
+  if (kind === "scene" && /^scene\.[a-z0-9_]+$/.test(id)) return { kind, id };
   if (kind === "script" && /^script\.[a-z0-9_]+$/.test(id)) return { kind, id };
   return;
 }
@@ -61,7 +63,9 @@ export function recentDocuments({ globalState }: { globalState: Storage }) {
   ) {
     const ref = reference(document);
     if (!ref)
-      throw new Error("Choose a saved automation, script or dashboard.");
+      throw new Error(
+        t("Choose a saved automation, script, scene or dashboard."),
+      );
     return enqueue(async () => {
       const current = pins(home);
       const others = current.filter(
@@ -71,7 +75,10 @@ export function recentDocuments({ globalState }: { globalState: Storage }) {
       if (pinned === alreadyPinned) return;
       if (pinned && current.length >= pinLimit)
         throw new Error(
-          `This home already has ${pinLimit} pinned documents. Unpin one first.`,
+          t(
+            "This home already has {0} pinned documents. Unpin one first.",
+            pinLimit,
+          ),
         );
       await globalState.update(
         pinKey(home),

@@ -88,6 +88,11 @@ test("devices split by room override retain each entity exactly once", () => {
   assert.equal(steps.integrations, undefined);
   assert.equal(steps.entity, undefined);
   assert.equal(steps.area, "stairs");
+  assert.deepEqual(result.deviceLocation("multi"), {
+    floorName: "Upstairs",
+    areaName: "Bedroom",
+  });
+  assert.equal(steps.floorName, "Downstairs");
   assert.deepEqual(steps.labels, ["motion"]);
   assert.match(steps.search, /Entry/);
   assert.doesNotMatch(steps.search, /Bedroom/);
@@ -296,4 +301,30 @@ test("search text reuses integration titles only within the same inventory", () 
     "Updated Window demo Second home",
   );
   assert.equal(reads, 2);
+});
+
+test("floors follow levels up from ground, then down into basements, before unassigned", () => {
+  const registry = targetRegistry({
+    floors: [
+      { id: "attic", level: 2 },
+      { id: "cellar", level: -2 },
+      { id: "basement", level: -1 },
+      { id: "ground", level: 0 },
+      { id: "first", level: 1 },
+    ],
+    areas: [{ id: "shed" }],
+  });
+  const { roots } = inventory(registry, [{ id: "sensor.other", state: "0" }]);
+  assert.deepEqual(
+    roots.map((row) => row.id),
+    [
+      "ground",
+      "first",
+      "attic",
+      "basement",
+      "cellar",
+      "no-floor",
+      "unassigned",
+    ],
+  );
 });

@@ -1,3 +1,4 @@
+import { locale, t } from "../../i18n.ts";
 import { attributeHandle } from "./attribute-link.ts";
 import { documentationUrl } from "../home/documentation.ts";
 import {
@@ -75,15 +76,15 @@ export function cardMarkdown(card: HoverCard, image?: string) {
   }
   row("$(settings) ", card.limits);
   for (const [label, stamp] of [
-    ["Changed", card.changed],
-    ["Updated", card.updated],
+    [t("Changed"), card.changed],
+    [t("Updated"), card.updated],
   ]) {
     if (!stamp || !Number.isFinite(Date.parse(stamp))) continue;
     row(
       "$(history) ",
       label +
         " " +
-        new Date(stamp).toLocaleString(undefined, {
+        new Date(stamp).toLocaleString(locale, {
           dateStyle: "medium",
           timeStyle: "short",
         }),
@@ -117,7 +118,7 @@ export function registerDocumentation() {
       }
     }
     if (!(await env.openExternal(Uri.parse(url))))
-      void window.showErrorMessage("Could not open the documentation.");
+      void window.showErrorMessage(t("Could not open the documentation."));
   });
 }
 
@@ -133,10 +134,9 @@ export function hoverContents(
     const handle = attributeHandle(home, card.id ?? card.title);
     if (handle) {
       const args = encodeURIComponent(JSON.stringify([handle]));
-      const link = new MarkdownString(
-        `$(list-tree) [Inspect attributes…](command:spook.inspectHoverAttributes?${args})`,
-        true,
-      );
+      const link = new MarkdownString("$(list-tree) [", true)
+        .appendText(t("Inspect attributes…"))
+        .appendMarkdown(`](command:spook.inspectHoverAttributes?${args})`);
       link.isTrusted = { enabledCommands: ["spook.inspectHoverAttributes"] };
       links.push(link);
     }
@@ -147,16 +147,15 @@ export function hoverContents(
   const args = encodeURIComponent(JSON.stringify([path]));
   const label =
     path === "spook"
-      ? "Spook documentation"
+      ? t("Spook documentation")
       : path.startsWith("/actions/")
-        ? "Action documentation"
+        ? t("Action documentation")
         : path.startsWith("/integrations/")
-          ? "Integration documentation"
-          : "Home Assistant documentation";
-  const link = new MarkdownString(
-    `$(book) [${label}](command:${openDocs}?${args})`,
-    true,
-  );
+          ? t("Integration documentation")
+          : t("Home Assistant documentation");
+  const link = new MarkdownString("$(book) [", true)
+    .appendText(label)
+    .appendMarkdown(`](command:${openDocs}?${args})`);
   link.isTrusted = { enabledCommands: [openDocs] };
   return [body, ...links, link];
 }

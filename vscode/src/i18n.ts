@@ -1,0 +1,89 @@
+// The same renderers also run in tests and offline tooling without a VS Code host.
+import type { l10n } from "vscode";
+
+export let locale = "en";
+let translator: typeof l10n | undefined;
+
+export function initializeTranslations(language: string, api: typeof l10n) {
+  try {
+    locale = Intl.getCanonicalLocales(language || "en")[0];
+  } catch {
+    locale = "en";
+  }
+  translator = api;
+  pluralRules = undefined;
+  numbers = undefined;
+  textOrder = nameOrder = undefined;
+}
+
+// Modules can be loaded before the extension host supplies its display language.
+let textOrder: Intl.Collator | undefined;
+let nameOrder: Intl.Collator | undefined;
+
+export function compareText(a: string, b: string) {
+  textOrder ??= new Intl.Collator(locale);
+  return textOrder.compare(a, b);
+}
+
+export function compareNames(a: string, b: string) {
+  nameOrder ??= new Intl.Collator(locale, {
+    numeric: true,
+    sensitivity: "base",
+  });
+  return nameOrder.compare(a, b);
+}
+
+export function t(message: string, ...args: (string | number)[]): string {
+  if (translator) return translator.t(message, ...args);
+  return args.length
+    ? message.replace(/\{(\d+)\}/g, (key, index) => String(args[index] ?? key))
+    : message;
+}
+
+// Translate diagnostic prose and trace labels only on exact catalog matches.
+// Never pass arbitrary server text through VS Code's format-string parser.
+export function serverText(message: string): string {
+  const bundle = translator?.bundle;
+  return bundle && Object.hasOwn(bundle, message) ? bundle[message] : message;
+}
+
+// VS Code language packs and Home Assistant use different resource names.
+export function homeAssistantLanguage(language: string): string {
+  switch (language.toLowerCase()) {
+    case "pt-br":
+      return "pt-BR";
+    case "zh-cn":
+    case "zh-hans":
+      return "zh-Hans";
+    case "zh-tw":
+    case "zh-hant":
+      return "zh-Hant";
+    default:
+      return language;
+  }
+}
+
+// Extra CLDR forms live only in the locales that use them. The English
+// plural is the fallback key for languages without a dedicated form.
+let pluralRules: Intl.PluralRules | undefined;
+let numbers: Intl.NumberFormat | undefined;
+export function pluralKey(count: number, one: string, other: string) {
+  pluralRules ??= new Intl.PluralRules(locale);
+  const category = pluralRules.select(count);
+  if (category === "one") return one;
+  if (category === "other") return other;
+  const key = other + "#" + category;
+  return translator?.bundle && Object.hasOwn(translator.bundle, key)
+    ? key
+    : other;
+}
+
+export function countText(
+  count: number,
+  one: string,
+  other: string,
+  ...args: (string | number)[]
+) {
+  numbers ??= new Intl.NumberFormat(locale);
+  return t(pluralKey(count, one, other), numbers.format(count), ...args);
+}

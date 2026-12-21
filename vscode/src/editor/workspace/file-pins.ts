@@ -1,3 +1,4 @@
+import { t } from "../../i18n.ts";
 import { commands, window, type ExtensionContext, type Uri } from "vscode";
 import type { Remote } from "../../connection/session.ts";
 import type { Draft, DocumentRef } from "../drafts/draft.ts";
@@ -29,8 +30,11 @@ export function registerFilePins(
       if (remote === current())
         void window.showErrorMessage(
           pinned && store.pins(remote.home).length >= pinLimit
-            ? `This home has ${pinLimit} pinned files. Use Unpin Home File to make room.`
-            : "Could not update pinned files on this device.",
+            ? t(
+                "This home has {0} pinned files. Use Unpin Home File to make room.",
+                pinLimit,
+              )
+            : t("Could not update pinned files on this device."),
         );
       return;
     }
@@ -47,7 +51,9 @@ export function registerFilePins(
     if (!remote) return;
     const refs = store.pins(remote.home);
     if (!refs.length) {
-      void window.showInformationMessage("No files are pinned for this home.");
+      void window.showInformationMessage(
+        t("No files are pinned for this home."),
+      );
       return;
     }
     const files = pinnedFiles(roots(), refs);
@@ -63,8 +69,8 @@ export function registerFilePins(
         };
       }),
       {
-        title: "Unpin Home File · " + remote.name,
-        placeHolder: "Remove a shortcut from this device",
+        title: t("Unpin Home File") + " · " + remote.name,
+        placeHolder: t("Remove a shortcut from this device"),
       },
     );
     if (selected) await change(remote, selected.ref, false);

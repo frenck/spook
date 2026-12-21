@@ -1,3 +1,4 @@
+import { t } from "../../../i18n.ts";
 import {
   LineCounter,
   isAlias,
@@ -137,7 +138,7 @@ export function blueprint(text: string): Blueprint | undefined {
           start,
           end,
           kind: "duplicate",
-          message: "Duplicate blueprint input across sections.",
+          message: t("Duplicate blueprint input across sections."),
         });
         continue;
       }
@@ -172,7 +173,7 @@ export function blueprint(text: string): Blueprint | undefined {
         refs.push({ name, start, end });
         used.add(name);
         if (name && !inputs.has(name))
-          problems.push({ start, end, message: "Unknown blueprint input." });
+          problems.push({ start, end, message: t("Unknown blueprint input.") });
       }
     },
   });
@@ -182,7 +183,7 @@ export function blueprint(text: string): Blueprint | undefined {
         problems.push({
           start,
           end,
-          message: "Unused blueprint input.",
+          message: t("Unused blueprint input."),
           kind: "unused",
         });
   }
@@ -336,7 +337,7 @@ export function instanceProblems(
   const problems: BlueprintProblem[] = [];
   for (const [id, span] of item.inputs) {
     if (!definition.inputs.has(id))
-      problems.push({ ...span, message: "Unknown blueprint input." });
+      problems.push({ ...span, message: t("Unknown blueprint input.") });
   }
   if (item.inputInclude !== undefined) return problems;
   for (const [id, input] of definition.inputs) {
@@ -344,7 +345,7 @@ export function instanceProblems(
       problems.push({
         ...item.missingInputSpan,
         kind: "missing",
-        message: "Missing required blueprint input “" + id + "”.",
+        message: t("Missing required blueprint input “{0}”.", id),
       });
   }
   return problems;

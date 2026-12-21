@@ -1,3 +1,4 @@
+import { t } from "../../i18n.ts";
 import { integrationMaps } from "./package-scope.ts";
 import type { TextDocument } from "vscode";
 import { isMap, isScalar, parseDocument, visit, type YAMLMap } from "yaml";
@@ -31,7 +32,7 @@ function* scripts(value: unknown): Generator<YAMLMap> {
 // Keep the original columns, including the indentation of a list item.
 // A position in the projected document maps back by adding start.
 export function sections(text: string, domain: string | undefined): Section[] {
-  return project(text, domain, parse(text));
+  return parsedSections(text, domain, parse(text));
 }
 
 function parse(text: string) {
@@ -71,7 +72,7 @@ export function configurationYaml(doc: ConfigurationDocument) {
 }
 
 export const documentSections = cachedAnalysis((doc, domain) =>
-  project(doc.getText(), domain, configurationYaml(doc)),
+  parsedSections(doc.getText(), domain, configurationYaml(doc)),
 );
 
 // Original nodes carry file offsets, while section.text has relative offsets.
@@ -80,7 +81,7 @@ export function sectionMapping(section: Section) {
   return mappings.get(section);
 }
 
-function project(
+export function parsedSections(
   text: string,
   domain: string | undefined,
   doc: Parsed,
@@ -142,24 +143,40 @@ function project(
   return result;
 }
 
+// Formatting can check every section of a document. Collect protected ranges
+// once per version. Skipping their children keeps them disjoint and ordered.
+const protectedRanges = cachedAnalysis((source) => {
+  const ranges: [number, number][] = [];
+  visit(configurationYaml(source), {
+    Value(_, node) {
+      if (!node.range) return visit.SKIP;
+      if (node.anchor || node.tag) {
+        ranges.push([node.range[0], node.range[1]]);
+        return visit.SKIP;
+      }
+    },
+  });
+  return ranges;
+});
+
 export function checkSectionEdit(
   source: ConfigurationDocument,
   section: Pick<Section, "start" | "text">,
 ) {
+  if (configurationYaml(source).errors.length)
+    throw new Error(t("Resolve YAML errors before editing this section."));
   // A collection above the section could be reused elsewhere by an alias.
-  const doc = configurationYaml(source);
-  if (doc.errors.length)
-    throw new Error("Resolve YAML errors before editing this section.");
-  visit(doc, {
-    Value(_, node) {
-      if (
-        !node.range ||
-        node.range[1] <= section.start ||
-        node.range[0] >= section.start + section.text.length
-      )
-        return visit.SKIP;
-      if (node.anchor || node.tag)
-        throw new Error("Edit anchored or tagged YAML manually.");
-    },
-  });
+  const ranges = protectedRanges(source);
+  let low = 0;
+  let high = ranges.length;
+  while (low < high) {
+    const mid = Math.floor((low + high) / 2);
+    if (ranges[mid][1] <= section.start) low = mid + 1;
+    else high = mid;
+  }
+  if (
+    low < ranges.length &&
+    ranges[low][0] < section.start + section.text.length
+  )
+    throw new Error(t("Edit anchored or tagged YAML manually."));
 }

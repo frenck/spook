@@ -1,3 +1,4 @@
+import { t } from "../../i18n.ts";
 import type { Remote } from "../../connection/session.ts";
 import {
   checkPassed,
@@ -148,7 +149,7 @@ export function createOperations(
         sameHome(remote);
         if (stillRelevant && !stillRelevant())
           throw new Stopped(
-            "The linked YAML changed. Choose what to reload again.",
+            t("The linked YAML changed. Choose what to reload again."),
           );
       }
       checkChoice();

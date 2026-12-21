@@ -2,7 +2,10 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { setImmediate as tick } from "node:timers/promises";
 import { Session, type Remote } from "../../src/connection/session.ts";
-import { sessionWatch } from "../../src/desktop/session-watch.ts";
+import {
+  sessionWatch,
+  desktopMcpGrant,
+} from "../../src/desktop/session-watch.ts";
 
 const home = "https://house.example/ha/";
 const saved = {
@@ -47,7 +50,14 @@ function fixture() {
   function change(key = "spook.session") {
     for (const listener of listeners) listener({ key });
   }
-  return { start: () => watcher(remote), state, change, listeners, watcher };
+  return {
+    remote,
+    start: () => watcher(remote),
+    state,
+    change,
+    listeners,
+    watcher,
+  };
 }
 
 test("a token replaced before the watch starts rejects the connection and releases listeners", async () => {
@@ -144,4 +154,59 @@ test("external sign-out retires the connected session without automatic reconnec
   assert.equal(session.current, undefined);
   assert.equal(listeners.size, 0);
   assert.deepEqual(changes, [connected, undefined]);
+});
+
+test("MCP access is bound to the watched account across refresh and disposal", async (t) => {
+  const { remote, start, state } = fixture();
+  const signal = new AbortController().signal;
+  assert.equal(await desktopMcpGrant(remote, signal), undefined);
+  const sub = await start();
+  let change = false;
+  t.mock.method(globalThis, "fetch", async (url: URL, options: RequestInit) => {
+    assert.equal(String(url), home + "auth/token");
+    assert.equal(options.redirect, "error");
+    if (change)
+      state.read = async () => ({ ...saved, refreshToken: "replacement" });
+    return Response.json({ access_token: "short-lived", expires_in: 1800 });
+  });
+  assert.equal(
+    (await desktopMcpGrant(remote, signal))?.accessToken,
+    "short-lived",
+  );
+  change = true;
+  t.mock.timers.enable({ apis: ["Date"], now: Date.now() + 1800000 });
+  assert.equal(await desktopMcpGrant(remote, signal), undefined);
+  sub.dispose();
+  state.read = async () => saved;
+  assert.equal(await desktopMcpGrant(remote, signal), undefined);
+});
+
+test("cancelling a repair leaves a concurrent MCP refresh alive", async (t) => {
+  const { remote, start } = fixture();
+  const subscription = await start();
+  const repair = new AbortController();
+  let finish!: (value: Response) => void;
+  const request = t.mock.method(
+    globalThis,
+    "fetch",
+    async (_url: URL, init: RequestInit) => {
+      return new Promise<Response>((resolve, reject) => {
+        finish = resolve;
+        init.signal?.addEventListener("abort", () =>
+          reject(new Error("cancelled")),
+        );
+      });
+    },
+  );
+  const result = assert.rejects(
+    remote.repairRequest!(undefined, {}, repair.signal),
+  );
+  const other = desktopMcpGrant(remote, new AbortController().signal);
+  await tick();
+  repair.abort();
+  await result;
+  finish(Response.json({ access_token: "fresh", expires_in: 1800 }));
+  assert.equal((await other)?.accessToken, "fresh");
+  assert.equal(request.mock.callCount(), 1);
+  subscription.dispose();
 });

@@ -1,3 +1,4 @@
+import { t } from "../i18n.ts";
 import { referral } from "../referral.ts";
 import {
   env,
@@ -56,11 +57,13 @@ export function registerReview(
     // Remember dismissal before showing anything, including across updates.
     await state.update(key, next.state);
     if (!next.eligible || ticket !== generation || !active(doc)) return;
-    const review = "Leave a Review";
+    const review = { title: t("Leave a Review") };
     const choice = await window.showInformationMessage(
-      "How’s Spook working for you? An honest review helps other Home Assistant users decide whether to try it.",
+      t(
+        "How’s Spook working for you? An honest review helps other Home Assistant users decide whether to try it.",
+      ),
       review,
-      "Don’t Ask Again",
+      { title: t("Don’t Ask Again") },
     );
     if (!disposed && choice === review)
       await env.openExternal(Uri.parse(reviews));

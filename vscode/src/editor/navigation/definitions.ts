@@ -32,7 +32,8 @@ import {
 import { registerVariableTools } from "../variables/variable-tools.ts";
 
 function scriptFieldAt(text: string, kind: DocumentKind, offset: number) {
-  if (kind === "dashboard" || !text.includes("script.")) return;
+  if (kind === "dashboard" || kind === "scene" || !text.includes("script."))
+    return;
   for (const call of scriptCallSites({
     text,
     kind,

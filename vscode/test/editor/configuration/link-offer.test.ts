@@ -29,11 +29,14 @@ function host(...roots: WorkspaceFolder[]) {
       return { size: 20, type: path.includes("symlink") ? 65 : 1 };
     },
   };
-  window.showInformationMessage = (message: string, ...options: string[]) => {
+  window.showInformationMessage = (
+    message: string,
+    ...options: { title: string }[]
+  ) => {
     prompts.push(message);
-    choices.push(options);
+    choices.push(options.map((item) => item.title));
     return new Promise((resolve) => {
-      answer = resolve;
+      answer = (title) => resolve(options.find((item) => item.title === title));
     });
   };
   const start = () => {
@@ -58,7 +61,7 @@ function host(...roots: WorkspaceFolder[]) {
   };
 }
 
-test("only trusted roots with a regular configuration file get an offer", async () => {
+test("only trusted local roots with a regular configuration file get an offer", async () => {
   const h = host(
     folder("home", "spook"),
     folder("query", "file", "x"),
@@ -66,6 +69,9 @@ test("only trusted roots with a regular configuration file get an offer", async 
     folder("symlink"),
     folder("bound"),
     folder("away", "vscode-remote"),
+    folder("remote-home", "spook-config"),
+    folder("virtual", "memfs"),
+    folder("local"),
   );
   h.linked.add("bound");
   workspace.isTrusted = false;
@@ -77,15 +83,15 @@ test("only trusted roots with a regular configuration file get an offer", async 
   assert.deepEqual(h.stats, [
     "/absent/configuration.yaml",
     "/symlink/configuration.yaml",
-    "/away/configuration.yaml",
+    "/local/configuration.yaml",
   ]);
   assert.equal(h.prompts.length, 1);
-  assert.match(h.prompts[0], /away/);
+  assert.match(h.prompts[0], /local/);
   assert.deepEqual(h.choices[0], ["Link Folder…", "Keep Offline"]);
   assert.deepEqual(h.opened, []);
   h.choose("Link Folder…");
   await tick();
-  assert.deepEqual(h.opened, ["away"]);
+  assert.deepEqual(h.opened, ["local"]);
   offer.dispose();
 });
 

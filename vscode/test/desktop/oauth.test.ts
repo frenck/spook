@@ -54,6 +54,12 @@ test("use a one-time loopback callback, PKCE, refresh and revocation", async (t)
       const invalid = await fetch(callback + "?state=wrong&code=bad");
       assert.equal(invalid.status, 400);
       assert.equal(requests.length, 0);
+      const state = login.searchParams.get("state");
+      for (const suffix of ["&state=other", "?extra"]) {
+        const ambiguous = await fetch(callback + "?code=bad&state=" + state + suffix);
+        assert.equal(ambiguous.status, 400);
+        assert.equal(requests.length, 0);
+      }
       const valid = await fetch(
         callback + "?code=one&state=" + login.searchParams.get("state"),
       );
@@ -77,6 +83,30 @@ test("use a one-time loopback callback, PKCE, refresh and revocation", async (t)
   await revoke(home, result.session);
   assert.equal(requests[2].path, "/home/auth/revoke");
   assert.equal(requests[2].fields.get("token"), "refresh");
+});
+
+test("reject repeated authorization codes before token exchange", async (t) => {
+  const send = fetch;
+  const exchange = t.mock.method(globalThis, "fetch", async () =>
+    assert.fail("unexpected token exchange"),
+  );
+  await assert.rejects(
+    authorize(
+      "https://home.example/",
+      async (url) => {
+        const params = new URL(url).searchParams;
+        const callback = new URL(params.get("redirect_uri")!);
+        callback.searchParams.set("state", params.get("state")!);
+        callback.searchParams.append("code", "first");
+        callback.searchParams.append("code", "second");
+        await send(callback);
+        return true;
+      },
+      AbortSignal.timeout(5000),
+    ),
+    /Sign-in denied/,
+  );
+  assert.equal(exchange.mock.callCount(), 0);
 });
 
 test("cancelled browser sign-in stops listening", async () => {
@@ -185,4 +215,21 @@ test("late background refresh replies never apply to a replacement session", asy
     undefined,
   );
   assert.deepEqual(saved, replacement);
+});
+
+test("network and host unreachable both allow startup retries", async (t) => {
+  let code = "ENETUNREACH";
+  t.mock.method(globalThis, "fetch", async () => {
+    throw new TypeError("fetch failed", {
+      cause: Object.assign(new Error(), { code }),
+    });
+  });
+  for (code of ["ENETUNREACH", "EHOSTUNREACH"])
+    await assert.rejects(
+      refresh("https://home.example/", {
+        clientId: "client",
+        refreshToken: "token",
+      }),
+      { code: "disconnected" },
+    );
 });

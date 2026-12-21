@@ -1,3 +1,6 @@
+import { t } from "../../i18n.ts";
+import { watchedLogin } from "../session-watch.ts";
+import type { Remote } from "../../connection/session.ts";
 import type { Home } from "../../connection/home.ts";
 import { cleanName, maxNameLength, type Homes } from "../homes.ts";
 import type { Session } from "../oauth.ts";
@@ -43,7 +46,7 @@ export function homeLabel(entry: Home) {
 
 export function validateName(value: string) {
   if (value.trim().length > maxNameLength)
-    return `Use at most ${maxNameLength} characters.`;
+    return t("Use at most {0} characters.", maxNameLength);
   return undefined;
 }
 
@@ -52,7 +55,7 @@ type Choice = Awaited<ReturnType<Homes["choices"]>>[number];
 async function choose(deps: ConnectionDeps, title: string) {
   const list = await deps.homes.choices();
   if (!list.length) {
-    deps.ui.info("No Home Assistant homes are remembered on this device.");
+    deps.ui.info(t("No Home Assistant homes are remembered on this device."));
     return;
   }
   const selected = await deps.ui.pickHome(
@@ -78,46 +81,67 @@ export async function renameHome(deps: ConnectionDeps, choice?: Choice) {
   const cleaned = cleanName(name);
   deps.ui.info(
     cleaned
-      ? `Renamed ${home.home} to ${cleaned}.`
-      : `Removed the name of ${home.home}.`,
+      ? t("Renamed {0} to {1}.", home.home, cleaned)
+      : t("Removed the name of {0}.", home.home),
   );
 }
 
 function sessionChanged(deps: ConnectionDeps, home: string) {
-  deps.ui.warn(`The saved session for ${home} changed. Choose the home again.`);
+  deps.ui.warn(
+    t("The saved session for {0} changed. Choose the home again.", home),
+  );
 }
 
-async function removeHome(deps: ConnectionDeps, saved: Home & Session) {
+async function removeHome(
+  deps: ConnectionDeps,
+  saved: Home & Session,
+  active: () => boolean = () => true,
+) {
   const { home } = saved;
   const forgotten = await deps.homes.forget(home, saved.refreshToken);
   if (!forgotten) {
     sessionChanged(deps, home);
     return;
   }
-  deps.disconnect(home);
+  if (active()) deps.disconnect(home);
   try {
     await deps.clearPins(home);
   } catch {
     deps.ui.warn(
-      `Could not clear pinned documents or saved watches for ${home} on this device.`,
+      t(
+        "Could not clear pinned documents or saved watches for {0} on this device.",
+        home,
+      ),
     );
   }
   return forgotten;
 }
 
-export async function signOutHome(deps: ConnectionDeps, choice?: Choice) {
+export function signOutForRemote(deps: ConnectionDeps, remote: Remote) {
+  const current = watchedLogin(remote);
+  if (!current) return;
+  const entry = { home: remote.home, name: remote.name };
+  return (active: () => boolean) =>
+    signOutHome(deps, { entry, current }, active);
+}
+
+export async function signOutHome(
+  deps: ConnectionDeps,
+  choice?: Pick<Choice, "entry" | "current">,
+  active: () => boolean = () => true,
+) {
   choice ??= await choose(deps, "Sign out of Home Assistant");
   if (!choice) return;
 
   const saved = await choice.current();
+  if (!active()) return;
   if (!saved) return sessionChanged(deps, choice.entry.home);
-  if (!(await deps.confirmNetwork(saved.home))) return;
+  if (!(await deps.confirmNetwork(saved.home)) || !active()) return;
   const { current } = choice;
   await deps.depart(saved.home, "signOut", async () => {
-    if (!(await current())) {
-      sessionChanged(deps, saved.home);
-      return;
-    }
+    const verified = await current();
+    if (!active()) return;
+    if (!verified) return sessionChanged(deps, saved.home);
 
     // Revoke first: once forgotten, there is no token left to revoke with.
     let revoked = true;
@@ -127,12 +151,16 @@ export async function signOutHome(deps: ConnectionDeps, choice?: Choice) {
       revoked = false;
     }
 
-    if (!(await removeHome(deps, saved))) return;
+    // Finish removing only the revoked login even if another home was
+    // selected in flight. Never disconnect the replacement session.
+    if (!(await removeHome(deps, saved, active))) return;
     if (!revoked)
       deps.ui.warn(
-        "Signed out locally. Revoke the session in your Home Assistant profile.",
+        t(
+          "Signed out locally. Revoke the session in your Home Assistant profile.",
+        ),
       );
-    deps.ui.info(`Signed out of ${saved.home}.`);
+    deps.ui.info(t("Signed out of {0}.", saved.home));
   });
 }
 
@@ -145,7 +173,10 @@ export async function forgetHome(deps: ConnectionDeps, choice?: Choice) {
     if (!(await removeHome(deps, saved))) return;
 
     deps.ui.info(
-      `Forgot ${saved.home} on this device. Its session stays valid until you revoke it in your Home Assistant profile.`,
+      t(
+        "Forgot {0} on this device. Its session stays valid until you revoke it in your Home Assistant profile.",
+        saved.home,
+      ),
     );
   });
 }

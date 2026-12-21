@@ -1,3 +1,4 @@
+import { mapping } from "../../protocol/values.ts";
 import { meetsMin } from "../../protocol/compatibility.ts";
 import { homeURL, IngressAddressError } from "../home.ts";
 
@@ -49,7 +50,35 @@ export function mentionsEndpoint(text: string, endpoint: string): boolean {
   const wanted = new URL(endpoint);
   const path = wanted.pathname.replace(/\/+$/, "");
 
-  for (const [candidate] of text.matchAll(/https?:\/\/[^\s"'\\,)]+/gi)) {
+  let config: unknown;
+  try {
+    // Match quoted strings first so comment delimiters inside URLs survive.
+    const json = text.replace(
+      /"(?:[^"\\]|\\.)*"|\/\/[^\r\n]*|\/\*[\s\S]*?\*\//g,
+      (token) => (token.startsWith("/") ? " " : token),
+    );
+    config = JSON.parse(
+      json.replace(/"(?:[^"\\]|\\.)*"|,(?=\s*[}\]])/g, (token) =>
+        token === "," ? "" : token,
+      ),
+    );
+  } catch {
+    return false;
+  }
+  if (!mapping(config)) return false;
+  const servers = mapping(config.servers)
+    ? Object.values(config.servers)
+    : [config];
+  for (const server of servers) {
+    if (
+      !mapping(server) ||
+      typeof server.url !== "string" ||
+      server.enabled === false ||
+      server.disabled === true ||
+      server.type === "stdio"
+    )
+      continue;
+    const candidate = server.url;
     let found: URL;
     try {
       found = new URL(candidate);

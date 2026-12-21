@@ -182,3 +182,53 @@ footer button:first-child:hover {
     height: 36px;
   }
 }
+
+#app.expanded {
+  color: var(--vscode-editor-foreground);
+  max-width: 1280px;
+  margin: 0 auto;
+}
+.expanded header h1 {
+  margin: 0;
+  grid-column: 1 / -1;
+  font-size: 1.65em;
+  font-weight: 600;
+}
+.expanded [role="listbox"] {
+  grid-template-columns: repeat(auto-fill, minmax(84px, 1fr));
+  gap: 8px;
+}
+.expanded [role="option"] {
+  height: 82px;
+  align-content: center;
+  gap: 7px;
+  padding: 5px;
+}
+.expanded [role="option"] img {
+  width: 34px;
+  height: 34px;
+}
+@media (min-width: 560px) {
+  .expanded header,
+  .expanded footer {
+    padding: 18px 24px;
+    gap: 12px;
+  }
+  .expanded section {
+    padding-inline: 24px 12px;
+  }
+  .expanded header {
+    grid-template-columns: minmax(0, 1fr) min(30%, 220px);
+  }
+  .expanded input,
+  .expanded select,
+  .expanded button {
+    padding: 8px 14px;
+  }
+  .expanded footer {
+    grid-template-columns: 58px minmax(0, 1fr) auto;
+  }
+  .expanded footer > div:first-child {
+    grid-row: 1;
+  }
+}

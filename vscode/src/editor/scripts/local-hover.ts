@@ -1,3 +1,4 @@
+import { t } from "../../i18n.ts";
 import { Hover, Range, type TextDocument } from "vscode";
 import { mapping } from "../../protocol/values.ts";
 import { reservedActionFields } from "../completion/action-fields.ts";
@@ -40,7 +41,7 @@ export async function localInputHover(
     const metadata = fields[field.id];
     if (!mapping(metadata)) return;
     const card = inputCard("action", field.id, metadata);
-    card.facts?.unshift({ label: "Local script", value: call.action });
+    card.facts?.unshift({ label: t("Local script"), value: call.action });
     return new Hover(
       cardMarkdown(card),
       new Range(

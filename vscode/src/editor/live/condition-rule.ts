@@ -1,3 +1,5 @@
+import { locale, t } from "../../i18n.ts";
+import { ruleList, timeUnit } from "./rule-format.ts";
 import { mapping } from "../../protocol/values.ts";
 import { readableKey } from "../home/domain-names.ts";
 import type { Entity } from "../home/entities.ts";
@@ -20,7 +22,6 @@ function name(id: string) {
   return readableKey(id.split(".")[1]);
 }
 
-const alternatives = new Intl.ListFormat("en", { type: "disjunction" });
 const units = ["days", "hours", "minutes", "seconds", "milliseconds"];
 
 function duration(value: unknown) {
@@ -46,10 +47,9 @@ function duration(value: unknown) {
     const count = value[unit];
     if (typeof count !== "number" || !Number.isFinite(count) || count < 0)
       return;
-    if (count)
-      parts.push(count + " " + (count === 1 ? unit.slice(0, -1) : unit));
+    if (count) parts.push(timeUnit(count, unit.slice(0, -1)));
   }
-  return parts.join(", ") || "0 seconds";
+  return ruleList(parts, "unit") || timeUnit(0, "second");
 }
 
 function condition(config: unknown) {
@@ -89,7 +89,7 @@ function condition(config: unknown) {
     for (const state of states) {
       if (stateReference(state)) {
         limits.push(state);
-        choices.push("the current value of " + display(state));
+        choices.push(t("the current value of {0}", display(state)));
       } else if (typeof state === "string" && !/[{}\r\n]/.test(state))
         choices.push("“" + state + "”");
       else if (
@@ -99,11 +99,11 @@ function condition(config: unknown) {
         choices.push(String(state));
       else return;
     }
-    let result = alternatives.format(choices);
+    let result = ruleList(choices, "disjunction");
     if (config.for !== undefined) {
       const period = duration(config.for);
       if (!period) return;
-      result += " for " + period;
+      result = t("{0} for {1}", result, period);
     }
     requirements.push(result);
   } else if (config.condition === "numeric_state") {
@@ -111,18 +111,35 @@ function condition(config: unknown) {
     for (const bound of ["above", "below"]) {
       const value = config[bound];
       if (value === undefined) continue;
+      const threshold = bound === "above" ? "above {0}" : "below {0}";
       // A quoted decimal also matches the general domain.object pattern.
       if (
         typeof value === "string" &&
         /^[-+]?\d+(?:\.\d+)?$/.test(value) &&
         Number.isFinite(Number(value))
       ) {
-        requirements.push(bound + " " + value);
+        requirements.push(
+          t(
+            threshold,
+            Number(value).toLocaleString(locale, {
+              maximumSignificantDigits: 17,
+              useGrouping: false,
+            }),
+          ),
+        );
       } else if (entityId(value)) {
         limits.push(value);
-        requirements.push(bound + " " + display(value));
+        requirements.push(t(threshold, display(value)));
       } else if (typeof value === "number" && Number.isFinite(value)) {
-        requirements.push(bound + " " + value);
+        requirements.push(
+          t(
+            threshold,
+            Number(value).toLocaleString(locale, {
+              maximumSignificantDigits: 17,
+              useGrouping: false,
+            }),
+          ),
+        );
       } else return;
     }
   }
@@ -144,12 +161,12 @@ export function conditionRule(config: unknown) {
     ids.length === 1
       ? rule.display(ids[0])
       : match === "any"
-        ? "At least one of " + ids.length + " entities"
+        ? t("At least one of {0} entities", ids.length.toLocaleString(locale))
         : ids.length === 2
-          ? "Both entities"
-          : "All " + ids.length + " entities";
+          ? t("Both entities")
+          : t("All {0} entities", ids.length.toLocaleString(locale));
   const property = attribute ? " · " + readableKey(attribute) : "";
-  return subject + property + " must be " + requirements.join(" and ") + ".";
+  return t("{0} must be {1}.", subject + property, ruleList(requirements));
 }
 
 // Compare in the units used by the condition, including raw light brightness.
@@ -165,9 +182,9 @@ function measurement(entity: Entity, attribute: string) {
     case "climate": {
       const unit = entity.unit || "°";
       if (attribute === "current_temperature" && sample.current !== undefined)
-        return sample.current + unit;
+        return sample.current.toLocaleString(locale) + unit;
       if (attribute === "temperature" && sample.target !== undefined)
-        return sample.target + unit;
+        return sample.target.toLocaleString(locale) + unit;
       if (attribute === "current_humidity" && sample.humidity !== undefined)
         return sample.humidity + "%";
       break;

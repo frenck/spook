@@ -13,7 +13,7 @@ import { flowOutline } from "../navigation/flow-outline.ts";
 import type { OutlineItem } from "../navigation/outline-item.ts";
 
 type Path = (string | number)[];
-type Target = { path: Path; start: number; end: number };
+type Target = { path: Path; start: number; end: number; matches?: boolean };
 
 function root(text: string) {
   const doc = parseDocument(text, {
@@ -137,14 +137,11 @@ function corresponds(local: unknown, saved: unknown, path: Path) {
   );
 }
 
-function match(
+function outlineTargets(
   text: string,
-  savedText: string,
+  local: NonNullable<ReturnType<typeof root>>,
   kind: DocumentKind,
-  accept: (item: Target) => boolean,
 ) {
-  const local = root(text);
-  if (!local) return;
   const starts = new Set<number>();
   function collect(items: OutlineItem[]) {
     for (const item of items) {
@@ -155,45 +152,60 @@ function match(
   collect(kind === "dashboard" ? dashboardOutline(local) : flowOutline(local));
   const result: Target[] = [];
   targets(text, local, starts, [], result);
-  const target = result.reverse().find(accept);
-  if (!target || text === savedText) return target;
-  if (corresponds(local, root(savedText), target.path)) return target;
+  return result.reverse();
 }
 
-export function inspectionPath(
-  text: string,
-  offset: number,
-  savedText: string,
-  kind: DocumentKind,
-): Path {
-  if (!Number.isInteger(offset) || offset < 0 || offset > text.length)
-    return [];
-  const line = text.lastIndexOf("\n", offset - 1) + 1;
-  let first = line;
-  while (text[first] === " " || text[first] === "\t") first++;
-  return (
-    match(
-      text,
-      savedText,
-      kind,
-      ({ start, end }) => offset <= end && Math.max(offset, first) >= start,
-    )?.path ?? []
-  );
-}
-
-export function inspectionRange(
-  text: string,
-  path: Path,
+// One index per paired session. Both directions share the same saved revision,
+// and edits replace the entire draft index, including negative matches.
+export function inspectionIndex(
+  doc: { readonly version: number; getText(): string },
   savedText: string,
   kind: DocumentKind,
 ) {
-  const target = match(
-    text,
-    savedText,
-    kind,
-    (item) =>
-      path.length === item.path.length &&
-      item.path.every((part, index) => part === path[index]),
-  );
-  if (target) return { start: target.start, end: target.end };
+  let saved: ReturnType<typeof root> | null;
+  let version: number | undefined;
+  let text = "";
+  let local: ReturnType<typeof root>;
+  let items: Target[] = [];
+
+  function refresh() {
+    if (version === doc.version) return;
+    text = doc.getText();
+    local = root(text);
+    items = local ? outlineTargets(text, local, kind) : [];
+    version = doc.version;
+  }
+
+  function match(accept: (item: Target) => boolean) {
+    const target = items.find(accept);
+    if (!target || text === savedText) return target;
+    if (saved === undefined) saved = root(savedText) ?? null;
+    target.matches ??= corresponds(local, saved, target.path);
+    if (target.matches) return target;
+  }
+
+  return {
+    pathAt(offset: number): Path {
+      refresh();
+      if (!Number.isInteger(offset) || offset < 0 || offset > text.length)
+        return [];
+      const line = text.lastIndexOf("\n", offset - 1) + 1;
+      let first = line;
+      while (text[first] === " " || text[first] === "\t") first++;
+      return (
+        match(
+          ({ start, end }) => offset <= end && Math.max(offset, first) >= start,
+        )?.path ?? []
+      );
+    },
+    rangeFor(path: Path) {
+      refresh();
+      const target = match(
+        (item) =>
+          path.length === item.path.length &&
+          item.path.every((part, index) => part === path[index]),
+      );
+      if (target) return { start: target.start, end: target.end };
+    },
+  };
 }

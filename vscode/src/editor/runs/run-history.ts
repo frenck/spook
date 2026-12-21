@@ -1,3 +1,5 @@
+import { summarizeChanges, type ChangeRow } from "./step-changes.ts";
+import { locale, t } from "../../i18n.ts";
 import {
   QuickPickItemKind,
   window,
@@ -14,6 +16,7 @@ import {
   runDuration,
   runTimestamp,
   type Run,
+  type Step,
   type RecordedVisit,
 } from "./trace-data.ts";
 import { chooseLinkedRun } from "./run-links.ts";
@@ -33,7 +36,7 @@ function description(run: Run) {
 }
 
 function choices(history: Run[]) {
-  const day = new Intl.DateTimeFormat(undefined, { dateStyle: "full" });
+  const day = new Intl.DateTimeFormat(locale, { dateStyle: "full" });
   const items: (QuickPickItem & { run?: Run })[] = [];
   let previous: string | undefined;
   for (const run of history) {
@@ -43,7 +46,7 @@ function choices(history: Run[]) {
       previous = label;
     }
     items.push({
-      label: (run.failed ? "$(error) " : "$(history) ") + run.outcome,
+      label: (run.failed ? "$(error) " : "$(history) ") + t(run.outcome),
       description: description(run),
       detail: run.trigger,
       run,
@@ -67,11 +70,12 @@ export function registerHistory(
     doc: TextDocument,
     target: RunSource,
     exclude?: Run,
+    purpose = "Choose a run to inspect its recorded YAML",
   ): Promise<Recording | undefined> {
     const remote = current();
     if (!remote || remote.home !== target.home)
       throw new Error(
-        "Connect to the home that owns this " + target.domain + " first.",
+        t("Connect to the home that owns this {0} first.", t(target.domain)),
       );
     const { domain, key } = target;
     const fields = { domain, item_id: key };
@@ -89,17 +93,21 @@ export function registerHistory(
     if (!history.length) {
       void window.showInformationMessage(
         exclude
-          ? "There are no other recorded runs for this " + domain + "."
-          : "Home Assistant has no recorded runs for this " + domain + ".",
+          ? t("There are no other recorded runs for this {0}.", t(domain))
+          : t("Home Assistant has no recorded runs for this {0}.", t(domain)),
       );
       return;
     }
     const picked = await window.showQuickPick(choices(history), {
       title:
-        (exclude ? "Compare recorded runs · " : "Recorded runs · ") + target.id,
+        (exclude ? t("Compare recorded runs") : t("Recorded runs")) +
+        " · " +
+        target.id,
       placeHolder: exclude
-        ? "Compare with " + description(exclude) + " · " + exclude.outcome
-        : "Choose a run to inspect its recorded YAML",
+        ? t("Compare with {0}", description(exclude)) +
+          " · " +
+          t(exclude.outcome)
+        : t(purpose),
       matchOnDescription: true,
       matchOnDetail: true,
     });
@@ -120,13 +128,34 @@ export function registerHistory(
       .catch(() => {
         if (!stale())
           throw new Error(
-            "Could not load this run. Home Assistant may have removed it from history.",
+            t(
+              "Could not load this run. Home Assistant may have removed it from history.",
+            ),
           );
       });
     if (stale()) return;
-    const trace = recordedRun(value, domain, key, run.id);
+    // Bound the hover cache across the entire run. Never retain the raw trace.
+    const changes = new Map<Step, ChangeRow[]>();
+    const budget = { remaining: 500 };
+    const trace = recordedRun(
+      value,
+      domain,
+      key,
+      run.id,
+      (step, variables, config) => {
+        if (budget.remaining <= 0) return;
+        const rows = summarizeChanges(
+          variables,
+          config,
+          step.path,
+          budget,
+        ).slice(0, 8);
+        if (rows.length) changes.set(step, rows);
+        budget.remaining -= rows.length;
+      },
+    );
     if (!trace)
-      throw new Error("This run has no usable recorded configuration.");
+      throw new Error(t("This run has no usable recorded configuration."));
     const text = render(trace.config);
     const steps = trace.steps;
     const paths = steps.map((step) => step.path);
@@ -139,11 +168,12 @@ export function registerHistory(
       id: target.id,
       home: target.home,
       text,
+      changes,
       inputs: recordedInputs(value, domain, trace.config, steps[0]),
       steps,
       ranges,
       labels,
-      run,
+      run: runs([value], domain, key)[0] ?? run,
     };
   }
 
@@ -154,7 +184,7 @@ export function registerHistory(
     async (doc, source, step, direct) => {
       const remote = current();
       if (!remote || remote.home !== source.home)
-        throw new Error("Connect to the original home to follow this run.");
+        throw new Error(t("Connect to the original home to follow this run."));
       const link = await chooseLinkedRun(
         remote,
         doc,
@@ -163,18 +193,18 @@ export function registerHistory(
         current,
         direct,
       );
-      if (!link) return;
-      const recording = await loadMatch(remote, link);
-      if (!recording || doc.isClosed) return;
+      if (!link || current() !== remote || doc.isClosed) return;
+      const recording = await loadMatch(remote, link, () => !doc.isClosed);
+      if (!recording || doc.isClosed || current() !== remote) return;
       if (link.relation === "caller" && !calls(recording.steps, link, source))
-        throw new Error("The recorded call is no longer available.");
+        throw new Error(t("The recorded call is no longer available."));
       await show(recording, link.relation === "caller" ? link.call : undefined);
     },
     matches,
     current,
   );
   async function history(doc: TextDocument, draft: Draft) {
-    if (draft.kind === "dashboard") return;
+    if (draft.kind === "dashboard" || draft.kind === "scene") return;
     const recording = await choose(doc, {
       source: doc.uri,
       domain: draft.kind,
@@ -210,5 +240,5 @@ export function registerHistory(
     if (recording && remote === current() && valid())
       await show(recording, visit);
   }
-  return { history, open };
+  return { history, open, choose, snapshot: show.snapshot };
 }

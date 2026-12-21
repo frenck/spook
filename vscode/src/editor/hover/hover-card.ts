@@ -1,3 +1,4 @@
+import { locale, t } from "../../i18n.ts";
 import type { Entity } from "../home/entities.ts";
 import type { Target, TargetKind } from "../targets/target-registry.ts";
 
@@ -32,7 +33,7 @@ export type HoverCard = {
   limits?: string;
   changed?: string;
   updated?: string;
-  facts?: { label: string; value: string }[];
+  facts?: { label: string; value: string; kind?: "choices" }[];
   inspectAttributes?: boolean;
   docs?: string;
   description?: string;
@@ -83,16 +84,19 @@ function entityFacts(entity: Entity) {
   const facts: NonNullable<HoverCard["facts"]> = [];
   const sample = entity.reading;
   if (entity.deviceClass)
-    facts.push({ label: "Device class", value: entity.deviceClass });
+    facts.push({ label: t("Device class"), value: entity.deviceClass });
   switch (sample?.domain) {
     case "light": {
       if (entity.state === "on" && sample.brightness !== undefined)
         facts.push({
-          label: "Brightness",
+          label: t("Brightness"),
           value: Math.round((sample.brightness * 100) / 255) + "%",
         });
       if (entity.state === "on" && sample.kelvin !== undefined)
-        facts.push({ label: "Color temperature", value: sample.kelvin + " K" });
+        facts.push({
+          label: t("Color temperature"),
+          value: sample.kelvin + " K",
+        });
       // Supported modes remain useful before a light is turned on. Never
       // present arbitrary attribute text or a partial list as its capabilities.
       const modes = entity.colorModes;
@@ -102,8 +106,8 @@ function entityFacts(entity: Entity) {
         modes.every((mode) => lightModes.has(mode))
       )
         facts.push({
-          label: "Supported modes",
-          value: modes.map((mode) => lightModes.get(mode)).join(", "),
+          label: t("Supported modes"),
+          value: modes.map((mode) => t(lightModes.get(mode)!)).join(", "),
         });
       break;
     }
@@ -112,7 +116,7 @@ function entityFacts(entity: Entity) {
       // is not always included in the state attributes.
       const unit = entity.unit || "°";
       if (sample.current !== undefined)
-        facts.push({ label: "Current", value: sample.current + unit });
+        facts.push({ label: t("Current"), value: sample.current + unit });
       if (
         sample.low !== undefined &&
         sample.high !== undefined &&
@@ -120,42 +124,47 @@ function entityFacts(entity: Entity) {
         (entity.state === "heat_cool" || sample.target === undefined)
       )
         facts.push({
-          label: "Target range",
+          label: t("Target range"),
           value: sample.low + "–" + sample.high + unit,
         });
       else if (sample.target !== undefined)
-        facts.push({ label: "Target", value: sample.target + unit });
+        facts.push({ label: t("Target"), value: sample.target + unit });
       if (sample.humidity !== undefined)
-        facts.push({ label: "Humidity", value: sample.humidity + "%" });
+        facts.push({ label: t("Humidity"), value: sample.humidity + "%" });
       break;
     }
     case "cover":
       if (sample.position !== undefined)
-        facts.push({ label: "Position", value: sample.position + "% open" });
+        facts.push({
+          label: t("Position"),
+          value: t("{0}% open", sample.position),
+        });
       break;
     case "fan":
       if (sample.speed !== undefined && entity.state === "on")
-        facts.push({ label: "Speed", value: sample.speed + "%" });
+        facts.push({ label: t("Speed"), value: sample.speed + "%" });
       break;
     case "automation":
     case "script":
       if (sample.triggered)
         facts.push({
-          label: "Last triggered",
-          value: new Date(sample.triggered).toLocaleString(undefined, {
+          label: t("Last triggered"),
+          value: new Date(sample.triggered).toLocaleString(locale, {
             dateStyle: "medium",
             timeStyle: "short",
           }),
         });
-      if (sample.mode) facts.push({ label: "Run mode", value: sample.mode });
+      if (sample.mode) facts.push({ label: t("Run mode"), value: sample.mode });
       if (sample.runs !== undefined) {
         const limited = sample.mode === "queued" || sample.mode === "parallel";
         facts.push({
           label:
-            sample.mode === "queued" ? "Running or queued" : "Current runs",
+            sample.mode === "queued"
+              ? t("Running or queued")
+              : t("Current runs"),
           value:
             limited && sample.max !== undefined
-              ? sample.runs + " of " + sample.max
+              ? t("{0} of {1}", sample.runs, sample.max)
               : String(sample.runs),
         });
       }
@@ -168,11 +177,11 @@ function entityState(entity: Entity) {
   const { state, id } = entity;
   if (state === "on" || state === "off") {
     if (id.startsWith("automation."))
-      return state === "on" ? "Enabled (on)" : "Disabled (off)";
+      return state === "on" ? t("Enabled (on)") : t("Disabled (off)");
     if (id.startsWith("script."))
-      return state === "on" ? "Running (on)" : "Idle (off)";
+      return state === "on" ? t("Running (on)") : t("Idle (off)");
   }
-  return state || "(empty)";
+  return state || t("(empty)");
 }
 
 const metadata = new Set([
@@ -192,7 +201,7 @@ export function targetCard(
   const unavailable =
     entity && ["unavailable", "unknown"].includes(entity.state);
   const value = target.disabled
-    ? "Disabled"
+    ? t("Disabled")
     : entity
       ? [
           entityState(entity),
@@ -201,14 +210,14 @@ export function targetCard(
           .filter(Boolean)
           .join(" ")
       : kind === "entity"
-        ? "No current state"
+        ? t("No current state")
         : undefined;
   const bounds = entity?.bounds;
   const limits =
     bounds &&
     [
       [bounds.min + "–" + bounds.max, entity?.unit].filter(Boolean).join(" "),
-      bounds.step && "Step " + bounds.step,
+      bounds.step && t("Step {0}", bounds.step),
     ]
       .filter(Boolean)
       .join(" · ");

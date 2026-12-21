@@ -1,3 +1,4 @@
+import { t } from "../i18n.ts";
 import { window, type ExtensionContext } from "vscode";
 import type { Remote } from "./session.ts";
 import type { DocumentRef } from "../editor/drafts/draft.ts";
@@ -61,6 +62,8 @@ export async function redeem(
   }
   if (current())
     void window.showWarningMessage(
-      "Could not open this saved item. Check that you’re connected as the same user on the same home and try again from Home Assistant.",
+      t(
+        "Could not open this saved item. Check that you’re connected as the same user on the same home and try again from Home Assistant.",
+      ),
     );
 }

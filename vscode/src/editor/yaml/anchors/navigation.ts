@@ -1,3 +1,4 @@
+import { countText, t } from "../../../i18n.ts";
 import {
   Disposable,
   DocumentHighlight,
@@ -125,7 +126,9 @@ export function registerAnchorNavigation(local: ConfigurationFile): Disposable {
         const edits = renameAnchor(doc.getText(), match.anchor, name);
         if (!edits)
           throw new Error(
-            "Choose an unused YAML anchor name with only letters, numbers, underscores or hyphens.",
+            t(
+              "Choose an unused YAML anchor name with only letters, numbers, underscores or hyphens.",
+            ),
           );
         const edit = new WorkspaceEdit();
         for (const span of edits) edit.replace(doc.uri, range(doc, span), name);
@@ -146,7 +149,7 @@ export function registerAnchorNavigation(local: ConfigurationFile): Disposable {
         );
         body.appendText(anchor.name);
         body.appendMarkdown(
-          `\n\nDefined on line ${line} · ${count} ${count === 1 ? "alias" : "aliases"}`,
+          `\n\n${countText(count, "Defined on line {1} · {0} alias", "Defined on line {1} · {0} aliases", line)}`,
         );
         return new Hover(
           body,

@@ -1,3 +1,4 @@
+import { t } from "../../i18n.ts";
 import { isMap, isScalar, visit, type YAMLMap } from "yaml";
 import { cleanupRoots } from "../cleanup/roots.ts";
 import { automationSlots } from "../automations/automation-rows.ts";
@@ -92,7 +93,11 @@ function gesture(
     changes.push(edit);
   }
   if (changes.length)
-    return { title: "Use modern dashboard action syntax", changes, findings };
+    return {
+      title: t("Use modern dashboard action syntax"),
+      changes,
+      findings,
+    };
 }
 
 // Lint identifies the semantic role. Only replace known literal tokens at
@@ -203,7 +208,7 @@ function rename(
   const edit = change(text, key, name, next);
   if (edit)
     return {
-      title: `Rename “${name}” to “${next}”`,
+      title: t("Rename “{0}” to “{1}”", name, next),
       changes: [edit],
       findings: [{ code, span: key }],
     };

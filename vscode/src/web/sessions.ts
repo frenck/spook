@@ -1,3 +1,5 @@
+import type { SessionWatch } from "../connection/session.ts";
+import { repairRequests } from "../protocol/repair-flow.ts";
 import { AuthenticationError } from "../protocol/handshake.ts";
 import { refreshAccessToken, revokeToken } from "./oauth.ts";
 import { SignInProblem } from "./problem.ts";
@@ -37,6 +39,31 @@ export class WebSessions {
       previous.lifetime.abort();
       this.discard(home, previous.refreshToken);
     }
+  }
+
+  // A later login at the same address must never inherit an open repair.
+  repairWatch(home: string): SessionWatch | undefined {
+    const lifetime = this.signal(home);
+    if (!lifetime) return;
+    return async (remote) => {
+      if (remote.home !== home || this.signal(home) !== lifetime)
+        throw new AuthenticationError();
+      const closed = new AbortController();
+      const request = repairRequests(home, async (signal) => {
+        if (this.signal(home) !== lifetime) return;
+        const accessToken = await this.resume(home, signal);
+        if (accessToken && this.signal(home) === lifetime)
+          return { accessToken, invalidate() {} };
+      });
+      remote.repairRequest = (id, data, signal) =>
+        request(id, data, AbortSignal.any([signal, lifetime, closed.signal]));
+      return {
+        dispose() {
+          closed.abort();
+          delete remote.repairRequest;
+        },
+      };
+    };
   }
 
   refresh(home: string, signal?: AbortSignal) {

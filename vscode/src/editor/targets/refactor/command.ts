@@ -1,3 +1,4 @@
+import { countText, t } from "../../../i18n.ts";
 import {
   commands,
   ProgressLocation,
@@ -12,7 +13,7 @@ import type { configurationProjects } from "../../configuration/workspace.ts";
 import type { registerSearch } from "../../search/search-editor.ts";
 import type { DraftFiles } from "../../workspace/draft-files.ts";
 import {
-  replacements,
+  availableReplacement,
   targetIssues,
   type Inventory,
 } from "../target-health.ts";
@@ -48,7 +49,7 @@ export function registerReplacement(
     const remote = sources.current();
     const editor = window.activeTextEditor;
     if (!editor || !remote)
-      throw new Error("Connect to a home and open a YAML file first.");
+      throw new Error(t("Connect to a home and open a YAML file first."));
     const doc = editor.document;
     const initialVersion = doc.version;
     if (
@@ -65,7 +66,9 @@ export function registerReplacement(
     );
     if (!source || !ref)
       throw new Error(
-        "Place the cursor on a literal entity, area, device, floor or label ID in a managed or linked file.",
+        t(
+          "Place the cursor on a literal entity, area, device, floor or label ID in a managed or linked file.",
+        ),
       );
     const managed = doc.uri.scheme === "spook";
     const current = () =>
@@ -74,10 +77,11 @@ export function registerReplacement(
       !source.busy?.() &&
       (managed || workspace.isTrusted);
     if (!current()) return;
-    const scope = managed ? "Managed drafts" : "Linked files";
+    const scope = managed ? t("Managed drafts") : t("Linked files");
+    const scopeInSentence = managed ? t("managed drafts") : t("linked files");
     const { data } = source;
     const inventory = await data.inventory();
-    if (!inventory) throw new Error("Could not verify the current targets.");
+    if (!inventory) throw new Error(t("Could not verify the current targets."));
     if (!current()) return;
     const missing = (snapshot: Inventory) => {
       if (ref.kind !== "entity") return;
@@ -102,7 +106,7 @@ export function registerReplacement(
     const result = await window.withProgress(
       {
         location: ProgressLocation.Notification,
-        title: "Finding targets in " + scope.toLowerCase(),
+        title: t("Finding targets in {0}", scopeInSentence),
         cancellable: true,
       },
       async (_, token) => {
@@ -135,9 +139,9 @@ export function registerReplacement(
     const { files, skipped, partial } = result;
     if (!files.length) {
       void window.showInformationMessage(
-        "No safe replacements found." +
-          (skipped ? " Some files could not be checked." : "") +
-          (partial ? " The search was limited." : ""),
+        t("No safe replacements found.") +
+          (skipped ? t(" Some files could not be checked.") : "") +
+          (partial ? t(" The search was limited.") : ""),
       );
       return;
     }
@@ -145,7 +149,7 @@ export function registerReplacement(
       files,
       ref.id,
       pick.id,
-      remote.name + (partial ? " · Partial search" : ""),
+      remote.name + (partial ? " · " + t("Partial results") : ""),
       skipped,
       (file) =>
         previews.show(
@@ -158,18 +162,28 @@ export function registerReplacement(
     if (!selected?.length || !current()) return;
     const count = selected.reduce((sum, file) => sum + file.changes.length, 0);
     const confirm = await window.showWarningMessage(
-      `Replace ${ref.id} with ${pick.id} in ${selected.length} ${selected.length === 1 ? "file" : "files"}?`,
+      countText(
+        selected.length,
+        "Replace {1} with {2} in {0} file?",
+        "Replace {1} with {2} in {0} files?",
+        ref.id,
+        pick.id,
+      ),
       {
         modal: true,
         detail: [
           remote.name + " · " + scope,
           managed
-            ? "Review and save each changed draft to publish it to Home Assistant."
-            : "VS Code Auto Save may write linked files immediately. Home Assistant will not be reloaded.",
-          "This leaves the Home Assistant registry unchanged.",
+            ? t(
+                "Review and save each changed draft to publish it to Home Assistant.",
+              )
+            : t(
+                "VS Code Auto Save may write linked files immediately. Home Assistant will not be reloaded.",
+              ),
+          t("This leaves the Home Assistant registry unchanged."),
         ].join("\n"),
       },
-      `Apply ${count} ${count === 1 ? "Change" : "Changes"}`,
+      countText(count, "Apply {0} Change", "Apply {0} Changes"),
     );
     if (!confirm || !current()) return;
     await applyChanges(
@@ -187,11 +201,8 @@ export function registerReplacement(
           pick.id === renamed &&
           renameEvidence(missing(latest), latest) !== pick.id
         )
-          throw new Error("The rename changed. Review replacements again.");
-        return (
-          !!latest &&
-          replacements(latest, ref.kind).some((item) => item.id === pick.id)
-        );
+          throw new Error(t("The rename changed. Review replacements again."));
+        return !!latest && availableReplacement(latest, ref.kind, pick.id);
       },
     );
     void reviewApplied(
@@ -199,11 +210,11 @@ export function registerReplacement(
       remote,
       sources.current,
       count,
-      scope,
+      scopeInSentence,
       managed,
     ).catch(() =>
       window.showWarningMessage(
-        "Changes applied. Reopen the changed files from Explorer.",
+        t("Changes applied. Reopen the changed files from Explorer."),
       ),
     );
   }
@@ -213,7 +224,7 @@ export function registerReplacement(
       async (...args: Parameters<typeof replace>) => {
         if (running) {
           void window.showInformationMessage(
-            "A replacement review is already open.",
+            t("A replacement review is already open."),
           );
           return;
         }
@@ -224,7 +235,7 @@ export function registerReplacement(
           void window.showWarningMessage(
             error instanceof Error
               ? error.message
-              : "Could not replace targets.",
+              : t("Could not replace targets."),
           );
         } finally {
           running = false;
@@ -244,11 +255,17 @@ async function reviewApplied(
   managed: boolean,
 ) {
   const review = await window.showInformationMessage(
-    `Applied ${count} ${count === 1 ? "change" : "changes"} in ${scope.toLowerCase()}. ` +
+    countText(
+      count,
+      "Applied {0} change in {1}.",
+      "Applied {0} changes in {1}.",
+      scope,
+    ) +
+      " " +
       (managed
-        ? "Save each draft to publish."
-        : "Home Assistant was not reloaded."),
-    "Review Files…",
+        ? t("Save each draft to publish.")
+        : t("Home Assistant was not reloaded.")),
+    t("Review Files…"),
   );
   if (!review || current() !== remote) return;
   const file = await window.showQuickPick(
@@ -257,7 +274,10 @@ async function reviewApplied(
       label,
       description,
     })),
-    { title: "Changed files · " + remote.name, matchOnDescription: true },
+    {
+      title: t("Changed files") + " · " + remote.name,
+      matchOnDescription: true,
+    },
   );
   if (!file || current() !== remote) return;
   const changed = workspace.textDocuments.find(

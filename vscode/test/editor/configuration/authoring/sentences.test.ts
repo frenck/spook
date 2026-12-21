@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { useDutch } from "../../../dutch.ts";
 import { parseDocument } from "yaml";
 import { sentences } from "../../../../src/editor/configuration/authoring/sentences.ts";
 
@@ -159,5 +160,20 @@ test("domain hints are offered only for intent data groups", () => {
   assert.match(
     fields.find((field) => field.label === "inferred_domain")!.description,
     /without a name/,
+  );
+});
+
+test("Dutch sentence hints keep expansion and slot syntax literal", (context) => {
+  useDutch(context);
+  const { fields } = analyze(
+    "expansion_rules:\n  change: set\nlists:\n  speed:\n    values: [fast]\n",
+  );
+  assert.match(
+    fields.find((row) => row.label === "change")!.description,
+    /Gebruik <change>/,
+  );
+  assert.match(
+    fields.find((row) => row.label === "speed")!.description,
+    /Gebruik \{speed\}.*\{speed:slot\}/,
   );
 });

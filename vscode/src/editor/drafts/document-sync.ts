@@ -1,3 +1,4 @@
+import { t } from "../../i18n.ts";
 import {
   window,
   workspace,
@@ -10,7 +11,7 @@ import { displayName, homeHost } from "../../connection/home.ts";
 import type { Remote } from "../../connection/session.ts";
 import { accessible } from "../accessibility.ts";
 import { canCreate } from "./create.ts";
-import type { Draft, EditorAPI } from "./draft.ts";
+import type { Draft, EditorAPI, Snapshot } from "./draft.ts";
 import { accessIssue, affectsDraft } from "./incoming.ts";
 
 export function documentSync(
@@ -20,6 +21,7 @@ export function documentSync(
   changed: (uri: Uri) => void,
   stopInspection: (doc: TextDocument) => void,
   conflictChanged?: () => void,
+  retirePrevious?: (uri: Uri, draft: Draft, saved?: Snapshot) => void,
 ) {
   let remote: Remote | undefined;
   const queued = new Map<TextDocument, ReturnType<typeof setTimeout>>();
@@ -29,7 +31,7 @@ export function documentSync(
     StatusBarAlignment.Left,
     89,
   );
-  status.name = "Spook draft changes";
+  status.name = t("Spook draft changes");
 
   function showSave(draft: Draft, home: Remote, host: string) {
     // Recovered drafts can outlive a change in the home's capabilities.
@@ -40,19 +42,31 @@ export function documentSync(
       : capabilities.includes(`${draft.kind}.open`) &&
         capabilities.includes(`${draft.kind}.save`);
     if (!supported || workspace.fs.isWritableFileSystem("spook") === false) {
-      status.text = "$(lock) Save unavailable";
+      status.text = "$(lock) " + t("Save unavailable");
       status.tooltip = supported
-        ? "This draft is read-only."
-        : `Update Spook on ${host} and reconnect to save this ${draft.kind}. Your edits stay local.`;
+        ? t("This draft is read-only.")
+        : t(
+            "Update Spook on {0} and reconnect to save this {1}. Your edits stay local.",
+            host,
+            t(draft.kind),
+          );
       status.command = undefined;
       return;
     }
     status.text = draft.isNew
-      ? "$(cloud-upload) Save to create " + draft.kind
-      : "$(cloud-upload) Save to Home Assistant";
+      ? "$(cloud-upload) " + t("Save to create {0}", t(draft.kind))
+      : "$(cloud-upload) " + t("Save to Home Assistant");
     status.tooltip = draft.isNew
-      ? `Save to Home Assistant to create this ${draft.kind} on ${host}. Auto Save keeps the draft local.`
-      : `Save to Home Assistant publishes this ${draft.kind} to ${host}. Auto Save keeps your edits local.`;
+      ? t(
+          "Save to Home Assistant to create this {0} on {1}. Auto Save keeps the draft local.",
+          t(draft.kind),
+          host,
+        )
+      : t(
+          "Save to Home Assistant publishes this {0} to {1}. Auto Save keeps your edits local.",
+          t(draft.kind),
+          host,
+        );
     status.command = "spook.saveDocument";
   }
 
@@ -62,12 +76,20 @@ export function documentSync(
     if (draft?.isNew) {
       const host = homeHost(draft.home);
       if (draft.revision === "creating") {
-        status.text = "$(warning) Creation unconfirmed";
-        status.tooltip = `Check ${host} for this ${draft.kind} before creating another copy.`;
+        status.text = "$(warning) " + t("Creation unconfirmed");
+        status.tooltip = t(
+          "Check {0} for this {1} before creating another copy.",
+          host,
+          t(draft.kind),
+        );
         status.command = undefined;
       } else if (draft.home !== remote?.home) {
-        status.text = "$(plug) Connect to create " + draft.kind;
-        status.tooltip = `Connect to ${host} to save this new ${draft.kind} to Home Assistant.`;
+        status.text = "$(plug) " + t("Connect to create {0}", t(draft.kind));
+        status.tooltip = t(
+          "Connect to {0} to save this new {1} to Home Assistant.",
+          host,
+          t(draft.kind),
+        );
         status.command = "spook.connect";
       } else {
         showSave(draft, remote, host);
@@ -78,38 +100,47 @@ export function documentSync(
         status.text +=
           " · " +
           (chars.length > 24 ? chars.slice(0, 23).join("") + "…" : category);
-        status.tooltip += ` The selected category is “${category}”.`;
+        status.tooltip += " " + t("The selected category is “{0}”.", category);
       }
     } else if (draft?.accessIssue && draft.home === remote?.home) {
       const replaced = draft.accessIssue === "replaced";
       status.text = replaced
-        ? "$(warning) Replaced in Home Assistant"
-        : "$(warning) No longer editable";
+        ? "$(warning) " + t("Replaced in Home Assistant")
+        : "$(warning) " + t("No longer editable");
       status.tooltip =
         (replaced
-          ? "Another document now uses this ID."
-          : "Home Assistant can no longer open this document for editing.") +
-        " Select to duplicate your YAML as a new local draft. Save the copy to create it in Home Assistant.";
+          ? t("Another document now uses this ID.")
+          : t("Home Assistant can no longer open this document for editing.")) +
+        " " +
+        t(
+          "Select to duplicate your YAML as a new local draft. Save the copy to create it in Home Assistant.",
+        );
       status.command = "spook.duplicateDocument";
     } else if (draft && draft.home === remote?.home && draft.conflict) {
-      status.text = "$(compare-changes) Changed in Home Assistant";
-      status.tooltip =
-        "Your edits are still local. Review and merge the changes.";
+      status.text = "$(compare-changes) " + t("Changed in Home Assistant");
+      status.tooltip = t(
+        "Your edits are still local. Review and merge the changes.",
+      );
       status.command = "spook.resolveChanges";
     } else if (draft && doc?.isDirty && !draft.busy) {
       const host = homeHost(draft.home);
       if (draft.home === remote?.home) {
         showSave(draft, remote, host);
       } else {
-        status.text = "$(plug) Connect to save";
-        status.tooltip = `Connect to ${host} to save this ${draft.kind} to Home Assistant. Auto Save keeps your edits local.`;
+        status.text = "$(plug) " + t("Connect to save");
+        status.tooltip = t(
+          "Connect to {0} to save this {1} to Home Assistant. Auto Save keeps your edits local.",
+          host,
+          t(draft.kind),
+        );
         status.command = "spook.connect";
       }
     } else if (draft?.snapshot && !doc?.isDirty) {
-      status.text = "$(edit) Local draft";
-      status.tooltip =
-        "Saved locally only. Review changes before saving to " +
-        homeHost(draft.home);
+      status.text = "$(edit) " + t("Local draft");
+      status.tooltip = t(
+        "Saved locally only. Review changes before saving to {0}",
+        homeHost(draft.home),
+      );
       status.command =
         draft.original === undefined
           ? "spook.localDrafts"
@@ -122,9 +153,10 @@ export function documentSync(
       !doc?.isDirty &&
       draft.fileText === draft.text
     ) {
-      status.text = "$(browser) View Saved Dashboard";
-      status.tooltip =
-        "Open the saved view at the cursor in Home Assistant, or the saved dashboard if no view matches.";
+      status.text = "$(browser) " + t("View Saved Dashboard");
+      status.tooltip = t(
+        "Open the saved view at the cursor in Home Assistant, or the saved dashboard if no view matches.",
+      );
       status.command = "spook.viewDashboard";
     } else {
       status.command = undefined;
@@ -188,8 +220,11 @@ export function documentSync(
         const previous = draft.accessIssue ?? draft.conflict;
         if ("saved" in result) {
           if (result.saved.revision !== revision) stopInspection(doc);
+          const recovery = draft.recovery;
           if (draft.receive(result.saved, doc.getText(), doc.isDirty))
             changed(doc.uri);
+          if (recovery?.previous && !draft.recovery)
+            retirePrevious?.(doc.uri, draft, recovery);
         } else if (result.issue) {
           stopInspection(doc);
           draft.markUnavailable(result.issue);

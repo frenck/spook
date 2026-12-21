@@ -1,3 +1,4 @@
+import { t } from "../i18n.ts";
 import { window, QuickPickItemKind, type QuickPickItem } from "vscode";
 import { homeURL, studioHome, type Home } from "../connection/home.ts";
 import { discover } from "./discovery.ts";
@@ -7,19 +8,20 @@ import { homeLabel } from "./connections/manage.ts";
 export function homeItem(entry: Home) {
   return {
     label: homeLabel(entry),
-    description: entry.home === studioHome ? "Home Assistant app" : entry.home,
+    description:
+      entry.home === studioHome ? t("Home Assistant app") : entry.home,
     home: entry.home,
   };
 }
 
 export async function pickHome(saved: Home[]) {
   const picker = window.createQuickPick<QuickPickItem & { home?: string }>();
-  picker.title = "Connect to Home Assistant";
-  picker.placeholder = "Choose a home or enter a URL";
+  picker.title = t("Connect to Home Assistant");
+  picker.placeholder = t("Choose a home or enter a URL");
   picker.matchOnDescription = true;
   const nearby = new Map<string, Home>();
   const manual = {
-    label: "$(add) Enter Home Assistant URL…",
+    label: "$(add) " + t("Enter Home Assistant URL…"),
     alwaysShow: true,
   };
   const items = saved.map(homeItem);
@@ -27,12 +29,15 @@ export async function pickHome(saved: Home[]) {
     const active = picker.activeItems[0];
     picker.items = [
       ...(items.length
-        ? [{ label: "Signed in", kind: QuickPickItemKind.Separator }, ...items]
+        ? [
+            { label: t("Signed in"), kind: QuickPickItemKind.Separator },
+            ...items,
+          ]
         : []),
       manual,
       ...(nearby.size
         ? [
-            { label: "On your network", kind: QuickPickItemKind.Separator },
+            { label: t("On your network"), kind: QuickPickItemKind.Separator },
             ...Array.from(nearby.values(), homeItem),
           ]
         : []),

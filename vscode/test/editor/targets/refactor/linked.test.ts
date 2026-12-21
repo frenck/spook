@@ -134,3 +134,26 @@ test("skips a file owned by another workspace and a missing dashboard", async ()
   // Two unsafe includes, the nested workspace and the missing dashboard.
   assert.equal(skipped, 4);
 });
+
+test("refactor overlaps reads while checking ownership and budgets in order", async () => {
+  const { scan, projects, root } = host();
+  const project = await projects.forFolder(root);
+  assert.ok(project);
+  let pending = 0;
+  let peak = 0;
+  project.data.readSource = async (path) => {
+    peak = Math.max(peak, ++pending);
+    await new Promise<void>((resolve) => setImmediate(resolve));
+    if (path === "configuration.yaml")
+      await new Promise<void>((resolve) => setImmediate(resolve));
+    pending--;
+    return "a".repeat(path === "configuration.yaml" ? 1_000_001 : 1_000_000);
+  };
+  const { files, skipped } = await scan();
+  assert.equal(peak, 4);
+  assert.deepEqual(
+    files.map(({ label }) => label),
+    ["configuration.yaml", "rules.yaml", "scripts.yaml"],
+  );
+  assert.equal(skipped, 3);
+});

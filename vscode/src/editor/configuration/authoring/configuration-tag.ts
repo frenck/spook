@@ -1,3 +1,4 @@
+import { t } from "../../../i18n.ts";
 import { CST, Parser } from "yaml";
 import type { HoverCard } from "../../hover/hover-card.ts";
 
@@ -6,43 +7,59 @@ const directories = splitting + "#including-entire-directories";
 const tags: Record<string, [label: string, description: string, docs: string]> =
   {
     "!include": [
-      "Include a file",
-      "Load the YAML from another file here. Relative paths start in the folder containing this file.",
+      t("Include a file"),
+      t(
+        "Load the YAML from another file here. Relative paths start in the folder containing this file.",
+      ),
       splitting,
     ],
     "!include_dir_list": [
-      "One list item per file",
-      "Build a list from the .yaml files in this folder and its subfolders. Each nonempty file contributes one item.",
+      t("One list item per file"),
+      t(
+        "Build a list from the .yaml files in this folder and its subfolders. Each nonempty file contributes one item.",
+      ),
       directories,
     ],
     "!include_dir_merge_list": [
-      "Combine lists",
-      "Combine the items from all the .yaml files in this folder and its subfolders into one list. Each file should contain a list.",
+      t("Combine lists"),
+      t(
+        "Combine the items from all the .yaml files in this folder and its subfolders into one list. Each file should contain a list.",
+      ),
       directories,
     ],
     "!include_dir_named": [
-      "Use filenames as keys",
-      "Build a mapping from the .yaml files in this folder and its subfolders. Each filename without its extension becomes a key, so names must be unique.",
+      t("Use filenames as keys"),
+      t(
+        "Build a mapping from the .yaml files in this folder and its subfolders. Each filename without its extension becomes a key, so names must be unique.",
+      ),
       directories,
     ],
     "!include_dir_merge_named": [
-      "Combine mappings",
-      "Merge the top-level keys from the .yaml files in this folder and its subfolders into one mapping. Later values replace earlier ones for the same key.",
+      t("Combine mappings"),
+      t(
+        "Merge the top-level keys from the .yaml files in this folder and its subfolders into one mapping. Later values replace earlier ones for the same key.",
+      ),
       directories,
     ],
     "!secret": [
-      "Look up a secret",
-      "Read a value by name from secrets.yaml. Home Assistant checks this folder first, then its parents up to the configuration folder.",
+      t("Look up a secret"),
+      t(
+        "Read a value by name from secrets.yaml. Home Assistant checks this folder first, then its parents up to the configuration folder.",
+      ),
       "/docs/configuration/secrets/",
     ],
     "!env_var": [
-      "Read an environment variable",
-      "Use an environment variable available to Home Assistant. Add a space and a default value after the variable name to use when it is unset.",
+      t("Read an environment variable"),
+      t(
+        "Use an environment variable available to Home Assistant. Add a space and a default value after the variable name to use when it is unset.",
+      ),
       "/docs/configuration/yaml/#environment-variables",
     ],
     "!input": [
-      "Use a blueprint input",
-      "Insert the value of a named blueprint input here. To use it in a template, first assign it to a variable.",
+      t("Use a blueprint input"),
+      t(
+        "Insert the value of a named blueprint input here. To use it in a template, first assign it to a variable.",
+      ),
       "/docs/blueprint/schema/#blueprint-inputs",
     ],
   };

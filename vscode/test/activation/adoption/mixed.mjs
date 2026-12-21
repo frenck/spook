@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { expect } from "playwright/test";
 import { mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
@@ -6,7 +7,7 @@ import { join } from "node:path";
 // YAML language, so Spook must leave them alone in the editor menu.
 export const mixedSecret = "example-only-value-472641";
 
-export function checkSecretLogs(profile) {
+export function checkSecretLogs(profile, token) {
   const root = join(profile, "logs");
   const logs = readdirSync(root, {
     recursive: true,
@@ -18,6 +19,7 @@ export function checkSecretLogs(profile) {
   );
   for (const log of logs) {
     const bytes = readFileSync(join(log.parentPath, log.name));
+    assert.ok(!bytes.includes(token), "App credential found in Studio logs");
     assert.ok(
       !bytes.includes(mixedSecret),
       "Secret fixture value found in Studio logs",
@@ -27,7 +29,13 @@ export function checkSecretLogs(profile) {
 }
 
 // A linked package needs an automation or script for the live checks toolbar.
-const script = "script:\n  porch_wait:\n    sequence:\n      - delay: 1\n";
+const script = `script:
+  porch_wait:
+    sequence:
+      - condition: time
+        after: "06:00:00"
+      - delay: 1
+`;
 const select =
   'input_select:\n  porch_mode:\n    options:\n      - "on"\n      - "off"\n    initial: "off"\n';
 export function installMixed(project) {
@@ -72,7 +80,7 @@ export function installMixed(project) {
   );
 }
 
-export async function checkMixed(page, project) {
+export async function checkMixed(page, project, home) {
   const picker = page.locator(".quick-input-widget");
   const lines = page.locator(".monaco-editor .view-line:visible");
 
@@ -132,6 +140,118 @@ export async function checkMixed(page, project) {
   await hover.waitFor();
   assert.ok(!(await hover.textContent()).includes(mixedSecret));
   await page.keyboard.press("Escape");
+
+  // Copy from inside the secret reference. Only the enclosing YAML keys
+  // belong on the clipboard, even when the secret catalog is available.
+  await completed.click();
+  await page.keyboard.press("End");
+  await page.keyboard.press("ArrowLeft");
+  const context = page.context();
+  await context.grantPermissions(["clipboard-read", "clipboard-write"], {
+    origin: new URL(page.url()).origin,
+  });
+  try {
+    await page.keyboard.press("F1");
+    await picker.locator("input").first().fill(">Spook: Copy YAML Path");
+    await picker
+      .locator(".monaco-list-row:visible")
+      .filter({ hasText: "Copy YAML Path" })
+      .first()
+      .click();
+    await page.waitForFunction(
+      async (expected) => (await navigator.clipboard.readText()) === expected,
+      "data['input_boolean']['porch_light_away']['name']",
+      { polling: 100 },
+    );
+
+    // The clipboard still contains the YAML path. Wait for a new report
+    // and inspect it outside the browser so the credential stays in Node.
+    await page.keyboard.press("F1");
+    const input = picker.locator("input").first();
+    await input.fill(">Spook: Connection Details");
+    const choices = picker.locator(".monaco-list-row:visible");
+    await choices.filter({ hasText: "Connection Details" }).first().click();
+    const details = page
+      .frameLocator("iframe.webview:visible")
+      .frameLocator("iframe#active-frame");
+    await details
+      .getByRole("button", { name: "Copy Session Activity" })
+      .press("Enter");
+    // Inspect exactly the clipboard value observed when the copy completed.
+    let report;
+    await expect
+      .poll(async () => {
+        report = await page.evaluate(() => navigator.clipboard.readText());
+        return report.startsWith("Pending requests · ");
+      })
+      .toBe(true);
+    await page
+      .locator(".tab.active")
+      .filter({ hasText: "Connection Details" })
+      .click();
+    await page.keyboard.press("ControlOrMeta+w");
+    assert.ok(report.includes("Recent requests · "));
+    for (const value of [
+      home.token,
+      home.url,
+      "Test Home",
+      "porch_name",
+      mixedSecret,
+      "porch_light_away",
+    ])
+      assert.ok(
+        !report.includes(value),
+        "Private detail found in session activity",
+      );
+  } finally {
+    await context.clearPermissions();
+  }
+
+  // A real subscription must complete while the adjacent package section
+  // contains !secret. The Supervisor fixture rejects the value in any frame.
+  await lines.filter({ hasText: "condition: time" }).first().click();
+  await page
+    .locator(
+      ".editor-actions:visible [aria-label^='Stop Live Checks in File']:visible",
+    )
+    .first()
+    .waitFor();
+  async function liveCommand(title) {
+    await page.keyboard.press("F1");
+    await picker
+      .locator("input")
+      .first()
+      .fill(">Spook: " + title);
+    await picker
+      .locator(".monaco-list-row:visible")
+      .filter({ hasText: title })
+      .first()
+      .click();
+  }
+  // The snapshot may open before the first verdict arrives. Normal themes
+  // show the result as a gutter icon, so inspect its keyboard equivalent.
+  const verdict = picker.getByRole("option", {
+    name: /Draft · Condition (passes|does not pass)/,
+  });
+  for (let attempt = 0; attempt < 5; attempt++) {
+    await liveCommand("Show Live Checks");
+    try {
+      await verdict.waitFor({ timeout: 1000 });
+      break;
+    } catch (error) {
+      if (error.name !== "TimeoutError" || attempt === 4) throw error;
+      await page.keyboard.press("Escape");
+      await picker.waitFor({ state: "hidden" });
+    }
+  }
+  const evidence = await verdict.ariaSnapshot();
+  assert.match(evidence, /Evaluated by Home Assistant/);
+  assert.ok(!evidence.includes(mixedSecret));
+  await page.keyboard.press("Escape");
+  await picker.waitFor({ state: "hidden" });
+  await liveCommand("Stop Live Checks in File");
+  await toolbar.first().waitFor();
+  console.log("Received a live condition result beside a secret reference");
 
   await lines.filter({ hasText: 'initial: "off"' }).first().click();
   await page.keyboard.press("End");

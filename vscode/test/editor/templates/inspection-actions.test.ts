@@ -42,6 +42,7 @@ const source = { text, start: base, data, current: () => true };
 const commands = [
   "spook.decodeTemplate",
   "spook.renderTemplate",
+  "spook.renderTemplateWithInputs",
   "spook.watchTemplate",
 ];
 
@@ -116,7 +117,7 @@ test("skip watch for oversized decoded templates and reject tagged values", asyn
       {},
       {},
     );
-  assert.deepEqual((await cursor()).map(commandId), commands.slice(0, 2));
+  assert.deepEqual((await cursor()).map(commandId), commands.slice(0, 3));
   source = "value: !secret '{{ name }}'";
   assert.equal(await cursor(), undefined);
 });

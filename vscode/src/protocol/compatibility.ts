@@ -1,3 +1,4 @@
+import { t } from "../i18n.ts";
 export type Contract = {
   protocol_min: number;
   protocol_max: number;
@@ -164,8 +165,12 @@ export class HomeAssistantUpgrade extends Error {
         required.length <= 32 &&
         parseVersion(installed) &&
         parseVersion(required)
-        ? `Home Assistant ${installed} is installed. Update Home Assistant to ${required} or later before updating Spook, then reconnect.`
-        : "Update Home Assistant before using the editor.",
+        ? t(
+            "Home Assistant {0} is installed. Update Home Assistant to {1} or later before updating Spook, then reconnect.",
+            installed,
+            required,
+          )
+        : t("Update Home Assistant before using the editor."),
     );
   }
 }

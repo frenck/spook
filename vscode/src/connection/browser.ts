@@ -1,3 +1,4 @@
+import { t } from "../i18n.ts";
 import { env, Uri, workspace } from "vscode";
 import { homeURL, IngressAddressError, studioHome } from "./home.ts";
 import { manualAddress } from "./address.ts";
@@ -13,7 +14,9 @@ export async function browserHome(home: string) {
     (await manualAddress(
       "",
       true,
-      "Enter the Home Assistant address you use in your browser. Spook saves it in your user settings for Studio Code Server links.",
+      t(
+        "Enter the Home Assistant address you use in your browser. Spook saves it in your user settings for Studio Code Server links.",
+      ),
     ));
   if (!address) return;
   let url: string;
@@ -22,11 +25,15 @@ export async function browserHome(home: string) {
   } catch (error) {
     if (saved && error instanceof IngressAddressError)
       throw new Error(
-        "Replace the ingress link in spook.studio.browserUrl with your Home Assistant base address.",
+        t(
+          "Replace the ingress link in spook.studio.browserUrl with your Home Assistant base address.",
+        ),
       );
     if (saved)
       throw new Error(
-        "Replace the invalid address in spook.studio.browserUrl with your Home Assistant base address.",
+        t(
+          "Replace the invalid address in spook.studio.browserUrl with your Home Assistant base address.",
+        ),
       );
     throw error;
   }
@@ -34,8 +41,10 @@ export async function browserHome(home: string) {
   if (host === "supervisor" || host.endsWith(".invalid"))
     throw new Error(
       saved
-        ? "Set spook.studio.browserUrl to the Home Assistant address you visit in your browser."
-        : "Use the Home Assistant address you visit in your browser.",
+        ? t(
+            "Set spook.studio.browserUrl to the Home Assistant address you visit in your browser.",
+          )
+        : t("Use the Home Assistant address you visit in your browser."),
     );
   if (!saved) await settings.update("browserUrl", url, true);
   return url;
@@ -45,5 +54,5 @@ export async function openHome(home: string) {
   const base = await browserHome(home);
   if (!base) return;
   if (!(await env.openExternal(Uri.parse(base))))
-    throw new Error("Could not open Home Assistant in your browser.");
+    throw new Error(t("Could not open Home Assistant in your browser."));
 }

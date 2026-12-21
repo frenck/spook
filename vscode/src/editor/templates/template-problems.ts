@@ -1,3 +1,5 @@
+import { countText, t } from "../../i18n.ts";
+import { possibleCredential } from "../configuration/credentials.ts";
 import {
   CodeAction,
   CodeActionKind,
@@ -14,6 +16,9 @@ import {
   type Uri,
 } from "vscode";
 import type { Remote } from "../../connection/session.ts";
+import { yamlSelector } from "../completion/source.ts";
+import { checkSections } from "../configuration/check-sections.ts";
+import type { Section } from "../configuration/sections.ts";
 import type { Draft } from "../drafts/draft.ts";
 import { validatedStateEdit } from "./state-edit.ts";
 import { checkTemplates } from "./template-check.ts";
@@ -24,9 +29,13 @@ const severity = {
   info: DiagnosticSeverity.Information,
 };
 
+type LinkedSource = { sections: Section[]; current(): boolean };
+type Scope = { kind: Draft["kind"]; text: string; start: number };
+
 export function registerTemplateChecks(
   context: ExtensionContext,
   lookup: (uri: Uri) => Draft | undefined,
+  resolve?: (doc: TextDocument) => Promise<LinkedSource | undefined>,
 ) {
   const issues = languages.createDiagnosticCollection("spook-templates");
   const reconcile = new Map<string, () => void>();
@@ -35,29 +44,38 @@ export function registerTemplateChecks(
   let fixes = new WeakMap<
     TextDocument,
     {
-      draft: Draft;
+      draft?: Draft;
       current: () => boolean;
-      candidates: Map<Diagnostic, Finding>;
+      candidates: Map<Diagnostic, Finding & { scope: Scope }>;
     }
   >();
   const requests = new WeakMap<TextDocument, object>();
   let remote: Remote | undefined;
   let generation = 0;
 
+  const file = (doc: TextDocument) =>
+    !!resolve && doc.uri.scheme !== "spook" && /\.ya?ml$/i.test(doc.uri.path);
+  const visible = (doc: TextDocument) =>
+    window.visibleTextEditors.some((editor) => editor.document === doc);
+
   async function check(doc: TextDocument, explicit: boolean) {
     const home = remote;
     const draft = lookup(doc.uri);
-    if (!draft || !home || draft.home !== home.home) {
+    if (
+      !workspace.isTrusted ||
+      !home ||
+      (draft ? draft.home !== home.home : !file(doc))
+    ) {
       if (explicit)
         void window.showWarningMessage(
-          "Connect to the home that owns this draft to check templates.",
+          t("Connect to the home that owns this draft to check templates."),
         );
       return;
     }
     if (!home.client.result.capabilities.includes("template.check")) {
       if (explicit)
         void window.showWarningMessage(
-          "Update Spook and reconnect to check templates.",
+          t("Update Spook and reconnect to check templates."),
         );
       return;
     }
@@ -65,7 +83,10 @@ export function registerTemplateChecks(
     const epoch = generation;
     const request = {};
     requests.set(doc, request);
+    let source: LinkedSource | undefined;
     const current = () =>
+      workspace.isTrusted &&
+      (!source || source.current()) &&
       epoch === generation &&
       !doc.isClosed &&
       version === doc.version &&
@@ -73,13 +94,52 @@ export function registerTemplateChecks(
       remote === home;
     const latest = () => requests.get(doc) === request && current();
     try {
-      const results = await checkTemplates(
-        home.client,
-        doc.getText(),
-        draft.kind,
-      );
-      if (!latest()) return;
-      const candidates = new Map<Diagnostic, Finding>();
+      let scopes: Scope[];
+      if (draft) {
+        const text = doc.getText();
+        if (!explicit && possibleCredential(text)) return;
+        scopes = [{ kind: draft.kind, text, start: 0 }];
+      } else {
+        source = await resolve?.(doc);
+        if (!latest()) return;
+        if (!source) {
+          if (explicit)
+            void window.showWarningMessage(
+              t("Connect to the linked home to check templates."),
+            );
+          return;
+        }
+        scopes = checkSections(doc, source.sections).filter(({ text }) =>
+          /\{[{%]/.test(text),
+        );
+      }
+      if (!scopes.length && explicit) {
+        void window.showInformationMessage(
+          t("No supported automation or script templates in this file."),
+        );
+      }
+      // Never send the containing configuration file. Bound requests and stop
+      // between sections if the file, connection or folder link changed.
+      const results: (Finding & { scope: Scope })[] = [];
+      const limit = 24;
+      for (const scope of scopes.slice(0, limit)) {
+        if (!latest() || (!draft && !explicit && !visible(doc))) return;
+        const findings = await checkTemplates(
+          home.client,
+          scope.text,
+          scope.kind,
+        );
+        if (!latest()) return;
+        for (const finding of findings) {
+          results.push({
+            ...finding,
+            scope,
+            start: scope.start + finding.start,
+            end: scope.start + finding.end,
+          });
+        }
+      }
+      const candidates = new Map<Diagnostic, Finding & { scope: Scope }>();
       // A retry supersedes pending requests immediately, but the previous
       // findings stay current until a successful check replaces them.
       const published = () =>
@@ -138,17 +198,27 @@ export function registerTemplateChecks(
         reconcile.set(key, publish);
         publish();
       } else issues.set(doc.uri, items);
-      if (explicit)
+      if (explicit && scopes.length > limit)
+        void window.showWarningMessage(
+          t("Spook checked only the first 24 sections containing templates."),
+        );
+      else if (explicit && scopes.length)
         window.setStatusBarMessage(
           results.length
-            ? `Spook: ${results.length} template ${results.length === 1 ? "finding" : "findings"} in Problems`
-            : "Spook: No template issues found",
+            ? countText(
+                results.length,
+                "Spook: {0} template finding in Problems",
+                "Spook: {0} template findings in Problems",
+              )
+            : t("Spook: No template issues found"),
           4000,
         );
     } catch (error) {
       if (latest() && explicit)
         void window.showErrorMessage(
-          error instanceof Error ? error.message : "Could not check templates.",
+          error instanceof Error
+            ? error.message
+            : t("Could not check templates."),
         );
     }
   }
@@ -162,7 +232,8 @@ export function registerTemplateChecks(
     if (
       !workspace.isTrusted ||
       !remote ||
-      !workspace.getConfiguration("spook.templates").get("checkOnEdit", false)
+      (file(doc) && !visible(doc)) ||
+      !workspace.getConfiguration("spook.templates").get("checkOnEdit", true)
     )
       return;
     pending.set(
@@ -183,8 +254,29 @@ export function registerTemplateChecks(
   function refresh() {
     reset();
     for (const doc of workspace.textDocuments)
-      if (lookup(doc.uri)) schedule(doc);
+      if (lookup(doc.uri) || file(doc)) schedule(doc);
   }
+  function forget(doc: TextDocument) {
+    cancel(doc);
+    requests.delete(doc);
+    reconcile.delete(doc.uri.toString());
+    fixes.delete(doc);
+    issues.delete(doc.uri);
+  }
+  function refreshFiles() {
+    if (!resolve) return;
+    for (const doc of workspace.textDocuments) {
+      if (!file(doc)) continue;
+      const previous = fixes.get(doc);
+      if (previous?.current()) continue;
+      if (previous) forget(doc);
+      schedule(doc);
+    }
+  }
+  if (resolve)
+    context.subscriptions.push(
+      window.onDidChangeVisibleTextEditors(refreshFiles),
+    );
   context.subscriptions.push(
     issues,
     languages.onDidChangeDiagnostics(({ uris }) => {
@@ -192,15 +284,15 @@ export function registerTemplateChecks(
         for (const uri of uris) reconcile.get(uri.toString())?.();
     }),
     languages.registerCodeActionsProvider(
-      { scheme: "spook" },
+      yamlSelector,
       {
         provideCodeActions(doc, range, context, token) {
           const source = fixes.get(doc);
           if (
             !source?.candidates.size ||
             !source.current() ||
-            source.draft.busy ||
-            source.draft.accessIssue ||
+            source.draft?.busy ||
+            source.draft?.accessIssue ||
             token.isCancellationRequested ||
             (context.only && !context.only.contains(CodeActionKind.QuickFix))
           )
@@ -217,18 +309,19 @@ export function registerTemplateChecks(
               )
             )
               continue;
-            const edit = validatedStateEdit(
-              doc.getText(),
-              source.draft.kind,
-              finding,
-            );
+            const { scope } = finding;
+            const edit = validatedStateEdit(scope.text, scope.kind, {
+              ...finding,
+              start: finding.start - scope.start,
+              end: finding.end - scope.start,
+            });
             if (!edit || !finding.stateFix) return;
             const { state } = finding.stateFix;
             return [false, true].map((review) => {
               const fix = new CodeAction(
                 review
-                  ? `Review “${state}” → “${edit.text}”…`
-                  : `Change “${state}” to “${edit.text}”`,
+                  ? t("Review “{0}” → “{1}”…", state, edit.text)
+                  : t("Change “{0}” to “{1}”", state, edit.text),
                 CodeActionKind.QuickFix,
               );
               fix.diagnostics = [issue];
@@ -254,27 +347,21 @@ export function registerTemplateChecks(
     ),
     commands.registerCommand("spook.checkTemplates", async () => {
       const doc = window.activeTextEditor?.document;
-      if (!doc || !lookup(doc.uri)) return;
+      if (!doc || (!lookup(doc.uri) && !file(doc))) return;
       cancel(doc);
       await check(doc, true);
     }),
     workspace.onDidOpenTextDocument((doc) => {
-      if (lookup(doc.uri)) schedule(doc);
+      if (lookup(doc.uri) || file(doc)) schedule(doc);
     }),
     workspace.onDidChangeTextDocument(({ document, contentChanges }) => {
-      if (!contentChanges.length || !lookup(document.uri)) return;
-      reconcile.delete(document.uri.toString());
-      fixes.delete(document);
-      issues.delete(document.uri);
+      if (!contentChanges.length || (!lookup(document.uri) && !file(document)))
+        return;
+      forget(document);
       schedule(document);
     }),
     workspace.onDidCloseTextDocument((doc) => {
-      if (doc.uri.scheme !== "spook") return;
-      cancel(doc);
-      requests.delete(doc);
-      reconcile.delete(doc.uri.toString());
-      fixes.delete(doc);
-      issues.delete(doc.uri);
+      if (doc.uri.scheme === "spook" || file(doc)) forget(doc);
     }),
     workspace.onDidChangeConfiguration((event) => {
       if (event.affectsConfiguration("spook.templates.checkOnEdit")) refresh();
@@ -288,8 +375,11 @@ export function registerTemplateChecks(
       },
     },
   );
-  return (next?: Remote) => {
-    remote = next;
-    refresh();
-  };
+  return Object.assign(
+    (next?: Remote) => {
+      remote = next;
+      refresh();
+    },
+    { refreshFiles },
+  );
 }

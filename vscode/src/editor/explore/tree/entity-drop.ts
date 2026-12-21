@@ -1,3 +1,4 @@
+import { t } from "../../../i18n.ts";
 import {
   DataTransferItem,
   DocumentDropEdit,
@@ -14,18 +15,49 @@ const mime = "application/vnd.spook.entities";
 // Remote, even for the same URL. Only the most recent drag can be redeemed.
 const transfers = new WeakMap<Remote, { handle: string; ids: string[] }>();
 
+const locationMime = "application/vnd.spook.location";
+export type LocationDrop = (
+  source: unknown,
+  target: unknown,
+  cancelled: () => boolean,
+) => Promise<void>;
+
 export function entityDrag(
   current: () => Remote | undefined,
   selected: (node: unknown) => string | undefined,
+  move?: LocationDrop,
 ): TreeDragAndDropController<unknown> {
+  let drag: { handle: string; source: unknown; remote: Remote } | undefined;
   return {
-    dragMimeTypes: [mime],
-    dropMimeTypes: [],
+    dragMimeTypes: move ? [mime, locationMime] : [mime],
+    dropMimeTypes: move ? [locationMime] : [],
+    async handleDrop(target, transfer, token) {
+      const expected = drag;
+      if (!move || !expected || !target || token.isCancellationRequested)
+        return;
+      const item = transfer.get(locationMime);
+      if (
+        !item ||
+        (await item.asString()) !== expected.handle ||
+        drag !== expected ||
+        current() !== expected.remote ||
+        token.isCancellationRequested
+      )
+        return;
+      drag = undefined;
+      transfers.delete(expected.remote);
+      await move(expected.source, target, () => token.isCancellationRequested);
+    },
     handleDrag(nodes, transfer, token) {
+      drag = undefined;
       const remote = current();
       if (!remote) return;
       transfers.delete(remote);
       if (token.isCancellationRequested || !nodes.length) return;
+      if (move && nodes.length === 1) {
+        drag = { handle: crypto.randomUUID(), source: nodes[0], remote };
+        transfer.set(locationMime, new DataTransferItem(drag.handle));
+      }
       const ids = new Set<string>();
       for (const node of nodes) {
         const id = selected(node);
@@ -120,7 +152,7 @@ export function registerEntityDrop(
         if (text)
           return new DocumentDropEdit(
             text,
-            ids.length === 1 ? "Insert entity ID" : "Insert entity IDs",
+            t(ids.length === 1 ? "Insert entity ID" : "Insert entity IDs"),
           );
       },
     },

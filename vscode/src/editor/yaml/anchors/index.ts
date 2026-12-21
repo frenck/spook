@@ -1,3 +1,4 @@
+import { t } from "../../../i18n.ts";
 import { Composer, CST, isAlias, isMap, Parser, visit } from "yaml";
 
 type Span = { start: number; end: number };
@@ -44,8 +45,9 @@ function index(text: string) {
         start,
         end,
         code: "anchor.invalid",
-        message:
+        message: t(
           "Use letters A–Z or a–z, digits, underscores or hyphens in an anchor name.",
+        ),
       });
     } else if (names.has(name)) {
       names.set(name, undefined);
@@ -53,7 +55,7 @@ function index(text: string) {
         start,
         end,
         code: "anchor.duplicate",
-        message: `Anchor “${name}” is already defined in this document.`,
+        message: t("Anchor “{0}” is already defined in this document.", name),
       });
     } else names.set(name, { name, start, end, uses: [] });
   }

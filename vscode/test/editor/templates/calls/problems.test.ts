@@ -115,3 +115,28 @@ test("skip unavailable catalogs and signatures with missing fields", async () =>
     );
   }
 });
+
+test("a valid call before a problem does not hide branch-local shadowing", async () => {
+  const source = `sequence:
+  - if: "{{ true }}"
+    then:
+      - variables:
+          states: local
+      - variables:
+          hidden: "{{ states('light.test') }} {{ states() }}"
+    else:
+      - variables:
+          visible: "{{ states('light.test') }} {{ states() }}"
+  - variables:
+      final: "{{ states() }} {{ states() }}"
+`;
+  const problems = await callProblems(
+    sections(source, "script"),
+    data,
+    () => false,
+  );
+  assert.deepEqual(
+    problems.map(({ start }) => start),
+    [...source.matchAll(/states\(\)/g)].slice(1).map((match) => match.index),
+  );
+});

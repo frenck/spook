@@ -1,17 +1,10 @@
+import { t } from "../../i18n.ts";
 import type { YAMLMap } from "yaml";
 import { mapping } from "../../protocol/values.ts";
 import { clock, offsetSeconds } from "./schedule-trigger.ts";
 import { scalar, validKeys, values } from "./state-config.ts";
+import { ruleList, timeUnit, weekdays, weekdayNames } from "./rule-format.ts";
 
-const days = new Map([
-  ["mon", "Monday"],
-  ["tue", "Tuesday"],
-  ["wed", "Wednesday"],
-  ["thu", "Thursday"],
-  ["fri", "Friday"],
-  ["sat", "Saturday"],
-  ["sun", "Sunday"],
-]);
 function fields(condition: unknown) {
   if (condition === "time") return ["condition", "after", "before", "weekday"];
   if (condition === "sun")
@@ -29,7 +22,10 @@ export function scheduleCondition(
     const node = row.get(key, true);
     const value =
       key === "weekday"
-        ? values(node, (day) => typeof day === "string" && days.has(day))
+        ? values(
+            node,
+            (day) => typeof day === "string" && weekdays.includes(day),
+          )
         : scalar(node);
     if (value === undefined) return;
     config[key] = value;
@@ -50,25 +46,28 @@ function timeRule({ after, before, weekday }: Record<string, unknown>) {
   const rules: string[] = [];
   if (weekday !== undefined) {
     const list = Array.isArray(weekday) ? weekday : [weekday];
-    if (!list.length || list.length > 16 || !list.every((day) => days.has(day)))
+    if (
+      !list.length ||
+      list.length > 16 ||
+      !list.every((day) => weekdays.includes(day))
+    )
       return;
-    const names = [...new Set(list)].map((day) => days.get(day)!);
-    rules.push(
-      "Today must be " +
-        new Intl.ListFormat("en", { type: "disjunction" }).format(names) +
-        ".",
-    );
+    const names = weekdayNames([...new Set<string>(list)], "long");
+    rules.push(t("Today must be {0}.", ruleList(names, "disjunction")));
   }
   const bounds = [];
-  if (after) bounds.push("at or after " + after);
-  if (before) bounds.push("before " + before);
+  if (typeof after === "string") bounds.push(t("at or after {0}", after));
+  if (typeof before === "string") bounds.push(t("before {0}", before));
   if (bounds.length) {
     const overnight =
       typeof after === "string" &&
       typeof before === "string" &&
       normalized(after) >= normalized(before);
     rules.push(
-      "Local time must be " + bounds.join(overnight ? " or " : " and ") + ".",
+      t(
+        "Local time must be {0}.",
+        ruleList(bounds, overnight ? "disjunction" : "conjunction"),
+      ),
     );
   }
   return rules.join(" ") || undefined;
@@ -78,18 +77,14 @@ function sunEvent(event: unknown, shift: unknown) {
   if (event !== "sunrise" && event !== "sunset") return;
   const seconds = shift === undefined ? 0 : offsetSeconds(shift);
   if (seconds === undefined) return;
-  if (!seconds) return event;
+  if (!seconds) return t(event);
   const amount = Math.abs(seconds);
   const unit = amount % 3600 === 0 ? 3600 : amount % 60 === 0 ? 60 : 1;
   const label = unit === 3600 ? "hour" : unit === 60 ? "minute" : "second";
-  return (
-    event +
-    (seconds < 0 ? " minus " : " plus ") +
-    amount / unit +
-    " " +
-    label +
-    (amount === unit ? "" : "s")
-  );
+  const duration = timeUnit(amount / unit, label);
+  return seconds < 0
+    ? t("{0} minus {1}", t(event), duration)
+    : t("{0} plus {1}", t(event), duration);
 }
 
 export function scheduleRule(config: unknown): string | undefined {
@@ -105,8 +100,16 @@ export function scheduleRule(config: unknown): string | undefined {
     if (config[key] === undefined && shift === undefined) continue;
     const event = sunEvent(config[key], shift);
     if (!event) return;
-    bounds.push((night ? "" : "at or ") + key + " " + event);
+    if (key === "after")
+      bounds.push(night ? t("after {0}", event) : t("at or after {0}", event));
+    else
+      bounds.push(
+        night ? t("before {0}", event) : t("at or before {0}", event),
+      );
   }
   if (bounds.length)
-    return "Local time must be " + bounds.join(night ? " or " : " and ") + ".";
+    return t(
+      "Local time must be {0}.",
+      ruleList(bounds, night ? "disjunction" : "conjunction"),
+    );
 }

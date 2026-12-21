@@ -276,7 +276,7 @@ actions:
   assert.deepEqual(live.indicators, []);
 });
 
-test("linked sections move verdicts and hover notes without sending action data", () => {
+test("disabling previews keeps linked verdicts and hover notes without sending action data", () => {
   const requests: unknown[] = [];
   const live = new LiveDraft(
     {
@@ -299,7 +299,7 @@ actions:
     [9, 120],
     [23, 389],
   ]) {
-    live.updateLinked({ text: yaml, line, start });
+    live.updateLinked({ text: yaml, line, start }, false);
     assert.deepEqual(
       live.indicators.map((i) => [i.line, i.endLine, i.tone]),
       [
@@ -462,5 +462,27 @@ conditions:
   live.update(yaml.replaceAll("'20'", "'{{ run_limit }}'"));
   assert.deepEqual(live.indicators, []);
   assert.ok(calls.every((call) => call.stopped));
+  live.dispose();
+});
+
+test("linked template results follow the file offset and stop when previews are disabled", async () => {
+  const { live, calls } = fixture();
+  const yaml = `sequence:
+  - action: light.turn_on
+    data:
+      brightness_pct: "{{ states('sensor.lux') | int(0) }}"`;
+  const section = { text: yaml, start: 187, line: 12 };
+  live.updateLinked(section);
+  await Promise.resolve();
+  assert.equal(calls.length, 1);
+  calls[0].emit({ result: 0 });
+  assert.equal(live.indicators[0].text, "0");
+  assert.deepEqual(live.indicators[0].templateRange, [
+    187 + yaml.indexOf('"{{'),
+    187 + yaml.length,
+  ]);
+  live.updateLinked(section, false);
+  assert.equal(calls[0].stopped, true);
+  assert.deepEqual(live.indicators, []);
   live.dispose();
 });

@@ -1,4 +1,14 @@
-import { commands, env, Uri, window } from "vscode";
+import { t } from "../../i18n.ts";
+import {
+  commands,
+  env,
+  extensions,
+  Uri,
+  window,
+  workspace,
+  type ExtensionContext,
+} from "vscode";
+import { studioHome } from "../home.ts";
 import { browserHome } from "../browser.ts";
 import type { Remote } from "../session.ts";
 import type { Skipped } from "./endpoint.ts";
@@ -8,7 +18,9 @@ export type McpStatus =
   | "unsupported"
   | "untrusted"
   | "disabled"
+  | "inactive"
   | "missing"
+  | "signin"
   | "studio"
   | "duplicate"
   | "offered"
@@ -20,8 +32,12 @@ const messages: Record<McpStatus, string> = {
   untrusted:
     "Trust this workspace before connecting Copilot to Home Assistant.",
   disabled: "Automatic MCP registration is turned off in Spook settings.",
+  inactive:
+    "Home Assistant’s MCP server is installed but not running. Enable it or check its setup error.",
   missing:
-    "Home Assistant’s Model Context Protocol Server is not running. Set it up or enable the integration, then choose which tools it may expose.",
+    "To let Copilot query this home, set up the MCP server and select Spook’s API. Local editing works without it.",
+  signin:
+    "Copilot needs a verified saved sign-in. If your sign-in could not be saved, reconnect to Home Assistant.",
   studio:
     "Set the address you use to visit Home Assistant. Copilot cannot use the internal Studio Code Server connection.",
   address: "Check the Home Assistant address used for MCP.",
@@ -32,55 +48,199 @@ const messages: Record<McpStatus, string> = {
   outdated: "Update Home Assistant to use its MCP server with Spook.",
   duplicate: "This workspace already defines the Home Assistant MCP server.",
   offered:
-    "Spook offered the Home Assistant server to VS Code. Start it in MCP: List Servers and sign in when prompted.",
+    "Spook offered the Home Assistant server to VS Code. Start it in MCP: List Servers. Direct desktop connections use your Spook sign-in.",
   failed:
     "Could not check the MCP server registration. Reconnect and try again.",
 };
+
+export function mcpMessage(status: McpStatus) {
+  return t(messages[status]);
+}
 
 export async function showMcpStatus(
   remote: Remote,
   status: McpStatus,
   current: () => Remote | undefined,
+  inspectTools?: () => Promise<void>,
+  refresh?: () => Promise<McpStatus>,
 ) {
   if (current() !== remote) return;
-  const action =
-    status === "missing"
-      ? "Open Setup"
-      : status === "studio"
-        ? "Set Browser Address"
-        : status === "disabled"
-          ? "Open Settings"
-          : status === "offered" || status === "duplicate"
-            ? "List Servers"
-            : undefined;
-  const message = remote.name + " · " + messages[status];
-  if (!action) {
-    void window.showInformationMessage(message);
-    return;
+  const labels = {
+    settings: t("Open Settings"),
+    integration: t("Check Integration"),
+    tools: t("Spook agent tools"),
+    list: t("List Servers"),
+    reconnect: t("Reconnect"),
+    trust: t("Workspace Trust"),
+    setup: t("Open Setup"),
+    studio: t("Set Browser Address"),
+    connect: t("Connect to Home Assistant"),
+  };
+  type Action = keyof typeof labels;
+  const actions: Action[] = [];
+  switch (status) {
+    case "missing":
+      actions.push("setup");
+      break;
+    case "inactive":
+      actions.push("integration");
+      break;
+    case "studio":
+      actions.push("studio");
+      break;
+    case "disabled":
+      actions.push("settings");
+      break;
+    case "signin":
+    case "failed":
+      actions.push("reconnect");
+      break;
+    case "untrusted":
+      actions.push("trust");
+      break;
+    case "address":
+    case "internal":
+    case "insecure":
+    case "synthetic":
+      actions.push(remote.home === studioHome ? "settings" : "connect");
+      break;
+    case "offered":
+    case "duplicate":
+      actions.push("list", "integration");
+      if (inspectTools) actions.push("tools");
+      break;
   }
+  const message =
+    remote.name +
+    " · " +
+    mcpMessage(status) +
+    (status === "offered" || status === "duplicate"
+      ? " " +
+        t(
+          "Missing tools? Check that the server includes Spook’s API and allows the requested operation.",
+        )
+      : "");
+  const choice = (
+    await window.showInformationMessage(
+      message,
+      ...actions.map((id) => ({ id, title: labels[id] })),
+    )
+  )?.id;
   if (
-    (await window.showInformationMessage(message, action)) !== action ||
-    current() !== remote
+    !choice ||
+    current() !== remote ||
+    (choice !== "trust" && !workspace.isTrusted)
   )
     return;
   try {
-    if (status === "disabled")
+    // A setup notice can outlive a repair made in another window.
+    if (refresh && (await refresh()) !== status) {
+      if (current() === remote)
+        await commands.executeCommand("spook.mcpStatus");
+      return;
+    }
+    if (current() !== remote) return;
+    if (choice === "trust")
+      await commands.executeCommand("workbench.trust.manage");
+    else if (choice === "tools") await inspectTools?.();
+    else if (choice === "settings")
       await commands.executeCommand(
         "workbench.action.openSettings",
-        "spook.mcp.enabled",
+        status === "disabled" ? "spook.mcp.enabled" : "spook.studio.browserUrl",
       );
-    else if (status === "missing" || status === "studio") {
+    else if (choice === "reconnect")
+      await commands.executeCommand("spook.reconnect");
+    else if (choice === "list")
+      await commands.executeCommand("workbench.mcp.listServer");
+    else if (choice === "connect")
+      await commands.executeCommand("spook.connect");
+    else {
       const base = await browserHome(remote.home);
-      if (!base || current() !== remote || status === "studio") return;
+      if (
+        !base ||
+        current() !== remote ||
+        !workspace.isTrusted ||
+        status === "studio"
+      )
+        return;
       const link = new URL(
-        "config/integrations/dashboard/add?domain=mcp_server",
+        choice === "integration"
+          ? "config/integrations/integration/mcp_server"
+          : "config/integrations/dashboard/add?domain=mcp_server",
         base,
       );
       if (!(await env.openExternal(Uri.parse(link.href)))) throw new Error();
-    } else await commands.executeCommand("workbench.mcp.listServer");
+    }
   } catch {
     void window.showWarningMessage(
-      "Could not open the MCP settings. Check the home address and VS Code’s MCP support.",
+      t(
+        "Could not open the MCP settings. Check the home address and VS Code’s MCP support.",
+      ),
     );
   }
+}
+
+// Allow the config-entry subscription and saved sign-in to settle, and let
+// an initial workspace mount replace this extension host before prompting.
+export function firstMcpSetup(
+  context: ExtensionContext,
+  current: () => Remote | undefined,
+  status: () => Promise<McpStatus>,
+) {
+  const key = "spook.mcp.setupShown";
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  let disposed = false;
+  let shown = false;
+  context.subscriptions.push({
+    dispose() {
+      disposed = true;
+      clearTimeout(timer);
+    },
+  });
+  const enabled = () =>
+    !disposed &&
+    workspace.isTrusted &&
+    !workspace.getConfiguration("chat").get("disableAIFeatures", false) &&
+    workspace.getConfiguration("spook.mcp").get("enabled", true) &&
+    !!extensions.getExtension("GitHub.copilot-chat");
+  const allowed = () => !shown && enabled() && !context.globalState.get(key);
+  return (remote?: Remote) => {
+    clearTimeout(timer);
+    if (!remote || !allowed()) return;
+    timer = setTimeout(() => {
+      if (current() !== remote || !allowed()) return;
+      void status()
+        .then(async (value) => {
+          if (
+            ![
+              "missing",
+              "inactive",
+              "studio",
+              "signin",
+              "insecure",
+              "address",
+              "internal",
+              "synthetic",
+            ].includes(value) ||
+            current() !== remote ||
+            !allowed()
+          )
+            return;
+          shown = true;
+          void Promise.resolve(context.globalState.update(key, true)).catch(
+            () => {},
+          );
+          await showMcpStatus(
+            remote,
+            value,
+            () => (enabled() ? current() : undefined),
+            undefined,
+            status,
+          );
+        })
+        .catch(() => {
+          /* Optional assistance must never interrupt a connection. */
+        });
+    }, 3000);
+  };
 }

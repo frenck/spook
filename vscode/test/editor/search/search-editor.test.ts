@@ -40,6 +40,7 @@ function host(id = "light.hall") {
   const state = {
     includeManaged: undefined as boolean | undefined,
     queries: [] as string[],
+    searchRequests: [] as object[],
     registry: undefined as
       | {
           entity: (key: string) => string | undefined;
@@ -115,6 +116,7 @@ function host(id = "light.hall") {
           };
         if (type !== "spook/editor/search" || state.managedFailure)
           throw new Error("offline");
+        state.searchRequests.push(args);
         state.afterSearch();
         return {
           files: [
@@ -705,5 +707,28 @@ test("managed script action searches use both spellings and discard changes in o
       locations?.map((hit: { uri: unknown }) => hit.uri),
       stale ? undefined : [h.managedDoc.uri, location.uri],
     );
+  }
+});
+
+test("managed search only advertises scenes when it requests them from a capable home", async () => {
+  for (const supported of [false, true]) {
+    const { state, remote } = host();
+    if (supported)
+      remote.client.result.capabilities.push("editor.search_scenes");
+    window.showInputBox = ({
+      prompt,
+      title,
+    }: {
+      prompt: string;
+      title: string;
+    }) => {
+      assert.equal(title, "Search managed YAML · House");
+      assert.equal(prompt.includes("scenes"), supported);
+      return "wake";
+    };
+    await commands["spook.searchHome"]();
+    assert.deepEqual(state.searchRequests, [
+      supported ? { query: "wake", include_scenes: true } : { query: "wake" },
+    ]);
   }
 });

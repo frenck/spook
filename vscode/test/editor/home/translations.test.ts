@@ -56,7 +56,7 @@ test("one translation request per catalog and connection, even across service re
       },
     },
     [],
-    "nl",
+    "zh-cn",
   );
   assert.equal((await home.actions()).actions[0].name, "Aan");
   home.invalidateActions();
@@ -74,7 +74,7 @@ test("one translation request per catalog and connection, even across service re
     requests,
     ["services", "triggers", "conditions"].map((category) => [
       "frontend/get_translations",
-      { language: "nl", category },
+      { language: "zh-Hans", category },
     ]),
   );
   home.platforms.dispose();

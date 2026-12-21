@@ -2,6 +2,7 @@ import { checkHeap } from "../budgets.ts";
 import assert from "node:assert/strict";
 import {
   appendFileSync,
+  copyFileSync,
   existsSync,
   mkdirSync,
   mkdtempSync,
@@ -23,8 +24,44 @@ import { server } from "./server.mjs";
 // Exercise the actual target domain rather than padding unrelated registry
 // entries. The extra template lights neither poll nor control any devices.
 const extraLights = 512;
+const load = process.env.SPOOK_STUDIO_LOAD;
+if (load) assert.ok(["quiet", "busy"].includes(load));
 function installWorkload(config) {
   installHallway(config);
+  if (load === "busy") {
+    const component = join(config, "custom_components", "studio_traffic");
+    mkdirSync(component, { recursive: true });
+    writeFileSync(
+      join(component, "manifest.json"),
+      JSON.stringify({
+        domain: "studio_traffic",
+        name: "Studio load fixture",
+        version: "1.0.0",
+        documentation: "https://example.test/",
+        codeowners: [],
+      }),
+    );
+    writeFileSync(
+      join(component, "__init__.py"),
+      `from homeassistant.core import callback
+
+async def async_setup(hass, config):
+    count = 0
+
+    @callback
+    def update():
+        nonlocal count
+        for _ in range(40):
+            hass.states.async_set(f"sensor.traffic_{count % 200}", str(count))
+            count += 1
+        hass.loop.call_later(0.02, update)
+
+    update()
+    return True
+`,
+    );
+    appendFileSync(join(config, "configuration.yaml"), "\nstudio_traffic:\n");
+  }
   const lights = Array.from(
     { length: extraLights },
     (_, i) =>
@@ -63,7 +100,25 @@ async function verifyWorkload(home) {
   return lights.size;
 }
 
-async function measure(page, root, traffic, lightCount) {
+const cpuDirectory = process.env.SPOOK_PROFILE_CPU;
+async function profilePhase(traffic, label, stop = false) {
+  if (!cpuDirectory) return;
+  const file = traffic + ".cpu";
+  const prefix = file + "." + label;
+  writeFileSync(file, stop ? "stop" : label);
+  const marker = prefix + (stop ? ".json" : ".started");
+  for (let i = 0; i < 200 && !existsSync(marker); i++) await delay(25);
+  assert.ok(existsSync(marker), "No extension host response for " + marker);
+  if (!stop) return;
+  const cpu = JSON.parse(readFileSync(marker, "utf8"));
+  console.log(label, "extension host CPU (microseconds)", cpu);
+  copyFileSync(
+    prefix + ".cpuprofile",
+    join(cpuDirectory, label + ".cpuprofile"),
+  );
+}
+
+async function measure(page, root, traffic, lightCount, home) {
   const count = () => statSync(traffic).size;
   const results = { lightCount };
   const picker = page.locator(".quick-input-widget");
@@ -91,6 +146,32 @@ async function measure(page, root, traffic, lightCount) {
     .filter({ hasText: "Test Home" })
     .first()
     .waitFor();
+  if (load) {
+    await keyboard.press("F1");
+    await picker
+      .locator("input")
+      .first()
+      .fill(">Home Assistant: Focus on Home View");
+    await rows.filter({ hasText: "Focus on Home View" }).first().click();
+    await page
+      .getByRole("treeitem", { name: /^Automations\b/ })
+      .first()
+      .waitFor();
+    await delay(1500);
+  }
+  async function counter() {
+    if (load !== "busy") return 0;
+    const response = await fetch(home.url + "/api/states/sensor.traffic_0", {
+      headers: { Authorization: "Bearer " + home.token },
+      redirect: "error",
+      signal: AbortSignal.timeout(5000),
+    });
+    assert.ok(response.ok);
+    return Number((await response.json()).state);
+  }
+  const initialCounter = await counter();
+  const loadStart = performance.now();
+  await profilePhase(traffic, "editing");
   await command("Open Script");
   const file = rows.filter({ hasText: "Movie night" }).first();
   await file.waitFor();
@@ -167,7 +248,9 @@ async function measure(page, root, traffic, lightCount) {
   await keyboard.press("ControlOrMeta+Shift+k");
   await line("zaphot").waitFor({ state: "hidden" });
   await error.waitFor({ state: "hidden" });
+  await profilePhase(traffic, "editing", true);
   await delay(1500);
+  await profilePhase(traffic, "idle");
   const initial = count();
   assert.ok(
     initial > 0,
@@ -177,6 +260,22 @@ async function measure(page, root, traffic, lightCount) {
   await delay(5000);
   results.idleMs = Math.round(performance.now() - idle);
   results.idleFrames = count() - initial;
+  await profilePhase(traffic, "idle", true);
+  if (load) {
+    const changes = (await counter()) - initialCounter;
+    assert.ok(load !== "busy" || changes > 0);
+    console.log(
+      "Studio sidebar",
+      load,
+      "changes/s",
+      Math.round((changes * 1000) / (performance.now() - loadStart)),
+    );
+  }
+  assert.equal(
+    results.idleFrames,
+    0,
+    "Unexpected outbound traffic in the idle script",
+  );
   const pairs = () =>
     readFileSync(join(root, "negotiated.jsonl"), "utf8")
       .split("\n")
@@ -200,7 +299,10 @@ async function measure(page, root, traffic, lightCount) {
       const result = JSON.parse(readFileSync(file + label, "utf8"));
       assert.equal(result.label, String(label));
       assert.equal(result.latestOpen, true, "The latest socket is not open");
-      console.log("Studio extension host memory", result);
+      console.log("Studio extension host memory", {
+        ...result,
+        heapMiB: Math.round(result.heapMiB * 10) / 10,
+      });
       return result;
     };
     // Keep the script open as a baseline while a second tab creates
@@ -299,11 +401,6 @@ async function measure(page, root, traffic, lightCount) {
     for (const value of [metric].flat())
       assert.ok(Number.isSafeInteger(value) && value >= 0, "Invalid " + name);
   console.log("Studio measurements", JSON.stringify(results));
-  assert.equal(
-    results.idleFrames,
-    0,
-    "Unexpected outbound traffic in the idle script",
-  );
 }
 
 assert.ok(
@@ -336,6 +433,7 @@ try {
   );
   writeFileSync(join(folder, "automations.yaml"), "[]\n");
   writeFileSync(traffic, "");
+  if (cpuDirectory) writeFileSync(traffic + ".cpu", "");
   if (process.env.SPOOK_PROFILE_MEMORY === "1")
     writeFileSync(traffic + ".memory", "");
   writeFileSync(traffic + ".network", "normal");
@@ -359,7 +457,7 @@ try {
     installed,
     browser,
     traffic,
-    check: (page) => measure(page, root, traffic, lightCount),
+    check: (page) => measure(page, root, traffic, lightCount, home),
   });
 } finally {
   try {

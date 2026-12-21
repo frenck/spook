@@ -1,3 +1,4 @@
+import { t } from "../../i18n.ts";
 import { commands, window, workspace, type ExtensionContext } from "vscode";
 import { displayName, homeHost } from "../../connection/home.ts";
 import type { Remote } from "../../connection/session.ts";
@@ -33,7 +34,7 @@ export function registerBlueprintBrowser(
     const remote = current();
     if (!remote)
       return window.showInformationMessage(
-        "Connect to Home Assistant to browse installed blueprints.",
+        t("Connect to Home Assistant to browse installed blueprints."),
       );
     const active = () => workspace.isTrusted && current() === remote;
     const domains = ["automation", "script"] as const;
@@ -51,10 +52,10 @@ export function registerBlueprintBrowser(
     if (!installed.length) {
       if (partial)
         return window.showWarningMessage(
-          "Could not load installed blueprints.",
+          t("Could not load installed blueprints."),
         );
       return window.showInformationMessage(
-        `No usable blueprints were found on ${remote.name}.`,
+        t("No usable blueprints were found on {0}.", remote.name),
       );
     }
     const rows = installed.map(({ kind, blueprint }) => ({
@@ -65,18 +66,21 @@ export function registerBlueprintBrowser(
     const search = { matchOnDescription: true, matchOnDetail: true };
     const picked = await window.showQuickPick(rows, {
       ...search,
-      title: `Blueprints · ${remote.name} (${homeHost(remote.home)})${partial ? " · Partial" : ""}`,
-      placeHolder:
+      title: `${t("Blueprints")} · ${remote.name} (${homeHost(remote.home)})${partial ? " · " + t("Partial") : ""}`,
+      placeHolder: t(
         "Find a blueprint by name, domain or path to inspect its inputs",
+      ),
     });
     if (!picked || !active()) return;
     const { blueprint } = installed[rows.indexOf(picked)];
     if (!blueprint.inputs.length)
-      return window.showInformationMessage(`${blueprint.name} has no inputs.`);
+      return window.showInformationMessage(
+        t("{0} has no inputs.", blueprint.name),
+      );
     await window.showQuickPick(blueprint.inputs.map(inputRow), {
       ...search,
       title: `${blueprint.name} · ${blueprint.path}`,
-      placeHolder: "Filter blueprint inputs (read-only)",
+      placeHolder: t("Filter blueprint inputs (read-only)"),
     });
   }
   context.subscriptions.push(

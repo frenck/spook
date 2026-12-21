@@ -1,3 +1,4 @@
+import { t } from "../../i18n.ts";
 import type { Remote } from "../../connection/session.ts";
 import type { DocumentKind, ManagedDocument } from "./draft.ts";
 
@@ -20,6 +21,8 @@ export function newConfig(
 ): Config {
   if (kind === "dashboard")
     return source ?? { views: [{ title: "Home", cards: [] }] };
+  if (kind === "scene")
+    return source ? { ...source, name } : { name, entities: {} };
   if (source) {
     // A copy must never start listening to the original's triggers on reload.
     return kind === "automation"
@@ -59,12 +62,12 @@ export async function createDocument(
   path?: string,
 ) {
   if (!canCreate(remote, kind))
-    throw new Error(`Update Spook and reconnect to create a ${kind}.`);
+    throw new Error(t("Update Spook and reconnect to create a {0}.", t(kind)));
   const client = remote.client;
   const command = "spook/editor/create_" + kind;
   if (kind === "dashboard") {
     if (!path || !/^[a-z0-9_-]+-[a-z0-9_-]+$/.test(path))
-      throw new Error("Enter a dashboard URL path containing a hyphen.");
+      throw new Error(t("Enter a dashboard URL path containing a hyphen."));
     const item = await client.request<ManagedDocument>(command, {
       title: name,
       url_path: path,
@@ -72,7 +75,9 @@ export async function createDocument(
     });
     if (item.key !== path)
       throw new Error(
-        "Check the dashboard list before trying again. Home Assistant returned a different path.",
+        t(
+          "Check the dashboard list before trying again. Home Assistant returned a different path.",
+        ),
       );
     return { ref: { kind, id: path }, item };
   }
@@ -80,7 +85,11 @@ export async function createDocument(
   const id = created.entity_id;
   if (!created.loaded || !id)
     throw new Error(
-      `Created “${name}”, but Home Assistant could not confirm it loaded. Check the logs before creating another ${kind}.`,
+      t(
+        "Created “{0}”, but Home Assistant could not confirm it loaded. Check the logs before creating another {1}.",
+        name,
+        t(kind),
+      ),
     );
   // Reopen by the actual registered entity ID. The alias alone cannot identify it.
   const item = await client
@@ -88,11 +97,19 @@ export async function createDocument(
     .catch(() => undefined);
   if (!item || item.key !== created.key)
     throw new Error(
-      `Created “${name}”, but could not reopen it. Check ${id} in Home Assistant.`,
+      t(
+        "Created “{0}”, but could not reopen it. Check {1} in Home Assistant.",
+        name,
+        id,
+      ),
     );
   if (item.revision !== created.revision)
     throw new Error(
-      `Created “${name}”, but it changed before opening. Open ${id} to review the saved version.`,
+      t(
+        "Created “{0}”, but it changed before opening. Open {1} to review the saved version.",
+        name,
+        id,
+      ),
     );
   return { ref: { kind, id }, item };
 }

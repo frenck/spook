@@ -3,7 +3,7 @@ import { placeholders } from "../configuration/tags.ts";
 import type { CompletionSource } from "../completion/source.ts";
 import type { DocumentKind } from "../drafts/draft.ts";
 import { collectScriptLinks } from "../navigation/script-links.ts";
-import { scanTargets } from "../targets/target-references.ts";
+import { targetsInMap } from "../targets/target-references.ts";
 import { scanTemplateNames } from "../templates/template-names.ts";
 
 const helpers = new Set([
@@ -37,26 +37,32 @@ function* templateUses(source: string, start: number): Generator<Use> {
   }
 }
 
-// Only count actual targets, direct script invocations and literal Jinja reads.
-// Data and service names can look like entity IDs even in valid YAML.
-export function entityUses(
-  text: string,
-  kind?: DocumentKind,
-): Use[] | undefined {
-  const targets = kind ? scanTargets(text, kind, true) : [];
-  if (!targets) return;
-  const uses = new Map<number, string>();
-  for (const target of targets)
-    if (target.kind === "entity") uses.set(target.start, target.id);
-
+export function parseEntitySource(text: string) {
   const lines = new LineCounter();
   const doc = parseDocument(text, {
+    prettyErrors: false,
     stringKeys: true,
     customTags: placeholders,
     lineCounter: lines,
     logLevel: "error",
   });
+  return { doc, lines };
+}
+
+// Only count actual targets, direct script invocations and literal Jinja reads.
+// Data and service names can look like entity IDs even in valid YAML.
+export function entityUses(
+  text: string,
+  kind?: DocumentKind,
+  { doc, lines } = parseEntitySource(text),
+): Use[] | undefined {
   if (doc.errors.length || doc.warnings.length) return;
+  const uses = new Map<number, string>();
+  if (kind) {
+    if (!isMap(doc.contents)) return;
+    for (const target of targetsInMap(text, kind, doc.contents))
+      if (target.kind === "entity") uses.set(target.start, target.id);
+  }
   if (kind && kind !== "dashboard" && isMap(doc.contents)) {
     const scripts = collectScriptLinks(text, lines);
     scripts.calls(doc.contents);

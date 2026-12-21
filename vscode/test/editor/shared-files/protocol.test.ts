@@ -2,7 +2,10 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import type { Remote } from "../../../src/connection/session.ts";
 import {
+  changeDirectory,
   listShared,
+  moveConfiguration,
+  saveConfiguration,
   readShared,
 } from "../../../src/editor/shared-files/protocol.ts";
 
@@ -47,6 +50,30 @@ test("paths and capabilities are checked before any request", async () => {
   assert.deepEqual(valid.calls, []);
 });
 
+test("legacy sharing cannot authorize configuration mutations", async () => {
+  const revision = "a".repeat(64);
+  const { remote, calls } = fixture({ revision });
+  await assert.rejects(
+    saveConfiguration(remote, path, revision, new TextEncoder().encode("a: b")),
+    /Update Spook/,
+  );
+  await assert.rejects(moveConfiguration(remote, path, revision), /Update Spook/);
+  await assert.rejects(changeDirectory(remote, "packages/new"), /Update Spook/);
+  assert.deepEqual(calls, []);
+});
+
+test("reject duplicate write and directory grants", async () => {
+  const files = [path, "configuration.yaml"];
+  for (const grant of [
+    { writable: [path, path] },
+    { managed_directories: ["packages", "packages"] },
+  ]) {
+    const { remote } = fixture({ files, ...grant });
+    remote.client.result.capabilities.push("editor.configuration_files");
+    await assert.rejects(listShared(remote, true), /invalid list/);
+  }
+});
+
 test("invalid responses never disclose partial paths or file contents", async () => {
   for (const files of [
     [path, path],
@@ -71,4 +98,62 @@ test("invalid responses never disclose partial paths or file contents", async ()
         e.message.includes("unavailable"),
     );
   }
+});
+
+test("remote saves screen common literal credentials before sending YAML", async () => {
+  const { remote, calls } = fixture({ revision: "a".repeat(64) });
+  remote.client.result.capabilities.push("editor.configuration_files");
+  const save = (value: string) =>
+    saveConfiguration(
+      remote,
+      path,
+      "b".repeat(64),
+      new TextEncoder().encode(value),
+    );
+  for (const value of [
+    "password:   private",
+    "http:\n  api_key: 'private'",
+    "# access_token: private",
+    "url: http://user:pass@example.org",
+    "-----BEGIN RSA PRIVATE KEY-----",
+  ])
+    await assert.rejects(save(value), /Nothing was sent/);
+  assert.equal(calls.length, 0);
+  await save("password: !secret example");
+  assert.equal(calls.length, 1);
+});
+
+test("template files belong only to the mounted workspace and require an existing revision", async () => {
+  const template = "custom_templates/rooms/lights.jinja";
+  const revision = "a".repeat(64);
+  const text = "{% macro dim() %}{{ 5 }}{% endmacro %}";
+  const { remote, calls } = fixture({
+    text,
+    revision,
+    files: [template],
+    writable: [template],
+  });
+  remote.client.result.capabilities.push("editor.configuration_files");
+  assert.deepEqual(await listShared(remote, true), [template]);
+  assert.equal(await readShared(remote, template, true), text);
+  const bytes = new TextEncoder().encode(text);
+  assert.equal(
+    await saveConfiguration(remote, template, revision, bytes),
+    revision,
+  );
+  await assert.rejects(readShared(remote, template), /unavailable/);
+  await assert.rejects(
+    saveConfiguration(remote, template, undefined, bytes),
+    /unavailable/,
+  );
+  await assert.rejects(
+    saveConfiguration(
+      remote,
+      template,
+      revision,
+      new TextEncoder().encode("{% set password = 'hidden' %}"),
+    ),
+    /credential/,
+  );
+  assert.equal(calls.length, 3);
 });

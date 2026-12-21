@@ -1,3 +1,4 @@
+import { t } from "../../../i18n.ts";
 import { lineAround, pathPosition } from "../../blueprints/paths.ts";
 import {
   localValueIssues,
@@ -97,18 +98,18 @@ async function load(
   try {
     const text = await data.readBlueprint(path);
     if (text === undefined)
-      return { path, problem: "Blueprint not found in this configuration." };
+      return { path, problem: t("Blueprint not found in this configuration.") };
     const model = blueprint(text);
     if (!model)
-      return { path, problem: "Could not read the blueprint definition." };
+      return { path, problem: t("Could not read the blueprint definition.") };
     if (model.domain !== domain)
       return {
         path,
-        problem: "The blueprint domain does not match this configuration.",
+        problem: t("The blueprint domain does not match this configuration."),
       };
     return { path, model };
   } catch {
-    return { path, problem: "Could not read the blueprint file." };
+    return { path, problem: t("Could not read the blueprint file.") };
   }
 }
 
@@ -135,7 +136,7 @@ export async function blueprintProblems(
       result.push({
         start: 0,
         end: 1,
-        message: "The blueprint domain does not match its directory.",
+        message: t("The blueprint domain does not match its directory."),
       });
     return result;
   }

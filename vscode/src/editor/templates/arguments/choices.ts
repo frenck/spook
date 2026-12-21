@@ -1,3 +1,4 @@
+import { t } from "../../../i18n.ts";
 import {
   triggerCard,
   triggerGroups,
@@ -20,6 +21,7 @@ import { targetKinds } from "./targets.ts";
 
 type Call = NonNullable<TemplatePosition["call"]>;
 type Choice = {
+  entityPreview?: import("../../completion/completion-items.ts").Suggestion["entityPreview"];
   value: string;
   detail: string;
   displayName?: string;
@@ -55,11 +57,11 @@ async function integrations(data: HomeData, ids: boolean) {
     }));
   const options = new Map<string, Choice>();
   for (const { domain, title } of entries) {
-    options.set(domain, { value: domain, detail: "Integration domain" });
+    options.set(domain, { value: domain, detail: t("Integration domain") });
     if (title)
       options.set(title, {
         value: title,
-        detail: "Configuration entry · " + domain,
+        detail: t("Configuration entry · {0}", domain),
       });
   }
   const registry = await data.targets();
@@ -70,7 +72,7 @@ async function integrations(data: HomeData, ids: boolean) {
           if (!options.has(domain))
             options.set(domain, {
               value: domain,
-              detail: "Integration domain",
+              detail: t("Integration domain"),
             });
         }
     }
@@ -171,15 +173,18 @@ async function choices(
   const groups = await Promise.all(
     kinds.map(async (kind) => {
       const items = await targetItems(data, kind, "", undefined, hover);
-      return items.map(({ label, filterText, displayName, detail, card }) => ({
-        displayName,
-        value: label,
-        search: filterText,
-        detail: [kind[0].toUpperCase() + kind.slice(1), detail]
-          .filter(Boolean)
-          .join(" · "),
-        card,
-      }));
+      return items.map(
+        ({ label, filterText, displayName, detail, card, entityPreview }) => ({
+          entityPreview,
+          displayName,
+          value: label,
+          search: filterText,
+          detail: [kind[0].toUpperCase() + kind.slice(1), detail]
+            .filter(Boolean)
+            .join(" · "),
+          card,
+        }),
+      );
     }),
   );
   return [...(named ? await byName(data, kind) : []), ...groups.flat()];

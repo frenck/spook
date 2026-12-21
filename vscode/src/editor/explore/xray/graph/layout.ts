@@ -1,3 +1,5 @@
+import { locale, t } from "../../../../i18n.ts";
+import { htmlText, scriptValue } from "../../../../webview-text.ts";
 import type { GraphModel } from "./model.ts";
 
 type Group = GraphModel["groups"][number];
@@ -20,12 +22,12 @@ function card(row: Group["rows"][number]) {
   return `<li>
     <div class="card">
       <button class="node" ${action}>
-        <span class="kind">${escape(row.kind)}${row.missing ? " <strong>Missing</strong>" : ""}</span>
+        <span class="kind">${htmlText(row.kind)}${row.missing ? ` <strong>${htmlText("Missing")}</strong>` : ""}</span>
         <b>${name}</b>
         ${row.id === row.name ? "" : `<code>${escape(row.id)}</code>`}
         ${row.evidence ? `<span class="detail">${escape(row.evidence)}</span>` : ""}
       </button>
-      ${row.source ? `<button class="source" data-action="source" data-key="${key}" aria-label="Show in YAML for ${name}">Show in YAML</button>` : ""}
+      ${row.source ? `<button class="source" data-action="source" data-key="${key}" aria-label="${htmlText("Show in YAML for {0}", row.name)}">${htmlText("Show in YAML")}</button>` : ""}
     </div>
   </li>`;
 }
@@ -125,7 +127,7 @@ li::before { content: ""; position: absolute; left: 2rem; top: 0; height: .8rem;
 }
 `;
 
-const script = `
+const script = () => `
 (() => {
   const vscode = acquireVsCodeApi();
   document.addEventListener("click", event => {
@@ -159,7 +161,7 @@ const script = `
       section.querySelector("small").textContent = count;
       matches += count;
     }
-    status.textContent = !query ? "" : matches ? matches + (matches === 1 ? " match" : " matches") : "No matching relationships.";
+    status.textContent = !query ? "" : matches === 1 ? ${scriptValue(t("1 match"))} : matches ? ${scriptValue(t("{0} matches", "{0}"))}.replace("{0}", matches) : ${scriptValue(t("No matching relationships."))};
   });
 
   document.addEventListener("keydown", event => {
@@ -183,7 +185,7 @@ export function graphHtml(model: GraphModel, nonce: string): string {
   const token = escape(nonce);
   const groups = model.groups.filter((group) => group.rows.length);
   return `<!doctype html>
-<html lang="en">
+<html lang="${escape(locale)}">
 <head>
   <meta charset="utf-8">
   <meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; form-action 'none'; style-src 'nonce-${token}'; script-src 'nonce-${token}'">
@@ -193,10 +195,10 @@ export function graphHtml(model: GraphModel, nonce: string): string {
 </head>
 <body>
   <nav aria-label="X-ray">
-    ${model.back ? '<button data-action="back">← Back</button>' : ""}
-    <button data-action="refresh">Refresh</button>
-    ${model.inspect ? '<button data-action="inspect">Inspect entity</button>' : ""}
-    ${groups.length ? '<input type="search" aria-label="Filter relationships" aria-keyshortcuts="/" placeholder="Filter by name, ID or role (/)" />' : ""}
+    ${model.back ? `<button data-action="back">← ${htmlText("Back")}</button>` : ""}
+    <button data-action="refresh">${htmlText("Refresh")}</button>
+    ${model.inspect ? `<button data-action="inspect">${htmlText("Inspect entity")}</button>` : ""}
+    ${groups.length ? `<input type="search" aria-label="${htmlText("Filter relationships")}" aria-keyshortcuts="/" placeholder="${htmlText("Filter by name, ID or role (/)")}" />` : ""}
   </nav>
   <main>
     <header>
@@ -204,10 +206,10 @@ export function graphHtml(model: GraphModel, nonce: string): string {
       ${model.subtitle ? `<code>${escape(model.subtitle)}</code>` : ""}
     </header>
     ${model.notes.length ? `<p class="notes">${model.notes.map(escape).join(" ")}</p>` : ""}
-    <div role="status">${groups.length ? "" : "No relationships found."}</div>
+    <div role="status">${groups.length ? "" : htmlText("No relationships found.")}</div>
     ${groups.map(branch).join("")}
   </main>
-  <script nonce="${token}">${script}</script>
+  <script nonce="${token}">${script()}</script>
 </body>
 </html>`;
 }

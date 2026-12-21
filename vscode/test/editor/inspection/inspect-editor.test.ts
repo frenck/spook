@@ -1,3 +1,4 @@
+import { useDutch } from "../../dutch.ts";
 import assert from "node:assert/strict";
 import { registerHooks } from "node:module";
 import test from "node:test";
@@ -30,7 +31,7 @@ const { registerInspection } =
   await import("../../../src/editor/inspection/inspect-editor.ts");
 hooks.deregister();
 
-function host() {
+function host(key = "hall") {
   const internal: string[] = [];
   const external: string[] = [];
   const state = {
@@ -39,7 +40,7 @@ function host() {
     current: undefined as Remote | undefined,
   };
   const item = {
-    key: "hall",
+    key,
     revision: "one",
     config: { actions: [] },
     ownership: "managed" as const,
@@ -129,4 +130,15 @@ test("successful integrated browser opens no external page and double failure re
   env.openExternal = async () => false;
   await assert.rejects(failure.start(), /Could not open Home Assistant/);
   assert.equal(failure.state.stops, 1);
+});
+
+test("an invalid automation ID is explained in Dutch before opening the browser", async (context) => {
+  useDutch(context);
+  const h = host("bad/id");
+  await assert.rejects(
+    h.start(),
+    /Kan deze automatiserings-ID niet openen in de browser/,
+  );
+  assert.deepEqual(h.internal, []);
+  assert.deepEqual(h.external, []);
 });

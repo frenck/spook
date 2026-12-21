@@ -1,3 +1,4 @@
+import { t } from "../../i18n.ts";
 import {
   commands,
   env,
@@ -38,23 +39,25 @@ export function registerInspection(
   async function start(doc: TextDocument, draft: Draft, preview = false) {
     const remote = current();
     if (!remote || remote.home !== draft.home)
-      throw new Error("Connect to the home that owns this draft first.");
+      throw new Error(t("Connect to the home that owns this draft first."));
     if (!remote.client.result.capabilities.includes("editor.inspect"))
-      throw new Error("Update Spook in Home Assistant to use inspection.");
+      throw new Error(t("Update Spook in Home Assistant to use inspection."));
     const client = remote.client;
     const kind = draft.kind;
     if (
       kind === "script" &&
       !client.result.capabilities.includes("script.inspect")
     )
-      throw new Error("Update Spook in Home Assistant to inspect scripts.");
+      throw new Error(t("Update Spook in Home Assistant to inspect scripts."));
     if (
       preview &&
       (kind !== "dashboard" ||
         !client.result.capabilities.includes("editor.preview_card"))
     )
       throw new Error(
-        "Open a dashboard with a version of Spook that supports card previews.",
+        t(
+          "Open a dashboard with a version of Spook that supports card previews.",
+        ),
       );
     stop();
     const id = generation;
@@ -69,7 +72,13 @@ export function registerInspection(
       kind !== "dashboard" &&
       (!key || key === "." || key === ".." || /[/?#\\]/.test(key))
     )
-      throw new Error("Cannot open this " + kind + " ID in the browser.");
+      throw new Error(
+        kind === "automation"
+          ? t("Cannot open this automation ID in the browser.")
+          : kind === "scene"
+            ? t("Cannot open this scene ID in the browser.")
+            : t("Cannot open this script ID in the browser."),
+      );
     const route =
       kind !== "dashboard"
         ? "config/" + kind + "/edit/" + encodeURIComponent(key)
@@ -143,7 +152,7 @@ export function registerInspection(
       }
       const external = await env.openExternal(Uri.parse(url.href));
       if (!active()) return end();
-      if (!external) throw new Error("Could not open Home Assistant.");
+      if (!external) throw new Error(t("Could not open Home Assistant."));
     } catch (error) {
       if (!active()) return end();
       end();

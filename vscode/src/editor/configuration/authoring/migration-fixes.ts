@@ -1,3 +1,4 @@
+import { t } from "../../../i18n.ts";
 import {
   CodeAction,
   CodeActionKind,
@@ -52,7 +53,10 @@ export function registerMigrationFixes(
             continue;
           const change = removal(doc.getText(), match.start, match.end);
           if (!change) continue;
-          const title = `Remove obsolete ${match.platform ?? match.domain} YAML… (verify settings in Home Assistant first)`;
+          const title = t(
+            "Remove obsolete {0} YAML… (verify settings in Home Assistant first)",
+            match.platform ?? match.domain,
+          );
           const action = new CodeAction(title, CodeActionKind.QuickFix);
           action.diagnostics = [diagnostic];
           // Resolve only on selection. A link or document can change while the menu is open.

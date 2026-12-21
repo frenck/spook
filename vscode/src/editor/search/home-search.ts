@@ -1,3 +1,4 @@
+import { t } from "../../i18n.ts";
 import {
   isMap,
   isScalar,
@@ -21,6 +22,7 @@ import { WorkspaceIndex } from "../workspace/workspace-model.ts";
 
 export type SearchFile = {
   local?: LocalDraft;
+  label?: string;
   ref: DocumentRef;
   key: string;
   text: string;
@@ -28,15 +30,25 @@ export type SearchFile = {
 export type SearchMode = "text" | "reference" | "dashboard";
 export type SearchResults = ReturnType<typeof searchFiles>;
 
-export async function savedFiles(remote: Remote, query: string) {
+export async function savedFiles(
+  remote: Remote,
+  query: string,
+  includeScenes = false,
+) {
   if (!remote.client.result.capabilities.includes("editor.search"))
     throw new Error(
-      "Update Spook in Home Assistant and reconnect to search managed YAML.",
+      t("Update Spook in Home Assistant and reconnect to search managed YAML."),
     );
   if (!query.trim() || query.length > 200 || /[\r\n]/.test(query))
-    throw new Error("Enter a search term of up to 200 characters on one line.");
+    throw new Error(
+      t("Enter a search term of up to 200 characters on one line."),
+    );
   const result = await remote.client.request<unknown>("spook/editor/search", {
     query,
+    ...(includeScenes &&
+    remote.client.result.capabilities.includes("editor.search_scenes")
+      ? { include_scenes: true }
+      : {}),
   });
   return readFiles(result);
 }
@@ -47,14 +59,19 @@ export function readFiles(result: unknown) {
     !Array.isArray(result.files) ||
     typeof result.truncated !== "boolean"
   )
-    throw new Error("Invalid document list from Home Assistant.");
+    throw new Error(t("Invalid document list from Home Assistant."));
   // Validate addresses exactly as we do for the virtual filesystem.
   new WorkspaceIndex(result.files);
   const files: SearchFile[] = result.files.map(
     ({ kind, id, key, config, revision }) => {
       if (!mapping(config) || typeof revision !== "string" || !revision)
-        throw new Error("Invalid document from Home Assistant.");
-      return { ref: { kind, id }, key, text: render(config) };
+        throw new Error(t("Invalid document from Home Assistant."));
+      const name =
+        config[
+          kind === "dashboard" ? "title" : kind === "scene" ? "name" : "alias"
+        ];
+      const label = typeof name === "string" && name.trim() ? name : undefined;
+      return { ref: { kind, id }, key, text: render(config), label };
     },
   );
   return { files, truncated: result.truncated };
@@ -189,16 +206,22 @@ export async function deletionImpact(
   const result = searchFiles(saved, [], query, mode);
   const ids = [...new Set(result.hits.map((hit) => hit.file.ref.id))];
   const detail = ids.length
-    ? "Possible references in saved YAML: " +
-      ids.slice(0, 3).join(", ") +
-      (ids.length > 3 ? " and " + (ids.length - 3) + " more." : ".")
-    : "No literal references found in the saved YAML checked.";
+    ? t(
+        "Possible references in saved YAML: {0}.",
+        [
+          ids.slice(0, 3).join(", "),
+          ids.length > 3 && t("and {0} more", ids.length - 3),
+        ]
+          .filter(Boolean)
+          .join(" "),
+      )
+    : t("No literal references found in the saved YAML checked.");
   return {
     query,
     result,
     detail:
       detail +
-      (result.truncated ? " Results are partial." : "") +
-      " Dynamic references and unmanaged files may be missed.",
+      (result.truncated ? t(" Results are partial.") : "") +
+      t(" Dynamic references and unmanaged files may be missed."),
   };
 }

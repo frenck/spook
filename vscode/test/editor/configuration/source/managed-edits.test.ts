@@ -24,9 +24,10 @@ function existing(kind: DocumentKind, id: string, address = home) {
   );
 }
 
-test("only automations and scripts have a managed YAML file", () => {
+test("automations, scripts and scenes have a managed YAML file", () => {
   assert.equal(managedFile("automation"), "automations.yaml");
   assert.equal(managedFile("script"), "scripts.yaml");
+  assert.equal(managedFile("scene"), "scenes.yaml");
   assert.equal(managedFile("dashboard"), undefined);
 });
 

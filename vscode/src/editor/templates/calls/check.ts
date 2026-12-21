@@ -1,3 +1,4 @@
+import { t } from "../../../i18n.ts";
 import { typo } from "../../validation/input-schema.ts";
 import type { Callable } from "../template-functions.ts";
 import type { Call } from "./scan.ts";
@@ -38,7 +39,7 @@ export function checkCall(call: Call, fn: Callable): CallProblem[] {
             start,
             end,
             code: "template.call.positional",
-            message: "Put positional arguments before keyword arguments.",
+            message: t("Put positional arguments before keyword arguments."),
           },
         ];
       const param = positional[count++];
@@ -48,7 +49,10 @@ export function checkCall(call: Call, fn: Callable): CallProblem[] {
           start,
           end,
           code: "template.call.excess",
-          message: `“${fn.name}” does not accept another positional argument.`,
+          message: t(
+            "“{0}” does not accept another positional argument.",
+            fn.name,
+          ),
         });
       continue;
     }
@@ -60,7 +64,7 @@ export function checkCall(call: Call, fn: Callable): CallProblem[] {
         start,
         end,
         code: "template.call.duplicate",
-        message: `“${name}” was already supplied to “${fn.name}”.`,
+        message: t("“{0}” was already supplied to “{1}”.", name, fn.name),
       });
       continue;
     }
@@ -72,7 +76,11 @@ export function checkCall(call: Call, fn: Callable): CallProblem[] {
           start,
           end,
           code: "template.call.positional",
-          message: `“${fn.name}” requires “${name}” to be passed by position.`,
+          message: t(
+            "“{0}” requires “{1}” to be passed by position.",
+            fn.name,
+            name,
+          ),
         });
         continue;
       }
@@ -80,7 +88,7 @@ export function checkCall(call: Call, fn: Callable): CallProblem[] {
         start,
         end,
         code: "template.call.keyword",
-        message: `“${fn.name}” does not accept the keyword “${name}”.`,
+        message: t("“{0}” does not accept the keyword “{1}”.", fn.name, name),
       };
       unsupported.set(name, problem);
       problems.push(problem);
@@ -117,7 +125,11 @@ export function checkCall(call: Call, fn: Callable): CallProblem[] {
       start: call.start,
       end: call.end,
       code: "template.call.missing",
-      message: `“${fn.name}” requires ${missing.map((p) => `“${p.name}”`).join(", ")}.`,
+      message: t(
+        "“{0}” requires {1}.",
+        fn.name,
+        missing.map((p) => `“${p.name}”`).join(", "),
+      ),
     });
   return problems;
 }

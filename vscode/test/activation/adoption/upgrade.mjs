@@ -7,7 +7,7 @@ import { linkFolder } from "../studio/live.mjs";
 import { server } from "../studio/server.mjs";
 import { checkIntegration } from "./actions.mjs";
 import { installIntegration } from "./integration.mjs";
-import { checkMixed, installMixed } from "./mixed.mjs";
+import { checkMixed, checkSecretLogs, installMixed } from "./mixed.mjs";
 import { stageRollbackDraft } from "./rollback.mjs";
 import { checkDraftPair, installDraftPair } from "./two-drafts.mjs";
 
@@ -81,11 +81,12 @@ export async function checkUpgrade({
     let checkRollback;
     const current = await launch("dist/spook.vsix", async (page) => {
       await checkIntegration(page, home);
-      await checkMixed(page, folder);
+      await checkMixed(page, folder, home);
       await checkDraftPair(page, home);
       checkRollback = await stageRollbackDraft(page, home);
     });
     assert.notEqual(current, older);
+    checkSecretLogs(profile, home.token);
     console.log(
       "Reused the workspace link and verified all three adoption workflows after upgrading to",
       current,

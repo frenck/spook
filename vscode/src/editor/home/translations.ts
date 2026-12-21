@@ -1,3 +1,4 @@
+import { homeAssistantLanguage } from "../../i18n.ts";
 import { mapping } from "../../protocol/values.ts";
 import type { EditorClient } from "../../protocol/client.ts";
 import type { Entity } from "./entities.ts";
@@ -19,7 +20,7 @@ export function translations(
     try {
       const result = await client.request<{ resources: unknown }>(
         "frontend/get_translations",
-        { language, category },
+        { language: homeAssistantLanguage(language), category },
       );
       if (mapping(result?.resources)) return result.resources;
     } catch {

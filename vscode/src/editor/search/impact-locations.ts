@@ -1,3 +1,4 @@
+import { t } from "../../i18n.ts";
 import {
   CodeLens,
   commands,
@@ -73,8 +74,8 @@ export function impactLocations(
                 new CodeLens(new Range(index + 2, 0, index + 2, 0), {
                   title:
                     hit.kind === "dashboard"
-                      ? "Open Dashboard"
-                      : "Inspect Entity",
+                      ? t("Open Dashboard")
+                      : t("Inspect Entity"),
                   command: inspectCommand,
                   arguments: [key, index],
                 }),
@@ -118,13 +119,13 @@ export function impactLocations(
           hit.role,
           hit.id,
           hit.name !== hit.id && compact(hit.name, 120),
-          hit.via && "Via " + compact(hit.via, 200),
+          hit.via && t("Via {0}", compact(hit.via, 200)),
         ]
           .filter(Boolean)
           .join(" · "),
       );
       const text = [
-        "Saved X-ray snapshot · " + id + " · " + group,
+        t("Saved X-ray snapshot") + " · " + id + " · " + t(group),
         "",
         ...lines,
       ].join("\n");
@@ -139,7 +140,7 @@ export function impactLocations(
         Uri.from({
           scheme,
           authority: crypto.randomUUID(),
-          path: "/X-ray · " + group + ".txt",
+          path: "/X-ray · " + t(group) + ".txt",
         });
       if (previous) reports.delete(uri.toString());
       if (reports.size >= 32) {

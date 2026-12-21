@@ -1,9 +1,10 @@
+import { compareText, t } from "../../../i18n.ts";
 import { commands, window, type ExtensionContext, type Uri } from "vscode";
 import { displayName, homeHost, studioHome } from "../../../connection/home.ts";
 import type { Remote } from "../../../connection/session.ts";
-import { mapping } from "../../../protocol/values.ts";
 import type { Draft } from "../../drafts/draft.ts";
 import type { ExplorerFile } from "../explorer-model.ts";
+import { registryChangeError, registryTarget } from "../registry-change.ts";
 import { labelOptions, labelsConfirmed, type Label } from "./label-options.ts";
 
 type Expected = NonNullable<ReturnType<typeof labelOptions>>["expected"];
@@ -15,7 +16,11 @@ async function applyLabels(
   address: string,
 ) {
   const unconfirmed = new Error(
-    `Could not confirm the labels for ${expected.entity_id} on ${address}. Refresh that home's Explorer before trying again.`,
+    t(
+      "Could not confirm the labels for {0} on {1}. Refresh the home view before trying again.",
+      expected.entity_id,
+      address,
+    ),
   );
   let result: unknown;
   try {
@@ -24,21 +29,13 @@ async function applyLabels(
       labels,
     });
   } catch (error) {
-    if (mapping(error) && error.code === "conflict")
-      throw new Error(
+    throw registryChangeError(
+      error,
+      t(
         "The document or labels changed in Home Assistant. Refresh and choose again.",
-      );
-    if (
-      mapping(error) &&
-      [
-        "unauthorized",
-        "not_editable",
-        "negotiation_required",
-        "storage_error",
-      ].includes(String(error.code))
-    )
-      throw error;
-    throw unconfirmed;
+      ),
+      unconfirmed,
+    );
   }
   if (!labelsConfirmed(result, expected.entity_id, labels)) throw unconfirmed;
 }
@@ -52,43 +49,26 @@ export function registerLabelChange(
     const remote = current();
     if (!remote?.client.result.capabilities.includes("editor.change_labels")) {
       void window.showInformationMessage(
-        "Connect to a home with a version of Spook that supports label changes.",
+        t(
+          "Connect to a home with a version of Spook that supports label changes.",
+        ),
       );
       return;
     }
-    const node = source && "ref" in source ? source : undefined;
-    const uri =
-      source && !("ref" in source)
-        ? source
-        : window.activeTextEditor?.document.uri;
-    const draft = !node && uri ? lookup(uri) : undefined;
-    const ref = node?.ref ?? draft?.ref;
-    if (
-      !ref ||
-      ref.kind === "dashboard" ||
-      (node ? node.remote !== remote : draft?.home !== remote.home)
-    ) {
-      void window.showInformationMessage(
-        "Select a managed automation or script from the connected home.",
-      );
-      return;
-    }
-
+    const target = registryTarget(source, remote, lookup);
+    if (!target) return;
+    const { node, uri, draft, ref } = target;
     const id = ref.id;
     const value = await remote.client.request("spook/editor/label_options", {
       entity_id: id,
     });
     if (current() !== remote) return;
     const options = labelOptions(value, id);
-    if (
-      !options ||
-      (draft &&
-        (draft.key !== options.expected.key ||
-          draft.revision !== options.expected.revision)) ||
-      (node?.traceKey && node.traceKey !== options.expected.key)
-    )
+    if (!options || !target.matches(options.expected))
       throw new Error(
-        "This document or its labels changed. Refresh the Explorer or reload the document before changing labels.",
+        t(
+          "This document or its labels changed. Refresh the home view or reload the document before changing labels.",
+        ),
       );
     const { expected, available } = options;
     const here = () =>
@@ -103,14 +83,14 @@ export function registerLabelChange(
     const host = homeHost(remote.home);
     if (!available.length) {
       void window.showInformationMessage(
-        `No labels exist on ${host}. Create one in Home Assistant first.`,
+        t("No labels exist on {0}. Create one in Home Assistant first.", host),
       );
       return;
     }
 
     const before = new Set(expected.current.map((label) => label.id));
     const choices = available
-      .sort((a, b) => a.name.localeCompare(b.name) || a.id.localeCompare(b.id))
+      .sort((a, b) => compareText(a.name, b.name) || compareText(a.id, b.id))
       .map((label) => ({
         label: displayName(label.name, label.id),
         description: label.id,
@@ -118,9 +98,10 @@ export function registerLabelChange(
         value: label,
       }));
     const picked = await window.showQuickPick(choices, {
-      title: `Change labels · ${id} · ${host}`,
-      placeHolder:
+      title: `${t("Change labels")} · ${id} · ${host}`,
+      placeHolder: t(
         "Select the labels to keep or add. Clear all to remove every label.",
+      ),
       canPickMany: true,
       matchOnDescription: true,
     });
@@ -135,17 +116,17 @@ export function registerLabelChange(
     });
     if (!changes.length) return;
     const address = remote.home === studioHome ? host : remote.home;
-    const confirm = "Change Labels";
+    const confirm = t("Change Labels");
     const answer = await window.showWarningMessage(
-      `Change labels for ${id} on ${remote.name}?`,
+      t("Change labels for {0} on {1}?", id, remote.name),
       { modal: true, detail: [address, ...changes].join("\n") },
       confirm,
     );
-    if (answer !== confirm || !here()) return;
+    if (!answer || !here()) return;
     await applyLabels(remote, expected, selected, address);
     if (here())
       window.setStatusBarMessage(
-        `$(check) Updated labels for ${id} · ${host}`,
+        "$(check) " + t("Updated labels for {0}", id) + " · " + host,
         3500,
       );
   }
@@ -160,7 +141,7 @@ export function registerLabelChange(
           void window.showErrorMessage(
             error instanceof Error
               ? error.message
-              : "Could not change these labels.",
+              : t("Could not change these labels."),
           );
         }
       },

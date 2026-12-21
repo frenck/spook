@@ -1,3 +1,5 @@
+import { t } from "../../i18n.ts";
+import { inputPanel, type PickInputs } from "./inputs.ts";
 import { matchesInspection } from "./inspection-target.ts";
 import {
   commands,
@@ -17,7 +19,9 @@ export function registerTemplateInspection(
   context: ExtensionContext,
   current: () => Remote | undefined,
   resolve: ResolveSource,
+  pick?: PickInputs,
 ) {
+  let panel: ReturnType<typeof inputPanel> | undefined;
   const snapshots = new Map<string, string>();
   const scheme = "spook-template";
   const changed = new EventEmitter<Uri>();
@@ -30,6 +34,8 @@ export function registerTemplateInspection(
 
   function clear() {
     cancel();
+    panel?.dispose();
+    panel = undefined;
     const previous = [...snapshots.keys()];
     snapshots.clear();
     for (const address of previous) changed.fire(Uri.parse(address));
@@ -50,11 +56,11 @@ export function registerTemplateInspection(
       });
     } catch {
       snapshots.delete(uri.toString());
-      void window.showErrorMessage("Could not open the template preview.");
+      void window.showErrorMessage(t("Could not open the template preview."));
     }
   }
 
-  async function inspect(render: boolean, guard: unknown) {
+  async function inspect(render: boolean, guard: unknown, inputs = false) {
     const editor = window.activeTextEditor;
     if (!editor || !matchesInspection(editor, guard)) return;
     cancel();
@@ -90,14 +96,16 @@ export function registerTemplateInspection(
       if (!template) {
         void window.showInformationMessage(
           render
-            ? "Select a Jinja expression or place the cursor inside a YAML template."
-            : "Place the cursor inside a YAML scalar containing a template.",
+            ? t(
+                "Select a Jinja expression or place the cursor inside a YAML template.",
+              )
+            : t("Place the cursor inside a YAML scalar containing a template."),
         );
         return;
       }
       if (!render) {
         return show(
-          "Decoded template",
+          t("Decoded template"),
           template + "\n\nEscaped value\n\n" + JSON.stringify(template),
         );
       }
@@ -108,8 +116,45 @@ export function registerTemplateInspection(
         remote !== current()
       ) {
         void window.showInformationMessage(
-          "Connect to the home linked to this document in a trusted workspace.",
+          t(
+            "Connect to the home linked to this document in a trusted workspace.",
+          ),
         );
+        return;
+      }
+      if (inputs) {
+        if (
+          /!secret\b/i.test(template) ||
+          /(?:^|\/)secrets\.ya?ml$/i.test(document.uri.path)
+        ) {
+          void window.showInformationMessage(
+            t("Choose a template without secrets."),
+          );
+          return;
+        }
+        panel?.dispose();
+        const available = () =>
+          current() === remote &&
+          workspace.isTrusted &&
+          !document.isClosed &&
+          version === document.version &&
+          source.current();
+        const domain = source.kind;
+        const opened = inputPanel(
+          remote,
+          template,
+          available,
+          pick &&
+            !source.templateFlow &&
+            !source.templateEntity &&
+            (domain === "script" || domain === "automation")
+            ? () => pick(remote, document, start, domain, available)
+            : undefined,
+        );
+        panel = opened;
+        opened.onDidDispose(() => {
+          if (panel === opened) panel = undefined;
+        });
         return;
       }
       const result = await renderOnce(
@@ -125,16 +170,22 @@ export function registerTemplateInspection(
         !source.templateEntity &&
         (source.kind === "script" || source.kind === "automation")
       ) {
-        const inputs =
-          source.kind === "script" ? "script inputs" : "trigger data";
+        const limitation =
+          source.kind === "script"
+            ? t("It has no script inputs, run variables or action responses.")
+            : t("It has no trigger data, run variables or action responses.");
         lines.push(
-          "This preview runs no actions.\n" +
-            `It has no ${inputs}, run variables or action responses.\n` +
-            "Open a recorded run to inspect its variables.",
+          t("This preview runs no actions.") +
+            "\n" +
+            limitation +
+            "\n" +
+            t(
+              "Use Render Template with Inputs… to supply values or review a recorded run.",
+            ),
         );
       }
       lines.push(renderedText(result));
-      await show("Template result", lines.join("\n\n"));
+      await show(t("Template result"), lines.join("\n\n"));
     } finally {
       if (pending === request) pending = undefined;
     }
@@ -142,7 +193,7 @@ export function registerTemplateInspection(
 
   context.subscriptions.push(
     changed,
-    { dispose: cancel },
+    { dispose: clear },
     window.onDidChangeActiveTextEditor(cancel),
     window.onDidChangeTextEditorSelection((event) => {
       if (event.textEditor === window.activeTextEditor) cancel();
@@ -163,6 +214,9 @@ export function registerTemplateInspection(
     ),
     commands.registerCommand("spook.decodeTemplate", (guard) =>
       inspect(false, guard),
+    ),
+    commands.registerCommand("spook.renderTemplateWithInputs", (guard) =>
+      inspect(true, guard, true),
     ),
     commands.registerCommand("spook.renderTemplate", (guard) =>
       inspect(true, guard),

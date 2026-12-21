@@ -1,3 +1,4 @@
+import { t } from "../../../i18n.ts";
 import { workspace, type TextDocument } from "vscode";
 import type { Remote } from "../../../connection/session.ts";
 import type { DraftFiles } from "../../workspace/draft-files.ts";
@@ -7,7 +8,7 @@ import { savedLinks } from "../saved-links.ts";
 type Files = Pick<DraftFiles, "lookup" | "referenceUri" | "dashboardCopies">;
 
 function changed(): never {
-  throw new Error("The home or a dashboard changed. Try the rename again.");
+  throw new Error(t("The home or a dashboard changed. Try the rename again."));
 }
 
 export async function managedLinks(
@@ -18,14 +19,16 @@ export async function managedLinks(
 ): Promise<TextDocument[]> {
   if (!remote.client.result.capabilities.includes("editor.search"))
     throw new Error(
-      "Update Spook in Home Assistant and reconnect to check dashboard links.",
+      t(
+        "Update Spook in Home Assistant and reconnect to check dashboard links.",
+      ),
     );
   if (
-    path.length > 200 ||
+    [...path].length > 200 ||
     !/^\/[a-z0-9_-]+(?:\/[\p{L}\p{M}\p{N}_-]+)?$/u.test(path) ||
     path.endsWith("/hass-unused-entities")
   )
-    throw new Error("This dashboard path cannot be checked safely.");
+    throw new Error(t("This dashboard path cannot be checked safely."));
 
   const { home } = remote;
   const destination = path.split("/")[1];
@@ -73,25 +76,25 @@ export async function managedLinks(
   const [saved, copies] = await Promise.all([
     savedLinks(remote, path, current),
     dashboardCopies(home, new Set(open.keys()), current).catch(() => {
-      throw new Error("Could not check local dashboard drafts.");
+      throw new Error(t("Could not check local dashboard drafts."));
     }),
   ]);
   scan(false);
   if (saved.truncated)
-    throw new Error("Could not check all saved dashboards for links.");
+    throw new Error(t("Could not check all saved dashboards for links."));
 
   // A local edit can add a link or remove one still found by server search.
   const candidates = new Map(saved.files.map(({ key, text }) => [key, text]));
   function overlay(id: string, text: string | undefined) {
     if (id === destination) return;
     if (text === undefined || !/^[a-z0-9_-]+$/.test(id))
-      throw new Error("Could not read a local dashboard draft.");
+      throw new Error(t("Could not read a local dashboard draft."));
     const index = dashboardIndex(text, id);
     if (
       !index &&
       (text.includes("/" + destination + "/") || candidates.has(id))
     )
-      throw new Error("Could not check links in a local dashboard draft.");
+      throw new Error(t("Could not check links in a local dashboard draft."));
     if (index?.links.some((link) => link.path === path))
       candidates.set(id, text);
     else candidates.delete(id);
@@ -117,7 +120,7 @@ export async function managedLinks(
     if (!doc) {
       const uri = await referenceUri(home, { kind: "dashboard", id }, id).catch(
         () => {
-          throw new Error("Could not locate a linked dashboard.");
+          throw new Error(t("Could not locate a linked dashboard."));
         },
       );
       check();
@@ -125,7 +128,7 @@ export async function managedLinks(
       try {
         doc = await workspace.openTextDocument(uri);
       } catch {
-        throw new Error("Could not open a linked dashboard.");
+        throw new Error(t("Could not open a linked dashboard."));
       }
       if (doc.uri.toString() !== uri.toString() || doc.getText() !== text)
         changed();

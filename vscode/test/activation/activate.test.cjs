@@ -62,7 +62,17 @@ for (const entry of ["main", "browser"]) {
   for (const legacy of [false, true]) {
     const host = legacy ? "VS Code 1.100 without MCP" : "VS Code with MCP";
     test(`activate the packaged ${entry} extension on a ${host} host stub`, async (t) => {
-      await activate(t, entry, unpack(t), legacy);
+      await activate(t, entry, unpack(t), legacy, (_, host) => async () => {
+        let options;
+        host.api.window.showQuickPick = (rows) => {
+          options = rows;
+          return undefined;
+        };
+        await host.commands.get("spook.aiAssistance")();
+        assert.deepEqual(options.map((row) => row.action), [
+          "agent", "workflows", "skill", "instructions", "tools", "mcp", "guide",
+        ]);
+      });
     });
   }
 }
@@ -84,17 +94,16 @@ test("a saved desktop connection follows a rename and closes on replacement", as
   await activate(t, "main", unpack(t), false, require("./saved-login.cjs"));
 });
 
-test("a stable package links its changelog to the release tag", (t) => {
+test("a release package links its changelog to the release tag", (t) => {
   const root = unpack(t);
   const { version } = require(join(root, "package.json"));
   // Dev builds carry the placeholder 0.0.0 and have no release tag.
   if (version === "0.0.0") return t.skip("dev build");
   const link = "https://github.com/frenck/spook/releases/tag/";
   const changelog = readFileSync(join(root, "changelog.md"), "utf8");
-  assert(
-    ["v", "V", ""].some((prefix) =>
-      changelog.includes(link + prefix + version + "?"),
-    ),
-    link,
+  const record = JSON.parse(
+    readFileSync(join(__dirname, "../../dist/release.json"), "utf8"),
   );
+  assert.equal(version, record.editor_version);
+  assert(changelog.includes(link + record.tag + "?"), link);
 });

@@ -1,5 +1,7 @@
-import { isMap, isScalar, parseDocument, visit, type YAMLMap } from "yaml";
+import { t } from "../../i18n.ts";
+import { isMap, isScalar, parseDocument, type YAMLMap } from "yaml";
 import { automationSlots } from "../automations/automation-rows.ts";
+import { literalMaps } from "../configuration/literal-maps.ts";
 import { placeholders } from "../configuration/tags.ts";
 import type { DocumentKind } from "../drafts/draft.ts";
 import { typo } from "./input-schema.ts";
@@ -102,8 +104,9 @@ function problems(text: string, map: YAMLMap): Problem[] {
     const problem: Problem = {
       start,
       end,
-      message:
+      message: t(
         "Unknown duration unit. Use days, hours, minutes, seconds or milliseconds.",
+      ),
     };
     const lower = unit.toLowerCase();
     const matches = classicDurationUnits.filter((candidate) =>
@@ -148,26 +151,7 @@ export function durationProblems(text: string, kind: DocumentKind): Problem[] {
   )
     return [];
 
-  // Merges, templated keys and shared collections can change the owning row.
-  const safe = new Set<YAMLMap>();
-  visit(doc, {
-    Collection(_, node) {
-      if (node.tag || node.anchor) return visit.SKIP;
-      if (!isMap(node)) return;
-      for (const { key } of node.items) {
-        if (
-          !isScalar(key) ||
-          key.tag ||
-          key.anchor ||
-          typeof key.value !== "string" ||
-          key.value === "<<" ||
-          /\{[{%#]|\[\[/.test(key.value)
-        )
-          return visit.SKIP;
-      }
-      safe.add(node);
-    },
-  });
+  const safe = literalMaps(root);
   const result: Problem[] = [];
   for (const [scope, row] of automationSlots(root, kind)) {
     if (!safe.has(row)) continue;

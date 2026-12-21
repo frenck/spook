@@ -1,3 +1,4 @@
+import { countText, t } from "../../../i18n.ts";
 import {
   commands,
   Diagnostic,
@@ -50,7 +51,7 @@ export function includeDiagnostics(
     const first = errors[0];
     const diagnostic = new Diagnostic(
       new Range(doc.positionAt(link.start), doc.positionAt(link.end)),
-      first.label + " in " + first.path + ". " + first.message,
+      t("{0} in {1}. {2}", first.label, first.path, first.message),
       DiagnosticSeverity.Error,
     );
     diagnostic.code = "include.invalid";
@@ -115,7 +116,7 @@ function choices(data: Project) {
     const line = data.linePos(site.path, site.start)?.line;
     items.push({
       label,
-      description: site.path + (line ? " · Line " + line : ""),
+      description: site.path + (line ? " · " + t("Line {0}", line) : ""),
       detail: message + context.detail,
       site,
     });
@@ -136,8 +137,8 @@ function choices(data: Project) {
   for (const issue of data.findings) {
     const label =
       issue.code === "include.shape"
-        ? "Ignored file"
-        : "Overlapping definitions";
+        ? t("Ignored file")
+        : t("Overlapping definitions");
     for (const site of issue.locations)
       add(site, issue.message, "$(warning) " + label, issue.source);
   }
@@ -152,7 +153,9 @@ export function registerIncludeCheck(
     const source = editor && (await projects.get(editor.document));
     if (!source) {
       void window.showInformationMessage(
-        "Open a Home Assistant configuration file in a trusted folder first.",
+        t(
+          "Open a Home Assistant configuration file in a trusted folder first.",
+        ),
       );
       return;
     }
@@ -162,24 +165,31 @@ export function registerIncludeCheck(
     if (!items.length) {
       if (data.limited)
         void window.showWarningMessage(
-          "Spook reached the scan limit. No include problems found in the files checked.",
+          t(
+            "Spook reached the scan limit. No include problems found in the files checked.",
+          ),
         );
       else
         void window.showInformationMessage(
-          `No include problems found in ${folder.name} (${data.links.size} YAML ${data.links.size === 1 ? "file" : "files"} checked).`,
+          countText(
+            data.links.size,
+            "No include problems found in {1} ({0} YAML file checked).",
+            "No include problems found in {1} ({0} YAML files checked).",
+            folder.name,
+          ),
         );
       return;
     }
     const choice = await window.showQuickPick(items, {
-      title: `Configuration includes · ${folder.name}${data.limited || data.includeProblems.partial || partial || items.length === 1000 ? " · Partial results" : ""}`,
-      placeHolder: "Choose a problem to open its source",
+      title: `${t("Configuration includes")} · ${folder.name}${data.limited || data.includeProblems.partial || partial || items.length === 1000 ? " · " + t("Partial results") : ""}`,
+      placeHolder: t("Choose a problem to open its source"),
       matchOnDescription: true,
       matchOnDetail: true,
     });
     if (!choice || window.activeTextEditor !== editor) return;
     if (!source.current()) {
       void window.showInformationMessage(
-        "The configuration changed. Check includes again.",
+        t("The configuration changed. Check includes again."),
       );
       return;
     }
@@ -192,7 +202,7 @@ export function registerIncludeCheck(
       });
     } catch {
       void window.showWarningMessage(
-        "The included file is no longer available.",
+        t("The included file is no longer available."),
       );
     }
   });

@@ -1,3 +1,4 @@
+import { t } from "../../i18n.ts";
 import { isMap, isNode, isScalar, isSeq, type YAMLMap } from "yaml";
 import { outlineItem, type OutlineItem } from "./outline-item.ts";
 
@@ -30,7 +31,7 @@ function sections(map: YAMLMap, roles: Record<string, Role>): OutlineItem[] {
         : ["action", "condition", "trigger"].includes(field)
           ? title(field) + "s"
           : title(field);
-    groups.push(outlineItem(value, key, name, "group", rows(value, role)));
+    groups.push(outlineItem(value, key, t(name), "group", rows(value, role)));
   }
   return groups;
 }
@@ -109,7 +110,7 @@ function rows(value: unknown, role: Role, parallel = false): OutlineItem[] {
         outlineItem(
           node,
           isNode(node.items[0]) ? node.items[0] : node,
-          `Branch ${index + 1}`,
+          t("Branch {0}", index + 1),
           "group",
           nested,
         ),
@@ -117,7 +118,7 @@ function rows(value: unknown, role: Role, parallel = false): OutlineItem[] {
       continue;
     }
     if (role === "condition" && isScalar(node) && node.value != null) {
-      items.push(outlineItem(node, node, "Template", "condition"));
+      items.push(outlineItem(node, node, t("Template"), "condition"));
       continue;
     }
     if (!isMap(node)) continue;
@@ -134,7 +135,7 @@ function rows(value: unknown, role: Role, parallel = false): OutlineItem[] {
         outlineItem(
           node,
           alias ?? first,
-          name ?? `Option ${index + 1}`,
+          name ?? t("Option {0}", index + 1),
           "group",
           nested,
         ),
@@ -157,9 +158,9 @@ function rows(value: unknown, role: Role, parallel = false): OutlineItem[] {
       : undefined;
     const description =
       field === "condition" && isSeq(identifier) && !node.has("conditions")
-        ? "And"
+        ? t("And")
         : (label(identifier) ??
-          (field === "device_id" ? "Device action" : title(field)));
+          t(field === "device_id" ? "Device action" : title(field)));
     const kind =
       role === "step" && fields.condition.includes(field) ? "condition" : role;
     const detail = name ? description : label(node.get("entity_id", true));
@@ -231,11 +232,11 @@ export function scriptOutline(root: YAMLMap): OutlineItem[] {
             !isNode(value)
           )
             continue;
-          children.push(outlineItem(value, key, title(key.value), "group"));
+          children.push(outlineItem(value, key, t(title(key.value)), "group"));
         }
       inputs.push(outlineItem(field, id, name, "group", children));
     }
-    items.push(outlineItem(value, key, "Fields", "group", inputs));
+    items.push(outlineItem(value, key, t("Fields"), "group", inputs));
   }
   return items.sort((a, b) => a.start - b.start);
 }

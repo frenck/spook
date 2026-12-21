@@ -1,3 +1,4 @@
+import { t } from "../../../i18n.ts";
 import {
   isAlias,
   isCollection,
@@ -84,8 +85,8 @@ export function gestureProblems(text: string): GestureProblem[] {
         end,
         code: "dashboard.unknown_action",
         message:
-          "Unknown dashboard action." +
-          (replacement ? ` Did you mean “${replacement}”?` : ""),
+          t("Unknown dashboard action.") +
+          (replacement ? t(" Did you mean “{0}”?", replacement) : ""),
         ...(replacement && { replacement }),
       });
       continue;
@@ -96,7 +97,7 @@ export function gestureProblems(text: string): GestureProblem[] {
         start,
         end,
         code: "dashboard.missing_action_field",
-        message: `The “${action}” action needs a “${field}” value.`,
+        message: t("The “{0}” action needs a “{1}” value.", action, field),
       });
   }
   return problems;

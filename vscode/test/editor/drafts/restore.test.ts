@@ -264,6 +264,27 @@ test("the sidebar caches closed draft metadata and invalidates it when a live ed
   );
 });
 
+test("open draft titles follow buffer edits and never cache status or unsafe names", async () => {
+  const draft = new Draft(address.home, address.ref, item);
+  const cache = new Map();
+  async function entry(text: string) {
+    const { found } = await localDrafts(
+      [],
+      [{ draft, dirty: true, text }],
+      async () => assert.fail(),
+      cache,
+    );
+    return found[0];
+  }
+  assert.equal((await entry("alias: Hall")).name, "Hall");
+  draft.accessIssue = "inaccessible";
+  assert.equal((await entry("alias: Hall")).accessIssue, "inaccessible");
+  assert.equal((await entry("alias: Kitchen")).name, "Kitchen");
+  assert.equal((await entry("alias: !secret name")).name, undefined);
+  assert.equal((await entry("alias: Hall")).name, "Hall");
+  assert.equal(cache.size, 0);
+});
+
 test("only new scripts and automations retain a pending category", () => {
   const pendingCategory = { id: "cat_A", name: "Lighting" };
   const text = "alias: Lights";
@@ -307,4 +328,33 @@ test("bad optional category metadata never prevents recovery of the draft", () =
     assert.equal(saved?.text, "alias: Lights");
     assert.equal(saved?.pendingCategory, undefined);
   }
+});
+
+test("offline scene recovery keeps the original and rejects a script with the same key", async () => {
+  const scene: TabAddress = {
+    ...address,
+    ref: { kind: "scene", id: "scene.hall" },
+  };
+  const authority = await identity(scene.home, "scene", scene.key);
+  const snapshot = {
+    revision: "A",
+    base: "name: Hall\nentities: {}\n",
+    text: 'name: Hall\nentities:\n  light.hall: "off"\n',
+  };
+  const { found } = await localDrafts(
+    [scene],
+    [],
+    async () => JSON.stringify(snapshot),
+    new Map(),
+  );
+  assert.equal(found[0].name, "Hall");
+  assert.equal(found[0].id, authority);
+  const api = { open: async () => assert.fail("Unexpected remote read") };
+  const draft = await restoreDraft(scene, authority, snapshot, api);
+  assert.equal(draft.kind, "scene");
+  assert.deepEqual(draft.recovery, snapshot);
+  await assert.rejects(
+    restoreDraft(scene, id, snapshot, api),
+    /does not match/,
+  );
 });

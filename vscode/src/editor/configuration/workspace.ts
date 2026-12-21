@@ -1,8 +1,10 @@
+import { t } from "../../i18n.ts";
 import {
   FileType,
   FileSystemError,
   Uri,
   workspace,
+  type FileStat,
   type TextDocument,
   type WorkspaceFolder,
 } from "vscode";
@@ -29,7 +31,9 @@ export function folderOf(uri: Uri) {
   if (
     folder &&
     folder.uri.scheme === uri.scheme &&
-    folder.uri.authority === uri.authority
+    (folder.uri.authority === uri.authority ||
+      (uri.scheme === "spook-config" &&
+        folder.uri.authority.toLowerCase() === uri.authority.toLowerCase()))
   )
     return folder;
 }
@@ -53,16 +57,21 @@ function owns(folder: WorkspaceFolder, uri: Uri) {
 
 function check(folder: WorkspaceFolder, uri: Uri, signal: AbortSignal) {
   signal.throwIfAborted();
-  if (!owns(folder, uri)) throw new Error("Outside this configuration folder.");
+  if (!owns(folder, uri))
+    throw new Error(t("Outside this configuration folder."));
+}
+
+function openDocument(uri: Uri) {
+  return workspace.textDocuments.find(
+    (open) => !open.isClosed && open.uri.toString() === uri.toString(),
+  );
 }
 
 function openYaml(uri: Uri) {
-  const doc = workspace.textDocuments.find(
-    (open) => !open.isClosed && open.uri.toString() === uri.toString(),
-  );
+  const doc = openDocument(uri);
   if (!doc) return;
   const text = doc.getText();
-  if (text.length > 1_000_000) throw new Error("YAML buffer too large.");
+  if (text.length > 1_000_000) throw new Error(t("YAML buffer too large."));
   return text;
 }
 
@@ -70,16 +79,24 @@ async function readYaml(
   folder: WorkspaceFolder,
   uri: Uri,
   signal: AbortSignal,
+  grant?: Promise<FileStat | undefined>,
 ) {
   check(folder, uri, signal);
-  const stat = await workspace.fs.stat(uri);
-  if (stat.type !== FileType.File || stat.size > 1_000_000)
-    throw new Error("Cannot inspect this YAML file.");
-  check(folder, uri, signal);
-  const open = openYaml(uri);
-  if (open !== undefined) return open;
+  // The mounted provider checks the grant, path and 512 KiB limit on
+  // every read. A separate stat would fetch the whole grant list per include.
+  // An open buffer bypasses that read, so still check its current grant.
+  if (uri.scheme !== "spook-config" || openDocument(uri)) {
+    const stat = await (grant ?? workspace.fs.stat(uri));
+    if (stat?.type !== FileType.File || stat.size > 1_000_000)
+      throw new Error(t("Cannot inspect this YAML file."));
+    check(folder, uri, signal);
+    const open = openYaml(uri);
+    if (open !== undefined) return open;
+  }
   const bytes = await workspace.fs.readFile(uri);
   check(folder, uri, signal);
+  if (bytes.byteLength > 1_000_000)
+    throw new Error(t("Cannot inspect this YAML file."));
   // Opening a clean document during remote I/O does not invalidate the project.
   return (
     openYaml(uri) ?? new TextDecoder("utf-8", { fatal: true }).decode(bytes)
@@ -125,33 +142,84 @@ async function load(
   parsed: Map<string, ParsedFile>,
   listings: Map<string, Entry[]>,
 ) {
-  return project(
-    {
-      async list(path) {
-        const directory = path ? projectUri(folder, path) : folder.uri;
-        const owner = path ? directory : projectUri(folder, configuration);
-        check(folder, owner, signal);
-        const previous = listings.get(path);
-        if (previous) return previous;
-        const items = await workspace.fs.readDirectory(directory);
-        check(folder, owner, signal);
-        const entries = items
-          .filter(
-            ([name, type]) =>
-              (type === FileType.Directory || type === FileType.File) &&
-              owns(folder, Uri.joinPath(directory, name)),
-          )
-          .map(([name, type]) => ({
-            name,
-            directory: type === FileType.Directory,
-          }));
-        if (listings.size < 256) listings.set(path, entries);
-        return entries;
+  // Only mounted workspaces have bounded grants (128 files) and coalesce
+  // concurrent stat calls into one listing. Keep at most four reads pending
+  // across all nesting levels, and never cache buffer contents.
+  const grants = new Map<string, Promise<FileStat | undefined>>();
+  const reads = new Map<string, Promise<string | undefined>>();
+  async function stat(uri: Uri) {
+    try {
+      return await workspace.fs.stat(uri);
+    } catch {
+      return;
+    }
+  }
+  function prefetch(siblings: string[], start: number) {
+    if (reads.has(siblings[start]) || grants.has(siblings[start])) return;
+    const open = !!openDocument(projectUri(folder, siblings[start]));
+    for (let i = start; i < siblings.length; i++) {
+      const path = siblings[i];
+      if (parsed.has(path) || reads.has(path) || grants.has(path)) continue;
+      const uri = projectUri(folder, path);
+      if (signal.aborted || !owns(folder, uri)) break;
+      if (!!openDocument(uri) !== open) break;
+      if (open) {
+        grants.set(path, stat(uri));
+      } else {
+        if (reads.size >= 4) break;
+        reads.set(
+          path,
+          readYaml(folder, uri, signal).catch(() => undefined),
+        );
+      }
+    }
+  }
+  async function read(path: string) {
+    const uri = projectUri(folder, path);
+    const grant = grants.get(path);
+    grants.delete(path);
+    const request = reads.get(path);
+    if (!request) return readYaml(folder, uri, signal, grant);
+    reads.delete(path);
+    const text = await request;
+    check(folder, uri, signal);
+    if (text === undefined)
+      throw new Error(t("Cannot inspect this YAML file."));
+    return openYaml(uri) ?? text;
+  }
+  try {
+    return await project(
+      {
+        async list(path) {
+          const directory = path ? projectUri(folder, path) : folder.uri;
+          const owner = path ? directory : projectUri(folder, configuration);
+          check(folder, owner, signal);
+          const previous = listings.get(path);
+          if (previous) return previous;
+          const items = await workspace.fs.readDirectory(directory);
+          check(folder, owner, signal);
+          const entries = items
+            .filter(
+              ([name, type]) =>
+                (type === FileType.Directory || type === FileType.File) &&
+                owns(folder, Uri.joinPath(directory, name)),
+            )
+            .map(([name, type]) => ({
+              name,
+              directory: type === FileType.Directory,
+            }));
+          if (listings.size < 256) listings.set(path, entries);
+          return entries;
+        },
+        prefetch: folder.uri.scheme === "spook-config" ? prefetch : undefined,
+        read,
       },
-      read: (path) => readYaml(folder, projectUri(folder, path), signal),
-    },
-    parsed,
-  );
+      parsed,
+    );
+  } finally {
+    grants.clear();
+    reads.clear();
+  }
 }
 
 export type ConfigurationSource = {

@@ -1,3 +1,4 @@
+import { t } from "../../i18n.ts";
 import {
   Disposable,
   languages,
@@ -267,7 +268,7 @@ export function registerDraftLinks(
           return;
         if (partial)
           void window.showWarningMessage(
-            "Only some dashboard references could be checked.",
+            t("Only some dashboard references could be checked."),
           );
         return locations;
       },

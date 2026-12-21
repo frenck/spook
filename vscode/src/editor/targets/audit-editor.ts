@@ -1,3 +1,4 @@
+import { countText, t } from "../../i18n.ts";
 import {
   commands,
   ProgressLocation,
@@ -36,12 +37,14 @@ export function registerAudit(
         !remote.client.result.capabilities.includes("editor.audit")
       )
         throw new Error(
-          "Update Spook in Home Assistant and reconnect to check targets across this home.",
+          t(
+            "Update Spook in Home Assistant and reconnect to check targets across this home.",
+          ),
         );
       const result = await window.withProgress(
         {
           location: ProgressLocation.Notification,
-          title: "Checking targets on " + remote.name,
+          title: t("Checking targets on {0}", remote.name),
           cancellable: true,
         },
         async (_, token) => {
@@ -55,7 +58,9 @@ export function registerAudit(
           if (cancelled()) return;
           if (!inventory)
             throw new Error(
-              "The home returned an incomplete registry or state list. Try again after reconnecting.",
+              t(
+                "The home returned an incomplete registry or state list. Try again after reconnecting.",
+              ),
             );
           return auditTargets(
             readFiles(raw),
@@ -87,14 +92,15 @@ export function registerAudit(
       }
       const rows: (QuickPickItem & { finding?: (typeof findings)[number] })[] =
         [];
-      let section = "";
+      let section: boolean | undefined;
       for (const finding of findings) {
         const { file, issue, line } = finding;
-        const group = needsRepair(issue)
-          ? "Missing or disabled"
-          : "Current availability";
+        const group = needsRepair(issue);
         if (section !== group) {
-          rows.push({ kind: QuickPickItemKind.Separator, label: group });
+          rows.push({
+            kind: QuickPickItemKind.Separator,
+            label: group ? t("Missing or disabled") : t("Current availability"),
+          });
           section = group;
         }
         rows.push({
@@ -102,20 +108,20 @@ export function registerAudit(
           description:
             issue.ref.kind === "device" && issue.status === "unavailable"
               ? issue.message
-              : titles[issue.status] + " · " + issue.ref.kind,
-          detail: file.ref.id + " · Line " + (line + 1),
+              : t(titles[issue.status]) + " · " + t(issue.ref.kind),
+          detail: file.ref.id + " · " + t("Line {0}", line + 1),
           finding,
         });
       }
       const picked = await window.showQuickPick(rows, {
         title: [
           remote.name,
-          `${findings.length} target ${findings.length === 1 ? "issue" : "issues"}`,
+          countText(findings.length, "{0} target issue", "{0} target issues"),
           partial,
         ]
           .filter(Boolean)
           .join(" · "),
-        placeHolder: "Filter by target, status or document",
+        placeHolder: t("Filter by target, status or document"),
         matchOnDescription: true,
         matchOnDetail: true,
       });
@@ -131,7 +137,7 @@ export function registerAudit(
         void window.showErrorMessage(
           error instanceof Error
             ? error.message
-            : "Could not check Home Assistant targets.",
+            : t("Could not check Home Assistant targets."),
         );
     }
   });

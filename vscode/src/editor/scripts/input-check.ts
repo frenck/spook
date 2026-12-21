@@ -1,3 +1,4 @@
+import { t } from "../../i18n.ts";
 import { fieldsOf, reservedActionFields } from "../completion/action-fields.ts";
 import type { ValidationSection } from "../configuration/sections.ts";
 import type { HomeData } from "../home/home-data.ts";
@@ -106,11 +107,13 @@ function checkCalls(
     // Home Assistant runs the saved script, so the warning must say the
     // unsaved fields are not what the call will get.
     const prefix = local
-      ? "Local script · "
+      ? t("Local script · ")
       : unsaved
-        ? "Unsaved script · "
+        ? t("Unsaved script · ")
         : "";
-    const note = unsaved ? " Home Assistant still uses the saved script." : "";
+    const note = unsaved
+      ? t(" Home Assistant still uses the saved script.")
+      : "";
     const corrected = new Set<string>();
     const typos = new Set<string>();
     if (missing.length && call.fields.length <= 128 && missing.length <= 128)
@@ -144,7 +147,14 @@ function checkCalls(
           start: field.start,
           end: field.end,
           code: "script.input_typo",
-          message: `${prefix}“${field.id}” is not declared by ${action}. Did you mean the required input “${replacement}”?${note}`,
+          message: t(
+            "{0}“{1}” is not declared by {2}. Did you mean the required input “{3}”?{4}",
+            prefix,
+            field.id,
+            action,
+            replacement,
+            note,
+          ),
           replacement,
         });
       }
@@ -161,7 +171,13 @@ function checkCalls(
           start: field.start,
           end: field.end,
           code: "script.removed_input",
-          message: `${prefix}${action} no longer declares “${field.id}” as an input.${note}`,
+          message: t(
+            "{0}{1} no longer declares “{2}” as an input.{3}",
+            prefix,
+            action,
+            field.id,
+            note,
+          ),
         });
       }
     const remaining = missing.filter((id) => !corrected.has(id));
@@ -170,7 +186,15 @@ function checkCalls(
         start: call.start,
         end: call.end,
         code: "script.missing_input",
-        message: `${prefix}${action} marks ${remaining.map((id) => "“" + id + "”").join(", ")} as required. This call leaves ${remaining.length === 1 ? "it" : "them"} out.${note}`,
+        message: t(
+          remaining.length === 1
+            ? "{0}{1} marks {2} as required. This call leaves it out.{3}"
+            : "{0}{1} marks {2} as required. This call leaves them out.{3}",
+          prefix,
+          action,
+          remaining.map((id) => "“" + id + "”").join(", "),
+          note,
+        ),
         missing: remaining,
       });
   }

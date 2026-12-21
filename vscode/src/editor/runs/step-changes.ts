@@ -1,3 +1,4 @@
+import { countText, t } from "../../i18n.ts";
 import { mapping } from "../../protocol/values.ts";
 import { redact } from "../diagnostics/redaction.ts";
 import { timestamp, type RecordedVisit } from "./trace-data.ts";
@@ -16,31 +17,32 @@ const privateName =
 export function isSafeVariableName(name: string) {
   return (
     /^[a-zA-Z_][a-zA-Z0-9_]{0,63}$/.test(name) &&
-    !privateName.test(name) &&
+    // “sleeping” contains “pin” but is a common sleep-state variable.
+    (!privateName.test(name) || name.toLowerCase() === "sleeping") &&
     redact(name) === name
   );
 }
 
 // An unfamiliar numeric field could hold a coordinate, identifier or credential.
 const numericField =
-  /^(?:brightness|brightness_pct|count|current_position|delay|dim_level|duration|hours|level|milliseconds|minutes|percentage|position|seconds|speed|transition|volume_level)$/;
+  /^(?:lux|brightness|brightness_pct|count|current_position|delay|dim_level|duration|hours|level|milliseconds|minutes|percentage|position|seconds|speed|transition|volume_level)$/;
 
 export function visibleNumber(name: string, value: unknown) {
   return Number.isFinite(value) && numericField.test(name);
 }
 
 function summary(name: string, value: unknown): string {
-  if (value === null) return "Null";
+  if (value === null) return t("Null");
   if (typeof value === "boolean") return String(value);
   if (typeof value === "number")
-    return visibleNumber(name, value) ? String(value) : "Number hidden";
+    return visibleNumber(name, value) ? String(value) : t("Number hidden");
   if (Array.isArray(value))
-    return value.length + (value.length === 1 ? " item" : " items");
+    return countText(value.length, "{0} item", "{0} items");
   if (mapping(value)) {
     const count = Object.keys(value).length;
-    return count + (count === 1 ? " field" : " fields");
+    return countText(count, "{0} field", "{0} fields");
   }
-  return "Text hidden";
+  return t("Text hidden");
 }
 
 // A response can use personal data as a dictionary key. Only show known
@@ -86,7 +88,7 @@ function collection(
       ? "[" + key + "]"
       : known || index
         ? key
-        : "Field " + scanned;
+        : t("Field {0}", scanned);
     const children = collection(item, budget, depth + 1);
     rows.push({
       label,
@@ -123,19 +125,30 @@ export function stepChanges(
       timestamp(entry.timestamp) === step.time,
   );
   if (matches.length !== 1) return;
-  const variables: unknown = matches[0].changed_variables;
+  return summarizeChanges(
+    matches[0].changed_variables,
+    value.config,
+    step.path,
+    budget,
+  );
+}
+
+export function summarizeChanges(
+  variables: unknown,
+  config: unknown,
+  path: string,
+  budget?: Budget,
+): ChangeRow[] {
   if (!mapping(variables)) return [];
-  const response = mapping(value.config)
-    ? stepResponse(value.config, step.path)
-    : undefined;
+  const response = mapping(config) ? stepResponse(config, path) : undefined;
   const rows: ChangeRow[] = [];
   let hidden = 0;
   for (const [name, data] of Object.entries(variables)) {
     if (name === "this" || name === "context") continue;
     if (rows.length >= 100) {
       rows.push({
-        label: "More variables",
-        description: "Showing the first 100 entries",
+        label: t("More variables"),
+        description: t("Showing the first 100 entries"),
       });
       break;
     }
@@ -158,7 +171,7 @@ export function stepChanges(
         rows.push({ label: "trigger.idx", description: data.idx });
       rows.push({
         label: name,
-        description: "Trigger data · " + summary(name, data),
+        description: t("Trigger data") + " · " + summary(name, data),
       });
       continue;
     }
@@ -170,10 +183,11 @@ export function stepChanges(
       label: name,
       ...(children ? { children } : {}),
       description:
-        (name === response ? "Action response · " : "") + summary(name, data),
+        (name === response ? t("Action response") + " · " : "") +
+        summary(name, data),
     });
   }
   if (hidden)
-    rows.push({ label: "Hidden variables", description: String(hidden) });
+    rows.push({ label: t("Hidden variables"), description: String(hidden) });
   return rows;
 }

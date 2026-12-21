@@ -1,3 +1,4 @@
+import { t } from "../../i18n.ts";
 import { validLinkId } from "../../connection/entity-link.ts";
 import {
   window,
@@ -50,13 +51,22 @@ export async function searchHome(
   const openDevice: DeviceButton = {
     action: "openDevice",
     iconPath: new ThemeIcon("link-external"),
-    tooltip: "Open device in Home Assistant",
+    tooltip: t("Open device in Home Assistant"),
   };
-  picker.title = "Search Home Assistant · " + display(remote.name);
-  picker.placeholder =
-    "Enter a phrase to send to this home, such as hallway lamp";
+  picker.title = t("Search Home Assistant") + " · " + display(remote.name);
+  picker.placeholder = t(
+    "Enter a phrase to send to this home, such as hallway lamp",
+  );
   let results: HomeMatch[] | undefined;
-  const feed = pickerFeed(remote, () => paint(true));
+  // Like Find Entity, apply every patch but send at most ten lists per second
+  // across the extension host boundary. Keep the first search result immediate.
+  let refreshTimer: ReturnType<typeof setTimeout> | undefined;
+  const feed = pickerFeed(remote, () => {
+    refreshTimer ??= setTimeout(() => {
+      refreshTimer = undefined;
+      paint(true);
+    }, 100);
+  });
   function paint(refresh = false) {
     if (!results || signal.aborted) return;
     const active = refresh && picker.activeItems[0]?.match;
@@ -66,7 +76,7 @@ export async function searchHome(
       const kind =
         match.kind === "entity"
           ? domainName(match.id.split(".")[0], current?.domainTitles)
-          : kinds[match.kind];
+          : t(kinds[match.kind]);
       return {
         match,
         leaf: current,
@@ -74,7 +84,7 @@ export async function searchHome(
         description: [
           display(kind),
           current && reading(current),
-          match.partial && "Partial match",
+          match.partial && t("Partial match"),
         ]
           .filter(Boolean)
           .join(" · "),
@@ -137,7 +147,7 @@ export async function searchHome(
           const query = picker.value.trim();
           if (!query || Array.from(query).length > 120) {
             picker.title =
-              "Enter 1 to 120 characters · " + display(remote.name);
+              t("Enter 1 to 120 characters") + " · " + display(remote.name);
             return;
           }
           picker.busy = true;
@@ -153,7 +163,7 @@ export async function searchHome(
               (m) => m.kind !== "entity" || entities.has(m.id),
             );
             if (!matches.length) {
-              picker.title = "No matches · Try another phrase";
+              picker.title = t("No matches · Try another phrase");
               return;
             }
             results = matches;
@@ -161,9 +171,10 @@ export async function searchHome(
             picker.title =
               display(query) +
               " · " +
-              (found.more ? "First 100 results" : display(remote.name));
-            picker.placeholder =
-              "Filter results or select a group to browse its entities";
+              (found.more ? t("First 100 results") : display(remote.name));
+            picker.placeholder = t(
+              "Filter results or select a group to browse its entities",
+            );
             picker.matchOnDescription = picker.matchOnDetail = true;
 
             feed.follow(
@@ -176,7 +187,9 @@ export async function searchHome(
             if (!closed && !signal.aborted)
               reject(
                 new Error(
-                  "Could not search Home Assistant. Try Find Entity for local results.",
+                  t(
+                    "Could not search Home Assistant. Try Find Entity for local results.",
+                  ),
                 ),
               );
           } finally {
@@ -191,6 +204,7 @@ export async function searchHome(
     );
   } finally {
     signal.removeEventListener("abort", cancel);
+    clearTimeout(refreshTimer);
     feed.dispose();
     picker.dispose();
   }
@@ -199,17 +213,21 @@ export async function searchHome(
   const group = members(selected, entities.values());
   const name = display(selected.name);
   if (group.length) return pickEntity(remote.name, group, name, signal, find);
-  const message = `No visible entities for “${name}” on ${display(remote.name)}.`;
+  const message = t(
+    "No visible entities for “{0}” on {1}.",
+    name,
+    display(remote.name),
+  );
   if (selected.kind !== "device" || !validLinkId("device", selected.id)) {
     void window.showInformationMessage(message);
     return;
   }
-  const open = "Open Device in Home Assistant";
+  const open = t("Open Device in Home Assistant");
   const choice = await window.showInformationMessage(
     message,
     { modal: true },
     open,
   );
-  if (choice === open && !signal.aborted)
+  if (choice && !signal.aborted)
     return { action: "openDevice", device: selected.id };
 }

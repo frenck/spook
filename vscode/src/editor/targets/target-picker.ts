@@ -1,3 +1,4 @@
+import { t } from "../../i18n.ts";
 import { window } from "vscode";
 import { replacements, type Inventory } from "./target-health.ts";
 import type { TargetReference } from "./target-references.ts";
@@ -15,7 +16,7 @@ export function pickReplacement(
     renamed,
   );
   if (!options.length)
-    throw new Error("No other enabled targets of this kind were found.");
+    throw new Error(t("No other enabled targets of this kind were found."));
   return window.showQuickPick(
     options.map((target) => {
       const state =
@@ -25,7 +26,7 @@ export function pickReplacement(
         label: name || target.id,
         description: `${ref.id} → ${target.id}`,
         detail: [
-          target.id === renamed ? "Renamed in Home Assistant" : undefined,
+          target.id === renamed ? t("Renamed in Home Assistant") : undefined,
           target.detail,
           state
             ? [state.state, state.unit].filter(Boolean).join(" ")
@@ -37,8 +38,8 @@ export function pickReplacement(
       };
     }),
     {
-      title: `Replace ${ref.id} · ${scope}`,
-      placeHolder: "Choose a replacement by name, ID or location",
+      title: t("Replace {0} · {1}", ref.id, scope),
+      placeHolder: t("Choose a replacement by name, ID or location"),
       matchOnDescription: true,
       matchOnDetail: true,
     },

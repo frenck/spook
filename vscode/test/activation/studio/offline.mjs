@@ -2,28 +2,7 @@ import { renameView } from "../rename-view.mjs";
 
 // Exercise local configuration editing in a fresh, trusted code-server folder.
 export async function offline(page) {
-  const picker = page.locator(".quick-input-widget");
-  const input = picker.locator("input").first();
-  const rows = picker.locator(".monaco-list-row:visible");
-  await page.keyboard.press("ControlOrMeta+p");
-  await input.fill("configuration.yaml");
-  await rows.filter({ hasText: "configuration.yaml" }).first().click();
-
-  // Request tag completions before the path, leaving the include intact.
-  const lines = page.locator(".monaco-editor .view-line:visible");
-  await lines.filter({ hasText: "automations.yaml" }).first().click();
-  await page.keyboard.press("End");
-  for (const char of " automations.yaml")
-    await page.keyboard.press("ArrowLeft");
-  await requestSuggestions(
-    page,
-    page
-      .locator(".suggest-widget .monaco-list-row:visible")
-      .filter({ hasText: "!include_dir_named" })
-      .first(),
-  );
-  await page.keyboard.press("Escape");
-
+  const { input, rows, lines, picker } = await offlineIncludes(page);
   await page.keyboard.press("ControlOrMeta+p");
   await input.fill("porch-template.yaml");
   await rows.filter({ hasText: "porch-template.yaml" }).first().click();
@@ -405,4 +384,30 @@ async function requestSuggestions(page, suggestion) {
       await page.keyboard.press("Escape");
     }
   }
+}
+
+export async function offlineIncludes(page, workbench = page) {
+  const picker = workbench.locator(".quick-input-widget");
+  const input = picker.locator("input").first();
+  const rows = picker.locator(".monaco-list-row:visible");
+  await page.keyboard.press("ControlOrMeta+p");
+  await input.fill("configuration.yaml");
+  await rows.filter({ hasText: "configuration.yaml" }).first().click();
+
+  // Request tag completions before the path, leaving the include intact.
+  const lines = workbench.locator(".monaco-editor .view-line:visible");
+  await lines.filter({ hasText: "automations.yaml" }).first().click();
+  await page.keyboard.press("End");
+  for (const char of " automations.yaml")
+    await page.keyboard.press("ArrowLeft");
+  await requestSuggestions(
+    page,
+    workbench
+      .locator(".suggest-widget .monaco-list-row:visible")
+      .filter({ hasText: "!include_dir_named" })
+      .first(),
+  );
+  await page.keyboard.press("Escape");
+
+  return { input, rows, lines, picker };
 }

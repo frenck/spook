@@ -366,3 +366,44 @@ test("dynamic or multi-script targets cannot bind variables to one script", asyn
     );
   }
 });
+
+test("script callers overlap four reads, preserve order and stop on cancellation", async () => {
+  const callers = Array.from({ length: 10 }, (_, i) => `scripts/call_${i}.yaml`);
+  const { data } = await fixture("script: !include_dir_named scripts", {
+    [path]: welcome,
+    ...Object.fromEntries(callers.map((file) => [file, files[other]])),
+  });
+  const read = data.readSource;
+  let active = 0;
+  let peak = 0;
+  let count = 0;
+  let current = true;
+  let cancel = false;
+  data.readSource = async (file) => {
+    count++;
+    peak = Math.max(peak, ++active);
+    await new Promise<void>((resolve) => setImmediate(resolve));
+    active--;
+    if (cancel) current = false;
+    if (file === callers[2]) throw Error("unavailable");
+    return read(file);
+  };
+  const lookup = () =>
+    scriptFieldReferences(
+      data,
+      path,
+      welcome,
+      welcome.indexOf("message"),
+      false,
+      () => current,
+    );
+  assert.deepEqual(
+    (await lookup())?.map((hit) => hit.path),
+    callers.filter((file) => file !== callers[2]),
+  );
+  assert.equal(peak, 4);
+  count = 0;
+  cancel = true;
+  assert.equal(await lookup(), undefined);
+  assert.equal(count, 4);
+});

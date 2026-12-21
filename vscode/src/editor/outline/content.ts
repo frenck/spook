@@ -1,8 +1,9 @@
+import { countText } from "../../i18n.ts";
 import { isMap, isScalar, isSeq, parseDocument } from "yaml";
 import type { CompletionSource } from "../completion/source.ts";
 import { blueprint, instance } from "../configuration/blueprints/inputs.ts";
 import { placeholders } from "../configuration/tags.ts";
-import { entityUses } from "../explore/entity-at.ts";
+import { entityUses, parseEntitySource } from "../explore/entity-at.ts";
 import { configurationOutline } from "../navigation/configuration-outline.ts";
 import { outline } from "../navigation/outline.ts";
 import type { OutlineItem } from "../navigation/outline-item.ts";
@@ -55,9 +56,8 @@ function shift({ start, end }: Place, by: number): Place {
 
 function summary(value: unknown) {
   if (isSeq(value))
-    return value.items.length === 1 ? "1 item" : value.items.length + " items";
-  if (isMap(value))
-    return value.items.length === 1 ? "1 key" : value.items.length + " keys";
+    return countText(value.items.length, "{0} item", "{0} items");
+  if (isMap(value)) return countText(value.items.length, "{0} key", "{0} keys");
   if (!isScalar(value) || value.value === null || value.value === "") return;
   return String(value.value);
 }
@@ -149,7 +149,23 @@ function linked(source: CompletionSource): Content {
   };
 }
 
-export function readContent(source: CompletionSource): Content {
+// Managed flows share one syntax tree for structure, references and targets.
+// Tagged YAML needs different tag handling in the individual readers.
+export function outlineDocument(source: CompletionSource) {
+  if (
+    source.documentEntities ||
+    !source.kind ||
+    source.kind === "dashboard" ||
+    source.text.includes("!")
+  )
+    return;
+  return parseEntitySource(source.text);
+}
+
+export function readContent(
+  source: CompletionSource,
+  parsed = outlineDocument(source),
+): Content {
   const { text, kind, start } = source;
   if (kind === "dashboard") {
     const content = dashboardContent(text);
@@ -166,9 +182,14 @@ export function readContent(source: CompletionSource): Content {
   if (source.documentEntities) return linked(source);
   if (!kind) return { structure: [] };
   return {
-    structure: outline(text, kind),
-    uses: entityUses(text, kind),
-    blueprint: blueprintOf(text, 0),
+    structure: outline(text, kind, parsed?.doc),
+    uses: entityUses(text, kind, parsed),
+    blueprint:
+      parsed &&
+      isMap(parsed.doc.contents) &&
+      !parsed.doc.contents.has("use_blueprint")
+        ? undefined
+        : blueprintOf(text, 0),
   };
 }
 

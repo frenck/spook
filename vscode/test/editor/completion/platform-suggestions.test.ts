@@ -170,6 +170,7 @@ test("trigger and condition hovers use their own platform fields and options", a
   );
   assert.equal(key?.card?.value, "Required");
   assert.deepEqual(key?.card?.facts?.at(-1), {
+    kind: "choices",
     label: "Choices",
     value: "any, all",
   });

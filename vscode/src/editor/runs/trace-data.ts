@@ -1,3 +1,5 @@
+import { locale } from "../../i18n.ts";
+import { durationLabel } from "./presentation.ts";
 import { waitDetail } from "./wait-detail.ts";
 import { elapsedDuration } from "./elapsed.ts";
 import { mapping } from "../../protocol/values.ts";
@@ -14,11 +16,12 @@ export type Run = {
 export function runDuration(run: Run): string | undefined {
   if (run.finish === undefined) return;
   const elapsed = run.finish - run.start;
-  return elapsedDuration(elapsed);
+  const duration = elapsedDuration(elapsed);
+  return duration && durationLabel(duration);
 }
 
 export function runTimestamp(run: Run) {
-  return new Date(run.start).toLocaleString(undefined, {
+  return new Date(run.start).toLocaleString(locale, {
     year: "numeric",
     month: "short",
     day: "numeric",
@@ -225,6 +228,7 @@ export function recordedRun(
   domain: string,
   key: string,
   id: string,
+  inspect?: (step: Step, variables: unknown, config: Data) => void,
 ): { config: Data; steps: Step[] } | undefined {
   if (
     !source(value, domain, key) ||
@@ -254,14 +258,16 @@ export function recordedRun(
       const outcome = decision(entry);
       const detail = waitDetail(entry.result) ?? comparison(entry.result, path);
       const child = childRun(entry.child_id);
-      steps.push({
+      const step = {
         path,
         time,
         outcome,
         ...(detail && { detail }),
         ...(child && { child }),
         failed: outcome === "Failed" || outcome === "Template error",
-      });
+      };
+      steps.push(step);
+      inspect?.(step, entry.changed_variables, config);
     }
   }
   return { config, steps: steps.sort((a, b) => a.time - b.time) };

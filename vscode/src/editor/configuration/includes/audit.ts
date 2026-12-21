@@ -1,3 +1,4 @@
+import { t } from "../../../i18n.ts";
 import type { Link } from "../project.ts";
 import type { Shape } from "./shape.ts";
 
@@ -64,13 +65,18 @@ export function audit(
           );
           continue;
         }
-        if (shape.kind === "empty") continue;
+        if (shape.kind === "empty" || !expected) continue;
         if (shape.kind !== expected) {
           findings.push({
             source,
             link,
             code: "include.shape",
-            message: `Home Assistant ignores this ${shape.kind} because ${link.tag} expects a ${expected}.`,
+            message: t(
+              "Home Assistant ignores this {0} because {1} expects a {2}.",
+              t(shape.kind),
+              link.tag,
+              t(expected),
+            ),
             locations: [{ path: target, start, end }],
           });
           if (findings.length >= 100) return limited();
@@ -93,8 +99,12 @@ export function audit(
           link,
           code: "include.collision",
           message: named
-            ? "Multiple files have the same filename. Home Assistant keeps only one entry for that name."
-            : "Multiple files define the same top-level key. Home Assistant keeps only one entry for that key.",
+            ? t(
+                "Multiple files have the same filename. Home Assistant keeps only one entry for that name.",
+              )
+            : t(
+                "Multiple files define the same top-level key. Home Assistant keeps only one entry for that key.",
+              ),
           locations,
         });
         if (findings.length >= 100) return limited();

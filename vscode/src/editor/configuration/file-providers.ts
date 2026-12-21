@@ -1,3 +1,4 @@
+import type { Remote } from "../../connection/session.ts";
 import { registerIntegrationFixes } from "./authoring/integration-fixes.ts";
 import { registerMigrationFixes } from "./authoring/migration-fixes.ts";
 import { registerAliasCompletion } from "../yaml/anchors/completion.ts";
@@ -5,6 +6,7 @@ import { registerAnchorNavigation } from "../yaml/anchors/navigation.ts";
 import { registerAuthoring } from "./authoring/providers.ts";
 import {
   Disposable,
+  languages,
   RelativePattern,
   workspace,
   type DocumentSelector,
@@ -36,7 +38,11 @@ export type ConfigurationFile = {
 
 // A disabled provider must be unregistered so VS Code can offer another
 // formatter. Each recognized file follows its own folder's setting.
-function fileFormatter(local: ConfigurationFile) {
+function fileFormatter(
+  local: ConfigurationFile,
+  live: BlueprintHome,
+  current?: () => Remote | undefined,
+) {
   const { doc } = local;
   let formatter: Disposable | undefined;
   function refresh() {
@@ -44,7 +50,7 @@ function fileFormatter(local: ConfigurationFile) {
       .getConfiguration("spook.yaml", doc.uri)
       .get("registerFileFormatter", true);
     if (enabled && !doc.isClosed) {
-      formatter ??= registerConfigurationFormatting(local);
+      formatter ??= registerConfigurationFormatting(local, live, current);
     } else {
       formatter?.dispose();
       formatter = undefined;
@@ -62,19 +68,48 @@ function fileFormatter(local: ConfigurationFile) {
   );
 }
 
+// A file association can deliberately select ordinary YAML. Check the
+// configured glob even if VS Code would infer that language from the suffix.
+function selectLanguage(doc: TextDocument) {
+  if (doc.languageId !== "yaml" && doc.languageId !== "plaintext") return;
+  if (
+    !workspace
+      .getConfiguration("spook.yaml", doc.uri)
+      .get("autoSelectLanguage", true)
+  )
+    return;
+  const associations = workspace
+    .getConfiguration("files", doc.uri)
+    .get<Record<string, string>>("associations", {});
+  for (const glob of Object.keys(associations)) {
+    const pattern = glob.includes("/") ? glob : "**/" + glob;
+    if (languages.match({ pattern }, doc)) return;
+  }
+  void languages.setTextDocumentLanguage(doc, "spook-yaml").then(
+    undefined,
+    () => undefined, // The editor may have closed during the switch.
+  );
+}
+
 // Register only for recognized files. A global YAML provider can displace
 // formatters and color pickers belonging to unrelated projects.
 export function fileProviders(
   projects: ReturnType<typeof configurationProjects>,
   live: BlueprintHome,
+  current?: () => Remote | undefined,
 ) {
   const registrations = new Map<TextDocument, Disposable>();
+  const initialized = new WeakSet<TextDocument>();
   function remove(doc: TextDocument) {
     registrations.get(doc)?.dispose();
     registrations.delete(doc);
   }
   function update(doc: TextDocument, source?: ConfigurationSource) {
     if (!source || doc.isClosed) return remove(doc);
+    if (!initialized.has(doc)) {
+      initialized.add(doc);
+      selectLanguage(doc);
+    }
     if (registrations.has(doc) || /[\[\]{}*?]/.test(source.path)) return;
     const local: ConfigurationFile = {
       doc,
@@ -96,7 +131,7 @@ export function fileProviders(
         registerMigrationFixes(local, live),
         registerAliasCompletion(local),
         registerAnchorNavigation(local),
-        fileFormatter(local),
+        fileFormatter(local, live, current),
         registerColors(local),
         registerConfigurationHighlighting(local),
         registerConfigurationOutline(local),
@@ -113,7 +148,12 @@ export function fileProviders(
   }
   return {
     update,
-    remove,
+    remove(doc: TextDocument) {
+      // A language switch closes and reopens the same live document. Honor
+      // manual changes even if the initial project scan is still pending.
+      if (!doc.isClosed) initialized.add(doc);
+      remove(doc);
+    },
     dispose() {
       for (const doc of registrations.keys()) remove(doc);
     },

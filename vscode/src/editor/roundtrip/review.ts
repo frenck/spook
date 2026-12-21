@@ -1,3 +1,4 @@
+import { countText, locale, t } from "../../i18n.ts";
 import type { DocumentKind } from "../drafts/draft.ts";
 import { findLosses, newLosses, type Loss, type LossKind } from "./losses.ts";
 
@@ -10,9 +11,9 @@ export type RoundTripReview = {
 };
 
 const NAMES: Record<LossKind, [string, string]> = {
-  comment: ["comment", "comments"],
-  anchor: ["anchor", "anchors"],
-  directive: ["YAML directive", "YAML directives"],
+  comment: ["{0} comment", "{0} comments"],
+  anchor: ["{0} anchor", "{0} anchors"],
+  directive: ["{0} YAML directive", "{0} YAML directives"],
 };
 
 const LISTED = 5;
@@ -45,7 +46,11 @@ export function summarize(
 
   return {
     losses,
-    message: `Home Assistant stores this ${kind} without ${count(losses)}.`,
+    message: t(
+      "Home Assistant stores this {0} without {1}.",
+      t(kind),
+      count(losses),
+    ),
     detail: describe(losses),
   };
 }
@@ -56,24 +61,24 @@ function count(losses: Loss[]) {
     if (!total) return [];
 
     const [one, many] = NAMES[kind];
-    return [total === 1 ? `1 ${one}` : `${total} ${many}`];
+    return [countText(total, one, many)];
   });
 
-  return parts.length > 1
-    ? `${parts.slice(0, -1).join(", ")} and ${parts.at(-1)}`
-    : parts[0];
+  return new Intl.ListFormat(locale, { style: "long" }).format(parts);
 }
 
 function describe(losses: Loss[]) {
   const lines = losses
     .slice(0, LISTED)
-    .map((loss) => `Line ${loss.line + 1}: ${shorten(loss.text)}`);
+    .map((loss) => t("Line {0}: {1}", loss.line + 1, shorten(loss.text)));
   if (losses.length > LISTED)
-    lines.push(`… and ${losses.length - LISTED} more`);
+    lines.push(t("… and {0} more", losses.length - LISTED));
 
   lines.push(
     "",
-    "They stay in this editor until it is reopened. Values are saved unchanged.",
+    t(
+      "They stay in this editor until it is reopened. Values are saved unchanged.",
+    ),
   );
   return lines.join("\n");
 }

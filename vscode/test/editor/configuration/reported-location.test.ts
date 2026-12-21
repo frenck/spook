@@ -210,3 +210,44 @@ test("opens the root configuration at the first line", async () => {
     [{ uri: new Uri("/house/configuration.yaml"), lineCount: 1 }, [0, 0, 0, 0]],
   ]);
 });
+
+test("the migration opens the top-level http key in the current linked buffer", async () => {
+  const h = fixture();
+  const text = "nested:\n  http: {}\n# http:\nhttp:\n  server_port: 8123";
+  const doc = {
+    uri: new Uri("/house/configuration.yaml"),
+    lineCount: 5,
+    version: 1,
+    getText: () => text,
+    positionAt: (offset: number) => ({
+      line: text.slice(0, offset).split("\n").length - 1,
+    }),
+  };
+  workspace.textDocuments = [doc];
+  await openReportedLocation(
+    h.projects,
+    (folder) => h.linked.has(folder),
+    { path: "configuration.yaml", line: 1, section: "http" },
+    () => true,
+  );
+  assert.deepEqual(h.shown, [[doc, [3, 0, 3, 0]]]);
+});
+
+test("a standalone repair ignores unrelated local projects and opens the shared URI", async () => {
+  const h = fixture();
+  const file = Object.assign(new Uri("/remote/configuration.yaml"), {
+    scheme: "spook-config",
+  });
+  await openReportedLocation(
+    h.projects,
+    () => false,
+    { path: "configuration.yaml", line: 1 },
+    () => true,
+    (path) => {
+      assert.equal(path, "configuration.yaml");
+      return file;
+    },
+  );
+  assert.deepEqual(h.reads, []);
+  assert.deepEqual(h.opened, [file.path]);
+});

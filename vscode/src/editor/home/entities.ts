@@ -1,3 +1,4 @@
+import { compareText } from "../../i18n.ts";
 import { iconId } from "../icons/icon-catalog.ts";
 import { optionAttributes } from "../completion/entity-options.ts";
 import { fieldsOf } from "../completion/action-fields.ts";
@@ -211,7 +212,7 @@ export function entityCatalog(states: unknown): Entity[] {
     if (typeof unit === "string" && unit.trim()) entity.unit = unit.trim();
     entities.push(entity);
   }
-  return entities.sort((a, b) => a.id.localeCompare(b.id));
+  return entities.sort((a, b) => compareText(a.id, b.id));
 }
 
 export function isEntityField(

@@ -1,3 +1,4 @@
+import { compareNames } from "../../i18n.ts";
 import { readableKey } from "../home/domain-names.ts";
 
 const folders = new Map([
@@ -41,11 +42,36 @@ export function fileChoices(paths: string[]) {
     const label = readableKey(stem.replace(/[-_.]+/g, " ")) || stem;
     choices.push({ label, description: file.folder, detail: path, path });
   }
-  const order = new Intl.Collator("en", { numeric: true, sensitivity: "base" });
   return choices.sort(
     (a, b) =>
-      order.compare(a.description, b.description) ||
-      order.compare(a.label, b.label) ||
+      compareNames(a.description, b.description) ||
+      compareNames(a.label, b.label) ||
       (a.path < b.path ? -1 : a.path > b.path ? 1 : 0),
   );
+}
+
+// A separately granted configuration workspace also supports top-level files
+// and includes. Keep the legacy individual file picker restricted to its roots.
+export function configurationPath(path: string) {
+  if (
+    typeof path === "string" &&
+    path.length <= 240 &&
+    path.startsWith("custom_templates/") &&
+    path.endsWith(".jinja")
+  )
+    return safeSegments(path);
+  if (typeof path !== "string" || path.length > 240 || !/\.ya?ml$/.test(path))
+    return false;
+  if (
+    path.includes("/") &&
+    !/^(?:packages|includes|automations|scripts|scenes)\//.test(path)
+  )
+    return validPath(path);
+  return safeSegments(path);
+}
+
+function safeSegments(path: string) {
+  return path
+    .split("/")
+    .every((part) => segment.test(part) && !secrets.test(part));
 }

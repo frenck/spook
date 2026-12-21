@@ -1,3 +1,5 @@
+import { iconPage } from "./icon-page.ts";
+import { t } from "../../i18n.ts";
 import {
   ColorThemeKind,
   commands,
@@ -6,8 +8,9 @@ import {
   Uri,
   window,
   type ExtensionContext,
-  type Webview,
   type WebviewView,
+  type WebviewPanel,
+  ViewColumn,
 } from "vscode";
 import type { Remote } from "../../connection/session.ts";
 import { mapping } from "../../protocol/values.ts";
@@ -16,194 +19,282 @@ import type { HomeData } from "../home/home-data.ts";
 import { gallery } from "./gallery.ts";
 import { iconPosition } from "./icon-position.ts";
 
-function page(webview: Webview, media: Uri) {
-  const resource = (file: string) =>
-    webview.asWebviewUri(Uri.joinPath(media, file));
-  const nonce = crypto.randomUUID();
-  return `<!doctype html>
-<html lang="en"><head>
-<meta charset="UTF-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'nonce-${nonce}'; style-src ${webview.cspSource}; img-src data:;">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Home Assistant icons</title>
-<link rel="stylesheet" href="${resource("icons.css")}">
-</head><body>
-<main id="app"></main>
-<script nonce="${nonce}" src="${resource("icons.js")}"></script>
-</body></html>`;
-}
-
 export function registerIconExplorer(
   context: ExtensionContext,
   resolve: ResolveSource,
 ) {
-  let view: WebviewView | undefined;
   let home: HomeData | undefined;
-  let browser: ReturnType<typeof gallery> | undefined;
-  let generation = 0;
   let homeKey = "";
-  let ready = false;
+  let sidebar: ReturnType<typeof mount> | undefined;
+  let tab: ReturnType<typeof mount> | undefined;
+  let panel: WebviewPanel | undefined;
   let focus = false;
-  let refresh = false;
-
-  function stop() {
-    generation++;
-    browser?.dispose();
-    browser = undefined;
-  }
-
-  function load() {
-    stop();
-    if (!view?.visible || !ready) return;
-    const target = view.webview;
-    const version = generation;
-    function send(message: unknown) {
-      if (version !== generation || !mapping(message)) return;
-      void target.postMessage(
-        message.type === "reset" ? { ...message, home: homeKey } : message,
-      );
-    }
-    if (!home?.iconCatalog) {
-      send({
-        type: "reset",
-        generation,
-        sets: [],
-        message: home
-          ? "Update Spook and reconnect to browse icons."
-          : "Connect to Home Assistant to browse icons.",
-      });
-      return;
-    }
-    const theme = window.activeColorTheme.kind;
-    const dark =
-      theme === ColorThemeKind.Dark || theme === ColorThemeKind.HighContrast;
-    browser = gallery(home, dark, generation, send);
-    const loading = browser.load(refresh);
-    refresh = false;
-    return loading;
-  }
-
-  async function insert(id: string, versionOfGallery: number) {
+  let initialFilters: { query: string; set: string } | undefined;
+  function capture() {
     const editor = window.activeTextEditor;
-    const doc = editor?.document;
-    if (!editor || !doc || editor.selections.length !== 1) {
-      void window.showInformationMessage(
-        "Open a Home Assistant YAML file and place the cursor in an icon value.",
-      );
-      return;
-    }
-    const version = doc.version;
-    const selection = editor.selection;
-    const cursor = doc.offsetAt(selection.active);
-    const source = await resolve(doc, cursor);
-    if (
-      versionOfGallery !== generation ||
-      editor !== window.activeTextEditor ||
-      !editor.selection.isEqual(selection) ||
-      doc.version !== version ||
-      doc.isClosed
-    )
-      return;
-    if (
-      !source?.data?.iconCatalog ||
-      source.data.iconCatalog !== home?.iconCatalog ||
-      !source.current()
-    ) {
-      void window.showInformationMessage(
-        "Open a managed document or a configuration file linked to this home.",
-      );
-      return;
-    }
-    const span = iconPosition(doc.getText(), cursor);
-    if (
-      !span ||
-      doc.offsetAt(selection.start) < span.start ||
-      doc.offsetAt(selection.end) > span.end
-    ) {
-      void window.showInformationMessage(
-        "Place the cursor in a literal icon value first.",
-      );
-      return;
-    }
-    const range = new Range(
-      doc.positionAt(span.start),
-      doc.positionAt(span.end),
-    );
-    if (!(await editor.edit((builder) => builder.replace(range, id))))
-      void window.showWarningMessage(
-        "The icon could not be inserted. Check that the editor is writable.",
-      );
+    if (!editor || editor.selections.length !== 1) return;
+    return {
+      doc: editor.document,
+      version: editor.document.version,
+      selection: editor.selection,
+      column: editor.viewColumn,
+    };
   }
+  let target: ReturnType<typeof capture>;
 
-  async function receive(message: unknown) {
-    if (!mapping(message)) return;
-    if (message.type === "ready") {
-      ready = true;
-      if (focus) {
-        focus = false;
-        void view?.webview.postMessage({ type: "focus" });
+  function mount(view: WebviewView | WebviewPanel, expanded: boolean) {
+    let browser: ReturnType<typeof gallery> | undefined;
+    let generation = 0;
+    let ready = false;
+    let refresh = false;
+
+    function stop() {
+      generation++;
+      browser?.dispose();
+      browser = undefined;
+    }
+
+    function load() {
+      stop();
+      if (!view.visible || !ready) return;
+      const webview = view.webview;
+      const version = generation;
+      function send(message: unknown) {
+        if (version !== generation || !mapping(message)) return;
+        if (message.type !== "reset") {
+          void webview.postMessage(message);
+          return;
+        }
+        void webview.postMessage({
+          ...message,
+          home: homeKey,
+          filters: expanded ? initialFilters : undefined,
+        });
+        if (expanded) initialFilters = undefined;
       }
-      return load();
+      if (!home?.iconCatalog) {
+        send({
+          type: "reset",
+          generation,
+          sets: [],
+          message: home
+            ? t("Update Spook and reconnect to browse icons.")
+            : t("Connect to Home Assistant to browse icons."),
+        });
+        return;
+      }
+      const theme = window.activeColorTheme.kind;
+      const dark =
+        theme === ColorThemeKind.Dark || theme === ColorThemeKind.HighContrast;
+      browser = gallery(home, dark, generation, send);
+      const loading = browser.load(refresh);
+      refresh = false;
+      return loading;
     }
-    const version = generation;
-    const action = await browser?.receive(message);
-    if (!action || version !== generation || !view?.visible) return;
-    if (action.type === "insert") return insert(action.id, version);
-    await env.clipboard.writeText(action.id);
-    window.setStatusBarMessage("$(check) Copied " + action.id, 2500);
+
+    async function insert(id: string, versionOfGallery: number) {
+      const destination = expanded ? target : capture();
+      if (
+        !destination ||
+        destination.doc.isClosed ||
+        destination.version !== destination.doc.version
+      ) {
+        void window.showInformationMessage(
+          expanded
+            ? t(
+                "Place the cursor in an icon value and run Open Icons in Editor again.",
+              )
+            : t(
+                "Open a Home Assistant YAML file and place the cursor in an icon value.",
+              ),
+        );
+        return;
+      }
+      const { doc, selection, version, column } = destination;
+      const editor = window.activeTextEditor;
+      const session = homeKey;
+      const cursor = doc.offsetAt(selection.active);
+      const source = await resolve(doc, cursor);
+      if (
+        versionOfGallery !== generation ||
+        (expanded
+          ? target !== destination || !panel?.active
+          : !editor ||
+            editor !== window.activeTextEditor ||
+            !editor.selection.isEqual(selection)) ||
+        doc.version !== version ||
+        doc.isClosed
+      )
+        return;
+      if (
+        !source?.data?.iconCatalog ||
+        source.data.iconCatalog !== home?.iconCatalog ||
+        !source.current()
+      ) {
+        void window.showInformationMessage(
+          t(
+            "Open a managed document or a configuration file linked to this home.",
+          ),
+        );
+        return;
+      }
+      const span = iconPosition(doc.getText(), cursor);
+      if (
+        !span ||
+        doc.offsetAt(selection.start) < span.start ||
+        doc.offsetAt(selection.end) > span.end
+      ) {
+        void window.showInformationMessage(
+          t("Place the cursor in a literal icon value first."),
+        );
+        return;
+      }
+      const range = new Range(
+        doc.positionAt(span.start),
+        doc.positionAt(span.end),
+      );
+      // Revealing the source can hide this webview and stop its gallery.
+      // Keep checking the home and exact cursor location across that transition.
+      const sourceEditor = expanded
+        ? await window.showTextDocument(doc, {
+            viewColumn: column,
+            preview: false,
+          })
+        : editor;
+      if (
+        !sourceEditor ||
+        sourceEditor !== window.activeTextEditor ||
+        sourceEditor.document !== doc ||
+        doc.isClosed ||
+        doc.version !== version ||
+        session !== homeKey ||
+        !source.current() ||
+        sourceEditor.selections.length !== 1 ||
+        !sourceEditor.selection.isEqual(selection) ||
+        (expanded && target !== destination)
+      )
+        return;
+      if (!(await sourceEditor.edit((builder) => builder.replace(range, id))))
+        void window.showWarningMessage(
+          t(
+            "The icon could not be inserted. Check that the editor is writable.",
+          ),
+        );
+    }
+
+    async function receive(message: unknown) {
+      if (!mapping(message)) return;
+      if (message.type === "ready") {
+        ready = true;
+        if (expanded || focus) {
+          if (!expanded) focus = false;
+          void view.webview.postMessage({ type: "focus" });
+        }
+        return load();
+      }
+      const version = generation;
+      const action = await browser?.receive(message);
+      if (!action || version !== generation || !view.visible) return;
+      if (action.type === "insert") return insert(action.id, version);
+      await env.clipboard.writeText(action.id);
+      window.setStatusBarMessage(
+        "$(check) " + t("Copied {0}", action.id),
+        2500,
+      );
+    }
+
+    const media = Uri.joinPath(context.extensionUri, "media");
+    view.webview.options = { enableScripts: true, localResourceRoots: [media] };
+    const messages = view.webview.onDidReceiveMessage(receive);
+    function changed() {
+      if (!view.visible) {
+        stop();
+      } else if (ready && !browser) void load();
+    }
+    const visibility =
+      "onDidChangeVisibility" in view
+        ? view.onDidChangeVisibility(changed)
+        : view.onDidChangeViewState(changed);
+    const host = {
+      filters: () => browser?.filters(),
+      load,
+      stop,
+      refresh() {
+        refresh = true;
+        return load();
+      },
+      focus() {
+        if (ready) return view.webview.postMessage({ type: "focus" });
+      },
+    };
+    view.onDidDispose(() => {
+      messages.dispose();
+      visibility.dispose();
+      stop();
+      if (sidebar === host) sidebar = undefined;
+      if (tab === host) {
+        panel = tab = target = undefined;
+      }
+    });
+    view.webview.html = iconPage(
+      view.webview.cspSource,
+      (file) => view.webview.asWebviewUri(Uri.joinPath(media, file)).toString(),
+      expanded,
+    );
+    return host;
   }
 
+  function reload() {
+    return Promise.all([sidebar?.load(), tab?.load()]);
+  }
   context.subscriptions.push(
     window.registerWebviewViewProvider("spook.icons", {
-      resolveWebviewView(panel) {
-        view = panel;
-        ready = false;
-        const media = Uri.joinPath(context.extensionUri, "media");
-        panel.webview.options = {
-          enableScripts: true,
-          localResourceRoots: [media],
-        };
-        const messages = panel.webview.onDidReceiveMessage((message) => {
-          if (panel === view) return receive(message);
-        });
-        const visibility = panel.onDidChangeVisibility(() => {
-          if (panel !== view) return;
-          if (!panel.visible) stop();
-          else if (ready && !browser) void load();
-        });
-        panel.onDidDispose(() => {
-          messages.dispose();
-          visibility.dispose();
-          if (view === panel) {
-            view = undefined;
-            ready = false;
-            stop();
-          }
-        });
-        panel.webview.html = page(panel.webview, media);
+      resolveWebviewView(view) {
+        sidebar = mount(view, false);
       },
     }),
-    window.onDidChangeActiveColorTheme(() => void load()),
+    window.onDidChangeActiveColorTheme(() => void reload()),
+    commands.registerCommand("spook.openIconBrowser", () => {
+      if (!panel?.active) target = capture();
+      if (panel) {
+        panel.reveal();
+        return tab?.focus();
+      }
+      initialFilters = sidebar?.filters();
+      panel = window.createWebviewPanel(
+        "spook.iconBrowser",
+        t("Icons"),
+        ViewColumn.Active,
+      );
+      tab = mount(panel, true);
+    }),
     commands.registerCommand("spook.showIcons", () =>
       commands.executeCommand("spook.icons.focus"),
     ),
     commands.registerCommand("spook.filterIcons", async () => {
-      focus = !ready;
+      focus = true;
       await commands.executeCommand("spook.icons.focus");
-      if (ready) await view?.webview.postMessage({ type: "focus" });
+      if (sidebar?.focus()) focus = false;
     }),
     commands.registerCommand("spook.refreshIcons", () => {
-      refresh = true;
-      return load();
+      const current = panel?.active ? tab : sidebar;
+      const other = current === tab ? sidebar : tab;
+      return Promise.all([current?.refresh(), other?.load()]);
     }),
-    { dispose: stop },
+    {
+      dispose() {
+        sidebar?.stop();
+        panel?.dispose();
+      },
+    },
   );
   return {
     connect(remote?: Remote, data?: HomeData) {
       home = remote && data;
       homeKey = crypto.randomUUID();
-      refresh = false;
-      return load();
+      target = undefined;
+      initialFilters = undefined;
+      return reload();
     },
   };
 }

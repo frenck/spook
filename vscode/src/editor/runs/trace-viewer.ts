@@ -1,5 +1,8 @@
+import { locale, t } from "../../i18n.ts";
 import {
   CodeLens,
+  EventEmitter,
+  OverviewRulerLane,
   commands,
   languages,
   Range,
@@ -13,7 +16,9 @@ import {
   type DecorationOptions,
   type ExtensionContext,
   type TextEditor,
+  type TextEditorDecorationType,
 } from "vscode";
+import { outcomeLabel, detailLabel } from "./presentation.ts";
 import { accessible } from "../accessibility.ts";
 import {
   registerTraceNavigation,
@@ -21,7 +26,7 @@ import {
   type ReopenDraft,
 } from "./trace-navigation.ts";
 import type { Remote } from "../../connection/session.ts";
-import { stepChanges } from "./step-changes.ts";
+import { stepChanges, type ChangeRow } from "./step-changes.ts";
 import type { RecordedInputs } from "./input-diff.ts";
 import { registerRunDiff } from "./run-diff.ts";
 import { cardMarkdown } from "../hover/hover-markdown.ts";
@@ -43,6 +48,7 @@ export type RunSource = {
 
 export type Recording = RunSource & {
   inputs?: RecordedInputs;
+  changes?: ReadonlyMap<Step, ChangeRow[]>;
   text: string;
   run: Run;
   steps: Step[];
@@ -50,10 +56,12 @@ export type Recording = RunSource & {
   labels: ReadonlyMap<string, string>;
 };
 
-type Snapshot = Recording & { index: number };
+type Snapshot = Recording & { index: number; generation: number };
 
 function elapsed(step: Step, run: Run) {
-  return "+" + Math.max(0, step.time - run.start).toLocaleString() + " ms";
+  return (
+    "+" + Math.max(0, step.time - run.start).toLocaleString(locale) + " ms"
+  );
 }
 
 function stepName(recording: Recording, step: Step) {
@@ -83,56 +91,203 @@ export function registerTraceViewer(
   current: () => Remote | undefined = () => undefined,
 ) {
   const compare = registerRunDiff(context);
+  const lensesChanged = new EventEmitter<void>();
+  let generation = 0;
+  const opening = new Map<string, number>();
   const snapshots = new Map<string, Snapshot>();
   const navigate = registerTraceNavigation(context, snapshots, reopen, matches);
-  const marks = window.createTextEditorDecorationType({});
+  function marker(icon: string, color?: string) {
+    return window.createTextEditorDecorationType({
+      gutterIconPath: Uri.joinPath(
+        context.extensionUri,
+        "media",
+        icon + ".svg",
+      ),
+      gutterIconSize: "contain",
+      ...(color
+        ? {
+            overviewRulerColor: new ThemeColor(color),
+            overviewRulerLane: OverviewRulerLane.Left,
+          }
+        : {}),
+    });
+  }
+  const createMarks = () => ({
+    failed: marker("fail", "editorOverviewRuler.errorForeground"),
+    stopped: marker("trace-stop", "editorOverviewRuler.warningForeground"),
+    triggered: marker("trace-trigger", "editorOverviewRuler.infoForeground"),
+    passed: marker("pass"),
+    recorded: marker("trace-step"),
+  });
+  // VS Code replaces every row of a decoration type together. Keep loop
+  // visits separate so changing one never resends single-visit lines.
+  const marks = createMarks();
+  const loopMarks = createMarks();
   const focus = window.createTextEditorDecorationType({
     isWholeLine: true,
     backgroundColor: new ThemeColor("editor.findMatchHighlightBackground"),
   });
   const status = window.createStatusBarItem(StatusBarAlignment.Right, 51);
-  status.name = "Spook recorded run";
+  status.name = t("Spook recorded run");
   status.command = "spook.traceSteps";
 
-  function paint(editor: TextEditor, snapshot: Snapshot) {
+  function annotate(editor: TextEditor, snapshot: Snapshot) {
     const { steps, ranges, run } = snapshot;
     const lines = new Map<number, Step[]>();
-    for (const step of steps) {
+    // Keep earlier changes separate. A loop or parallel branch can have
+    // different locals, so only cite earlier top-level steps by source line.
+    const earlier = new Map<Step, Step[]>();
+    let recent: Step[] = [];
+    for (const [index, step] of steps.entries()) {
       const span = ranges.get(step.path);
       if (!span) continue;
       const line = editor.document.positionAt(span.start).line;
       const visits = lines.get(line) ?? [];
+      if (recent.length) earlier.set(step, recent);
+      if (
+        snapshot.changes?.has(step) &&
+        /^(action|sequence)\/\d+$/.test(step.path) &&
+        steps[index - 1]?.time !== step.time &&
+        steps[index + 1]?.time !== step.time
+      )
+        recent = [step, ...recent.slice(0, 1)];
       visits.push(step);
       lines.set(line, visits);
     }
-    const annotations: DecorationOptions[] = [];
-    for (const [line, visits] of lines) {
-      const selected = steps[snapshot.index];
-      const step = visits.includes(selected) ? selected : visits.at(-1)!;
+    function annotation(line: number, visits: Step[], step: Step) {
+      const icons = visits.length > 1 ? loopMarks : marks;
       const count = visits.length > 1 ? " ×" + visits.length : "";
-      annotations.push({
+      const mark = visits.some((visit) => visit.failed)
+        ? icons.failed
+        : ["Timed out", "Disabled", "Not passed"].includes(step.outcome)
+          ? icons.stopped
+          : step.outcome === "Triggered"
+            ? icons.triggered
+            : step.outcome === "Passed"
+              ? icons.passed
+              : icons.recorded;
+      const hover = cardMarkdown({
+        kind: "history",
+        title: outcomeLabel(step.outcome) + " · " + stepName(snapshot, step),
+        value: elapsed(step, run),
+        id: step.path,
+        description: detailLabel(step.detail),
+        location: new Date(step.time).toLocaleString(locale),
+      });
+      if (visits.length > 1)
+        hover
+          .appendMarkdown("  \n")
+          .appendText(
+            t("Visit {0}", visits.indexOf(step) + 1) + " / " + visits.length,
+          );
+      const changes = snapshot.changes?.get(step);
+      if (changes?.length) {
+        hover
+          .appendMarkdown("\n\n**")
+          .appendText(t("Recorded variable changes"))
+          .appendMarkdown("**");
+        for (const row of changes) {
+          hover
+            .appendMarkdown("  \n")
+            .appendText(row.label + " = " + row.description);
+          for (const child of row.children?.slice(0, 3) ?? [])
+            hover
+              .appendMarkdown("  \n")
+              .appendText("  ↳ " + child.label + " = " + child.description);
+        }
+      }
+      if (!changes?.length) {
+        for (const [index, previous] of (earlier.get(step) ?? []).entries()) {
+          const span = ranges.get(previous.path)!;
+          hover
+            .appendMarkdown("\n\n**")
+            .appendText(
+              t(
+                "Earlier change {0} · Line {1} · {2}",
+                index + 1,
+                editor.document.positionAt(span.start).line + 1,
+                stepName(snapshot, previous),
+              ),
+            )
+            .appendMarkdown("**");
+          for (const row of snapshot.changes!.get(previous)!.slice(0, 4))
+            hover
+              .appendMarkdown("  \n")
+              .appendText(row.label + " = " + row.description);
+        }
+      }
+      const row: DecorationOptions = {
         range: editor.document.lineAt(line).range,
-        hoverMessage: cardMarkdown({
-          kind: "history",
-          title: step.outcome + " · " + stepName(snapshot, step),
-          value: elapsed(step, run),
-          id: step.path,
-          description: step.detail,
-          location: new Date(step.time).toLocaleString(),
-        }),
+        hoverMessage: hover,
         renderOptions: {
           after: {
-            contentText: step.outcome + count,
+            contentText: outcomeLabel(step.outcome) + count,
             margin: "0 0 0 2em",
             color: new ThemeColor(
               step.failed ? "editorError.foreground" : "descriptionForeground",
             ),
           },
         },
-      });
+      };
+      return { mark, row };
     }
-    editor.setDecorations(marks, annotations);
+
+    const annotations = new Map(
+      [...Object.values(marks), ...Object.values(loopMarks)].map((mark) => [
+        mark,
+        new Map<number, DecorationOptions>(),
+      ]),
+    );
+    const repeated = new Map<Step, number>();
+    const displayed = new Map<number, TextEditorDecorationType>();
+    let selected = steps[snapshot.index];
+    for (const [line, visits] of lines) {
+      const step = visits.includes(selected) ? selected : visits.at(-1)!;
+      const { mark, row } = annotation(line, visits, step);
+      annotations.get(mark)!.set(line, row);
+      if (visits.length > 1) {
+        // The last visit is already shown when focus is elsewhere.
+        for (const visit of visits.slice(0, -1)) repeated.set(visit, line);
+        displayed.set(line, mark);
+      } else {
+        lines.delete(line);
+        earlier.delete(step);
+      }
+    }
+    // A refreshed snapshot can reuse an editor and must clear obsolete marks.
+    const refresh = painted.has(editor);
+    for (const [mark, rows] of annotations)
+      if (rows.size || refresh) editor.setDecorations(mark, [...rows.values()]);
+    for (const mark of Object.values(marks)) annotations.delete(mark);
+
+    return (next: Step) => {
+      if (next === selected) return;
+      const previousLine = repeated.get(selected);
+      const nextLine = repeated.get(next);
+      selected = next;
+      if (previousLine === undefined && nextLine === undefined) return;
+      const changed = new Set<TextEditorDecorationType>();
+      for (const line of new Set([previousLine, nextLine])) {
+        if (line === undefined) continue;
+        const visits = lines.get(line)!;
+        const step = line === nextLine ? next : visits.at(-1)!;
+        const { mark, row } = annotation(line, visits, step);
+        const oldMark = displayed.get(line)!;
+        annotations.get(oldMark)!.delete(line);
+        annotations.get(mark)!.set(line, row);
+        displayed.set(line, mark);
+        changed.add(oldMark);
+        changed.add(mark);
+      }
+      for (const mark of changed)
+        editor.setDecorations(mark, [...annotations.get(mark)!.values()]);
+    };
   }
+
+  const painted = new WeakMap<
+    TextEditor,
+    { snapshot: Snapshot; update: ReturnType<typeof annotate> }
+  >();
 
   function select(
     editor: TextEditor,
@@ -143,7 +298,9 @@ export function registerTraceViewer(
     const { steps, ranges, run } = snapshot;
     const step = steps[index];
     snapshot.index = index;
-    paint(editor, snapshot);
+    const previous = painted.get(editor);
+    if (previous?.snapshot === snapshot) previous.update(step);
+    else painted.set(editor, { snapshot, update: annotate(editor, snapshot) });
     const span = step && ranges.get(step.path);
     const range =
       span &&
@@ -161,30 +318,32 @@ export function registerTraceViewer(
     }
     status.text =
       "$(history) " +
-      run.outcome +
+      t(run.outcome) +
       (step
         ? " · " +
           (index + 1) +
           "/" +
           steps.length +
           " · " +
-          step.outcome +
-          (range ? "" : " · No source")
-        : " · No steps");
+          outcomeLabel(step.outcome) +
+          (range ? "" : " · " + t("No source"))
+        : " · " + t("No steps"));
     status.accessibilityInformation = accessible(
-      "Recorded run",
-      run.outcome,
-      step ? `Step ${index + 1} of ${steps.length}` : "No recorded steps",
-      step?.outcome,
-      step && !range && "Source unavailable",
-      step && "Browse recorded steps",
+      t("Recorded run"),
+      t(run.outcome),
+      step
+        ? t("Step {0} of {1}", index + 1, steps.length)
+        : t("No recorded steps"),
+      step && outcomeLabel(step.outcome),
+      step && !range && t("Source unavailable"),
+      step && t("Browse recorded steps"),
     );
     status.tooltip = [
-      new Date(run.start).toLocaleString(),
+      new Date(run.start).toLocaleString(locale),
       step && stepName(snapshot, step),
       step?.path,
-      step?.detail,
-      "Browse recorded steps",
+      detailLabel(step?.detail),
+      t("Browse recorded steps"),
     ]
       .filter(Boolean)
       .join("\n");
@@ -206,13 +365,15 @@ export function registerTraceViewer(
     ) {
       if (issue(steps[i])) return select(editor, snapshot, i);
     }
-    const where = direction === 1 ? "later" : "earlier";
+
     void window.showInformationMessage(
       !steps.length
-        ? "Home Assistant recorded no steps for this run."
+        ? t("Home Assistant recorded no steps for this run.")
         : steps.some(issue)
-          ? "No " + where + " failed steps or unmet conditions in this run."
-          : "This run has no recorded failures or unmet conditions.",
+          ? direction === 1
+            ? t("No later failed steps or unmet conditions in this run.")
+            : t("No earlier failed steps or unmet conditions in this run.")
+          : t("This run has no recorded failures or unmet conditions."),
     );
   }
 
@@ -220,9 +381,9 @@ export function registerTraceViewer(
   function lenses(doc: TextEditor["document"], snapshot: Snapshot) {
     const uri = doc.uri.toString();
     const titles = {
-      follow: "$(call-outgoing) Follow called run",
-      failure: "$(error) Failed here · Open in draft",
-      condition: "Condition not met · Open in draft",
+      follow: "$(call-outgoing) " + t("Follow called run"),
+      failure: "$(error) " + t("Failed here · Open in draft"),
+      condition: t("Condition not met · Open in draft"),
     };
     type Kind = keyof typeof titles;
     const found = new Map<
@@ -249,15 +410,39 @@ export function registerTraceViewer(
       if (step.failed) record(line, "failure", index);
       else if (step.outcome === "Not passed") record(line, "condition", index);
     });
-    return Array.from(
+    const result = Array.from(
       found.values(),
       ({ line, kind, index, visits }) =>
         new CodeLens(doc.lineAt(line).range, {
           title: titles[kind] + (visits > 1 ? " ×" + visits : ""),
           command: "spook.traceStepLens",
-          arguments: [uri, index, kind === "follow" ? "follow" : "source"],
+          arguments: [
+            uri,
+            index,
+            kind === "follow" ? "follow" : "source",
+            snapshot.generation,
+          ],
         }),
     );
+    if (
+      workspace.isTrusted &&
+      !workspace.getConfiguration("chat").get("disableAIFeatures", false)
+    ) {
+      // Prefer a failure over an expected false branch on the same line.
+      const issues = new Map<number, number>();
+      for (const { line, kind, index } of found.values())
+        if (kind === "failure" || (kind === "condition" && !issues.has(line)))
+          issues.set(line, index);
+      for (const [line, index] of issues)
+        result.push(
+          new CodeLens(doc.lineAt(line).range, {
+            title: "$(sparkle) " + t("Explain with Copilot…"),
+            command: "spook.traceStepLens",
+            arguments: [uri, index, "explain", snapshot.generation],
+          }),
+        );
+    }
+    return result;
   }
 
   function activate(editor?: TextEditor) {
@@ -279,7 +464,9 @@ export function registerTraceViewer(
     });
   }
   context.subscriptions.push(
-    marks,
+    lensesChanged,
+    ...Object.values(marks),
+    ...Object.values(loopMarks),
     focus,
     status,
     workspace.registerTextDocumentContentProvider("spook-trace", {
@@ -289,6 +476,7 @@ export function registerTraceViewer(
     }),
     workspace.onDidCloseTextDocument((doc) => {
       snapshots.delete(doc.uri.toString());
+      opening.delete(doc.uri.toString());
     }),
     window.onDidChangeActiveTextEditor(activate),
     command("previousTraceStep", (editor, s) =>
@@ -303,12 +491,12 @@ export function registerTraceViewer(
       const step = s.steps[s.index];
       if (!step)
         return window.showInformationMessage(
-          "Home Assistant recorded no steps for this run.",
+          t("Home Assistant recorded no steps for this run."),
         );
       const remote = current();
       if (!remote || remote.home !== s.home)
         return window.showInformationMessage(
-          "Connect to the original home to inspect recorded variables.",
+          t("Connect to the original home to inspect recorded variables."),
         );
       const value = await remote.client
         .request("trace/get", {
@@ -328,45 +516,50 @@ export function registerTraceViewer(
       const changes = stepChanges(value, s, step);
       if (!changes)
         return window.showInformationMessage(
-          "This recorded visit is no longer available or cannot be uniquely identified.",
+          t(
+            "This recorded visit is no longer available or cannot be uniquely identified.",
+          ),
         );
       if (!changes.length)
         return window.showInformationMessage(
-          "Home Assistant recorded no variable changes for this visit.",
+          t("Home Assistant recorded no variable changes for this visit."),
         );
       await window.showQuickPick(changes, {
         title:
-          "Recorded changes · Step " +
-          (s.index + 1) +
+          t("Recorded changes · Step {0}", s.index + 1) +
           " · " +
           stepName(s, step),
-        placeHolder:
+        placeHolder: t(
           "Only changes at this visit are shown. Text and payload contents stay hidden.",
+        ),
         matchOnDescription: true,
       });
     }),
     command("traceSteps", async (editor, s) => {
       if (!s.steps.length) {
         void window.showInformationMessage(
-          "Home Assistant recorded no steps for this run.",
+          t("Home Assistant recorded no steps for this run."),
         );
         return;
       }
       const pick = await window.showQuickPick(
         s.steps.map((step, index) => ({
           label: index + 1 + ". " + stepIcon(step) + stepName(s, step),
-          description: step.outcome + " · " + elapsed(step, s.run),
+          description:
+            outcomeLabel(step.outcome) + " · " + elapsed(step, s.run),
           detail: [
             step.path,
             !s.ranges.has(step.path) && "No source",
-            step.child ? "Show Linked Runs to follow this call" : step.detail,
+            step.child
+              ? t("Show Linked Runs to follow this call")
+              : detailLabel(step.detail),
           ]
             .filter(Boolean)
             .join(" · "),
           index,
         })),
         {
-          title: "Recorded steps · " + s.run.outcome,
+          title: t("Recorded steps") + " · " + t(s.run.outcome),
           matchOnDescription: true,
           matchOnDetail: true,
         },
@@ -377,6 +570,7 @@ export function registerTraceViewer(
     languages.registerCodeLensProvider(
       { scheme: "spook-trace" },
       {
+        onDidChangeCodeLenses: lensesChanged.event,
         provideCodeLenses(doc) {
           const snapshot = snapshots.get(doc.uri.toString());
           return snapshot && lenses(doc, snapshot);
@@ -386,17 +580,29 @@ export function registerTraceViewer(
     // Not contributed: CodeLenses pass the document and step they belong to.
     commands.registerCommand(
       "spook.traceStepLens",
-      async (uri: string, index: number, action: "follow" | "source") => {
+      async (
+        uri: string,
+        index: number,
+        action: "follow" | "source" | "explain",
+        expected: number,
+      ) => {
         const editor = window.activeTextEditor;
         const snapshot = snapshots.get(uri);
         if (
           !editor ||
           !snapshot ||
+          snapshot.generation !== expected ||
           editor.document.uri.toString() !== uri ||
           !snapshot.steps[index]
         )
           return;
+        if (action === "explain" && !workspace.isTrusted) return;
         select(editor, snapshot, index);
+        if (action === "explain")
+          return commands.executeCommand(
+            "spook.askCopilot",
+            editor.document.uri,
+          );
         if (action === "source")
           return navigate(editor, snapshot, snapshot.steps[index].path);
         try {
@@ -405,7 +611,7 @@ export function registerTraceViewer(
           void window.showErrorMessage(
             error instanceof Error
               ? error.message
-              : "Could not follow this call.",
+              : t("Could not follow this call."),
           );
         }
       },
@@ -415,7 +621,9 @@ export function registerTraceViewer(
         await follow(editor.document, s, s.steps[s.index]);
       } catch (error) {
         void window.showErrorMessage(
-          error instanceof Error ? error.message : "Could not follow this run.",
+          error instanceof Error
+            ? error.message
+            : t("Could not follow this run."),
         );
       }
     }),
@@ -437,7 +645,7 @@ export function registerTraceViewer(
         void window.showErrorMessage(
           error instanceof Error
             ? error.message
-            : "Could not compare recorded runs.",
+            : t("Could not compare recorded runs."),
         );
       }
     }),
@@ -447,7 +655,7 @@ export function registerTraceViewer(
     ),
   );
 
-  return async function show(recording: Recording, visit?: RecordedVisit) {
+  async function show(recording: Recording, visit?: RecordedVisit) {
     const { run, source, steps } = recording;
     let match = -1;
     if (visit) {
@@ -455,7 +663,9 @@ export function registerTraceViewer(
         if (step.path !== visit.path || step.time !== visit.time) continue;
         if (match >= 0) {
           void window.showInformationMessage(
-            "Multiple visits share this step and timestamp. Open the run directly to review them.",
+            t(
+              "Multiple visits share this step and timestamp. Open the run directly to review them.",
+            ),
           );
           return;
         }
@@ -463,7 +673,7 @@ export function registerTraceViewer(
       }
       if (match < 0)
         void window.showInformationMessage(
-          "This run changed. The matching visit is no longer available.",
+          t("This run changed. The matching visit is no longer available."),
         );
     }
     const previous = workspace.textDocuments.find((doc) => {
@@ -479,7 +689,7 @@ export function registerTraceViewer(
         saved.text === recording.text
       );
     });
-    const stamp = new Date(run.start).toLocaleTimeString(undefined, {
+    const stamp = new Date(run.start).toLocaleTimeString(locale, {
       hour: "2-digit",
       minute: "2-digit",
       second: "2-digit",
@@ -490,20 +700,37 @@ export function registerTraceViewer(
       Uri.from({
         scheme: "spook-trace",
         authority: crypto.randomUUID(),
-        path: source.path.replace(/\.yaml$/, " · Run " + stamp + ".yaml"),
+        path: source.path.replace(
+          /\.yaml$/,
+          " · " + t("Run") + " " + stamp + ".yaml",
+        ),
       });
     const snapshot = {
       ...recording,
+      generation: ++generation,
       index: match >= 0 ? match : initialStep(steps),
     };
-    snapshots.set(uri.toString(), snapshot);
+    const key = uri.toString();
+    opening.set(key, snapshot.generation);
+    // Only new documents need content during open. Keep the existing
+    // snapshot live until a refresh has successfully revealed its editor.
+    if (!previous) snapshots.set(key, snapshot);
     try {
       const doc = await workspace.openTextDocument(uri);
+      if (opening.get(key) !== snapshot.generation) return;
       const editor = await window.showTextDocument(doc, { preview: false });
+      if (opening.get(key) !== snapshot.generation) return;
+      snapshots.set(key, snapshot);
+      if (previous) lensesChanged.fire();
       select(editor, snapshot, snapshot.index);
     } catch (error) {
-      snapshots.delete(uri.toString());
+      if (!previous && snapshots.get(key) === snapshot) snapshots.delete(key);
       throw error;
+    } finally {
+      if (opening.get(key) === snapshot.generation) opening.delete(key);
     }
-  };
+  }
+  return Object.assign(show, {
+    snapshot: (uri: Uri) => snapshots.get(uri.toString()),
+  });
 }

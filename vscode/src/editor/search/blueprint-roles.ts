@@ -17,7 +17,12 @@ export async function blueprintRoles(
   const groups = new Map<BlueprintKind, Map<SearchFile, BlueprintInstance>>();
   for (const file of new Set(results.hits.map(({ file }) => file))) {
     const { kind } = file.ref;
-    if (kind === "dashboard" || !file.text.includes("use_blueprint")) continue;
+    if (
+      kind === "dashboard" ||
+      kind === "scene" ||
+      !file.text.includes("use_blueprint")
+    )
+      continue;
     const use = instance(file.text);
     if (!use?.inputs.size) continue;
     const group = groups.get(kind);

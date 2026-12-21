@@ -1,7 +1,8 @@
+import { serverText, t } from "../../i18n.ts";
 import type { Remote } from "../../connection/session.ts";
 import { syntaxFixes } from "./modern-syntax.ts";
 import { mapping } from "../../protocol/values.ts";
-import { parseDraft, type Draft } from "../drafts/draft.ts";
+import { parseDraft, parseMapping, type Draft } from "../drafts/draft.ts";
 import { validationLocations } from "../navigation/yaml-path.ts";
 
 type Issue = {
@@ -14,7 +15,7 @@ export type Finding = Issue &
   ReturnType<ReturnType<typeof validationLocations>>;
 
 function invalid(): never {
-  throw new Error("Spook returned an invalid draft validation result.");
+  throw new Error(t("Spook returned an invalid draft validation result."));
 }
 
 function issue(raw: unknown): Issue {
@@ -35,7 +36,7 @@ function issue(raw: unknown): Issue {
     (severity !== "error" && severity !== "warning" && severity !== "info")
   )
     invalid();
-  return { code, path, severity, message };
+  return { code, path, severity, message: serverText(message) };
 }
 
 export async function validateDraft(
@@ -44,13 +45,42 @@ export async function validateDraft(
   text: string,
 ) {
   if (remote.home !== draft.home)
-    throw new Error("Connect to the home that owns this draft first.");
+    throw new Error(t("Connect to the home that owns this draft first."));
+  const { kind, key } = draft;
+  return validateConfig(remote, kind, key, text, parseDraft(text, kind));
+}
+
+export function validateSection(
+  remote: Remote,
+  section: { kind: "automation" | "script"; text: string },
+) {
+  const { kind, text } = section;
+  const config = parseMapping(text);
+  // File automations can omit their ID. The editor validator requires a
+  // separate key even though this request never looks up or saves an item.
+  let key = "spook_file_check";
+  if (kind === "automation" && Object.hasOwn(config, "id")) {
+    if (typeof config.id !== "string" && typeof config.id !== "number")
+      throw new Error(t("Use a string or number for the automation ID."));
+    key = String(config.id);
+    delete config.id;
+  }
+  return validateConfig(remote, kind, key, text, config);
+}
+
+async function validateConfig(
+  remote: Remote,
+  kind: Draft["kind"],
+  key: string,
+  text: string,
+  config: Record<string, unknown>,
+) {
   if (!remote.client.result.capabilities.includes("editor.validate"))
     throw new Error(
-      "Update Spook in Home Assistant and reconnect to validate drafts.",
+      t(
+        "Update Spook in Home Assistant and reconnect to validate this configuration.",
+      ),
     );
-  const { kind, key } = draft;
-  const config = parseDraft(text, kind);
   const result = await remote.client.request<unknown>("spook/editor/validate", {
     kind,
     key,

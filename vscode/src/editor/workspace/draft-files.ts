@@ -1,10 +1,13 @@
-import { homeHost } from "../../connection/home.ts";
+import { t } from "../../i18n.ts";
+import { homeBreadcrumb, homeHost, type Home } from "../../connection/home.ts";
 import {
   Disposable,
   EventEmitter,
   FileChangeType,
   FileSystemError,
   FileType,
+  languages,
+  type TextDocument,
   Uri,
   window,
   workspace,
@@ -20,6 +23,7 @@ import {
   render,
   type ManagedDocument,
   type PendingCategory,
+  type Snapshot,
 } from "../drafts/draft.ts";
 
 import { workspaceHome } from "./home-workspace.ts";
@@ -40,7 +44,9 @@ const decode = new TextDecoder("utf-8", { fatal: true });
 
 function readonlyOperation(): never {
   throw FileSystemError.NoPermissions(
-    "Use the Spook actions in the Explorer context menu to manage Home Assistant documents.",
+    t(
+      "Use the Spook actions in the Explorer context menu to manage Home Assistant documents.",
+    ),
   );
 }
 
@@ -50,6 +56,7 @@ export function registerFiles(
   context: ExtensionContext,
   api: EditorAPI,
   startup?: () => Promise<unknown>,
+  current?: () => Home | undefined,
 ) {
   const storage = recoveryStore(context);
   const events = new EventEmitter<FileChangeEvent[]>();
@@ -60,13 +67,16 @@ export function registerFiles(
         void storage
           .forget(tabKey(uri))
           .catch(() =>
-            window.showWarningMessage("Could not update the local draft list."),
+            window.showWarningMessage(
+              t("Could not update the local draft list."),
+            ),
           );
     }
     events.fire(changes);
   });
   const decorations = new EventEmitter<Uri>();
   const files = new Map<string, { draft: Draft; mtime: number }>();
+  const initialized = new WeakSet<TextDocument>();
   const comparisons = new Map<string, string>();
   function file(uri: Uri) {
     const item = files.get(uri.toString());
@@ -100,6 +110,22 @@ export function registerFiles(
       )
         publishing.delete(draft);
     return storage.read(id);
+  }
+
+  // A clean undo copy ceases to apply once Home Assistant moves on.
+  // Compare inside the storage queue so a more recent edit always wins.
+  function retirePrevious(uri: Uri, draft: Draft, saved?: Snapshot) {
+    if (!saved?.previous || saved.text !== saved.base || draft.recovery) return;
+    void storage
+      .persistIfUnchanged(
+        address(uri, draft),
+        draft,
+        saved,
+        () => !draft.recovery,
+      )
+      .catch(() =>
+        window.showWarningMessage(t("Could not update the local draft list.")),
+      );
   }
 
   function trackSave(uri: Uri, draft: Draft) {
@@ -190,7 +216,8 @@ export function registerFiles(
   const restoring = new Map<string, Promise<void>>();
   async function restore(uri: Uri) {
     const key = uri.toString();
-    let address = addresses.get(key) ?? storage.tab(tabKey(uri));
+    let address =
+      addresses.get(key) ?? (await storage.restorableTab(tabKey(uri)));
     const native = folder && mounted.path(uri);
     if (native && !address) {
       const entry = await mounted.entry(uri);
@@ -219,7 +246,7 @@ export function registerFiles(
         throw FileSystemError.Unavailable(
           error instanceof Error
             ? error.message
-            : "Reconnect to Home Assistant to restore this tab.",
+            : t("Reconnect to Home Assistant to restore this tab."),
         );
       },
     );
@@ -231,8 +258,11 @@ export function registerFiles(
       files.has(existing.toString())
     )
       throw FileSystemError.Unavailable(
-        "This document is already open. Close its other tab before reopening it here.",
+        t(
+          "This document is already open. Close its other tab before reopening it here.",
+        ),
       );
+    retirePrevious(uri, draft, saved);
     paths.set(id, uri);
     files.set(key, { draft, mtime: Date.now() });
     awaitDocument(key, id);
@@ -265,7 +295,8 @@ export function registerFiles(
       const key = uri.toString();
       const open = files.get(key);
       if (!open) {
-        const address = addresses.get(key) ?? storage.tab(tabKey(uri));
+        const address =
+          addresses.get(key) ?? (await storage.restorableTab(tabKey(uri)));
         if (!address && mounted.path(uri)) await mounted.entry(uri);
         else if (address?.uri !== key) throw FileSystemError.FileNotFound(uri);
         // As with mounted entries, only a read needs the actual YAML.
@@ -305,7 +336,7 @@ export function registerFiles(
     return Uri.from({
       scheme: "spook",
       authority: id,
-      path: `/${new URL(home).host}/${ref.kind}s/${documentFilename(ref)}`,
+      path: `/${homeBreadcrumb(home, current?.())}/${ref.kind}s/${documentFilename(ref)}`,
     });
   }
 
@@ -316,10 +347,10 @@ export function registerFiles(
     );
   }
 
-  async function hasDrafts(home: string) {
+  async function hasDrafts(home?: string) {
     const attached = () => {
       for (const { draft } of files.values())
-        if (draft.home === home) return true;
+        if (home === undefined || draft.home === home) return true;
       return false;
     };
     return attached() || (await storage.hasDrafts(home)) || attached();
@@ -358,6 +389,32 @@ export function registerFiles(
     return removed;
   }
 
+  function release(key: string) {
+    claim(key);
+    files.delete(key);
+    for (const [id, path] of paths)
+      if (path.toString() === key) paths.delete(id);
+  }
+
+  async function openRegistered(uri: Uri) {
+    const key = uri.toString();
+    const item = files.get(key);
+    try {
+      return await workspace.openTextDocument(uri);
+    } catch (error) {
+      if (
+        item &&
+        files.get(key) === item &&
+        !workspace.textDocuments.some(
+          (doc) => !doc.isClosed && doc.uri.toString() === key,
+        )
+      ) {
+        release(key);
+      }
+      throw error;
+    }
+  }
+
   async function reopenLocal({ home, ref, key, id }: LocalDraft) {
     const live = () =>
       workspace.textDocuments.find((doc) => {
@@ -372,20 +429,20 @@ export function registerFiles(
     const opened = live();
     if (opened) return opened;
     if (!snapshot || snapshot.text === snapshot.base)
-      throw new Error("This draft is no longer saved locally.");
+      throw new Error(t("This draft is no longer saved locally."));
     // Do not resolve a possibly reused mounted filename through the live catalog.
     const pending = key.startsWith("new:");
     const mountedUri = !pending && mounted.source(home, ref);
     const uri =
       mountedUri &&
-      storage.tab(tabKey(mountedUri))?.key === key &&
+      (await storage.restorableTab(tabKey(mountedUri)))?.key === key &&
       !files.has(mountedUri.toString())
         ? mountedUri
         : detachedUri(pending ? "new-" + id : id, home, ref);
     const registered = storage.tab(tabKey(uri));
     if (pending && registered && registered.key !== key)
       throw new Error(
-        "This draft was already created. Open its saved document instead.",
+        t("This draft was already created. Open its saved document instead."),
       );
     if (!files.has(uri.toString())) {
       paths.set(id, uri);
@@ -394,7 +451,7 @@ export function registerFiles(
         mtime: Date.now(),
       });
     }
-    return workspace.openTextDocument(uri);
+    return openRegistered(uri);
   }
 
   async function openNew(
@@ -415,7 +472,7 @@ export function registerFiles(
     await persist(uri, draft);
     paths.set(id, uri);
     files.set(uri.toString(), { draft, mtime: Date.now() });
-    return workspace.openTextDocument(uri);
+    return openRegistered(uri);
   }
 
   // VS Code keeps the original tab URI. Subsequent saves must use the
@@ -449,7 +506,10 @@ export function registerFiles(
       await storage.remove(old);
     } catch {
       void window.showWarningMessage(
-        `Created ${ref.id} in Home Assistant. VS Code couldn't finish updating local recovery. Keep a copy of any further edits before closing this window.`,
+        t(
+          "Created {0} in Home Assistant. VS Code couldn't finish updating local recovery. Keep a copy of any further edits before closing this window.",
+          ref.id,
+        ),
       );
     } finally {
       draft.busy = false;
@@ -476,22 +536,26 @@ export function registerFiles(
   async function attach(home: string, ref: DocumentRef, item: ManagedDocument) {
     const uri = await sourceUri(home, ref, item.key);
     const id = await identity(home, ref.kind, item.key);
-    paths.set(id, uri);
     const key = uri.toString();
     const saved = await readRecovery(id, home, ref, item.key);
     const existing = files.get(key);
     if (existing && existing.draft.key !== item.key)
       throw new Error(
-        "This file was replaced. Close the old tab before opening it again.",
+        t("This file was replaced. Close the old tab before opening it again."),
       );
-    claim(key);
+    paths.set(id, uri);
     if (existing) existing.draft.ref = ref;
     else {
       const draft = new Draft(home, ref, item, saved);
+      retirePrevious(uri, draft, saved);
       files.set(key, { draft, mtime: Date.now() });
+      awaitDocument(key, id);
       if (saved && saved.text !== saved.base)
         void window.showInformationMessage(
-          `Recovered a local draft of ${ref.id}. Compare with Home Assistant before saving.`,
+          t(
+            "Recovered a local draft of {0}. Compare with Home Assistant before saving.",
+            ref.id,
+          ),
         );
     }
     return uri;
@@ -531,7 +595,7 @@ export function registerFiles(
         if (draft?.snapshot) {
           return {
             badge: "M",
-            tooltip: `Local changes pending on ${homeHost(draft.home)}`,
+            tooltip: t("Local changes pending on {0}", homeHost(draft.home)),
           };
         }
         return;
@@ -543,10 +607,20 @@ export function registerFiles(
     workspace.registerTextDocumentContentProvider("spook-saved", {
       provideTextDocumentContent: (uri) => comparisons.get(uri.toString()),
     }),
-    workspace.onDidOpenTextDocument(({ uri }) => {
+    workspace.onDidOpenTextDocument((doc) => {
+      const { uri } = doc;
       if (uri.scheme !== "spook") return;
       const draft = files.get(uri.toString())?.draft;
       if (!draft) return;
+      // VS Code reopens the same document when its language changes. Apply
+      // our default once and respect a subsequent manual language choice.
+      if (initialized.has(doc)) return;
+      initialized.add(doc);
+      if (doc.languageId === "yaml" || doc.languageId === "plaintext")
+        void languages.setTextDocumentLanguage(doc, "spook-yaml").then(
+          undefined,
+          () => undefined, // The editor may have closed in the meantime.
+        );
       claim(uri.toString());
       addresses.delete(uri.toString());
       void storage.remember(tabKey(uri), address(uri, draft));
@@ -557,16 +631,15 @@ export function registerFiles(
       const key = doc.uri.toString();
       if (doc.uri.scheme === "spook-saved") comparisons.delete(key);
       if (doc.uri.scheme === "spook") {
-        claim(key);
-        files.delete(key);
-        for (const [id, path] of paths)
-          if (path.toString() === key) paths.delete(id);
+        release(key);
       }
     }),
   );
   const lookup = (uri: Uri) => files.get(uri.toString())?.draft;
   return {
     openNew,
+    openRegistered,
+    retirePrevious,
     adopt,
     discard,
     hasDrafts,

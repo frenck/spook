@@ -1,3 +1,4 @@
+import { t } from "../../../i18n.ts";
 import { isMap, isScalar, type Scalar } from "yaml";
 import { typo } from "../../validation/input-schema.ts";
 import { selectorHelp } from "./selector-help.ts";
@@ -63,8 +64,8 @@ export function selectorProblems(
         issue(
           key,
           scope === "script"
-            ? "A field can have only one selector type."
-            : "An input can have only one selector type.",
+            ? t("A field can have only one selector type.")
+            : t("An input can have only one selector type."),
         );
       continue;
     }
@@ -77,8 +78,8 @@ export function selectorProblems(
       issue(
         key,
         scope === "script"
-          ? "Unknown script field selector."
-          : "Unknown blueprint selector.",
+          ? t("Unknown script field selector.")
+          : t("Unknown blueprint selector."),
         selectorHelp()
           .filter((item) => !item.legacy)
           .map((item) => item.name),
@@ -106,11 +107,11 @@ export function selectorProblems(
     if (missing.length)
       issue(
         key,
-        "The " +
-          type +
-          " selector requires " +
-          missing.map((field) => field.name).join(" and ") +
-          ".",
+        t(
+          "The {0} selector requires {1}.",
+          type,
+          missing.map((field) => field.name).join(t(" and ")),
+        ),
       );
     for (const pair of pairs) {
       if (!literal(pair.key)) continue;
@@ -118,7 +119,7 @@ export function selectorProblems(
       if (!options.some((field) => field.name === name)) {
         issue(
           pair.key,
-          "Unknown option for the " + type + " selector.",
+          t("Unknown option for the {0} selector.", type),
           options
             .filter((field) => !field.legacy && !fields.has(field.name))
             .map((field) => field.name),
@@ -144,13 +145,13 @@ export function selectorProblems(
           strict &&
           (!plain || !/^(?:true|false|on|off|yes|no)$/i.test(node.value))
         ) {
-          issue(node, "Use an unquoted boolean for " + name + ".", choices);
+          issue(node, t("Use an unquoted boolean for {0}.", name), choices);
         } else if (
           !strict &&
           flag(node) === undefined &&
           (!plain || /^[a-z]+$/i.test(node.value))
         ) {
-          issue(node, "Expected a boolean for " + name + ".", choices);
+          issue(node, t("Expected a boolean for {0}.", name), choices);
         }
         if (name === "reorder" && flag(node)) {
           const multiple = fields.get("multiple");
@@ -158,14 +159,14 @@ export function selectorProblems(
             !fields.has("multiple") ||
             (literal(multiple) && flag(multiple) === false)
           )
-            issue(node, "Reordering requires multiple to be true.");
+            issue(node, t("Reordering requires multiple to be true."));
         }
         continue;
       }
       if (!choices.includes(node.value)) {
         issue(
           node,
-          "Expected " + choices.join(", ") + " for " + type + "." + name + ".",
+          t("Expected {0} for {1}.{2}.", choices.join(", "), type, name),
           choices,
         );
       } else if (
@@ -174,7 +175,7 @@ export function selectorProblems(
         node.value === "slider" &&
         (!fields.has("min") || !fields.has("max"))
       ) {
-        issue(node, "Slider mode requires both min and max.");
+        issue(node, t("Slider mode requires both min and max."));
       }
     }
   }

@@ -1,3 +1,4 @@
+import { t } from "../i18n.ts";
 import type { RegisterHandoff } from "./handoff.ts";
 import { setup } from "./onboarding.ts";
 import {
@@ -30,8 +31,14 @@ export type PendingLogin = {
 
 type Access = string | { token: string; watch: SessionWatch };
 
+export type SavedSignOut = (active: () => boolean) => Promise<void>;
+
 export type ConnectionHost = {
   desktop: boolean;
+  savedSignOut?(remote: Remote): SavedSignOut | undefined;
+  mcpProxy?: typeof import("../desktop/mcp-proxy.ts").desktopMcp;
+  registerTerminal?: typeof import("../desktop/terminal/profile.ts").registerTerminal;
+  canRestoreWorkspace?(home: string): Promise<boolean>;
   socket?: (url: string) => WebSocket;
   registerHandoff?: RegisterHandoff;
   signIn(
@@ -41,6 +48,8 @@ export type ConnectionHost = {
     stage?: (session: PendingLogin) => void,
   ): PromiseLike<Access | undefined>;
   pick(): Promise<Home | undefined>;
+  savedHomes?(): Promise<Home[]>;
+  discoverHomes?(found: (home: Home) => void, finished: () => void): () => void;
   refresh(home: string, signal: AbortSignal): Promise<Access | undefined>;
   studio?: StudioConnection;
   probe?: ConnectionProbe;
@@ -59,7 +68,11 @@ export function connectionController(
   const reconnect = new Reconnect();
   const session = new Session(
     (remote) => {
-      if (!disposed) display(remote);
+      if (disposed) return;
+      // Publish the reconnect target before the old debugger finishes detaching.
+      if (remote && interactive && !interactive.signal.aborted)
+        rememberHome(remote.home);
+      display(remote);
     },
     (home) => {
       if (disposed) return;
@@ -106,7 +119,7 @@ export function connectionController(
     )
       return;
     void commands.executeCommand("setContext", "spook.reconnecting", true);
-    status.text = "$(sync~spin) Spook: Reconnecting";
+    status.text = "$(sync~spin) " + t("Spook: Reconnecting");
     status.tooltip = home === studioHome ? "Studio Code Server" : home;
     status.show();
     async function report(error: Error, signal: AbortSignal) {
@@ -123,7 +136,9 @@ export function connectionController(
             .catch(() => {
               if (current())
                 void window.showErrorMessage(
-                  "Could not open Spook settings. Check the Home Assistant browser address.",
+                  t(
+                    "Could not open Spook settings. Check the Home Assistant browser address.",
+                  ),
                 );
             });
         return;
@@ -133,10 +148,10 @@ export function connectionController(
       // Do not block startup or draft recovery on a notification.
       const action =
         home !== studioHome && "code" in error && error.code === "auth_invalid"
-          ? "Sign In"
-          : "Reconnect";
+          ? t("Sign In")
+          : t("Reconnect");
       void window.showWarningMessage(message, action).then((choice) => {
-        if (choice === action && current()) void select({ home });
+        if (choice && current()) void select({ home });
       });
     }
     const restore = reconnect
@@ -149,7 +164,7 @@ export function connectionController(
             const agreement = await contract();
             if (signal.aborted) return;
             return session.switchTo(
-              (closed) => studio(version, agreement, closed),
+              (closed) => studio(version, agreement, closed, signal),
               signal,
             );
           }
@@ -168,6 +183,7 @@ export function connectionController(
                 closed,
                 undefined,
                 host.socket,
+                signal,
               ),
             signal,
             typeof access === "object" ? access.watch : undefined,
@@ -192,7 +208,7 @@ export function connectionController(
     reconnect.cancel();
     interactive?.abort();
     rememberHome();
-    session.disconnect();
+    return session.disconnect();
   }
 
   async function connect(signal: AbortSignal, requested?: Home) {
@@ -207,14 +223,14 @@ export function connectionController(
       selectedHome = home;
       if (!host.socket && typeof WebSocket === "undefined") {
         void window.showErrorMessage(
-          "Update VS Code to an extension host with WebSocket support.",
+          t("Update VS Code to an extension host with WebSocket support."),
         );
         return;
       }
       const app = home === studioHome;
       if (app && (!studio || !workspace.isTrusted)) {
         void window.showErrorMessage(
-          "Open this home in a trusted Studio Code Server workspace.",
+          t("Open this home in a trusted Studio Code Server workspace."),
         );
         return;
       }
@@ -233,7 +249,7 @@ export function connectionController(
           const remote = await session.switchTo(
             (closed) =>
               app
-                ? studio!(version, agreement, closed)
+                ? studio!(version, agreement, closed, signal)
                 : connectHome(
                     home,
                     token!,
@@ -242,12 +258,12 @@ export function connectionController(
                     closed,
                     onboard,
                     host.socket,
+                    signal,
                   ),
             signal,
             typeof access === "object" ? access.watch : undefined,
           );
           if (!signal.aborted && session.current === remote) {
-            rememberHome(home);
             if (login) {
               try {
                 const watch = await login.accept();
@@ -258,12 +274,14 @@ export function connectionController(
                 if (!login) {
                   remote.client.close();
                   void window.showWarningMessage(
-                    "Disconnected because the saved Home Assistant sign-in could not be verified.",
+                    t(
+                      "Disconnected because the saved Home Assistant sign-in could not be verified.",
+                    ),
                   );
                   return;
                 }
                 void window.showWarningMessage(
-                  "Connected, but this sign-in could not be remembered.",
+                  t("Connected, but this sign-in could not be remembered."),
                 );
               }
             }
@@ -328,7 +346,7 @@ export function connectionController(
     if (home) await select({ home });
     else
       void window.showInformationMessage(
-        "Connect to a home before reconnecting.",
+        t("Connect to a home before reconnecting."),
       );
   }
 
@@ -350,7 +368,7 @@ export function connectionController(
         disposed = true;
         reconnect.cancel();
         interactive?.abort();
-        session.current?.client.close();
+        void session.disconnect();
       },
     },
     commands.registerCommand("spook.reconnect", reconnectHome),
@@ -416,6 +434,8 @@ export function connectionController(
     select,
     disconnect,
     linked,
+    disconnected: () =>
+      !disposed && !session.current && !restoring && !pending && !discovering,
     startup: async () => restoring ?? pending ?? discovering,
   };
 }

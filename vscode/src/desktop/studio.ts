@@ -1,3 +1,4 @@
+import { t } from "../i18n.ts";
 import { desktopSocket } from "./socket.ts";
 import { studioHome } from "../connection/home.ts";
 import { connectSocket, type StudioConnection } from "../connection/session.ts";
@@ -21,9 +22,9 @@ export function studioConnection(
     (SUPERVISOR_TOKEN && HASS_TOKEN !== SUPERVISOR_TOKEN)
   )
     return;
-  return (version, contract, closed) => {
+  return (version, contract, closed, signal) => {
     if (!trusted())
-      throw new Error("Trust this workspace to use Studio Code Server.");
+      throw new Error(t("Trust this workspace to use Studio Code Server."));
     return connectSocket(
       studioHome,
       desktopSocket("ws://supervisor/core/websocket"),
@@ -31,6 +32,8 @@ export function studioConnection(
       version,
       contract,
       closed,
+      undefined,
+      signal,
     );
   };
 }

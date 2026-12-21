@@ -1,3 +1,4 @@
+import { t } from "../../i18n.ts";
 import {
   QuickPickItemKind,
   window,
@@ -50,7 +51,13 @@ export async function pickReference(
   const rows: Choice[] = [];
   function group(label: string, items: Choice[]) {
     if (items.length)
-      rows.push({ label, kind: QuickPickItemKind.Separator }, ...items);
+      rows.push(
+        {
+          label: label === "X-ray" ? label : t(label),
+          kind: QuickPickItemKind.Separator,
+        },
+        ...items,
+      );
   }
   // Keep nearby YAML and template text out of the list.
   group(
@@ -58,9 +65,9 @@ export async function pickReference(
     linked.hits.map((hit) => ({
       label: hit.path,
       description: [
-        hit.role,
+        hit.role && t(hit.role),
         hit.folder,
-        "Line " + (hit.location.range.start.line + 1),
+        t("Line {0}", hit.location.range.start.line + 1),
       ]
         .filter(Boolean)
         .join(" · "),
@@ -80,9 +87,9 @@ export async function pickReference(
       return {
         label: file.ref.id,
         description: [
-          lookup(match.line, match.start) ?? "Mention",
-          file.local ? "Local draft" : undefined,
-          "Line " + (match.line + 1),
+          t(lookup(match.line, match.start) ?? "Mention"),
+          file.local ? t("Local draft") : undefined,
+          t("Line {0}", match.line + 1),
         ]
           .filter(Boolean)
           .join(" · "),
@@ -103,7 +110,7 @@ export async function pickReference(
           label: hit.name || hit.id,
           description: [
             hit.role,
-            hit.via && "Via " + hit.via,
+            hit.via && t("Via {0}", hit.via),
             hit.id !== hit.name && hit.id,
           ]
             .filter(Boolean)
@@ -113,27 +120,23 @@ export async function pickReference(
     );
   }
   const incomplete = [
-    linked.truncated && "linked files",
-    managed.truncated && "managed YAML",
+    linked.truncated && t("linked files"),
+    managed.truncated && t("managed YAML"),
     xray.truncated && "X-ray",
   ].filter(Boolean);
   const partial = incomplete.length
-    ? "Partial results · " + incomplete.join(", ")
+    ? t("Partial results") + " · " + incomplete.join(", ")
     : "";
   if (!rows.length) {
     void window.showInformationMessage(
-      "No references found for " +
-        id +
-        " on " +
-        home +
-        "." +
+      t("No references found for {0} on {1}.", id, home) +
         (partial ? " " + partial : ""),
     );
     return;
   }
   return window.showQuickPick(rows, {
     title: [id, home, partial].filter(Boolean).join(" · "),
-    placeHolder: "Filter by name, file, role or target",
+    placeHolder: t("Filter by name, file, role or target"),
     matchOnDescription: true,
   });
 }

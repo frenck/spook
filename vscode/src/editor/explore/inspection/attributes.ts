@@ -1,3 +1,4 @@
+import { compareText } from "../../../i18n.ts";
 import { mapping } from "../../../protocol/values.ts";
 import { compact } from "../../hover/hover-card.ts";
 
@@ -8,7 +9,7 @@ export function display(value: string, limit = 100) {
   return compact(text.replaceAll("$(", "＄("), limit);
 }
 
-function preview(name: string, value: unknown): string {
+export function attributePreview(name: string, value: unknown): string {
   if (
     /password|credential|secret|token|api[_-]?key|authorization|access[_-]?code/i.test(
       name,
@@ -31,11 +32,11 @@ export function attributes(states: unknown, id: string) {
   const state = states.find((item) => mapping(item) && item.entity_id === id);
   if (!mapping(state) || !mapping(state.attributes)) return [];
   return Object.entries(state.attributes)
-    .sort(([a], [b]) => a.localeCompare(b))
+    .sort(([a], [b]) => compareText(a, b))
     .map(([name, value]) => ({
       name,
       label: display(name),
-      description: preview(name, value),
+      description: attributePreview(name, value),
     }));
 }
 

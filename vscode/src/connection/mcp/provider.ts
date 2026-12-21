@@ -23,7 +23,11 @@ const setting = "spook.mcp";
 
 // The MCP API arrived in VS Code 1.101, the extension supports 1.100. Its
 // types are not available, so describe the part we use ourselves.
-type Definition = { readonly uri: Uri };
+type Definition = {
+  readonly uri: Uri;
+  readonly label: string;
+  readonly version?: string;
+};
 
 type Provider = {
   onDidChangeMcpServerDefinitions: Event<void>;
@@ -36,7 +40,12 @@ type Provider = {
 
 type McpAPI = {
   register(provider: Provider): Disposable;
-  definition(label: string, uri: Uri, version: string): Definition;
+  definition(
+    label: string,
+    uri: Uri,
+    version?: string,
+    headers?: Record<string, string>,
+  ): Definition;
 };
 
 function mcpAPI(): McpAPI | undefined {
@@ -59,11 +68,9 @@ function mcpAPI(): McpAPI | undefined {
   if (typeof register !== "function" || typeof Http !== "function") return;
 
   return {
-    // No headers: VS Code signs in to Home Assistant by itself, with its own
-    // OAuth flow. The connection of this extension never leaves the editor.
     register: (provider) => register.call(api.lm, mcpProviderId, provider),
-    definition: (label, uri, version) =>
-      new Http(label, uri, undefined, version),
+    definition: (label, uri, version, headers) =>
+      new Http(label, uri, headers, version),
   };
 }
 
@@ -72,6 +79,7 @@ function mcpAPI(): McpAPI | undefined {
 export function registerMcp(
   context: ExtensionContext,
   current: () => Remote | undefined,
+  proxy?: typeof import("../../desktop/mcp-proxy.ts").desktopMcp,
 ) {
   const api = mcpAPI();
   const changed = new EventEmitter<void>();
@@ -80,8 +88,30 @@ export function registerMcp(
   let watching: Remote | undefined;
   let stop: (() => void) | undefined;
   let loaded: boolean | undefined;
+  let inactive = false;
   let registered = false;
   let disposed = false;
+  let lifetime = new AbortController();
+  let launch: ReturnType<NonNullable<typeof proxy>["start"]> | undefined;
+  let resume: ReturnType<typeof setTimeout> | undefined;
+  function reset() {
+    lifetime.abort();
+    lifetime = new AbortController();
+    launch = undefined;
+    clearTimeout(resume);
+    resume = undefined;
+  }
+  // Give VS Code time to discard the old account on a same-address switch.
+  function recycle() {
+    reset();
+    evaluation = Promise.resolve([]);
+    resume = setTimeout(() => {
+      resume = undefined;
+      publish();
+    }, 2000);
+    void commands.executeCommand("setContext", "spook.mcpEnabled", false);
+    changed.fire();
+  }
 
   function enabled() {
     return workspace.getConfiguration(setting).get<boolean>("enabled", true);
@@ -90,7 +120,9 @@ export function registerMcp(
   // Look in the places we can read for a server somebody added by hand.
   async function configured(endpoint: string) {
     const texts = [
-      JSON.stringify(workspace.getConfiguration("mcp").get("servers") ?? ""),
+      JSON.stringify({
+        servers: workspace.getConfiguration("mcp").get("servers"),
+      }),
     ];
     for (const folder of workspace.workspaceFolders ?? []) {
       try {
@@ -111,7 +143,9 @@ export function registerMcp(
     if (!enabled()) return { status: "disabled" };
     if (!workspace.isTrusted) return { status: "untrusted" };
     if (!remote || disposed) return { status: "failed" };
-    if (loaded === false) return { status: "missing" };
+    if (loaded === false) return { status: inactive ? "inactive" : "missing" };
+    if (proxy && remote.home !== studioHome && !proxy.ready(remote))
+      return { status: "signin" };
     const home =
       remote.home === studioHome
         ? workspace.getConfiguration("spook.studio").get<string>("browserUrl")
@@ -137,12 +171,34 @@ export function registerMcp(
       loaded === false
     )
       return [];
+    const label = `Home Assistant: ${remote.name}`;
+    const version = `${remote.client.homeassistant}+${remote.client.result.version}`;
+    if (!proxy || remote.home === studioHome)
+      return [api.definition(label, Uri.parse(url), version)];
+
+    // Agent Host can start directly from discovery without calling resolve.
+    // Publish only the connection-scoped loopback endpoint and its local key.
+    const signal = lifetime.signal;
+    const active = () =>
+      !signal.aborted &&
+      !disposed &&
+      remote === offered &&
+      remote === current() &&
+      enabled() &&
+      workspace.isTrusted &&
+      loaded !== false &&
+      proxy.ready(remote);
+    if (!active()) return [];
+    const pending = (launch ??= proxy
+      .start(remote, signal, active)
+      .catch(() => undefined));
+    const result = await pending;
+    if (!result && launch === pending) launch = undefined;
+    if (!result || !active()) return [];
     return [
-      api.definition(
-        `Home Assistant: ${remote.name}`,
-        Uri.parse(url),
-        `${remote.client.homeassistant}+${remote.client.result.version}`,
-      ),
+      api.definition(label, Uri.parse(result.url), version, {
+        Authorization: result.authorization,
+      }),
     ];
   }
 
@@ -151,26 +207,36 @@ export function registerMcp(
   }
 
   function publish() {
-    if (disposed) return;
+    // All listeners must respect the same account-switch pause.
+    if (disposed || resume !== undefined) return;
     const next =
       registered && enabled() && workspace.isTrusted ? offered : undefined;
     if (next !== watching) {
       stop?.();
       watching = next;
       stop = next?.client.subscribe
-        ? watchMcp(next, (value) => {
-            if (loaded === value || watching !== next) return;
+        ? watchMcp(next, (value, disabled) => {
+            if (
+              watching !== next ||
+              (loaded === value && inactive === disabled)
+            )
+              return;
+            inactive = disabled;
+            // Keep the editor's capability snapshot in sync with this session.
+            next.mcpServer = value;
             loaded = value;
             publish();
           })
         : undefined;
     }
+    if (!next || loaded === false) reset();
     evaluation = undefined;
     changed.fire();
 
     const latest = definitions();
     void latest.then((found) => {
       if (disposed || latest !== evaluation) return;
+      if (!found.length && launch) reset();
       void commands.executeCommand(
         "setContext",
         "spook.mcpEnabled",
@@ -187,17 +253,18 @@ export function registerMcp(
         api.register({
           onDidChangeMcpServerDefinitions: changed.event,
           provideMcpServerDefinitions: () => definitions(),
-          // Runs when VS Code is about to start the server, after the user
-          // approved it. Refuse when the connection is not the one we offered.
-          async resolveMcpServerDefinition(server) {
-            if (!offered || current() !== offered) return;
-            const found = await evaluate().catch(() => []);
-            return found.some(
-              (definition) =>
-                definition.uri.toString() === server.uri.toString(),
+          async resolveMcpServerDefinition(server, token) {
+            const remote = offered;
+            const snapshot = definitions();
+            if (!(await snapshot).includes(server)) return;
+            const { status } = await availability();
+            if (
+              status === "offered" &&
+              snapshot === evaluation &&
+              remote === current() &&
+              !token?.isCancellationRequested
             )
-              ? server
-              : undefined;
+              return server;
           },
         }),
         workspace.onDidChangeConfiguration((event) => {
@@ -210,6 +277,20 @@ export function registerMcp(
         }),
         workspace.onDidGrantWorkspaceTrust(publish),
       );
+      const files = workspace.createFileSystemWatcher("**/.vscode/mcp.json");
+      subscriptions.push(
+        files,
+        files.onDidCreate(publish),
+        files.onDidChange(publish),
+        files.onDidDelete(publish),
+        workspace.onDidChangeWorkspaceFolders(publish),
+      );
+      if (proxy)
+        subscriptions.push(
+          proxy.onReady((remote) => {
+            if (remote === offered) publish();
+          }),
+        );
       registered = true;
     } catch {
       // Some VS Code distributions expose the API but disable its use.
@@ -220,6 +301,7 @@ export function registerMcp(
   context.subscriptions.push(...subscriptions, {
     dispose() {
       disposed = true;
+      reset();
       stop?.();
       offered = undefined;
       void commands.executeCommand("setContext", "spook.mcpEnabled", false);
@@ -230,13 +312,24 @@ export function registerMcp(
 
   function update(remote?: Remote) {
     if (offered === remote) return;
+    const replace = !!proxy && !!offered && !!remote;
+    reset();
     offered = remote;
+    inactive = false;
     loaded = remote?.mcpServer;
-    publish();
+    if (replace) {
+      stop?.();
+      stop = undefined;
+      watching = undefined;
+      recycle();
+    } else publish();
   }
   async function status(): Promise<McpStatus> {
     try {
-      return (await availability()).status;
+      const { status } = await availability();
+      if (status === "offered" && !(await definitions()).length)
+        return "failed";
+      return status;
     } catch {
       return "failed";
     }

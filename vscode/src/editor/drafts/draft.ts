@@ -1,7 +1,8 @@
+import { t } from "../../i18n.ts";
 import { LineCounter, parseDocument, stringify } from "yaml";
 import { mapping } from "../../protocol/values.ts";
 
-export type DocumentKind = "automation" | "script" | "dashboard";
+export type DocumentKind = "automation" | "script" | "dashboard" | "scene";
 
 // An entity ID or dashboard URL path locates a document. The server returns
 // a separate storage key for revision checks and draft recovery.
@@ -9,7 +10,7 @@ export type DocumentRef = { kind: DocumentKind; id: string };
 
 export function entityReference(id: string): DocumentRef {
   const match = /^(automation|script)\.[a-z0-9_]+$/.exec(id);
-  if (!match) throw new Error("Select an automation or script.");
+  if (!match) throw new Error(t("Select an automation or script."));
   return { kind: match[1] === "script" ? "script" : "automation", id };
 }
 
@@ -47,6 +48,15 @@ export function parseDraft(
   text: string,
   kind: DocumentKind = "automation",
 ): ManagedDocument["config"] {
+  const config = parseMapping(text);
+  if (kind !== "dashboard" && Object.hasOwn(config, "id"))
+    throw new Error(
+      t("Spook keeps the stored ID separately. Remove the top-level id."),
+    );
+  return config;
+}
+
+export function parseMapping(text: string): ManagedDocument["config"] {
   const lineCounter = new LineCounter();
   const document = parseDocument(text, {
     stringKeys: true,
@@ -59,16 +69,16 @@ export function parseDraft(
     // Parser messages can include the source line, tags and draft values.
     const { line, col } = lineCounter.linePos(problem.pos[0]);
     throw new Error(
-      `Check the YAML at line ${line}, column ${col}. See Problems for details.`,
+      t(
+        "Check the YAML at line {0}, column {1}. See Problems for details.",
+        line,
+        col,
+      ),
     );
   }
   const config = document.toJS({ maxAliasCount: 0 });
   if (!config || typeof config !== "object" || Array.isArray(config))
-    throw new Error("The draft must be a YAML mapping.");
-  if (kind !== "dashboard" && Object.hasOwn(config, "id"))
-    throw new Error(
-      "Spook keeps the stored ID separately. Remove the top-level id.",
-    );
+    throw new Error(t("The draft must be a YAML mapping."));
   // The WebSocket transport would silently turn non-finite numbers into null.
   JSON.stringify(config, (_, value) => {
     if (
@@ -77,7 +87,7 @@ export function parseDraft(
         (Number.isInteger(value) && !Number.isSafeInteger(value)))
     )
       throw new Error(
-        "Use a quoted string for numbers outside the JSON number range.",
+        t("Use a quoted string for numbers outside the JSON number range."),
       );
     return value;
   });
@@ -135,7 +145,12 @@ export class Draft {
       this.baseline = item.snapshot.base;
       this.reloadPrevious = item.snapshot.previous;
       const category = item.snapshot.pendingCategory;
-      if (this.isNew && ref.kind !== "dashboard" && category)
+      if (
+        this.isNew &&
+        ref.kind !== "dashboard" &&
+        ref.kind !== "scene" &&
+        category
+      )
         this.pendingCategory = { id: category.id, name: category.name };
       return;
     }
@@ -245,7 +260,8 @@ export class Draft {
   }
 
   async remote(api: EditorAPI) {
-    if (this.isNew) throw new Error("Save this draft to Home Assistant first.");
+    if (this.isNew)
+      throw new Error(t("Save this draft to Home Assistant first."));
     const previous = this.successfulPrevious;
     const item = await api.open(this.home, this.ref);
     if (
@@ -256,7 +272,10 @@ export class Draft {
     if (item.key !== this.key)
       throw Object.assign(
         new Error(
-          `This reference now points to a different ${this.kind}. Open it separately.`,
+          t(
+            "This reference now points to a different {0}. Open it separately.",
+            t(this.kind),
+          ),
         ),
         { code: "document_replaced" },
       );
@@ -274,18 +293,22 @@ export class Draft {
 
   rebase(item: ManagedDocument, text: string) {
     if (item.key !== this.key)
-      throw new Error("Cannot merge different documents.");
-    this.reset(item);
+      throw new Error(t("Cannot merge different documents."));
+    const saved = render(item.config);
+    this.reset(
+      item,
+      text.includes("\r\n") ? saved.replace(/\r?\n/g, "\r\n") : saved,
+    );
     this.text = text;
   }
 
   async reviewPrevious(api: EditorAPI) {
     const previous = this.previous;
     if (!previous)
-      throw new Error("No previous revision is available for this draft.");
+      throw new Error(t("No previous revision is available for this draft."));
     if (this.snapshot)
       throw new Error(
-        "Resolve local changes before restoring a previous revision.",
+        t("Resolve local changes before restoring a previous revision."),
       );
     const saved = await this.remote(api);
     if (
@@ -293,7 +316,7 @@ export class Draft {
       previous !== this.previous ||
       this.snapshot
     )
-      throw new Error("The document changed. Restore cancelled.");
+      throw new Error(t("The document changed. Restore cancelled."));
     return { previous, saved };
   }
 
@@ -314,7 +337,9 @@ export class Draft {
     if (current.revision !== this.revision) {
       this.incoming = { base: this.revision };
       throw Object.assign(
-        new Error(`The saved ${this.kind} changed. Your draft is still here.`),
+        new Error(
+          t("The saved {0} changed. Your draft is still here.", t(this.kind)),
+        ),
         { code: "conflict" },
       );
     }
@@ -343,10 +368,12 @@ export class Draft {
     }
     this.incoming = undefined;
     const changed = result.revision !== current.revision;
-    this.reloadPrevious = !result.loaded && changed ? previous : undefined;
-    // Only an unconfirmed reload may carry the previous YAML into recovery.
-    this.successfulPrevious =
-      result.loaded && changed && keepPrevious?.() ? previous : undefined;
+    if (changed) {
+      this.reloadPrevious = !result.loaded ? previous : undefined;
+      // Only an unconfirmed reload may carry the previous YAML into recovery.
+      this.successfulPrevious =
+        result.loaded && keepPrevious?.() ? previous : undefined;
+    }
     this.revision = result.revision;
     this.baseline = submitted;
     return result;

@@ -1,3 +1,4 @@
+import { t } from "../i18n.ts";
 import { SetupRequired } from "../protocol/setup.ts";
 import { homeURL, plainLAN, type Home } from "./home.ts";
 import type { Remote } from "./session.ts";
@@ -29,17 +30,19 @@ export async function connectLinkedHome(
     connection;
   if (homeURL(home) !== home)
     throw new Error(
-      "Link this folder again to confirm its Home Assistant address.",
+      t("Link this folder again to confirm its Home Assistant address."),
     );
   if (!desktop && plainLAN(new URL(home)))
-    throw new Error("Use HTTPS or a loopback address in the web editor.");
+    throw new Error(t("Use HTTPS or a loopback address in the web editor."));
   if (pinned && pinned !== home)
     throw new Error(
-      "This workspace belongs to a different home. Open the configuration in another window.",
+      t(
+        "This workspace belongs to a different home. Open the configuration in another window.",
+      ),
     );
   if (pending && selectedHome !== home)
     throw new Error(
-      "Finish or cancel the current Home Assistant sign-in first.",
+      t("Finish or cancel the current Home Assistant sign-in first."),
     );
   if (!pending && current?.home === home) return current;
   const remote = await (pending ?? select({ home }));

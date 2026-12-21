@@ -69,3 +69,20 @@ test("open a dashboard consumer by its URL path only", async () => {
   );
   assert.deepEqual(paths, ["hall-overview"]);
 });
+
+test("X-ray passes only relationship counts to the chat draft", async () => {
+  window.showQuickPick = (items: Item[]) =>
+    items.find((row) => row.action === "explain");
+  const summary: string[] = [];
+  await browseXray(
+    remote,
+    lamp,
+    () => true,
+    undefined,
+    undefined,
+    async (counts) => {
+      summary.push(...counts);
+    },
+  );
+  assert.deepEqual(summary, ["Entity", "Used by ×2"]);
+});

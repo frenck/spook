@@ -1,3 +1,4 @@
+import { t } from "../../../i18n.ts";
 import { documentationUrl } from "../../home/documentation.ts";
 import {
   CompletionItem,
@@ -19,14 +20,16 @@ export function selectorCard(
 ) {
   const title = selector ? selector + "." + item.name : item.name;
   const card = new MarkdownString(
-    "**" + title + "**" + (item.required ? " · Required" : "") + "\n\n",
+    "**" + title + "**" + (item.required ? " · " + t("Required") : "") + "\n\n",
   );
   card.appendText(item.description);
   const values = selector ? selectorValues(selector, item.name) : [];
   if (values.length > 1)
     card.appendMarkdown("\n\n" + values.map((v) => "`" + v + "`").join(" · "));
   return card.appendMarkdown(
-    "\n\n[Home Assistant selectors](" +
+    "\n\n[" +
+      t("Home Assistant selectors") +
+      "](" +
       documentationUrl("/docs/blueprint/selectors/") +
       ")",
   );

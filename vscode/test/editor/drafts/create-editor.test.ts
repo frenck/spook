@@ -30,7 +30,12 @@ hooks.deregister();
 
 const kinds = ["automation", "script", "dashboard"] as const;
 const home = "https://example.test/";
-function fixture(connected = true, categories = false) {
+function fixture(
+  connected = true,
+  categories = false,
+  scene?: Parameters<typeof registerCreation>[4],
+) {
+  window.activeTextEditor = undefined;
   const destinations: unknown[][] = [];
   const handlers = new Map<string, (source?: unknown) => Promise<void>>();
   const effects: string[] = [];
@@ -102,6 +107,7 @@ function fixture(connected = true, categories = false) {
         positionAt: (offset: number) => offset,
       } as unknown as TextDocument;
     },
+    scene,
   );
   return {
     run: (id: string, source?: unknown) => handlers.get("spook." + id)!(source),
@@ -325,4 +331,94 @@ test("missing and closed sources never create a local copy", async () => {
   );
   assert.deepEqual(h.drafts, []);
   assert.equal(h.selections(), 0);
+});
+
+test("capture refreshes after picking and only creates a local scene for available lights", async () => {
+  const { remote, run, drafts, opened } = fixture();
+  remote.client.result.capabilities.push(
+    "scene.create",
+    "scene.save",
+    "scene.open",
+  );
+  const calls: string[] = [];
+  remote.client.request = (async (command: string) => {
+    calls.push(command);
+    return [
+      { entity_id: "light.hall", state: calls.length === 1 ? "off" : "on" },
+      {
+        entity_id: "switch.desk",
+        state: calls.length === 1 ? "on" : "unavailable",
+      },
+    ];
+  }) as Remote["client"]["request"];
+  window.showQuickPick = (items: unknown[]) => items;
+  const warnings: string[] = [];
+  window.showWarningMessage = (message: string) => warnings.push(message);
+  await run("captureScene", { kind: "scene", remote: { ...remote } });
+  assert.equal(calls.length, 0);
+  await run("captureScene", { kind: "scene", remote });
+  assert.deepEqual(calls, ["get_states", "get_states"]);
+  assert.match(warnings[0], /switch.desk/);
+  assert.equal(opened.length, 1);
+  assert.deepEqual(parseDraft(drafts[0].text, "scene").entities, {
+    "light.hall": { state: "on" },
+  });
+});
+
+test("capture stops on a home switch before refreshing selected states", async () => {
+  const { remote, run, drafts, switchHome } = fixture();
+  let calls = 0;
+  remote.client.request = (async () => {
+    calls++;
+    return [{ entity_id: "light.hall", state: "on" }];
+  }) as Remote["client"]["request"];
+  window.showQuickPick = (items: unknown[]) => {
+    switchHome();
+    return items;
+  };
+  await run("captureScene");
+  assert.equal(calls, 1);
+  assert.equal(drafts.length, 0);
+});
+
+test("selected device lights can be captured directly into a same-home scene editor", async () => {
+  const draft = { home, kind: "scene" } as Draft;
+  const device = {};
+  const { remote, run, drafts } = fixture(true, false, {
+    lookup: () => draft,
+    members: (node) =>
+      node === device ? ["light.hall", "sensor.hall"] : undefined,
+  });
+  const updates: string[] = [];
+  window.activeTextEditor = {
+    document: {
+      uri: {},
+      version: 1,
+      getText: () => "name: Evening\nentities:\n  switch.porch: off\n",
+      positionAt: (offset: number) => offset,
+    },
+    edit: (
+      apply: (edit: {
+        replace: (range: unknown, text: string) => void;
+      }) => void,
+    ) => {
+      apply({ replace: (_, text) => updates.push(text) });
+      return true;
+    },
+  };
+  remote.client.request = (async () => [
+    { entity_id: "light.hall", state: "on" },
+    { entity_id: "light.study", state: "on" },
+    { entity_id: "sensor.hall", state: "on" },
+  ]) as Remote["client"]["request"];
+  window.showQuickPick = (items: { picked: boolean }[]) =>
+    items.filter((item) => item.picked);
+  window.showInformationMessage = () => ({ id: "update" });
+  await run("captureScene", device);
+  assert.equal(drafts.length, 0);
+  assert.equal(updates.length, 1);
+  assert.deepEqual(parseDraft(updates[0], "scene").entities, {
+    "light.hall": { state: "on" },
+    "switch.porch": "off",
+  });
 });

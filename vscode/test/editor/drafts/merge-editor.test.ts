@@ -85,9 +85,9 @@ function fixture(base?: string) {
     window.activate = listener;
   };
   window.tabGroups = { all: [] };
-  window.showQuickPick = async () => {
+  window.showQuickPick = async (items: unknown[]) => {
     calls.push("prompt");
-    return "Use Home Assistant";
+    return items[1];
   };
   window.showTextDocument = async () => {
     calls.push("show");
@@ -179,7 +179,7 @@ test("cancel stale compare choices with or without a base revision", async () =>
     const f = fixture(base);
     window.showQuickPick = async () => {
       f.doc.version++;
-      return base ? { label: "Compare with Saved" } : "Compare with Saved";
+      return { id: "compare" };
     };
     await assert.rejects(f.resolve(), /changed/);
     assert.deepEqual(f.calls, ["read"]);
@@ -288,4 +288,31 @@ test("an inaccessible draft invalidates a pending review even at the same revisi
   assert.deepEqual(f.calls, ["read", "prompt", "show", "diff", "error"]);
   f.draft.accessIssue = undefined;
   assert.equal(f.preview(), undefined);
+});
+
+test("identical translations preserve the selected merge source with and without a base", async () => {
+  const { initializeTranslations } = await import("../../../src/i18n.ts");
+  initializeTranslations("nl", {
+    t: (key: string) =>
+      ["Keep Draft", "Use Home Assistant", "Compare with Saved"].includes(key)
+        ? "Kiezen"
+        : key,
+  } as unknown as typeof import("vscode").l10n);
+  for (const base of [undefined, "alias: Base\n"]) {
+    for (const index of [0, 1]) {
+      const f = fixture(base);
+      window.showQuickPick = async (items: { label: string }[]) => {
+        assert.deepEqual(
+          items.map((i) => i.label),
+          ["Kiezen", "Kiezen", "Kiezen"],
+        );
+        return items[index];
+      };
+      await f.resolve();
+      assert.equal(
+        f.preview(),
+        index === 0 ? "alias: Draft\n" : "alias: Saved\n",
+      );
+    }
+  }
 });

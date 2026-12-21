@@ -1,3 +1,4 @@
+import { t } from "../../i18n.ts";
 import {
   cardOptionPosition,
   cardChoices,
@@ -280,9 +281,13 @@ function choiceFacts(choices?: readonly (string | boolean)[]) {
   if (!choices?.length) return {};
   const value =
     choices.length > 6
-      ? choices.slice(0, 5).join(", ") + ` and ${choices.length - 5} more`
+      ? t(
+          "{0} and {1} more",
+          choices.slice(0, 5).join(", "),
+          choices.length - 5,
+        )
       : choices.join(", ");
-  return { facts: [{ label: "Suggestions", value }] };
+  return { facts: [{ label: t("Suggestions"), value }] };
 }
 
 export function dashboardHover(text: string, offset: number) {
@@ -294,12 +299,13 @@ export function dashboardHover(text: string, offset: number) {
     const card: HoverCard = {
       kind: "option",
       id: word,
-      title: known?.title ?? (custom ? "Custom card" : "Dashboard card"),
-      description:
+      title: t(known?.title ?? (custom ? "Custom card" : "Dashboard card")),
+      description: t(
         known?.description ??
-        (custom
-          ? "This custom card defines its own settings. Spook leaves them unchecked. Open the dashboard in Home Assistant to verify that the card loads."
-          : "Spook has no description for this card type. Check the name against the cards available in your Home Assistant version."),
+          (custom
+            ? "This custom card defines its own settings. Spook leaves them unchecked. Open the dashboard in Home Assistant to verify that the card loads."
+            : "Spook has no description for this card type. Check the name against the cards available in your Home Assistant version."),
+      ),
       docs: known?.docs ?? (custom ? undefined : cards),
     };
     return { start, end, card };
@@ -317,7 +323,7 @@ export function dashboardHover(text: string, offset: number) {
             ? "option"
             : "condition",
         title: word,
-        description: choices[word],
+        description: t(choices[word]),
         docs: "/dashboards/conditional/",
       };
       return { start, end, card };
@@ -329,11 +335,12 @@ export function dashboardHover(text: string, offset: number) {
       const { start, end, type, key, choices } = option;
       const title = text.slice(start, end);
       if (choices.some((choice) => String(choice) === title)) {
+        const description = cardFields(type)[key];
         const card: HoverCard = {
           kind: "option",
           title,
-          id: cardTypes[type].title + " · " + key,
-          description: cardFields(type)[key],
+          id: t(cardTypes[type].title) + " · " + key,
+          description: description && t(description),
           docs: cardTypes[type].docs ?? cards,
           ...choiceFacts(choices),
         };
@@ -355,9 +362,9 @@ export function dashboardHover(text: string, offset: number) {
     if (!row) return;
     const card: HoverCard = {
       kind: "option",
-      title: row.title,
+      title: t(row.title),
       id: value,
-      description: row.description,
+      description: t(row.description),
       docs: actions,
     };
     return { start: slot.start, end: slot.end, card };
@@ -412,8 +419,8 @@ export function dashboardHover(text: string, offset: number) {
           end,
           card: {
             kind: "field",
-            title,
-            description,
+            title: t(title),
+            description: t(description),
             docs,
             ...choiceFacts(options),
           },

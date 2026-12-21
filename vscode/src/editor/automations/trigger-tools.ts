@@ -1,3 +1,4 @@
+import { t } from "../../i18n.ts";
 import { display } from "../explore/inspection/attributes.ts";
 import { flowContext } from "../configuration/package-scope.ts";
 import {
@@ -129,10 +130,10 @@ function providers(
         const match = await at(doc, position);
         if (!match) return;
         if (!match.group.definitions.length)
-          throw new Error("Use Quick Fix to choose an existing trigger ID.");
+          throw new Error(t("Use Quick Fix to choose an existing trigger ID."));
         if (match.group.definitions.some((entry) => entry.implicit))
           throw new Error(
-            "Give the trigger an explicit ID before renaming it.",
+            t("Give the trigger an explicit ID before renaming it."),
           );
         return { range: range(doc, match.entry), placeholder: match.group.id };
       },

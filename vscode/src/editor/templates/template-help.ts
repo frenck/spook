@@ -1,3 +1,4 @@
+import { t } from "../../i18n.ts";
 import {
   CompletionItem,
   CompletionItemKind,
@@ -44,7 +45,7 @@ function functionItem(fn: Callable, hasParens: boolean) {
       item.insertText = new SnippetString(fn.name + "($0)");
       item.command = {
         command: "editor.action.triggerParameterHints",
-        title: "Show parameters",
+        title: t("Show parameters"),
       };
     }
   }
@@ -65,12 +66,12 @@ async function completions(data: HomeData, cursor: Cursor, text: string) {
         const item = new CompletionItem(param.name, CompletionItemKind.Field);
         item.insertText = param.name + "=";
         item.detail = param.required
-          ? "Required parameter"
-          : "Optional parameter";
+          ? t("Required parameter")
+          : t("Optional parameter");
         item.sortText = (param.required ? "0" : "1") + param.name;
         item.command = {
           command: "editor.action.triggerParameterHints",
-          title: "Show parameters",
+          title: t("Show parameters"),
         };
         items.push(item);
       }
@@ -107,14 +108,18 @@ export function registerTemplateHelp(resolve: ResolveSource) {
           ? (await argumentChoices(source, cursor).catch(() => [])).map(
               (choice) => {
                 const item = new CompletionItem(
-                  choice.displayName
-                    ? { label: choice.displayName, description: choice.value }
-                    : choice.value,
+                  choice.entityPreview?.label ??
+                    (choice.displayName
+                      ? { label: choice.displayName, description: choice.value }
+                      : choice.value),
                   choice.displayName
                     ? CompletionItemKind.Reference
                     : CompletionItemKind.Value,
                 );
-                item.detail = choice.detail;
+                const preview = choice.entityPreview;
+                if (preview)
+                  cards.set(item, () => cardMarkdown(preview.card()));
+                else item.detail = choice.detail;
                 item.insertText = choice.insert;
                 item.filterText = choice.search;
                 const card = choice.card;
@@ -149,7 +154,7 @@ export function registerTemplateHelp(resolve: ResolveSource) {
             (v) => !cursor.locals?.has(v.name),
           );
           for (const [name, detail] of cursor.locals ?? [])
-            variables.push({ name, detail });
+            variables.push({ name, detail: t(detail) });
           for (const variable of variables) {
             const item = new CompletionItem(
               variable.name,
@@ -201,7 +206,10 @@ export function registerTemplateHelp(resolve: ResolveSource) {
           !source.current()
         )
           return;
-        const info = new SignatureInformation(signature(fn), fn.description);
+        const info = new SignatureInformation(
+          signature(fn),
+          helperCard(fn)?.description,
+        );
         let offset = fn.name.length + 1;
         for (const parameter of fn.parameters) {
           const label = parameterLabel(parameter);

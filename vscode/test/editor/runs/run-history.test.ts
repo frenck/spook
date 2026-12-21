@@ -58,6 +58,7 @@ type Item = QuickPickItem & { run?: Run };
 function host() {
   const calls: string[] = [];
   const state = {
+    full: {},
     pick: "short",
     items: [] as Item[],
     options: {} as QuickPickOptions,
@@ -92,6 +93,7 @@ function host() {
           run_id: fields.run_id,
           config: { actions: [] },
           trace: {},
+          ...state.full,
         };
       },
     },
@@ -174,4 +176,15 @@ test("cancelled or superseded choices and late recordings do not open a viewer",
   await closed.open();
   assert.deepEqual(closed.calls, ["trace/list", "trace/get"]);
   assert.deepEqual(window.shown, []);
+});
+
+test("a full trace supersedes the status from the picker", async () => {
+  const h = host();
+  h.state.full = {
+    ...entry("short", midnight + 2, 300),
+    script_execution: "error",
+  };
+  const recording = await h.compare(latest);
+  assert.equal(recording.run.outcome, "Failed");
+  assert.equal(recording.run.finish, midnight + 302);
 });

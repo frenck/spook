@@ -76,11 +76,14 @@ function host() {
   };
   window.showInformationMessage = async (
     _question: string,
-    ...choices: string[]
+    ...choices: { title: string }[]
   ) => {
     state.prompts++;
-    assert.deepEqual(choices, ["Apply", "Cancel"]);
-    return "Apply";
+    assert.deepEqual(
+      choices.map((item) => item.title),
+      ["Apply", "Cancel"],
+    );
+    return choices[0];
   };
   window.showWarningMessage = () => {};
   window.showTextDocument = async (document: typeof doc, options: object) => {
@@ -124,16 +127,19 @@ test("cancel, dismissal, stale drafts and a lost connection cannot approve an ed
   ]) {
     const { state, run, doc, clean, tabs } = host();
     state.fail = reason === "failed";
-    window.showInformationMessage = async () => {
+    window.showInformationMessage = async (
+      _: string,
+      ...choices: unknown[]
+    ) => {
       if (reason === "changed") doc.version++;
       if (reason === "closed") doc.isClosed = true;
       if (reason === "home") state.current = false;
       if (reason === "tab") tabs.pop();
       if (reason === "unrelated")
         window.tabGroups.activeTabGroup.activeTab = tabs[0];
-      if (reason === "cancel") return "Cancel";
+      if (reason === "cancel") return choices[1];
       if (reason === "dismiss") return;
-      return "Apply";
+      return choices[0];
     };
     const restore = window.showTextDocument;
     if (reason === "restore")
@@ -166,4 +172,27 @@ test("clear an abandoned review on disconnect even while the prompt is pending",
   t.mock.timers.tick(1000);
   assert.equal(await pending, false);
   clean();
+});
+
+test("identical translated button titles cannot turn Cancel into Apply", async () => {
+  const { initializeTranslations } = await import("../../../../src/i18n.ts");
+  initializeTranslations("nl", {
+    t: (key: string) =>
+      key === "Apply" || key === "Cancel" ? "Same title" : key,
+  } as Parameters<typeof initializeTranslations>[1]);
+  for (const index of [1, 0]) {
+    const { run, clean } = host();
+    window.showInformationMessage = async (
+      _: string,
+      ...choices: { title: string }[]
+    ) => {
+      assert.deepEqual(
+        choices.map((c) => c.title),
+        ["Same title", "Same title"],
+      );
+      return choices[index];
+    };
+    assert.equal(await run(), index === 0);
+    clean();
+  }
 });

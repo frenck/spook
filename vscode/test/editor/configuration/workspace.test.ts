@@ -8,12 +8,14 @@ const api =
   encodeURIComponent(`
   export const workspace = {}, FileType = { File: 1, Directory: 2 };
   export class FileSystemError extends Error {}
+  export const FileChangeType = { Changed: 1, Created: 2, Deleted: 3 }, window = {};
+  export class RelativePattern {}
   export const Uri = { joinPath: (root, ...parts) => ({
     ...root, path: [root.path, ...parts].join("/"),
     toString() { return this.scheme + "://" + this.authority + this.path }
   }) };
 `);
-const { workspace } = await import(api);
+const { workspace, FileChangeType } = await import(api);
 const hooks = registerHooks({
   resolve(name, context, next) {
     return name === "vscode"
@@ -21,8 +23,10 @@ const hooks = registerHooks({
       : next(name, context);
   },
 });
-const { configurationProjects } =
+const { configurationProjects, projectUri } =
   await import("../../../src/editor/configuration/workspace.ts");
+const { remoteConfigurationChanges } =
+  await import("../../../src/editor/configuration/watchers.ts");
 hooks.deregister();
 
 test("a directory include leaves documents in ESPHome language mode to ESPHome", async () => {
@@ -64,14 +68,14 @@ test("a directory include leaves documents in ESPHome language mode to ESPHome",
   projects.dispose();
 });
 
-function nested() {
+function nested(scheme = "vscode-remote") {
   function uri(path: string) {
     return {
       path,
-      scheme: "vscode-remote",
+      scheme,
       authority: "ssh-remote+studio",
       toString() {
-        return "vscode-remote://ssh-remote+studio" + path;
+        return scheme + "://ssh-remote+studio" + path;
       },
     } as Uri;
   }
@@ -232,5 +236,187 @@ test("a document opened while a remote read is pending supplies the indexed YAML
     source.links.map((link) => link.path),
     ["current.yaml"],
   );
+  projects.dispose();
+});
+
+test("mounted content events refresh just the changed include and structural events rescan the folder", async () => {
+  const { projects, parent, doc, accessed } = nested("spook-config");
+  const source = await projects.get(doc);
+  assert.ok(source);
+  assert.deepEqual(accessed, [
+    "/home",
+    "/home/configuration.yaml",
+    "/home/child",
+    "/home/child/automations.yaml",
+  ]);
+  accessed.length = 0;
+  const read = workspace.fs.readFile;
+  workspace.fs.readFile = async (uri: Uri) => {
+    const bytes = await read(uri);
+    return uri.path === doc.uri.path
+      ? new TextEncoder().encode("- actions: !include missing.yaml")
+      : bytes;
+  };
+  assert.equal(
+    remoteConfigurationChanges(projects, [
+      { type: FileChangeType.Changed, uri: doc.uri },
+    ]),
+    parent,
+  );
+  assert.equal(source.current(), false);
+  const updated = await projects.get(doc);
+  assert.deepEqual(
+    updated?.links.map((link) => link.path),
+    ["missing.yaml"],
+  );
+  assert.deepEqual(accessed, [doc.uri.path]);
+  for (const [type, uri] of [
+    [FileChangeType.Created, doc.uri],
+    [FileChangeType.Deleted, doc.uri],
+    [FileChangeType.Changed, parent.uri],
+  ] as const) {
+    accessed.length = 0;
+    remoteConfigurationChanges(projects, [{ type, uri }]);
+    await projects.forFolder(parent);
+    assert.ok(accessed.includes("/home"));
+    assert.ok(accessed.includes("/home/configuration.yaml"));
+  }
+  projects.dispose();
+});
+
+test("a mounted buffer still checks its grant and rejects a revoked file", async () => {
+  const { projects, doc, accessed } = nested("spook-config");
+  workspace.textDocuments = [
+    {
+      ...doc,
+      getText: () => {
+        accessed.push("read revoked buffer");
+        return "[]";
+      },
+    },
+  ];
+  workspace.fs.stat = async (uri: Uri) => {
+    accessed.push("stat " + uri.path);
+    throw Error("revoked");
+  };
+  assert.equal(await projects.get(doc), undefined);
+  assert.ok(accessed.includes("stat " + doc.uri.path));
+  assert.ok(!accessed.includes("read revoked buffer"));
+  projects.dispose();
+});
+
+test("oversized bytes from a mounted provider are never indexed", async () => {
+  const { projects, doc } = nested("spook-config");
+  const read = workspace.fs.readFile;
+  workspace.fs.readFile = async (uri: Uri) =>
+    uri.path === doc.uri.path ? new Uint8Array(1_000_001) : read(uri);
+  assert.equal(await projects.get(doc), undefined);
+  projects.dispose();
+});
+
+test("mounted directory scans overlap downloads and batch open buffer grants in traversal order", async () => {
+  const { projects, parent } = nested("spook-config");
+  const names = Array.from(
+    { length: 32 },
+    (_, i) => "file_" + String(i).padStart(2, "0") + ".yaml",
+  );
+  const paths = names.map((name) => "child/" + name);
+  let downloads = 0,
+    pending = 0,
+    peak = 0,
+    grants = 0;
+  workspace.fs = {
+    async readDirectory({ path }: Uri) {
+      return path === "/home"
+        ? [
+            ["configuration.yaml", 1],
+            ["child", 2],
+          ]
+        : names.map((name) => [name, 1]);
+    },
+    async readFile({ path }: Uri) {
+      if (path.endsWith("configuration.yaml"))
+        return new TextEncoder().encode("script: !include_dir_named child");
+      downloads++;
+      peak = Math.max(peak, ++pending);
+      await new Promise<void>((resolve) => setImmediate(resolve));
+      pending--;
+      if (path.endsWith(names[1])) throw Error("unavailable");
+      return new TextEncoder().encode("sequence: []");
+    },
+    async stat({ path }: Uri) {
+      grants++;
+      await new Promise<void>((resolve) => setImmediate(resolve));
+      // All stats are concurrent, allowing the provider to share one listing.
+      assert.equal(grants, names.length);
+      if (path.endsWith(names[1])) throw Error("revoked");
+      return { type: 1, size: 12 };
+    },
+  };
+  const expected = ["configuration.yaml", ...paths.filter((_, i) => i !== 1)];
+  const cold = await projects.forFolder(parent);
+  assert.deepEqual([...cold!.data.links.keys()], expected);
+  assert.equal(peak, 4);
+  assert.equal(downloads, names.length);
+
+  const readBuffers: number[] = [];
+  workspace.textDocuments = paths.map((path, i) => {
+    const uri = projectUri(parent, path);
+    projects.edit(parent, uri);
+    return {
+      uri,
+      getText() {
+        readBuffers.push(i);
+        return "sequence: []";
+      },
+    };
+  });
+  const edited = await projects.forFolder(parent);
+  assert.deepEqual([...edited!.data.links.keys()], expected);
+  assert.equal(downloads, names.length);
+  assert.equal(readBuffers.length, names.length - 1);
+  assert.ok(!readBuffers.includes(1));
+  projects.dispose();
+});
+
+test("nested mounted includes share one read budget and preserve depth-first order", async () => {
+  const { projects, parent } = nested("spook-config");
+  const names = ["a.yaml", "b.yaml", "c.yaml", "d.yaml", "e.yaml"];
+  let pending = 0,
+    peak = 0;
+  workspace.fs = {
+    async readDirectory({ path }: Uri) {
+      return path === "/home"
+        ? [
+            ["configuration.yaml", 1],
+            ["outer", 2],
+            ["inner", 2],
+          ]
+        : names.map((name) => [name, 1]);
+    },
+    async readFile({ path }: Uri) {
+      peak = Math.max(peak, ++pending);
+      if (path.endsWith("a.yaml")) await Promise.resolve();
+      else await new Promise<void>((resolve) => setImmediate(resolve));
+      pending--;
+      const text = path.endsWith("configuration.yaml")
+        ? "script: !include_dir_named outer"
+        : path.endsWith("outer/a.yaml")
+          ? "sequence: !include_dir_merge_list ../inner"
+          : "[]";
+      return new TextEncoder().encode(text);
+    },
+  };
+  const result = await projects.forFolder(parent);
+  assert.deepEqual(
+    [...result!.data.links.keys()],
+    [
+      "configuration.yaml",
+      "outer/a.yaml",
+      ...names.map((name) => "inner/" + name),
+      ...names.slice(1).map((name) => "outer/" + name),
+    ],
+  );
+  assert.equal(peak, 4);
   projects.dispose();
 });

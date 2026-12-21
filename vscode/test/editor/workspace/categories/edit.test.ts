@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { registerHooks } from "node:module";
 import test from "node:test";
+import { useDutch } from "../../../dutch.ts";
 import type { ExtensionContext, InputBoxOptions, MessageOptions } from "vscode";
 import type { Remote } from "../../../../src/connection/session.ts";
 import type { HomeData } from "../../../../src/editor/home/home-data.ts";
@@ -245,4 +246,26 @@ test("server conflicts, nonempty folders and uncertain replies never retry or cl
     assert.match(h.errors[0], pattern);
     assert.deepEqual(h.result, { refreshes: 0, statuses: 0 });
   }
+});
+
+test("Dutch category edits translate prompts and feedback but preserve the request scope", async (context) => {
+  useDutch(context);
+  const h = fixture();
+  h.folder.scope = "automation";
+  let status = "";
+  window.setStatusBarMessage = (message: string) => {
+    status = message;
+  };
+  window.showInputBox = (options: InputBoxOptions) => {
+    assert.match(options.prompt!, /automatisering/);
+    return "Kitchen";
+  };
+  await h.run(rename);
+  assert.match(status, /Hernoemde Hall naar Kitchen/);
+  assert.equal(
+    (h.calls[1] as [string, { scope: string }])[1].scope,
+    "automation",
+  );
+  await h.run(remove, { ...h.folder, children: [{}] });
+  assert.match(h.messages[0], /Alleen lege mappen/);
 });

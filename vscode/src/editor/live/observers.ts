@@ -1,3 +1,5 @@
+import { t } from "../../i18n.ts";
+import { previewExpression } from "./preview-expression.ts";
 import { scalar, stateTarget, thresholds, validKeys } from "./state-config.ts";
 import { triggerConfig } from "./trigger-config.ts";
 import { conditionConfig } from "./condition-config.ts";
@@ -26,21 +28,13 @@ export type Observer = SourceLines & {
 const limit = 24;
 const entity = /^[a-z0-9_]+\.[a-z0-9_]+$/;
 
-// Preview direct state lookups and simple numeric conditionals. Never
-// run arbitrary Jinja, loops or action configuration in the background.
-const id = String.raw`(?:'[a-z0-9_]+\.[a-z0-9_]+'|"[a-z0-9_]+\.[a-z0-9_]+")`;
-const value = String.raw`(?:'[^'{}\\\r\n]+'|"[^"{}\\\r\n]+")`;
-const check = String.raw`is_state\(\s*${id}\s*,\s*${value}\s*\)`;
-const number = String.raw`-?\d+(?:\.\d+)?`;
-const simple = new RegExp(
-  String.raw`^\s*\{\{\s*(?:states\(\s*${id}\s*\)|${check}|${number}\s+if\s+${check}\s+else\s+${number})\s*\}\}\s*$`,
-);
-
 type Kind = "trigger" | "condition" | "action";
 const logical = ["and", "or", "not"];
 
-const templateExplanation =
-  "The template may depend on variables from a run. Spook doesn’t evaluate it in the background. Open a recorded run to see the result.";
+const templateExplanation = () =>
+  t(
+    "The template may depend on variables from a run. Spook doesn’t evaluate it in the background. Open a recorded run to see the result.",
+  );
 
 function shorthand(node: unknown): node is Scalar {
   const value = scalar(node);
@@ -155,6 +149,24 @@ export function observers(
     line: line(start),
     endLine: line(end - 1),
   });
+  function preview(value: unknown) {
+    const template = scalar(value);
+    if (
+      !isScalar(value) ||
+      !value.range ||
+      typeof template !== "string" ||
+      !previewExpression(template)
+    )
+      return false;
+    result.push({
+      kind: "template",
+      type: "render_template",
+      ...sourceLines(value.range),
+      templateRange: [value.range[0], value.range[1]],
+      fields: { template, strict: true, report_errors: true, timeout: 1 },
+    });
+    return true;
+  }
   const script = root.has("sequence");
   if (script && (root.has("actions") || root.has("action"))) return [];
   for (const slot of ["trigger", "condition", "action"] as const) {
@@ -168,10 +180,17 @@ export function observers(
       if (result.length >= limit) return result;
       if (!row.range) continue;
       if (kind === "shorthand") {
-        explain?.(sourceLines(row.range), templateExplanation);
+        if (!preview(row))
+          explain?.(sourceLines(row.range), templateExplanation());
         continue;
       }
       if (kind !== "action") {
+        if (
+          (row.get(kind) ?? (kind === "trigger" && row.get("platform"))) ===
+            "template" &&
+          preview(row.get("value_template", true))
+        )
+          continue;
         const observation =
           kind === "trigger" ? triggerConfig(row) : conditionConfig(row);
         if (!observation && explain && kind === "condition") {
@@ -180,7 +199,9 @@ export function observers(
           if (type === "trigger")
             explain(
               sourceLines(row.range),
-              "This condition checks which trigger started the automation. Open a recorded run to see its trigger ID.",
+              t(
+                "This condition checks which trigger started the automation. Open a recorded run to see its trigger ID.",
+              ),
             );
           else if (
             type === "numeric_state" &&
@@ -196,10 +217,12 @@ export function observers(
           )
             explain(
               sourceLines(row.range),
-              "Home Assistant compares the number returned by value_template with the thresholds. The template can use the entity’s state and run variables. Spook doesn’t render it in the background. Open a recorded run to see the result.",
+              t(
+                "Home Assistant compares the number returned by value_template with the thresholds. The template can use the entity’s state and run variables. Spook doesn’t render it in the background. Open a recorded run to see the result.",
+              ),
             );
           else if (type === "template")
-            explain(sourceLines(row.range), templateExplanation);
+            explain(sourceLines(row.range), templateExplanation());
         }
         if (observation)
           result.push({
@@ -215,28 +238,10 @@ export function observers(
       const data = row.get("data", true);
       if (typeof action !== "string" || !entity.test(action) || !isMap(data))
         continue;
+      if (data.anchor || data.tag || data.has("<<")) continue;
       for (const { value } of data.items) {
         if (result.length >= limit) return result;
-        if (
-          !isScalar(value) ||
-          !value.range ||
-          typeof value.value !== "string" ||
-          value.value.length > 512 ||
-          !simple.test(value.value)
-        )
-          continue;
-        result.push({
-          kind: "template",
-          type: "render_template",
-          ...sourceLines(value.range),
-          templateRange: [value.range[0], value.range[1]],
-          fields: {
-            template: value.value,
-            strict: true,
-            report_errors: true,
-            timeout: 1,
-          },
-        });
+        preview(value);
       }
     }
   }

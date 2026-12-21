@@ -1,3 +1,4 @@
+import { t } from "../../../i18n.ts";
 // DeviceExtension allows arbitrary public registry properties. Offer metadata
 // only, leaving out hardware identifiers, connections, URLs and legacy fields.
 const device = {
@@ -38,6 +39,6 @@ export function attributeChoices(name: string) {
   if (!fields) return [];
   return Object.entries(fields).map(([name, description]) => ({
     name,
-    description,
+    description: t(description),
   }));
 }

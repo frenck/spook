@@ -56,12 +56,13 @@ test("installation needs consent for the selected home and a fresh diagnosis", a
   window.showWarningMessage = async (
     message: string,
     options: { modal: boolean; detail: string },
+    approve: unknown,
   ) => {
     assert.match(message, /home\.example/);
     assert.ok(options.modal);
     assert.match(options.detail, /frenck\/spook v6\.1\.0/);
     assert.ok(!calls.includes("marketplace/repository/install"));
-    return "Install Spook";
+    return approve;
   };
   assert.equal(await run(), "retry");
   assert.ok(calls.includes("manifest/get"));
@@ -77,9 +78,13 @@ test("cancel, manual handoff and a superseded connection never install", async (
     "Install Spook",
   ]) {
     const { run, controller, calls } = session();
-    window.showWarningMessage = async () => {
+    window.showWarningMessage = async (
+      _: string,
+      _opts: unknown,
+      ...actions: { title: string }[]
+    ) => {
       if (choice === "Install Spook") controller.abort();
-      return choice;
+      return actions.find((item) => item.title === choice);
     };
     assert.equal(
       await run(),
@@ -108,9 +113,13 @@ test("setup requires a separate confirmation and retries once", async (t) => {
   t.mock.method(globalThis, "fetch", async () =>
     Response.json(requests.shift()),
   );
-  window.showWarningMessage = async () => {
+  window.showWarningMessage = async (
+    _: string,
+    _opts: unknown,
+    approve: unknown,
+  ) => {
     assert.equal(requests.length, 1);
-    return "Set Up Spook";
+    return approve;
   };
   assert.equal(await run("unconfigured"), "retry");
   assert.equal(await run("unconfigured"), "manual");
@@ -132,9 +141,13 @@ test("a disabled entry stays manual without a prompt or install", async () => {
 
 test("an entry appearing during approval blocks installation", async () => {
   const { run, entries, calls } = session();
-  window.showWarningMessage = async () => {
+  window.showWarningMessage = async (
+    _: string,
+    _opts: unknown,
+    approve: unknown,
+  ) => {
     entries.push({ disabled_by: "user" });
-    return "Install Spook";
+    return approve;
   };
   assert.equal(await run(), "manual");
   assert.ok(!calls.includes("marketplace/repository/install"));

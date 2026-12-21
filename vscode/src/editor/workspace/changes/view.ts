@@ -1,3 +1,4 @@
+import { countText, t } from "../../../i18n.ts";
 import { accessible } from "../../accessibility.ts";
 import {
   commands,
@@ -56,16 +57,19 @@ export function registerLocalDrafts(
           );
           item.iconPath = new ThemeIcon("home");
           item.description = [
-            node.home === current()?.home ? "Connected" : "",
+            node.home === current()?.home ? t("Connected") : "",
             node.children.length,
           ]
             .filter(Boolean)
             .join(" · ");
           item.accessibilityInformation = accessible(
             node.label,
-            node.home === current()?.home ? "Connected" : "Offline",
-            node.children.length +
-              (node.children.length === 1 ? " local draft" : " local drafts"),
+            node.home === current()?.home ? t("Connected") : t("Offline"),
+            countText(
+              node.children.length,
+              "{0} local draft",
+              "{0} local drafts",
+            ),
           );
           return item;
         }
@@ -80,7 +84,7 @@ export function registerLocalDrafts(
           node.description,
           !entry.key.startsWith("new:") &&
             entry.hasOriginal === false &&
-            "No local original",
+            t("No local original"),
         );
         item.iconPath = new ThemeIcon(
           entry.creationPending ||
@@ -105,7 +109,7 @@ export function registerLocalDrafts(
             node.revisionState === "changed" ? ".conflict" : ".connected";
         item.command = {
           command: "spook.reopenLocal",
-          title: "Open Local Draft",
+          title: t("Open Local Draft"),
           arguments: [handles.get(node)],
         };
         return item;
@@ -124,10 +128,12 @@ export function registerLocalDrafts(
         }
       view.description = found.length ? String(found.length) : undefined;
       view.message = unreadable
-        ? "Some recovery copies could not be read. Refresh to retry or choose Open Local Draft… to review missing copies."
+        ? t(
+            "Some recovery copies could not be read. Refresh to retry or choose Open Local Draft… to review missing copies.",
+          )
         : found.length
           ? undefined
-          : "No local drafts in this workspace.";
+          : t("No local drafts in this workspace.");
       change.fire();
     },
   );
@@ -157,7 +163,7 @@ export function registerLocalDrafts(
           monitor.refresh();
           if (!result.size)
             window.setStatusBarMessage(
-              "No existing drafts to check for " + remote.name + ".",
+              t("No existing drafts to check for {0}.", remote.name),
               4000,
             );
         },
@@ -165,7 +171,7 @@ export function registerLocalDrafts(
     } catch {
       if (valid())
         void window.showWarningMessage(
-          "Could not check the local drafts. Try again.",
+          t("Could not check the local drafts. Try again."),
         );
     }
   }
@@ -187,6 +193,7 @@ export function registerLocalDrafts(
   async function open(
     row: Row | undefined,
     action?:
+      | "askCopilot"
       | "compareOriginal"
       | "revertLocal"
       | "compareDocument"
@@ -228,7 +235,7 @@ export function registerLocalDrafts(
         await commands.executeCommand("spook." + action, doc.uri);
     } catch {
       void window.showWarningMessage(
-        "Could not reopen this local draft. Refresh the list and try again.",
+        t("Could not reopen this local draft. Refresh the list and try again."),
       );
       monitor.refresh();
     }
@@ -269,6 +276,13 @@ export function registerLocalDrafts(
     commands.registerCommand("spook.reopenLocal", (handle: number) =>
       open(rows.get(handle)),
     ),
+    commands.registerCommand("spook.askAboutLocalDraft", (row: Row) => {
+      if (
+        workspace.isTrusted &&
+        !workspace.getConfiguration("chat").get("disableAIFeatures", false)
+      )
+        return open(row, "askCopilot");
+    }),
     commands.registerCommand("spook.compareLocalDraft", (row: Row) =>
       open(row, "compareOriginal"),
     ),

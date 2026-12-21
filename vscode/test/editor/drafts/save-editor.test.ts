@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { registerHooks } from "node:module";
 import test from "node:test";
+import { useDutch } from "../../dutch.ts";
 import type { TextDocument } from "vscode";
 import { inputFields } from "../../../src/editor/validation/input-schema.ts";
 import {
@@ -30,7 +31,7 @@ const { draftEdits } =
 hooks.deregister();
 
 function fixture(
-  kind: "script" | "automation" | "dashboard" = "script",
+  kind: DocumentRef["kind"] = "script",
   fresh = false,
   source?: string,
   beforeWrite?: (draft: Draft) => void,
@@ -181,12 +182,15 @@ test("review selects the unsupported key and keeps the staged script local", asy
   window.showWarningMessage = (
     _: string,
     options: { modal: boolean; detail: string },
-    ...choices: string[]
+    ...choices: { title: string }[]
   ) => {
     assert.equal(options.modal, true);
     assert.match(options.detail, /Line 5 .*brightnes/);
-    assert.deepEqual(choices, ["Review", "Save Anyway"]);
-    return "Review";
+    assert.deepEqual(
+      choices.map((c) => c.title),
+      ["Review", "Save Anyway"],
+    );
+    return choices[0];
   };
   await save();
   assert.deepEqual(calls, ["stage", "light.turn_on", "reveal"]);
@@ -201,9 +205,20 @@ test("cancel leaves a new automation recoverable without starting creation", asy
   assert.deepEqual(draft.snapshot, { text, revision: "" });
 });
 
-test("Save Anyway publishes the reviewed automation once", async () => {
+test("Dutch Save Anyway publishes the reviewed automation once", async (context) => {
+  useDutch(context);
   const { save, draft, calls } = fixture("automation");
-  window.showWarningMessage = () => "Save Anyway";
+  window.showWarningMessage = (
+    _message: string,
+    _options: unknown,
+    ...choices: { title: string }[]
+  ) => {
+    assert.deepEqual(
+      choices.map((choice) => choice.title),
+      ["Bekijken", "Toch opslaan"],
+    );
+    return choices.find((choice) => choice.title === "Toch opslaan");
+  };
   await save();
   assert.deepEqual(calls, ["stage", "light.turn_on", "publish", "persist"]);
   assert.equal(draft.snapshot, undefined);
@@ -214,7 +229,7 @@ test("a newer buffer cannot be approved by an earlier warning", async () => {
   window.showWarningMessage = () => {
     doc.version++;
     doc.isDirty = true;
-    return "Save Anyway";
+    return { id: "save" };
   };
   await assert.rejects(save(), /changed during review/);
   assert.deepEqual(calls, ["stage", "light.turn_on"]);
@@ -322,7 +337,7 @@ test("review dashboard gesture data before publishing", async () => {
           perform_action: light.turn_on
           data: {brightnes: 123}`,
   );
-  window.showWarningMessage = () => "Review";
+  window.showWarningMessage = () => ({ id: "review" });
   await save();
   assert.deepEqual(calls, ["stage", "light.turn_on", "reveal"]);
 });
@@ -838,5 +853,82 @@ test("restoring a prior revision preserves line endings and stops on a session c
     } else await assert.rejects(f.restore(), /changed/);
     assert.equal(f.calls.includes("stage"), when !== "edit");
     assert.equal(f.draft.revision, "next");
+  }
+});
+
+test("cancelling the scene reload warning keeps new and existing scenes local", async () => {
+  for (const fresh of [false, true]) {
+    const { save, draft, calls, text } = fixture(
+      "scene",
+      fresh,
+      'name: Hall\nentities:\n  light.hall: "on"\n',
+    );
+    window.showWarningMessage = (
+      _: string,
+      options: { modal: boolean; detail: string },
+      ...choices: string[]
+    ) => {
+      calls.push("review");
+      assert.equal(options.modal, true);
+      assert.match(options.detail, /temporary scenes/i);
+      assert.match(options.detail, /does not activate/i);
+      assert.deepEqual(choices, ["Save Scene"]);
+      return undefined;
+    };
+    await save();
+    assert.deepEqual(calls, ["stage", "review"]);
+    assert.equal(draft.snapshot?.text, text);
+    assert.equal(draft.revision, fresh ? "" : "old");
+  }
+});
+
+test("scene approval publishes once and cannot cross a reconnect", async () => {
+  for (const stale of [false, true]) {
+    const { save, draft, calls, reconnect } = fixture(
+      "scene",
+      false,
+      'name: Hall\nentities:\n  light.hall: "on"\n',
+    );
+    window.showWarningMessage = () => {
+      calls.push("review");
+      if (stale) reconnect();
+      return "Save Scene";
+    };
+    if (stale) {
+      await assert.rejects(save(), /changed during review/);
+      assert.deepEqual(calls, ["stage", "review"]);
+    } else {
+      await save();
+      assert.deepEqual(calls, ["stage", "review", "publish", "persist"]);
+      assert.equal(draft.snapshot, undefined);
+    }
+  }
+});
+
+test("save and review stay distinct when both buttons translate identically", async () => {
+  const { initializeTranslations } = await import("../../../src/i18n.ts");
+  initializeTranslations("nl", {
+    t: (key: string) =>
+      ["Review", "Save Anyway"].includes(key) ? "Verder" : key,
+  } as unknown as typeof import("vscode").l10n);
+  for (const index of [0, 1]) {
+    const { save, calls } = fixture("automation");
+    window.showWarningMessage = (
+      _: string,
+      _options: unknown,
+      ...buttons: { title: string }[]
+    ) => {
+      assert.deepEqual(
+        buttons.map((b) => b.title),
+        ["Verder", "Verder"],
+      );
+      return buttons[index];
+    };
+    await save();
+    assert.deepEqual(calls, [
+      "stage",
+      "light.turn_on",
+      ...(index === 0 ? ["reveal"] : ["publish", "persist"]),
+    ]);
   }
 });

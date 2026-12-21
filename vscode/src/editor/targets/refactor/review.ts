@@ -1,3 +1,4 @@
+import { countText, t } from "../../../i18n.ts";
 import { ThemeIcon, window, type QuickPickItem } from "vscode";
 
 type FileChanges = {
@@ -10,8 +11,10 @@ function locations(changes: FileChanges["changes"]) {
   const count = changes.length;
   const lines = [...new Set(changes.map(({ line }) => line + 1))];
   return (
-    `${count} ${count === 1 ? "change" : "changes"} · ` +
-    (lines.length === 1 ? "Line " : "Lines ") +
+    countText(count, "{0} change", "{0} changes") +
+    " · " +
+    (lines.length === 1 ? t("Line") : t("Lines")) +
+    " " +
     lines.slice(0, 6).join(", ") +
     (lines.length > 6 ? "…" : "")
   );
@@ -27,7 +30,7 @@ export async function reviewChanges<T extends FileChanges>(
   current: () => boolean = () => true,
 ): Promise<T[] | undefined> {
   const buttons = [
-    { iconPath: new ThemeIcon("diff"), tooltip: "Preview changes" },
+    { iconPath: new ThemeIcon("diff"), tooltip: t("Preview changes") },
   ];
   type Item = QuickPickItem & { index: number };
   const items = files.map(({ label, description, changes }, index) => ({
@@ -44,9 +47,10 @@ export async function reviewChanges<T extends FileChanges>(
     const picker = window.createQuickPick<Item>();
     picker.title =
       `${from} → ${to} · ${homeName}` +
-      (skipped ? ` · ${skipped} skipped` : "");
-    picker.placeholder =
-      "Enter previews the highlighted file when none are checked. Check files to continue.";
+      (skipped ? " · " + t("{0} skipped", skipped) : "");
+    picker.placeholder = t(
+      "Enter previews the highlighted file when none are checked. Check files to continue.",
+    );
     picker.canSelectMany = true;
     picker.matchOnDescription = true;
     picker.items = items;
@@ -78,8 +82,8 @@ export async function reviewChanges<T extends FileChanges>(
     await preview(file);
     if (!current()) return;
     const back = await window.showInformationMessage(
-      `Previewing changes in ${file.label}. No changes applied.`,
-      "Back to Review",
+      t("Previewing changes in {0}. No changes applied.", file.label),
+      t("Back to Review"),
     );
     if (!back) return;
   }

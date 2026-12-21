@@ -1,3 +1,4 @@
+import { t } from "../../../i18n.ts";
 import {
   commands,
   Range,
@@ -25,7 +26,13 @@ export function registerTargetPicker(resolve: ResolveSource) {
       (!linked || workspace.isTrusted);
     if (!current()) return;
     const source = await resolve(doc, offset);
-    if (!source?.kind || !source.data || !current() || !source.current())
+    if (
+      !source?.kind ||
+      source.kind === "scene" ||
+      !source.data ||
+      !current() ||
+      !source.current()
+    )
       return;
     const { data, kind, text, start } = source;
     const relative = offset - start;
@@ -47,7 +54,7 @@ export function registerTargetPicker(resolve: ResolveSource) {
           checkSectionEdit(doc, source);
         } catch {
           void window.showWarningMessage(
-            "Resolve YAML errors or edit anchored or tagged YAML manually.",
+            t("Resolve YAML errors or edit anchored or tagged YAML manually."),
           );
           return false;
         }
@@ -59,12 +66,12 @@ export function registerTargetPicker(resolve: ResolveSource) {
     if (!editable()) return;
     if (!choices.length) {
       void window.showInformationMessage(
-        "No compatible replacement targets found.",
+        t("No compatible replacement targets found."),
       );
       return;
     }
     const selected = await window.showQuickPick(choices, {
-      title: `Replace ${target.id} for ${call.action}`,
+      title: t("Replace {0} for {1}", target.id, call.action),
       matchOnDescription: true,
       matchOnDetail: true,
     });
@@ -78,7 +85,7 @@ export function registerTargetPicker(resolve: ResolveSource) {
     if (!editable()) return;
     if (!latest.some(({ id }) => id === selected.id)) {
       void window.showWarningMessage(
-        "The target choices changed. Choose again.",
+        t("The target choices changed. Choose again."),
       );
       return;
     }
@@ -89,7 +96,7 @@ export function registerTargetPicker(resolve: ResolveSource) {
       quote + selected.id + quote,
     );
     if (!(await workspace.applyEdit(edit)))
-      void window.showWarningMessage("Could not replace the target.");
+      void window.showWarningMessage(t("Could not replace the target."));
   }
 
   return commands.registerCommand(
@@ -99,7 +106,9 @@ export function registerTargetPicker(resolve: ResolveSource) {
         await choose(uri, version, offset);
       } catch {
         void window.showWarningMessage(
-          "Could not verify the target. Check the document and connection, then try again.",
+          t(
+            "Could not verify the target. Check the document and connection, then try again.",
+          ),
         );
       }
     },

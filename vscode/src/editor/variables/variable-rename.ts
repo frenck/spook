@@ -1,3 +1,4 @@
+import { t } from "../../i18n.ts";
 import { isMap, isScalar, parseDocument, visit } from "yaml";
 import {
   checkSectionEdit,
@@ -19,12 +20,14 @@ const reserved =
 function checkReferences(text: string, binding: Binding, newName: string) {
   const doc = parseDocument(text, { stringKeys: true, prettyErrors: false });
   if (!isMap(doc.contents) || doc.warnings.length)
-    throw new Error("Resolve YAML warnings before renaming.");
+    throw new Error(t("Resolve YAML warnings before renaming."));
   const known = new Set(binding.references.map((span) => span.start));
   const names = new Set([binding.name, newName]);
   function uncertain(): never {
     throw new Error(
-      "A reference may resolve differently after this rename. Review the document and rename manually.",
+      t(
+        "A reference may resolve differently after this rename. Review the document and rename manually.",
+      ),
     );
   }
   for (const entry of returnedVariables(doc.contents)) {
@@ -80,10 +83,10 @@ export function planVariableRename(
 ) {
   const bindings = variableBindings(text, kind);
   const binding = variableAt(bindings, offset)?.binding;
-  if (!binding) throw new Error("Place the cursor on a local variable.");
-  if (binding.detail === "Script field")
+  if (!binding) throw new Error(t("Place the cursor on a local variable."));
+  if (binding.scriptField)
     throw new Error(
-      "Script fields are inputs that other automations and scripts may use.",
+      t("Script fields are inputs that other automations and scripts may use."),
     );
   if (newName === binding.name) return [];
   if (
@@ -92,16 +95,20 @@ export function planVariableRename(
     reserved.test(binding.name)
   )
     throw new Error(
-      "Choose a variable name that is a valid identifier and is not reserved.",
+      t(
+        "Choose a variable name that is a valid identifier and is not reserved.",
+      ),
     );
   if (
     bindings.some((other) => other !== binding && other.name === binding.name)
   )
     throw new Error(
-      "This name is assigned more than once. Review the assignments before renaming.",
+      t(
+        "This name is assigned more than once. Review the assignments before renaming.",
+      ),
     );
   if (bindings.some((other) => other.name === newName))
-    throw new Error("This name is already in use.");
+    throw new Error(t("This name is already in use."));
   checkReferences(text, binding, newName);
   return [binding.definition, ...binding.references].map(({ start, end }) => {
     const source = text.slice(start, end);
@@ -111,7 +118,7 @@ export function planVariableRename(
       source === '"' + binding.name + '"'
     )
       return { start: start + 1, end: end - 1, text: newName };
-    throw new Error("Rename escaped or multiline variable names manually.");
+    throw new Error(t("Rename escaped or multiline variable names manually."));
   });
 }
 

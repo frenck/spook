@@ -1,3 +1,4 @@
+import { useDutch } from "../../../dutch.ts";
 import assert from "node:assert/strict";
 import test from "node:test";
 import { studioHome } from "../../../../src/connection/home.ts";
@@ -198,4 +199,16 @@ test("only the connected home shows access issues and explicit checks take prece
     )[0].children;
     assert.equal(checked.revisionState, state);
   }
+});
+
+test("recovery groups translate missing home labels without displaying malformed addresses", (context) => {
+  useDutch(context);
+  const groups = draftGroups([
+    draft({ home: "invalid" }),
+    draft({ home: "unknown" }),
+  ]);
+  assert.deepEqual(
+    groups.map((group) => group.label),
+    ["Onbekend huis", "Onbekend huis (2)"],
+  );
 });

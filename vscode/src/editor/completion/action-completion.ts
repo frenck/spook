@@ -1,3 +1,5 @@
+import { parseDocument } from "yaml";
+import { t } from "../../i18n.ts";
 import { localInputHover } from "../scripts/local-hover.ts";
 import { localInputItems } from "../scripts/local-inputs.ts";
 import { cardAttributeHover } from "../dashboards/card-options/live.ts";
@@ -33,7 +35,11 @@ import {
 import { referenceCard } from "../hover/hover-card.ts";
 import { structureHover } from "../hover/structure-hover.ts";
 import { dashboardHover } from "../hover/dashboard-hover.ts";
-import { hoverImage, hoverContents } from "../hover/hover-markdown.ts";
+import {
+  cardMarkdown,
+  hoverImage,
+  hoverContents,
+} from "../hover/hover-markdown.ts";
 import type { Draft } from "../drafts/draft.ts";
 import { dashboardCursor } from "../dashboards/dashboard-position.ts";
 import { dashboardSuggestions } from "../dashboards/dashboard-suggestions.ts";
@@ -51,6 +57,21 @@ import {
 } from "./source.ts";
 import { suggestions, describe } from "./suggestions.ts";
 
+function insideGestureBlock(text: string, offset: number) {
+  let line = text.lastIndexOf("\n", offset - 1) + 1;
+  const indent = /^ */.exec(text.slice(line, offset))![0].length;
+  if (!indent) return false;
+  while (line > 1) {
+    const end = line - 1;
+    line = text.lastIndexOf("\n", end - 1) + 1;
+    const previous = text.slice(line, end);
+    const first = previous.search(/\S/);
+    if (first < 0 || first >= indent || previous[first] === "#") continue;
+    return /^ *\w+_action:/.test(previous);
+  }
+  return false;
+}
+
 const kinds = {
   action: CompletionItemKind.Function,
   field: CompletionItemKind.Property,
@@ -67,6 +88,7 @@ export function registerActionCompletion(
     doc: TextDocument,
     source: CompletionSource,
     offset: number,
+    original?: ReturnType<typeof parseDocument>,
   ) {
     const { text, kind, data } = source;
     if (!data && kind !== "dashboard")
@@ -75,7 +97,7 @@ export function registerActionCompletion(
       kind === "dashboard"
         ? dashboardCursor(text, offset)
         : kind
-          ? automationPosition(text, offset)
+          ? automationPosition(text, offset, original)
           : undefined;
     if (span?.kind === "theme")
       return { ...span, themes: source.dashboardThemes };
@@ -95,6 +117,10 @@ export function registerActionCompletion(
     return span;
   }
 
+  const cards = new WeakMap<
+    CompletionItem,
+    () => ReturnType<typeof cardMarkdown>
+  >();
   const completion = languages.registerCompletionItemProvider(
     yamlSelector,
     {
@@ -121,7 +147,7 @@ export function registerActionCompletion(
               const quote = text[field.start];
               if (quote === "'" || quote === '"')
                 item.filterText = quote + label;
-              item.detail = "Script input";
+              item.detail = t("Script input");
               return item;
             });
         }
@@ -163,9 +189,17 @@ export function registerActionCompletion(
               );
               item.insertText = (empty ? "\n" + empty.indent : "") + key + ": ";
               if (empty) item.keepWhitespace = true;
-              item.detail = "Duration";
+              item.detail = t("Duration");
               return item;
             });
+        }
+        // Try the closest enclosing gesture before card or visibility fields.
+        // This is a dispatch hint only. The YAML walker still verifies the slot.
+        const gestureFirst =
+          kind === "dashboard" && insideGestureBlock(text, offset);
+        if (gestureFirst) {
+          const items = gestureItems(doc, text, start, offset);
+          if (items) return items;
         }
         const inputs =
           data && (kind === "script" || kind === "automation")
@@ -180,7 +214,12 @@ export function registerActionCompletion(
             if (cards) return cards;
             const items = await visibilityItems(doc, text, start, offset, data);
             if (stale()) return;
-            return items ?? gestureItems(doc, text, start, offset);
+            return (
+              items ??
+              (gestureFirst
+                ? undefined
+                : gestureItems(doc, text, start, offset))
+            );
           }
           if (
             !kind ||
@@ -222,20 +261,27 @@ export function registerActionCompletion(
             insertText,
             filterText,
             displayName,
+            entityPreview,
             opensMapping,
             required,
             suggestValues,
             replaceQuotes,
           }) => {
-            const title = displayName
-              ? { label: displayName, description: label }
-              : kind === "entity" && detail
-                ? { label, description: detail }
-                : label;
+            const title =
+              entityPreview?.label ??
+              (displayName
+                ? { label: displayName, description: label }
+                : kind === "entity" && detail
+                  ? { label, description: detail }
+                  : label);
             const item = new CompletionItem(title, kinds[kind]);
             item.filterText = filterText;
-            item.detail = detail;
-            item.documentation = description;
+            if (entityPreview)
+              cards.set(item, () => cardMarkdown(entityPreview.card()));
+            else {
+              item.detail = detail;
+              item.documentation = description;
+            }
             item.insertText = insertText ?? label;
             item.range = replaceQuotes
               ? new Range(
@@ -262,11 +308,16 @@ export function registerActionCompletion(
             if (suggestValues)
               item.command = {
                 command: "editor.action.triggerSuggest",
-                title: "Suggest values",
+                title: t("Suggest values"),
               };
             return item;
           },
         );
+      },
+      resolveCompletionItem(item) {
+        const card = cards.get(item);
+        if (card) item.documentation = card();
+        return item;
       },
     },
     " ",
@@ -288,8 +339,14 @@ export function registerActionCompletion(
       if (stale()) return;
       const { kind, text } = source;
       const offset = cursor - start;
+      let original: ReturnType<typeof parseDocument> | undefined;
       if (text.includes("{{") || text.includes("{%")) {
-        const expression = await templateHover(source, offset).catch(
+        original = parseDocument(text, {
+          stringKeys: true,
+          prettyErrors: false,
+          logLevel: "error",
+        });
+        const expression = await templateHover(source, offset, original).catch(
           () => undefined,
         );
         if (stale()) return;
@@ -357,7 +414,7 @@ export function registerActionCompletion(
         kind === "dashboard"
           ? (dashboardHover(text, offset) ??
             (data && (await cardAttributeHover(data, text, offset))))
-          : kind && structureHover(text, offset, kind);
+          : kind && kind !== "scene" && structureHover(text, offset, kind);
       if (stale()) return;
       if (key)
         return new Hover(
@@ -368,7 +425,7 @@ export function registerActionCompletion(
           ),
         );
       if (!data && kind !== "dashboard") return;
-      const span = await positionFor(doc, source, offset);
+      const span = await positionFor(doc, source, offset, original);
       if (!span || stale()) return;
       if (span.kind === "navigation" || span.kind === "theme") {
         const path =
@@ -387,7 +444,9 @@ export function registerActionCompletion(
       }
       if (!data) return;
       const scalar =
-        span.kind === "option" ? numberRange(text, offset) : undefined;
+        span.kind === "option"
+          ? numberRange(text, offset, original)
+          : undefined;
       const range = scalar
         ? new Range(
             doc.positionAt(start + scalar.start),

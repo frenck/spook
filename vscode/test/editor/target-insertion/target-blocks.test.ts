@@ -59,7 +59,7 @@ test("offer only enabled targets with current entity states and registry names",
     },
     ["target.registry"],
   );
-  const choices = await targetChoices(data);
+  const choices = (await targetChoices(data))("").items;
   assert.deepEqual(
     choices.map(({ field, id }) => [field, id]),
     [
@@ -176,7 +176,7 @@ test("label targets keep their IDs through translated platform choices and inser
     ["target.registry"],
     "nl",
   );
-  const [label] = await targetChoices(data);
+  const [label] = (await targetChoices(data))("").items;
   assert.equal(label.field, "label_id");
   assert.equal(label.label, "Evening");
   assert.equal(label.description, "Label · on");
@@ -201,4 +201,47 @@ test("operation names remain readable without catalog metadata", async () => {
   const [item] = await blockChoices(data, "action", ["media_player.volume_up"]);
   assert.equal(item.label, "Media player · Volume up");
   assert.equal(item.id, "media_player.volume_up");
+});
+
+test("bounded target picker searches beyond the first page by ID, name, alias and location", async () => {
+  const data = homeData(
+    {
+      async request<T>(type: string) {
+        if (type === "get_states")
+          return [
+            ...Array.from({ length: 300 }, (_, i) => ({
+              entity_id: "light.desk_" + i,
+              state: "on",
+              attributes: {
+                friendly_name: i === 0 ? "light.z_desk" : "Büro " + i,
+              },
+            })),
+            {
+              entity_id: "light.z_desk",
+              state: "off",
+              attributes: { friendly_name: "Büro" },
+            },
+            { entity_id: "light.old", state: "on", attributes: {} },
+          ] as T;
+        assert.equal(type, "spook/editor/target_registry");
+        return {
+          areas: [{ id: "office", name: "Office" }],
+          entities: [
+            { id: "light.z_desk", area_id: "office", aliases: ["study"] },
+            { id: "light.old", disabled: true },
+          ],
+        } as T;
+      },
+    },
+    ["target.registry"],
+  );
+  const search = await targetChoices(data);
+  assert.equal(search("").items.length, 250);
+  assert.equal(search("").total, 302);
+  assert.ok(!search("").items.some((item) => item.id === "light.z_desk"));
+  assert.equal(search("light.z_desk").items[0].id, "light.z_desk");
+  assert.equal(search("LIGHT.DESK_299").items[0].id, "light.desk_299");
+  assert.equal(search("buro").items[0].id, "light.z_desk");
+  assert.equal(search("office buro study").items[0].id, "light.z_desk");
+  assert.equal(search("light.old").total, 0);
 });

@@ -1,3 +1,4 @@
+import { t } from "../../../i18n.ts";
 import {
   isAlias,
   isPair,
@@ -12,10 +13,11 @@ import { resolvedInputs } from "../visibility.ts";
 
 class PreviewError extends Error {}
 
-const tooLarge = "This blueprint is too large or deeply nested to preview.";
-const unsupported =
-  "Preview supports only plain YAML and !input values in the blueprint body.";
-const invalid = "Check the YAML for syntax errors or duplicate keys.";
+const tooLarge = t("This blueprint is too large or deeply nested to preview.");
+const unsupported = t(
+  "Preview supports only plain YAML and !input values in the blueprint body.",
+);
+const invalid = t("Check the YAML for syntax errors or duplicate keys.");
 
 function read(text: string, definition: boolean, local: boolean) {
   if (text.length > 256_000) throw new PreviewError(tooLarge);
@@ -84,11 +86,13 @@ function read(text: string, definition: boolean, local: boolean) {
         (!Number.isFinite(value) ||
           (Number.isInteger(value) && !Number.isSafeInteger(value)))
       )
-        throw new PreviewError("Quote numbers outside the JSON number range.");
+        throw new PreviewError(
+          t("Quote numbers outside the JSON number range."),
+        );
     },
   });
   const result: unknown = doc.toJS({ maxAliasCount: 0 });
-  if (!mapping(result)) throw new PreviewError("Expected a YAML mapping.");
+  if (!mapping(result)) throw new PreviewError(t("Expected a YAML mapping."));
   return result;
 }
 
@@ -103,7 +107,9 @@ function substitute(
     if (typeof value === "symbol") {
       const name = value.description ?? "";
       if (!values.has(name))
-        throw new PreviewError("The blueprint references an undeclared input.");
+        throw new PreviewError(
+          t("The blueprint references an undeclared input."),
+        );
       value = values.get(name);
     }
     remaining -= 24 + (typeof value === "string" ? value.length : 0);
@@ -133,13 +139,17 @@ export function expandBlueprint(
     const { blueprint, ...body } = read(definition, true, true);
     const { use_blueprint: use, ...overrides } = read(instance, false, local);
     if (!mapping(blueprint) || blueprint.domain !== kind)
-      return { problem: "The blueprint domain does not match this document." };
+      return {
+        problem: t("The blueprint domain does not match this document."),
+      };
     if (!mapping(use) || typeof use.path !== "string" || !use.path.trim())
-      return { problem: "Expected a use_blueprint mapping with a path." };
+      return { problem: t("Expected a use_blueprint mapping with a path.") };
     const inputs = inputsOf(blueprint.input ?? {});
     const supplied = use.input ?? {};
     if (!inputs || !mapping(supplied))
-      return { problem: "Check the blueprint input definitions and values." };
+      return {
+        problem: t("Check the blueprint input definitions and values."),
+      };
     const provided = new Map(Object.entries(supplied));
     for (const input of inputs)
       if (!Object.hasOwn(input, "default") && provided.get(input.id) === null)
@@ -149,7 +159,7 @@ export function expandBlueprint(
       if (!input.hidden && provided.has(input.id))
         values.set(input.id, provided.get(input.id));
       else if (input.required)
-        return { problem: "A required blueprint input is missing." };
+        return { problem: t("A required blueprint input is missing.") };
       else values.set(input.id, input.default ?? null);
     }
     // Home Assistant validates every reference before applying overrides.

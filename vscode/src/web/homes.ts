@@ -1,3 +1,4 @@
+import { t } from "../i18n.ts";
 import { clearHomePins } from "../editor/workspace/clear-pins.ts";
 import { commands, window, type ExtensionContext } from "vscode";
 import { manualAddress } from "../connection/address.ts";
@@ -9,9 +10,9 @@ export async function pickWebHome(sessions: WebSessions) {
     const choice = await window.showQuickPick(
       [
         ...saved.map((home) => ({ label: home, home })),
-        { label: "$(add) Connect to Another Home…", home: undefined },
+        { label: "$(add) " + t("Connect to Another Home…"), home: undefined },
       ],
-      { title: "Home Assistant sessions in this tab" },
+      { title: t("Home Assistant sessions in this tab") },
     );
     if (!choice) return;
     if (choice.home) return { home: choice.home };
@@ -35,7 +36,9 @@ export function registerWebSignOut(
       const homes = sessions.homes();
       if (!homes.length) {
         void window.showInformationMessage(
-          "No browser sign-ins in this tab. For a manually entered token, disconnect and revoke it in your Home Assistant profile.",
+          t(
+            "No browser sign-ins in this tab. For a manually entered token, disconnect and revoke it in your Home Assistant profile.",
+          ),
         );
         return;
       }
@@ -44,7 +47,7 @@ export function registerWebSignOut(
         homes.map((home) => [home, sessions.signal(home)]),
       );
       const home = await window.showQuickPick(homes, {
-        title: "Sign out of Home Assistant in this tab",
+        title: t("Sign out of Home Assistant in this tab"),
       });
       if (!home) return;
       const session = offered.get(home);
@@ -61,18 +64,22 @@ export function registerWebSignOut(
           ]);
           if (cleared.status === "rejected")
             void window.showWarningMessage(
-              "Could not clear pinned documents or saved watches for this home.",
+              t(
+                "Could not clear pinned documents or saved watches for this home.",
+              ),
             );
           if (revoked.status === "rejected")
             void window.showWarningMessage(
-              "Signed out locally. Revoke the session in your Home Assistant profile.",
+              t(
+                "Signed out locally. Revoke the session in your Home Assistant profile.",
+              ),
             );
           else if (!sessions.signal(home))
-            void window.showInformationMessage("Signed out of " + home);
+            void window.showInformationMessage(t("Signed out of {0}", home));
         });
       } catch {
         void window.showWarningMessage(
-          "Could not check local drafts. Sign-out cancelled.",
+          t("Could not check local drafts. Sign-out cancelled."),
         );
       }
     }),

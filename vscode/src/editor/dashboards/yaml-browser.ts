@@ -1,3 +1,4 @@
+import { t } from "../../i18n.ts";
 import { window, workspace } from "vscode";
 import { browserHome } from "../../connection/browser.ts";
 import type { Remote } from "../../connection/session.ts";
@@ -43,7 +44,9 @@ export async function showYamlDashboard(
   if (!valid()) return;
   if (!id || location?.uri.toString() !== doc.uri.toString())
     throw new Error(
-      "This file needs one unambiguous YAML dashboard declaration in configuration.yaml.",
+      t(
+        "This file needs one unambiguous YAML dashboard declaration in configuration.yaml.",
+      ),
     );
 
   const list = await remote.client.request<unknown>("lovelace/dashboards/list");
@@ -53,7 +56,7 @@ export async function showYamlDashboard(
     : [];
   if (matches.length !== 1 || matches[0].mode !== "yaml")
     throw new Error(
-      "The connected home does not list this path as a YAML dashboard.",
+      t("The connected home does not list this path as a YAML dashboard."),
     );
   const base = await browserHome(remote.home);
   if (!base || !valid()) return;
@@ -62,7 +65,7 @@ export async function showYamlDashboard(
   return visitDashboard(
     destination,
     url,
-    path ? "configured view" : "YAML dashboard root",
+    path ? t("configured view") : t("YAML dashboard root"),
     valid,
   );
 }

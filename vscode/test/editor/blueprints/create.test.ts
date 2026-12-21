@@ -1,3 +1,4 @@
+import { useDutch } from "../../dutch.ts";
 import assert from "node:assert/strict";
 import { registerHooks } from "node:module";
 import test from "node:test";
@@ -146,4 +147,14 @@ test("cancelling or changing homes discards the selection without a write", asyn
     assert.equal(await run(), undefined);
     assert.deepEqual(calls, [["blueprint/list", { domain: "automation" }]]);
   }
+});
+
+test("Dutch blueprint guidance leaves the requested domain unchanged", async (context) => {
+  useDutch(context);
+  const h = fixture("automation", {}, {});
+  await h.run();
+  assert.deepEqual(h.calls, [["blueprint/list", { domain: "automation" }]]);
+  assert.deepEqual(h.messages, [
+    "Op My home zijn geen bruikbare blueprints voor automatiseringen gevonden.",
+  ]);
 });

@@ -1,3 +1,4 @@
+import { t } from "../../i18n.ts";
 import {
   CodeAction,
   CodeActionKind,
@@ -262,7 +263,9 @@ export function registerBlueprintEditing(resolve: ResolveSource) {
     const found = offset >= 0 ? await locate(doc, offset) : undefined;
     if (!found) {
       void window.showInformationMessage(
-        "Place the cursor on an input of an installed blueprint in a managed automation or script.",
+        t(
+          "Place the cursor on an input of an installed blueprint in a managed automation or script.",
+        ),
       );
       return;
     }
@@ -272,7 +275,9 @@ export function registerBlueprintEditing(resolve: ResolveSource) {
     if (!answer) return;
     const changed = () =>
       void window.showWarningMessage(
-        "The editor, home or blueprint changed. Edit the blueprint input again.",
+        t(
+          "The editor, home or blueprint changed. Edit the blueprint input again.",
+        ),
       );
     const fresh = await installed().catch(() => undefined);
     if (stale() || JSON.stringify(fresh) !== JSON.stringify(input))
@@ -281,7 +286,9 @@ export function registerBlueprintEditing(resolve: ResolveSource) {
     const text = blueprintInputText(answer.value);
     if (text === undefined) {
       void window.showWarningMessage(
-        "This value does not fit on one line of YAML. Edit it in the document instead.",
+        t(
+          "This value does not fit on one line of YAML. Edit it in the document instead.",
+        ),
       );
       return;
     }
@@ -313,7 +320,7 @@ export function registerBlueprintEditing(resolve: ResolveSource) {
         const found = await locate(doc, offset);
         if (!found || token.isCancellationRequested) return;
         const action = new CodeAction(
-          `Edit blueprint input “${found.input.name}”…`,
+          t("Edit blueprint input “{0}”…", found.input.name),
           kind,
         );
         const target: Target = { uri: doc.uri.toString(), offset };

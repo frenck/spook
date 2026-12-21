@@ -1,4 +1,5 @@
 import { workspace, type Uri, type WorkspaceFolder } from "vscode";
+import { readSources } from "../../configuration/source-reads.ts";
 import {
   folderOf,
   projectUri,
@@ -44,6 +45,7 @@ export async function linkedFiles(
           skipped++;
     const valid = () => project.current() && current() && linked(folder);
     const paths = new Set([...data.links.keys(), ...data.dashboards]);
+    const candidates: Omit<LinkedFile, "text">[] = [];
     for (const path of paths) {
       if (!active() || !valid()) break;
       if (!remaining) {
@@ -66,24 +68,30 @@ export async function linkedFiles(
       const owns = () =>
         valid() && folderOf(uri)?.uri.toString() === folder.uri.toString();
       remaining--;
-      if (!owns()) {
-        skipped++;
-        continue;
-      }
-      const text = await data.readSource(path).catch(() => undefined);
-      if (text === undefined || characters + text.length > 4_000_000) {
+      candidates.push({
+        uri,
+        label: path,
+        description: folder.name,
+        kind: area === "dashboard" ? "dashboard" : { domain },
+        current: owns,
+      });
+    }
+    const sources = readSources(
+      candidates,
+      async (file) => (file.current() ? data.readSource(file.label) : undefined),
+      () => active() && valid(),
+    );
+    for await (const { item, text } of sources) {
+      if (
+        text === undefined ||
+        !item.current() ||
+        characters + text.length > 4_000_000
+      ) {
         skipped++;
         continue;
       }
       characters += text.length;
-      files.push({
-        uri,
-        label: path,
-        description: folder.name,
-        text,
-        kind: area === "dashboard" ? "dashboard" : { domain },
-        current: owns,
-      });
+      files.push({ ...item, text });
     }
   }
   return {

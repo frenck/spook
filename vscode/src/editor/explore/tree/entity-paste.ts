@@ -1,3 +1,4 @@
+import { t } from "../../../i18n.ts";
 import {
   commands,
   env,
@@ -163,8 +164,9 @@ async function prepare(
 export function registerPasteCommand(resolve: ResolveSource) {
   return commands.registerCommand("spook.pasteEntityIds", async () => {
     const editor = window.activeTextEditor;
-    const hint =
-      "Place the cursor in an empty entity target and copy one or more entity IDs.";
+    const hint = t(
+      "Place the cursor in an empty entity target and copy one or more entity IDs.",
+    );
     if (!editor || editor.selections.length !== 1 || !editor.selection.isEmpty)
       return window.showInformationMessage(hint);
     const position = editor.selection.start;
@@ -188,11 +190,11 @@ export function registerPasteCommand(resolve: ResolveSource) {
         !(await editor.edit((builder) => builder.insert(position, result.text)))
       )
         void window.showWarningMessage(
-          "The editor could not insert these entity IDs.",
+          t("The editor could not insert these entity IDs."),
         );
     } catch {
       void window.showWarningMessage(
-        "Could not paste entity IDs. Check clipboard access and try again.",
+        t("Could not paste entity IDs. Check clipboard access and try again."),
       );
     }
   });
@@ -221,8 +223,9 @@ export function registerEntityPaste(resolve: ResolveSource) {
         );
         if (!result?.valid()) return;
         const { text, count } = result;
-        const title =
-          count === 1 ? "Spook: Paste Entity ID" : "Spook: Paste Entity IDs";
+        const title = t(
+          count === 1 ? "Spook: Paste Entity ID" : "Spook: Paste Entity IDs",
+        );
         // VS Code reindents paste snippets. Keep absolute YAML indentation
         // in one plain workspace edit instead.
         const edit = new DocumentPasteEdit("", title, kind);

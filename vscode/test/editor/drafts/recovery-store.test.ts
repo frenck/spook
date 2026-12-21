@@ -8,7 +8,7 @@ import type {
 } from "../../../src/editor/drafts/restore.ts";
 
 function storage(
-  read?: (key: string) => void,
+  read?: (key: string) => unknown,
   secrets = new Map<string, string>(),
   state = new Map<string, unknown>(),
 ) {
@@ -23,7 +23,7 @@ function storage(
     },
     secrets: {
       async get(key) {
-        read?.(key);
+        await read?.(key);
         return secrets.get(key);
       },
       async store(key, value) {
@@ -57,8 +57,9 @@ test("a closed draft survives forgetting and reusing a mounted filename", async 
   const { store, secrets, state } = storage();
   await store.remember(address.uri, address);
   await store.persist(address, edited());
-  await store.forget(address.uri);
-  assert.equal(store.tab(address.uri), undefined);
+  const retiring = store.forget(address.uri);
+  assert.equal(await store.restorableTab(address.uri), undefined);
+  await retiring;
   await store.remember(address.uri, { ...address, key: "new" });
   const { found } = await store.list([]);
   assert.deepEqual(found, [
@@ -164,6 +165,8 @@ test("a missing scoped secret after restart is unreadable, even with an older pr
   await assert.rejects(restarted.read(id));
   assert.deepEqual(await restarted.list([]), { found: [], unreadable: 1 });
   assert.equal(await restarted.hasDrafts(address.home), true);
+  assert.equal(await restarted.hasDrafts("https://other.example/"), false);
+  assert.equal(await restarted.hasDrafts(), true);
   assert.ok(!reads.includes(legacy));
 });
 
@@ -408,6 +411,33 @@ test("previous-only and missing snapshots do not mask saved dashboards, unreadab
   );
 });
 
+test("recovery searches bound concurrent reads and preserve locator order", async () => {
+  let active = 0;
+  let peak = 0;
+  let count = 0;
+  const { store } = storage(async () => {
+    peak = Math.max(peak, ++active);
+    const first = ++count === 1;
+    await new Promise<void>((done) => setImmediate(done));
+    if (first) await new Promise<void>((done) => setImmediate(done));
+    active--;
+  });
+  const tabs = Array.from({ length: 19 }, (_, i) => dashboard("panel-" + i));
+  for (const tab of tabs) await store.persist(tab, edited(tab));
+  await store.remember("duplicate", tabs[0]);
+  const copies = await store.dashboardCopies(
+    address.home,
+    new Set(),
+    () => true,
+  );
+  assert.deepEqual(
+    [...copies.keys()],
+    tabs.map((tab) => tab.key),
+  );
+  assert.equal(peak, 8);
+  assert.equal(count, tabs.length);
+});
+
 test("a stale search stops reading secrets and drops previously read copies", async () => {
   let reads = 0;
   const { store } = storage(() => reads++);
@@ -615,4 +645,18 @@ test("recheck the live tab after the secret read before updating recovery", asyn
     );
     assert.deepEqual(await store.read(id), expected);
   }
+});
+
+test("a lost namespace permits forgetting the orphaned link without deleting secrets", async () => {
+  const { store, state, secrets } = storage();
+  await store.persist(address, edited());
+  state.delete("spook.draftNamespace");
+  const restarted = storage(undefined, secrets, state).store;
+  const missing: LocalDraft[] = [];
+  assert.equal(await restarted.hasDrafts(), true);
+  await restarted.list([], undefined, address.home, missing);
+  assert.equal(missing.length, 1);
+  assert.equal(await restarted.forgetMissing(missing[0]), true);
+  assert.equal(await restarted.hasDrafts(), false);
+  assert.equal(secrets.size, 1);
 });

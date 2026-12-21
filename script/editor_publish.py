@@ -1,4 +1,4 @@
-"""Publish an already signed stable release without replacing existing assets."""
+"""Publish an already signed release without replacing existing assets."""
 
 from __future__ import annotations
 
@@ -22,8 +22,8 @@ RELEASES = "repos/{owner}/{repo}/releases"
 
 def assets(tag: str, folder: Path) -> dict[str, Path]:
     """Require the packages, source archives, record and their signature bundles."""
-    if not editor_package.stable_version(tag):
-        msg = "Expected a stable release tag"
+    if not editor_package.release_version(tag):
+        msg = "Expected a stable or beta release tag"
         raise ValueError(msg)
     files = {}
     for artifact in (
@@ -118,7 +118,7 @@ def github_api(*arguments: str) -> bytes:
 
 
 def _marketplace_version(entry: object, version: str) -> bool:
-    """Match the stable universal VSIX in the public gallery response."""
+    """Match the universal VSIX in the public gallery response."""
     # Marketplace omits the target for a package built without --target.
     if (
         not isinstance(entry, dict)
@@ -127,18 +127,20 @@ def _marketplace_version(entry: object, version: str) -> bool:
     ):
         return False
     properties = entry.get("properties", [])
-    return isinstance(properties, list) and all(
-        isinstance(prop, dict)
-        and (
-            prop.get("key") != "Microsoft.VisualStudio.Code.PreRelease"
-            or prop.get("value") == "false"
-        )
+    if not isinstance(properties, list) or not all(
+        isinstance(prop, dict) for prop in properties
+    ):
+        return False
+    markers = [
+        prop.get("value")
         for prop in properties
-    )
+        if prop.get("key") == "Microsoft.VisualStudio.Code.PreRelease"
+    ]
+    return markers in ([], ["false"])
 
 
 def registry_has_version(registry: str, version: str, metadata: object) -> bool:
-    """Verify the public listing for the exact stable extension version."""
+    """Verify the public listing for the exact extension version and channel."""
     if not isinstance(metadata, dict):
         return False
     if registry == "open-vsx":
@@ -162,6 +164,66 @@ def registry_has_version(registry: str, version: str, metadata: object) -> bool:
     )
 
 
+class RegistryUnavailableError(RuntimeError):
+    """The public download is temporarily unavailable, not evidence of absence."""
+
+
+def registry_matches(registry: str, tag: str) -> bool:
+    """Return False only for a missing version. A different VSIX is a conflict."""
+    version = editor_package.stable_version(tag)
+    if not version or registry not in {"marketplace", "open-vsx"}:
+        msg = "Expected a stable tag and a supported registry"
+        raise ValueError(msg)
+    url = (
+        "https://marketplace.visualstudio.com/_apis/public/gallery/publishers/"
+        f"frenck/vsextensions/spook/{version}/vspackage"
+        if registry == "marketplace"
+        else f"https://open-vsx.org/api/frenck/spook/{version}/file/frenck.spook-{version}.vsix"
+    )
+    curl = shutil.which("curl")
+    if not curl:
+        msg = "curl is required to verify the registry package"
+        raise RuntimeError(msg)
+    package = editor_package.DIST / editor_package.EXTENSION
+    result = subprocess.run(  # noqa: S603
+        [
+            curl,
+            "--disable",
+            "--silent",
+            "--show-error",
+            "--location",
+            "--proto",
+            "=https",
+            "--compressed",
+            "--max-time",
+            "40",
+            "--max-filesize",
+            str(max(package.stat().st_size * 2, 1024 * 1024)),
+            "--write-out",
+            "\n%{num_redirects}:%{http_code}",
+            url,
+        ],
+        check=True,
+        capture_output=True,
+        timeout=45,
+    )
+    body, separator, trailer = result.stdout.rpartition(b"\n")
+    if separator and trailer == b"0:404":
+        return False
+    # A missing CDN object after a redirect does not mean the version is free.
+    redirects, _, status = trailer.partition(b":")
+    if status in {b"408", b"429", b"500", b"502", b"503", b"504", b"404"}:
+        msg = f"VSIX download unavailable on {registry} (HTTP {status.decode()})"
+        raise RegistryUnavailableError(msg)
+    if not separator or not redirects.isdigit() or status != b"200":
+        msg = f"Could not check the VSIX on {registry}"
+        raise RuntimeError(msg)
+    if body != package.read_bytes():
+        msg = f"Different VSIX already published for {version} on {registry}"
+        raise RuntimeError(msg)
+    return True
+
+
 def verify_registry(registry: str, tag: str) -> None:
     """Allow time for indexing after a successful upload. Never retry a write."""
     version = editor_package.stable_version(tag)
@@ -175,6 +237,7 @@ def verify_registry(registry: str, tag: str) -> None:
     )
     tool = editor_package.EDITOR / "node_modules" / ".bin" / client
     lookup_errors = (
+        RegistryUnavailableError,
         subprocess.SubprocessError,
         json.JSONDecodeError,
         UnicodeDecodeError,
@@ -190,10 +253,14 @@ def verify_registry(registry: str, tag: str) -> None:
                 timeout=20,
             )
             metadata = json.loads(result.stdout)
+            if registry_has_version(
+                registry,
+                version,
+                metadata,
+            ) and registry_matches(registry, tag):
+                return
         except lookup_errors:
             continue
-        if registry_has_version(registry, version, metadata):
-            return
     msg = f"Could not confirm frenck.spook {version} on {registry}. Check the listing before retrying."
     raise RuntimeError(msg)
 
@@ -203,15 +270,21 @@ if __name__ == "__main__":
     parser.add_argument("tag")
     parser.add_argument("--release-id", type=int)
     parser.add_argument("--expected")
-    parser.add_argument("--verify-registry", choices=("marketplace", "open-vsx"))
+    registry_args = parser.add_mutually_exclusive_group()
+    registry_args.add_argument("--verify-registry", choices=("marketplace", "open-vsx"))
+    registry_args.add_argument("--check-registry", choices=("marketplace", "open-vsx"))
     args = parser.parse_args()
     editor_package.verify(args.tag)
     editor_package.verify_record(args.tag)
     signed = fingerprint(args.tag, editor_package.DIST)
-    if args.verify_registry:
+    if args.verify_registry or args.check_registry:
         if args.release_id is not None or args.expected is not None:
             parser.error("Registry verification cannot publish a release")
-        verify_registry(args.verify_registry, args.tag)
+        if args.check_registry:
+            present = registry_matches(args.check_registry, args.tag)
+            sys.stdout.write("true\n" if present else "false\n")
+        else:
+            verify_registry(args.verify_registry, args.tag)
     elif args.release_id is None and args.expected is None:
         sys.stdout.write(signed + "\n")
     elif not args.release_id or signed != args.expected:

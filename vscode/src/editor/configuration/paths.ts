@@ -3,6 +3,7 @@ export type Entry = { name: string; directory: boolean };
 export type ProjectFiles = {
   list(path: string): Promise<Entry[]>;
   read(path: string): Promise<string>;
+  prefetch?(siblings: string[], start: number): void;
 };
 function allowed(name: string) {
   return (

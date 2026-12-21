@@ -363,3 +363,40 @@ test("refuse stale, completed, mismatched and ambiguous pauses", async () => {
   };
   assert.equal(await source.inspect("run", path), undefined);
 });
+
+test("parallel shorthand and explicit sequences verify independent paused visits", async () => {
+  const h = host(
+    "sequence:\n  - parallel:\n      - delay: 1\n      - sequence:\n          - delay: 2\n",
+  );
+  const source = await h.attach();
+  assert.ok(source);
+  const a = "sequence/0/parallel/0/sequence/0";
+  const b = "sequence/0/parallel/1/sequence/0";
+  assert.deepEqual(
+    [...source.paths],
+    [
+      [path, 2],
+      [a, 3],
+      [b, 5],
+    ],
+  );
+  const body = h.response.trace();
+  h.response.trace = () => ({
+    ...body,
+    trace: {
+      [a]: [{ ...entry, path: a }],
+      [b]: [{ path: b, timestamp: "2026-12-01T10:00:01Z" }],
+    },
+  });
+  assert.ok(await source.inspect("run", a));
+  assert.ok(await source.inspect("run", b));
+  const later = h.response.trace();
+  h.response.trace = () => ({
+    ...later,
+    trace: {
+      ...(later.trace as object),
+      "sequence/1": [{ path: "sequence/1", timestamp: "2026-12-01T10:00:02Z" }],
+    },
+  });
+  assert.equal(await source.inspect("run", a), undefined);
+});

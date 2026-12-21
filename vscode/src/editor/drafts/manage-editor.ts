@@ -1,3 +1,4 @@
+import { t } from "../../i18n.ts";
 import { confirmationAddress, homeHost } from "../../connection/home.ts";
 import {
   Range,
@@ -40,11 +41,15 @@ export function documentManagement(
     function check() {
       if (current() !== remote || doc.isClosed || doc.version !== version)
         throw new Error(
-          "The connection or draft changed. Operation cancelled.",
+          t("The connection or draft changed. Operation cancelled."),
         );
       if (doc.isDirty || draft.snapshot || doc.getText() !== draft.text)
         throw new Error(
-          `Save or reload your local draft before you ${action} this ${draft.kind}.`,
+          t(
+            "Save or reload your local draft before you {0} this {1}.",
+            t(action),
+            t(draft.kind),
+          ),
         );
     }
     check();
@@ -57,13 +62,16 @@ export function documentManagement(
     const { remote, name, check } = await prepare(doc, draft, "rename");
     const title = (
       await window.showInputBox({
-        title: `Rename ${draft.kind} · ${homeHost(remote.home)}`,
-        prompt: `Change the name in Home Assistant. ${draft.ref.id} stays the same.`,
+        title: t("Rename {0} · {1}", t(draft.kind), homeHost(remote.home)),
+        prompt: t(
+          "Change the name in Home Assistant. {0} stays the same.",
+          draft.ref.id,
+        ),
         value: name,
         validateInput: (value) =>
           value.trim() && !/\p{Cc}/u.test(value)
             ? undefined
-            : "Enter a name on one line.",
+            : t("Enter a name on one line."),
       })
     )?.trim();
     if (!title || title === name) return;
@@ -71,13 +79,17 @@ export function documentManagement(
     if (draft.kind === "dashboard") {
       await renameDashboard(remote, draft, title);
       window.setStatusBarMessage(
-        `$(check) Renamed dashboard to ${title}`,
+        "$(check) " + t("Renamed dashboard to {0}", title),
         3500,
       );
       return;
     }
     const before = doc.getText();
-    const edit = renameAlias(before, title);
+    const edit = renameAlias(
+      before,
+      title,
+      draft.kind === "scene" ? "name" : "alias",
+    );
     const changes = new WorkspaceEdit();
     changes.replace(
       doc.uri,
@@ -85,11 +97,11 @@ export function documentManagement(
       edit.text,
     );
     if (!(await workspace.applyEdit(changes)))
-      throw new Error("Could not change the alias.");
+      throw new Error(t("Could not change the name."));
     const expected =
       before.slice(0, edit.start) + edit.text + before.slice(edit.end);
     if (current() !== remote)
-      throw new Error("Connection changed. The new name is still local.");
+      throw new Error(t("Connection changed. The new name is still local."));
     await save(doc, draft, expected);
   }
 
@@ -104,45 +116,56 @@ export function documentManagement(
     );
     check();
     const confirmed = await window.showWarningMessage(
-      `Delete “${name}” from ${remote.name}?`,
+      t("Delete “{0}” from {1}?", name, remote.name),
       {
         modal: true,
-        detail: `${draft.ref.id} · ${confirmationAddress(remote.home)}\nThis permanently deletes the ${draft.kind} from Home Assistant.\n\n${impact?.detail ?? "Could not check references. Other items may stop working."}`,
+        detail: `${draft.ref.id} · ${confirmationAddress(remote.home)}\n${t("This permanently deletes the {0} from Home Assistant.", t(draft.kind))}\n\n${impact?.detail ?? t("Could not check references. Other items may stop working.")}`,
       },
-      "Delete",
-      ...(impact?.result.hits.length ? ["Review References"] : []),
+      { title: t("Delete"), id: "delete" },
+      ...(impact?.result.hits.length
+        ? [{ title: t("Review References"), id: "review" }]
+        : []),
     );
-    if (confirmed === "Review References" && impact) {
+    if (confirmed?.id === "review" && impact) {
       check();
       await review(remote, impact.query, impact.result);
       return;
     }
-    if (confirmed !== "Delete") return;
+    if (confirmed?.id !== "delete") return;
     check();
     const ref = { ...draft.ref };
     beforeWrite?.(draft);
     const result = await deleteDocument(remote, draft);
     if (result?.deleted !== true)
       throw new Error(
-        `Could not confirm deletion of ${ref.id}. Refresh the Explorer before trying again.`,
+        t(
+          "Could not confirm deletion of {0}. Refresh the home view before trying again.",
+          ref.id,
+        ),
       );
     // A runtime reload failure does not undo the deletion in storage.
     try {
       await unpin(remote.home, ref);
     } catch {
       void window.showWarningMessage(
-        `Deleted ${ref.id}, but could not remove its local pin.`,
+        t("Deleted {0}, but could not remove its local pin.", ref.id),
       );
     }
     if (!result.loaded)
       void window.showWarningMessage(
-        `Deleted ${ref.id}, but Home Assistant could not confirm the runtime change. Check its logs.`,
+        t(
+          "Deleted {0}, but Home Assistant could not confirm the runtime change. Check its logs.",
+          ref.id,
+        ),
       );
-    else window.setStatusBarMessage(`$(check) Deleted ${ref.id}`, 3500);
+    else
+      window.setStatusBarMessage("$(check) " + t("Deleted {0}", ref.id), 3500);
     if (doc.isClosed) return;
     if (doc.version !== version || doc.isDirty || draft.snapshot) {
       void window.showWarningMessage(
-        "Deleted in Home Assistant. Duplicate the draft to keep your newer edits.",
+        t(
+          "Deleted in Home Assistant. Duplicate the draft to keep your newer edits.",
+        ),
       );
       return;
     }

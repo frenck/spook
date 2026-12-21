@@ -1,5 +1,5 @@
+import { t } from "../../i18n.ts";
 import type { HoverCard } from "../hover/hover-card.ts";
-import type { Entity } from "../home/entities.ts";
 import type { Field, Option } from "./action-fields.ts";
 
 export type Suggestion = {
@@ -11,17 +11,15 @@ export type Suggestion = {
   filterText?: string;
   displayName?: string;
   card?: HoverCard;
+  entityPreview?: {
+    label: { label: string; description: string };
+    card: () => HoverCard;
+  };
   opensMapping?: boolean;
   required?: boolean;
   suggestValues?: boolean;
   replaceQuotes?: boolean;
 };
-
-export function entityDetail({ name, state, unit }: Entity) {
-  return [name, [state, unit].filter(Boolean).join(" ")]
-    .filter(Boolean)
-    .join(" · ");
-}
 
 function optionText(option: Option, quote: string) {
   const { value } = option;
@@ -53,7 +51,7 @@ export function fieldItem({
     insertText: fieldKey(id) + ": ",
     required,
     suggestValues,
-    detail: [required && "Required", detail].filter(Boolean).join(" · "),
+    detail: [required && t("Required"), detail].filter(Boolean).join(" · "),
     description,
   };
 }

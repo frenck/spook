@@ -1,7 +1,8 @@
+import { lazyDependencies, integrationCatalog } from "./lazy-dependencies.mjs";
 import { buildThemes } from "./themes/build.mjs";
 import { build } from "esbuild";
 
-import { copyFile, readFile, appendFile } from "node:fs/promises";
+import { appendFile, copyFile, cp, readFile, rm } from "node:fs/promises";
 
 for (const [entry, platform] of [
   ["desktop", "node"],
@@ -15,13 +16,16 @@ for (const [entry, platform] of [
       "process.env.WS_NO_BUFFER_UTIL": "true",
       "process.env.WS_NO_UTF_8_VALIDATE": "true",
       __SPOOK_MARKETPLACE__: String(
-        entry === "desktop" && process.env.SPOOK_PUBLISH_EDITORS === "true",
+        entry === "desktop" && process.argv.includes("--marketplace"),
       ),
     },
     platform,
     format: "cjs",
     external: ["vscode"],
+    minify: true,
     plugins: [
+      ...(platform === "node" ? [lazyDependencies] : []),
+      integrationCatalog,
       {
         name: "spook-template-messages",
         setup(build) {
@@ -65,4 +69,13 @@ for (const dependency of [
   await appendFile("dist/LICENSE.md", `\n## ${dependency}\n\n${license}\n`);
 }
 
+// Replace the previous copy so retired workflows cannot ship in a later build.
+const skill = "skills/home-assistant";
+await rm(`dist/${skill}`, { recursive: true, force: true });
+await cp(`../plugins/spook/${skill}`, `dist/${skill}`, { recursive: true });
+
+// Both directories ship by glob. Drop retired themes and icons on rebuild.
+for (const directory of ["dist/themes", "dist/file-icons"]) {
+  await rm(directory, { recursive: true, force: true });
+}
 await buildThemes();

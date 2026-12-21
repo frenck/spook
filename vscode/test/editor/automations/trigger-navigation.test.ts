@@ -102,3 +102,22 @@ test("linked trigger navigation skips secret values without losing literal compa
     undefined,
   );
 });
+
+test("with shadows the automation trigger only inside its block", () => {
+  const text = `triggers: [{trigger: event, id: door}]
+actions:
+  - condition: template
+    value_template: >-
+      {% with other=1, trigger={} %}{{ trigger.id == 'door' }}{% endwith %}
+      {% with %}{% set trigger = {} %}{{ trigger.id == 'door' }}{% endwith %}
+      {{ trigger.id == 'door' }}
+`;
+  const scopes = [triggerScope(text)];
+  const hits = [...text.matchAll(/door/g)].map((match) => match.index!);
+  for (const at of hits.slice(1, 3))
+    assert.equal(triggerLocations(scopes, at, "definition"), undefined);
+  assert.equal(
+    triggerLocations(scopes, hits[3], "definition")?.[0].start,
+    hits[0],
+  );
+});

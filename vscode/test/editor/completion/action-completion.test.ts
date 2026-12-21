@@ -25,8 +25,22 @@ const stub =
   }
 `);
 const { languages } = await import(stub);
+const yaml = new URL(import.meta.resolve("yaml"));
+const countedYaml =
+  "data:text/javascript," +
+  encodeURIComponent(`
+  export * from "${yaml}";
+  import * as yaml from "${yaml}";
+  export let parses = 0;
+  export function parseDocument(...args) {
+    parses++;
+    return yaml.parseDocument(...args);
+  }
+`);
+const counter = await import(countedYaml);
 const hooks = registerHooks({
   resolve(name, ctx, next) {
+    if (name === "yaml") return { url: countedYaml, shortCircuit: true };
     return name === "vscode"
       ? { url: stub, shortCircuit: true }
       : next(name, ctx);
@@ -92,7 +106,9 @@ test("dashboard gestures complete offline and explain quoted actions without mov
   );
   const complete = (i: number) =>
     languages.completion.provideCompletionItems(doc, start + i, {});
+  const before = counter.parses;
   const field = await complete(text.length);
+  assert.equal(counter.parses - before, 1);
   assert.ok(
     field.some(
       (item: { insertText: string }) => item.insertText === "navigation_path: ",
@@ -1048,4 +1064,87 @@ test("permission loss suppresses a valid service list already queued for complet
   assert.equal(session.current, undefined);
   assert.equal((await data.actions()).actions[0].id, "light.turn_on");
   assert.equal(await pending, undefined);
+});
+
+test("dashboard suggestions distinguish Ceiling lights by ID and inherited or overridden room", async () => {
+  const { targetRegistry } =
+    await import("../../../src/editor/targets/target-registry.ts");
+  const registry = targetRegistry({
+    entities: [
+      { id: "light.one", device_id: "lamp" },
+      { id: "light.two", device_id: "lamp", area_id: "work" },
+    ],
+    devices: [{ id: "lamp", name: "Dimmer", area_id: "hall" }],
+    areas: [
+      { id: "hall", name: "Hall", floor_id: "ground" },
+      { id: "work", name: "Office" },
+    ],
+    floors: [{ id: "ground", name: "Ground floor" }],
+  });
+  const data = {
+    async targets() {
+      return registry;
+    },
+    async entities() {
+      return [
+        { id: "light.one", name: "Ceiling", state: "off" },
+        { id: "light.two", name: "Ceiling", state: "on" },
+        { id: "sensor.temp", state: "19", unit: "°C" },
+      ];
+    },
+  } as unknown as CompletionSource["data"];
+  const [first, second, temp] = await completionProvider({
+    text: "views:\n  - cards:\n      - type: entities\n        entities:\n          - ",
+    start: 0,
+    kind: "dashboard",
+    data,
+  })();
+  assert.deepEqual(first.label, {
+    label: "light.one",
+    description: "Hall · Ceiling · Ground floor",
+  });
+  assert.deepEqual(second.label, {
+    label: "light.two",
+    description: "Office · Ceiling",
+  });
+  assert.equal(first.insertText, "light.one");
+  assert.match(second.filterText, /Office/);
+  assert.equal(first.documentation, undefined);
+  const card = (item: unknown) =>
+    languages.completion.resolveCompletionItem(item).documentation.value;
+  assert.match(
+    card(first),
+    /Ceiling.*off.*Device.*Dimmer.*Area.*Hall.*Floor.*Ground floor/s,
+  );
+  assert.doesNotMatch(card(second), /Ground floor|Hall/);
+  assert.match(card(temp), /19 °C/);
+});
+
+test("script hover shares the template tree with action lookup and numeric ranges", async () => {
+  const text = `sequence:
+  - action: light.turn_on
+    data:
+      transition: "{{ delay }}"
+      brightness: 250`;
+  const start = 10;
+  completionProvider({
+    text,
+    start,
+    kind: "script",
+    data: {} as CompletionSource["data"],
+  });
+  const ranges: string[] = [];
+  const doc = {
+    positionAt: (i: number) => i,
+    offsetAt: (i: number) => i,
+    getText(range: { start: number; end: number }) {
+      const value = text.slice(range.start - start, range.end - start);
+      ranges.push(value);
+      return value;
+    },
+  };
+  const before = counter.parses;
+  await languages.hover.provideHover(doc, start + text.length - 1, {});
+  assert.deepEqual(ranges, ["250"]);
+  assert.equal(counter.parses - before, 1);
 });

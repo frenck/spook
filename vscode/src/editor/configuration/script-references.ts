@@ -5,6 +5,7 @@ import { scriptCallSites } from "../scripts/input-sites.ts";
 import { flowContext } from "./package-scope.ts";
 import type { Project } from "./project.ts";
 import { scriptBody } from "./script-field.ts";
+import { readSources } from "./source-reads.ts";
 import { sections } from "./sections.ts";
 
 type Span = { start: number; end: number };
@@ -103,12 +104,12 @@ export async function scriptFieldReferences(
   const files = new Set(data.scriptCallerPaths(action));
   if (entity && entity !== action)
     for (const file of data.scriptCallerPaths(entity)) files.add(file);
-  for (const file of files) {
-    if (!current()) return;
-    if (data.parents(file).length > 1) continue;
-    const yaml =
-      file === path ? text : await data.readSource(file).catch(() => undefined);
-    if (!current()) return;
+  const sources = readSources(
+    [...files].filter((file) => data.parents(file).length <= 1),
+    (file) => (file === path ? Promise.resolve(text) : data.readSource(file)),
+    current,
+  );
+  for await (const { item: file, text: yaml } of sources) {
     if (yaml === undefined) continue;
     const callers =
       file === path ? parts : sections(yaml, flowContext({ data, path: file }));
@@ -120,5 +121,5 @@ export async function scriptFieldReferences(
           if (field.id === name) add(file, field);
       }
   }
-  return hits;
+  return current() ? hits : undefined;
 }

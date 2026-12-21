@@ -1,3 +1,4 @@
+import { t } from "../../../i18n.ts";
 import { isMap, isScalar, type Node, type YAMLMap } from "yaml";
 import { typo } from "../../validation/input-schema.ts";
 import { integrationScopes } from "./integration-scopes.ts";
@@ -26,7 +27,7 @@ function invalid(node: unknown, type?: string, options?: readonly string[]) {
   if (type === "port") {
     // Port accepts integral floats and int()-coercible strings. Inspect the
     // spelling before trusting a number: 0123456 can be octal in YAML 1.1.
-    if (value === null) return "needs a value";
+    if (value === null) return "The {0} option “{1}” needs a value.";
     const plain = node.type === "PLAIN";
     if (!plain && node.type !== "QUOTE_SINGLE" && node.type !== "QUOTE_DOUBLE")
       return;
@@ -42,11 +43,11 @@ function invalid(node: unknown, type?: string, options?: readonly string[]) {
       )
         return;
     } else if (!/^[a-zA-Z][\w-]*$/.test(text)) return;
-    return "must be a port number between 1 and 65535";
+    return "The {0} option “{1}” must be a port number between 1 and 65535.";
   }
   if (value === null) {
     if (["string", "boolean", "integer", "float"].includes(type ?? ""))
-      return "needs a value";
+      return "The {0} option “{1}” needs a value.";
     return;
   }
   // Home Assistant coerces numbers and booleans. YAML 1.1 also resolves
@@ -56,19 +57,19 @@ function invalid(node: unknown, type?: string, options?: readonly string[]) {
   if (node.type === "PLAIN" && /^(?:(yes|no|on|off)$|[-+.]?\d)/.test(text))
     return;
   if (options?.length && !options.some((v) => v.toLowerCase() === text))
-    return "is not a supported choice";
+    return "The {0} option “{1}” is not a supported choice.";
   if (
     type === "boolean" &&
     !/^(?:0|1|true|false|yes|no|on|off|enable|disable)$/.test(text)
   )
-    return "must be a boolean";
+    return "The {0} option “{1}” must be a boolean.";
   if (type === "integer" && !/^[+-]?\p{Nd}[\p{Nd}_]*$/u.test(text))
-    return "must be an integer";
+    return "The {0} option “{1}” must be an integer.";
   if (
     type === "float" &&
     !/^[+-]?(?:[\p{Nd}_.]+(?:e[+-]?[\p{Nd}_]+)?|inf(?:inity)?|nan)$/u.test(text)
   )
-    return "must be a number";
+    return "The {0} option “{1}” must be a number.";
 }
 
 export function integrationProblems(
@@ -118,8 +119,10 @@ export function integrationProblems(
         const replacement = suggested.get(name);
         warn(
           key,
-          `Unknown ${domain} option.` +
-            (replacement ? ` Did you mean “${replacement}”?` : ""),
+          t("Unknown {0} option.", domain) +
+            (replacement
+              ? " " + t("Did you mean {0}?", `“${replacement}”`)
+              : ""),
           replacement &&
             matches.get(replacement) === 1 &&
             isScalar(key) &&
@@ -138,7 +141,7 @@ export function integrationProblems(
       if (problem && isScalar(value))
         warn(
           value.range?.[0] === value.range?.[1] ? key : value,
-          `The ${domain} option “${name}” ${problem}.`,
+          t(problem, domain, name),
         );
     }
     if (!standalone) continue;
@@ -151,7 +154,7 @@ export function integrationProblems(
       )
         warn(
           keys.values().next().value?.key ?? map,
-          `The ${domain} option “${name}” is required.`,
+          t("The {0} option “{1}” is required.", domain, name),
         );
     }
   }

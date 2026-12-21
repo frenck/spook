@@ -1,9 +1,11 @@
+import { compareText, t } from "../../i18n.ts";
 import { commands, window, type ExtensionContext, type Uri } from "vscode";
 import { displayName, homeHost, studioHome } from "../../connection/home.ts";
 import type { Remote } from "../../connection/session.ts";
 import { mapping } from "../../protocol/values.ts";
 import type { DocumentRef, Draft, ManagedDocument } from "../drafts/draft.ts";
 import type { ExplorerFile } from "./explorer-model.ts";
+import { registryChangeError, registryTarget } from "./registry-change.ts";
 
 type Category = { id: string; name: string };
 type Choice = { label: string; category: Category | null };
@@ -50,13 +52,16 @@ function options(value: unknown, id: string) {
 function choices(categories: Category[], current: Category | null) {
   const items: Choice[] = categories
     .filter((item) => item.id !== current?.id)
-    .sort((a, b) => a.name.localeCompare(b.name))
+    .sort((a, b) => compareText(a.name, b.name))
     .map((item) => ({
       label: "$(tag) " + displayName(item.name, item.id),
       category: { id: item.id, name: item.name },
     }));
   if (current)
-    items.push({ label: "$(circle-slash) Remove category", category: null });
+    items.push({
+      label: "$(circle-slash) " + t("Remove category"),
+      category: null,
+    });
   return items;
 }
 
@@ -67,7 +72,13 @@ async function applyCategory(
   address: string,
 ) {
   const id = expected.entity_id;
-  const unconfirmed = `Could not confirm the category of ${id} on ${address}. Refresh that home's Explorer before trying again.`;
+  const unconfirmed = new Error(
+    t(
+      "Could not confirm the category of {0} on {1}. Refresh the home view before trying again.",
+      id,
+      address,
+    ),
+  );
   let result: unknown;
   try {
     result = await remote.client.request("spook/editor/change_category", {
@@ -75,21 +86,13 @@ async function applyCategory(
       category: selected,
     });
   } catch (error) {
-    if (mapping(error) && error.code === "conflict")
-      throw new Error(
+    throw registryChangeError(
+      error,
+      t(
         "The document or categories changed in Home Assistant. Refresh and choose again.",
-      );
-    if (
-      mapping(error) &&
-      [
-        "unauthorized",
-        "not_editable",
-        "negotiation_required",
-        "storage_error",
-      ].includes(String(error.code))
-    )
-      throw error;
-    throw new Error(unconfirmed);
+      ),
+      unconfirmed,
+    );
   }
   if (
     !mapping(result) ||
@@ -100,7 +103,7 @@ async function applyCategory(
         result.category.name !== selected.name
       : result.category !== null)
   )
-    throw new Error(unconfirmed);
+    throw unconfirmed;
 }
 
 // The document is already saved. A missing reply must never retry creation
@@ -164,27 +167,15 @@ export function registerCategoryChange(
       !remote.client.result.capabilities.includes("editor.change_category")
     ) {
       void window.showInformationMessage(
-        "Connect to a home with a version of Spook that supports category changes.",
+        t(
+          "Connect to a home with a version of Spook that supports category changes.",
+        ),
       );
       return;
     }
-    const node = source && "ref" in source ? source : undefined;
-    const uri =
-      source && !("ref" in source)
-        ? source
-        : window.activeTextEditor?.document.uri;
-    const draft = !node && uri ? lookup(uri) : undefined;
-    const ref = node?.ref ?? draft?.ref;
-    if (
-      !ref ||
-      ref.kind === "dashboard" ||
-      (node ? node.remote !== remote : draft?.home !== remote.home)
-    ) {
-      void window.showInformationMessage(
-        "Select a managed automation or script from the connected home.",
-      );
-      return;
-    }
+    const target = registryTarget(source, remote, lookup);
+    if (!target) return;
+    const { node, uri, draft, ref } = target;
     const id = ref.id;
     const here = () =>
       current() === remote &&
@@ -196,15 +187,11 @@ export function registerCategoryChange(
     });
     if (!here()) return;
     const available = options(value, id);
-    if (
-      !available ||
-      (draft &&
-        (draft.key !== available.key ||
-          draft.revision !== available.revision)) ||
-      (node?.traceKey && node.traceKey !== available.key)
-    )
+    if (!available || !target.matches(available))
       throw new Error(
-        "This document has changed. Refresh the Explorer or reload the document before changing its category.",
+        t(
+          "This document has changed. Refresh the home view or reload the document before changing its category.",
+        ),
       );
     const { categories, ...expected } = available;
     const host = homeHost(remote.home);
@@ -214,15 +201,20 @@ export function registerCategoryChange(
       if (!items.length) {
         const folder = ref.kind === "automation" ? "Automations" : "Scripts";
         void window.showInformationMessage(
-          `No ${ref.kind} categories exist on ${host}. Right-click ${folder} in the Explorer and choose New Folder.`,
+          t(
+            "No {0} categories exist on {1}. Right-click {2} in the home view and choose New Folder.",
+            t(ref.kind),
+            host,
+            t(folder),
+          ),
         );
         return;
       }
       const picked = await window.showQuickPick(items, {
-        title: `Change category · ${id} · ${host}`,
+        title: `${t("Change category")} · ${id} · ${host}`,
         placeHolder: expected.current
-          ? "Current category · " + expected.current.name
-          : "Choose a category",
+          ? t("Current category · {0}", expected.current.name)
+          : t("Choose a category"),
       });
       if (!picked || !here()) return;
       destination = picked.category;
@@ -237,23 +229,25 @@ export function registerCategoryChange(
           );
     if (selected === undefined)
       throw new Error(
-        "This folder changed in Home Assistant. Refresh the Explorer and try again.",
+        t(
+          "This folder changed in Home Assistant. Refresh the home view and try again.",
+        ),
       );
     if (selected?.id === expected.current?.id) return;
-    const confirm = selected ? "Change Category" : "Remove Category";
+    const confirm = t(selected ? "Change Category" : "Remove Category");
     const answer = await window.showWarningMessage(
-      `Change the category of ${id} on ${remote.name}?`,
+      t("Change the category of {0} on {1}?", id, remote.name),
       {
         modal: true,
-        detail: `${address}\n${expected.current?.name ?? "No category"} → ${selected?.name ?? "No category"}\nOnly the Home Assistant category will change.`,
+        detail: `${address}\n${expected.current?.name ?? t("No category")} → ${selected?.name ?? t("No category")}\n${t("Only the Home Assistant category will change.")}`,
       },
       confirm,
     );
-    if (answer !== confirm || !here()) return;
+    if (!answer || !here()) return;
     await applyCategory(remote, expected, selected, address);
     if (here())
       window.setStatusBarMessage(
-        `$(check) Updated category for ${id} · ${host}`,
+        "$(check) " + t("Updated category for {0}", id) + " · " + host,
         3500,
       );
   }
@@ -268,7 +262,7 @@ export function registerCategoryChange(
       void window.showErrorMessage(
         error instanceof Error
           ? error.message
-          : "Could not change this category.",
+          : t("Could not change this category."),
       );
     }
   }

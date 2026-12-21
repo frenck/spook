@@ -1,10 +1,64 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import {
-  inspectionPath,
-  inspectionRange,
-} from "../../../src/editor/inspection/inspection.ts";
+import { inspectionIndex } from "../../../src/editor/inspection/inspection.ts";
 import type { DocumentKind } from "../../../src/editor/drafts/draft.ts";
+
+function inspectionPath(
+  text: string,
+  offset: number,
+  saved: string,
+  kind: DocumentKind,
+) {
+  return inspectionIndex(
+    { version: 1, getText: () => text },
+    saved,
+    kind,
+  ).pathAt(offset);
+}
+
+function inspectionRange(
+  text: string,
+  path: (string | number)[],
+  saved: string,
+  kind: DocumentKind,
+) {
+  return inspectionIndex(
+    { version: 1, getText: () => text },
+    saved,
+    kind,
+  ).rangeFor(path);
+}
+
+test("paired selections share one draft read per version and respect the saved revision", () => {
+  const saved =
+    "views:\n  - path: home\n    cards:\n      - type: tile\n        entity: light.hall\n        name: Hall";
+  let text = saved.replace("Hall", "Entry");
+  let reads = 0;
+  const doc = {
+    version: 1,
+    getText() {
+      reads++;
+      return text;
+    },
+  };
+  const index = inspectionIndex(doc, saved, "dashboard");
+  const path = ["views", 0, "cards", 0];
+  const offset = text.indexOf("light.hall");
+  assert.deepEqual(index.pathAt(offset), path);
+  assert.deepEqual(index.pathAt(offset + 1), path);
+  assert.ok(index.rangeFor(path));
+  assert.equal(reads, 1);
+
+  text = text.replace("light.hall", "light.deck");
+  doc.version++;
+  assert.equal(index.rangeFor(path), undefined);
+  assert.deepEqual(index.pathAt(offset), []);
+  assert.equal(reads, 2);
+
+  const next = inspectionIndex(doc, text, "dashboard");
+  assert.deepEqual(next.pathAt(offset), path);
+  assert.equal(reads, 3);
+});
 
 function check(
   text: string,

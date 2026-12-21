@@ -1,3 +1,4 @@
+import { t } from "../i18n.ts";
 import { window, type ExtensionContext } from "vscode";
 import { redeem, type OpenSaved } from "../connection/handoff.ts";
 import type { Remote } from "../connection/session.ts";
@@ -11,9 +12,10 @@ export function registerWebHandoff(
   open: OpenSaved,
 ) {
   const status = window.createStatusBarItem();
-  status.name = "Spook web window";
-  status.tooltip =
-    "Choose this window in Home Assistant’s Open in VS Code dialog.";
+  status.name = t("Spook web window");
+  status.tooltip = t(
+    "Choose this window in Home Assistant’s Open in VS Code dialog.",
+  );
   let connected: Remote | undefined;
   let generation = 0;
   let stop: (() => void) | undefined;

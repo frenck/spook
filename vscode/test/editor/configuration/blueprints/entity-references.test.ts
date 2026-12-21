@@ -126,3 +126,42 @@ test("changing only the definition refreshes selectors for cached instances and 
   parsed.delete(definition);
   assert.equal((await load()).entityReferences(id).length, 2);
 });
+
+test("cached inline inputs are scanned once across ordinary and template references", async () => {
+  const { files, parsed, load } = fixture();
+  const ordinary = "- triggers: [{trigger: state, entity_id: light.normal}]\n";
+  const inline = `- use_blueprint:
+    path: hall.yaml
+    input:
+      entity_id: sensor.prose
+      message: "{{ states('sensor.inside') }}"
+`;
+  files[parent] = ordinary + (inline + ordinary).repeat(32);
+  await load();
+  const items = parsed.get(parent)!.blueprints!.items;
+  let reads = 0;
+  for (const item of items) {
+    const end = item.inputEnd;
+    Object.defineProperty(item, "inputEnd", {
+      get() {
+        reads++;
+        return end;
+      },
+    });
+  }
+  const data = await load();
+  assert.equal(data.entityReferences("light.normal").length, 33);
+  assert.equal(data.entityReferences("sensor.inside").length, 32);
+  assert.deepEqual(data.entityReferences("sensor.prose"), []);
+  assert.ok(reads < items.length * 8);
+});
+
+test("included text inputs retain template references", async () => {
+  const { files, load } = fixture();
+  files[child] = `entity_id: "{{ states('sensor.inside') }}"\n`;
+  const data = await load();
+  assert.deepEqual(
+    data.entityReferences("sensor.inside").map((ref) => ref.path),
+    [child],
+  );
+});

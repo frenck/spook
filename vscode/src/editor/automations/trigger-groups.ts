@@ -1,3 +1,4 @@
+import { countText, t } from "../../i18n.ts";
 import { sectionMapping, type Section } from "../configuration/sections.ts";
 import { mappedTriggerIds, triggerIds, type TriggerId } from "./trigger-ids.ts";
 import { optionItem } from "../completion/completion-items.ts";
@@ -26,9 +27,9 @@ export function triggerGroups(entries: TriggerId[]) {
 
 export function triggerProblem(group: TriggerGroup) {
   if (!group.definitions.length)
-    return "No trigger in this automation has the ID “" + group.id + "”.";
+    return t("No trigger in this automation has the ID “{0}”.", group.id);
   if (group.definitions.every((entry) => entry.disabled))
-    return "All triggers with the ID “" + group.id + "” are disabled.";
+    return t("All triggers with the ID “{0}” are disabled.", group.id);
 }
 
 export function triggerAlternatives(
@@ -98,7 +99,7 @@ export function triggerCard(group: TriggerGroup): HoverCard {
           : "Trigger ID",
     description: [
       ...titles,
-      count + " condition " + (count === 1 ? "reference" : "references"),
+      countText(count, "{0} condition reference", "{0} condition references"),
     ].join(" · "),
   };
 }

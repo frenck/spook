@@ -107,6 +107,7 @@ test("mode completion replaces only the scalar content", () => {
       },
     );
   }
+  assert.equal(cursor("mode:" + " ".repeat(16000) + "!⌖"), undefined);
   assert.equal(cursor("mode: ⌖", "script")?.section, "mode");
 });
 

@@ -44,7 +44,12 @@ function controls(page, workbench, home) {
   return { keyboard, rows, line, status, command, unchanged };
 }
 
-export async function stagePreviewDrafts(page, workbench, home) {
+export async function stagePreviewDrafts(
+  page,
+  workbench,
+  home,
+  { autoSave = false } = {},
+) {
   const { keyboard, rows, line, status, command, unchanged } = controls(
     page,
     workbench,
@@ -61,9 +66,17 @@ export async function stagePreviewDrafts(page, workbench, home) {
     for (const char of "Original") await keyboard.press("Shift+ArrowLeft");
     await keyboard.insertText(value);
     await line(field + ": " + value).waitFor();
+    if (autoSave) {
+      // Require the same open tab to go from dirty to staged with no save command.
+      const tab = workbench.locator(".tab.active");
+      await tab.and(workbench.locator(".dirty")).waitFor();
+      await tab.and(workbench.locator(".tab:not(.dirty)")).waitFor();
+      await status("Local draft").waitFor();
+      await unchanged();
+    }
   }
   // VS Code's Save All stages both drafts locally. The Spook shortcut publishes.
-  await command("Save All", "File");
+  if (!autoSave) await command("Save All", "File");
   await workbench.locator(".tab.dirty").first().waitFor({ state: "hidden" });
   await status("Local draft").waitFor();
   await command("Close All Editors", "View");
@@ -94,11 +107,16 @@ export async function checkSeparatePanel(page, workbench, home) {
   );
 }
 
-async function openPreviewDrafts(page, workbench, home) {
+async function openPreviewDrafts(
+  page,
+  workbench,
+  home,
+  { offline = false, revise = false, suffix = "" } = {},
+) {
   const ui = controls(page, workbench, home);
   const { rows, line, status, command, unchanged } = ui;
   await unchanged();
-  await status("Test Home").waitFor();
+  if (!offline) await status("Test Home").waitFor();
   await (await workbench.frameElement()).focus();
   for (const { kind, id, field, value } of drafts) {
     await command("Open Local Draft…");
@@ -106,30 +124,52 @@ async function openPreviewDrafts(page, workbench, home) {
       .filter({ hasText: id })
       .filter({ hasText: "Saved locally" })
       .click();
-    const expected = (kind === "Dashboard" ? "- " : "") + field + ": " + value;
+    const expected =
+      (kind === "Dashboard" ? "- " : "") + field + ": " + value + suffix;
     await expect(line(expected)).toHaveText(expected, { timeout: 15000 });
     await status("Local draft").waitFor();
+    if (revise) {
+      // Make the upgraded writer persist each draft before the older
+      // extension reads it. Reopening old data alone misses format changes.
+      await line(expected).click();
+      await ui.keyboard.press("End");
+      await ui.keyboard.insertText(" revised");
+      await expect(line(expected + " revised")).toHaveText(
+        expected + " revised",
+      );
+      await workbench.locator(".tab.active.dirty").waitFor();
+      await workbench.locator(".tab.active:not(.dirty)").waitFor();
+      await unchanged();
+    }
   }
   await unchanged();
   return ui;
 }
 
-export async function checkPreviewDrafts(page, workbench, home) {
-  const { command, unchanged } = await openPreviewDrafts(page, workbench, home);
+export async function checkPreviewDrafts(page, workbench, home, options) {
+  const { command, unchanged } = await openPreviewDrafts(
+    page,
+    workbench,
+    home,
+    options,
+  );
   await command("Close All Editors", "View");
   await workbench.locator(".tab.active").first().waitFor({ state: "hidden" });
   await unchanged();
 }
 
-export async function recoverPreviewDrafts(page, workbench, home) {
+export async function recoverPreviewDrafts(page, workbench, home, suffix = "") {
   const { line, status, command } = await openPreviewDrafts(
     page,
     workbench,
     home,
+    { suffix },
   );
 
   // Publish only after both buffers have been recovered in the new frame.
-  for (const { kind, field, value } of [...drafts].reverse()) {
+  for (const draft of [...drafts].reverse()) {
+    const { kind, field } = draft;
+    const value = draft.value + suffix;
     await line(field + ": " + value).click();
     await command("Save to Home Assistant");
     await expect.poll(() => home.read(kind), { timeout: 15000 }).toBe(value);

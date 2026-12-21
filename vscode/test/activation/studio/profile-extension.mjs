@@ -25,17 +25,17 @@ export function installProfileExtension(extensions) {
   );
   writeFileSync(
     join(folder, "extension.cjs"),
-    `const { commands, window, workspace } = require("vscode");
+    `const { commands, window, workspace, version } = require("vscode");
 exports.activate = (context) => {
   context.subscriptions.push(commands.registerCommand("${command}", () => {
     const marker = workspace.getConfiguration("spookTest").get("marker");
-    return window.showQuickPick([marker || "Missing profile setting"]);
+    return window.showQuickPick([(marker || "Missing profile setting") + " · " + version]);
   }));
 };
 `,
   );
 
-  return async function check(page, workbench) {
+  return async function check(page, workbench, host) {
     await (await workbench.frameElement()).focus();
     const picker = workbench.locator(".quick-input-widget");
     const rows = picker.locator(".monaco-list-row:visible");
@@ -45,7 +45,9 @@ exports.activate = (context) => {
       .first()
       .fill(">" + title);
     await rows.filter({ hasText: title }).first().click();
-    await rows.getByText("Keep my settings", { exact: true }).waitFor();
+    await rows
+      .getByText("Keep my settings · " + host, { exact: true })
+      .waitFor();
     await page.keyboard.press("Escape");
     await picker.waitFor({ state: "hidden" });
   };

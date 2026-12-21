@@ -1,3 +1,4 @@
+import { t, locale } from "../../../i18n.ts";
 import { configuration, type Project } from "../project.ts";
 
 const displayLimit = 24;
@@ -25,11 +26,17 @@ export function affectedFiles(data: Project) {
       (a, b) => Number(roots.has(b)) - Number(roots.has(a)),
     );
     const partial = files.length > displayLimit;
-    const detail = files.length
-      ? " Included by " +
-        files.slice(0, displayLimit).join(", ") +
-        (partial ? " and " + (files.length - displayLimit) + " more." : ".")
-      : "";
+    const visible = files.slice(0, displayLimit).join(", ");
+    const detail = partial
+      ? " " +
+        t(
+          "Included by {1} and {0} more.",
+          (files.length - displayLimit).toLocaleString(locale),
+          visible,
+        )
+      : visible
+        ? " " + t("Included by {0}.", visible)
+        : "";
     const result = { detail, partial };
     cache.set(key, result);
     return result;

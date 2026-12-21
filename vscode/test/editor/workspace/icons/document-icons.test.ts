@@ -67,3 +67,14 @@ test("keep native fallback icons when paths are unavailable, unsafe or rejected"
     assert.equal(icon.id, "circle-slash");
   }
 });
+
+test("the Home Assistant sidebar uses the official symbol even offline", async () => {
+  const resolve = documentIcons(undefined);
+  for (const id of ["mdi:home-assistant", "hass:home-assistant"]) {
+    const uri = String(await resolve(id, "home"));
+    const svg = atob(uri.split(",")[1]);
+    assert.match(svg, /viewBox="0 0 240 241"/);
+    assert.match(svg, /fill="#18BCF2"/);
+    assert.match(svg, /fill="#F2F4F9"/);
+  }
+});

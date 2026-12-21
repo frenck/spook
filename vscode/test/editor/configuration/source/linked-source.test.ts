@@ -35,7 +35,7 @@ const remote = { home: "house" } as Remote;
 const script = { kind: "script", id: "script.renamed" } as const;
 const automation = { kind: "automation", id: "automation.lights" } as const;
 
-async function host(extra = "") {
+async function host(extra = "", current = remote) {
   const files: Record<string, string> = {
     "configuration.yaml":
       "automation: !include rules.yaml\nscript: !include scripts.yaml\n" +
@@ -43,6 +43,8 @@ async function host(extra = "") {
     "rules.yaml": "- id: 0012\n  alias: lights",
     "scripts.yaml": "lights:\n  sequence: []",
     "wall.yaml": "views: []",
+    "evening.yaml":
+      "- name: Old name\n  id: 9876543210987654321\n  entities: {}",
   };
   const data = await project({
     async list() {
@@ -71,7 +73,7 @@ async function host(extra = "") {
       },
     },
     (root) => root.name !== "other",
-    () => remote,
+    () => current,
   );
   return { find, reads, data };
 }
@@ -152,4 +154,83 @@ test("recheck the remote root after resolving a dashboard declaration", async ()
     await find(remote, { kind: "dashboard", id: "wall-panel" }),
     undefined,
   );
+});
+
+const scene = { kind: "scene", id: "scene.renamed" } as const;
+const sceneId = "9876543210987654321";
+const registry = {
+  entity_id: scene.id,
+  platform: "homeassistant",
+  unique_id: sceneId,
+  config_entry_id: null,
+};
+const scenes = "scene: !include evening.yaml\n";
+
+function sceneHome(response: unknown = registry) {
+  return {
+    ...remote,
+    client: {
+      async request(type: string, args: unknown) {
+        assert.equal(type, "config/entity_registry/get");
+        assert.deepEqual(args, { entity_id: scene.id });
+        if (response instanceof Error) throw response;
+        return response;
+      },
+    },
+  } as unknown as Remote;
+}
+
+test("scene locations use exact registry identities in includes and packages even after renames", async () => {
+  const home = sceneHome();
+  const { find } = await host(scenes, home);
+  const hit = await find(home, scene, sceneId);
+  assert.equal(hit?.uri.toString(), "/house/evening.yaml");
+  assert.deepEqual(hit?.range.start, { line: 1, character: 6 });
+  const packaged = await host(
+    `homeassistant:\n  packages:\n    movies:\n      scene:\n        - id: "${sceneId}"\n          name: Movie\n          entities: {}\n`,
+    home,
+  );
+  assert.equal(
+    (await packaged.find(home, scene))?.uri.toString(),
+    "/house/configuration.yaml",
+  );
+});
+
+test("scenes reject missing or stale identities, other integrations and ambiguous definitions", async () => {
+  for (const response of [
+    new Error("Missing row"),
+    null,
+    { ...registry, entity_id: "scene.other" },
+    { ...registry, platform: "hue" },
+    { ...registry, config_entry_id: "foreign" },
+    { ...registry, unique_id: "other" },
+  ]) {
+    const home = sceneHome(response);
+    const { find, reads } = await host(scenes, home);
+    assert.equal(await find(home, scene, sceneId), undefined);
+    assert.deepEqual(reads, []);
+  }
+  const home = sceneHome();
+  const duplicate = await host(
+    scenes + `scene more: [{id: "${sceneId}", name: Other, entities: {}}]`,
+    home,
+  );
+  assert.equal(await duplicate.find(home, scene), undefined);
+  const { find } = await host(scenes, home);
+  workspace.workspaceFolders.push(folder("copy"));
+  assert.equal(await find(home, scene), undefined);
+});
+
+test("losing trust or removing a linked folder during scene lookup prevents reading local files", async () => {
+  const home = sceneHome();
+  const { find, reads } = await host(scenes, home);
+  const pending = find(home, scene);
+  workspace.isTrusted = false;
+  assert.equal(await pending, undefined);
+  assert.deepEqual(reads, []);
+  workspace.isTrusted = true;
+  const removed = find(home, scene);
+  workspace.workspaceFolders = [];
+  assert.equal(await removed, undefined);
+  assert.deepEqual(reads, []);
 });

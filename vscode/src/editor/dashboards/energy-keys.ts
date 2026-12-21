@@ -1,3 +1,4 @@
+import { t } from "../../i18n.ts";
 import { isScalar } from "yaml";
 import { cardSlots } from "./card-position.ts";
 import { literal, type Problem } from "./dashboard-problem.ts";
@@ -89,7 +90,7 @@ export function energyKeyProblems(
         start,
         end,
         code: "dashboard.card.collection",
-        message: "Energy collection keys must start with energy_.",
+        message: t("Energy collection keys must start with energy_."),
       });
   }
   return results;

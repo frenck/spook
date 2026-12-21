@@ -1,3 +1,4 @@
+import { countText, locale, t } from "../../i18n.ts";
 import {
   commands,
   EventEmitter,
@@ -44,7 +45,7 @@ async function treeItem(
   if ("message" in node) return new TreeItem(node.message);
   if ("match" in node) {
     const { run } = node.match;
-    const item = new TreeItem(run.outcome);
+    const item = new TreeItem(t(run.outcome));
     item.contextValue = "spook.recordedRun";
     const duration = runDuration(run);
     const timestamp = runTimestamp(run);
@@ -54,18 +55,18 @@ async function treeItem(
     const details = [
       node.file.label,
       node.file.label !== node.file.ref.id && node.file.ref.id,
-      run.outcome,
+      t(run.outcome),
       timestamp,
       duration ??
-        (run.outcome === "Running" ? undefined : "Duration unavailable"),
-      run.trigger ?? "Trigger unavailable",
+        (run.outcome === "Running" ? undefined : t("Duration unavailable")),
+      run.trigger ?? t("Trigger unavailable"),
     ].filter(Boolean);
     item.tooltip = details.join("\n");
     item.accessibilityInformation = accessible(...details);
     item.iconPath = new ThemeIcon(runIcons.get(runOutcome(run)) ?? "history");
     item.command = {
       command: "spook.openRecordedRun",
-      title: "Open Recorded Run",
+      title: t("Open Recorded Run"),
       arguments: [node],
     };
     return item;
@@ -74,10 +75,10 @@ async function treeItem(
   if ("children" in node) {
     item.id = "category/" + node.id;
     item.iconPath = ThemeIcon.Folder;
-    item.description = String(node.children.length);
+    item.description = node.children.length.toLocaleString(locale);
     item.accessibilityInformation = accessible(
       node.label,
-      `${node.children.length} ${node.children.length === 1 ? "automation" : "automations"}`,
+      countText(node.children.length, "{0} automation", "{0} automations"),
     );
   } else {
     item.id = node.ref.id;
@@ -262,7 +263,7 @@ export function registerAutomationRuns(
 
   function watch(home: Remote) {
     let stopped = false;
-    const types = ["automation_triggered"];
+    const types = ["automation_triggered", "automation_reloaded"];
     if (categoryCommand(home, "automation"))
       types.push("category_registry_updated", "entity_registry_updated");
     const subscriptions = types.map((event_type) =>
@@ -282,12 +283,22 @@ export function registerAutomationRuns(
               typeof entity_id === "string"
                 ? branches.get(entity_id)
                 : undefined;
-            if (!branch?.file.traceKey) return;
-            branch.dirty = true;
-            schedule(branch);
+            if (branch) {
+              if (!branch.file.traceKey) return;
+              branch.dirty = true;
+              schedule(branch);
+              return;
+            }
+            if (
+              typeof entity_id !== "string" ||
+              !entity_id.startsWith("automation.")
+            )
+              return;
+          } else if (
+            event_type !== "automation_reloaded" &&
+            !categoryChanged(event_type, event.data)
+          )
             return;
-          }
-          if (!categoryChanged(event_type, event.data)) return;
           clearTimeout(timer);
           timer = setTimeout(() => void refresh(), 350);
         })
@@ -319,14 +330,15 @@ export function registerAutomationRuns(
     const home = remote;
     view.message = undefined;
     view.description =
-      [home?.name, filter !== "All runs" && filter]
+      [home?.name, filter !== "All runs" && t(filter)]
         .filter(Boolean)
         .join(" · ") || undefined;
     if (home && home === current() && view.visible) {
       const rows = await automationRoots(home).catch(() => undefined);
       if (snapshot !== active || home !== current() || !view.visible) return;
-      if (!rows) view.message = "Could not load automations. Refresh to retry.";
-      else if (!rows.length) view.message = "No automations in this home.";
+      if (!rows)
+        view.message = t("Could not load automations. Refresh to retry.");
+      else if (!rows.length) view.message = t("No automations in this home.");
       else {
         roots = rows;
         for (const row of rows) {
@@ -353,22 +365,23 @@ export function registerAutomationRuns(
     if (!home || home !== current()) return;
     const picked = await window.showQuickPick(
       runFilters.map((label) => ({
-        label,
-        description: label === filter ? "Current" : undefined,
+        label: t(label),
+        filter: label,
+        description: label === filter ? t("Current") : undefined,
       })),
       {
-        title: "Filter Automation Runs",
-        placeHolder: "Choose an outcome for each automation",
+        title: t("Filter Automation Runs"),
+        placeHolder: t("Choose an outcome for each automation"),
       },
     );
     if (
       !picked ||
-      picked.label === filter ||
+      picked.filter === filter ||
       home !== current() ||
       home !== remote
     )
       return;
-    filter = picked.label;
+    filter = picked.filter;
     await refresh();
   }
 
@@ -395,7 +408,7 @@ export function registerAutomationRuns(
         void window.showErrorMessage(
           error instanceof Error
             ? error.message
-            : "Could not open this automation.",
+            : t("Could not open this automation."),
         );
     }
   }

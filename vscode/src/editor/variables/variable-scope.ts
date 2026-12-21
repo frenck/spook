@@ -1,3 +1,4 @@
+import { t } from "../../i18n.ts";
 import {
   isMap,
   isNode,
@@ -48,7 +49,7 @@ function declaration(node: unknown, detail: string): Declaration | undefined {
   const name = node.value;
   if (!/^[_\p{ID_Start}][_\p{ID_Continue}]*$/u.test(name)) return;
   const [start, end] = node.range;
-  return { name, detail, definition: { start, end } };
+  return { name, detail: t(detail), definition: { start, end } };
 }
 
 function* declarations(mapping: unknown, detail: string, offset?: number) {
@@ -74,8 +75,13 @@ export function actionResponse(step: YAMLMap) {
   if (!response) return;
   const name = isScalar(action) && !action.tag && actionName(step);
   response.description =
-    `Available at runtime after ${name || "the action"} returns a response. ` +
-    "Rendering this template on its own does not run the action or supply its response.";
+    (name
+      ? t("Available at runtime after {0} returns a response.", name)
+      : t("Available at runtime after the action returns a response.")) +
+    " " +
+    t(
+      "Rendering this template on its own does not run the action or supply its response.",
+    );
   return response;
 }
 
@@ -116,15 +122,104 @@ export function variablesIn(
   kind: DocumentKind,
   onRuntime?: (name: "wait" | "repeat" | "trigger", owner: YAMLMap) => void,
 ): Variable[] {
-  if (kind === "dashboard" || root.has("use_blueprint")) return [];
+  return [...(resolveScope(root, offset, kind, onRuntime)?.values() ?? [])];
+}
+
+// Diagnostics visit scalar values in source order. Each sequence keeps only
+// the bindings from its completed steps. Queries inside a branch can see
+// their ancestors' bindings without copying them or leaking into siblings.
+// Consume the returned predicate before advancing to the next scalar.
+export function variableLookup(root: YAMLMap, kind: DocumentKind) {
+  const sequences = new Map<unknown, Prefix>();
+  const mappings = new Map<YAMLMap, ReturnType<typeof mappingIndex>>();
+  let previous = -1;
+  return (offset: number) => {
+    if (offset < previous) {
+      sequences.clear();
+      mappings.clear();
+    }
+    previous = offset;
+    const parents: { has(name: string): boolean }[] = [];
+    const scope = resolveScope(root, offset, kind, undefined, {
+      sequences,
+      mappings,
+      parents,
+    });
+    if (!scope) return;
+    return (name: string) =>
+      scope.has(name) || parents.some((names) => names.has(name));
+  };
+}
+
+// Mapping values render in order. Index each name once and move the cursor
+// through the pairs as diagnostics advance. Outside a key or value all
+// declarations are visible, even if the mapping follows the actions in YAML.
+function mappingIndex(mapping: YAMLMap, detail: string) {
+  const first = new Map<string, number>();
+  for (const [index, { key }] of mapping.items.entries()) {
+    const variable = declaration(key, detail);
+    if (variable && !first.has(variable.name)) first.set(variable.name, index);
+  }
+  let cursor = 0;
+  return (offset: number) => {
+    if (!contains(mapping, offset)) return first;
+    while (cursor < mapping.items.length) {
+      const { key, value } = mapping.items[cursor];
+      if (contains(key, offset) || contains(value, offset)) {
+        const limit = cursor;
+        return { has: (name: string) => (first.get(name) ?? Infinity) < limit };
+      }
+      if (
+        (isNode(key) && key.range && key.range[0] > offset) ||
+        (isNode(value) && value.range && value.range[0] > offset)
+      )
+        break;
+      cursor++;
+    }
+    return first;
+  };
+}
+
+type Prefix = {
+  steps: Generator<YAMLMap>;
+  next: YAMLMap | undefined;
+  names: Map<string, Variable>;
+};
+
+function resolveScope(
+  root: YAMLMap,
+  offset: number,
+  kind: DocumentKind,
+  onRuntime?: (name: "wait" | "repeat" | "trigger", owner: YAMLMap) => void,
+  lookup?: {
+    sequences: Map<unknown, Prefix>;
+    mappings: Map<YAMLMap, ReturnType<typeof mappingIndex>>;
+    parents: { has(name: string): boolean }[];
+  },
+) {
+  if (kind === "dashboard" || root.has("use_blueprint")) return;
   const names = new Map<string, Variable>();
 
-  function builtin(name: string, detail: string) {
-    names.set(name, { name, detail });
+  function builtin(name: string, detail: string, target = names) {
+    target.set(name, { name, detail: t(detail) });
   }
 
-  function bind(variables: Iterable<Variable>) {
-    for (const variable of variables) names.set(variable.name, variable);
+  function bind(variables: Iterable<Variable>, target = names) {
+    for (const variable of variables) target.set(variable.name, variable);
+  }
+
+  function bindMapping(mapping: unknown, detail: string) {
+    if (!isMap(mapping)) return;
+    if (!lookup || mapping.items.length <= 1) {
+      bind(declarations(mapping, detail, offset));
+      return;
+    }
+    let index = lookup.mappings.get(mapping);
+    if (!index) {
+      index = mappingIndex(mapping, detail);
+      lookup.mappings.set(mapping, index);
+    }
+    lookup.parents.push(index(offset));
   }
 
   function bindTrigger(section: unknown) {
@@ -133,26 +228,35 @@ export function variablesIn(
       if (contains(local, offset)) {
         builtin("trigger", "Automation trigger");
         onRuntime?.("trigger", trigger);
-        bind(declarations(local, "Trigger variable", offset));
+        bindMapping(local, "Trigger variable");
       }
     }
   }
 
   function sequence(section: unknown) {
-    for (const step of rows(section)) {
+    let prefix = lookup?.sequences.get(section);
+    if (!prefix) {
+      const steps = rows(section);
+      prefix = {
+        steps,
+        next: steps.next().value,
+        names: lookup ? new Map<string, Variable>() : names,
+      };
+      lookup?.sequences.set(section, prefix);
+    }
+    lookup?.parents.push(prefix.names);
+    while (prefix.next) {
+      const step = prefix.next;
       if (contains(step, offset)) {
         insideStep(step);
         break;
       }
-      if (
-        !step.range ||
-        step.range[1] > offset ||
-        step.get("enabled") === false
-      )
-        continue;
-      bind(outputs(step));
+      if (step.range && step.range[1] > offset) break;
+      prefix.next = prefix.steps.next().value;
+      if (!step.range || step.get("enabled") === false) continue;
+      bind(outputs(step), prefix.names);
       if (step.has("wait_for_trigger") || step.has("wait_template")) {
-        builtin("wait", "Wait result");
+        builtin("wait", "Wait result", prefix.names);
         onRuntime?.("wait", step);
       }
     }
@@ -163,7 +267,7 @@ export function variablesIn(
   function insideStep(step: YAMLMap) {
     const variables = step.get("variables", true);
     if (contains(variables, offset))
-      bind(declarations(variables, "Sequence variable", offset));
+      bindMapping(variables, "Sequence variable");
     bindTrigger(step.get("wait_for_trigger", true));
     const repeat = step.get("repeat", true);
     if (isMap(repeat) && contains(repeat, offset)) {
@@ -204,15 +308,15 @@ export function variablesIn(
   const variables = root.get("variables", true);
   builtin("this", automation ? "Current automation" : "Current script");
   if (automation) {
-    bind(declarations(triggerVariables, "Trigger variable", offset));
+    bindMapping(triggerVariables, "Trigger variable");
     if (contains(triggerVariables, offset) || contains(triggers, offset)) {
       bindTrigger(triggers);
-      return [...names.values()];
+      return names;
     }
     builtin("trigger", "Automation trigger");
-  } else bind(declarations(root.get("fields", true), "Script field", offset));
+  } else bindMapping(root.get("fields", true), "Script field");
 
-  bind(declarations(variables, "Variable", offset));
+  bindMapping(variables, "Variable");
   if (contains(actions, offset)) {
     builtin("context", "Run context");
     sequence(actions);
@@ -220,6 +324,6 @@ export function variablesIn(
     !contains(variables, offset) &&
     !(automation && contains(conditions, offset))
   )
-    return [];
-  return [...names.values()];
+    return;
+  return names;
 }

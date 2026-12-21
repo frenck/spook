@@ -15,6 +15,13 @@ const limits = {
 
 export function checkTimings(samples: Record<string, number>[]) {
   assert.equal(samples.length, 3);
+  const lights = samples[0].lightCount;
+  assert.ok(
+    Number.isSafeInteger(lights) &&
+      lights > 0 &&
+      samples.every((sample) => sample.lightCount === lights),
+    "Invalid or inconsistent Studio light count",
+  );
   const failures = [];
   const medians: Record<string, number> = {};
   for (const [name, limit] of Object.entries(limits)) {
@@ -49,8 +56,8 @@ export function checkHeap(
     growth <= limit,
     host +
       " retained " +
-      growth.toFixed(1) +
-      " MiB above baseline (limit " +
+      Math.round(growth * 1048576) +
+      " bytes above baseline (limit " +
       limit +
       " MiB)",
   );

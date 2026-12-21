@@ -1,3 +1,4 @@
+import { t } from "../../../i18n.ts";
 import {
   CompletionItem,
   CompletionItemKind,
@@ -30,12 +31,12 @@ export function gestureItems(
     field && !slot.quote && !/^[ \t]*:/.test(text.slice(slot.end));
   return rows.map(({ key, title, description }, i) => {
     const item = new CompletionItem(
-      { label: title, description: key },
+      { label: t(title), description: key },
       field ? CompletionItemKind.Property : CompletionItemKind.EnumMember,
     );
     item.range = range;
-    item.filterText = key + " " + title;
-    item.documentation = description;
+    item.filterText = key + " " + t(title);
+    item.documentation = t(description);
     item.sortText = String(i).padStart(3, "0");
     item.insertText = key + (addColon ? ": " : "");
     if (
@@ -50,7 +51,7 @@ export function gestureItems(
     )
       item.command = {
         command: "editor.action.triggerSuggest",
-        title: "Suggest values",
+        title: t("Suggest values"),
       };
     return item;
   });

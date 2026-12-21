@@ -1,3 +1,4 @@
+import { t } from "../../../i18n.ts";
 import { homeHost } from "../../../connection/home.ts";
 import type { Remote } from "../../../connection/session.ts";
 import { mapping } from "../../../protocol/values.ts";
@@ -6,7 +7,7 @@ import type { Draft, ManagedDocument } from "../../drafts/draft.ts";
 function requireDashboard(remote: Remote, draft: Draft) {
   if (remote.home !== draft.home)
     throw new Error(
-      `Connect to ${homeHost(draft.home)} to change this dashboard icon.`,
+      t("Connect to {0} to change this dashboard icon.", homeHost(draft.home)),
     );
   if (
     draft.kind !== "dashboard" ||
@@ -15,19 +16,19 @@ function requireDashboard(remote: Remote, draft: Draft) {
     draft.ref.id !== draft.key ||
     !draft.revision.trim()
   )
-    throw new Error("Select a saved dashboard.");
+    throw new Error(t("Select a saved dashboard."));
   if (draft.snapshot)
     throw new Error(
-      "Save or reload your local draft before changing the icon.",
+      t("Save or reload your local draft before changing the icon."),
     );
   if (!remote.client.result.capabilities.includes("dashboard.icon"))
-    throw new Error("Update Spook and reconnect to change dashboard icons.");
+    throw new Error(t("Update Spook and reconnect to change dashboard icons."));
 }
 
 function conflict() {
   return Object.assign(
     new Error(
-      "This dashboard changed in Home Assistant. Reload it and try again.",
+      t("This dashboard changed in Home Assistant. Reload it and try again."),
     ),
     { code: "conflict" },
   );
@@ -54,7 +55,7 @@ export async function readDashboardIcon(
   const match =
     Array.isArray(list) &&
     list.find((item) => item?.url_path === key && item.mode === "storage");
-  if (!match) throw new Error("Dashboard no longer available.");
+  if (!match) throw new Error(t("Dashboard no longer available."));
 
   // The list has no revision. Check the stored dashboard after reading its icon.
   const saved = await remote.client.request<unknown>(
@@ -94,7 +95,7 @@ export async function changeDashboardIcon(
   if (draft.revision !== revision) throw conflict();
   if (!confirmed(saved, key))
     throw new Error(
-      "Check the dashboard icon in Home Assistant before trying again.",
+      t("Check the dashboard icon in Home Assistant before trying again."),
     );
   draft.revision = saved.revision;
 }

@@ -1,3 +1,4 @@
+import { t } from "../../../i18n.ts";
 import {
   isAlias,
   isMap,
@@ -10,63 +11,74 @@ import {
 import type { Analysis, Section } from "./types.ts";
 
 const vocabulary = {
-  lists: "Define named slot lists referenced as {list_name}.",
-  expansion_rules: "Define reusable phrases referenced as <rule_name>.",
+  lists: t("Define named slot lists referenced as {list_name}."),
+  expansion_rules: t("Define reusable phrases referenced as <rule_name>."),
 };
 const keys = {
   root: {
-    language: "Language code for these sentences, such as en.",
-    intents: "Group sentence templates by the intent they trigger.",
+    language: t("Language code for these sentences, such as en."),
+    intents: t("Group sentence templates by the intent they trigger."),
     ...vocabulary,
-    skip_words: "Words Assist can ignore when matching a sentence.",
-    settings: "Configure how Assist matches sentences.",
+    skip_words: t("Words Assist can ignore when matching a sentence."),
+    settings: t("Configure how Assist matches sentences."),
   },
-  settings: { ignore_whitespace: "Match sentences without requiring spaces." },
-  intent: { data: "List groups of sentences with their slots and context." },
+  settings: {
+    ignore_whitespace: t("Match sentences without requiring spaces."),
+  },
+  intent: { data: t("List groups of sentences with their slots and context.") },
   group: {
-    sentences: "List spoken phrases. Use [optional words] or (one|another).",
-    slots: "Supply fixed slot values when a sentence matches.",
-    response: "Select a response by name.",
-    requires_context: "Require matching context, such as a particular domain.",
-    excludes_context: "Reject matches with this context.",
-    required_keywords: "Require at least one of these keywords to match.",
-    inferred_domain:
+    sentences: t("List spoken phrases. Use [optional words] or (one|another)."),
+    slots: t("Supply fixed slot values when a sentence matches."),
+    response: t("Select a response by name."),
+    requires_context: t(
+      "Require matching context, such as a particular domain.",
+    ),
+    excludes_context: t("Reject matches with this context."),
+    required_keywords: t("Require at least one of these keywords to match."),
+    inferred_domain: t(
       "Set the domain for a group command without a name, such as light for “turn on the lights”.",
-    name_domains:
+    ),
+    name_domains: t(
       "List the domains that {name} can refer to in these sentences.",
-    metadata: "Pass extra information with a match.",
+    ),
+    metadata: t("Pass extra information with a match."),
     ...vocabulary,
   },
   list: {
-    values: "List phrases or map spoken input to slot values with in and out.",
-    range: "Match numbers using from and to as inclusive integer bounds.",
-    wildcard: "Set to true to capture free text.",
+    values: t(
+      "List phrases or map spoken input to slot values with in and out.",
+    ),
+    range: t("Match numbers using from and to as inclusive integer bounds."),
+    wildcard: t("Set to true to capture free text."),
   },
   value: {
-    in: "Match a spoken phrase or a template such as (bright|brightest).",
-    out: "Pass this value to the intent instead of the spoken phrase.",
-    context: "Add context when this phrase matches.",
-    metadata: "Attach information to this match.",
+    in: t("Match a spoken phrase or a template such as (bright|brightest)."),
+    out: t("Pass this value to the intent instead of the spoken phrase."),
+    context: t("Add context when this phrase matches."),
+    metadata: t("Attach information to this match."),
   },
   range: {
-    from: "First integer to match.",
-    to: "Last integer to match.",
-    step: "Positive increment between integers. Defaults to 1.",
-    type: "Use number, percentage or temperature. Defaults to number.",
-    fractions:
+    from: t("First integer to match."),
+    to: t("Last integer to match."),
+    step: t("Positive increment between integers. Defaults to 1."),
+    type: t("Use number, percentage or temperature. Defaults to number."),
+    fractions: t(
       "Use halves for 0.5 increments or tenths for 0.1 increments after each integer.",
-    multiplier: "Multiply the matched number by this factor.",
-    digits:
+    ),
+    multiplier: t("Multiply the matched number by this factor."),
+    digits: t(
       "Accept digits such as 12. Enabled by default. Keep digits or words enabled.",
-    words:
+    ),
+    words: t(
       "Accept words such as twelve. Enabled by default. Keep digits or words enabled.",
-    words_language: "Language code for spelling out numbers.",
+    ),
+    words_language: t("Language code for spelling out numbers."),
   },
 };
 const names = {
-  intents: "Intent",
-  lists: "Slot list",
-  expansion_rules: "Expansion rule",
+  intents: t("Intent"),
+  lists: t("Slot list"),
+  expansion_rules: t("Expansion rule"),
 };
 type Kind = keyof typeof keys | keyof typeof names;
 
@@ -143,7 +155,7 @@ export function sentences({ node, text }: Section): Analysis {
     if (kind === "group" && !map.has("sentences") && !map.has("<<"))
       issue(
         map.items[0]?.key ?? map,
-        "Add sentences to this intent data group.",
+        t("Add sentences to this intent data group."),
       );
     for (const { key, value } of map.items) {
       if (!isScalar(key) || !key.range || typeof key.value !== "string")
@@ -159,8 +171,12 @@ export function sentences({ node, text }: Section): Analysis {
         if (kind !== "intents" && /^[\p{L}\p{M}\p{N}_-]+$/u.test(label)) {
           const description =
             kind === "expansion_rules"
-              ? `Use <${label}> to expand this phrase in a sentence.`
-              : `Use {${label}} to match this slot list, or {${label}:slot} to give the result a different slot name.`;
+              ? t("Use {0} to expand this phrase in a sentence.", `<${label}>`)
+              : t(
+                  "Use {0} to match this slot list, or {1} to give the result a different slot name.",
+                  `{${label}}`,
+                  `{${label}:slot}`,
+                );
           result.fields.push({ ...field, description });
         }
         continue;
@@ -173,13 +189,13 @@ export function sentences({ node, text }: Section): Analysis {
         (kind === "group" && label === "sentences")
       ) {
         if (!isSeq(value) && !isAlias(value))
-          issue(key, `Use a list for ${label}.`);
+          issue(key, t("Use a list for {0}.", label));
         if (label === "data" && isSeq(value))
           for (const group of value.items)
             if (!isMap(group) && !isAlias(group))
               issue(
                 group,
-                "Use a mapping with sentences for each intent data group.",
+                t("Use a mapping with sentences for each intent data group."),
               );
         if (label === "sentences" && isSeq(value))
           for (const phrase of value.items)
@@ -189,7 +205,9 @@ export function sentences({ node, text }: Section): Analysis {
             )
               issue(
                 phrase,
-                "Write the sentence as text. Quote templates starting with a slot.",
+                t(
+                  "Write the sentence as text. Quote templates starting with a slot.",
+                ),
               );
       }
       if (
@@ -198,7 +216,7 @@ export function sentences({ node, text }: Section): Analysis {
         !isMap(value) &&
         !isAlias(value)
       )
-        issue(key, "Use a mapping with from and to for the number range.");
+        issue(key, t("Use a mapping with from and to for the number range."));
       if (
         kind === "list" &&
         label === "range" &&
@@ -208,14 +226,15 @@ export function sentences({ node, text }: Section): Analysis {
         function integer(range: YAMLMap, name: string) {
           const field = range.get(name, true);
           if (!range.has(name)) {
-            if (name !== "step") issue(key, `Add ${name} to the number range.`);
+            if (name !== "step")
+              issue(key, t("Add {0} to the number range.", name));
           } else if (
             isScalar(field) &&
             /^[+-]?\d+$/.test(String(field.value))
           ) {
             return Number(field.value);
           } else if (!isAlias(field)) {
-            issue(field, `Use an integer for ${name}.`);
+            issue(field, t("Use an integer for {0}.", name));
           }
           return undefined;
         }
@@ -225,12 +244,12 @@ export function sentences({ node, text }: Section): Analysis {
         if (from !== undefined && to !== undefined && from > to)
           issue(
             value.get("to", true),
-            "The range must end at or above its start.",
+            t("The range must end at or above its start."),
           );
         if (step !== undefined && step <= 0)
-          issue(value.get("step", true), "Use a positive step.");
+          issue(value.get("step", true), t("Use a positive step."));
         if (value.get("digits") === false && value.get("words") === false)
-          issue(key, "Enable digits, words or both.");
+          issue(key, t("Enable digits, words or both."));
       }
     }
   }

@@ -19,6 +19,9 @@ test("numeric variables stay visible while passwords and text stay hidden", () =
     "action/0": [
       visit("action/0", first, {
         count: 37,
+        sleeping: true,
+        alarm_pin: 1234,
+        lux: 12,
         balance: 784389,
         password: "hunter2",
         note: "private text",
@@ -32,6 +35,11 @@ test("numeric variables stay visible while passwords and text stay hidden", () =
   const text = JSON.stringify(changes);
 
   assert.ok(text.includes("37"));
+  assert.deepEqual(changes?.slice(1, 3), [
+    { label: "sleeping", description: "true" },
+    { label: "lux", description: "12" },
+  ]);
+  assert.doesNotMatch(text, /alarm_pin|1234/);
   assert.doesNotMatch(text, /784389/);
   assert.match(text, /Number hidden/);
   assert.ok(!text.includes("hunter2"));

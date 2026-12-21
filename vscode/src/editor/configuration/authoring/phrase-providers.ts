@@ -1,3 +1,4 @@
+import { t } from "../../../i18n.ts";
 import {
   CompletionItem,
   CompletionItemKind,
@@ -94,11 +95,11 @@ export function registerPhrases(local: ConfigurationFile) {
         for (const row of sources.slice(0, 5))
           body
             .appendMarkdown("  \n")
-            .appendText(row.path + " · line " + (row.line + 1));
+            .appendText(row.path + " · " + t("line {0}", row.line + 1));
         if (match.limited)
           body
             .appendMarkdown("\n\n")
-            .appendText("Only part of this language folder was checked.");
+            .appendText(t("Only part of this language folder was checked."));
         return new Hover(body, match.range);
       },
     }),

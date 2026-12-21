@@ -1,3 +1,4 @@
+import { compareText, t } from "../../i18n.ts";
 import { window, workspace, type WorkspaceFolder } from "vscode";
 import { devices } from "./devices.ts";
 import type { Remote } from "../../connection/session.ts";
@@ -5,12 +6,15 @@ import { findFirmware, firmwareName } from "./files.ts";
 import { nodeName } from "./identity.ts";
 
 const problems = {
-  missing:
+  missing: t(
     "No matching ESPHome YAML found under esphome/ in the linked configuration.",
-  ambiguous:
+  ),
+  ambiguous: t(
     "Multiple ESPHome files declare this node. Resolve the duplicate names before opening it from Home Assistant.",
-  incomplete:
+  ),
+  incomplete: t(
     "Could not check every ESPHome file. Check file access and the size of the esphome folder.",
+  ),
 };
 
 export function firmwareNavigation(
@@ -25,7 +29,7 @@ export function firmwareNavigation(
     const remote = current();
     if (!remote || !workspace.isTrusted) return;
     if (!remote.client.result.capabilities.includes("editor.esphome")) {
-      notify("Update Spook and reconnect to find ESPHome devices.");
+      notify(t("Update Spook and reconnect to find ESPHome devices."));
       return;
     }
     const roots = () =>
@@ -35,7 +39,9 @@ export function firmwareNavigation(
     const folders = roots();
     if (!folders.length) {
       notify(
-        "Link a Home Assistant configuration folder containing esphome/ to this home first.",
+        t(
+          "Link a Home Assistant configuration folder containing esphome/ to this home first.",
+        ),
       );
       return;
     }
@@ -60,20 +66,22 @@ export function firmwareNavigation(
     if (!valid()) return;
     if (!nodes)
       return notify(
-        "Could not read the ESPHome device list from Home Assistant.",
+        t("Could not read the ESPHome device list from Home Assistant."),
       );
     if (!nodes.size)
       return notify(
-        "No ESPHome devices with a unique node name were found on this home.",
+        t(
+          "No ESPHome devices with a unique node name were found on this home.",
+        ),
       );
     if (!deviceId) {
       const picked = await window.showQuickPick(
         Array.from(nodes, ([id, label]) => ({ id, label })).sort((a, b) =>
-          a.label.localeCompare(b.label),
+          compareText(a.label, b.label),
         ),
         {
-          title: "Open ESPHome configuration",
-          placeHolder: "Find a node by its ESPHome name",
+          title: t("Open ESPHome configuration"),
+          placeHolder: t("Find a node by its ESPHome name"),
         },
       );
       if (!picked || !valid()) return;
@@ -82,7 +90,7 @@ export function firmwareNavigation(
     const name = nodes.get(deviceId);
     if (!name)
       return notify(
-        "Home Assistant could not verify this device’s ESPHome node name.",
+        t("Home Assistant could not verify this device’s ESPHome node name."),
       );
     const result = await findFirmware(folders, name, valid);
     if (!valid()) return;
@@ -92,18 +100,22 @@ export function firmwareNavigation(
     if (!valid()) return;
     if (latest?.nodes.get(deviceId) !== name)
       return notify(
-        "The device changed during the search. Refresh and try again.",
+        t("The device changed during the search. Refresh and try again."),
       );
     try {
       const doc = await workspace.openTextDocument(result.uri);
       if (!valid()) return;
       if (nodeName(doc.getText()) !== name)
-        return notify("The ESPHome file changed during the search. Try again.");
+        return notify(
+          t("The ESPHome file changed during the search. Try again."),
+        );
       await window.showTextDocument(doc, { preview: false });
     } catch {
       if (valid())
         notify(
-          "Could not open the matched ESPHome file. Check file access and try again.",
+          t(
+            "Could not open the matched ESPHome file. Check file access and try again.",
+          ),
         );
     }
   }
@@ -130,7 +142,7 @@ export function firmwareNavigation(
     if (!active()) return;
     if (!name)
       return notify(
-        "Open a linked ESPHome configuration with a recognizable node name.",
+        t("Open a linked ESPHome configuration with a recognizable node name."),
       );
     const found = await findFirmware(folders, name, active);
     if (!active()) return;
@@ -141,7 +153,7 @@ export function firmwareNavigation(
     const device = nodes && Array.from(nodes).find(([, node]) => node === name);
     if (!device)
       return notify(
-        "No unique device matches this ESPHome node on the connected home.",
+        t("No unique device matches this ESPHome node on the connected home."),
       );
     await diagram(remote, device[0], name);
   }

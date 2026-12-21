@@ -1,3 +1,4 @@
+import { t } from "../../i18n.ts";
 import {
   commands,
   Range,
@@ -26,7 +27,9 @@ export function registerIconPicker(resolve: ResolveSource) {
     const data = source?.data;
     if (!source || !data?.iconCatalog || !source.current()) {
       void window.showInformationMessage(
-        "Connect to a home with icon search support and link the configuration folder for local files.",
+        t(
+          "Connect to a home with icon search support and link the configuration folder for local files.",
+        ),
       );
       return;
     }
@@ -67,7 +70,7 @@ export function pickIcon(
   const span = iconPosition(doc.getText(), offset);
   if (!span) {
     void window.showInformationMessage(
-      "Place the cursor in an icon value first.",
+      t("Place the cursor in an icon value first."),
     );
     return;
   }
@@ -78,7 +81,7 @@ export function pickIcon(
     doc.version !== version ||
     !currentSource();
   openPicker(data, {
-    title: "Choose a Home Assistant icon",
+    title: t("Choose a Home Assistant icon"),
     value: span.value,
     reset: false,
     stale,
@@ -89,7 +92,7 @@ export function pickIcon(
         !(await editor.edit((builder) => builder.replace(range, id)))
       )
         void window.showWarningMessage(
-          "The editor changed. Choose an icon again.",
+          t("The editor changed. Choose an icon again."),
         );
     },
   });
@@ -113,7 +116,7 @@ function openPicker(
 ) {
   const picker = window.createQuickPick<IconItem>();
   picker.title = title;
-  picker.placeholder = "Search by name, keyword or set, such as mdi:lamp";
+  picker.placeholder = t("Search by name, keyword or set, such as mdi:lamp");
   picker.matchOnDescription = true;
   const catalog = data
     .iconCatalog?.()
@@ -121,8 +124,8 @@ function openPicker(
     .catch(() => undefined);
   const defaultIcon: IconItem = {
     id: null,
-    label: "$(discard) Use default icon",
-    description: "Remove the icon override",
+    label: "$(discard) " + t("Use default icon"),
+    description: t("Remove the icon override"),
     alwaysShow: true,
   };
   let selection: Selection;
@@ -138,7 +141,7 @@ function openPicker(
     if (!icons) {
       picker.hide();
       void window.showWarningMessage(
-        "Could not load icons. Check the connection.",
+        t("Could not load icons. Check the connection."),
       );
       return;
     }
@@ -177,7 +180,7 @@ function openPicker(
             .trim()
             .replace(/^./, (c) => c.toUpperCase()) || id,
         alwaysShow: true,
-        description: id === value ? id + " · Current" : id,
+        description: id === value ? id + " · " + t("Current") : id,
         iconPath:
           light && dark
             ? { light: Uri.parse(light), dark: Uri.parse(dark) }
@@ -187,8 +190,8 @@ function openPicker(
     const count = previous.length + items.length;
     if (count < matches.length)
       items.push({
-        label: "$(chevron-down) Show more icons",
-        description: `${count} of ${matches.length}`,
+        label: "$(chevron-down) " + t("Show more icons"),
+        description: t("{0} of {1}", count, matches.length),
         alwaysShow: true,
       });
     const rows = previous.concat(items);

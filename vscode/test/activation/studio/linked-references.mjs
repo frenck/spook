@@ -1,12 +1,15 @@
 import { linkFolder } from "./live.mjs";
 
-export async function checkLinkedReferences(page) {
+export async function openLinkedFolder(page) {
   await page
     .locator(".statusbar-item")
     .filter({ hasText: "Test Home" })
     .first()
     .waitFor();
   await linkFolder(page);
+}
+
+export async function checkLinkedReferences(page) {
   await checkCustomization(page);
   const picker = page.locator(".quick-input-widget");
   await page.keyboard.press("ControlOrMeta+p");
@@ -94,6 +97,33 @@ async function checkCustomization(page) {
     .first()
     .click();
   const lines = page.locator(".monaco-editor .view-line:visible");
+  await lines.filter({ hasText: "mdi:lamp" }).first().click();
+  await page.keyboard.press("End");
+  await page.keyboard.press("ArrowLeft");
+  await page.keyboard.press("F1");
+  await picker.locator("input").first().fill(">Spook: Open Icons in Editor");
+  await picker
+    .locator(".monaco-list-row.focused:visible")
+    .filter({ hasText: "Open Icons in Editor" })
+    .click();
+  const icons = page
+    .frameLocator("iframe.webview:visible")
+    .frameLocator("#active-frame");
+  await icons
+    .getByRole("searchbox", { name: "Search icons" })
+    .fill("mdi:lightbulb");
+  await icons
+    .getByRole("option", { name: "mdi:lightbulb", exact: true })
+    .click();
+  await icons
+    .getByRole("button", { name: "Insert mdi:lightbulb", exact: true })
+    .click();
+  await lines.filter({ hasText: "mdi:lightbulb" }).first().waitFor();
+  await page.keyboard.press("ControlOrMeta+z");
+  await lines.filter({ hasText: "mdi:lamp" }).first().waitFor();
+  console.log(
+    "Inserted an icon into the original linked YAML and undid the edit",
+  );
   await lines.filter({ hasText: "'light.hal':" }).first().click();
   await page.keyboard.press("End");
   await page.keyboard.press("ArrowLeft");

@@ -1,3 +1,4 @@
+import { t } from "../../../i18n.ts";
 import { commands, window, type ExtensionContext } from "vscode";
 import { homeHost } from "../../../connection/home.ts";
 import type { Remote } from "../../../connection/session.ts";
@@ -8,10 +9,6 @@ import type { ExplorerCategory } from "../explorer-model.ts";
 import { categoryFolders, validateName } from "./folders.ts";
 
 type Change = "rename" | "icon" | "delete";
-const changed =
-  "This folder changed in Home Assistant. Refresh the Explorer and try again.";
-const nonempty =
-  "Only empty folders can be deleted. Move the items out of this category in Home Assistant first.";
 
 export function registerFolderEdits(
   context: ExtensionContext,
@@ -19,11 +16,20 @@ export function registerFolderEdits(
   homeData: () => HomeData | undefined,
   refresh: () => void,
 ) {
+  const changed = t(
+    "This folder changed in Home Assistant. Refresh the home view and try again.",
+  );
+  const nonempty = t(
+    "Only empty folders can be deleted. Move the items out of this category in Home Assistant first.",
+  );
+
   async function edit(change: Change, folder?: ExplorerCategory) {
     const remote = current();
     if (!remote?.client.result.capabilities.includes("editor.edit_category")) {
       void window.showInformationMessage(
-        "Connect to a home with a version of Spook that supports editing category folders.",
+        t(
+          "Connect to a home with a version of Spook that supports editing category folders.",
+        ),
       );
       return;
     }
@@ -34,7 +40,7 @@ export function registerFolderEdits(
       !Array.isArray(folder.children)
     ) {
       void window.showInformationMessage(
-        "Select an automation or script category in the connected home's Explorer.",
+        t("Select an automation or script category in the home view."),
       );
       return;
     }
@@ -62,8 +68,12 @@ export function registerFolderEdits(
     if (change === "rename") {
       const others = folders.filter((item) => item.id !== id);
       const answer = await window.showInputBox({
-        title: `Rename Folder · ${name} · ${host}`,
-        prompt: `Rename this Home Assistant ${scope} category on ${remote.name}.`,
+        title: `${t("Rename Folder")} · ${name} · ${host}`,
+        prompt: t(
+          "Rename this Home Assistant {0} category on {1}.",
+          t(scope),
+          remote.name,
+        ),
         value: name,
         validateInput: (input) => validateName(input, others),
       });
@@ -78,27 +88,34 @@ export function registerFolderEdits(
       const active = () => here() && homeData() === data;
       value = await chooseDocumentIcon(
         data,
-        `Change Folder Icon · ${name} · ${host}`,
+        `${t("Change Icon")} · ${name} · ${host}`,
         icon,
         active,
       );
       if (!active() || value === undefined || value === (icon ?? null)) return;
     } else {
-      const confirm = "Delete Folder";
+      const confirm = t("Delete Folder");
       const answer = await window.showWarningMessage(
-        `Delete the empty folder “${name}” on ${remote.name}?`,
+        t("Delete the empty folder “{0}” on {1}?", name, remote.name),
         {
           modal: true,
-          detail: `This removes the ${scope} category from Home Assistant on ${host}.`,
+          detail: t(
+            "This removes the {0} category from Home Assistant on {1}.",
+            t(scope),
+            host,
+          ),
         },
         confirm,
       );
-      if (answer !== confirm || !here()) return;
+      if (!answer || !here()) return;
       value = null;
     }
 
     const unconfirmed = new Error(
-      `Could not confirm the folder change on ${host}. Refresh the Explorer before trying again.`,
+      t(
+        "Could not confirm the folder change on {0}. Refresh the home view before trying again.",
+        host,
+      ),
     );
     let result: unknown;
     try {
@@ -117,7 +134,7 @@ export function registerFolderEdits(
           throw new Error(nonempty);
         if (error.code === "invalid_config" && change === "rename")
           throw new Error(
-            "Choose a valid folder name that is not already in use.",
+            t("Choose a valid folder name that is not already in use."),
           );
         if (
           [
@@ -144,10 +161,10 @@ export function registerFolderEdits(
     refresh();
     const status =
       change === "delete"
-        ? `Deleted ${name}`
+        ? t("Deleted {0}", name)
         : change === "rename"
-          ? `Renamed ${name} to ${value}`
-          : `Updated icon for ${name}`;
+          ? t("Renamed {0} to {1}.", name, String(result.name))
+          : t("Updated icon for {0}", name);
     window.setStatusBarMessage(`$(check) ${status} · ${host}`, 3500);
   }
 
@@ -161,7 +178,7 @@ export function registerFolderEdits(
           void window.showErrorMessage(
             error instanceof Error
               ? error.message
-              : "Could not edit this folder.",
+              : t("Could not edit this folder."),
           );
         }
       },

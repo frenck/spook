@@ -3,12 +3,14 @@ import { registerHooks } from "node:module";
 import test, { mock } from "node:test";
 import type { ExtensionContext, TreeItem } from "vscode";
 import type { Remote } from "../../../src/connection/session.ts";
+import { useDutch } from "../../dutch.ts";
 import { issues, logs, translations } from "./fixtures.ts";
 
 const api =
   "data:text/javascript," +
   encodeURIComponent(`
   export const window = {}, commands = {}, env = {}, workspace = {};
+  export const ViewColumn = { Active: -1 };
   export const TreeItemCollapsibleState = { None: 0, Collapsed: 1, Expanded: 2 };
   export class ThemeIcon { constructor(id, color) { this.id = id; this.color = color } }
   export class ThemeColor { constructor(id) { this.id = id } }
@@ -67,7 +69,10 @@ function gate<T>() {
   return { promise, release };
 }
 
-function host(openLocation?: Parameters<typeof registerDiagnostics>[1]) {
+function host(
+  openLocation?: Parameters<typeof registerDiagnostics>[1],
+  openDocument?: Parameters<typeof registerDiagnostics>[2],
+) {
   const handlers = new Map<string, Handler>();
   const requests: { home: string; type: string; fields?: unknown }[] = [];
   const answers = new Map<string, (home: string) => unknown>();
@@ -80,9 +85,42 @@ function host(openLocation?: Parameters<typeof registerDiagnostics>[1]) {
   const messages: string[] = [];
   const opened: string[] = [];
   const external: string[] = [];
+  let receive!: Handler;
+  let close!: () => void;
+  const panel = {
+    title: "",
+    created: 0,
+    closed: false,
+    webview: {
+      html: "",
+      onDidReceiveMessage(handler: Handler) {
+        receive = handler;
+      },
+    },
+    reveal() {},
+    onDidDispose(handler: () => void) {
+      close = handler;
+    },
+    dispose() {
+      panel.closed = true;
+      close();
+    },
+  };
+  vscode.workspace.isTrusted = true;
+  vscode.workspace.getConfiguration = () => ({ get: () => false });
+  vscode.window.createWebviewPanel = (_type: string, title: string) => {
+    panel.title = title;
+    panel.created++;
+    return panel;
+  };
+  function action(
+    action: string,
+    version = Number(/version:(\d+)/.exec(panel.webview.html)?.[1]),
+  ) {
+    return receive({ version, action, values: [] });
+  }
   const status = new Set<string>();
   const clipboard: string[] = [];
-  const content = new Map<string, (uri: unknown) => string>();
   const state = { visible: false, message: undefined as string | undefined };
   let visibility!: () => void;
   let provider!: Provider;
@@ -137,17 +175,6 @@ function host(openLocation?: Parameters<typeof registerDiagnostics>[1]) {
     return choices.find((choice) => choice.label === wanted);
   };
   vscode.window.showInputBox = async () => inputs.shift();
-  vscode.workspace.registerTextDocumentContentProvider = (
-    scheme: string,
-    provider: { provideTextDocumentContent(uri: unknown): string },
-  ) => {
-    content.set(scheme, (uri) => provider.provideTextDocumentContent(uri));
-    return { dispose() {} };
-  };
-  vscode.workspace.onDidCloseTextDocument = () => ({ dispose() {} });
-  vscode.workspace.openTextDocument = async (uri: { toString(): string }) => ({
-    uri: uri.toString(),
-  });
   vscode.commands.registerCommand = (id: string, handler: Handler) => {
     handlers.set(id, handler);
     return { dispose() {} };
@@ -210,6 +237,7 @@ function host(openLocation?: Parameters<typeof registerDiagnostics>[1]) {
   const { update, showLogs } = registerDiagnostics(
     { subscriptions: disposables } as ExtensionContext,
     openLocation,
+    openDocument,
   );
   const command = (id: string) => handlers.get(id)!;
   return {
@@ -225,6 +253,8 @@ function host(openLocation?: Parameters<typeof registerDiagnostics>[1]) {
     subscriptions,
     messages,
     opened,
+    panel,
+    action,
     external,
     status,
     clipboard,
@@ -235,7 +265,6 @@ function host(openLocation?: Parameters<typeof registerDiagnostics>[1]) {
     command,
     handlers,
     treeCount: () => tree,
-    content: (uri: unknown) => content.get("spook-diagnostic")!(uri),
     show(visible: boolean) {
       state.visible = visible;
       visibility();
@@ -299,7 +328,7 @@ test("nothing is requested until the view is shown, and the tree reads well", as
       [
         "The ZHA YAML configuration is being removed",
         "zha",
-        "spook.repairWithLink.integration",
+        "spook.repairWithLink.yaml.integration",
         "warning",
       ],
     ],
@@ -370,32 +399,39 @@ test("hiding the view stops listening; showing it again reloads", async () => {
   assert.equal(h.subscriptions.length, 4);
 });
 
-test("events refresh once after a quiet moment", async () => {
-  mock.timers.enable({ apis: ["setTimeout"] });
-  try {
-    const h = host();
-    h.update(h.remote("one"));
-    h.show(true);
-    await h.settle();
-    const before = h.requests.filter(
-      (r) => r.type === "repairs/list_issues",
-    ).length;
-    for (let index = 0; index < 5; index++) h.subscriptions[1].send({});
-    mock.timers.tick(1999);
-    await h.settle();
-    assert.equal(
-      h.requests.filter((r) => r.type === "repairs/list_issues").length,
-      before,
-    );
-    mock.timers.tick(1);
-    await h.settle();
-    assert.equal(
-      h.requests.filter((r) => r.type === "repairs/list_issues").length,
-      before + 1,
-    );
-  } finally {
-    mock.timers.reset();
+test("log events coalesce and never starve a slow initial load", async (t) => {
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  const h = host();
+  const slow = gate<unknown>();
+  h.answers.set("system_log/list", () => slow.promise);
+  h.update(h.remote("one"));
+  h.show(true);
+  await h.settle();
+  const before = h.requests.length;
+  for (let index = 0; index < 4; index++) {
+    h.subscriptions[1].send({});
+    t.mock.timers.tick(500);
   }
+  await h.settle();
+  assert.equal(h.requests.length, before);
+  slow.release(logs);
+  await h.settle();
+  assert.equal(h.roots().length, 2);
+  assert.deepEqual(
+    h.requests.slice(before).map((r) => r.type),
+    ["system_log/list"],
+  );
+  h.subscriptions[0].send({});
+  t.mock.timers.tick(1999);
+  await h.settle();
+  assert.equal(h.requests.length, before + 1);
+  t.mock.timers.tick(1);
+  await h.settle();
+  assert.deepEqual(
+    h.requests.slice(before + 1).map((r) => r.type),
+    ["repairs/list_issues", "frontend/get_translations"],
+  );
+  h.dispose();
 });
 
 test("a slow answer from the previous home never reaches the tree", async () => {
@@ -544,7 +580,7 @@ test("filters hide warnings and ignored repairs and match text", async () => {
   assert.deepEqual(h.contexts.at(-1), ["spook.diagnosticsFiltered", false]);
 });
 
-test("a row opens a redacted read-only document, and can be copied", async () => {
+test("details omit retired actions and the tree can still copy a masked report", async () => {
   const h = host();
   h.update(h.remote("one"));
   h.show(true);
@@ -554,19 +590,21 @@ test("a row opens a redacted read-only document, and can be copied", async () =>
   const [generation, kind, id] = h.describe(row).command!.arguments;
 
   await h.command("spook.showDiagnostic")(generation, kind, id);
-  assert.equal(h.opened.length, 1);
-  assert.match(h.opened[0], /^spook-diagnostic:\/\/\d+\/logs\/entry\.log$/);
-  const text = h.content({ toString: () => h.opened[0] });
-  assert.match(text, /^Level: ERROR\n/);
-  assert.doesNotMatch(text, /hunter2|abc123/);
-  assert.match(
-    h.content({ toString: () => "spook-diagnostic://99/gone.log" }),
-    /no longer available/,
+  assert.deepEqual(h.opened, []);
+  assert.match(h.panel.webview.html, /<summary>Traceback/);
+  assert.match(h.panel.webview.html, /3 occurrences/);
+  assert.doesNotMatch(h.panel.webview.html, /hunter2|abc123/);
+  assert.doesNotMatch(
+    h.panel.webview.html,
+    /data-action="(?:text|copy|recheck)"/,
   );
-
+  for (const action of ["text", "copy", "recheck"]) await h.action(action);
+  assert.deepEqual(h.opened, []);
+  assert.deepEqual(h.clipboard, []);
   await h.command("spook.copyDiagnostic")(row);
   assert.equal(h.clipboard.length, 1);
-  assert.equal(h.clipboard[0], text);
+  assert.match(h.clipboard[0], /^Level: ERROR\n/);
+  assert.doesNotMatch(h.clipboard[0], /hunter2|abc123/);
   await h.command("spook.copyDiagnostic")(recent);
   assert.equal(h.clipboard.length, 1);
   await h.command("spook.copyDiagnostic")({ forged: true });
@@ -633,7 +671,7 @@ test("Studio uses the configured browser address and rejects stale or invalid de
   assert.deepEqual(h.external, ["https://public.test/prefix/config/logs"]);
 });
 
-test("switching homes drops cached details and cancels outstanding document previews", async () => {
+test("switching homes closes details and prevents stale navigation", async () => {
   const h = host();
   h.update(h.remote("one"));
   h.show(true);
@@ -642,14 +680,12 @@ test("switching homes drops cached details and cancels outstanding document prev
   const args = h.describe(row).command!.arguments;
   const show = h.command("spook.showDiagnostic");
   await show(...args);
-  const pending = show(...args);
+  await show(...args);
+  assert.equal(h.panel.created, 1);
   h.update(h.remote("two"));
-  await pending;
-  assert.equal(h.opened.length, 1);
-  assert.match(
-    h.content({ toString: () => h.opened[0] }),
-    /no longer available/,
-  );
+  assert.ok(h.panel.closed);
+  await h.action("home");
+  assert.deepEqual(h.external, []);
 });
 
 test("logs filter by when they last happened, and the period survives other filters", async () => {
@@ -850,32 +886,20 @@ test("reported YAML discards pending picks when a refresh or home switch replace
   }
 });
 
-test("the reported YAML shortcut follows the linked detail snapshot only on its original home", async (t) => {
+test("the reported YAML shortcut stays on the original home", async () => {
   const { h, opened, guards, open, repair } = await reportedYaml();
   await h.command("spook.showDiagnostic")(
     ...h.describe(repair).command!.arguments,
   );
-  assert.match(
-    h.opened[0],
-    /^spook-diagnostic:\/\/\d+\/linked\/repairs\/repair.txt$/,
-  );
-  const uri = vscode.Uri.parse(h.opened[0]);
-  vscode.window.activeTextEditor = { document: { uri } };
-  t.after(() => {
-    delete vscode.window.activeTextEditor;
-  });
-  await open();
-  await open(uri);
-  await open(
-    vscode.Uri.parse("spook-diagnostic://999/linked/repairs/repair.txt"),
-  );
-  assert.deepEqual(opened, Array(2).fill({ path: "scripts.yaml", line: 12 }));
+  assert.match(h.panel.webview.html, /Open Reported YAML/);
+  assert.match(h.panel.webview.html, /scripts\.yaml · Line 12/);
+  await h.action("yaml");
+  assert.deepEqual(opened.pop(), { path: "scripts.yaml", line: 12 });
   assert.ok(guards.every((current) => current()));
   h.update(h.remote("two"));
   await h.settle();
-  await open();
-  await open(uri);
-  assert.equal(opened.length, 2);
+  await open(repair);
+  assert.equal(opened.length, 0);
   assert.ok(guards.every((current) => !current()));
 });
 
@@ -929,9 +953,8 @@ test("successive local expirations invalidate stale actions and in-flight previe
   const args = h.describe(old).command!.arguments;
   t.mock.timers.tick(1000);
   assert.equal(rows().length, 2);
-  const showing = h.command("spook.showDiagnostic")(...args);
+  h.command("spook.showDiagnostic")(...args);
   t.mock.timers.tick(1);
-  await showing;
   assert.equal(rows().length, 1);
   assert.equal(h.describe(old).label, "Disconnected");
   await h.command("spook.copyDiagnostic")(old);
@@ -1085,7 +1108,7 @@ test("repair grouping keeps severity order, leaf actions and filtered counts", a
   assert.deepEqual(labels(), [
     "automation.hall",
     "Integration · hue",
-    "Integration · zha",
+    "YAML · configuration.yaml",
   ]);
   const group = groups()[0];
   assert.equal(h.describe(group).description, "2");
@@ -1105,7 +1128,7 @@ test("repair grouping keeps severity order, leaf actions and filtered counts", a
   await h.command("spook.showDiagnostic")(
     ...h.describe(first).command!.arguments,
   );
-  assert.equal(h.opened.length, 1);
+  assert.match(h.panel.webview.html, /Invalid config/);
   h.picks.push("Group repairs…", "By severity");
   await filter();
   assert.deepEqual(labels(), ["Critical", "Errors", "Warnings"]);
@@ -1246,4 +1269,331 @@ test("a late browser launch cannot replace the most recent repair hint", async (
     [...h.status],
     ["In Repairs, select “The ZHA YAML configuration is being removed”"],
   );
+});
+
+test("repair actions use the selected source and stop on changing home or switching rows", async () => {
+  const opened: string[] = [];
+  const done = gate<void>();
+  const h = host(undefined, async (remote, ref, current) => {
+    await done.promise;
+    if (current()) opened.push(remote.name + "/" + ref.id);
+  });
+  h.answers.set("repairs/list_issues", () => ({
+    issues: ["a", "b"].map((name) => ({
+      domain: "spook",
+      issue_domain: "script",
+      issue_id: name,
+      translation_placeholders: { entity_id: "script." + name },
+    })),
+  }));
+  h.update(h.remote("one"));
+  h.show(true);
+  await h.settle();
+  const [first, second] = h.rows(h.roots()[0]);
+  const show = (node: Node) =>
+    h.command("spook.showDiagnostic")(...h.describe(node).command!.arguments);
+  await show(first);
+  assert.match(h.panel.webview.html, /Open script in VS Code/);
+  const pending = h.action("document");
+  await show(second);
+  done.release();
+  await pending;
+  assert.deepEqual(opened, []);
+  await h.action("document");
+  assert.deepEqual(opened, ["one/script.b"]);
+  h.update(h.remote("two"));
+  await h.action("document");
+  assert.deepEqual(opened, ["one/script.b"]);
+});
+
+test("the Core HTTP migration opens configuration.yaml without a parser mark", async () => {
+  const opened: unknown[] = [];
+  const h = host(async (location) => {
+    opened.push(location);
+  });
+  h.answers.set("repairs/list_issues", () => ({
+    issues: [
+      {
+        ...issues.issues[1],
+        domain: "http",
+        issue_id: "yaml_still_present_after_migration",
+        translation_key: "yaml_still_present_after_migration",
+      },
+    ],
+  }));
+  h.update(h.remote("one"));
+  h.show(true);
+  await h.settle();
+  const repair = h.rows(h.roots()[0])[0];
+  await h.command("spook.showDiagnostic")(
+    ...h.describe(repair).command!.arguments,
+  );
+  assert.match(h.panel.webview.html, /Open configuration\.yaml/);
+  await h.action("yaml");
+  assert.deepEqual(opened, [
+    { path: "configuration.yaml", line: 1, section: "http" },
+  ]);
+});
+
+test("a repair naming configuration.yaml opens its original file on user action", async () => {
+  const opened: unknown[] = [];
+  const h = host(async (location) => {
+    opened.push(location);
+  });
+  h.update(h.remote("one"));
+  h.show(true);
+  await h.settle();
+  const repair = h.rows(h.roots()[0])[1];
+  await h.command("spook.showDiagnostic")(
+    ...h.describe(repair).command!.arguments,
+  );
+  assert.match(h.panel.webview.html, /Open configuration\.yaml/);
+  assert.deepEqual(opened, []);
+  await h.action("yaml");
+  assert.deepEqual(opened, [{ path: "configuration.yaml", line: 1 }]);
+});
+
+test("Copilot drafts omit log contents and reject stale rows", async () => {
+  const h = host();
+  h.update(h.remote("one"));
+  h.show(true);
+  await h.settle();
+  const row = h.rows(h.roots()[1])[0];
+  const calls: { query: string; isPartialQuery: boolean }[] = [];
+  vscode.workspace.getConfiguration = () => ({ get: () => false });
+  vscode.commands.executeCommand = (
+    id: string,
+    options: { query: string; isPartialQuery: boolean },
+  ) => {
+    if (id === "workbench.action.chat.open") calls.push(options);
+  };
+  await h.command("spook.askAboutDiagnostic")(row);
+  assert.equal(calls[0].isPartialQuery, true);
+  assert.match(calls[0].query, /Log entry · Error · Occurrences ×3/);
+  assert.doesNotMatch(calls[0].query, /abc123|hunter2|Traceback/);
+  h.update(h.remote("two"));
+  await h.command("spook.askAboutDiagnostic")(row);
+  assert.equal(calls.length, 1);
+});
+
+test("Dutch diagnostics keep the original messages across the tree, tab and text report", async (context) => {
+  useDutch(context);
+  const h = host();
+  h.update(h.remote("one"));
+  h.show(true);
+  await h.settle();
+  const [repairs, recent] = h.roots();
+  const repair = h.describe(h.rows(repairs)[0]);
+  assert.match(repair.tooltip!, /Fout · hue\nOplosbaar in Home Assistant/);
+  assert.match(
+    repair.accessibilityInformation!.label,
+    /^fout, Hue bridge unreachable, hue, Oplosbaar$/,
+  );
+  await h.command("spook.showDiagnostic")(...repair.command!.arguments);
+  assert.equal(h.panel.title, "Reparatie");
+  await h.command("spook.copyDiagnostic")(h.rows(repairs)[0]);
+  assert.match(h.clipboard[0], /Ernst: Fout\nIntegratie: hue/);
+  const log = h.describe(h.rows(recent)[0]);
+  assert.match(log.tooltip!, /3 keer gezien\nBevat een stacktrace/);
+  await h.command("spook.showDiagnostic")(...log.command!.arguments);
+  assert.equal(h.panel.title, "Logboekvermelding");
+  assert.match(h.panel.webview.html, /3 vermeldingen/);
+  await h.command("spook.copyDiagnostic")(h.rows(recent)[0]);
+  const report = h.clipboard[1];
+  assert.match(report, /^Niveau: FOUT/);
+  assert.match(report, /Berichten:\n1\. Unable to reach/);
+  assert.match(report, /Stacktrace:\nTraceback/);
+  assert.doesNotMatch(report, /hunter2|abc123/);
+});
+
+test("repair and log pages stage a masked headline directly for Copilot", async () => {
+  const h = host();
+  h.update(h.remote("one"));
+  h.show(true);
+  await h.settle();
+  const calls: { query: string; isPartialQuery: boolean }[] = [];
+  vscode.commands.executeCommand = (
+    id: string,
+    options: (typeof calls)[number],
+  ) => {
+    if (id === "workbench.action.chat.open") calls.push(options);
+  };
+  vscode.window.showInputBox = vscode.window.showQuickPick = () =>
+    assert.fail("Unexpected picker");
+  for (const root of h.roots()) {
+    const item = h.rows(root)[0];
+    await h.command("spook.showDiagnostic")(
+      ...h.describe(item).command!.arguments,
+    );
+    assert.match(
+      h.panel.webview.html,
+      /data-action="copilot"><svg[^>]*aria-hidden="true"/,
+    );
+    await h.action("copilot");
+  }
+  assert.equal(calls.length, 2);
+  assert.match(
+    calls[0].query,
+    /Repair · Error · Fixable in Home Assistant · "hue · Hue bridge unreachable"/,
+  );
+  assert.match(
+    calls[1].query,
+    /Log entry · Error · Occurrences ×3 · "hue · Unable to reach \[URL\]"/,
+  );
+  for (const call of calls) {
+    assert.equal(call.isPartialQuery, true);
+    assert.match(call.query, /propose a minimal fix/);
+    assert.doesNotMatch(
+      call.query,
+      /abc123|hunter2|Traceback|bridge_unreachable|bridge.local|Second try|#file|@workspace/,
+    );
+  }
+  assert.deepEqual(h.clipboard, []);
+});
+
+test("Fix with Copilot checks trust, AI settings, stale versions and refreshed log identity", async () => {
+  const h = host();
+  h.update(h.remote("one"));
+  h.show(true);
+  await h.settle();
+  const item = h.rows(h.roots()[1])[0];
+  const show = () =>
+    h.command("spook.showDiagnostic")(...h.describe(item).command!.arguments);
+  const calls: string[] = [];
+  vscode.commands.executeCommand = (id: string) => {
+    if (id === "workbench.action.chat.open") calls.push(id);
+  };
+  h.inputs.push("not allowed");
+  vscode.workspace.isTrusted = false;
+  await show();
+  assert.doesNotMatch(h.panel.webview.html, /data-action="copilot"/);
+  await h.action("copilot");
+  vscode.workspace.isTrusted = true;
+  vscode.workspace.getConfiguration = () => ({ get: () => true });
+  await show();
+  assert.doesNotMatch(h.panel.webview.html, /data-action="copilot"/);
+  await h.action("copilot");
+  vscode.workspace.getConfiguration = () => ({ get: () => false });
+  await show();
+  await h.action("copilot", 1);
+  assert.equal(h.inputs.shift(), "not allowed");
+  h.answers.set("system_log/list", () => [
+    { ...logs[0], message: ["Different problem"] },
+  ]);
+  await h.command("spook.refreshDiagnostics")();
+  await h.settle();
+  await h.action("copilot");
+  assert.deepEqual(calls, []);
+});
+
+test("reused log row cannot redirect a stale tab to different YAML", async () => {
+  const { h, opened, log } = await reportedYaml();
+  await h.command("spook.showDiagnostic")(
+    ...h.describe(log).command!.arguments,
+  );
+  h.answers.set("system_log/list", () => [
+    { ...logs[0], message: ["Invalid config at another.yaml, line 1"] },
+  ]);
+  await h.command("spook.refreshDiagnostics")();
+  await h.settle();
+  await h.action("yaml");
+  assert.deepEqual(opened, []);
+});
+
+test("repair and log actions open authenticated integrated tabs with fixed destinations", async (t) => {
+  const h = host();
+  h.answers.set("spook/editor/browser", () => true);
+  h.update(h.remote("one"));
+  h.show(true);
+  await h.settle();
+  const open = "workbench.action.browser.open";
+  vscode.commands.getCommands = async () => [open];
+  t.after(() => {
+    delete vscode.commands.getCommands;
+  });
+  const calls: { url: string; reuseUrlFilter: string }[] = [];
+  vscode.commands.executeCommand = (
+    command: string,
+    options: (typeof calls)[number],
+  ) => {
+    if (command === open) calls.push(options);
+  };
+  for (const root of h.roots()) {
+    const row = h.rows(root)[0];
+    await h.command("spook.showDiagnostic")(
+      ...h.describe(row).command!.arguments,
+    );
+    await h.action("home");
+  }
+  assert.deepEqual(
+    calls.map((c) => c.reuseUrlFilter),
+    ["https://one.test/config/repairs", "https://one.test/config/logs"],
+  );
+  assert.deepEqual(
+    calls.map((c) => new URL(c.url).searchParams.get("page")),
+    ["repairs", "logs"],
+  );
+  for (const call of calls)
+    assert.match(
+      call.url,
+      /^https:\/\/one\.test\/api\/spook\/editor\/browser\?page=(repairs|logs)#[a-f0-9]{64}$/,
+    );
+  assert.deepEqual(h.external, []);
+});
+
+test("the welcome repair shows its localized confirmation and submits it once", async () => {
+  const h = host();
+  let resolved = false;
+  const requests: unknown[] = [];
+  h.answers.set("repairs/list_issues", () => ({
+    issues: resolved
+      ? []
+      : [{ domain: "spook", issue_id: "welcome", is_fixable: true }],
+  }));
+  h.answers.set("frontend/get_translations", () => ({
+    resources: {
+      "component.spook.issues.welcome.fix_flow.step.confirm.submit": "Begrepen",
+      "component.spook.issues.welcome.fix_flow.step.confirm.description":
+        "Open now: {count}",
+      "component.spook.issues.welcome.fix_flow.create_entry.default": "Done!",
+    },
+  }));
+  const remote = h.remote("one");
+  remote.repairRequest = async (id, input) => {
+    requests.push([id, input]);
+    const common = { handler: "spook", flow_id: "a".repeat(32) };
+    if (!id)
+      return {
+        ...common,
+        type: "form",
+        step_id: "confirm",
+        data_schema: [],
+        description_placeholders: { count: 7 },
+      };
+    resolved = true;
+    return { ...common, type: "create_entry" };
+  };
+  h.update(remote);
+  h.show(true);
+  await h.settle();
+  const row = h.rows(h.roots()[0])[0];
+  await h.command("spook.showDiagnostic")(
+    ...h.describe(row).command!.arguments,
+  );
+  await h.settle();
+  assert.match(h.panel.webview.html, /Open now: 7/);
+  assert.match(h.panel.webview.html, /Begrepen/);
+  assert.doesNotMatch(
+    h.panel.webview.html,
+    /Fix with Copilot|aaaaaaaaaaaaaaaa/,
+  );
+  await Promise.all([h.action("submit"), h.action("submit")]);
+  await h.settle();
+  assert.deepEqual(requests, [
+    [undefined, { handler: "spook", issue_id: "welcome" }],
+    ["a".repeat(32), {}],
+  ]);
+  assert.match(h.panel.webview.html, /Done!/);
+  assert.doesNotMatch(h.panel.webview.html, /data-action="submit"/);
+  h.dispose();
 });

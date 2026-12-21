@@ -1,3 +1,4 @@
+import { useDutch } from "../../../dutch.ts";
 import assert from "node:assert/strict";
 import { registerHooks } from "node:module";
 import test from "node:test";
@@ -71,13 +72,22 @@ async function replace(
     applied = false;
   const warnings: string[] = [];
   window.activeTextEditor = { document: doc };
+  let evidence = "",
+    confirmation = "";
   window.showQuickPick = (items: { id: string; detail: string }[]) => {
     assert.equal(items[0].id, "light.new");
-    assert.match(items[0].detail, /Renamed in Home Assistant/);
+    evidence = items[0].detail;
     return items.find((item) => item.id === pick);
   };
-  window.showWarningMessage = (message: string, options?: unknown) => {
-    if (options) return "Apply 1 Change";
+  window.showWarningMessage = (
+    message: string,
+    options?: { detail: string },
+    accept?: string,
+  ) => {
+    if (options) {
+      confirmation = options.detail;
+      return accept;
+    }
     warnings.push(message);
   };
   workspace.openTextDocument = async () => doc;
@@ -115,7 +125,7 @@ async function replace(
   );
   await commands["spook.replaceAcrossFiles"](uri, 1, 0);
   assert.ok(refreshed, warnings.join(" "));
-  return { applied, warnings };
+  return { applied, warnings, evidence, confirmation };
 }
 
 test("a confirmed rename must remain valid even if the old session hint survives", async () => {
@@ -148,7 +158,17 @@ test("a remaining state alone cannot confirm a renamed destination", async () =>
 });
 
 test("an unchanged rename or independent manual selection still applies", async () => {
-  assert.equal((await replace(inventory("light.new"))).applied, true);
+  const result = await replace(inventory("light.new"));
+  assert.equal(result.applied, true);
+  assert.match(result.evidence, /Renamed in Home Assistant/);
   assert.equal((await replace(inventory(), "light.new", false)).applied, true);
   assert.equal((await replace(inventory(), "light.other")).applied, true);
+});
+
+test("Dutch replacement confirms the scope while retaining the registry ID", async (context) => {
+  useDutch(context);
+  const result = await replace(inventory("light.new"));
+  assert.equal(result.applied, true);
+  assert.match(result.evidence, /Hernoemd in Home Assistant/);
+  assert.match(result.confirmation, /Beheerde concepten/);
 });

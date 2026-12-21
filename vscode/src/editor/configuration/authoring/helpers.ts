@@ -1,71 +1,81 @@
+import { t } from "../../../i18n.ts";
 import { isMap, isScalar, isSeq, type YAMLMap } from "yaml";
 import { atKey } from "./cursor.ts";
 import type { Analysis, Section } from "./types.ts";
 
 const common = {
-  name: "Display name in Home Assistant.",
-  icon: "Icon for the entity, for example mdi:bell.",
+  name: t("Display name in Home Assistant."),
+  icon: t("Icon for the entity, for example mdi:bell."),
 };
-const unit = "Unit shown alongside the value.";
+const unit = t("Unit shown alongside the value.");
 const duration = {
-  days: "Add days to the countdown. One day is 24 hours.",
-  hours: "Add hours to the countdown. One hour is 60 minutes.",
-  minutes: "Add minutes to the countdown. One minute is 60 seconds.",
-  seconds: "Add seconds to the countdown.",
-  milliseconds:
+  days: t("Add days to the countdown. One day is 24 hours."),
+  hours: t("Add hours to the countdown. One hour is 60 minutes."),
+  minutes: t("Add minutes to the countdown. One minute is 60 seconds."),
+  seconds: t("Add seconds to the countdown."),
+  milliseconds: t(
     "Add milliseconds to the countdown. Home Assistant stores the total in whole seconds, discarding any fraction.",
+  ),
 };
 const options: Record<string, Record<string, string>> = {
   input_boolean: {
-    initial: "Start on or off instead of restoring the previous state.",
+    initial: t("Start on or off instead of restoring the previous state."),
   },
   input_button: {},
   input_datetime: {
-    has_date: "Include a calendar date. Enable a date, a time, or both.",
-    has_time: "Include a time of day. Enable a date, a time, or both.",
-    initial:
+    has_date: t("Include a calendar date. Enable a date, a time, or both."),
+    has_time: t("Include a time of day. Enable a date, a time, or both."),
+    initial: t(
       "Startup date or time matching the enabled parts, for example '08:30:00'.",
+    ),
   },
   input_number: {
-    min: "Required lower bound, below max.",
-    max: "Required upper bound, above min.",
-    initial: "Startup value between min and max, inclusive.",
-    step: "Amount to increase or decrease the value. Defaults to 1.",
-    mode: "Use slider (the default) or box for numeric input.",
+    min: t("Required lower bound, below max."),
+    max: t("Required upper bound, above min."),
+    initial: t("Startup value between min and max, inclusive."),
+    step: t("Amount to increase or decrease the value. Defaults to 1."),
+    mode: t("Use slider (the default) or box for numeric input."),
     unit_of_measurement: unit,
-    device_class:
+    device_class: t(
       "Type of measurement, such as temperature. Use a compatible unit.",
+    ),
   },
   input_select: {
-    options:
+    options: t(
       "Required non-empty list of choices. Home Assistant removes duplicates.",
-    initial: "Choice selected at startup. Must appear in options.",
+    ),
+    initial: t("Choice selected at startup. Must appear in options."),
   },
   input_text: {
-    min: "Minimum length in characters. Defaults to 0.",
-    max: "Maximum length in characters. Defaults to 100 and cannot exceed 255.",
-    initial: "Text to use at startup.",
-    mode: "Use text for plain input or password to mask the displayed text.",
-    pattern: "Regular expression for validating input in the frontend.",
+    min: t("Minimum length in characters. Defaults to 0."),
+    max: t(
+      "Maximum length in characters. Defaults to 100 and cannot exceed 255.",
+    ),
+    initial: t("Text to use at startup."),
+    mode: t("Use text for plain input or password to mask the displayed text."),
+    pattern: t("Regular expression for validating input in the frontend."),
     unit_of_measurement: unit,
   },
   timer: {
-    duration:
+    duration: t(
       "Set the countdown in seconds, as a time such as '00:05:00', or as a mapping of time units.",
-    restore:
+    ),
+    restore: t(
       "Restore active and paused timers after a restart. Defaults to false.",
+    ),
   },
   counter: {
-    initial: "Value after a reset. Defaults to 0.",
-    minimum: "Lowest allowed count.",
-    maximum: "Highest allowed count.",
-    step: "Amount added or subtracted on each change. Defaults to 1.",
-    restore: "Restore the last count after a restart. Defaults to true.",
+    initial: t("Value after a reset. Defaults to 0."),
+    minimum: t("Lowest allowed count."),
+    maximum: t("Highest allowed count."),
+    step: t("Amount added or subtracted on each change. Defaults to 1."),
+    restore: t("Restore the last count after a restart. Defaults to true."),
   },
   group: {
-    entities:
+    entities: t(
       "List one entity ID per item or use a comma-separated string such as light.hall, light.porch.",
-    all: "Require all members to be on for the group to turn on.",
+    ),
+    all: t("Require all members to be on for the group to turn on."),
   },
 };
 
@@ -97,8 +107,8 @@ function groupMembers(value: unknown, issues: Analysis["issues"]) {
         start: item.range[0],
         end: item.range[1],
         message: list
-          ? "Use one entity ID per group member, such as light.hall."
-          : "Use entity IDs such as light.hall, separated by commas.",
+          ? t("Use one entity ID per group member, such as light.hall.")
+          : t("Use entity IDs such as light.hall, separated by commas."),
       });
   }
 }
@@ -116,7 +126,7 @@ function check(domain: string, map: YAMLMap, issues: Analysis["issues"]) {
       issues.push({
         start: time.range[0],
         end: time.range[1],
-        message: "Add at least one time unit to duration.",
+        message: t("Add at least one time unit to duration."),
       });
     return;
   }
@@ -126,7 +136,7 @@ function check(domain: string, map: YAMLMap, issues: Analysis["issues"]) {
     if (disabled("has_date") && disabled("has_time"))
       report(
         map.has("has_time") ? "has_time" : "has_date",
-        "Set has_date or has_time to true, or enable both.",
+        t("Set has_date or has_time to true, or enable both."),
       );
     return;
   }
@@ -141,7 +151,7 @@ function check(domain: string, map: YAMLMap, issues: Analysis["issues"]) {
       issues.push({
         start: choices.range[0],
         end: choices.range[1],
-        message: "Add at least one choice to options.",
+        message: t("Add at least one choice to options."),
       });
       return;
     }
@@ -154,7 +164,7 @@ function check(domain: string, map: YAMLMap, issues: Analysis["issues"]) {
           typeof literal(item) === "string" && literal(item) !== initial,
       )
     )
-      report("initial", "Choose an initial value listed in options.");
+      report("initial", t("Choose an initial value listed in options."));
     return;
   }
   if (!["input_number", "input_text", "counter"].includes(domain)) return;
@@ -172,9 +182,9 @@ function check(domain: string, map: YAMLMap, issues: Analysis["issues"]) {
   const step = number("step");
   if (domain === "counter") {
     if ((number("minimum") ?? -Infinity) > (number("maximum") ?? Infinity))
-      report("maximum", "Set maximum to at least minimum.");
+      report("maximum", t("Set maximum to at least minimum."));
     if (step !== undefined && step < 0)
-      report("step", "Counter step cannot be negative.");
+      report("step", t("Counter step cannot be negative."));
     return;
   }
   const text = domain === "input_text";
@@ -185,22 +195,22 @@ function check(domain: string, map: YAMLMap, issues: Analysis["issues"]) {
     !/\{[{%#]/.test(mode) &&
     !modes.includes(mode)
   )
-    report("mode", "Set mode to " + modes.join(" or ") + ".");
+    report("mode", t("Set mode to {0} or {1}.", modes[0], modes[1]));
   const min = number("min", text ? 0 : undefined);
   const max = number("max", text ? 100 : undefined);
   if (!text && step !== undefined && step < 1e-9)
-    report("step", "Set step to at least 0.000000001.");
+    report("step", t("Set step to at least 0.000000001."));
   if (min === undefined || max === undefined) return;
   if (text && (min < 0 || min > 255))
-    report("min", "Set min between 0 and 255 characters.");
+    report("min", t("Set min between 0 and 255 characters."));
   else if (text && (max < 1 || max > 255))
-    report("max", "Set max between 1 and 255 characters.");
+    report("max", t("Set max between 1 and 255 characters."));
   else if (min > max || (!text && min === max))
     report(
       map.has("max") ? "max" : "min",
       text
-        ? "The minimum length cannot exceed the maximum length."
-        : "Set max greater than min.",
+        ? t("The minimum length cannot exceed the maximum length.")
+        : t("Set max greater than min."),
     );
   else {
     const value = text
@@ -211,7 +221,9 @@ function check(domain: string, map: YAMLMap, issues: Analysis["issues"]) {
     if (value !== undefined && (value < min || value > max))
       report(
         "initial",
-        `Set the initial ${text ? "length" : "value"} between ${min} and ${max}.`,
+        text
+          ? t("Set the initial length between {0} and {1}.", min, max)
+          : t("Set the initial value between {0} and {1}.", min, max),
       );
   }
 }
@@ -293,7 +305,7 @@ export function helpers({ domain, text, node, named }: Section): Analysis {
           result.issues.push({
             start: key.range[0],
             end: key.range[1],
-            message: "A YAML group accepts name, icon, entities and all.",
+            message: t("A YAML group accepts name, icon, entities and all."),
           });
         continue;
       }

@@ -1,5 +1,6 @@
 const assert = require("node:assert/strict");
 const {
+  appendFileSync,
   readdirSync,
   readFileSync,
   realpathSync,
@@ -11,8 +12,23 @@ const vscode = require("vscode");
 exports.run = async () => {
   const root = process.env.SPOOK_TEST_ROOT;
   assert.equal(vscode.env.uiKind, vscode.UIKind.Desktop);
+  const settings = vscode.workspace.getConfiguration("spook");
+  for (const key of [
+    "validation.checkOnEdit",
+    "templates.checkOnEdit",
+    "sidebar.alwaysShow",
+    "templates.preview",
+    "debug.enabled",
+  ]) {
+    assert.equal(settings.get(key), true, key);
+    assert.equal(settings.inspect(key)?.globalValue, undefined, key);
+  }
   const folders = vscode.workspace.workspaceFolders;
   assert.equal(folders?.length, 1);
+  if (folders[0].uri.scheme === "spook-config") {
+    await checkConfiguration(root, folders[0].uri);
+    return;
+  }
   assert.equal(folders[0].uri.scheme, "file");
   const home = join(root, "home");
   assert.equal(realpathSync(folders[0].uri.fsPath), realpathSync(home));
@@ -174,6 +190,9 @@ async function stageDraft(kind, unchanged, hasCopy) {
   const editor = window.activeTextEditor;
   assert.equal(editor?.document.uri.scheme, "spook");
   await opening;
+  for (let i = 0; i < 50 && editor.document.languageId !== "spook-yaml"; i++)
+    await new Promise((resolve) => setTimeout(resolve, 50));
+  assert.equal(editor.document.languageId, "spook-yaml");
   assert.ok(
     editor.document.uri.path.endsWith(paths[kind]),
     "Unexpected document: " + editor.document.uri.path,
@@ -211,4 +230,172 @@ async function stageDraft(kind, unchanged, hasCopy) {
   assert.ok(!open());
   console.log("Staged and closed the desktop " + kind);
   return { address: doc.uri.toString(), text };
+}
+
+async function checkRemoteTemplates(root, folder) {
+  // Seed the disposable server before opening its read-only configuration.
+  // Only the automatic server check can produce this state suggestion.
+  const path = join(root, "server/home/configuration.yaml");
+  const script = `
+script remote:
+  check_state:
+    sequence:
+      - wait_template: "{{ is_state('automation.browser_smoke', 'On') }}"
+      - wait_template: >-
+          {% from 'lib/lighting.jinja' import dim %}
+          {{ dim() > 0 }}
+`;
+  appendFileSync(path, script);
+  const uri = vscode.Uri.joinPath(folder, "configuration.yaml");
+  const { document: doc } = await vscode.window.showTextDocument(uri);
+  assert.ok(doc.getText().includes(script));
+  const finding = () =>
+    vscode.languages
+      .getDiagnostics(uri)
+      .find(
+        (d) => d.source === "Spook templates" && d.code === "template.state",
+      );
+  for (let i = 0; i < 100 && !finding(); i++)
+    await new Promise((resolve) => setTimeout(resolve, 100));
+  const issue = finding();
+  assert.ok(issue, "Remote YAML did not automatically check the template");
+  assert.equal(doc.getText(issue.range), "On");
+  const unrelated = join(root, "unrelated.jinja");
+  writeFileSync(unrelated, "{{ 5 }}");
+  const other = await vscode.workspace.openTextDocument(
+    vscode.Uri.file(unrelated),
+  );
+  assert.notEqual(other.languageId, "spook-jinja");
+  const macro = vscode.Uri.joinPath(
+    folder,
+    "custom_templates/lib/lighting.jinja",
+  );
+  const definitions = await vscode.commands.executeCommand(
+    "vscode.executeDefinitionProvider",
+    uri,
+    doc.positionAt(doc.getText().indexOf("dim() > 0") + 1),
+  );
+  assert.ok(
+    definitions.some(
+      (entry) => (entry.uri ?? entry.targetUri).toString() === macro.toString(),
+    ),
+    "F12 did not find the shared macro",
+  );
+  const editor = await vscode.window.showTextDocument(macro);
+  assert.equal(editor.document.languageId, "spook-jinja");
+  assert.ok(
+    await editor.edit((edit) =>
+      edit.insert(new vscode.Position(0, 0), "{# test #}\n"),
+    ),
+  );
+  assert.ok(await editor.document.save());
+  assert.equal(
+    readFileSync(
+      join(root, "server/home/custom_templates/lib/lighting.jinja"),
+      "utf8",
+    ),
+    editor.document.getText(),
+  );
+  console.log(
+    "Followed remote Jinja definition, checked language and saved macro",
+  );
+  await vscode.commands.executeCommand("workbench.action.closeActiveEditor");
+  await vscode.commands.executeCommand("workbench.action.closeActiveEditor");
+  console.log("Automatically checked a template in remote configuration YAML");
+}
+
+async function checkConfiguration(root, folder) {
+  const { workspace, Uri, extensions } = vscode;
+  const disk = join(root, "server/home/packages/demo");
+  await extensions.getExtension("frenck.spook").activate();
+  await checkTerminal(true);
+  await checkRemoteTemplates(root, folder);
+  const packages = Uri.joinPath(folder, "packages");
+  const demo = Uri.joinPath(packages, "demo");
+  const file = Uri.joinPath(demo, "initial.yaml");
+  const renamed = Uri.joinPath(demo, "renamed.yaml");
+  const fs = workspace.fs;
+  assert.deepEqual(await fs.readDirectory(packages), [
+    ["demo", vscode.FileType.Directory],
+  ]);
+  assert.deepEqual(await fs.readDirectory(demo), []);
+  await fs.writeFile(file, new Uint8Array());
+  assert.deepEqual(await fs.readDirectory(demo), [
+    ["initial.yaml", vscode.FileType.File],
+  ]);
+  const doc = await workspace.openTextDocument(file);
+  const edit = new vscode.WorkspaceEdit();
+  edit.insert(
+    file,
+    new vscode.Position(0, 0),
+    "input_boolean:\n  test_remote:\n",
+  );
+  assert.ok(await workspace.applyEdit(edit));
+  assert.ok(await doc.save());
+  assert.equal(readFileSync(join(disk, "initial.yaml"), "utf8"), doc.getText());
+  await fs.rename(file, renamed);
+  assert.deepEqual(readdirSync(disk), ["renamed.yaml"]);
+  assert.deepEqual(await fs.readDirectory(demo), [
+    ["renamed.yaml", vscode.FileType.File],
+  ]);
+  await assert.rejects(async () =>
+    fs.writeFile(Uri.joinPath(demo, "secrets.yaml"), new Uint8Array()),
+  );
+  const child = Uri.joinPath(demo, "cinema");
+  const moved = Uri.joinPath(child, "lights.yaml");
+  await fs.createDirectory(child);
+  assert.deepEqual(await fs.readDirectory(child), []);
+  await fs.rename(renamed, moved);
+  assert.deepEqual(await fs.readDirectory(child), [
+    ["lights.yaml", vscode.FileType.File],
+  ]);
+  assert.equal(
+    readFileSync(join(disk, "cinema/lights.yaml"), "utf8"),
+    doc.getText(),
+  );
+  await assert.rejects(async () =>
+    fs.delete(child, { recursive: true, useTrash: false }),
+  );
+  await fs.delete(moved, { useTrash: false });
+  await fs.delete(child, { useTrash: false });
+  assert.deepEqual(readdirSync(disk), []);
+  assert.deepEqual(await fs.readDirectory(demo), []);
+  console.log(
+    "Created, edited, renamed and deleted real remote YAML in Explorer's file provider",
+  );
+  await checkTerminal();
+  writeFileSync(join(root, "passed"), vscode.version, { flag: "wx" });
+}
+
+async function checkTerminal(direct = false) {
+  const platform = { darwin: "osx", win32: "windows", linux: "linux" }[
+    process.platform
+  ];
+  const key = "terminal.integrated.defaultProfile." + platform;
+  const profile = vscode.workspace.getConfiguration().inspect(key);
+  assert.equal(profile.globalValue, undefined);
+  if (!direct) assert.equal(profile.workspaceValue, "Home Assistant");
+  // Insiders refreshes contributed profiles on a two-second throttle
+  // after startup. There is no extension API for its profiles-ready event.
+  if (!direct) await new Promise((resolve) => setTimeout(resolve, 4000));
+  assert.equal(vscode.window.terminals.length, 0);
+  await vscode.commands.executeCommand(
+    direct ? "spook.openHomeTerminal" : "workbench.action.terminal.new",
+  );
+  const unavailable = () =>
+    vscode.window.terminals.find(
+      (t) => t.name === "Home Assistant · Terminal unavailable",
+    );
+  for (let i = 0; i < 50 && !unavailable(); i++)
+    await new Promise((resolve) => setTimeout(resolve, 100));
+  assert.ok(
+    unavailable(),
+    vscode.window.terminals.map((t) => t.name).join(", "),
+  );
+  assert.equal(vscode.window.terminals.length, 1);
+  unavailable().dispose();
+  console.log(
+    (direct ? "Startup command" : "New Terminal") +
+      " opened the Home Assistant notice without a local shell",
+  );
 }

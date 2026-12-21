@@ -2,7 +2,11 @@ import { resolvePath } from "../configuration/paths.ts";
 
 // Home Assistant config errors and YAML parser marks both count from one.
 // Neither a traceback's source file nor a bare path is a configuration mark.
-export type YamlLocation = { path: string; line: number };
+export type YamlLocation = { path: string; line: number; section?: string };
+
+export function locationLabel({ path, line, section }: YamlLocation) {
+  return section ? path + " · " + section + ":" : path + ", line " + line;
+}
 
 const mark =
   /(?:^|\s)(?:at ([\w./-]{1,256})|(?:at|in) (["'])([\w./ -]{1,256})\2), line ([1-9]\d{0,6})(?=$|\s|[,;)]|[.:](?!\S))/g;
@@ -43,4 +47,24 @@ export function yamlLocations(
     }
   }
   return locations;
+}
+
+// Check both the translation template and its rendered text. A device
+// name, error message or URL supplied at runtime must not inject a target.
+// Allow bare configuration.yaml, otherwise require an entire inline code
+// span. If another YAML path appears anywhere, leave the choice to the user.
+export function repairFile(template: string): YamlLocation | undefined {
+  const mentions = template.match(/\.ya?ml\b/gi)?.length;
+  if (!mentions || template.includes("```")) return;
+  const reference =
+    /(?:^|\s)(?:`([^`\r\n]{1,264}\.ya?ml)`|(configuration\.yaml))(?=$|\s|[.,:;!?)](?!\S))/g;
+  let found: YamlLocation | undefined;
+  let count = 0;
+  for (const match of template.matchAll(reference)) {
+    const target = yamlLocation(match[1] ?? match[2], "1");
+    if (!target || (found && found.path !== target.path)) return;
+    found = target;
+    count++;
+  }
+  return count === mentions ? found : undefined;
 }

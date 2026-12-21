@@ -2,12 +2,12 @@ import assert from "node:assert/strict";
 import { registerHooks } from "node:module";
 import test from "node:test";
 import { setImmediate as tick } from "node:timers/promises";
-import type { WorkspaceFolder } from "vscode";
+import type { TextDocument, WorkspaceFolder } from "vscode";
 
 const api =
   "data:text/javascript," +
   encodeURIComponent(`
-  export const workspace = {}, window = {}, FileType = { File: 1 };
+  export const workspace = {}, window = {}, FileType = { File: 1 }, FileChangeType = { Changed: 1, Created: 2, Deleted: 3 };
   export const Uri = { joinPath: (uri, name) => uri + "/" + name };
   export class RelativePattern {
     constructor(folder, pattern) { this.folder = folder; this.pattern = pattern }
@@ -21,7 +21,7 @@ const hooks = registerHooks({
       : next(name, context);
   },
 });
-const { configurationWatchers } =
+const { configurationBuffers, configurationWatchers } =
   await import("../../../src/editor/configuration/watchers.ts");
 hooks.deregister();
 
@@ -93,6 +93,7 @@ test("only trusted configuration roots get recursive YAML watches", async () => 
     folder("remote", "vscode-remote"),
     folder("other"),
     folder("managed", "spook"),
+    folder("mounted", "spook-config"),
     { name: "query", uri: { scheme: "file", query: "x" } },
   ];
   files.add("remote/configuration.yaml");
@@ -144,4 +145,25 @@ test("late file checks cannot restore disposed watchers", async () => {
   watchers.dispose();
   await tick();
   assert.equal(active.size, 0);
+});
+
+test("closing untouched mounted documents preserves the project, discarding edits invalidates it", () => {
+  const document = (scheme = "spook-config", isDirty = false) =>
+    ({ uri: { scheme }, isDirty }) as TextDocument;
+  workspace.textDocuments = [document("spook-config", true)];
+  const changes: string[] = [];
+  const buffers = configurationBuffers((uri) => {
+    changes.push(uri.scheme);
+  });
+  for (let i = 0; i < 32; i++) buffers.close(document());
+  assert.deepEqual(changes, []);
+  const edited = document();
+  buffers.edit(edited);
+  buffers.close(edited);
+  workspace.textDocuments[0].isDirty = false;
+  buffers.close(workspace.textDocuments[0]);
+  buffers.close(document("spook-config", true));
+  buffers.close(document("file"));
+  assert.deepEqual(changes, [...Array(4).fill("spook-config"), "file"]);
+  workspace.textDocuments = [];
 });

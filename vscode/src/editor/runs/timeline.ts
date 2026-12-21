@@ -1,3 +1,4 @@
+import { t } from "../../i18n.ts";
 import {
   commands,
   EventEmitter,
@@ -71,7 +72,8 @@ export function registerRunTimeline(
       draft.accessIssue ||
       !draft.key ||
       !draft.revision ||
-      draft.kind === "dashboard"
+      draft.kind === "dashboard" ||
+      draft.kind === "scene"
     )
       return;
     const {
@@ -130,12 +132,16 @@ export function registerRunTimeline(
       return {
         id: owner + ":" + run.id,
         timestamp: Math.floor(run.start),
-        label: run.outcome,
+        label: t(run.outcome),
         description,
-        tooltip: [run.outcome, time, description].filter(Boolean).join("\n"),
-        accessibilityInformation: accessible(run.outcome, time, description),
+        tooltip: [t(run.outcome), time, description].filter(Boolean).join("\n"),
+        accessibilityInformation: accessible(t(run.outcome), time, description),
         iconPath: new ThemeIcon(run.failed ? "error" : "history"),
-        command: { command, title: "Open Recorded Run", arguments: [handle] },
+        command: {
+          command,
+          title: t("Open Recorded Run"),
+          arguments: [handle],
+        },
       };
     });
     return {
@@ -146,7 +152,7 @@ export function registerRunTimeline(
   }
   const provider = api.registerTimelineProvider(
     "spook.runs",
-    "Home Assistant Runs",
+    t("Home Assistant Runs"),
     "spook",
     { onDidChangeTimeline: change.event, provideTimeline },
   );
@@ -174,7 +180,9 @@ export function registerRunTimeline(
       } catch {
         if (valid())
           void window.showWarningMessage(
-            "Could not open this recorded run. Refresh the timeline to check whether it is still available.",
+            t(
+              "Could not open this recorded run. Refresh the timeline to check whether it is still available.",
+            ),
           );
       }
     }),

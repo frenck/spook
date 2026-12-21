@@ -1,3 +1,5 @@
+import { t } from "../../../../i18n.ts";
+import { htmlText } from "../../../../webview-text.ts";
 import {
   ViewColumn,
   window,
@@ -81,7 +83,7 @@ export function registerGraph(context: ExtensionContext) {
     if (!current() || !validLinkId(kind, id)) return;
     if (!remote.client.result.capabilities.includes("xray.browse")) {
       void window.showInformationMessage(
-        "Update Spook and reconnect to browse X-ray.",
+        t("Update Spook and reconnect to browse X-ray."),
       );
       return;
     }
@@ -93,8 +95,7 @@ export function registerGraph(context: ExtensionContext) {
         generation === request && panel === view && current();
       receive = undefined;
       view.title = "X-ray · " + focus.name;
-      view.webview.html =
-        '<!doctype html><meta http-equiv="Content-Security-Policy" content="default-src \'none\'"><p role="status">Reading relationships…</p>';
+      view.webview.html = `<!doctype html><meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; form-action 'none'"><p role="status">${htmlText("Reading relationships…")}</p>`;
       const { groups, notes } = await readXray(remote, focus, data);
       if (!active()) return;
 
@@ -104,11 +105,11 @@ export function registerGraph(context: ExtensionContext) {
         {
           title: focus.name,
           subtitle: focus.id,
-          notes,
+          notes: notes.map((note) => t(note)),
           back: history.length > 0,
           inspect: focus.kind === "entity",
           groups: Array.from(groups, ([label, items]) => ({
-            label,
+            label: t(label),
             rows: items.map((link) => {
               const key = crypto.randomUUID();
               if (!link.missing) links.set(key, link);
@@ -161,7 +162,9 @@ export function registerGraph(context: ExtensionContext) {
         } catch {
           if (active())
             void window.showWarningMessage(
-              "Could not open this X-ray relationship. Refresh the graph and try again.",
+              t(
+                "Could not open this X-ray relationship. Refresh the graph and try again.",
+              ),
             );
         }
       };

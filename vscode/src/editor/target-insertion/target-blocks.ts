@@ -1,3 +1,4 @@
+import { compareText, compareNames, t } from "../../i18n.ts";
 import type { EditorClient } from "../../protocol/client.ts";
 import { mapping } from "../../protocol/values.ts";
 import { actionDetails } from "../actions/action-model.ts";
@@ -5,7 +6,10 @@ import { actionSnippet } from "../actions/action-insertion.ts";
 import { inputSuggestions } from "../completion/action-fields.ts";
 import { optionItem } from "../completion/completion-items.ts";
 import type { HomeData } from "../home/home-data.ts";
-import { targetItems } from "../targets/target-suggestions.ts";
+import type { Entity } from "../home/entities.ts";
+import type { Target as RegisteredTarget } from "../targets/target-registry.ts";
+import { deviceAdvisory } from "../targets/target-health.ts";
+import { targetReading } from "../targets/target-suggestions.ts";
 import type { TargetSlot } from "./target-slot.ts";
 import { displayName } from "../../connection/home.ts";
 import { domainName, readableKey } from "../home/domain-names.ts";
@@ -13,43 +17,120 @@ import { actionMetadata } from "../home/action-catalog.ts";
 
 const kinds = ["floor", "area", "label", "device", "entity"] as const;
 type Target = { field: `${(typeof kinds)[number]}_id`; id: string };
-const sort = new Intl.Collator(undefined, {
-  numeric: true,
-  sensitivity: "base",
-});
 const requests = {
   action: "get_services_for_target",
   trigger: "get_triggers_for_target",
   condition: "get_conditions_for_target",
 };
 
+type Candidate = {
+  kind: (typeof kinds)[number];
+  id: string;
+  target?: RegisteredTarget;
+  state?: Entity;
+  search?: string;
+};
+
+const limit = 250;
+
+function fold(value: string) {
+  return value.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
+}
+
 export async function targetChoices(data: HomeData) {
-  const groups = await Promise.all(
-    kinds.map(async (kind) => {
-      const items = await targetItems(data, kind, "");
-      return items
-        .map(({ label: id, displayName: name, detail }) => {
-          const label = displayName(name, id) || id;
-          const info =
-            name && detail?.startsWith(name)
-              ? detail.slice(name.length).replace(/^ · /, "")
-              : detail;
-          return {
-            label,
-            description: [readableKey(kind), label !== id && id]
-              .filter(Boolean)
-              .join(" · "),
-            detail: displayName(info, "") || undefined,
-            field: `${kind}_id` as const,
+  const [registry, states] = await Promise.all([
+    data.targets(),
+    data.entities(),
+  ]);
+  const inventory = registry?.complete
+    ? await data.inventory().catch(() => undefined)
+    : undefined;
+  const candidates: Candidate[] = [];
+  if (registry)
+    for (const kind of kinds) {
+      if (kind === "entity") continue;
+      for (const target of registry.targets(kind))
+        if (!target.disabled) candidates.push({ kind, id: target.id, target });
+    }
+  for (const state of states) {
+    const target = registry?.lookup("entity", state.id);
+    if (!target?.disabled)
+      candidates.push({ kind: "entity", id: state.id, target, state });
+  }
+
+  function choice({ kind, id, target, state }: Candidate) {
+    const label = displayName(state?.name ?? target?.name, id) || id;
+    const advisory =
+      kind === "device" &&
+      inventory &&
+      inventory.registry === registry &&
+      deviceAdvisory(inventory, id);
+    const info = [
+      state && targetReading(state).measurement,
+      target?.detail,
+      advisory,
+    ]
+      .filter(Boolean)
+      .join(" · ");
+    return {
+      label,
+      description: [readableKey(kind), label !== id && id]
+        .filter(Boolean)
+        .join(" · "),
+      detail: displayName(info, "") || undefined,
+      field: `${kind}_id` as const,
+      id,
+      alwaysShow: true,
+    };
+  }
+
+  // Keep the full catalog searchable but only build picker rows for visible hits.
+  return (query: string) => {
+    const term = fold(query.trim());
+    const words = term.split(/\s+/);
+    const exact: Candidate[] = [];
+    const names: Candidate[] = [];
+    const others: Candidate[] = [];
+    let total = 0;
+    for (const candidate of candidates) {
+      const { id, kind, state, target } = candidate;
+      if (term) {
+        const index = (candidate.search ??= fold(
+          [
+            kind,
             id,
-          };
-        })
-        .sort(
-          (a, b) => sort.compare(a.label, b.label) || a.id.localeCompare(b.id),
-        );
-    }),
-  );
-  return groups.flat();
+            target?.search,
+            state?.name,
+            state?.state,
+            state?.unit,
+          ].join(" "),
+        ));
+        if (!words.every((word) => index.includes(word))) continue;
+      }
+      total++;
+      if (term && id.toLowerCase() === term) exact.push(candidate);
+      else if (
+        term &&
+        names.length < limit &&
+        fold(state?.name ?? target?.name ?? "") === term
+      )
+        names.push(candidate);
+      else if (others.length < limit) others.push(candidate);
+    }
+    others.sort(
+      (a, b) =>
+        kinds.indexOf(a.kind) - kinds.indexOf(b.kind) ||
+        compareNames(
+          a.state?.name ?? a.target?.name ?? a.id,
+          b.state?.name ?? b.target?.name ?? b.id,
+        ) ||
+        compareText(a.id, b.id),
+    );
+    return {
+      items: exact.concat(names, others).slice(0, limit).map(choice),
+      total,
+    };
+  };
 }
 
 // Keep the original target. The server expands membership for matching only.
@@ -61,7 +142,7 @@ export async function applicableBlocks(
   const values = await client.request(requests[kind], {
     target: { [target.field]: target.id },
   });
-  if (!Array.isArray(values)) throw new Error("Invalid target response");
+  if (!Array.isArray(values)) throw new Error(t("Invalid target response"));
   const ids = new Set<string>();
   for (const id of values)
     if (typeof id === "string" && /^[a-z0-9_]+\.[a-z0-9_]+$/.test(id))
@@ -101,7 +182,7 @@ export async function blockChoices(
         detail: displayName(meta?.description, "") || undefined,
       };
     })
-    .sort((a, b) => sort.compare(a.label, b.label) || a.id.localeCompare(b.id));
+    .sort((a, b) => compareNames(a.label, b.label) || compareText(a.id, b.id));
 }
 
 export async function targetSnippet(

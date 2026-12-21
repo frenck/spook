@@ -1,3 +1,4 @@
+import { t } from "../../../i18n.ts";
 import { validLinkId } from "../../../connection/entity-link.ts";
 import { displayName } from "../../../connection/home.ts";
 import type { Remote } from "../../../connection/session.ts";
@@ -46,7 +47,7 @@ function routes(through: unknown) {
       )
         continue;
       const label = displayName(way.name, displayName(way.id, ""));
-      if (label) paths.add(way.kind + " " + label);
+      if (label) paths.add(t(way.kind) + " " + label);
     }
   return [...paths];
 }
@@ -95,14 +96,14 @@ export async function xrayReferences(
         (row.device !== true || !validLinkId("device", impact.thing.device_id))
       )
         continue;
-      if (possible) via.push("device");
+      if (possible) via.push(t("device"));
       const role =
         Object.entries(roles)
           .filter(
             ([key]) => Array.isArray(row.roles) && row.roles.includes(key),
           )
-          .map(([, label]) => label)
-          .join(", ") || "Reference";
+          .map(([, label]) => t(label))
+          .join(", ") || t("Reference");
       const kind = group === "dashboard" ? "dashboard" : "entity";
       const ids = group === "helper" ? row.id.split(", ") : [row.id];
       for (const target of ids) {

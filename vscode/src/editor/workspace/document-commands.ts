@@ -1,3 +1,4 @@
+import { t } from "../../i18n.ts";
 import { commands, Uri, window, type TextDocument } from "vscode";
 import type { Remote } from "../../connection/session.ts";
 import type { DocumentRef, Draft } from "../drafts/draft.ts";
@@ -21,7 +22,9 @@ async function reportError(
     error.code === "unauthorized"
   ) {
     void window.showErrorMessage(
-      "Home Assistant denied access. Your draft is still open. Reconnect with an administrator account and review it before saving again.",
+      t(
+        "Home Assistant denied access. Your draft is still open. Reconnect with an administrator account and review it before saving again.",
+      ),
     );
     return;
   }
@@ -34,14 +37,14 @@ async function reportError(
   ) {
     const choice = await window.showWarningMessage(
       error.message,
-      "Review File",
+      t("Review File"),
     );
-    if (choice !== "Review File") return;
+    if (!choice) return;
     try {
       await error.review();
     } catch {
       void window.showInformationMessage(
-        "Could not open the linked file for review.",
+        t("Could not open the linked file for review."),
       );
     }
     return;
@@ -53,30 +56,31 @@ async function reportError(
       (command === "saveDocument" && error.code === "uncertain_save"))
   ) {
     if (doc?.uri.scheme !== "spook" || doc.isClosed) return;
+    const compare = { title: t("Compare with Saved") };
     const choice =
       error.code === "uncertain_save"
         ? await window.showWarningMessage(
-            "Home Assistant may have saved your changes. Your draft is still here. Once connected, compare the two before saving again.",
-            "Compare with Saved",
+            t(
+              "Home Assistant may have saved your changes. Your draft is still here. Once connected, compare the two before saving again.",
+            ),
+            compare,
           )
         : await window.showWarningMessage(
             error.message,
-            "Resolve Changes…",
-            "Compare with Saved",
+            { title: t("Resolve Changes…") },
+            compare,
           );
     if (choice && !doc.isClosed) {
       await window.showTextDocument(doc);
       await commands.executeCommand(
-        choice === "Compare with Saved"
-          ? "spook.compareDocument"
-          : "spook.resolveChanges",
+        choice === compare ? "spook.compareDocument" : "spook.resolveChanges",
         doc.uri,
       );
     }
     return;
   }
   void window.showErrorMessage(
-    error instanceof Error ? error.message : "Could not edit this draft.",
+    error instanceof Error ? error.message : t("Could not edit this draft."),
   );
 }
 
@@ -86,14 +90,19 @@ export function documentCommands(
   openReference: (
     remote: Remote,
     ref: DocumentRef,
+    rename?: ExplorerFile,
   ) => Promise<TextDocument | undefined>,
   display: () => void,
 ) {
-  async function resolve(target: Target) {
+  async function resolve(target: Target, name: string) {
     const active = window.activeTextEditor?.document;
     if (!target) return active;
     if (!(target instanceof Uri)) {
-      const doc = await openReference(target.remote, target.ref);
+      const doc = await openReference(
+        target.remote,
+        target.ref,
+        name === "renameDocument" ? target : undefined,
+      );
       if (target.remote === current()) return doc;
       return;
     }
@@ -113,18 +122,18 @@ export function documentCommands(
       async (target?: Target) => {
         let doc: TextDocument | undefined;
         try {
-          doc = await resolve(target);
+          doc = await resolve(target, name);
           if (!doc || doc.uri.scheme !== "spook")
-            throw new Error("Select a Spook draft first.");
+            throw new Error(t("Select a Spook draft first."));
           const { draft } = file(doc.uri);
           if (
             draft.isNew &&
             !["saveDocument", "revertLocal", "duplicateDocument"].includes(name)
           )
-            throw new Error("Save this draft to Home Assistant first.");
+            throw new Error(t("Save this draft to Home Assistant first."));
           if (draft.busy)
             throw new Error(
-              "An operation is already in progress for this draft.",
+              t("An operation is already in progress for this draft."),
             );
           draft.busy = true;
           try {

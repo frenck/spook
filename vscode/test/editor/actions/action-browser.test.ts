@@ -1,3 +1,4 @@
+import { useDutch } from "../../dutch.ts";
 import assert from "node:assert/strict";
 import { registerHooks } from "node:module";
 import test from "node:test";
@@ -286,7 +287,7 @@ test("connected catalog tree", async (t) => {
 
   await t.test(
     "drag a catalog row onto a matching slot, once, for the same home only",
-    async () => {
+    async (t) => {
       const controller = window.view.dragAndDropController;
       const { provider: drop, metadata } = window.drop;
       assert.deepEqual(metadata.dropMimeTypes, controller.dragMimeTypes);
@@ -371,11 +372,30 @@ test("connected catalog tree", async (t) => {
       assert.equal(await dropAt(), undefined);
       linked = data;
       assert.deepEqual(warnings, [
-        "Drop the action on a blank action row or an empty list such as actions: [].",
+        "Drop on a blank row in actions or on an empty list such as actions: [].",
         "Drop it on an automation or script linked to this home.",
       ]);
       warnings.length = 0;
 
+      await t.test(
+        "Dutch drop instructions preserve the YAML key",
+        async (context) => {
+          useDutch(context);
+          sourceText = "triggers: []";
+          assert.equal(await dropAt(), undefined);
+          assert.deepEqual(warnings, [
+            "Zet het onderdeel neer op een lege regel in actions of op een lege lijst zoals actions: [].",
+          ]);
+          warnings.length = 0;
+          sourceText = "actions: []";
+          const { unavailableEntry } =
+            await import("../../../src/editor/actions/catalog.ts");
+          assert.equal(
+            unavailableEntry("condition"),
+            "Deze voorwaarde is niet beschikbaar. Vernieuw de catalogus.",
+          );
+        },
+      );
       // A refresh or reconnect retires the drag.
       browser.connect({} as Remote, home());
       assert.equal(await dropAt(), undefined);

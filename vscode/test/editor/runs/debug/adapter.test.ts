@@ -396,3 +396,156 @@ test("current and earlier visits keep distinct nested variable handles until con
     );
   }
 });
+
+test("current scope comes before recorded changes and expires on resume", async () => {
+  const { adapter, send } = await setup();
+  await adapter.hit({ ...visit, scope: [{ name: "lux", value: "12" }] });
+  const result = await send("scopes", { frameId: 1 });
+  const { scopes } = result.body as {
+    scopes: { name: string; variablesReference: number; expensive: boolean }[];
+  };
+  assert.deepEqual(
+    scopes.map((s) => [s.name, s.expensive]),
+    [
+      ["Current variables", false],
+      ["Recorded variable changes", true],
+    ],
+  );
+  const variablesReference = scopes[0].variablesReference;
+  assert.deepEqual((await send("variables", { variablesReference })).body, {
+    variables: [{ name: "lux", value: "12", variablesReference: 0 }],
+  });
+  await send("continue", { threadId: 1 });
+  assert.equal(
+    (await send("variables", { variablesReference })).success,
+    false,
+  );
+});
+
+test("enclosing frames share paused values without leaking the innermost repeat or replaying history", async () => {
+  const { adapter, source, send } = await setup();
+  const outer = "sequence/1";
+  const inner = outer + "/repeat/sequence/0";
+  const branch = inner + "/repeat/sequence/0";
+  const path = branch + "/then/0";
+  source.paths.set(inner, 10);
+  source.paths.set(branch, 14);
+  source.paths.set(path, 18);
+  source.inspect = async () => ({
+    current: [],
+    earlier: [
+      { path: outer, line: 6, variables: [{ name: "level", value: "7" }] },
+    ],
+  });
+  const hit = (runId: string, value: string) =>
+    adapter.hit({
+      runId,
+      path,
+      scope: [
+        { name: "level", value },
+        {
+          name: "repeat",
+          value: "1 field",
+          children: [{ name: "index", value: "2" }],
+        },
+      ],
+    });
+  await hit("first", "42");
+  await hit("second", "87");
+  const frames = async (threadId: number) => {
+    const { stackFrames } = (await send("stackTrace", { threadId })).body as {
+      stackFrames: { id: number }[];
+    };
+    return Promise.all(
+      stackFrames.map(async ({ id }) => {
+        const { scopes } = (await send("scopes", { frameId: id })).body as {
+          scopes: { name: string; variablesReference: number }[];
+        };
+        return scopes;
+      }),
+    );
+  };
+  const read = (variablesReference: number) =>
+    send("variables", { variablesReference });
+  const [leaf, condition, loop, parent] = await frames(1);
+  assert.equal(leaf[0].name, "Current variables");
+  assert.equal(condition[0].name, "Shared variables at pause");
+  assert.equal(condition[0].variablesReference, leaf[0].variablesReference);
+  assert.deepEqual(loop, condition);
+  const local = (await read(loop[0].variablesReference)).body as {
+    variables: { name: string; variablesReference: number }[];
+  };
+  assert.equal(local.variables[1].name, "repeat");
+  const index = local.variables[1].variablesReference;
+  assert.deepEqual((await read(index)).body, {
+    variables: [{ name: "index", value: "2", variablesReference: 0 }],
+  });
+  const level = (value: string) => ({
+    variables: [{ name: "level", value, variablesReference: 0 }],
+  });
+  assert.equal(parent[0].name, "Shared variables at pause");
+  assert.deepEqual(
+    (await read(parent[0].variablesReference)).body,
+    level("42"),
+  );
+  assert.deepEqual((await read(parent[1].variablesReference)).body, level("7"));
+  const other = (await frames(2))[3][0].variablesReference;
+  await send("continue", { threadId: 1 });
+  for (const reference of [
+    index,
+    loop[0].variablesReference,
+    parent[0].variablesReference,
+    parent[1].variablesReference,
+  ]) {
+    assert.equal((await read(reference)).success, false);
+  }
+  assert.deepEqual((await read(other)).body, level("87"));
+});
+
+test("parallel branches show distinct locations but one continue releases the whole run", async () => {
+  const { adapter, source, send, calls } = await setup();
+  const branches = [0, 1].map(
+    (i) => "sequence/0/parallel/" + i + "/sequence/0",
+  );
+  for (const [i, path] of branches.entries()) {
+    source.paths.set(path, 8 + i);
+    await adapter.hit({
+      ...visit,
+      path,
+      scope: [{ name: "lux", value: String(i) }],
+    });
+  }
+  for (const threadId of [1, 2]) {
+    const { stackFrames } = (await send("stackTrace", { threadId })).body as {
+      stackFrames: { id: number }[];
+    };
+    const [branch, parent] = stackFrames;
+    const { scopes } = (await send("scopes", { frameId: branch.id })).body as {
+      scopes: { name: string; variablesReference: number }[];
+    };
+    assert.equal(scopes[0].name, "Current variables");
+    const { variablesReference } = scopes[0];
+    assert.deepEqual((await send("variables", { variablesReference })).body, {
+      variables: [
+        { name: "lux", value: String(threadId - 1), variablesReference: 0 },
+      ],
+    });
+    assert.deepEqual((await send("scopes", { frameId: parent.id })).body, {
+      scopes: [],
+    });
+  }
+  await adapter.hit({ ...visit, runId: "other" });
+  assert.deepEqual((await send("threads")).body, {
+    threads: [
+      { id: 1, name: "Run 1 · " + branches[0] },
+      { id: 2, name: "Run 1 · " + branches[1] },
+      { id: 3, name: "Run 2" },
+    ],
+  });
+  await send("continue", { threadId: 2 });
+  assert.deepEqual((await send("threads")).body, {
+    threads: [{ id: 3, name: "Run 2" }],
+  });
+  assert.equal((await send("continue", { threadId: 1 })).success, false);
+  assert.deepEqual(calls, [[visit.runId, "continue"]]);
+});

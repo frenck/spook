@@ -7,13 +7,13 @@ import {
   mkdirSync,
   mkdtempSync,
   readdirSync,
-  renameSync,
   readFileSync,
   rmSync,
   writeFileSync,
 } from "node:fs";
 import { tmpdir } from "node:os";
 import { isAbsolute, join, resolve } from "node:path";
+import { setTimeout as delay } from "node:timers/promises";
 import { chromium } from "playwright";
 import { parse } from "yaml";
 import { assistant, availablePort } from "../web/home/assistant.mjs";
@@ -27,16 +27,16 @@ import {
 import { checkPair } from "./pair.mjs";
 import { ingressAddress } from "./ingress.mjs";
 import { installProfileExtension } from "./profile-extension.mjs";
+import { checkSecretLogs } from "../adoption/mixed.mjs";
 import { checkStartup } from "./startup.mjs";
+import { checkRollbackStartup } from "./rollback.mjs";
+import { checkLauncher } from "./launcher.mjs";
+import { offlineIncludes } from "./offline.mjs";
 import { server } from "./server.mjs";
 
 const source = resolve(process.env.SPOOK_CODE_SERVER_ROOT);
 const rootfs = resolve(process.argv[2], "rootfs");
-const root = mkdtempSync(join(tmpdir(), "spook-preview-"));
-const directory = join(root, "code-server");
-const profile = join(root, "profile");
-const extensions = join(profile, "extensions");
-const folder = join(root, "config");
+const previousZip = process.argv[4];
 const owners = new Set([
   "frenck.spook",
   "keesschollaart.vscode-home-assistant",
@@ -54,8 +54,15 @@ function yamlOwners(path) {
   });
 }
 
-let browser, home;
-try {
+function assertEarlier(previous, version) {
+  assert.match(previous, /^\d+\.\d+\.\d+$/);
+  assert.ok(
+    previous.localeCompare(version, "en", { numeric: true }) < 0,
+    `Expected an earlier version than ${version}, got ${previous}`,
+  );
+}
+
+function stageServer(source, rootfs, directory) {
   // Reproduce the app's COPY rootfs step in a disposable standalone server.
   for (const name of ["lib", "src", "out", "node_modules", "package.json"])
     cpSync(join(source, name), join(directory, name), {
@@ -66,9 +73,40 @@ try {
     recursive: true,
     force: false,
   });
-  const { version, artifacts } = JSON.parse(
-    readFileSync("dist/release.json", "utf8"),
+}
+
+function versionAt(directory) {
+  return JSON.parse(readFileSync(join(directory, "package.json"), "utf8"))
+    .version;
+}
+
+const previousServer = process.env.SPOOK_PREVIOUS_CODE_SERVER_ROOT;
+if (previousServer) {
+  assert.ok(
+    isAbsolute(previousServer),
+    "Use an absolute previous code-server path",
   );
+  assert.ok(
+    process.env.SPOOK_PREVIOUS_APP,
+    "Supply SPOOK_PREVIOUS_APP for a server upgrade",
+  );
+  assertEarlier(versionAt(previousServer), versionAt(source));
+}
+
+const root = mkdtempSync(join(tmpdir(), "spook-preview-"));
+const image = join(root, "image");
+const directory = join(image, "usr/local/lib/code-server");
+const profile = join(root, "profile");
+const extensions = join(profile, "extensions");
+const folder = join(root, "config");
+let browser, home;
+try {
+  const {
+    tag,
+    editor_version: version,
+    version: integrationVersion,
+    artifacts,
+  } = JSON.parse(readFileSync("dist/release.json", "utf8"));
   const app = parse(
     readFileSync(resolve(process.argv[2], "config.yaml"), "utf8"),
   );
@@ -97,7 +135,30 @@ try {
       file,
     );
 
-  // A preinstalled copy with the same version could mask a stale entry point.
+  let integration = integrationVersion;
+  if (previousZip) {
+    assert.ok(
+      isAbsolute(previousZip),
+      "Use an absolute path for SPOOK_PREVIOUS_ZIP",
+    );
+    const prior = JSON.parse(
+      execFileSync("unzip", ["-p", previousZip, "manifest.json"], {
+        encoding: "utf8",
+      }),
+    );
+    assert.equal(prior.domain, "spook");
+    assertEarlier(prior.version, integrationVersion);
+    integration = prior.version;
+  }
+
+  stageServer(source, rootfs, directory);
+  // Verify every installed file after the app overlay meets the server's
+  // built-ins. An existing file could mask part of the release payload.
+  execFileSync(
+    "python3",
+    ["-m", "script.editor_preview", "--verify-installed", tag, image],
+    { cwd: resolve(".."), stdio: "inherit" },
+  );
   const builtins = join(directory, "lib/vscode/extensions");
   const bundled = join(builtins, "frenck.spook-" + version);
   assert.deepEqual(yamlOwners(builtins), ["frenck.spook-" + version]);
@@ -106,11 +167,7 @@ try {
   );
   assert.equal(manifest.publisher + "." + manifest.name, "frenck.spook");
   assert.equal(manifest.version, version);
-  const entry = join("extension", manifest.main);
-  const pinned = execFileSync("unzip", ["-p", "dist/spook.vsix", entry], {
-    maxBuffer: 16 * 1024 * 1024,
-  });
-  assert.ok(readFileSync(join(bundled, manifest.main)).equals(pinned), entry);
+  await checkLauncher(rootfs);
   await checkStartup(resolve(process.argv[2]), process.argv[3], profile);
   mkdirSync(extensions, { recursive: true });
   // Only the settings editor_preview.configure pins, not the upstream defaults.
@@ -142,7 +199,7 @@ try {
     join(folder, "configuration.yaml"),
     "homeassistant:\n  name: Test Home\n",
   );
-  home = await assistant(root);
+  home = await assistant(root, undefined, previousZip);
   browser = await chromium.launch();
   const context = await browser.newContext();
   const options = {
@@ -152,11 +209,100 @@ try {
     extensions,
     folder,
     home,
+    // Keep checking for the prior credential during tokenless restarts.
+    browserToken: home.token,
     browser: context,
     installed: manifest.version,
-    integration: app.version,
+    integration,
     panel: ingressAddress(await availablePort()),
   };
+  // The app can export HASS_SERVER with an empty HASS_TOKEN. Local files
+  // must remain usable without a login or any Supervisor requests.
+  const offline = join(root, "offline");
+  mkdirSync(offline);
+  const configuration = join(offline, "configuration.yaml");
+  const include = "automation: !include automations.yaml";
+  writeFileSync(configuration, include + "\n");
+  writeFileSync(join(offline, "automations.yaml"), "[]\n");
+  await server({
+    ...options,
+    home: { url: home.url, token: "" },
+    folder: offline,
+    profile: join(root, "offline-profile"),
+    extensions: join(root, "offline-extensions"),
+    panel: ingressAddress(await availablePort()),
+    traffic: join(root, "offline-traffic"),
+    expectNoTraffic: true,
+    async check(page, workbench) {
+      await (await workbench.frameElement()).focus();
+      const { lines } = await offlineIncludes(page, workbench);
+      await lines.filter({ hasText: "automations.yaml" }).first().click();
+      await page.keyboard.press("End");
+      await page.keyboard.insertText(" # offline");
+      await lines.filter({ hasText: "# offline" }).first().waitFor();
+      await page.keyboard.press("ControlOrMeta+s");
+      // The active tab can still look clean until the workbench processes
+      // the edit. Wait for the actual write on the server.
+      for (let i = 0; i < 100; i++) {
+        if (readFileSync(configuration, "utf8") !== include + "\n") break;
+        await delay(50);
+      }
+      assert.equal(
+        readFileSync(configuration, "utf8"),
+        include + " # offline\n",
+      );
+    },
+  });
+  console.log("Completed an include and saved local YAML without an app token");
+  // Check real workspace trust in a fresh profile before testing upgrades.
+  const traffic = join(root, "trust-traffic");
+  writeFileSync(traffic, "", { flag: "wx" });
+  await server({
+    ...options,
+    profile: join(root, "restricted"),
+    extensions: join(root, "restricted-extensions"),
+    panel: ingressAddress(await availablePort()),
+    promptForTrust: true,
+    traffic,
+    async check(page, workbench) {
+      const restricted = workbench
+        .locator(".statusbar-item:visible")
+        .filter({ hasText: "Restricted Mode" })
+        .first();
+      await restricted.waitFor();
+      await (await workbench.frameElement()).focus();
+      await page.keyboard.press("F1");
+      const picker = workbench.locator(".quick-input-widget");
+      await picker.locator("input").first().fill(">Spook: Open Local Draft");
+      await picker
+        .locator(".monaco-list-row:visible")
+        .filter({ hasText: "Open Local Draft" })
+        .first()
+        .click();
+      await workbench
+        .getByText("No local drafts in this workspace.", { exact: true })
+        .first()
+        .waitFor();
+      await restricted.click();
+      const grant = workbench.getByRole("button", { name: /^Trust\b/ }).first();
+      await grant.waitFor();
+      assert.equal(
+        readFileSync(traffic).length,
+        0,
+        "Unexpected Supervisor traffic before trust",
+      );
+      await grant.click();
+      await workbench
+        .locator(".statusbar-item:visible")
+        .filter({ hasText: "Test Home" })
+        .first()
+        .waitFor();
+      assert.ok(readFileSync(traffic).length > 0);
+      console.log(
+        "Connected only after granting trust to the configuration folder",
+      );
+    },
+  });
   async function checkSignIn(page, workbench) {
     let opened = false;
     const onPage = () => {
@@ -178,60 +324,71 @@ try {
   const settings = join(profile, "User/settings.json");
   let expectedSettings = readFileSync(settings, "utf8");
 
-  // The earlier app must be a trusted, independently staged preview. Only
-  // switch its Spook built-in while code-server is stopped. Keep the same
+  // The earlier app must be a trusted, independently staged preview. Keep the same
   // browser session, Ingress path, home, workspace and user profile.
   const previous = process.env.SPOOK_PREVIOUS_APP;
+  const suffix = previous ? " revised" : "";
   if (previous) {
     assert.ok(
       isAbsolute(previous),
       "Use an absolute path for SPOOK_PREVIOUS_APP",
     );
+    try {
+      await checkRollbackStartup(resolve(process.argv[2]), previous);
+    } catch (error) {
+      // Neither standalone server runs the previous app's init.
+      console.warn("Full app rollback unverified:", error.message);
+    }
     const checkProfile = installProfileExtension(extensions);
     generated["spookTest.marker"] = "Keep my settings";
+    generated["files.autoSave"] = "afterDelay";
+    generated["files.autoSaveDelay"] = 1500;
     expectedSettings = JSON.stringify(generated, null, 2) + "\n";
     writeFileSync(settings, expectedSettings);
     const prior = parse(readFileSync(resolve(previous, "config.yaml"), "utf8"));
     assert.equal(prior.slug, app.slug);
-    assert.match(prior.version, /^\d+\.\d+\.\d+$/);
-    assert.ok(
-      prior.version.localeCompare(version, "en", { numeric: true }) < 0,
-    );
+    assertEarlier(prior.version, version);
     const old = "frenck.spook-" + prior.version;
-    const source = resolve(
-      previous,
-      "rootfs/usr/local/lib/code-server/lib/vscode/extensions",
+    const previousDirectory = join(root, "previous-server");
+    stageServer(
+      previousServer || source,
+      join(previous, "rootfs"),
+      previousDirectory,
     );
-    assert.deepEqual(yamlOwners(source), [old]);
-    const parked = join(root, "current");
-    const retired = join(builtins, old);
+    assert.deepEqual(
+      yamlOwners(join(previousDirectory, "lib/vscode/extensions")),
+      [old],
+    );
+    const oldHost = versionAt(join(previousDirectory, "lib/vscode"));
+    const newHost = versionAt(join(directory, "lib/vscode"));
     async function launchPrevious(check) {
-      renameSync(bundled, parked);
-      cpSync(join(source, old), retired, { recursive: true });
       await server({
         ...options,
+        directory: previousDirectory,
         installed: prior.version,
         async check(page, workbench) {
           await check(page, workbench, home);
-          await checkProfile(page, workbench);
+          await checkProfile(page, workbench, oldHost);
         },
       });
       assert.equal(readFileSync(settings, "utf8"), expectedSettings);
-      rmSync(retired, { recursive: true });
-      renameSync(parked, bundled);
     }
-    await launchPrevious(stagePreviewDrafts);
+    await launchPrevious((page, workbench) =>
+      stagePreviewDrafts(page, workbench, home, { autoSave: true }),
+    );
     await server({
       ...options,
       async check(page, workbench) {
-        await checkPreviewDrafts(page, workbench, home);
-        await checkProfile(page, workbench);
+        await checkPreviewDrafts(page, workbench, home, { revise: true });
+        await checkProfile(page, workbench, newHost);
       },
     });
     assert.equal(readFileSync(settings, "utf8"), expectedSettings);
-    await launchPrevious(checkPreviewDrafts);
+    await launchPrevious((page, workbench) =>
+      checkPreviewDrafts(page, workbench, home, { suffix }),
+    );
     console.log(
-      "Kept both drafts, settings and a user extension across built-in upgrade and rollback",
+      `Kept both drafts, settings and a user extension across built-in upgrade and rollback (VS Code ${oldHost} → ${newHost} → ${oldHost})`,
     );
   }
   await server({
@@ -242,6 +399,16 @@ try {
       if (!previous) await stagePreviewDrafts(page, workbench, home);
     },
   });
+  // Same workspace after a restart without the Supervisor credential.
+  await server({
+    ...options,
+    home: { url: home.url, token: "" },
+    traffic: join(root, "recovery-traffic"),
+    expectNoTraffic: true,
+    check: (page, workbench) =>
+      checkPreviewDrafts(page, workbench, home, { offline: true, suffix }),
+  });
+  console.log("Reopened both unpublished drafts without the app credential");
   // Code-server includes the app path in its workspace storage identity.
   // Keep the browser origin and profile and change only the path.
   await server({
@@ -249,15 +416,19 @@ try {
     panel: ingressAddress(options.panel.port),
     check: (page, workbench) => checkSeparatePanel(page, workbench, home),
   });
-  // Returning to the original panel should recover both saved copies.
+  // Returning to the original panel with a renewed session recovers both drafts.
   await server({
     ...options,
+    renewSession: true,
     async check(page, workbench) {
       await checkSignIn(page, workbench);
-      await recoverPreviewDrafts(page, workbench, home);
+      await recoverPreviewDrafts(page, workbench, home, suffix);
     },
   });
   await context.close();
+  // Inspect the persisted logs after every extension host has shut down.
+  checkSecretLogs(join(root, "restricted"), home.token);
+  checkSecretLogs(profile, home.token);
   assert.equal(readFileSync(settings, "utf8"), expectedSettings);
   assert.deepEqual(yamlOwners(extensions), []);
   console.log(

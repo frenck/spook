@@ -1,3 +1,4 @@
+import { t } from "../../../i18n.ts";
 import type { HoverCard } from "../../hover/hover-card.ts";
 import { signature, type Callable } from "../template-functions.ts";
 import descriptions from "./helpers.json" with { type: "json" };
@@ -30,18 +31,20 @@ export function helperCard(fn: Callable): HoverCard | undefined {
       ? name + "_test"
       : name);
   const known = Object.hasOwn(descriptions, slug) && !extra;
-  const description =
-    extra ??
-    (known ? descriptions[slug as keyof typeof descriptions] : fn.description);
+  const description = extra
+    ? t(extra)
+    : known
+      ? t(descriptions[slug as keyof typeof descriptions])
+      : fn.description;
   if (!description && !fn.parameters) return;
   return {
     kind: "template",
     title: fn.parameters ? signature(fn) : name,
     value: test
-      ? "Jinja test"
+      ? t("Jinja test")
       : kind === "filter"
-        ? "Jinja filter"
-        : "Template function",
+        ? t("Jinja filter")
+        : t("Template function"),
     description,
     docs: known
       ? "/template-functions/" + slug + "/"
@@ -82,8 +85,8 @@ export function methodCard(name: string): HoverCard | undefined {
   return {
     kind: "template",
     title: "." + name + "()",
-    value: "Method",
-    description,
+    value: t("Method"),
+    description: t(description),
     docs:
       name === "strftime" || name === "isoformat"
         ? "/docs/templating/dates-and-times/"

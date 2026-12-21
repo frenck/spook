@@ -1,3 +1,4 @@
+import { compareText, compareNames, t } from "../../../i18n.ts";
 import { definitionSource } from "../../navigation/entities/identity.ts";
 import { domainName, type DomainTitles } from "../../home/domain-names.ts";
 import type { Entity } from "../../home/entities.ts";
@@ -9,6 +10,8 @@ export type Branch = {
   kind: "floor" | "area" | "device" | "group" | "domain" | "label";
   id: string;
   name: string;
+  icon?: string;
+  level?: number;
   esphome?: boolean;
   members: (Branch | Leaf)[];
   readonly children: (Branch | Leaf)[];
@@ -36,16 +39,11 @@ export type Leaf = {
   domainTitles?: DomainTitles;
 };
 
-const names = new Intl.Collator(undefined, {
-  numeric: true,
-  sensitivity: "base",
-});
-
 function order(a: Branch | Leaf, b: Branch | Leaf) {
   return (
     Number(a.kind === "entity") - Number(b.kind === "entity") ||
-    names.compare(a.name, b.name) ||
-    a.id.localeCompare(b.id)
+    compareNames(a.name, b.name) ||
+    compareText(a.id, b.id)
   );
 }
 
@@ -57,7 +55,7 @@ function count(branch: Branch) {
 
 function branch(
   kind: Branch["kind"],
-  { id, name }: Pick<Target, "id" | "name">,
+  { id, name, icon, level }: Pick<Target, "id" | "name" | "icon" | "level">,
 ): Branch {
   // Build and scan memberships without comparing names. Only expanding a
   // branch needs display order, and its membership is fixed after loading.
@@ -67,6 +65,8 @@ function branch(
     kind,
     id,
     name: name ?? id,
+    icon,
+    level,
     members,
     get children() {
       if (!ordered) {
@@ -90,9 +90,12 @@ export function inventory(
   const entities = new Map<string, Leaf>();
   const noFloor = branch("group", {
     id: "no-floor",
-    name: "Areas without a floor",
+    name: t("Areas without a floor"),
   });
-  const unassigned = branch("group", { id: "unassigned", name: "Unassigned" });
+  const unassigned = branch("group", {
+    id: "unassigned",
+    name: t("Unassigned"),
+  });
 
   for (const target of registry?.targets("floor") ?? [])
     floors.set(target.id, branch("floor", target));
@@ -169,7 +172,16 @@ export function inventory(
     add(target.id, target);
   for (const id of byId.keys()) if (!entities.has(id)) add(id);
 
-  const roots = [...floors.values()].sort(order);
+  // Ground up, then basements from the nearest down. Older homes may omit levels.
+  const roots = [...floors.values()].sort((a, b) => {
+    const left = a.level ?? Infinity;
+    const right = b.level ?? Infinity;
+    return (
+      Number(left < 0) - Number(right < 0) ||
+      Math.abs(left) - Math.abs(right) ||
+      order(a, b)
+    );
+  });
   for (const group of [noFloor, unassigned])
     if (group.members.length) roots.push(group);
   for (const root of roots) count(root);
@@ -204,5 +216,20 @@ export function inventory(
     return result;
   }
 
-  return { roots, entities, groupedBy };
+  function deviceLocation(id: string) {
+    const location = registry?.membership("device", id);
+    return {
+      areaName: location?.area && areas.get(location.area)?.name,
+      floorName: location?.floor && floors.get(location.floor)?.name,
+    };
+  }
+  function deviceDetails(id: string) {
+    const device = registry?.lookup("device", id);
+    if (!device) return;
+    return {
+      target: { id, name: device.name ?? id, ...deviceLocation(id) },
+      leaves: [...entities.values()].filter((leaf) => leaf.device === id),
+    };
+  }
+  return { roots, entities, groupedBy, deviceLocation, deviceDetails };
 }

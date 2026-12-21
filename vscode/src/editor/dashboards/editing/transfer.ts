@@ -1,3 +1,4 @@
+import { t } from "../../../i18n.ts";
 import { isMap, isScalar, isSeq, Pair, type YAMLMap } from "yaml";
 import { cardAt, matchesDashboardYaml, span, viewLayout } from "./cards.ts";
 
@@ -192,7 +193,7 @@ export function cardTransfer(
 
   views.items.forEach((view, i) => {
     if (!isMap(view) || view.has("strategy")) return;
-    const detail = "View " + (i + 1);
+    const detail = t("View {0}", i + 1);
     const name = title(view, detail);
     const layout = viewLayout(view);
     if (layout === "masonry" || layout === "panel" || layout === "sidebar") {
@@ -209,7 +210,7 @@ export function cardTransfer(
           (section.has("type") && section.get("type") !== "grid")
         )
           return;
-        const part = "Section " + (j + 1);
+        const part = t("Section {0}", j + 1);
         offer(
           section,
           name + " › " + sidebar + title(section, part),
@@ -219,7 +220,7 @@ export function cardTransfer(
     }
     sections(view, "");
     const sidebar = view.get("sidebar", true);
-    if (isMap(sidebar)) sections(sidebar, "Sidebar · ");
+    if (isMap(sidebar)) sections(sidebar, t("Sidebar") + " · ");
   });
   if (!validSource || !targets.length) return;
   function change(index: number, copy: boolean) {

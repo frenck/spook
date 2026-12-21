@@ -1,3 +1,4 @@
+import { t } from "../../i18n.ts";
 import { isMap, type YAMLMap } from "yaml";
 import type { Remote } from "../../connection/session.ts";
 import { actionName, actionSteps } from "../completion/action-position.ts";
@@ -57,6 +58,7 @@ export async function resolvedTargets(
   remote: Remote,
   source: CompletionSource,
   cancelled: () => boolean,
+  parsed?: Parameters<typeof parseTargetDocument>[1],
 ): Promise<Node | undefined> {
   const stale = () => cancelled() || !source.current();
   if (
@@ -66,7 +68,7 @@ export async function resolvedTargets(
     !source.text.includes("target")
   )
     return;
-  const root = parseTargetDocument(source.text);
+  const root = parseTargetDocument(source.text, parsed);
   if (
     !root ||
     root.has("blueprint") ||
@@ -76,40 +78,55 @@ export async function resolvedTargets(
 
   let partial = false;
   const children: Node[] = [];
-  const cache = new Map<string, string[]>();
+  const steps = [];
+  const requests = new Map<string, NonNullable<ReturnType<typeof selector>>>();
   for (const step of actionSteps(root)) {
     const name = actionName(step);
     const block = step.get("target", true);
     if (!name || !isMap(block) || !block.range || ambiguous(step)) continue;
     const target = selector(block);
     if (!target) continue;
-    if (children.length === maxSteps) {
+    if (steps.length === maxSteps) {
       partial = true;
       break;
     }
     const key = JSON.stringify(target, [...targetFields, "exclude"]);
-    let ids = cache.get(key);
-    if (!ids) {
-      if (stale()) return;
-      try {
-        const raw = await remote.client.request("explain_target", { target });
-        if (stale()) return;
-        ids = targetChange(undefined, explanation(raw)).added;
-        cache.set(key, ids);
-      } catch {
-        // Older homes may not support target explanations.
-        partial = true;
-        break;
-      }
-    }
-    const id = "resolved-targets/" + children.length;
+    requests.set(key, target);
     const place = {
       start: source.start + block.range[0],
       end: source.start + block.range[1],
     };
+    steps.push({ name, key, target, place });
+  }
+
+  // Probe support once before overlapping up to four distinct lookups.
+  const entries = [...requests];
+  const answers = new Map<string, string[]>();
+  while (entries.length) {
+    if (stale()) return;
+    const batch = entries.splice(0, answers.size ? 4 : 1);
+    const results = await Promise.allSettled(
+      batch.map(async ([key, target]) => {
+        if (stale()) return;
+        const raw = await remote.client.request("explain_target", { target });
+        if (!stale())
+          answers.set(key, targetChange(undefined, explanation(raw)).added);
+      }),
+    );
+    if (stale()) return;
+    if (results.some((result) => result.status === "rejected")) {
+      partial = true;
+      break;
+    }
+  }
+
+  for (const { name, key, target, place } of steps) {
+    const ids = answers.get(key);
+    if (!ids) continue;
+    const id = "resolved-targets/" + children.length;
     const count =
       ids.length > maxEntities
-        ? `${maxEntities} of ${ids.length}`
+        ? t("{0} of {1}", maxEntities, ids.length)
         : String(ids.length);
     const selectors = targetFields.flatMap((field) => target[field] ?? []);
     const summary =
@@ -134,10 +151,10 @@ export async function resolvedTargets(
   if (!children.length || stale()) return;
   return {
     id: "resolved-targets",
-    label: "Resolved targets",
+    label: t("Resolved targets"),
     description: partial
-      ? "Partial · Before action-specific filtering"
-      : "Before action-specific filtering",
+      ? t("Partial · Before action-specific filtering")
+      : t("Before action-specific filtering"),
     icon: "target",
     children,
   };

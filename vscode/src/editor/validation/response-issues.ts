@@ -1,3 +1,4 @@
+import { t } from "../../i18n.ts";
 import { isScalar, type YAMLMap } from "yaml";
 import { mapping } from "../../protocol/values.ts";
 import { actionName } from "../completion/action-position.ts";
@@ -37,7 +38,7 @@ export function responseIssue(
       code: "action.response_required",
       start: offset + action.range[0],
       end: offset + action.range[1],
-      message: `“${id}” requires a response_variable to store its result.`,
+      message: t("“{0}” requires a response_variable to store its result.", id),
       replacements: [],
     };
   }
@@ -53,8 +54,10 @@ export function responseIssue(
     end: offset + key.range[1],
     message:
       id === "script.turn_on"
-        ? "script.turn_on starts a script without waiting for its result. Call the script directly to use response_variable."
-        : `“${id}” returns no data. Remove response_variable.`,
+        ? t(
+            "script.turn_on starts a script without waiting for its result. Call the script directly to use response_variable.",
+          )
+        : t("“{0}” returns no data. Remove response_variable.", id),
     replacements: [],
   };
 }

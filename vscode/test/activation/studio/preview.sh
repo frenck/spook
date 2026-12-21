@@ -16,5 +16,13 @@ curl --proto '=https' -fsSL --retry 3 --max-time 120 \
 uv run --frozen python -m script.editor_preview "$tag" "$archive" "$output"
 tar -xOzf "$archive" "app-vscode-$commit/vscode/rootfs/root/.code-server/settings.json" > "$defaults"
 cd vscode
-uv run --project .. --frozen --with home-assistant-frontend==20261125.5 \
-  --with rf-protocols==4.3.0 node test/activation/studio/preview.mjs "$output" "$defaults"
+# Always verify the matching pair. A trusted previous ZIP adds a separate
+# extension-first rehearsal with a fresh home and profile.
+preview() {
+  uv run --project .. --frozen --with home-assistant-frontend==20261125.5 \
+    --with rf-protocols==4.3.0 node test/activation/studio/preview.mjs "$output" "$defaults" "$@"
+}
+preview
+if [[ -n "${SPOOK_PREVIOUS_ZIP:-}" ]]; then
+  preview "$SPOOK_PREVIOUS_ZIP"
+fi

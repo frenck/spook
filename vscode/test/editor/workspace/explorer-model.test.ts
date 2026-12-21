@@ -1,9 +1,11 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { useDutch } from "../../dutch.ts";
 import type { Remote } from "../../../src/connection/session.ts";
 import {
   affectsCategories,
   affectsExplorer,
+  subscribeExplorerStates,
   explorerFolders,
   filterExplorer,
   pinnedFiles,
@@ -301,5 +303,109 @@ test("pins retain unavailable entities but skip missing files, mismatched kinds 
       { kind: "dashboard", id: "my-dash" },
     ]).map((file) => file.ref.id),
     ["automation.a"],
+  );
+});
+
+test("filter document changes at the home and ignore initial and irrelevant packets", async () => {
+  let receive!: (event: unknown) => void;
+  let count = 0;
+  let active = true;
+  const remote = {
+    client: {
+      async subscribe(type: string, fields: unknown, listener: typeof receive) {
+        assert.equal(type, "subscribe_entities");
+        assert.deepEqual(fields, {
+          include: { domains: ["automation", "script", "scene"] },
+        });
+        receive = listener;
+        return () => {};
+      },
+    },
+  } as unknown as Remote;
+  await subscribeExplorerStates(
+    remote,
+    () => active,
+    () => count++,
+    (states) => assert.deepEqual([...states], [["automation.hall", "off"]]),
+  );
+  receive({ a: { "automation.hall": {} } });
+  receive({ c: { "scene.hall": { "+": { s: "today" } } } });
+  receive({ c: { "script.hall": { "+": { a: { current: 1 } } } } });
+  receive({ r: ["sensor.unrelated"] });
+  assert.equal(count, 0);
+  receive({ a: { "scene.hall": {} } });
+  receive({ r: ["script.hall"] });
+  receive({ c: { "automation.hall": { "+": { s: "off" } } } });
+  receive({
+    c: { "scene.hall": { "+": { a: { friendly_name: "Evening" } } } },
+  });
+  receive({ c: { "script.hall": { "-": { a: ["icon"] } } } });
+  receive({ c: { "scene.hall": { "-": { a: ["friendly_name"] } } } });
+  receive({
+    c: {
+      "sensor.other": {},
+      "script.hall": { "+": { a: { icon: "mdi:lamp" } } },
+    },
+  });
+  assert.equal(count, 6);
+  active = false;
+  receive({ r: ["automation.hall"] });
+  assert.equal(count, 6);
+});
+
+test("only fall back to state events for unsupported filters on an active view", async () => {
+  for (const [active, code, expected] of [
+    [true, "error", 1],
+    [true, "unknown_command", 1],
+    [false, "error", 0],
+    [true, "unauthorized", 0],
+    [true, "disconnected", 0],
+  ] as const) {
+    let count = 0;
+    const remote = {
+      client: {
+        async subscribe(
+          type: string,
+          fields: unknown,
+          listener: (event: unknown) => void,
+        ) {
+          if (type === "subscribe_entities")
+            throw Object.assign(new Error(), { code });
+          assert.equal(type, "subscribe_events");
+          assert.deepEqual(fields, { event_type: "state_changed" });
+          listener({ data: { entity_id: "script.hall", new_state: null } });
+          return () => {};
+        },
+      },
+    } as unknown as Remote;
+    await subscribeExplorerStates(
+      remote,
+      () => active,
+      () => count++,
+      () => assert.fail(),
+    );
+    assert.equal(count, expected);
+  }
+});
+
+test("Dutch statuses are searchable without changing Explorer icons", async (context) => {
+  useDutch(context);
+  const roots = await explorerFolders(fixture());
+  assert.deepEqual(
+    roots.flatMap((root) =>
+      root.children.map((item) => [item.ref.id, item.fallback, item.status]),
+    ),
+    [
+      ["automation.a", "warning", "Niet beschikbaar"],
+      ["automation.hall", "circle-slash", "Uitgeschakeld"],
+      ["script.hall", "play-circle", "Actief"],
+      ["my-dash", "dashboard", undefined],
+    ],
+  );
+  assert.deepEqual(
+    filterExplorer(roots, "uitgeschakeld").flatMap((root) =>
+      root.children.map((item) => item.ref.id),
+    ),
+    ["automation.hall"],
   );
 });

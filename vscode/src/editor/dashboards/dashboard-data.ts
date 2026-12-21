@@ -2,7 +2,12 @@ import type { EditorClient } from "../../protocol/client.ts";
 import { mapping } from "../../protocol/values.ts";
 import { cached } from "../home/cache.ts";
 
-export type Dashboard = { path: string; title: string; editable: boolean };
+export type Dashboard = {
+  path: string;
+  title: string;
+  icon?: string;
+  editable: boolean;
+};
 export type Theme = {
   name: string;
   colors: { label: string; color: string }[];
@@ -25,6 +30,7 @@ export function dashboards(raw: unknown) {
     result.push({
       path: "/" + path,
       title: nameOf(entry.title) ?? path,
+      ...(nameOf(entry.icon) ? { icon: nameOf(entry.icon) } : {}),
       editable: entry.mode === "storage",
     });
   }

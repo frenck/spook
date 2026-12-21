@@ -1,14 +1,23 @@
+import { t } from "./i18n.ts";
+import "./initialize-i18n.ts";
+import { registerTerminal } from "./desktop/terminal/profile.ts";
 import { desktopSocket } from "./desktop/socket.ts";
 import type { PendingLogin } from "./connection/controller.ts";
 import { registerHandoff } from "./desktop/handoff/receiver.ts";
 import { studioSignIn } from "./desktop/studio-sign-in.ts";
 import { studioConnection, studioHost } from "./desktop/studio.ts";
+import { desktopMcp } from "./desktop/mcp-proxy.ts";
 import { sessionWatch } from "./desktop/session-watch.ts";
 import { Homes } from "./desktop/homes.ts";
 import { probeWebSocket } from "./desktop/diagnosis.ts";
-import { manageHomes, signOutHome } from "./desktop/connections/manage.ts";
+import {
+  manageHomes,
+  signOutHome,
+  signOutForRemote,
+} from "./desktop/connections/manage.ts";
 import { connectionUI } from "./desktop/connections/ui.ts";
 import { connectionFailure } from "./connection/diagnosis.ts";
+import { discover } from "./desktop/discovery.ts";
 import { pickHome } from "./desktop/picker.ts";
 import { homeURL, plainLAN, studioHome } from "./connection/home.ts";
 import {
@@ -32,14 +41,15 @@ export function activate(context: ExtensionContext) {
     if (!plainLAN(new URL(home))) return true;
     return (
       (await window.showWarningMessage(
-        `Connect to ${home} over unencrypted HTTP?`,
+        t("Connect to {0} over unencrypted HTTP?", home),
         {
           modal: true,
-          detail:
+          detail: t(
             "Only continue on a trusted network. Others on the network may be able to read your credentials. Use HTTPS when available.",
+          ),
         },
-        "Connect",
-      )) === "Connect"
+        t("Connect"),
+      )) !== undefined
     );
   }
   async function signIn(
@@ -71,7 +81,7 @@ export function activate(context: ExtensionContext) {
     return window.withProgress(
       {
         location: ProgressLocation.Notification,
-        title: "Sign in to Home Assistant in your browser",
+        title: t("Sign in to Home Assistant in your browser"),
         cancellable: true,
       },
       async (_, cancel) => {
@@ -116,7 +126,7 @@ export function activate(context: ExtensionContext) {
             home,
             undefined,
             signal,
-            "Home Assistant sign-in failed or timed out. Try again.",
+            t("Home Assistant sign-in failed or timed out. Try again."),
           );
           if (!cancel.isCancellationRequested && !signal?.aborted)
             void window.showErrorMessage(message);
@@ -129,18 +139,27 @@ export function activate(context: ExtensionContext) {
     );
   }
 
+  async function savedHomes() {
+    const entries = await homes.list();
+    if (studio && workspace.isTrusted)
+      entries.unshift({ home: studioHome, name: "Studio Code Server" });
+    return entries;
+  }
   const { disconnect, depart } = register(context, {
     desktop: true,
+    savedSignOut(remote) {
+      return signOutForRemote(deps, remote);
+    },
+    canRestoreWorkspace: async (home) => !inStudio && !!(await homes.get(home)),
     socket: desktopSocket,
     registerHandoff,
+    mcpProxy: inStudio ? undefined : desktopMcp,
+    registerTerminal: inStudio ? undefined : registerTerminal,
     probe: probeWebSocket,
     signIn,
-    async pick() {
-      const entries = await homes.list();
-      if (studio && workspace.isTrusted)
-        entries.unshift({ home: studioHome, name: "Studio Code Server" });
-      return pickHome(entries);
-    },
+    discoverHomes: inStudio ? undefined : discover,
+    savedHomes,
+    pick: async () => pickHome(await savedHomes()),
     async refresh(home, signal) {
       let watch: ReturnType<typeof sessionWatch> | undefined;
       const token = await refreshSaved(homes, home, signal, (saved) => {

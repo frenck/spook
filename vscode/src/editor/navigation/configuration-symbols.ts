@@ -1,3 +1,7 @@
+import {
+  conventions,
+  observeDefinition,
+} from "../configuration/conventions.ts";
 import { integrationMaps } from "../configuration/package-scope.ts";
 import {
   LineCounter,
@@ -11,6 +15,8 @@ import {
   type Node,
 } from "yaml";
 
+import { parsedSections, sectionMapping } from "../configuration/sections.ts";
+import { referenceRoles, rolesInMap } from "../search/reference-roles.ts";
 import { entityTokens } from "../search/search-matches.ts";
 import { collectScriptLinks } from "./script-links.ts";
 
@@ -63,11 +69,23 @@ export function configurationIndex(
   const references = collectScriptLinks(text, lines);
   const symbols: ConfigurationSymbol[] = [];
   const entities: EntityLink[] = [];
-  const result = { symbols, scripts: references.links, lines, entities };
+  const patterns = conventions();
+  const notificationScripts = new Set<number>();
+  const roles = new Map<number, string>();
+  const result = {
+    roles,
+    scriptLayout: undefined as "single" | "keyed" | undefined,
+    symbols,
+    scripts: references.links,
+    lines,
+    entities,
+    patterns,
+    notificationScripts,
+  };
   const flow =
     domain && domain !== "packages" && domain !== "homeassistant"
       ? domain === "automation" || domain === "script"
-      : /automation|script/.test(text);
+      : domain === "packages" || /automation|script|packages/.test(text);
   if (!flow && !/[a-z0-9_]\.[a-z0-9_]/.test(text)) return result;
   // IDs such as 0012 are strings. Never resolve a reference to find a label.
   const doc = parseDocument(text, {
@@ -79,7 +97,29 @@ export function configurationIndex(
   });
   if (doc.errors.length) return result;
   collectEntities(doc, text, entities);
+  // Store offsets and labels only. Reuse the syntax tree while it is live.
+  // A tag elsewhere in a package must not suppress a valid sibling section.
+  if (
+    entities.length &&
+    domain === "dashboard" &&
+    isMap(doc.contents) &&
+    !doc.warnings.length
+  )
+    result.roles = rolesInMap(text, "dashboard", doc.contents);
   if (!flow) return result;
+  if (entities.length) {
+    for (const part of parsedSections(text, domain, doc)) {
+      const row = sectionMapping(part);
+      if (!row) continue;
+      if (doc.warnings.length) {
+        for (const [offset, label] of referenceRoles(part.text, part.kind))
+          roles.set(part.start + offset, label);
+      } else {
+        for (const [offset, label] of rolesInMap(text, part.kind, row))
+          roles.set(offset, label);
+      }
+    }
+  }
   function add(
     kind: ConfigurationSymbol["kind"],
     row: unknown,
@@ -96,8 +136,18 @@ export function configurationIndex(
         : literal(identifier);
     if (key && !id) return;
     if (key) references.record(key, true);
-    if (body) references.calls(body);
+    const notifies = body && references.calls(body);
     const title = literal(alias);
+    if (
+      body &&
+      !body.has("blueprint") &&
+      !body.has("<<") &&
+      (body.has("use_blueprint") ||
+        (kind === "script"
+          ? body.has("sequence")
+          : body.has("actions") || body.has("action")))
+    )
+      observeDefinition(patterns, kind, body, id, title);
     const name = title?.trim() || id;
     const location =
       title && isScalar(alias)
@@ -105,6 +155,7 @@ export function configurationIndex(
         : (key ?? (id && isScalar(identifier) ? identifier : body));
     if (!name || !location?.range || !isNode(row) || !row.range) return;
     const start = key?.range?.[0] ?? row.range[0];
+    if (kind === "script" && notifies) notificationScripts.add(start);
     let end = row.range[1];
     while (end > start && /\s/.test(text[end - 1])) end--;
     const { line, col } = lines.linePos(location.range[0]);
@@ -137,6 +188,7 @@ export function configurationIndex(
         (isMap(sequence) && !sequence.has("sequence")) ||
         (isMap(blueprint) && blueprint.has("path")))
     ) {
+      result.scriptLayout = "single";
       add(
         "script",
         node,
@@ -150,6 +202,7 @@ export function configurationIndex(
       );
       return;
     }
+    if (included) result.scriptLayout = "keyed";
     for (const { key, value } of node.items) {
       if (
         isScalar(key) &&
@@ -171,7 +224,11 @@ export function configurationIndex(
   const root = doc.contents;
   if (domain === "automation") automations(root);
   else if (domain === "script") scripts(root, true);
-  else for (const map of integrationMaps(root, domain)) configuration(map);
+  else
+    for (const map of integrationMaps(root, domain)) {
+      if (map !== root) patterns.inlinePackages++;
+      configuration(map);
+    }
   return result;
 }
 

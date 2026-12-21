@@ -1,3 +1,5 @@
+import { t } from "../../i18n.ts";
+import { ruleList, timeUnit, weekdays, weekdayNames } from "./rule-format.ts";
 import type { YAMLMap } from "yaml";
 import { mapping } from "../../protocol/values.ts";
 import { entity, literal, scalar, validKeys, values } from "./state-config.ts";
@@ -14,7 +16,7 @@ function time(value: unknown): value is string {
 }
 
 function weekday(value: unknown): value is string {
-  return literal(value) && /^(mon|tue|wed|thu|fri|sat|sun)$/.test(value);
+  return literal(value) && weekdays.includes(value);
 }
 
 function pattern(unit: string, value: unknown) {
@@ -83,37 +85,39 @@ export function scheduleTrigger(
   if (Object.keys(result).length) return { trigger, ...result };
 }
 
-const list = new Intl.ListFormat("en", { type: "disjunction" });
-
 export function scheduleTriggerRule(config: unknown): string | undefined {
   if (!mapping(config)) return;
   if (config.trigger === "time") {
     const times = [config.at].flat();
     if (!times.length || times.length > 16 || !times.every(time)) return;
     const at = times.map((value) =>
-      clock.test(value) ? value : "the time set by " + value,
+      clock.test(value) ? value : t("the time set by {0}", value),
     );
-    let rule = "Fires at " + list.format(at);
+    const timeList = ruleList(at, "disjunction");
     if (config.weekday !== undefined) {
       const days = [config.weekday].flat();
       if (!days.length || days.length > 16 || !days.every(weekday)) return;
-      rule +=
-        " on " +
-        list.format(days.map((day) => day[0].toUpperCase() + day.slice(1)));
+      return t(
+        "Fires at {0} on {1}.",
+        timeList,
+        ruleList(weekdayNames(days, "short"), "disjunction"),
+      );
     }
-    return rule + ".";
+    return t("Fires at {0}.", timeList);
   }
   if (config.trigger === "sun") {
     const { event, offset = 0 } = config;
     if (event !== "sunrise" && event !== "sunset") return;
     const seconds = offsetSeconds(offset);
     if (seconds === undefined) return;
-    if (!seconds) return "Fires at " + event + ".";
+    if (!seconds) return t("Fires at {0}.", t(event));
     const scale = seconds % 60 ? 1 : seconds % 3600 ? 60 : 3600;
     const count = Math.abs(seconds) / scale;
     const unit = scale === 1 ? "second" : scale === 60 ? "minute" : "hour";
-    const direction = seconds < 0 ? "before" : "after";
-    return `Fires ${count} ${unit}${count === 1 ? "" : "s"} ${direction} ${event}.`;
+    const duration = timeUnit(count, unit);
+    return seconds < 0
+      ? t("Fires {0} before {1}.", duration, t(event))
+      : t("Fires {0} after {1}.", duration, t(event));
   }
   if (
     config.trigger !== "time_pattern" ||
@@ -131,19 +135,25 @@ export function scheduleTriggerRule(config: unknown): string | undefined {
     if (!pattern(unit, value)) return;
     if (value === "*") continue;
     const match = String(value).startsWith("/")
-      ? "divisible by " + String(value).slice(1)
+      ? t("divisible by {0}", String(value).slice(1))
       : String(value);
-    parts.push("the " + unit.slice(0, -1) + " is " + match);
+    parts.push(
+      unit === "hours"
+        ? t("the hour is {0}", match)
+        : unit === "minutes"
+          ? t("the minute is {0}", match)
+          : t("the second is {0}", match),
+    );
   }
   if (hours === "*" && Number(seconds) === 0) {
     if (minutes === "*" || minutes === "/1" || minutes === "/01")
-      return "Fires every minute.";
+      return t("Fires every minute.");
     if (
       typeof minutes === "string" &&
       minutes.startsWith("/") &&
       60 % Number(minutes.slice(1)) === 0
     )
-      return "Fires every " + Number(minutes.slice(1)) + " minutes.";
+      return t("Fires every {0} minutes.", Number(minutes.slice(1)));
   }
-  return "Fires when " + new Intl.ListFormat("en").format(parts) + ".";
+  return t("Fires when {0}.", ruleList(parts));
 }

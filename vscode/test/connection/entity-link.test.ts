@@ -12,6 +12,10 @@ test("Home Assistant links preserve a reverse-proxy prefix and use the frontend 
     base + "/config/entities?search=sensor.hall",
   );
   assert.equal(
+    entityLink(base, "helper", "input_number.hall"),
+    base + "/config/helpers?search=input_number.hall",
+  );
+  assert.equal(
     entityLink(base, "device", device),
     base + "/config/devices/device/" + device,
   );

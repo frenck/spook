@@ -1,17 +1,15 @@
 # Check the destination
 
-## Draft opened from Home Assistant
+## Draft opened from the Home Assistant sidebar
 
-**Compare with Saved** shows what would change. **Ctrl+S** (Mac **⌘S**) sends the draft to Home Assistant. Auto Save keeps it local. YAML comments and formatting can disappear when Home Assistant stores the document.
+**Auto Save** keeps a local draft. **Compare with Saved** shows what would change. Press **Ctrl+S** (Mac **⌘S**) to publish to Home Assistant. Comments and formatting can disappear when Home Assistant stores the document. Find unpublished changes in **Home Assistant → Local Drafts**.
 
-Spook checks YAML syntax locally. **Validate Draft in Home Assistant** sends the parsed configuration, including unsaved values. **Check Templates in Home Assistant** sends the entire YAML draft, including comments, if it contains templates. Neither command saves the draft or runs its actions.
+## File opened from Explorer
 
-Both automatic checks are off by default. In Settings, search for `@ext:frenck.spook checkOnEdit` to choose which checks to enable.
+**Save and Auto Save** write directly to the file. In a remote configuration workspace, that changes the file on your home. In a linked local folder, it changes your local copy.
 
-## File in your configuration folder
+## What gets checked before you save
 
-**Save** writes to disk. Linking adds editor assistance. It does not turn the file into a managed draft or reload Home Assistant.
+In a trusted workspace, automatic validation and template checks are on by default. Spook sends unsaved edits to your connected home for validation. Template checks include comments in the managed draft or the eligible automation and script sections of a linked or remote file. These checks do not save your work or run actions.
 
-## Return to an edit
-
-**Local Drafts** lists changes kept in this workspace. Open one to review it before publishing.
+To switch to manual checks, open Settings and search for `@ext:frenck.spook checkOnEdit`. Turn off `spook.validation.checkOnEdit` and `spook.templates.checkOnEdit`.

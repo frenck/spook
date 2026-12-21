@@ -1,3 +1,4 @@
+import { t } from "../../i18n.ts";
 import {
   CodeAction,
   CodeActionKind,
@@ -50,7 +51,7 @@ export function registerNavigationFixes(problems: DiagnosticCollection) {
           const from = display(issue.original);
           const to = display(issue.replacement);
           const fix = new CodeAction(
-            title + " from “" + from + "” to “" + to + "”",
+            t("{0} from “{1}” to “{2}”", t(title), from, to),
             CodeActionKind.QuickFix,
           );
           fix.diagnostics = [issue];
@@ -63,7 +64,7 @@ export function registerNavigationFixes(problems: DiagnosticCollection) {
           if (context.triggerKind !== CodeActionTriggerKind.Invoke) continue;
 
           const review = new CodeAction(
-            "Review “" + from + "” → “" + to + "”…",
+            t("Review “{0}” → “{1}”…", from, to),
             CodeActionKind.QuickFix,
           );
           review.diagnostics = [issue];

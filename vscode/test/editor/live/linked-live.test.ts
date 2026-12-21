@@ -53,7 +53,7 @@ function fixture(t: TestContext) {
   const events: string[] = [];
   let active: number | undefined;
   let remote: Remote | undefined = { home: "home", name: "Home" } as Remote;
-  let confirm!: (choice: string) => void;
+  let linked = true;
   let selection!: (event: { textEditor: typeof editor }) => void;
   let pending: Promise<void> | undefined;
   const idle = () => ({ dispose() {} });
@@ -71,16 +71,8 @@ function fixture(t: TestContext) {
       selection = listener;
       return idle();
     },
-    showInformationMessage(
-      _message: string,
-      options: { modal: boolean },
-      action: string,
-    ) {
-      assert.equal(options.modal, true);
-      assert.equal(action, "Start Live Checks");
-      return new Promise<string>((resolve) => {
-        confirm = resolve;
-      });
+    showInformationMessage() {
+      assert.fail("Live checks should not ask for confirmation");
     },
   });
   Object.assign(workspace, {
@@ -95,6 +87,7 @@ function fixture(t: TestContext) {
       assert.equal(document, doc);
       lookups++;
       await pending;
+      if (!linked || remote?.home !== "home") return;
       return {
         current: () => true,
         sections: documentSections(doc, "automation"),
@@ -132,12 +125,14 @@ function fixture(t: TestContext) {
     setHome(home?: string) {
       remote = home ? ({ home, name: home } as Remote) : undefined;
     },
-    async start(duringConfirmation?: () => void) {
-      const started = handlers.get("spook.startFileChecks")!();
-      await tick();
-      duringConfirmation?.();
-      confirm("Start Live Checks");
-      await started;
+    setLinked(value: boolean) {
+      linked = value;
+      live.stop();
+      live.refresh();
+    },
+    async start() {
+      live.autoStart();
+      t.mock.timers.tick(250);
       await tick();
     },
     stop: () => handlers.get("spook.stopFileChecks")!(),
@@ -156,15 +151,28 @@ function fixture(t: TestContext) {
   };
 }
 
-test("confirmation cannot start checks after switching homes", async (t) => {
+test("linking the active local file starts checks and unlinking clears them", async (t) => {
   const h = fixture(t);
-  await h.start(() => h.setHome("other"));
+  h.setLinked(false);
+  await h.move("Morning");
   assert.deepEqual(h.shown, []);
+  h.setLinked(true);
+  t.mock.timers.tick(250);
+  await tick();
+  assert.equal(h.active(), 0);
+  h.setLinked(false);
+  assert.equal(h.active(), undefined);
+  await h.move("Evening");
+  assert.deepEqual(h.shown, [0]);
 });
 
-test("confirmation cannot authorize an edit made while the dialog was open", async (t) => {
+test("an edit invalidates an automatic lookup in progress", async (t) => {
   const h = fixture(t);
-  await h.start(() => h.doc.version++);
+  const release = h.hold();
+  await h.start();
+  h.doc.version++;
+  release();
+  await tick();
   assert.deepEqual(h.shown, []);
 });
 
@@ -180,7 +188,7 @@ test("selection follows just the active automation until stopped", async (t) => 
   assert.equal(h.active(), undefined);
 });
 
-test("disconnect clears checks and reconnecting does not renew consent", async (t) => {
+test("disconnect clears checks and only the linked home resumes them", async (t) => {
   const h = fixture(t);
   await h.start();
   assert.equal(h.active(), 0);
@@ -189,11 +197,14 @@ test("disconnect clears checks and reconnecting does not renew consent", async (
   t.mock.timers.tick(500);
   await tick();
   assert.equal(h.active(), undefined);
+  h.setHome("other");
+  await h.move("Morning");
+  assert.equal(h.active(), undefined);
   h.setHome("home");
   h.live.refresh();
   t.mock.timers.tick(500);
   await tick();
-  assert.equal(h.active(), undefined);
+  assert.equal(h.active(), 0);
 });
 
 test("a late section lookup cannot restart stopped checks", async (t) => {
@@ -260,4 +271,35 @@ test("a stalled project lookup releases suspended subscriptions after two second
   await tick();
   assert.equal(h.active(), undefined);
   assert.deepEqual(h.shown, [0]);
+});
+
+test("remote YAML checks follow the cursor automatically and respect Stop", async (t) => {
+  const h = fixture(t);
+  h.doc.uri.scheme = "spook-config";
+  h.live.autoStart();
+  t.mock.timers.tick(500);
+  await tick();
+  assert.equal(h.active(), 0);
+  await h.move("Evening");
+  assert.equal(h.active(), text.indexOf("- alias: Evening"));
+  await h.stop();
+  h.live.refresh();
+  await h.move("Morning");
+  assert.equal(h.active(), undefined);
+});
+
+test("remote checks wait for trust and discard late results from a previous home", async (t) => {
+  const h = fixture(t);
+  h.doc.uri.scheme = "spook-config";
+  workspace.isTrusted = false;
+  await h.move("Evening");
+  assert.equal(h.lookups(), 0);
+  workspace.isTrusted = true;
+  const release = h.hold();
+  await h.move("Morning");
+  assert.equal(h.lookups(), 1);
+  h.setHome("other");
+  release();
+  await tick();
+  assert.deepEqual(h.shown, []);
 });

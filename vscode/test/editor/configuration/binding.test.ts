@@ -23,7 +23,12 @@ const cabin = { home: "https://example.test/cabin/", name: "Cabin" } as Remote;
 const key = (root: WorkspaceFolder) =>
   "spook.configurationHome:" + root.uri.toString();
 
-function host(area?: string, limited = false, initial = house) {
+function host(
+  area?: string,
+  limited = false,
+  initial = house,
+  mounted?: WorkspaceFolder,
+) {
   commands.executeCommand = async () => {};
   const handlers = new Map<string, () => Promise<void>>();
   const state = new Map<string, string>();
@@ -92,6 +97,7 @@ function host(area?: string, limited = false, initial = house) {
       resumed.push(home);
       return (remote = home === house.home ? house : cabin);
     },
+    mounted && { home: house.home, root: mounted.uri },
   );
   return {
     state,
@@ -125,10 +131,11 @@ test("link a selected remote folder without an active file and choose another ho
   window.showInformationMessage = async (
     message: string,
     options: { modal?: boolean },
+    ...items: { title: string }[]
   ) => {
     if (!options.modal) return;
     prompts.push(message);
-    return prompts.length === 1 ? "Choose Another Home…" : "Link Folder";
+    return items[prompts.length === 1 ? 1 : 0];
   };
   await h.run("spook.linkConfiguration");
   assert.deepEqual(h.errors, []);
@@ -144,9 +151,13 @@ test("Studio folder links show the app name and retain the exact internal home",
   h.state.set(key(second), cabin.home);
   window.activeTextEditor = { document: first };
   const prompts: string[] = [];
-  window.showInformationMessage = async (message: string) => {
+  window.showInformationMessage = async (
+    message: string,
+    _options: unknown,
+    link: unknown,
+  ) => {
     prompts.push(message);
-    return prompts.length === 1 ? "Link Folder" : undefined;
+    return prompts.length === 1 ? link : undefined;
   };
   await h.run("spook.linkConfiguration");
   assert.equal(h.state.get(key(first)), studioHome);
@@ -331,4 +342,54 @@ test("advertise linked dashboard target checks only on readable views", async ()
     await h.binding.refresh();
     assert.equal(h.status.detail.includes("target checks"), expected, text);
   }
+});
+
+test("a mounted Home Assistant file has no folder linking action", async () => {
+  const h = host();
+  const mounted = document(folder("remote", "spook-config"));
+  workspace.workspaceFolders = [mounted];
+  window.activeTextEditor = { document: mounted };
+  await h.binding.refresh();
+  assert.equal(h.status.command, undefined);
+  assert.doesNotMatch(h.status.detail, /Link this folder/);
+});
+
+test("mounted YAML gets live data only from the registered home and matching workspace", async () => {
+  const mounted = document(folder("remote", "spook-config"));
+  const h = host(undefined, false, house, mounted);
+  workspace.workspaceFolders = [mounted];
+  window.activeTextEditor = { document: mounted };
+  await h.binding.refresh();
+  assert.ok(h.binding.matches(h.source(mounted)));
+  assert.match(h.status.detail, /Suggestions from example.test/);
+  assert.equal(h.status.command, undefined);
+  assert.ok(!h.binding.linked(folder("other", "spook-config")));
+  workspace.isTrusted = false;
+  assert.ok(!h.binding.linked(mounted));
+  const other = host(undefined, false, cabin, mounted);
+  other.state.set(key(mounted), cabin.home);
+  assert.ok(!other.binding.linked(mounted));
+});
+
+test("instruction context changes only on section transitions and clears on stale edits", async () => {
+  const h = host("package");
+  const text = "automation: []\nscript: {}";
+  const doc = {
+    ...first,
+    getText: () => text,
+    offsetAt: (offset: number) => offset,
+  };
+  const editor = { document: doc, selection: { active: 1 } };
+  window.activeTextEditor = editor;
+  const topics: string[] = [];
+  commands.executeCommand = (_name: string, key: string, value: string) => {
+    if (key === "spook.fileTopics") topics.push(value);
+  };
+  await h.binding.refresh();
+  h.binding.updateTopics();
+  editor.selection.active = text.indexOf("script");
+  h.binding.updateTopics();
+  doc.version++;
+  h.binding.updateTopics();
+  assert.deepEqual(topics, ["packages automation", "packages script", ""]);
 });

@@ -1,3 +1,4 @@
+import { countText, t } from "../../i18n.ts";
 import { mapping } from "../../protocol/values.ts";
 import { redact, redacted } from "../diagnostics/redaction.ts";
 import { display } from "../explore/inspection/attributes.ts";
@@ -6,7 +7,9 @@ type Presentation = { description: string; tooltip: string };
 const limit = 5;
 
 function count(size: number, noun: string) {
-  return size + " " + noun + (size === 1 ? "" : "s");
+  return noun === "item"
+    ? countText(size, "{0} item", "{0} items")
+    : countText(size, "{0} field", "{0} fields");
 }
 
 function safeText(value: string, width: number) {
@@ -14,7 +17,7 @@ function safeText(value: string, width: number) {
   const text = value.slice(0, 1024).replace(/\p{Cf}/gu, "");
   if (/\/\/|[?&][^\s?#&=]+=|^\s*data:|\b(?:basic|bearer)\s+\S+/i.test(text))
     return redacted;
-  return display(redact(text), width) || "(empty)";
+  return display(redact(text), width) || t("(empty)");
 }
 
 function sensitive(key: string) {
@@ -30,11 +33,14 @@ function preview(value: unknown): string {
   if (typeof value === "string") return safeText(value, 80);
   if (value === null || typeof value === "boolean" || Number.isFinite(value))
     return String(value);
-  return "Unavailable";
+  return t("Unavailable");
 }
 
 export function watchResult(event: unknown): Presentation {
-  const unavailable = { description: "Unavailable", tooltip: "Unavailable" };
+  const unavailable = {
+    description: t("Unavailable"),
+    tooltip: t("Unavailable"),
+  };
   if (
     !mapping(event) ||
     "error" in event ||
@@ -44,7 +50,7 @@ export function watchResult(event: unknown): Presentation {
     return unavailable;
   const value = event.result;
   if (value === null)
-    return { description: "null", tooltip: "Null · No value" };
+    return { description: "null", tooltip: t("Null · No value") };
   if (
     typeof value === "string" ||
     typeof value === "boolean" ||
@@ -52,10 +58,10 @@ export function watchResult(event: unknown): Presentation {
   ) {
     const type =
       typeof value === "string"
-        ? "Text"
+        ? t("Text")
         : typeof value === "boolean"
-          ? "Boolean"
-          : "Number";
+          ? t("Boolean")
+          : t("Number");
     const description = safeText(String(value), 100);
     return { description, tooltip: type + " · " + description };
   }
@@ -65,7 +71,7 @@ export function watchResult(event: unknown): Presentation {
   const keys = list ? [] : Object.keys(value);
   const size = list ? value.length : keys.length;
   const description = count(size, list ? "item" : "field");
-  const lines = [(list ? "List" : "Mapping") + " · " + description];
+  const lines = [(list ? t("List") : t("Mapping")) + " · " + description];
   for (let i = 0; i < Math.min(limit, size); i++) {
     if (list) lines.push(i + 1 + ". " + preview(value[i]));
     else {
@@ -74,6 +80,6 @@ export function watchResult(event: unknown): Presentation {
       lines.push(safeText(key, 40) + " · " + detail);
     }
   }
-  if (size > limit) lines.push("… " + (size - limit) + " more");
+  if (size > limit) lines.push(t("… {0} more", size - limit));
   return { description, tooltip: lines.join("\n") };
 }

@@ -1,3 +1,5 @@
+import { t } from "../../i18n.ts";
+import { possibleCredential } from "../configuration/credentials.ts";
 import {
   CodeAction,
   CodeActionKind,
@@ -66,11 +68,11 @@ function fixActions(doc: TextDocument, title: string, fixes: SyntaxFix[]) {
       count === 1 ? label : label + " (×" + count + ")",
     )
     .join(", ");
-  const edits = count > fixes.length ? ` (${count} edits)` : "";
+  const edits = count > fixes.length ? ` (${t("{0} edits", count)})` : "";
   if (!direct || fixes[0].findings[0].code === "dashboard_call_service")
     title += edits + " · " + summary;
   const preview = new CodeAction(
-    direct ? `Review ${summary}${edits}…` : title,
+    direct ? t("Review {0}…", summary + edits) : title,
     CodeActionKind.QuickFix,
   );
   preview.edit = review;
@@ -98,7 +100,9 @@ export function syntaxActions(
     actions.push(
       ...fixActions(
         doc,
-        `Update all ${fixes.length} legacy syntax uses in this ${target}`,
+        target === "draft"
+          ? t("Update all {0} legacy syntax uses in this draft", fixes.length)
+          : t("Update all {0} legacy syntax uses in this file", fixes.length),
         fixes,
       ),
     );
@@ -114,7 +118,7 @@ async function scriptFieldNotes(
   active: () => boolean,
 ) {
   const text = doc.getText();
-  if (!text.includes("script.")) return [];
+  if (draft.kind === "scene" || !text.includes("script.")) return [];
   const calls = scriptCallSites({
     kind: draft.kind,
     text,
@@ -135,7 +139,10 @@ async function scriptFieldNotes(
     if (!action || !changed.has(action)) continue;
     const note = new Diagnostic(
       range(doc, call),
-      `Home Assistant uses the saved version of ${action}. Save the script’s field changes and validate again.`,
+      t(
+        "Home Assistant uses the saved version of {0}. Save the script’s field changes and validate again.",
+        action,
+      ),
       DiagnosticSeverity.Information,
     );
     note.source = "Spook";
@@ -218,8 +225,13 @@ export function registerValidation(
   ) {
     const remote = current();
     if (!remote || remote.home !== draft.home)
-      throw new Error("Connect to the home that owns this draft first.");
+      throw new Error(t("Connect to the home that owns this draft first."));
     clear(doc);
+    if (
+      reason === "edit" &&
+      (!workspace.isTrusted || possibleCredential(doc.getText()))
+    )
+      return;
     const version = doc.version;
     const token = {};
     requests.set(doc, token);
@@ -238,7 +250,7 @@ export function registerValidation(
       );
       if (!active()) {
         if (reason === "rejected")
-          throw new Error("The draft changed during validation.");
+          throw new Error(t("The draft changed during validation."));
         return;
       }
       // Count and navigate to enabled findings even when the local YAML
@@ -305,13 +317,20 @@ export function registerValidation(
       if (reason === "rejected") {
         void window.showErrorMessage(
           first?.severity === DiagnosticSeverity.Error
-            ? "Not saved. " + first.message
-            : "Home Assistant rejected the save. Your changes are still local.",
+            ? t("Not saved. {0}", first.message)
+            : t(
+                "Home Assistant rejected the save. Your changes are still local.",
+              ),
         );
       } else {
         const message = first
-          ? `${issues.length}${truncated ? "+" : ""} validation ${issues.length === 1 ? "finding" : "findings"} in Problems`
-          : "Draft passed validation";
+          ? t(
+              issues.length === 1
+                ? "{0} validation finding in Problems"
+                : "{0} validation findings in Problems",
+              String(issues.length) + (truncated ? "+" : ""),
+            )
+          : t("Draft passed validation");
         window.setStatusBarMessage("Spook: " + message, 5000);
       }
     } catch (error) {
@@ -328,7 +347,7 @@ export function registerValidation(
           editor.revealRange(first);
         }
         window.setStatusBarMessage(
-          "Fix YAML errors in Problems before validating.",
+          t("Fix YAML errors in Problems before validating."),
           5000,
         );
       }
@@ -346,7 +365,7 @@ export function registerValidation(
       draft.home !== remote.home ||
       !workspace.isTrusted ||
       !remote.client.result.capabilities.includes("editor.validate") ||
-      !workspace.getConfiguration("spook.validation").get("checkOnEdit", false)
+      !workspace.getConfiguration("spook.validation").get("checkOnEdit", true)
     )
       return;
     pending.set(

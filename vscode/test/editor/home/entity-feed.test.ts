@@ -159,3 +159,46 @@ test("run counters and target bands follow patches without retaining arbitrary m
   );
   assert.doesNotMatch(readings, /private|mode|runs|max|low|high/);
 });
+
+test("a compact change reads only the supplied deltas and ignores unknown IDs", () => {
+  const ids = Array.from({ length: 500 }, (_, i) => "sensor.fixture_" + i);
+  const target = "sensor.fixture_499";
+  const states = new Map<string, Entity | undefined>();
+  const update = entityFeed(ids, states);
+  update({ a: { [target]: { s: "1" } } });
+  assert.equal(states.size, ids.length);
+  const reads: PropertyKey[] = [];
+  const delta = { "+": { s: "2" } };
+  const changes = new Proxy(
+    { [target]: delta, "sensor.other": delta },
+    {
+      get(object, key) {
+        reads.push(key);
+        return Reflect.get(object, key);
+      },
+    },
+  );
+  assert.equal(update({ c: changes, r: [] }), true);
+  assert.deepEqual(reads, [target, "sensor.other"]);
+  assert.equal(states.get(target)?.state, "2");
+  assert.equal(states.has("sensor.other"), false);
+  assert.equal(update({ c: { "sensor.fixture_0": delta } }), false);
+  assert.equal(states.get("sensor.fixture_0"), undefined);
+});
+
+test("removals take precedence over additions and changes in a mixed event", () => {
+  const states = new Map<string, Entity | undefined>();
+  const update = entityFeed(["light.a", "light.b", "light.c"], states);
+  update({ a: { "light.a": { s: "on" }, "light.b": { s: "on" } } });
+  const delta = { "+": { s: "off" } };
+  update({
+    a: { "light.a": { s: "on" }, "light.c": { s: "on" } },
+    c: { "light.a": delta, "light.b": delta },
+    r: ["light.a", "light.other"],
+  });
+  assert.equal(states.get("light.a"), undefined);
+  assert.equal(states.get("light.b")?.state, "off");
+  assert.equal(states.get("light.c")?.state, "on");
+  assert.equal(states.has("light.other"), false);
+  assert.equal(update({ c: { "light.a": delta } }), false);
+});

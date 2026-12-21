@@ -1,6 +1,6 @@
 """Build and inspect a Spook release pair without publishing it.
 
-A stable release ships two packages from one commit: the integration zip and
+A stable or beta release ships two packages from one commit: the integration zip and
 the VS Code extension. This script is the one place that builds, checks and
 records them. The release workflow runs it once, in a job with nothing but
 read access, and every later job only inspects what that job produced.
@@ -9,13 +9,16 @@ read access, and every later job only inspects what that job produced.
 from __future__ import annotations
 
 import argparse
+import gzip
 import hashlib
 import json
+import os
 from pathlib import Path, PurePosixPath
 import re
 import shutil
 import subprocess
 import sys
+import tarfile
 from tempfile import TemporaryDirectory
 import tomllib
 import unicodedata
@@ -51,15 +54,26 @@ INTEGRATION_PATTERNS = (r"static/panel/assets/figtree-latin-wght-normal-[^/]+\.w
 
 
 def stable_version(tag: str) -> str | None:
-    """Return the version of a stable tag, or nothing for any other tag.
-
-    Spook tags its prereleases like `v5.0.0.beta1`. Those are not a version
-    the VS Code Marketplace accepts, so they never get this treatment.
-    """
+    """Return a plain three-part version, without a tag prefix."""
     version = tag.lower().removeprefix("v")
     if re.fullmatch(r"(?:0|[1-9][0-9]*)(?:\.(?:0|[1-9][0-9]*)){2}", version):
         return version
     return None
+
+
+def release_version(tag: str) -> str | None:
+    """Keep the Home Assistant version intact, including Spook's beta suffix."""
+    base, separator, beta = tag.lower().partition(".beta")
+    version = stable_version(base)
+    if not version or (separator and not re.fullmatch(r"[1-9][0-9]*", beta)):
+        return None
+    return version + separator + beta
+
+
+def editor_version(tag: str) -> str | None:
+    """Use SemVer for sideloaded betas so the final release sorts above them."""
+    version = release_version(tag)
+    return version.replace(".beta", "-beta.") if version else None
 
 
 def contract() -> dict[str, int | str]:
@@ -98,9 +112,9 @@ def digest(path: Path) -> str:
 
 def changelog(tag: str) -> str:
     """Point the editor's Changelog tab at the shared GitHub release."""
-    version = stable_version(tag)
+    version = release_version(tag)
     if version is None:
-        msg = "Expected a stable release tag"
+        msg = "Expected a stable or beta release tag"
         raise ValueError(msg)
     return (
         f"# Spook {version}\n\n"
@@ -110,13 +124,25 @@ def changelog(tag: str) -> str:
     )
 
 
+def image_base(tag: str) -> str:
+    """Resolve listing screenshots against the same release as the VSIX."""
+    if release_version(tag) is None:
+        msg = "Expected a stable or beta release tag"
+        raise ValueError(msg)
+    return f"https://raw.githubusercontent.com/frenck/spook/{tag}/vscode/"
+
+
 def build_extension(version: str, tag: str) -> None:
     """Build the VSIX with the version of this release."""
     npm = shutil.which("npm")
     if not npm:
         msg = "npm is required"
         raise RuntimeError(msg)
-    subprocess.run([npm, "run", "build"], cwd=EDITOR, check=True)  # noqa: S603
+    build = [npm, "run", "build"]
+    # Only the desktop bundle from a stable GitHub release invites reviews.
+    if stable_version(tag) and os.environ.get("GITHUB_EVENT_NAME") == "release":
+        build.extend(["--", "--marketplace"])
+    subprocess.run(build, cwd=EDITOR, check=True)  # noqa: S603
     notes = DIST / "CHANGELOG.md"
     notes.write_text(changelog(tag), encoding="utf-8")
     try:
@@ -127,6 +153,8 @@ def build_extension(version: str, tag: str) -> None:
                 "package",
                 "--",
                 version,
+                "--baseImagesUrl",
+                image_base(tag),
                 "--changelog-path",
                 "dist/CHANGELOG.md",
                 "--out",
@@ -159,9 +187,10 @@ def build_integration(version: str) -> None:
 
 def package(tag: str) -> None:
     """Build both packages, inspect them and record what was built."""
-    version = stable_version(tag)
-    if version is None:
-        msg = f"Expected a stable tag like v6.1.1, got {tag}"
+    version = release_version(tag)
+    editor = editor_version(tag)
+    if version is None or editor is None:
+        msg = f"Expected a stable or beta tag like v6.1.1, got {tag}"
         raise ValueError(msg)
     if json.loads(CONTRACT.read_text()) != contract():
         msg = "Run python3 script/editor_package.py --generate"
@@ -170,13 +199,14 @@ def package(tag: str) -> None:
         msg = "Run npm run build:release in frontend first"
         raise ValueError(msg)
 
-    build_extension(version, tag)
+    build_extension(editor, tag)
     build_integration(version)
     verify(tag)
 
     record = {
         "tag": tag,
         "version": version,
+        "editor_version": editor,
         "commit": commit(),
         "artifacts": {name: digest(DIST / name) for name in (INTEGRATION, EXTENSION)},
     }
@@ -332,23 +362,76 @@ def verify_identity(extension: ZipFile, expected: dict[str, str]) -> None:
     attributes.pop("Language", None)
     if attributes != expected:
         raise ValueError(msg)
-    verify_icon(root, ns)
-    kind = "Microsoft.VisualStudio.Services.Content.Changelog"
-    assets = root.findall(f"{ns}Assets/{ns}Asset[@Type='{kind}']")
-    if (
-        len(assets) != 1
-        or assets[0].get("Path") != "extension/changelog.md"
-        or assets[0].get("Addressable") != "true"
-    ):
-        msg = "Invalid VSIX changelog asset"
+    markers = root.findall(
+        f"{ns}Metadata/{ns}Properties/{ns}Property[@Id='Microsoft.VisualStudio.Code.PreRelease']"
+    )
+    if markers:
+        msg = "Incorrect VSIX pre-release channel"
         raise ValueError(msg)
+    verify_icon(root, ns)
+    verify_listing_assets(root, ns)
 
 
-def verify_changelog(extension: ZipFile, tag: str) -> None:
-    """Check that the Changelog tab points to this exact tag."""
+def verify_listing_assets(root: ET.Element, ns: str) -> None:
+    """Require one unambiguous asset per public listing tab."""
+    for tab, name in (("Details", "readme"), ("Changelog", "changelog")):
+        kind = f"Microsoft.VisualStudio.Services.Content.{tab}"
+        assets = root.findall(f"{ns}Assets/{ns}Asset[@Type='{kind}']")
+        if (
+            len(assets) != 1
+            or root.findall(f".//{{*}}Asset[@Type='{kind}']") != assets
+            or assets[0].get("Path") != f"extension/{name}.md"
+            or assets[0].get("Addressable") != "true"
+        ):
+            msg = f"Invalid VSIX {name} asset"
+            raise ValueError(msg)
+
+
+def verify_listing(extension: ZipFile, tag: str) -> None:
+    """Match the Details tab to this checkout and the Changelog to this tag."""
+    expected = (
+        (EDITOR / "README.md")
+        .read_bytes()
+        .replace(b"](showcase/", b"](" + image_base(tag).encode() + b"showcase/")
+    )
+    if extension_file(extension, "readme.md") != expected:
+        msg = "Incorrect VSIX readme"
+        raise ValueError(msg)
     if extension_file(extension, "changelog.md") != changelog(tag).encode():
         msg = "Incorrect VSIX changelog"
         raise ValueError(msg)
+
+
+def verify_skill(extension: ZipFile, skills: list[dict[str, str]]) -> None:
+    """Check that the standalone skill and all its linked pages shipped together."""
+    source = ROOT / "plugins/spook/skills/home-assistant"
+    directory = "dist/skills/home-assistant"
+    if not skills or skills[0]["path"] != f"./{directory}/SKILL.md":
+        msg = "Incorrect VSIX Home Assistant skill path"
+        raise ValueError(msg)
+    if not (source / "SKILL.md").is_file():
+        msg = "Missing Home Assistant skill source"
+        raise ValueError(msg)
+    for page in source.rglob("*.md"):
+        name = f"{directory}/{page.relative_to(source).as_posix()}"
+        if extension_file(extension, name) != page.read_bytes():
+            msg = f"Incorrect VSIX skill page: {name}"
+            raise ValueError(msg)
+
+
+def walkthrough_files(walkthroughs: list[dict]) -> set[str]:
+    """Resolve localized Markdown paths just as VS Code does."""
+    media: set[str] = set()
+    for catalog in EDITOR.glob("package.nls*.json"):
+        strings = json.loads(catalog.read_text(encoding="utf-8"))
+        media.update(
+            strings[step["media"]["markdown"].strip("%")]
+            if "markdown" in step["media"]
+            else step["media"]["image"]
+            for walkthrough in walkthroughs
+            for step in walkthrough["steps"]
+        )
+    return media
 
 
 def verify_extension(
@@ -370,7 +453,7 @@ def verify_extension(
         extension,
         {"Id": source["name"], "Publisher": source["publisher"], "Version": version},
     )
-    verify_changelog(extension, tag or f"v{version}")
+    verify_listing(extension, tag or f"v{version}")
     brand = ROOT / "custom_components/spook/brand/icon.png"
     if (
         source.get("icon") != ICON
@@ -382,6 +465,7 @@ def verify_extension(
         extension_file(extension, source[host])
 
     contributes = source["contributes"]
+    verify_skill(extension, contributes["chatSkills"])
     # Themes are generated in the build job, absent from the signing checkout.
     for theme in contributes["themes"]:
         data = json.loads(extension_file(extension, theme["path"]))
@@ -398,12 +482,20 @@ def verify_extension(
 
     media = {"media/pass.svg", "media/fail.svg", "media/icons.css", "media/icons.js"}
     media.update(
-        step["media"]["markdown"]
-        for walkthrough in contributes["walkthroughs"]
-        for step in walkthrough["steps"]
+        f"media/happy-{mode}.{kind}"
+        for mode in ("light", "dark")
+        for kind in ("gif", "svg")
     )
+    media.update(walkthrough_files(contributes["walkthroughs"]))
+    media.update(item["path"] for item in contributes["chatInstructions"])
+    media.update(item["path"] for item in contributes["chatAgents"])
+    media.update(item["path"] for item in contributes["chatSkills"][1:])
     media.update(grammar["path"] for grammar in contributes["grammars"])
-    media.update(language["configuration"] for language in contributes["languages"])
+    media.update(
+        language["configuration"]
+        for language in contributes["languages"]
+        if "configuration" in language
+    )
     for views in contributes["viewsContainers"].values():
         media.update(view["icon"] for view in views)
     for name in media:
@@ -414,9 +506,10 @@ def verify_extension(
 
 def verify(tag: str) -> None:
     """Inspect what each host actually installs."""
-    version = stable_version(tag)
-    if version is None:
-        msg = f"Expected a stable tag like v6.1.1, got {tag}"
+    version = release_version(tag)
+    editor = editor_version(tag)
+    if version is None or editor is None:
+        msg = f"Expected a stable or beta tag like v6.1.1, got {tag}"
         raise ValueError(msg)
     with (
         ZipFile(DIST / INTEGRATION) as integration,
@@ -424,7 +517,7 @@ def verify(tag: str) -> None:
     ):
         verify_sources(integration, version)
         verify_frontends(integration)
-        verify_extension(extension, version, tag=tag)
+        verify_extension(extension, editor, tag=tag)
         server = json.loads(integration.read("ectoplasms/spook/editor/contract.json"))
         client = json.loads(extension.read("extension/dist/contract.json"))
         expected = contract()
@@ -447,7 +540,11 @@ def verify_record(tag: str) -> None:
     came from another commit, never ships.
     """
     record = json.loads((DIST / RECORD).read_text())
-    if record["tag"] != tag or record["version"] != stable_version(tag):
+    if (
+        record["tag"] != tag
+        or record["version"] != release_version(tag)
+        or record["editor_version"] != editor_version(tag)
+    ):
         msg = f"The packages were built for {record['tag']}, not {tag}"
         raise ValueError(msg)
     if record["commit"] != commit():
@@ -459,6 +556,34 @@ def verify_record(tag: str) -> None:
             raise ValueError(msg)
 
 
+def verify_archives(tag: str) -> None:
+    """Check GitHub's tag archives against the tested checkout before signing."""
+    if release_version(tag) is None:
+        msg = "Expected a stable or beta tag for source archives"
+        raise ValueError(msg)
+    expected = commit()
+    # Git records the commit in the ZIP comment and the global PAX header.
+    # A tag could have moved between checkout and either download.
+    with ZipFile(DIST / f"{tag}.zip") as archive:
+        if archive.comment != expected.encode():
+            msg = "Source ZIP commit differs from the tested checkout"
+            raise ValueError(msg)
+        if not archive.infolist() or archive.testzip() is not None:
+            msg = "Empty or corrupt source ZIP"
+            raise ValueError(msg)
+    with gzip.open(DIST / f"{tag}.tar.gz", "rb") as stream:
+        with tarfile.open(fileobj=stream, mode="r:") as source:
+            if source.pax_headers.get("comment") != expected:
+                msg = "Source tarball commit differs from the tested checkout"
+                raise ValueError(msg)
+            if not source.getmembers():
+                msg = "Empty source tarball"
+                raise ValueError(msg)
+        # Tar ends before the gzip trailer. Read through it to check the CRC.
+        while stream.read(1024 * 1024):
+            pass
+
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     mode = parser.add_mutually_exclusive_group(required=True)
@@ -468,25 +593,32 @@ if __name__ == "__main__":
     mode.add_argument(
         "--classify",
         metavar="TAG",
-        help="Say whether a tag is stable, as lines for $GITHUB_OUTPUT",
+        help="Say whether a tag ships both packages, as lines for $GITHUB_OUTPUT",
     )
     mode.add_argument(
         "--verify",
         metavar="TAG",
         help="Inspect the packages already in vscode/dist, build nothing",
     )
-    mode.add_argument("tag", nargs="?", help="Build and inspect a stable tag")
+    mode.add_argument(
+        "--verify-archives", metavar="TAG", help="Inspect GitHub source archives"
+    )
+    mode.add_argument("tag", nargs="?", help="Build and inspect a stable or beta tag")
     args = parser.parse_args()
     if args.generate:
         CONTRACT.write_text(json.dumps(contract(), indent=2) + "\n")
     elif args.classify:
-        found = stable_version(args.classify)
-        sys.stdout.write(f"stable={'false' if found is None else 'true'}\n")
+        found = release_version(args.classify)
+        stable = stable_version(args.classify) is not None
+        sys.stdout.write(f"stable={str(stable).lower()}\n")
+        sys.stdout.write(f"paired={'false' if found is None else 'true'}\n")
         sys.stdout.write(f"version={found or ''}\n")
+    elif args.verify_archives:
+        verify_archives(args.verify_archives)
     elif args.verify:
         verify(args.verify)
         verify_record(args.verify)
     else:
-        if stable_version(args.tag) is None:
-            parser.error("Expected a stable tag like v6.1.1")
+        if release_version(args.tag) is None:
+            parser.error("Expected a stable or beta tag like v6.1.1")
         package(args.tag)

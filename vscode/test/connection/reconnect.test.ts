@@ -365,8 +365,9 @@ for (const reason of ["closed", "aborted", "superseded", "disconnect"]) {
     if (reason === "superseded") await session.switchTo(async () => other);
     if (reason === "disconnect") session.disconnect();
     assert.ok(!valid());
-    release();
+    if (reason !== "aborted") release();
     await assert.rejects(pending, { code: "disconnected" });
+    if (reason === "aborted") release();
     assert.equal(closes(), 1);
     assert.ok(!changes.includes(candidate));
     assert.equal(
@@ -506,4 +507,109 @@ test("a delayed watch after saving a new login cannot replace the current listen
   assert.deepEqual(disposed, ["old"]);
   session.disconnect();
   assert.deepEqual(disposed, ["old", "new"]);
+});
+
+test("disconnect has a deadline when debugger cleanup stalls", async (t) => {
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  const { candidate, closes } = newCandidate();
+  const session = new Session(() => {});
+  await session.switchTo(async () => ({
+    ...candidate,
+    detachDebuggers: new Set([() => new Promise<void>(() => {})]),
+  }));
+  const done = session.disconnect();
+  assert.equal(closes(), 0);
+  t.mock.timers.tick(3000);
+  await done;
+  assert.equal(closes(), 1);
+});
+
+test("a cancelled selection never starts a handshake", async () => {
+  const session = new Session(() => {});
+  let opens = 0;
+  await assert.rejects(
+    session.switchTo(async () => {
+      opens++;
+      return remote;
+    }, AbortSignal.abort()),
+  );
+  assert.equal(opens, 0);
+});
+
+test(
+  "a dropped candidate releases a stalled account guard",
+  { timeout: 500 },
+  async () => {
+    let drop!: (reason?: string) => void;
+    const session = new Session(
+      () => {},
+      undefined,
+      async () => new Promise<void>(() => {}),
+    );
+    const pending = session.switchTo(async (closed) => {
+      drop = closed;
+      return remote;
+    });
+    await Promise.resolve();
+    drop("disconnected");
+    await assert.rejects(pending, { code: "disconnected" });
+  },
+);
+
+test("a permanent rejection during the account check stops recovery", async () => {
+  for (const reason of [
+    "unauthorized",
+    "invalid_response",
+    "negotiation_required",
+    "closed",
+  ]) {
+    let calls = 0;
+    let drop!: (reason: string) => void;
+    const session = new Session(
+      () => assert.fail("published a rejected candidate"),
+      undefined,
+      async () => {
+        drop(reason);
+      },
+    );
+    const retry = new Reconnect(async () => {});
+    await retry.run(true, (signal) =>
+      session.switchTo(async (closed) => {
+        calls++;
+        drop = closed;
+        return remote;
+      }, signal),
+    );
+    assert.equal(calls, 1, reason);
+  }
+});
+
+test("cancel while reading saved credentials disposes a late listener", async () => {
+  const session = new Session(() => {});
+  const controller = new AbortController();
+  const { candidate, closes } = newCandidate();
+  let resolve!: () => void;
+  let disposed = 0;
+  const pending = session.switchTo(
+    async () => candidate,
+    controller.signal,
+    async () => {
+      await new Promise<void>((done) => {
+        resolve = done;
+      });
+      return {
+        dispose() {
+          disposed++;
+        },
+      };
+    },
+  );
+  await Promise.resolve();
+  controller.abort();
+  await assert.rejects(pending, { code: "disconnected" });
+  assert.equal(closes(), 1);
+  resolve();
+  await new Promise((done) => setImmediate(done));
+  assert.equal(disposed, 1);
+  assert.equal(session.current, undefined);
 });

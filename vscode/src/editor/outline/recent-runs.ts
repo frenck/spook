@@ -1,3 +1,4 @@
+import { t } from "../../i18n.ts";
 import type { Remote } from "../../connection/session.ts";
 import { mapping } from "../../protocol/values.ts";
 import type { Draft } from "../drafts/draft.ts";
@@ -17,6 +18,7 @@ function recordingDomain(remote: Remote, draft: Draft) {
   if (
     draft.home === remote.home &&
     draft.kind !== "dashboard" &&
+    draft.kind !== "scene" &&
     !draft.isNew &&
     draft.key
   )
@@ -35,7 +37,7 @@ export async function recentRuns(
   const raw = await remote.client
     .request("trace/list", { domain, item_id: key })
     .catch(() => undefined);
-  if (!Array.isArray(raw)) throw new Error("Could not load recorded runs.");
+  if (!Array.isArray(raw)) throw new Error(t("Could not load recorded runs."));
 
   const rows: RecentRun[] = [];
   const seen = new Set<string>();
@@ -44,7 +46,7 @@ export async function recentRuns(
     seen.add(run.id);
     rows.push({
       id: "runs/" + run.id,
-      label: run.outcome,
+      label: t(run.outcome),
       description: [runTimestamp(run), runDuration(run), run.trigger]
         .filter(Boolean)
         .join(" · "),

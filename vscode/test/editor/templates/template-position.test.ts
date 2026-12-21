@@ -252,3 +252,38 @@ test("expand uses the enclosing parameter and YAML offsets only for direct list 
       expression,
     );
 });
+
+test("an unclosed entity quote never consumes another call", async () => {
+  const source = `value: >-
+  {{ states('light.⌖old) }} {{ states('sensor.other') }}`;
+  assert.equal(
+    await complete(source),
+    source.replace("light.⌖old", "light.room"),
+  );
+});
+
+test("secret and input names never supply a Jinja position", () => {
+  for (const tag of ["!secret", "!input"])
+    assert.equal(
+      inspect(`value: ${tag} "{{ sta⌖tes('sensor.one') }}"`),
+      undefined,
+    );
+});
+
+test("decline deeply nested incomplete expressions", () => {
+  assert.equal(
+    inspect("value: |-\n  {{ " + "[".repeat(16000) + "sta⌖"),
+    undefined,
+  );
+});
+
+test("with bindings and assignments have block scope", () => {
+  const start = `{%- with message="a, trigger=foo", nested=call(x, states=1), trigger={} -%}{% set hello${" ".repeat(16000)}= 1 %}`;
+  const inside = inspect(`value: >-\n  ${start}{{ he⌖llo }}`);
+  assert.deepEqual(
+    [...inside!.locals!.keys()],
+    ["message", "nested", "trigger", "hello"],
+  );
+  const outside = inspect(`value: >-\n  ${start}{% endwith %}{{ he⌖llo }}`);
+  assert.equal(outside?.locals, undefined);
+});

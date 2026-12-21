@@ -1,3 +1,4 @@
+import { t } from "../../../i18n.ts";
 import {
   isAlias,
   isMap,
@@ -113,12 +114,14 @@ function* owners(root: YAMLMap): Generator<Owner> {
 
 // Parse only what can be read without guessing: no errors, no aliases, anchors,
 // tags or merge keys, no blueprint and one unambiguous action section.
-export function parseTargetDocument(text: string) {
-  const doc = parseDocument(text, {
+export function parseTargetDocument(
+  text: string,
+  doc = parseDocument(text, {
     stringKeys: true,
     prettyErrors: false,
     logLevel: "error",
-  });
+  }),
+) {
   const root = doc.contents;
   if (
     doc.errors.length ||
@@ -290,7 +293,9 @@ function source(item: unknown): Source {
 }
 
 function invalid() {
-  return new Error("Home Assistant returned an incomplete target explanation.");
+  return new Error(
+    t("Home Assistant returned an incomplete target explanation."),
+  );
 }
 
 function members(item: unknown) {

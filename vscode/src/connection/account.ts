@@ -1,3 +1,4 @@
+import { t } from "../i18n.ts";
 import type { Memento } from "vscode";
 import { editorError } from "../protocol/client.ts";
 import { displayName } from "./home.ts";
@@ -56,7 +57,7 @@ export function accountGuard(
       if (!legacy || drafts) {
         const approved = await confirm(
           home,
-          displayName(user.name, "the signed-in account"),
+          displayName(user.name, t("the signed-in account")),
           legacy,
         );
         if (!current()) return;

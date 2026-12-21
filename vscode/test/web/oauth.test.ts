@@ -1,10 +1,10 @@
+import { parseCallback } from "../../src/connection/oauth-callback.ts";
 import assert from "node:assert/strict";
 import test from "node:test";
 import {
   authorizeUrl,
   challengeFor,
   exchangeCode,
-  parseCallback,
   randomToken,
   refreshAccessToken,
   revokeToken,
@@ -203,4 +203,20 @@ test("revoke a refresh token", async () => {
 
   assert.equal(requests[0].url, "https://home.example/prefix/auth/revoke");
   assert.equal(requests[0].fields.get("token"), "refresh");
+});
+
+test("a dropped OAuth response stream is unreachable", async () => {
+  const { send } = recorder(
+    () =>
+      new Response(
+        new ReadableStream({
+          start(controller) {
+            controller.error(new TypeError("disconnected"));
+          },
+        }),
+      ),
+  );
+  await assert.rejects(exchangeCode(home, grant, { fetch: send }), {
+    code: "unreachable",
+  });
 });

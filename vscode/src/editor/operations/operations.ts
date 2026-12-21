@@ -1,3 +1,4 @@
+import { t } from "../../i18n.ts";
 import {
   commands,
   ProgressLocation,
@@ -55,7 +56,7 @@ function reloadItems(
     targets,
     context?.domains ?? [],
   )) {
-    items.push({ label, kind: QuickPickItemKind.Separator });
+    items.push({ label: t(label), kind: QuickPickItemKind.Separator });
     for (const target of members)
       items.push({
         label: target.label,
@@ -85,7 +86,7 @@ const interaction: Omit<Interaction, "notify" | "pickReload"> = {
       { modal: true, detail },
       action,
     );
-    return answer === action;
+    return !!answer;
   },
 
   progress(title, task) {
@@ -124,8 +125,8 @@ export function registerOperations(
         const choice = await window.showQuickPick(
           reloadItems(targets, context),
           {
-            title: `Reload · ${homeLabel(remote)}`,
-            placeHolder: "Choose what to reload",
+            title: t("Reload") + " · " + homeLabel(remote),
+            placeHolder: t("Choose what to reload"),
             matchOnDescription: true,
             matchOnDetail: true,
           },
@@ -137,14 +138,14 @@ export function registerOperations(
       async notify(notice, remote) {
         if (!remote || !showDiagnostics || current() !== remote)
           return notify(notice);
-        const action = "Show Repairs and Logs";
+        const action = t("Show Repairs and Logs");
         const choice = await window.showErrorMessage(notice.message, action);
-        if (choice !== action || current() !== remote) return;
+        if (!choice || current() !== remote) return;
         try {
           await showDiagnostics(remote);
         } catch {
           if (current() === remote)
-            void window.showErrorMessage("Could not open Repairs and Logs.");
+            void window.showErrorMessage(t("Could not open Repairs and Logs."));
         }
       },
     },

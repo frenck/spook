@@ -1,3 +1,4 @@
+import { countText, t } from "../../i18n.ts";
 import { managedInputEntities } from "./entity-inputs.ts";
 import {
   CompletionItem,
@@ -85,7 +86,11 @@ export type BlueprintSuggestion = {
   filterText?: string;
 };
 
-export type BlueprintCard = { title: string; lines: string[] };
+export type BlueprintCard = {
+  icon: "file-code" | "symbol-parameter";
+  title: string;
+  lines: string[];
+};
 
 // The cursor line must end where the scalar ends: at most a closing quote
 // matching the opening one, spaces and a comment. Anything else is a value
@@ -271,30 +276,35 @@ export function inputCard(input: BlueprintInput): BlueprintCard {
     selectorType(input),
     input.section,
     input.hidden
-      ? "Hidden by current settings"
+      ? t("Hidden by current settings")
       : input.required
-        ? "Required"
-        : "Optional",
+        ? t("Required")
+        : t("Optional"),
   ].filter(Boolean);
   lines.push(facts.join(" · "));
   if ("default" in input) {
     const value = shortValue(input.default);
-    if (value !== undefined) lines.push("Default: " + value);
+    if (value !== undefined) lines.push(t("Default: {0}", value));
   }
   if (input.description) lines.push(input.description.slice(0, 400));
-  return { title: "Blueprint input", lines };
+  return { icon: "symbol-parameter", title: t("Blueprint input"), lines };
 }
 
 export function blueprintCard(item: InstalledBlueprint): BlueprintCard {
   const lines = [item.name, item.path];
   const required = item.inputs.filter((input) => input.required).length;
   lines.push(
-    item.inputs.length +
-      (item.inputs.length === 1 ? " input" : " inputs") +
-      (required ? ", " + required + " required" : ""),
+    required
+      ? countText(
+          item.inputs.length,
+          "{0} input, {1} required",
+          "{0} inputs, {1} required",
+          required,
+        )
+      : countText(item.inputs.length, "{0} input", "{0} inputs"),
   );
   if (item.description) lines.push(item.description.slice(0, 400));
-  return { title: "Blueprint", lines };
+  return { icon: "file-code", title: t("Blueprint"), lines };
 }
 
 // Two entries with one path cannot both be what the YAML means. Leave such a
@@ -342,7 +352,7 @@ function pathSuggestions(
       insertText: scalarText(directory + label, quote),
       filterText: quote ? undefined : directory + label,
       sortText: "0" + label,
-      detail: "Browse blueprints",
+      detail: t("Browse blueprints"),
     });
   return suggestions;
 }
@@ -372,7 +382,7 @@ export function blueprintSuggestions(
         ...(position.expansion && {
           filterText: position.expansion.filter + input.id,
         }),
-        detail: input.required ? "Required" : "Optional",
+        detail: input.required ? t("Required") : t("Optional"),
         card: inputCard(input),
         sortText: (input.required ? "0" : "1") + input.id,
       }));
@@ -573,11 +583,12 @@ export function blueprintHover(
   if (!item) return;
   const target = installed.get(item.path);
   if (item.start <= offset && offset <= item.end) {
-    const card = target
+    const card: BlueprintCard = target
       ? blueprintCard(target)
       : {
-          title: "Blueprint",
-          lines: [item.path, "Not installed in this Home Assistant."],
+          icon: "file-code",
+          title: t("Blueprint"),
+          lines: [item.path, t("Not installed in this Home Assistant.")],
         };
     return { start: item.start, end: item.end, card };
   }
@@ -590,12 +601,9 @@ export function blueprintHover(
   }
 }
 
-const icons = { Blueprint: "file-code", "Blueprint input": "symbol-parameter" };
-
 function markdown(card: BlueprintCard) {
-  const icon = icons[card.title as keyof typeof icons] ?? "info";
   const body = new MarkdownString(
-    "$(" + icon + ") **" + card.title + "**",
+    "$(" + card.icon + ") **" + card.title + "**",
     true,
   );
   for (const line of card.lines) {
@@ -637,7 +645,7 @@ function render(
           .appendText(path.slice(-1));
       item.command = {
         command: "editor.action.triggerSuggest",
-        title: "Browse blueprints",
+        title: t("Browse blueprints"),
       };
     }
     item.filterText = suggestion.filterText ?? suggestion.insertText;
@@ -659,7 +667,16 @@ export function localPathCompletions(
   return render(
     doc,
     position,
-    pathSuggestions(position, paths, () => ({ detail: domain + " blueprint" })),
+    pathSuggestions(position, paths, () => ({
+      detail:
+        domain === "automation"
+          ? t("automation blueprint")
+          : domain === "script"
+            ? t("script blueprint")
+            : domain === "template"
+              ? t("Template blueprint")
+              : t("{0} blueprint", domain),
+    })),
     0,
   );
 }

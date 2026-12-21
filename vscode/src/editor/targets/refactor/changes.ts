@@ -1,3 +1,4 @@
+import { t } from "../../../i18n.ts";
 import { isMap, isScalar, parseDocument } from "yaml";
 import { displayName } from "../../../connection/home.ts";
 import type { Uri } from "vscode";
@@ -51,7 +52,7 @@ export async function managedFiles(
       files.push({
         uri: await referenceUri(remote.home, file.ref, file.key),
         label: name || documentFilename(file.ref),
-        description: file.ref.kind + " · " + file.ref.id,
+        description: t(file.ref.kind) + " · " + file.ref.id,
         managed: file,
         kind: file.ref.kind,
         text: file.text,

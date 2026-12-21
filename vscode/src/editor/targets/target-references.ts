@@ -156,6 +156,10 @@ export function scanTargets(
   });
   const root = doc.contents;
   if (doc.errors.length || doc.warnings.length || !isMap(root)) return;
+  return targetsInMap(text, kind, root);
+}
+
+export function targetsInMap(text: string, kind: DocumentKind, root: YAMLMap) {
   const result: TargetReference[] = [];
   function read(kind: TargetKind, value: unknown) {
     for (const item of isSeq(value) ? value.items : [value]) {

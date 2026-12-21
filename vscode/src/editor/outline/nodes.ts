@@ -1,3 +1,4 @@
+import { t } from "../../i18n.ts";
 import type { RunMatch } from "../runs/run-matches.ts";
 import type { OutlineItem } from "../navigation/outline-item.ts";
 import type { Content, Input, Place, Use } from "./content.ts";
@@ -63,7 +64,10 @@ function structureNodes(items: OutlineItem[], prefix = "structure"): Node[] {
     for (const matches of siblings.values()) {
       if (matches.length < 2) continue;
       matches.forEach((row, index) => {
-        row.description = [row.description, `${index + 1} of ${matches.length}`]
+        row.description = [
+          row.description,
+          t("{0} of {1}", index + 1, matches.length),
+        ]
           .filter(Boolean)
           .join(" · ");
         row.accessibilityLabel = [row.label, row.description].join(", ");
@@ -96,7 +100,7 @@ function occurrenceNodes(
     const line = lineOf(start);
     return {
       id: prefix + "/" + id + "/" + index,
-      label: line === undefined ? "Use " + (index + 1) : "Line " + line,
+      label: line === undefined ? t("Use {0}", index + 1) : t("Line {0}", line),
       description: placeOf(structure, start).join(" › ") || undefined,
       icon: "location",
       target: { start, end: start + id.length },
@@ -146,7 +150,7 @@ function blueprintNode({
   return {
     id: "blueprint",
     label: path,
-    description: "Blueprint",
+    description: t("Blueprint"),
     icon: "file-code",
     target: { start, end },
     children: [],
@@ -167,7 +171,8 @@ function inputNode(
       const line = lineOf(target.start);
       return {
         id: "input-use/" + name + "/" + index,
-        label: line === undefined ? "Use " + (index + 1) : "Line " + line,
+        label:
+          line === undefined ? t("Use {0}", index + 1) : t("Line {0}", line),
         description: "!input " + name,
         icon: "location",
         target,
@@ -180,12 +185,12 @@ function inputNode(
 function unreadable(): Node {
   return {
     id: "entities",
-    label: "Entities",
+    label: t("Entities"),
     icon: icons.group,
     children: [
       {
         id: "entities/unreadable",
-        label: "Fix the YAML errors to list entities",
+        label: t("Fix the YAML errors to list entities"),
         icon: "warning",
         children: [],
       },
@@ -223,14 +228,15 @@ export function outlineNodes(
     nodes.unshift(
       group(
         "inputs",
-        "Inputs",
+        t("Inputs"),
         inputs.map((input) => inputNode(input, lineOf)),
       ),
     );
   if (!uses) nodes.push(unreadable());
-  else if (entities.length) nodes.push(group("entities", "Entities", entities));
+  else if (entities.length)
+    nodes.push(group("entities", t("Entities"), entities));
   if (dependencies.length)
-    nodes.push(group("dependencies", "Dependencies", dependencies));
+    nodes.push(group("dependencies", t("Dependencies"), dependencies));
   return nodes;
 }
 

@@ -1,3 +1,4 @@
+import { inputDiff } from "../../../src/editor/runs/input-diff.ts";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { recordedInputs } from "../../../src/editor/runs/recorded-inputs.ts";
@@ -38,7 +39,11 @@ test("only typed scalar fields at the first script visit are eligible", () => {
   });
   assert.deepEqual(
     recordedInputs(raw, "script", config, { path, time }),
-    new Map<string, number | boolean>([
+    new Map<string, number | boolean | null>([
+      ["field.hidden", null],
+      ["field.wrong", null],
+      ["field.untyped", null],
+      ["field.untrusted", null],
       ["field.level", 0],
       ["field.enabled", false],
     ]),
@@ -97,4 +102,11 @@ test("an automation exposes the triggering entity and platform without payloads 
     recordedInputs(trace(path, {}), "automation", config, { path, time }),
     undefined,
   );
+});
+
+test("suppressed values are never presented as absent", () => {
+  const path = "sequence/0";
+  const inputs = (level: unknown) =>
+    recordedInputs(trace(path, { level }), "script", config, { path, time });
+  assert.deepEqual(inputDiff(inputs("private"), inputs(4)), [[], []]);
 });

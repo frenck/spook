@@ -1,3 +1,4 @@
+import { t } from "../../i18n.ts";
 import {
   commands,
   CompletionItem,
@@ -32,7 +33,7 @@ export function registerRecipes(context: ExtensionContext, kind: DocumentKind) {
     const { document: doc, selection } = editor;
     if (editor.selections.length !== 1 || !selection.isEmpty) {
       void window.showInformationMessage(
-        "Place a single cursor where you want to insert.",
+        t("Place a single cursor where you want to insert."),
       );
       return;
     }
@@ -48,8 +49,8 @@ export function registerRecipes(context: ExtensionContext, kind: DocumentKind) {
     if (!scope) {
       void window.showInformationMessage(
         action === "id"
-          ? "Open an automation, script, scene or template entity first."
-          : "Open an automation or script first.",
+          ? t("Open an automation, script, scene or template entity first.")
+          : t("Open an automation or script first."),
       );
       return;
     }
@@ -66,7 +67,9 @@ export function registerRecipes(context: ExtensionContext, kind: DocumentKind) {
       );
       if (!target) {
         void window.showInformationMessage(
-          "Place the cursor on an empty ID, a trigger, an automation alias, or the name of a YAML scene or template entity.",
+          t(
+            "Place the cursor on an empty ID, a trigger, an automation alias, or the name of a YAML scene or template entity.",
+          ),
         );
         return;
       }
@@ -75,7 +78,9 @@ export function registerRecipes(context: ExtensionContext, kind: DocumentKind) {
           edit.insert(doc.positionAt(target.offset), target.text),
         ))
       )
-        void window.showWarningMessage("The editor could not insert the ID.");
+        void window.showWarningMessage(
+          t("The editor could not insert the ID."),
+        );
       return;
     }
     const empty = emptyRecipePosition(text, offset, scope.type);
@@ -86,13 +91,18 @@ export function registerRecipes(context: ExtensionContext, kind: DocumentKind) {
       (!empty && !/^-? *$/.test(text.slice(position.start, offset)))
     ) {
       void window.showInformationMessage(
-        "Place the cursor on an empty list such as actions: [] or a blank line for a new item.",
+        t(
+          "Place the cursor on an empty list such as actions: [] or a blank line for a new item.",
+        ),
       );
       return;
     }
-    const recipe = await window.showQuickPick(position.recipes, {
-      title: "Insert Home Assistant Snippet",
-    });
+    const recipe = await window.showQuickPick(
+      position.recipes.map((recipe) => ({ ...recipe, label: t(recipe.label) })),
+      {
+        title: t("Insert Home Assistant Snippet"),
+      },
+    );
     if (!recipe || !current()) return;
     const range = new Range(
       doc.positionAt(position.start),
@@ -100,7 +110,7 @@ export function registerRecipes(context: ExtensionContext, kind: DocumentKind) {
     );
     if (!(await editor.insertSnippet(new SnippetString(recipe.snippet), range)))
       void window.showWarningMessage(
-        "The editor could not insert the snippet.",
+        t("The editor could not insert the snippet."),
       );
   }
 
@@ -134,12 +144,16 @@ export function registerRecipes(context: ExtensionContext, kind: DocumentKind) {
           if (!target) return;
           return target.recipes.map((recipe) => {
             const item = new CompletionItem(
-              recipe.label,
+              t(recipe.label),
               CompletionItemKind.Snippet,
             );
             item.range = new Range(doc.positionAt(target.start), position);
-            item.filterText = (line.includes("-") ? "- " : "") + recipe.label;
-            item.detail = "Home Assistant snippet";
+            item.filterText =
+              (line.includes("-") ? "- " : "") +
+              t(recipe.label) +
+              " " +
+              recipe.label;
+            item.detail = t("Home Assistant snippet");
             item.insertText = new SnippetString(recipe.snippet);
             return item;
           });

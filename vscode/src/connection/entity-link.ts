@@ -1,6 +1,7 @@
+import { t } from "../i18n.ts";
 import { homeURL, studioHome } from "./home.ts";
 
-type Destination = "entity" | "device";
+export type Destination = "entity" | "device" | "helper";
 
 export function validLinkId(kind: Destination, id: unknown): id is string {
   if (typeof id !== "string") return false;
@@ -11,14 +12,17 @@ export function validLinkId(kind: Destination, id: unknown): id is string {
 
 export function entityLink(base: string, kind: Destination, id: string) {
   if (!validLinkId(kind, id))
-    throw new Error("Invalid Home Assistant identifier.");
+    throw new Error(t("Invalid Home Assistant identifier."));
   const home = homeURL(base);
   if (home === studioHome)
-    throw new Error("Set a Home Assistant browser address.");
+    throw new Error(t("Set a Home Assistant browser address."));
   if (kind === "device")
     return new URL("config/devices/device/" + id, home).href;
   // The entity settings dialog has no route. Open the list with its search populated.
-  const url = new URL("config/entities", home);
+  const url = new URL(
+    kind === "helper" ? "config/helpers" : "config/entities",
+    home,
+  );
   url.searchParams.set("search", id);
   return url.href;
 }

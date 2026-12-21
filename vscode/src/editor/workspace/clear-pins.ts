@@ -1,3 +1,4 @@
+import { t } from "../../i18n.ts";
 import type { ExtensionContext } from "vscode";
 import { clearEntityWatches } from "../explore/tree/watch.ts";
 import { templatePins } from "../watch/storage.ts";
@@ -12,5 +13,5 @@ export async function clearHomePins(context: ExtensionContext, home: string) {
     templatePins(context.secrets).clear(home),
   ]);
   if (results.some((result) => result.status === "rejected"))
-    throw new Error("Could not clear pinned documents or saved watches.");
+    throw new Error(t("Could not clear pinned documents or saved watches."));
 }

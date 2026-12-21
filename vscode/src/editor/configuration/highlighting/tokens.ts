@@ -1,3 +1,4 @@
+import { markdownFields, markdownTokens, markdownTypes } from "./markdown.ts";
 import { visit } from "yaml";
 import { configurationYaml, type ConfigurationDocument } from "../sections.ts";
 
@@ -10,6 +11,7 @@ export const tokenTypes = [
   "function",
   "variable",
   "string",
+  ...markdownTypes,
 ] as const;
 type Token = {
   start: number;
@@ -82,25 +84,61 @@ function scan(source: string, base: number, tokens: Token[]) {
   }
 }
 
-export function templateTokens(doc: ConfigurationDocument) {
+export function templateTokens(doc: ConfigurationDocument, domain?: string) {
   const text = doc.getText();
   const tokens: Token[] = [];
-  if (text.length > 1_000_000 || !/\{[{%#]/.test(text)) return tokens;
-  visit(configurationYaml(doc), {
+  if (text.length > 1_000_000) return tokens;
+  const markdown = /markdown|description|persistent_notification/.test(text);
+  if (!markdown && !/\{[{%#]/.test(text)) return tokens;
+  const yaml = configurationYaml(doc);
+  const fields = markdown
+    ? markdownFields(yaml.contents, doc, domain)
+    : undefined;
+  visit(yaml, {
     Scalar(key, node) {
       if (tokens.length >= maxTokens) return visit.BREAK;
-      if (key === "key" || node.tag || !node.range || node.type === "PLAIN")
-        return;
+      if (key === "key" || node.tag || !node.range) return;
+      const markdown = fields?.has(node);
+      if (node.type === "PLAIN" && !markdown) return;
       let [start, end] = node.range;
       if (node.type === "QUOTE_SINGLE" || node.type === "QUOTE_DOUBLE") {
         if (text[end - 1] === text[start]) end--;
         start++;
-      } else {
+      } else if (node.type !== "PLAIN") {
         start = text.indexOf("\n", start) + 1;
         if (!start) return;
       }
-      scan(text.slice(start, end), start, tokens);
+      const source = text.slice(start, end);
+      if (!markdown) return scan(source, start, tokens);
+
+      for (const token of highlightedMarkdown(source, start)) {
+        if (tokens.length >= maxTokens) return visit.BREAK;
+        tokens.push(token);
+      }
     },
   });
   return tokens;
+}
+
+// Semantic ranges must be ordered and disjoint. A template inside a heading
+// or code block owns its tokens even inside a Markdown span.
+function* highlightedMarkdown(source: string, start: number): Generator<Token> {
+  const jinja: Token[] = [];
+  scan(source, start, jinja);
+  let i = 0;
+  let previousEnd = start;
+  for (const part of markdownTokens(source, start)) {
+    let pos = Math.max(part.start, previousEnd);
+    const stop = part.start + part.length;
+    while (i < jinja.length && jinja[i].start < stop) {
+      const token = jinja[i++];
+      if (pos < token.start)
+        yield { start: pos, length: token.start - pos, type: part.type };
+      yield token;
+      previousEnd = token.start + token.length;
+      pos = Math.max(pos, previousEnd);
+    }
+    if (pos < stop) yield { start: pos, length: stop - pos, type: part.type };
+  }
+  while (i < jinja.length) yield jinja[i++];
 }

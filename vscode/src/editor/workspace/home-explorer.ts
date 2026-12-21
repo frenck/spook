@@ -1,3 +1,6 @@
+import { t } from "../../i18n.ts";
+import { focusedTreeItem } from "../focused-tree-item.ts";
+import { display } from "../explore/inspection/attributes.ts";
 import { groupByLabel } from "./labels/groups.ts";
 import { registerFilePins, type FilePins } from "./file-pins.ts";
 import { categoryDrag } from "./categories/drag.ts";
@@ -9,7 +12,9 @@ import {
   TreeItem,
   TreeItemCollapsibleState,
   window,
+  workspace,
   type ExtensionContext,
+  type TreeViewOptions,
   type Uri,
 } from "vscode";
 import type { Remote } from "../../connection/session.ts";
@@ -19,7 +24,8 @@ import { documentIcons } from "./icons/document-icons.ts";
 import { categoryCommand, documentCategories } from "./document-categories.ts";
 import {
   affectsCategories,
-  affectsExplorer,
+  applyExplorerStates,
+  subscribeExplorerStates,
   explorerFolders,
   filterExplorer,
   pinnedFiles,
@@ -39,11 +45,18 @@ async function loadCategories(remote: Remote) {
 
 type PinnedGroup = {
   kind: "pinned";
-  label: "Pinned";
+  label: string;
   remote: Remote;
   children: ExplorerFile[];
 };
 type Node = PinnedGroup | ExplorerFile | ExplorerFolder | ExplorerCategory;
+
+const folderIcons = {
+  automation: ["mdi:robot", "zap"],
+  script: ["mdi:script-text", "file-code"],
+  dashboard: ["mdi:view-dashboard", "dashboard"],
+  scene: ["mdi:palette", "symbol-color"],
+} as const;
 
 async function treeItem(
   node: Node,
@@ -83,14 +96,43 @@ async function treeItem(
       item.description = String(node.children.length);
       return item;
     }
+    const [icon, fallback] = folderIcons[node.kind];
+    item.iconPath = await resolveIcon(icon, fallback);
     item.id = (filtered ? "filtered/" : "") + node.kind;
-    item.contextValue = `spook.${node.kind}Folder`;
+    if (
+      node.kind !== "scene" ||
+      node.remote.client.result.capabilities.includes("scene.create")
+    )
+      item.contextValue = `spook.${node.kind}Folder`;
     item.description = node.unavailable
-      ? "Unavailable · Refresh to retry"
+      ? t("Unavailable · Refresh to retry")
       : String(node.count);
     return item;
   }
   const item = new TreeItem(node.label);
+  if (node.ref.kind === "scene") {
+    item.id = (shortcut ? "pinned/" : "") + "scene/" + node.ref.id;
+    item.description = node.inspect
+      ? t("Inspect only")
+      : node.sceneFile
+        ? t("YAML file")
+        : t("Managed");
+    if (!node.inspect && !node.sceneFile)
+      item.contextValue = pinned
+        ? "spook.sceneDocument.pinned"
+        : "spook.sceneDocument";
+    item.tooltip = node.label + "\n" + node.ref.id;
+    item.accessibilityInformation = {
+      label: t("{0}, scene, {1}", node.label, node.ref.id),
+    };
+    item.iconPath = await resolveIcon(node.icon, node.fallback);
+    item.command = {
+      command: "spook.openExplorerFile",
+      title: node.inspect ? t("Inspect Scene") : t("Open Scene"),
+      arguments: [generation, node.ref],
+    };
+    return item;
+  }
   item.id =
     (shortcut
       ? "pinned/"
@@ -107,18 +149,18 @@ async function treeItem(
   if (pinned) item.contextValue += ".pinned";
   if (node.generated) item.contextValue = "spook.generatedDashboard";
   item.description = node.generated
-    ? "Generated ↗"
+    ? t("Generated ↗")
     : node.ref.kind === "dashboard" && node.status
       ? node.status
       : node.filename;
   item.accessibilityInformation = {
     label: [
       node.label,
-      node.ref.kind,
+      t(node.ref.kind),
       node.status,
-      shortcut ? "Pinned shortcut" : pinned && "Pinned",
+      shortcut ? t("Pinned shortcut") : pinned && t("Pinned"),
       !node.generated && node.filename,
-      node.labels?.length && "Labels · " + node.labels.join(", "),
+      node.labels?.length && t("Labels") + " · " + node.labels.join(", "),
     ]
       .filter(Boolean)
       .join(", "),
@@ -129,7 +171,7 @@ async function treeItem(
   item.iconPath = await resolveIcon(node.icon, node.fallback);
   item.command = {
     command: "spook.openExplorerFile",
-    title: "Open",
+    title: t("Open"),
     arguments: [generation, node.ref],
   };
   return item;
@@ -143,8 +185,14 @@ export function registerExplorer(
   move?: Parameters<typeof categoryDrag>[1],
   watchDocument?: (remote: Remote, id: string) => Promise<void>,
   showGenerated?: (remote: Remote, id: string) => Promise<void>,
+  inspectScene?: (remote: Remote, id: string) => Promise<void>,
+  openSceneFile?: (
+    remote: Remote,
+    ref: DocumentRef,
+    file: { key?: string },
+  ) => Promise<void>,
 ) {
-  const change = new EventEmitter<void>();
+  const change = new EventEmitter<Node[] | undefined>();
   let current: Remote | undefined;
   let paths: HomeData["icons"];
   let resolveIcon = documentIcons(undefined);
@@ -160,7 +208,7 @@ export function registerExplorer(
   let revision = 0;
   let categories: ReturnType<typeof loadCategories> | undefined;
 
-  const view = window.createTreeView<Node>("spook.home", {
+  const options: TreeViewOptions<Node> = {
     dragAndDropController: move
       ? categoryDrag(
           () => roots,
@@ -171,7 +219,7 @@ export function registerExplorer(
     treeDataProvider: {
       onDidChangeTreeData: change.event,
       getChildren(node) {
-        if (!node) return pinned ? [pinned, ...roots] : roots;
+        if (!node) return [...(pinned ? [pinned] : []), ...roots];
         if (node.remote !== current || !("children" in node)) return [];
         return node.kind === "category" || node.kind === "pinned"
           ? node.children
@@ -187,6 +235,7 @@ export function registerExplorer(
             root
           );
         }
+
         if (node.kind === "category")
           return roots.find((folder) => folder.categories.includes(node));
         return;
@@ -207,11 +256,20 @@ export function registerExplorer(
         return expected === generation ? item : new TreeItem(node.label);
       },
     },
-  });
+  };
+
+  const view = window.createTreeView("spook.home", options);
+  function focusDocuments() {
+    return commands.executeCommand("spook.home.focus");
+  }
+  function message(value: string | undefined) {
+    view.message = value;
+  }
 
   function revealActive() {
+    if (!view.visible) return;
     const uri = window.activeTextEditor?.document.uri;
-    if (!uri || !view.visible || !current) return;
+    if (!uri || !current) return;
     const draft = lookup(uri);
     if (!draft || draft.home !== current.home) return;
     const folder = roots.find((node) => node.kind === draft.kind);
@@ -250,6 +308,7 @@ export function registerExplorer(
     }
     // A drag is scoped to a root. Do not revive an earlier root when
     // switching back to categories or clearing a filter.
+
     roots = filterExplorer(cached, filter).map((root) => ({ ...root }));
     const matches = current ? pinnedFiles(roots, store.pins(current.home)) : [];
     originals = new Set(matches.map((file) => file.ref));
@@ -258,19 +317,36 @@ export function registerExplorer(
       current && matches.length
         ? {
             kind: "pinned",
-            label: "Pinned",
+            label: t("Pinned"),
             remote: current,
             children: matches.map((file) => ({ ...file })),
           }
         : undefined;
-    view.description = current
-      ? [current.name, byLabel && "Labels", filter].filter(Boolean).join(" · ")
+    const description = current
+      ? [byLabel && t("Labels"), filter].filter(Boolean).join(" · ") ||
+        undefined
       : undefined;
+    view.description = description;
     if (cached.length)
-      view.message = roots.length
-        ? undefined
-        : "No matching documents. Change or clear the filter.";
-    change.fire();
+      message(
+        roots.length
+          ? undefined
+          : t("No matching documents. Change or clear the filter."),
+      );
+    change.fire(undefined);
+  }
+
+  // A state packet may arrive after get_states but before the other catalog
+  // requests resolve. Replay it onto that result before displaying it.
+  let pendingStates: Map<string, string> | undefined;
+  function patchStates(states: Map<string, string>) {
+    if (pendingStates)
+      for (const [id, state] of states) pendingStates.set(id, state);
+    const changed = applyExplorerStates(cached, states);
+    if (!changed.length) return;
+    // Status text is searchable, and label groups and pins use copied rows.
+    if (filter || byLabel || pinned) redraw();
+    else change.fire(changed);
   }
 
   async function refresh() {
@@ -278,27 +354,40 @@ export function registerExplorer(
     const remote = current;
     const pending = ++revision;
     if (!remote || !view.visible) return;
+    pendingStates = new Map();
     try {
       categories ??= loadCategories(remote);
+
       const folders = await explorerFolders(
         remote,
         categories.then((c) => c.assignments),
         undefined,
         categories.then((c) => c.folders),
+        true,
       );
       if (revision !== pending) return;
+      if (pendingStates.size) applyExplorerStates(folders, pendingStates);
       cached = folders;
-      view.message = undefined;
+
+      message(undefined);
     } catch {
       if (revision !== pending) return;
       cached = [];
-      view.message = "Could not load this home. Refresh to retry.";
+
+      message(t("Could not load this home. Refresh to retry."));
     }
+    pendingStates = undefined;
     redraw();
   }
 
   function watch(remote: Remote) {
-    const events = ["state_changed", "lovelace_updated"];
+    let stopped = false;
+    const active = () => !stopped && remote === current && view.visible;
+    function schedule() {
+      clearTimeout(timer);
+      timer = setTimeout(refresh, 400);
+    }
+    const events = ["lovelace_updated"];
     if (remote.client.result.capabilities.includes("dashboard.sources"))
       events.push("panels_updated");
     const labels = remote.client.result.capabilities.includes(
@@ -311,10 +400,8 @@ export function registerExplorer(
     const subscriptions = events.map((event_type) =>
       remote.client
         .subscribe("subscribe_events", { event_type }, (event) => {
-          if (remote !== current || !view.visible) return;
-          if (event_type === "state_changed") {
-            if (!affectsExplorer(event)) return;
-          } else if (event_type === "label_registry_updated") {
+          if (!active()) return;
+          if (event_type === "label_registry_updated") {
             revision++;
           } else if (
             event_type === "lovelace_updated" ||
@@ -326,12 +413,17 @@ export function registerExplorer(
             categories = undefined;
             revision++;
           }
-          clearTimeout(timer);
-          timer = setTimeout(refresh, 400);
+          schedule();
         })
         .catch(() => undefined),
     );
+    subscriptions.push(
+      subscribeExplorerStates(remote, active, schedule, patchStates).catch(
+        () => undefined,
+      ),
+    );
     return () => {
+      stopped = true;
       for (const subscription of subscriptions)
         void subscription.then((stop) => stop?.());
     };
@@ -346,23 +438,40 @@ export function registerExplorer(
       stopWatching?.();
       stopWatching = undefined;
       categories = undefined;
+      pendingStates = undefined;
       clearTimeout(timer);
       revision++;
       generation++;
       cached = [];
+
       const query = remote?.home === current?.home ? filter : "";
       if (current?.home !== remote?.home && byLabel) {
         byLabel = false;
         void commands.executeCommand("setContext", "spook.labelGroups", false);
       }
       current = remote;
-      view.message = undefined;
+      view.title = display(remote?.name ?? "") || t("Home");
+      message(undefined);
       redraw(query);
     }
     if (remote && view.visible) {
       stopWatching ??= watch(remote);
       void refresh();
     }
+  }
+
+  function contains(file: ExplorerFile) {
+    return (
+      file.remote === current &&
+      (pinned?.children.includes(file) ||
+        roots.some(
+          (folder) =>
+            folder.children.includes(file) ||
+            folder.categories.some((category) =>
+              category.children.includes(file),
+            ),
+        ))
+    );
   }
 
   registerFilePins(
@@ -387,7 +496,9 @@ export function registerExplorer(
     view,
     change,
     window.onDidChangeActiveTextEditor(revealActive),
-    view.onDidChangeVisibility(() => update(current, paths)),
+    view.onDidChangeVisibility(() => {
+      if (current && view.visible !== !!stopWatching) update(current, paths);
+    }),
     commands.registerCommand(
       "spook.openExplorerFile",
       async (expected: number, ref: DocumentRef) => {
@@ -402,13 +513,53 @@ export function registerExplorer(
             await showGenerated?.(current, ref.id);
             return;
           }
+          if (ref.kind === "scene") {
+            const scene = roots
+              .find((root) => root.kind === "scene")
+              ?.children.find((item) => item.ref.id === ref.id);
+            if (!scene) return;
+            if (scene.inspect) return await inspectScene?.(current, ref.id);
+            if (scene.sceneFile)
+              return await openSceneFile?.(current, ref, scene.sceneFile);
+          }
           await open(current, ref);
         } catch (error) {
           void window.showErrorMessage(
             error instanceof Error
               ? error.message
-              : "Could not open this document.",
+              : t("Could not open this document."),
           );
+        }
+      },
+    ),
+    commands.registerCommand(
+      "spook.renameExplorerDocument",
+      async (target?: Node) => {
+        // Keyboard shortcuts have no command argument. Never fall back to
+        // the active editor when the tree selection has disappeared.
+        const node = target ?? (await focusedTreeItem(view));
+        if (
+          !workspace.isTrusted ||
+          !view.visible ||
+          !current ||
+          node?.remote !== current
+        )
+          return;
+        if ("ref" in node) {
+          if (
+            !contains(node) ||
+            node.inspect ||
+            node.sceneFile ||
+            node.generated
+          )
+            return;
+          await commands.executeCommand("spook.renameDocument", node);
+        } else if (
+          node.kind === "category" &&
+          !byLabel &&
+          roots.some((root) => root.categories.includes(node))
+        ) {
+          await commands.executeCommand("spook.renameCategoryFolder", node);
         }
       },
     ),
@@ -419,20 +570,7 @@ export function registerExplorer(
         if (!remote || !watchDocument) return;
         let ref: DocumentRef;
         if (file) {
-          if (
-            file.remote !== remote ||
-            !(
-              pinned?.children.includes(file) ||
-              roots.some(
-                (folder) =>
-                  folder.children.includes(file) ||
-                  folder.categories.some((category) =>
-                    category.children.includes(file),
-                  ),
-              )
-            )
-          )
-            return;
+          if (!contains(file)) return;
           ref = file.ref;
         } else {
           const doc = window.activeTextEditor?.document;
@@ -452,37 +590,37 @@ export function registerExplorer(
             void window.showErrorMessage(
               error instanceof Error
                 ? error.message
-                : "Could not add this entity to Watch.",
+                : t("Could not add this entity to Watch."),
             );
         }
       },
     ),
-    commands.registerCommand("spook.showExplorer", () =>
-      commands.executeCommand("spook.home.focus"),
-    ),
+    commands.registerCommand("spook.showExplorer", () => focusDocuments()),
     commands.registerCommand("spook.groupHomeFiles", async () => {
-      await commands.executeCommand("spook.home.focus");
+      if (!view.visible) await focusDocuments();
       const remote = current;
       if (!remote) return;
       const expected = generation;
       const choice = await window.showQuickPick(
         [
           {
-            label: "Categories",
-            description: byLabel ? undefined : "Current",
-            detail:
+            label: t("Categories"),
+            description: byLabel ? undefined : t("Current"),
+            detail: t(
               "One folder per category. Drag files to change their category.",
+            ),
             labels: false,
           },
           {
-            label: "Labels",
-            description: byLabel ? "Current" : undefined,
-            detail:
+            label: t("Labels"),
+            description: byLabel ? t("Current") : undefined,
+            detail: t(
               "Show each file under every matching label. Files without labels stay at the top level.",
+            ),
             labels: true,
           },
         ],
-        { title: "Group Automations and Scripts" },
+        { title: t("Group Automations and Scripts") },
       );
       if (
         !choice ||
@@ -498,15 +636,15 @@ export function registerExplorer(
       revealActive();
     }),
     commands.registerCommand("spook.filterExplorer", async () => {
-      await commands.executeCommand("spook.home.focus");
+      if (!view.visible) await focusDocuments();
       if (!current) return;
       const expected = generation;
       const query = await window.showInputBox({
-        title: "Filter Home Assistant Explorer",
-        placeHolder: "Name, ID, filename, status, category or label",
+        title: t("Filter Home Assistant Documents"),
+        placeHolder: t("Name, ID, filename, status, category or label"),
         value: filter,
         validateInput: (text) =>
-          text.length > 200 ? "Use a shorter filter." : undefined,
+          text.length > 200 ? t("Use a shorter filter.") : undefined,
       });
       if (query !== undefined && expected === generation && current)
         redraw(query.trim());

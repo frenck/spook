@@ -208,3 +208,16 @@ variables:
   );
   assert.deepEqual(sent, ["{{x}}"]);
 });
+
+test("skip oversized folded blocks before examining indentation", async () => {
+  const text = "variables:\n  value: >-\n" + " ".repeat(16000) + "{{x}}\n";
+  let calls = 0;
+  assert.equal(
+    await formatTemplates(text, async (value) => {
+      calls++;
+      return tidy(value);
+    }),
+    text,
+  );
+  assert.equal(calls, 0);
+});

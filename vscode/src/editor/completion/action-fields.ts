@@ -1,3 +1,4 @@
+import { t } from "../../i18n.ts";
 import { durationUnits } from "./duration-options.ts";
 import { safeActionExample, safeFormDefault } from "./action-example.ts";
 import { hasEntityOptions } from "./entity-options.ts";
@@ -38,9 +39,10 @@ export function fieldsOf(services: unknown, action: string) {
   // Home Assistant accepts this mapping even when get_services omits it.
   if (action === "script.turn_on")
     fields.set("variables", {
-      name: "Script inputs",
-      description:
+      name: t("Script inputs"),
+      description: t(
         "Pass values to the script without waiting for it to finish. Select one script to see its input names.",
+      ),
     });
   if (!mapping(metadata.fields)) return fields;
 
@@ -80,7 +82,7 @@ function numberDetail(settings: Record<string, unknown>, input?: InputField) {
   // A step controls the selector, not validation of typed YAML.
   return [
     [range, unit].filter(Boolean).join(" "),
-    step !== undefined && step > 0 && "step " + step,
+    step !== undefined && step > 0 && t("step {0}", step),
   ]
     .filter(Boolean)
     .join(" · ");
@@ -115,8 +117,8 @@ export function fieldDetail(selector: unknown, input?: InputField) {
   if (kind === "duration") {
     const units = durationUnits(selector);
     return units.length
-      ? "duration mapping · " + units.join(", ")
-      : "duration mapping";
+      ? t("duration mapping · {0}", units.join(", "))
+      : t("duration mapping");
   }
   const hint = input && inputHint(input);
   if (!hint || hint === kind) return kind ?? "";
@@ -145,8 +147,8 @@ export function fieldSuggestions(
     if (initial === undefined && value === undefined) continue;
     field.description = [
       field.description,
-      initial !== undefined && "Form default: " + initial,
-      value !== undefined && "Example: " + JSON.stringify(value),
+      initial !== undefined && t("Form default: {0}", initial),
+      value !== undefined && t("Example: {0}", JSON.stringify(value)),
     ]
       .filter(Boolean)
       .join("\n\n");
@@ -238,10 +240,12 @@ export function optionSuggestions(
         (item.type ?? "string") === typeof value,
     );
     if (choice)
-      choice.label = choice.label ? choice.label + " · Example" : "Example";
+      choice.label = choice.label
+        ? choice.label + " · " + t("Example")
+        : t("Example");
     return choices;
   }
-  const example: Option = { value: String(value), label: "Example" };
+  const example: Option = { value: String(value), label: t("Example") };
   if (typeof value !== "string")
     example.type = typeof value === "boolean" ? "boolean" : "number";
   return [example];

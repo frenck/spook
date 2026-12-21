@@ -1,3 +1,4 @@
+import { pluralKey, t } from "../../i18n.ts";
 import {
   commands,
   ProgressLocation,
@@ -60,19 +61,22 @@ export function registerValidateOpen(
   async function validate(remote: Remote) {
     if (!remote.client.result.capabilities.includes("editor.validate")) {
       void window.showErrorMessage(
-        "Update Spook in Home Assistant and reconnect to validate drafts.",
+        t("Update Spook in Home Assistant and reconnect to validate drafts."),
       );
       return;
     }
     const tabs = openDrafts(remote.home, lookup);
     if (!tabs.length) {
-      window.setStatusBarMessage("No open drafts for " + remote.name, 3500);
+      window.setStatusBarMessage(
+        t("No open drafts for {0}", remote.name),
+        3500,
+      );
       return;
     }
     await window.withProgress(
       {
         location: ProgressLocation.Notification,
-        title: "Validating open drafts · " + remote.name,
+        title: t("Validating open drafts · {0}", remote.name),
         cancellable: true,
       },
       async (progress, token) => {
@@ -112,10 +116,17 @@ export function registerValidateOpen(
         }
         if (stopped()) return;
         const summary = [
-          `${tabs.length - skipped} of ${tabs.length} drafts checked`,
-          `${count}${truncated ? "+" : ""} validation ${count === 1 ? "finding" : "findings"}`,
+          t("{0} of {1} drafts checked", tabs.length - skipped, tabs.length),
+          t(
+            pluralKey(
+              count,
+              "{0} validation finding",
+              "{0} validation findings",
+            ),
+            String(count) + (truncated ? "+" : ""),
+          ),
           skipped
-            ? "Some drafts closed, changed or could not be checked"
+            ? t("Some drafts closed, changed or could not be checked")
             : undefined,
         ]
           .filter(Boolean)

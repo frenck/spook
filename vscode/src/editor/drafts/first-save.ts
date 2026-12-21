@@ -1,3 +1,4 @@
+import { t } from "../../i18n.ts";
 import type { Remote } from "../../connection/session.ts";
 import { blueprintInputs } from "../blueprints/submission.ts";
 import { canCreate, createDocument } from "./create.ts";
@@ -17,7 +18,7 @@ export async function entitySubmission(
 ): Promise<Submission> {
   const config = parseDraft(text, kind);
   if (typeof config.alias !== "string" || !config.alias.trim())
-    throw new Error(`Give this ${kind} a name in alias before saving.`);
+    throw new Error(t("Give this {0} a name in alias before saving.", t(kind)));
 
   if (Object.hasOwn(config, "use_blueprint"))
     config.use_blueprint = await blueprintInputs(
@@ -35,6 +36,13 @@ async function submission(
   text: string,
   details?: () => Promise<DashboardDetails | undefined>,
 ): Promise<Submission | undefined> {
+  if (draft.kind === "scene") {
+    const config = parseDraft(text, "scene");
+    if (typeof config.name !== "string" || !config.name.trim())
+      throw new Error(t("Give this scene a name before saving."));
+    const name = config.name.trim();
+    return { name, config: { ...config, name } };
+  }
   if (draft.kind !== "dashboard")
     return entitySubmission(remote, draft.kind, text);
   const config = parseDraft(text, draft.kind);
@@ -54,26 +62,28 @@ export async function firstSave(
   beforeWrite?: (draft: Draft) => void,
 ) {
   if (!draft.isNew || remote.home !== draft.home)
-    throw new Error("Connect to the home that owns this new draft.");
+    throw new Error(t("Connect to the home that owns this new draft."));
   if (draft.revision === "creating")
     throw new Error(
-      "Creation was already attempted. Check Home Assistant before starting another copy.",
+      t(
+        "Creation was already attempted. Check Home Assistant before starting another copy.",
+      ),
     );
   if (!canCreate(remote, draft.kind))
-    throw new Error("Update Spook and reconnect to create this document.");
+    throw new Error(t("Update Spook and reconnect to create this document."));
   const plan = await submission(remote, draft, submitted, details);
   if (!plan) return;
   const { name, config, path } = plan;
   if (!current())
     throw new Error(
-      "The draft or connection changed. Save again to create it.",
+      t("The draft or connection changed. Save again to create it."),
     );
   draft.revision = "creating";
   try {
     await persist();
     if (!current())
       throw new Error(
-        "The draft or connection changed. Save again to create it.",
+        t("The draft or connection changed. Save again to create it."),
       );
     beforeWrite?.(draft);
   } catch (error) {

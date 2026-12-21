@@ -71,7 +71,7 @@ test("an unconfirmed save offers comparison of the original tab without retrying
     window.activeTextEditor = { document: doc };
     window.showWarningMessage = (message: string, ...choices: string[]) => {
       assert.match(message, /may have saved/);
-      assert.deepEqual(choices, ["Compare with Saved"]);
+      assert.deepEqual(choices, [{ title: "Compare with Saved" }]);
       assert.equal(draft.busy, false);
       events.push("warning");
       if (mode === "closed") doc.isClosed = true;

@@ -1,3 +1,4 @@
+import { t } from "../../i18n.ts";
 import {
   FileType,
   Range,
@@ -6,6 +7,9 @@ import {
   workspace,
   type WorkspaceFolder,
 } from "vscode";
+import { isMap, isScalar } from "yaml";
+import type { YamlLocation } from "../diagnostics/locations.ts";
+import { configurationYaml } from "./sections.ts";
 import { resolvePath } from "./paths.ts";
 import {
   folderOf,
@@ -16,13 +20,14 @@ import {
 export async function openReportedLocation(
   projects: ReturnType<typeof configurationProjects>,
   linked: (folder: WorkspaceFolder) => boolean,
-  { path, line }: { path: string; line: number },
+  { path, line, section }: YamlLocation,
   current: () => boolean,
+  reported?: (path: string) => Uri | undefined,
 ): Promise<void> {
   if (!current()) return;
   if (!workspace.isTrusted) {
     void window.showInformationMessage(
-      "Opening a reported YAML location requires a trusted workspace.",
+      t("Opening a reported YAML location requires a trusted workspace."),
     );
     return;
   }
@@ -35,7 +40,7 @@ export async function openReportedLocation(
     resolvePath("", path) !== path
   ) {
     void window.showInformationMessage(
-      "The report does not identify a safe configuration file and line.",
+      t("The report does not identify a safe configuration file and line."),
     );
     return;
   }
@@ -46,8 +51,27 @@ export async function openReportedLocation(
     );
   const roots = folders();
   if (!roots.length) {
+    const uri = reported?.(path);
+    if (uri) {
+      const valid = () => current() && workspace.isTrusted && !folders().length;
+      try {
+        const { type } = await workspace.fs.stat(uri);
+        if (!valid()) return;
+        if (type === FileType.File) return await show(uri, valid);
+      } catch {
+        if (!valid()) return;
+      }
+      void window.showInformationMessage(
+        t(
+          "Check that Home Assistant shares this YAML file or link its configuration folder.",
+        ),
+      );
+      return;
+    }
     void window.showInformationMessage(
-      "Link a configuration folder to this Home Assistant instance to open the reported file.",
+      t(
+        "Link a configuration folder to this Home Assistant instance to open the reported file.",
+      ),
     );
     return;
   }
@@ -70,7 +94,9 @@ export async function openReportedLocation(
   if (!current() || !workspace.isTrusted) return;
   if (loaded.some((project) => !project || project.data.limited)) {
     void window.showInformationMessage(
-      "Spook could not check every linked configuration folder. Try again after the folders finish loading.",
+      t(
+        "Spook could not check every linked configuration folder. Try again after the folders finish loading.",
+      ),
     );
     return;
   }
@@ -79,8 +105,12 @@ export async function openReportedLocation(
   if (matches.length !== 1) {
     void window.showInformationMessage(
       matches.length
-        ? "More than one linked configuration folder contains the reported file. Open it manually to choose the right copy."
-        : "The reported file is not part of a linked Home Assistant configuration.",
+        ? t(
+            "More than one linked configuration folder contains the reported file. Open it manually to choose the right copy.",
+          )
+        : t(
+            "The reported file is not part of a linked Home Assistant configuration.",
+          ),
     );
     return;
   }
@@ -90,7 +120,9 @@ export async function openReportedLocation(
   const owns = () => folderOf(uri)?.uri.toString() === folder.uri.toString();
   const unavailable = () => {
     void window.showInformationMessage(
-      "The reported file is no longer available as a regular YAML file in the linked folder.",
+      t(
+        "The reported file is no longer available as a regular YAML file in the linked folder.",
+      ),
     );
   };
   if (!owns()) return unavailable();
@@ -106,27 +138,41 @@ export async function openReportedLocation(
     const { type } = await workspace.fs.stat(uri);
     if (!fresh()) return;
     if (type !== FileType.File || !owns()) return unavailable();
+    await show(uri, () => fresh() && owns());
+  } catch {
+    if (fresh()) unavailable();
+  }
+
+  async function show(uri: Uri, fresh: () => boolean) {
     const doc =
       workspace.textDocuments.find(
         (doc) => !doc.isClosed && doc.uri.toString() === uri.toString(),
       ) ?? (await workspace.openTextDocument(uri));
-    if (
-      !fresh() ||
-      !owns() ||
-      doc.isClosed ||
-      doc.uri.toString() !== uri.toString()
-    )
+    if (!fresh() || doc.isClosed || doc.uri.toString() !== uri.toString())
       return;
     if (line > doc.lineCount) {
       void window.showInformationMessage(
-        "The reported line is outside the current file. Check the configuration again for an updated location.",
+        t(
+          "The reported line is outside the current file. Check the configuration again for an updated location.",
+        ),
       );
       return;
+    }
+    if (section) {
+      // Use the current buffer, including unsaved edits. A missing or
+      // ambiguous key still opens the file at the top.
+      const { contents } = configurationYaml(doc);
+      if (isMap(contents)) {
+        const matches = contents.items.filter(
+          ({ key }) => isScalar(key) && key.value === section,
+        );
+        const key = matches.length === 1 && matches[0].key;
+        if (isScalar(key) && key.range)
+          line = doc.positionAt(key.range[0]).line + 1;
+      }
     }
     await window.showTextDocument(doc, {
       selection: new Range(line - 1, 0, line - 1, 0),
     });
-  } catch {
-    if (fresh()) unavailable();
   }
 }

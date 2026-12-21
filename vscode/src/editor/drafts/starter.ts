@@ -1,3 +1,4 @@
+import { t } from "../../i18n.ts";
 import { isMap, isScalar, parseDocument, type YAMLMap } from "yaml";
 import { displayName } from "../../connection/home.ts";
 import { newConfig } from "./create.ts";
@@ -7,18 +8,33 @@ import { editsBetween } from "./merge-plan.ts";
 type Starter = { text: string; start: number; end: number; label: string };
 type Edit = { start: number; end: number; text: string };
 
+function newLabel(kind: DocumentKind) {
+  switch (kind) {
+    case "automation":
+      return t("New automation");
+    case "script":
+      return t("New script");
+    case "scene":
+      return t("New scene");
+    case "dashboard":
+      return t("New dashboard");
+  }
+}
+
 function copyLabel(name: string, kind: DocumentKind) {
   const base = displayName(name, "")
     .replace(/[\\/:*?"<>|#%]/g, " ")
     .replace(/\s+/g, " ")
     .replace(/^\.+/, "")
     .trim();
-  return (base || "New " + kind) + " copy";
+  return (base || newLabel(kind)) + " " + t("copy");
 }
 
 function unsafe() {
   return new Error(
-    "Cannot duplicate this YAML safely. Check the alias and initial_state fields.",
+    t(
+      "Cannot duplicate this YAML safely. Check the name, alias or initial_state fields.",
+    ),
   );
 }
 
@@ -28,8 +44,8 @@ function mapping(text: string) {
   return root;
 }
 
-function aliasSpan(root: YAMLMap, text: string) {
-  const alias = root.get("alias", true);
+function aliasSpan(root: YAMLMap, text: string, field: string) {
+  const alias = root.get(field, true);
   if (
     !isScalar(alias) ||
     !alias.range ||
@@ -74,7 +90,7 @@ export function starter(
   source?: { text: string; name: string },
 ): Starter {
   if (!source) {
-    const label = "New " + kind;
+    const label = newLabel(kind);
     const config = newConfig(kind, label);
     const text = render(config);
     const title = kind === "dashboard" ? "Home" : label;
@@ -88,17 +104,19 @@ export function starter(
     return { text, start: 0, end: 0, label: copyLabel(source.name, kind) };
 
   const root = mapping(text);
+  const field = kind === "scene" ? "name" : "alias";
   const oldName =
-    typeof original.alias === "string" ? original.alias : source.name;
-  let name = oldName + " copy";
+    typeof original[field] === "string" ? original[field] : source.name;
+  const suffix = " " + t("copy");
+  let name = oldName + suffix;
   const edits: Edit[] = [];
   const missing: string[] = [];
-  if (root.has("alias")) {
-    const { end, block } = aliasSpan(root, text);
+  if (root.has(field)) {
+    const { end, block } = aliasSpan(root, text, field);
     // Keep trailing line breaks dictated by the block's chomping indicator.
-    if (block) name = oldName.replace(/\s*$/, " copy$&");
-    edits.push({ start: end, end, text: " copy" });
-  } else missing.push("alias: " + JSON.stringify(name));
+    if (block) name = oldName.replace(/\s*$/, (tail) => suffix + tail);
+    edits.push({ start: end, end, text: suffix });
+  } else missing.push(field + ": " + JSON.stringify(name));
 
   if (kind === "automation") {
     if (!root.has("initial_state")) missing.push("initial_state: false");
@@ -118,6 +136,6 @@ export function starter(
 
   const expected = newConfig(kind, name, original);
   if (editsBetween(parseDraft(text, kind), expected).length) throw unsafe();
-  const { start, end } = aliasSpan(mapping(text), text);
+  const { start, end } = aliasSpan(mapping(text), text, field);
   return { text, start, end, label: copyLabel(oldName, kind) };
 }

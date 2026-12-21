@@ -6,6 +6,7 @@ import type { ConnectionHost } from "../../src/connection/controller.ts";
 import type { ExtensionContext } from "vscode";
 import { endpoint, studioHome } from "../../src/connection/home.ts";
 import { studioConnection, studioHost } from "../../src/desktop/studio.ts";
+import { mcpReady } from "../../src/desktop/session-watch.ts";
 import { mcpAddress } from "../../src/connection/mcp/endpoint.ts";
 
 const app = { HASS_SERVER: "http://supervisor/core", HASS_TOKEN: "app-only" };
@@ -58,6 +59,7 @@ test("only recognize the app's exact Core proxy and a nonempty matching credenti
 const api =
   "data:text/javascript," +
   encodeURIComponent(`
+  export const extensions={getExtension:()=>undefined};
  export const QuickPickItemKind={Separator:-1},commands={},workspace={},window={},env={},Uri={joinPath:()=>"",parse:value=>value};
  export const FileType={File:1},ProgressLocation={},FileSystemError={},StatusBarAlignment={Left:1};
  export const registerMcp=()=>({update(){}}),newCommand=()=>{};
@@ -482,3 +484,33 @@ test("a dropped manual connection cannot refresh credentials before trust", asyn
   assert.equal(h.sockets.length, 1);
   assert.deepEqual(h.oauth, [home]);
 });
+
+test(
+  "a slow and then failed desktop sign-in save leaves editing connected without MCP access",
+  { timeout: 5000 },
+  async (t) => {
+    let fail!: () => void;
+    const saving = new Promise<void>((_, reject) => {
+      fail = () => reject(new Error("keychain unavailable"));
+    });
+    const h = host(t, true, "", true, {
+      async signIn(_address, _name, _signal, stage) {
+        stage!({ accept: () => saving, discard() {} });
+        return "interactive";
+      },
+    });
+    const warnings: string[] = [];
+    window.showWarningMessage = (message: string) => warnings.push(message);
+    const pending = h.connect("https://one.example/");
+    await settle();
+    const editing = window.current;
+    assert.equal(editing.home, "https://one.example/");
+    assert.equal(mcpReady(editing), false);
+    fail();
+    await pending;
+    assert.match(warnings[0], /could not be remembered/);
+    assert.equal(window.current, editing);
+    assert.equal(mcpReady(editing), false);
+    assert.equal(h.sockets[0].closed, false);
+  },
+);

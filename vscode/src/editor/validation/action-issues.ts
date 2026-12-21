@@ -1,3 +1,4 @@
+import { t } from "../../i18n.ts";
 import { insertion } from "./required-inputs.ts";
 import { responseIssue, type ResponseIssue } from "./response-issues.ts";
 import { isAlias, isMap, isScalar, parseDocument, visit } from "yaml";
@@ -96,7 +97,7 @@ export function actionIssues(
       code: "action.unknown",
       start: section.start + start,
       end: section.start + end,
-      message: `The connected home has no registered action “${id}”.`,
+      message: t("The connected home has no registered action “{0}”.", id),
       replacements: matches.map((match) => quote + match + quote),
     });
   }
@@ -181,7 +182,7 @@ export function responseEdit(
         " ".repeat(site.indent) +
         "response_variable: ";
       return {
-        title: "Store action response in a variable",
+        title: t("Store action response in a variable"),
         start: site.start,
         end: site.end,
         snippet: prefix + "${1:" + name + "}",
@@ -208,7 +209,7 @@ export function responseEdit(
     const rest = /^ *(?:\r?\n|$)/.exec(text.slice(end));
     if (!rest) return;
     return {
-      title: "Remove unsupported response_variable",
+      title: t("Remove unsupported response_variable"),
       start,
       end: end + rest[0].length,
       text: "",

@@ -27,10 +27,28 @@ export async function checkFindEntity(page, home) {
   const picker = page.locator(".quick-input-widget");
   const input = picker.locator("input").first();
   const rows = picker.locator(".monaco-list-row:visible");
-  await page.keyboard.press("F1");
-  await input.fill(">Spook: Find Entity…");
-  await rows.filter({ hasText: "Find Entity…" }).first().click();
-  await picker.getByText("Find entity · Test Home", { exact: true }).waitFor();
+  // Closing a webview can return focus to the workbench during dispatch.
+  const title = picker.getByText("Find entity · Test Home", { exact: true });
+  for (let attempt = 0; attempt < 2; attempt++) {
+    await page.keyboard.press("F1");
+    await input.fill(">Spook: Find Entity…");
+    await rows
+      .and(page.locator(".focused"))
+      .filter({ hasText: "Find Entity…" })
+      .waitFor();
+    await page.keyboard.press("Enter");
+    try {
+      await title.waitFor(attempt ? {} : { timeout: 2000 });
+      break;
+    } catch (error) {
+      if (
+        attempt ||
+        error.name !== "TimeoutError" ||
+        (await picker.isVisible())
+      )
+        throw error;
+    }
+  }
   await input.fill(entity);
 
   // The same filtered picker must follow live updates without another keystroke.

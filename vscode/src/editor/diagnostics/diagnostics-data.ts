@@ -1,3 +1,4 @@
+import { homeAssistantLanguage, t } from "../../i18n.ts";
 import type { EditorClient } from "../../protocol/client.ts";
 import { mapping } from "../../protocol/values.ts";
 import {
@@ -21,16 +22,20 @@ function code(error: unknown) {
 // without echoing whatever Home Assistant put in an error message.
 function unavailable(subject: string, error: unknown): Section<never> {
   const reasons: Record<string, string> = {
-    unknown_command: `${subject} is not available on this home.`,
-    unauthorized: `Sign in with an administrator account to see ${subject.toLowerCase()}.`,
-    timeout: "Home Assistant did not respond in time.",
-    disconnected: "Disconnected from Home Assistant.",
-    invalid_response: "Home Assistant returned an unexpected answer.",
+    unknown_command: t("{0} is not available on this home.", subject),
+    unauthorized: t(
+      "Sign in with an administrator account to see {0}.",
+      subject.toLowerCase(),
+    ),
+    timeout: t("Home Assistant did not respond in time."),
+    disconnected: t("Disconnected from Home Assistant."),
+    invalid_response: t("Home Assistant returned an unexpected answer."),
   };
   return {
     status: "unavailable",
     reason:
-      reasons[code(error) ?? ""] ?? `Could not load ${subject.toLowerCase()}.`,
+      reasons[code(error) ?? ""] ??
+      t("Could not load {0}.", subject.toLowerCase()),
   };
 }
 
@@ -45,7 +50,11 @@ async function issueTranslations(
   try {
     const result = await client.request<{ resources: unknown }>(
       "frontend/get_translations",
-      { language, category: "issues", integration: domains },
+      {
+        language: homeAssistantLanguage(language),
+        category: "issues",
+        integration: domains,
+      },
     );
     return mapping(result?.resources) ? result.resources : {};
   } catch {
@@ -53,7 +62,7 @@ async function issueTranslations(
   }
 }
 
-async function loadRepairs(
+export async function loadRepairs(
   client: Client,
   language: string,
 ): Promise<Section<Repair>> {
@@ -66,20 +75,20 @@ async function loadRepairs(
           domains.add(issue.domain);
     const resources = await issueTranslations(client, language, [...domains]);
     const items = parseRepairs(result, resources);
-    if (!items) return unavailable("Repairs", { code: "invalid_response" });
+    if (!items) return unavailable(t("Repairs"), { code: "invalid_response" });
     return { status: "ready", items };
   } catch (error) {
-    return unavailable("Repairs", error);
+    return unavailable(t("Repairs"), error);
   }
 }
 
-async function loadLogs(client: Client): Promise<Section<LogEntry>> {
+export async function loadLogs(client: Client): Promise<Section<LogEntry>> {
   try {
     const items = parseLogs(await client.request<unknown>("system_log/list"));
-    if (!items) return unavailable("Logs", { code: "invalid_response" });
+    if (!items) return unavailable(t("Logs"), { code: "invalid_response" });
     return { status: "ready", items };
   } catch (error) {
-    return unavailable("Logs", error);
+    return unavailable(t("Logs"), error);
   }
 }
 

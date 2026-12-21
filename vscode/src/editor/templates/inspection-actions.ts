@@ -1,3 +1,4 @@
+import { t } from "../../i18n.ts";
 import {
   CodeAction,
   CodeActionKind,
@@ -58,15 +59,19 @@ export function registerInspectionActions(resolve: ResolveSource): Disposable {
           };
           actions.push(action);
         }
-        offer("Inspect Decoded Template", "spook.decodeTemplate");
+        offer(t("Inspect Decoded Template"), "spook.decodeTemplate");
         if (
           source.data &&
           workspace.isTrusted &&
           !/!secret\b/i.test(template)
         ) {
-          offer("Render Template", "spook.renderTemplate");
+          offer(t("Render Template"), "spook.renderTemplate");
+          offer(
+            t("Render Template with Inputs…"),
+            "spook.renderTemplateWithInputs",
+          );
           if (template.length <= 4096)
-            offer("Watch Template", "spook.watchTemplate");
+            offer(t("Watch Template"), "spook.watchTemplate");
         }
         return actions;
       },

@@ -1,3 +1,4 @@
+import { t } from "../../i18n.ts";
 import {
   commands,
   Disposable,
@@ -39,7 +40,7 @@ export function registerConfigurationFolder(): Disposable {
   async function addFolder() {
     if (!workspace.isTrusted) {
       void window.showInformationMessage(
-        "Trust this workspace before adding a configuration folder.",
+        t("Trust this workspace before adding a configuration folder."),
       );
       return;
     }
@@ -47,7 +48,7 @@ export function registerConfigurationFolder(): Disposable {
     const folders = [...(workspace.workspaceFolders ?? [])];
     if (!doc || !folders.length) {
       void window.showInformationMessage(
-        "Open a nested configuration.yaml in the current workspace first.",
+        t("Open a nested configuration.yaml in the current workspace first."),
       );
       return;
     }
@@ -73,30 +74,36 @@ export function registerConfigurationFolder(): Disposable {
       folders.some((folder) => folder.uri.toString() === uri.toString())
     ) {
       void window.showInformationMessage(
-        "Open a nested configuration.yaml in the current workspace first.",
+        t("Open a nested configuration.yaml in the current workspace first."),
       );
       return;
     }
     // code-server can lose the roots when reopening an untitled workspace.
     const open = env.uiKind === UIKind.Web && !workspace.workspaceFile;
-    const add = open ? "Open Folder" : "Add Folder";
+    const add = open ? t("Open Folder") : t("Add Folder");
     const answer = await window.showInformationMessage(
       open
-        ? "Open this Home Assistant folder in the current tab?"
-        : "Add this Home Assistant configuration folder to the workspace?",
+        ? t("Open this Home Assistant folder in the current tab?")
+        : t("Add this Home Assistant configuration folder to the workspace?"),
       {
         modal: true,
         detail: [
           uri.toString(),
           open
-            ? "This replaces the current folder in this tab. To keep both folders, save your workspace first with File > Save Workspace As…"
-            : "VS Code will keep the current folders and add this folder as a separate root. Adding a second folder creates a multi-root workspace.",
-          "Local drafts stay with the original workspace. Link the new folder to Home Assistant separately for live features.",
+            ? t(
+                "This replaces the current folder in this tab. To keep both folders, save your workspace first with File > Save Workspace As…",
+              )
+            : t(
+                "VS Code will keep the current folders and add this folder as a separate root. Adding a second folder creates a multi-root workspace.",
+              ),
+          t(
+            "Local drafts stay with the original workspace. Link the new folder to Home Assistant separately for live features.",
+          ),
         ].join("\n\n"),
       },
       add,
     );
-    if (answer !== add || !current()) return;
+    if (!answer || !current()) return;
     const confirmed = await configurationParent(doc.uri);
     if (!current() || confirmed?.toString() !== uri.toString()) return;
     if (open) {
@@ -107,7 +114,7 @@ export function registerConfigurationFolder(): Disposable {
     }
     if (!workspace.updateWorkspaceFolders(folders.length, 0, { uri }))
       void window.showErrorMessage(
-        "VS Code could not add this configuration folder to the workspace.",
+        t("VS Code could not add this configuration folder to the workspace."),
       );
   }
 

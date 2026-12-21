@@ -1,3 +1,4 @@
+import { t } from "../../i18n.ts";
 import { isMap, isScalar, isSeq, parseDocument } from "yaml";
 import {
   FileType,
@@ -14,6 +15,7 @@ function current(folder: WorkspaceFolder) {
   return (
     workspace.isTrusted &&
     uri.scheme !== "spook" &&
+    uri.scheme !== "spook-config" &&
     !uri.query &&
     !uri.fragment &&
     workspace.workspaceFolders?.some(
@@ -162,6 +164,9 @@ export function linkOffer(
   let running = false;
 
   async function offer(folder: WorkspaceFolder) {
+    // Only local projects need an automatic offer. Remote providers may
+    // have a configuration.yaml of their own, including the connected home.
+    if (folder.uri.scheme !== "file") return;
     const id = folder.uri.toString();
     const key = "spook.configurationOffline:" + id;
     const eligible = () =>
@@ -178,10 +183,13 @@ export function linkOffer(
     if (!eligible()) return;
     scanned.set(folder, "seen");
 
-    const link = "Link Folder…";
-    const offline = "Keep Offline";
+    const link = { title: t("Link Folder…") };
+    const offline = { title: t("Keep Offline") };
     const choice = await window.showInformationMessage(
-      `Link “${folder.name}” to Home Assistant for live suggestions and entity states? Saving still writes to your files.`,
+      t(
+        "Link “{0}” to Home Assistant for live suggestions and entity states? Saving still writes to your files.",
+        folder.name,
+      ),
       link,
       offline,
     );
@@ -214,7 +222,7 @@ export function linkOffer(
             void window.showErrorMessage(
               error instanceof Error
                 ? error.message
-                : "Could not link the folder.",
+                : t("Could not link the folder."),
             );
         }
       }

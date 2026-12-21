@@ -11,7 +11,7 @@ const contract = {
 const save = "spook/editor/save_automation";
 const open = "spook/editor/open_automation";
 
-function session(setup?: SetupHandler) {
+function session(setup?: SetupHandler, signal?: AbortSignal) {
   const sent: Record<string, unknown>[] = [];
   let closed = 0;
   let notified = 0;
@@ -32,6 +32,7 @@ function session(setup?: SetupHandler) {
       notified++;
     },
     setup,
+    signal,
   );
   function receive(message: object) {
     socket.onmessage?.(
@@ -152,6 +153,7 @@ test("keep the negotiated socket and correlate replies by request ID", async () 
 
 for (const [kind, config] of Object.entries({
   script: { sequence: [] },
+  scene: { entities: {} },
   dashboard: {
     views: [
       { cards: [{ type: "custom:unfamiliar", extra: [0, false, null] }] },
@@ -443,6 +445,10 @@ test("slow lookups, searches and traces cannot interrupt a save", async (t) => {
     "get_states",
     "history/history_during_period",
     "manifest/get",
+    "spook/agent_tools/list",
+    "spook/editor/browser",
+    "spook/editor/point",
+    "spook/editor/preview_card",
     "spook/editor/search",
     "spook/editor/dashboard_routes",
     "spook/editor/dashboard_sources",
@@ -564,7 +570,7 @@ test("creation never suggests comparing a source draft on conflict", async () =>
 });
 
 test("a malformed or missing creation reply cannot be retried silently", async () => {
-  for (const kind of ["automation", "script", "dashboard"]) {
+  for (const kind of ["automation", "script", "scene", "dashboard"]) {
     const s = session();
     const client = await s.connect();
     const request = client.request("spook/editor/create_" + kind);
@@ -583,7 +589,7 @@ test("a malformed or missing creation reply cannot be retried silently", async (
 });
 
 test("delete requires an explicit confirmation from the server and never retries a lost reply", async () => {
-  for (const kind of ["automation", "script", "dashboard"]) {
+  for (const kind of ["automation", "script", "scene", "dashboard"]) {
     const s = session();
     const client = await s.connect();
     const request = client.request("spook/editor/delete_" + kind);
@@ -761,4 +767,90 @@ test("confirmed observers are grouped independently of request samples and remov
   ]);
   client.close();
   assert.deepEqual(client.activity!().subscriptionGroups, []);
+});
+
+test("dropped scene writes are uncertain even when the connection closes together", async () => {
+  const s = session();
+  const client = await s.connect();
+  const writes = ["create", "save", "delete"].map((action) =>
+    assert.rejects(client.request("spook/editor/" + action + "_scene"), {
+      code: "uncertain_" + action,
+    }),
+  );
+  client.close();
+  await Promise.all(writes);
+});
+
+test("a cancelled handshake ignores a late authentication challenge", async () => {
+  const controller = new AbortController();
+  const s = session(undefined, controller.signal);
+  controller.abort();
+  s.receive({ type: "auth_required" });
+  s.socket.onclose?.({} as CloseEvent);
+  await assert.rejects(s.ready, { code: "disconnected" });
+  assert.equal(s.closed(), 1);
+  assert.deepEqual(s.sent, []);
+});
+
+test("invalid handshake frames are permanent failures", async () => {
+  for (const data of ["{", "null", '{"type":"auth_required"}']) {
+    const s = session();
+    s.receive({ type: "auth_required" });
+    s.socket.onmessage?.(new MessageEvent("message", { data }));
+    await assert.rejects(s.ready, { code: "invalid_response" });
+    assert.equal(s.sent.length, 1);
+  }
+});
+
+test("idle probes share request IDs without counting as user activity", async (t) => {
+  t.mock.timers.enable({ apis: ["setTimeout", "Date"] });
+  const s = session();
+  const client = await s.connect();
+  const before = client.activity!();
+  t.mock.timers.tick(45_000);
+  assert.deepEqual(s.sent.at(-1), { type: "ping", id: 2 });
+  assert.deepEqual(client.activity!(), before);
+  const read = client.request("get_states");
+  assert.equal(s.sent.at(-1)?.id, 3);
+  s.receive({ type: "pong", id: 2 });
+  s.success(3, []);
+  assert.deepEqual(await read, []);
+  t.mock.timers.tick(45_000);
+  assert.deepEqual(s.sent.at(-1), { type: "ping", id: 4 });
+  s.receive({ type: "pong", id: 2 });
+  t.mock.timers.tick(15_000);
+  assert.equal(s.closed(), 1);
+  assert.equal(s.notified(), 1);
+  assert.equal(client.activity!().count, 1);
+});
+
+test("inbound events defer probes and closing cancels the deadline", async (t) => {
+  t.mock.timers.enable({ apis: ["setTimeout", "Date"] });
+  const s = session();
+  const client = await s.connect();
+  const listening = client.subscribe("subscribe_events", {}, () => {});
+  s.success(2, null);
+  await listening;
+  t.mock.timers.tick(40_000);
+  s.receive({ type: "event", id: 2, event: {} });
+  t.mock.timers.tick(44_999);
+  assert.equal(s.sent.length, 3);
+  t.mock.timers.tick(1);
+  assert.deepEqual(s.sent.at(-1), { type: "ping", id: 3 });
+  client.close();
+  t.mock.timers.tick(120_000);
+  assert.equal(s.sent.length, 4);
+  assert.equal(s.notified(), 1);
+});
+
+test("a failed probe send closes the idle connection once", async (t) => {
+  t.mock.timers.enable({ apis: ["setTimeout", "Date"] });
+  const s = session();
+  await s.connect();
+  s.socket.send = () => {
+    throw new Error("offline");
+  };
+  t.mock.timers.tick(45_000);
+  assert.equal(s.closed(), 1);
+  assert.equal(s.notified(), 1);
 });

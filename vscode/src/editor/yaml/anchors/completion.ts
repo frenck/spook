@@ -1,3 +1,4 @@
+import { t } from "../../../i18n.ts";
 import { CompletionItem, CompletionItemKind, languages, Range } from "vscode";
 import type { ConfigurationFile } from "../../configuration/file-providers.ts";
 import { configurationYaml } from "../../configuration/sections.ts";
@@ -35,7 +36,7 @@ export function registerAliasCompletion(local: ConfigurationFile) {
           ({ name, kind, start, end }) => {
             const item = new CompletionItem(name, CompletionItemKind.Reference);
             item.range = new Range(doc.positionAt(start), doc.positionAt(end));
-            item.detail = "YAML anchor · " + kind;
+            item.detail = t("YAML anchor") + " · " + t(kind);
             return item;
           },
         );

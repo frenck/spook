@@ -1,3 +1,4 @@
+import { t } from "../../../i18n.ts";
 import { optionItem } from "../../completion/completion-items.ts";
 import {
   entityOptions,
@@ -73,15 +74,29 @@ export function optionProblem(
         )
   ).slice(0, 3);
   if (custom && !choices.length) return;
-  const subject =
+  const message =
     missing.length === 1
-      ? `“${missing[0]}” does not list`
-      : `${missing.length} selected entities do not list`;
+      ? t(
+          "“{0}” does not list “{1}” as a choice for {2}.",
+          missing[0],
+          text,
+          field,
+        )
+      : t(
+          "{0} selected entities do not list “{1}” as a choice for {2}.",
+          missing.length,
+          text,
+          field,
+        );
   const hint = choices.length
-    ? " Did you mean " + choices.map((value) => `“${value}”`).join(" or ") + "?"
+    ? " " +
+      t(
+        "Did you mean {0}?",
+        choices.map((value) => `“${value}”`).join(t(" or ")),
+      )
     : "";
   return {
-    message: `${subject} “${text}” as a choice for ${field}.${hint}`,
+    message: message + hint,
     replacements: choices.map((value) => replacement(value, quote)),
   };
 }

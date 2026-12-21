@@ -1,3 +1,4 @@
+import { t } from "../../i18n.ts";
 import type { ValidationSection } from "../configuration/sections.ts";
 import type { HomeData } from "../home/home-data.ts";
 import { requiredFields } from "./required-fields.ts";
@@ -121,12 +122,21 @@ async function checkInputs(
       for (const { start, end, existing } of sites) {
         const missing = requiredFields(scope, fields, existing);
         if (!missing.length) continue;
-        const owner = scope === "action" ? name : `The ${name} ${scope}`;
+        const owner =
+          scope === "action"
+            ? name
+            : scope === "trigger"
+              ? t("The {0} trigger", name)
+              : t("The {0} condition", name);
         problems.push({
           start,
           end,
           code: `${scope}.required`,
-          message: `${owner} requires ${missing.map((id) => `“${id}”`).join(", ")}.`,
+          message: t(
+            "{0} requires {1}.",
+            owner,
+            missing.map((id) => `“${id}”`).join(", "),
+          ),
           replacements: [],
         });
       }
@@ -156,7 +166,7 @@ async function checkInputs(
           problems.push({
             start,
             end,
-            message: `${name} · ${field} — Did you mean ${choices.join(" or ")}?`,
+            message: `${name} · ${field} — ${t("Did you mean {0}?", choices.join(t(" or ")))}`,
             replacements,
           });
           continue;
@@ -192,7 +202,7 @@ function keyProblems(
           start,
           end,
           code: "input.length",
-          message: `${name} · ${field} — ${message} Found ${length}.`,
+          message: `${name} · ${field} — ${message} ${t("Found {0}.", length)}`,
           replacements: [],
         });
     }
@@ -208,7 +218,12 @@ function keyProblems(
           start,
           end,
           code: "action.conflict",
-          message: `${name} cannot use “${field}” together with ${conflicts.map((key) => `“${key}”`).join(" or ")}. Choose one.`,
+          message: t(
+            "{0} cannot use “{1}” together with {2}. Choose one.",
+            name,
+            field,
+            conflicts.map((key) => `“${key}”`).join(t(" or ")),
+          ),
           replacements: [],
         });
     }
@@ -223,14 +238,20 @@ function keyProblems(
       )
       .slice(0, 5);
     const hint = matches.length
-      ? " Did you mean " + matches.join(" or ") + "?"
+      ? " " + t("Did you mean {0}?", matches.join(t(" or ")))
       : "";
-    const owner = scope === "action" ? name : `the ${name} ${scope}`;
+    const owner =
+      scope === "action"
+        ? name
+        : scope === "trigger"
+          ? t("the {0} trigger", name)
+          : t("the {0} condition", name);
     problems.push({
       start,
       end,
       code: `${scope}.field`,
-      message: `“${field}” is not a supported field for ${owner}.${hint}`,
+      message:
+        t("“{0}” is not a supported field for {1}.", field, owner) + hint,
       replacements: matches.map((candidate) => fieldKey(candidate, quote)),
     });
   }

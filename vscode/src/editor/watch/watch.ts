@@ -1,3 +1,4 @@
+import { t } from "../../i18n.ts";
 import {
   commands,
   EventEmitter,
@@ -8,6 +9,7 @@ import {
   type ExtensionContext,
 } from "vscode";
 import type { Remote } from "../../connection/session.ts";
+import { focusedTreeItem } from "../focused-tree-item.ts";
 import { accessible } from "../accessibility.ts";
 import { templatePins } from "./storage.ts";
 import { watchResult } from "./result.ts";
@@ -55,19 +57,20 @@ export function registerWatch(
   const view = window.createTreeView<Row>("spook.watch", {
     treeDataProvider: {
       onDidChangeTreeData: changes.event,
+      getParent: () => undefined,
       getChildren: (row) =>
         row
           ? []
           : [...tree.watchPins(), ...savedTemplates(), ...temporaryTemplates()],
       async getTreeItem(row) {
         if ("template" in row) {
-          if (!templates.has(row)) return new TreeItem("Disconnected");
+          if (!templates.has(row)) return new TreeItem(t("Disconnected"));
           const item = new TreeItem(row.name ?? display(row.template));
           item.description = row.paused
-            ? "Paused"
-            : (row.result?.description ?? "Connecting…");
+            ? t("Paused")
+            : (row.result?.description ?? t("Connecting…"));
           item.tooltip = row.paused
-            ? "Resume to send this template to Home Assistant."
+            ? t("Resume to send this template to Home Assistant.")
             : row.result?.tooltip;
           item.iconPath = new ThemeIcon(
             row.paused ? "debug-pause" : row.name ? "pinned" : "code",
@@ -82,16 +85,19 @@ export function registerWatch(
           item.accessibilityInformation = accessible(
             row.name
               ? row.name + ", saved template"
-              : "Temporary template " + (temporaryTemplates().indexOf(row) + 1),
+              : t(
+                  "Temporary template {0}",
+                  temporaryTemplates().indexOf(row) + 1,
+                ),
             /\{[{%#]/.test(item.description)
-              ? "Rendered text"
+              ? t("Rendered text")
               : item.description,
             workspace.isTrusted &&
               (row.paused
-                ? "Resume Template Watch"
+                ? t("Resume Template Watch")
                 : row.name
-                  ? "Pause Template Watch"
-                  : "Save Template Watch"),
+                  ? t("Pause Template Watch")
+                  : t("Save Template Watch")),
           );
           return item;
         }
@@ -101,7 +107,7 @@ export function registerWatch(
         );
         const id = tree.selected(row);
         if (!id || !active || active !== current())
-          return new TreeItem("Disconnected");
+          return new TreeItem(t("Disconnected"));
         const domain = id.split(".")[0];
         item.contextValue =
           item.contextValue === "spook.watched.managed" &&
@@ -113,13 +119,13 @@ export function registerWatch(
               ? "spook.watchPin.yaml"
               : "spook.watchPin";
         const status = tree.watched.status();
-        if (status !== "live") item.description = status;
+        if (status !== "live") item.description = t(status);
         const name =
           typeof item.label === "string" ? item.label : item.label?.label;
         item.accessibilityInformation = accessible(
           status === "live"
             ? item.accessibilityInformation?.label
-            : accessible(name, name !== id && id, status).label,
+            : accessible(name, name !== id && id, t(status)).label,
           item.command?.title,
           item.contextValue !== "spook.watchPin" && "Open Definition",
         );
@@ -132,11 +138,15 @@ export function registerWatch(
     const status = tree.watched.ids().length
       ? tree.watched.status()
       : undefined;
-    view.description = [active?.name, status].filter(Boolean).join(" · ");
+    view.description = [active?.name, status && t(status)]
+      .filter(Boolean)
+      .join(" · ");
     view.message = loadFailed
-      ? "Saved template watches could not be read. Reconnect to try again."
+      ? t("Saved template watches could not be read. Reconnect to try again.")
       : active && !status && !templates.size
-        ? "Right-click an automation or script and choose Add to Watch, or watch an entity or template from the editor."
+        ? t(
+            "Right-click an automation or script and choose Add to Watch, or watch an entity or template from the editor.",
+          )
         : undefined;
     changes.fire();
   }
@@ -228,8 +238,10 @@ export function registerWatch(
     if (saved !== expected)
       void window.showInformationMessage(
         saved
-          ? "This template watch was renamed elsewhere. Review its new name and try again."
-          : "This template watch was removed elsewhere.",
+          ? t(
+              "This template watch was renamed elsewhere. Review its new name and try again.",
+            )
+          : t("This template watch was removed elsewhere."),
       );
   }
 
@@ -238,18 +250,18 @@ export function registerWatch(
     const remote = active;
     const previous = row.name;
     const name = await window.showInputBox({
-      title: previous ? "Rename Template Watch" : "Save Template Watch",
+      title: previous ? t("Rename Template Watch") : t("Save Template Watch"),
       value: previous,
-      prompt:
-        "Save this name and expression in VS Code secret storage for " +
-        display(remote.name) +
-        ". It will reopen paused.",
-      placeHolder: "Hallway lights",
+      prompt: t(
+        "Save this name and expression in VS Code secret storage for {0}. It will reopen paused.",
+        display(remote.name),
+      ),
+      placeHolder: t("Hallway lights"),
       validateInput: (value) =>
         !value.trim() ||
         value.trim().length > 64 ||
         /[\p{Cc}\p{Cf}\p{Zl}\p{Zp}]|\$\(/u.test(value)
-          ? "Enter a plain name of up to 64 characters."
+          ? t("Enter a plain name of up to 64 characters.")
           : undefined,
     });
     if (!name?.trim() || !eligible(row) || row.saving || row.name !== previous)
@@ -264,7 +276,7 @@ export function registerWatch(
       syncPin(row, saved, name.trim());
     } catch {
       if (eligible(row))
-        void window.showErrorMessage("Could not save this template watch.");
+        void window.showErrorMessage(t("Could not save this template watch."));
     } finally {
       row.saving = false;
     }
@@ -273,16 +285,17 @@ export function registerWatch(
   async function resume(row?: Row) {
     if (!eligible(row) || !row.paused || !active) return;
     const choice = await window.showInformationMessage(
-      "Resume “" + row.name + "” on " + display(active.name) + "?",
+      t("Resume “{0}” on {1}?", row.name ?? "", display(active.name)),
       {
         modal: true,
         detail:
-          "This expression will be sent while Watch is visible.\n\n" +
+          t("This expression will be sent while Watch is visible.") +
+          "\n\n" +
           row.template,
       },
-      "Resume",
+      t("Resume"),
     );
-    if (choice !== "Resume" || !eligible(row) || !row.paused) return;
+    if (!choice || !eligible(row) || !row.paused) return;
     row.paused = false;
     start(row);
     redraw();
@@ -311,7 +324,9 @@ export function registerWatch(
     if (!remote || remote !== current() || !workspace.isTrusted) return;
     if (!editor || /(?:^|\/)secrets\.ya?ml$/i.test(editor.document.uri.path)) {
       void window.showInformationMessage(
-        "Open a template in a managed document or linked configuration file.",
+        t(
+          "Open a template in a managed document or linked configuration file.",
+        ),
       );
       return;
     }
@@ -334,7 +349,7 @@ export function registerWatch(
     if (!valid()) return;
     if (!source?.data) {
       void window.showInformationMessage(
-        "Connect to the home linked to this document.",
+        t("Connect to the home linked to this document."),
       );
       return;
     }
@@ -346,7 +361,9 @@ export function registerWatch(
       : selectedTemplate(yaml, offset, end);
     if (!text || text.length > 4096 || /!secret\b/i.test(text)) {
       void window.showInformationMessage(
-        "Select a template or place the cursor inside one. Watch accepts up to 4096 characters without secrets.",
+        t(
+          "Select a template or place the cursor inside one. Watch accepts up to 4096 characters without secrets.",
+        ),
       );
       return;
     }
@@ -357,24 +374,29 @@ export function registerWatch(
     if (!existing) {
       if (templates.size >= 10) {
         void window.showInformationMessage(
-          "Remove a template before watching more than 10.",
+          t("Remove a template before watching more than 10."),
         );
         return;
       }
       const choice = await window.showInformationMessage(
-        "Send this template to " +
-          display(remote.name) +
-          " while Watch is visible?",
+        t(
+          "Send this template to {0} while Watch is visible?",
+          display(remote.name),
+        ),
         {
           modal: true,
           detail:
-            (selection.isEmpty ? "Watch uses the entire YAML value. " : "") +
-            "The template stays in memory until you remove it or disconnect.",
+            (selection.isEmpty
+              ? t("Watch uses the entire YAML value.") + " "
+              : "") +
+            t(
+              "The template stays in memory until you remove it or disconnect.",
+            ),
         },
-        "Watch",
+        t("Watch"),
       );
       if (
-        choice !== "Watch" ||
+        !choice ||
         !valid() ||
         templates.size >= 10 ||
         [...templates].some((row) => row.template === text)
@@ -421,7 +443,9 @@ export function registerWatch(
         if (active !== remote || !eligible(row)) return;
         if (!moved) {
           void window.showInformationMessage(
-            "Saved watches changed in another window. Reconnect to refresh Watch.",
+            t(
+              "Saved watches changed in another window. Reconnect to refresh Watch.",
+            ),
           );
           return;
         }
@@ -441,7 +465,9 @@ export function registerWatch(
     } catch {
       if (active === remote && current() === remote)
         void window.showErrorMessage(
-          "Could not move this watch. Check the current order and try again.",
+          t(
+            "Could not move this watch. Check the current order and try again.",
+          ),
         );
     }
   }
@@ -463,7 +489,7 @@ export function registerWatch(
       } catch {
         if (eligible(row))
           void window.showErrorMessage(
-            "Could not remove this saved template watch.",
+            t("Could not remove this saved template watch."),
           );
       } finally {
         row.saving = false;
@@ -476,7 +502,7 @@ export function registerWatch(
       await tree.watched.toggle(id, true);
     } catch {
       if (remote === current())
-        void window.showErrorMessage("Could not remove this watch.");
+        void window.showErrorMessage(t("Could not remove this watch."));
     }
   }
 
@@ -500,7 +526,15 @@ export function registerWatch(
     view.onDidChangeVisibility(visibility),
     commands.registerCommand("spook.watchTemplate", addTemplate),
     commands.registerCommand("spook.pinWatchTemplate", pin),
-    commands.registerCommand("spook.renameWatchTemplate", pin),
+    commands.registerCommand("spook.renameWatchTemplate", async (row?: Row) => {
+      const item = row ?? (await focusedTreeItem(view));
+      if (!item || !workspace.isTrusted) return;
+      if ("template" in item) {
+        if (eligible(item) && item.name) await pin(item);
+      } else if (tree.selected(item)) {
+        await commands.executeCommand("spook.renameRegistryItem", item);
+      }
+    }),
     commands.registerCommand("spook.pauseWatchTemplate", pause),
     commands.registerCommand("spook.resumeWatchTemplate", resume),
     commands.registerCommand("spook.moveWatchUp", (row?: Row) => move(row, -1)),

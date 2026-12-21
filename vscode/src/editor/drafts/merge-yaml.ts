@@ -1,3 +1,4 @@
+import { t } from "../../i18n.ts";
 import { isMap, isScalar, parseDocument } from "yaml";
 import { parseDraft, type DocumentKind } from "./draft.ts";
 import { editsBetween } from "./merge-plan.ts";
@@ -15,7 +16,7 @@ export function mergeYaml(
     if ("order" in edit) {
       const node = document.getIn(edit.path, true);
       if (!isMap(node))
-        throw new Error("Cannot locate the variables to reorder.");
+        throw new Error(t("Cannot locate the variables to reorder."));
       const pairs = new Map(
         node.items.map((pair) => [
           isScalar(pair.key) ? pair.key.value : pair.key,
@@ -25,7 +26,7 @@ export function mergeYaml(
       node.items = edit.order.map((key) => {
         const pair = pairs.get(key);
         if (!pair)
-          throw new Error("Cannot preserve the merged variable order.");
+          throw new Error(t("Cannot preserve the merged variable order."));
         return pair;
       });
       continue;
@@ -43,7 +44,9 @@ export function mergeYaml(
   const result = document.toString({ lineWidth: 0 });
   if (editsBetween(parseDraft(result, kind), resolved).length)
     throw new Error(
-      "The merged YAML changed a value. Compare with Saved to resolve it manually.",
+      t(
+        "The merged YAML changed a value. Compare with Saved to resolve it manually.",
+      ),
     );
   return result;
 }

@@ -6,6 +6,7 @@ export type Ownership = {
   source: "file" | "managed";
   blueprint?: string;
   scriptKey?: string;
+  sceneKey?: string;
   labels?: string[];
 };
 
@@ -25,7 +26,10 @@ export function ownershipRows(rows: unknown) {
   for (const row of rows) {
     if (!mapping(row)) continue;
     const { entity_id: id, ownership, blueprint_path, script_key } = row;
-    if (typeof id !== "string" || !/^(automation|script)\.[a-z0-9_]+$/.test(id))
+    if (
+      typeof id !== "string" ||
+      !/^(automation|script|scene)\.[a-z0-9_]+$/.test(id)
+    )
       continue;
     if (seen.has(id)) {
       result.delete(id);
@@ -39,6 +43,9 @@ export function ownershipRows(rows: unknown) {
     result.set(id, {
       ...(labels.length ? { labels } : {}),
       source: ownership,
+      ...(id.startsWith("scene.") &&
+        typeof row.scene_key === "string" &&
+        row.scene_key.trim() && { sceneKey: row.scene_key }),
       blueprint: displayName(blueprint_path, ""),
       scriptKey:
         typeof script_key === "string" && /^[a-z0-9_]+$/.test(script_key)

@@ -1,3 +1,4 @@
+import { t } from "../../i18n.ts";
 import {
   commands,
   Uri,
@@ -10,7 +11,7 @@ import { runTimestamp } from "./trace-data.ts";
 import type { Recording } from "./trace-viewer.ts";
 
 function label({ run }: Recording) {
-  return runTimestamp(run) + " · " + run.outcome;
+  return runTimestamp(run) + " · " + t(run.outcome);
 }
 
 export function registerRunDiff(context: ExtensionContext) {
@@ -41,7 +42,10 @@ export function registerRunDiff(context: ExtensionContext) {
     const [left, right] = comparisonPair(older, newer);
     if (left === right) {
       void window.showInformationMessage(
-        "No differences in the recorded YAML, outcomes or available inputs. " +
+        t(
+          "No differences in the recorded YAML, outcomes or available inputs.",
+        ) +
+          " " +
           label(older) +
           " ↔ " +
           label(newer),
@@ -61,7 +65,7 @@ export function registerRunDiff(context: ExtensionContext) {
     } catch {
       documents.delete(original.toString());
       documents.delete(modified.toString());
-      throw new Error("Could not open the recorded run comparison.");
+      throw new Error(t("Could not open the recorded run comparison."));
     }
   };
 }

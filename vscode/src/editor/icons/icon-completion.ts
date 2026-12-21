@@ -1,3 +1,4 @@
+import { t } from "../../i18n.ts";
 import {
   CompletionItem,
   CompletionItemKind,
@@ -56,7 +57,7 @@ export function registerIconCompletion(resolve: ResolveSource) {
             item.sortText = "!" + prefix;
             item.command = {
               command: "editor.action.triggerSuggest",
-              title: "Choose icon",
+              title: t("Choose icon"),
             };
             items.push(item);
           }

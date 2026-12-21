@@ -1,14 +1,16 @@
+import { t } from "../../../i18n.ts";
 import { isAlias, isMap, isNode, isScalar, isSeq } from "yaml";
 import { atKey } from "./cursor.ts";
 import type { Analysis, Section } from "./types.ts";
 
 const sceneKeys = {
-  name: "Required. The name Home Assistant displays for this scene.",
-  entities:
+  name: t("Required. The name Home Assistant displays for this scene."),
+  entities: t(
     "Required. Map each entity ID to a state or to a state with attributes.",
-  id: "A unique ID that lets the scene editor identify this scene.",
-  icon: "The icon shown for the scene, such as mdi:movie.",
-  metadata: "Extra information saved by the Home Assistant scene editor.",
+  ),
+  id: t("A unique ID that lets the scene editor identify this scene."),
+  icon: t("The icon shown for the scene, such as mdi:movie."),
+  metadata: t("Extra information saved by the Home Assistant scene editor."),
 };
 const stateKeys = {
   state: 'Required alongside attributes. The state to restore, such as "on".',
@@ -72,7 +74,7 @@ export function scenes({ node, text }: Section): Analysis {
       const [start, end] = entry.range;
       result.symbols.push({ label: String(name.value), start, end });
     } else if (!isAlias(name) && !name?.tag) {
-      issue(keyFor("name"), "A scene needs a name.");
+      issue(keyFor("name"), t("A scene needs a name."));
     }
 
     const entities = entry.get("entities", true);
@@ -80,7 +82,7 @@ export function scenes({ node, text }: Section): Analysis {
     if (!isMap(entities)) {
       issue(
         keyFor("entities"),
-        "A scene needs an entities mapping of entity IDs to states.",
+        t("A scene needs an entities mapping of entity IDs to states."),
       );
       return;
     }
@@ -88,12 +90,12 @@ export function scenes({ node, text }: Section): Analysis {
     for (const { key, value } of entities.items) {
       if (!isScalar(key) || key.tag || key.value === "<<") continue;
       if (!/^[a-z0-9_]+\.[a-z0-9_]+$/i.test(String(key.value)))
-        issue(key, "Use an entity ID such as light.desk.");
+        issue(key, t("Use an entity ID such as light.desk."));
       if (isMap(value) && (value.tag || value.has("<<"))) continue;
       describe(value, stateKeys);
       if (isMap(value)) {
         if (!value.has("state")) {
-          issue(key, "Include state alongside the entity attributes.");
+          issue(key, t("Include state alongside the entity attributes."));
           continue;
         }
       }
@@ -105,7 +107,9 @@ export function scenes({ node, text }: Section): Analysis {
       )
         issue(
           state.range?.[0] === state.range?.[1] ? key : state,
-          "Use a string or boolean for the scene state. Quote numeric states.",
+          t(
+            "Use a string or boolean for the scene state. Quote numeric states.",
+          ),
         );
     }
   }

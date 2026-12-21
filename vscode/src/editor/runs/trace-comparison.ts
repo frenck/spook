@@ -1,3 +1,5 @@
+import { countText, t } from "../../i18n.ts";
+import { outcomeLabel } from "./presentation.ts";
 import { inputDiff } from "./input-diff.ts";
 import { clip, redact } from "../diagnostics/redaction.ts";
 import type { Recording } from "./trace-viewer.ts";
@@ -30,8 +32,8 @@ function annotation(step: Step, includePath: boolean) {
   const outcome =
     wait && ["Recorded", "Timed out"].includes(step.outcome)
       ? undefined
-      : step.outcome;
-  return [includePath && step.path, outcome, wait]
+      : outcomeLabel(step.outcome);
+  return [includePath && step.path, outcome, wait && t(wait)]
     .filter(Boolean)
     .join(" · ")
     .replace(/[\p{Cc}\s]+/gu, " ");
@@ -80,8 +82,8 @@ export function comparisonText(
     if (text && !text.endsWith("\n")) result += newline;
     result +=
       (steps.length
-        ? "# Steps without a matching line"
-        : "# No steps recorded") + newline;
+        ? "# " + t("Steps without a matching line")
+        : "# " + t("No steps recorded")) + newline;
     for (const step of unmatched) result += note(step, true);
   }
   return result;
@@ -139,8 +141,8 @@ export function comparisonPair(older: Side, newer: Side) {
     const { run, steps, labels, text, ranges } = recording;
     const newline = text.includes("\r\n") ? "\r\n" : "\n";
     const summary = [
-      run.outcome,
-      steps.length + " recorded " + (steps.length === 1 ? "visit" : "visits"),
+      t(run.outcome),
+      countText(steps.length, "{0} recorded visit", "{0} recorded visits"),
       run.trigger && clip(redact(run.trigger), 100),
     ]
       .filter(Boolean)
@@ -149,13 +151,13 @@ export function comparisonPair(older: Side, newer: Side) {
       summary,
       ...changes.map((change) =>
         change.startsWith("field.")
-          ? "Recorded field · " + change.slice(6)
+          ? t("Recorded field") + " · " + change.slice(6)
           : change,
       ),
     ];
     if (older.text !== newer.text)
       lines.push(
-        "Recorded YAML differs. Visits are matched by path and occurrence.",
+        t("Recorded YAML differs. Visits are matched by path and occurrence."),
       );
     function describe(title: string, id: string) {
       const { path, number } = left.get(id) ?? right.get(id)!;
@@ -166,17 +168,22 @@ export function comparisonPair(older: Side, newer: Side) {
           title,
           label && clip(redact(label), 100),
           path,
-          "visit " + number,
-          step ? annotation(step, false) : "No recorded visit",
-          id === input && step && !evidence(step) && "Input not recorded",
+          t("visit {0}", number),
+          step ? annotation(step, false) : t("No recorded visit"),
+          id === input && step && !evidence(step) && t("Input not recorded"),
+          id === input &&
+            step &&
+            evidence(step) &&
+            (entries === left ? "− " : "+ ") + t("Number hidden"),
         ]
           .filter(Boolean)
           .join(" · "),
       );
     }
-    if (decision) describe("First differing decision", decision);
-    if (input && input !== decision) describe("First differing input", input);
-    if (!decision && gap) describe("Unmatched visit", gap);
+    if (decision) describe(t("First differing decision"), decision);
+    if (input && input !== decision)
+      describe(t("First differing input"), input);
+    if (!decision && gap) describe(t("Unmatched visit"), gap);
     const focus = decision ?? input ?? gap;
     return (
       lines

@@ -8,7 +8,7 @@ import { open } from "@vscode/test-web";
 import { chromium } from "playwright";
 
 const origin = "http://localhost:19397";
-export async function workbench(start, run) {
+export async function workbench(start, run, language) {
   const root = mkdtempSync(join(tmpdir(), "spook-sign-in-"));
   let browser, server, home;
   try {
@@ -42,6 +42,12 @@ export async function workbench(start, run) {
       });
       observer.observe(document, { subtree: true, childList: true });
     });
+    if (language) {
+      // Supply the workbench language that a web language pack normally sets.
+      await page.addInitScript((locale) => {
+        globalThis._VSCODE_NLS_LANGUAGE = locale;
+      }, language);
+    }
     await page.goto(origin);
     await page.locator(".monaco-workbench").waitFor();
     const picker = page.locator(".quick-input-widget");

@@ -1,3 +1,4 @@
+import { serverText, t } from "../../i18n.ts";
 import { mapping } from "../../protocol/values.ts";
 
 type Data = Record<string, unknown>;
@@ -22,7 +23,8 @@ function clean(text: string) {
 
 function humanize(type: string) {
   const words = type.replace(/_/g, " ");
-  return words.charAt(0).toUpperCase() + words.slice(1);
+  const label = words.charAt(0).toUpperCase() + words.slice(1);
+  return serverText(label);
 }
 
 function entities(row: Data, skip?: string) {
@@ -38,20 +40,20 @@ function entities(row: Data, skip?: string) {
 function trigger(row: Data) {
   const type = only(row, "trigger", "platform");
   return typeof type === "string" && /^[a-z0-9_.]+$/.test(type)
-    ? humanize(type) + " trigger" + entities(row)
-    : "Trigger";
+    ? t("{0} trigger", humanize(type)) + entities(row)
+    : t("Trigger");
 }
 
 function condition(value: unknown) {
-  if (typeof value === "string") return "Template condition";
-  if (!mapping(value)) return "Condition";
+  if (typeof value === "string") return t("Template condition");
+  if (!mapping(value)) return t("Condition");
   const type = value.condition;
   if (typeof type === "string" && /^[a-z0-9_.]+$/.test(type))
-    return humanize(type) + " condition" + entities(value);
+    return t("{0} condition", humanize(type)) + entities(value);
   const shorthand = ["and", "or", "not"].find((key) =>
     Object.hasOwn(value, key),
   );
-  return shorthand ? humanize(shorthand) + " condition" : "Condition";
+  return shorthand ? t("{0} condition", humanize(shorthand)) : t("Condition");
 }
 
 const actions: [key: string, label: string][] = [
@@ -81,7 +83,7 @@ function action(row: Data) {
   )
     return condition(row);
   const known = actions.find(([key]) => Object.hasOwn(row, key));
-  return known ? known[1] : "Action";
+  return t(known ? known[1] : "Action");
 }
 
 // Indexes are digits only: Number() would also read "1e2" or "0x1".
@@ -143,7 +145,7 @@ function resolve(
       node = at(node[key], parts.shift());
       label = named(node, action);
     } else if (key === "if") {
-      if (!parts.length) return "If conditions";
+      if (!parts.length) return t("If conditions");
       if (parts.shift() !== "condition") return;
       const check = at(node.if, parts.shift());
       return conditionPath(check, parts, conditionLabel(check));
@@ -151,7 +153,7 @@ function resolve(
       const index = parts.shift();
       const option = at(node.choose, index);
       if (!mapping(option)) return;
-      const title = named(option, () => "Option " + (Number(index) + 1));
+      const title = named(option, () => t("Option {0}", Number(index) + 1));
       if (!parts.length) return title;
       const section = parts.shift();
       if (section === "conditions") {
@@ -164,7 +166,7 @@ function resolve(
     } else if (key === "repeat") {
       const repeat = node.repeat;
       if (!mapping(repeat)) return;
-      if (!parts.length) return "Repeat iteration";
+      if (!parts.length) return t("Repeat iteration");
       const section = parts.shift();
       if (section === "while" || section === "until") {
         const check = at(repeat[section], parts.shift());
@@ -208,7 +210,7 @@ function conditionPath(
     if (key === "entity_id") {
       const id = at(node.entity_id, index);
       return typeof id === "string" && entityPattern.test(id) && !parts.length
-        ? (label ?? "Condition") + " · " + id
+        ? (label ?? t("Condition")) + " · " + id
         : undefined;
     }
     if (key !== "conditions") return;

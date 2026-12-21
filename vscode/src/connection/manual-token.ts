@@ -1,7 +1,5 @@
+import { t } from "../i18n.ts";
 import { env, Uri, window, type CancellationToken } from "vscode";
-
-const paste = "Paste Access Token";
-const open = "Open Security Page";
 
 // A long-lived access token is a JWT: three base64url parts.
 const shape = /^[\w-]+\.[\w-]+\.[\w-]+$/;
@@ -18,6 +16,8 @@ export async function manualToken(
     cancellation?: CancellationToken;
   },
 ): Promise<string | undefined> {
+  const paste = { title: t("Paste Access Token") };
+  const open = { title: t("Open Security Page") };
   const current = options?.current ?? (() => true);
   const choice = options?.confirmDestination
     ? await window.showWarningMessage(
@@ -37,16 +37,17 @@ export async function manualToken(
   const token = await window.showInputBox(
     {
       title: options?.confirmDestination
-        ? "Home Assistant access token for " + home
-        : "Home Assistant access token",
-      prompt:
+        ? t("Home Assistant access token for {0}", home)
+        : t("Home Assistant access token"),
+      prompt: t(
         "Create a long-lived access token in your Home Assistant profile and paste it here. It is used for this session only and is never saved.",
+      ),
       password: true,
       ignoreFocusOut: true,
       validateInput: (value) =>
         shape.test(value.trim())
           ? undefined
-          : "That does not look like an access token.",
+          : t("That does not look like an access token."),
     },
     options?.cancellation,
   );

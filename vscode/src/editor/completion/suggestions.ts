@@ -1,3 +1,4 @@
+import { t } from "../../i18n.ts";
 import { actionMetadata } from "../home/action-catalog.ts";
 import { inputCard, inputValue, operationCard } from "../hover/input-cards.ts";
 import {
@@ -59,14 +60,16 @@ function unsavedScript(
 }
 
 function unsavedFact() {
-  return { label: "Unsaved script", value: unsavedNote };
+  return { label: t("Unsaved script"), value: t(unsavedNote) };
 }
 
 function unsavedField(item: Suggestion): Suggestion {
   return {
     ...item,
-    detail: ["Unsaved script", item.detail].filter(Boolean).join(" · "),
-    description: [unsavedNote, item.description].filter(Boolean).join("\n\n"),
+    detail: [t("Unsaved script"), item.detail].filter(Boolean).join(" · "),
+    description: [t(unsavedNote), item.description]
+      .filter(Boolean)
+      .join("\n\n"),
   };
 }
 
@@ -126,7 +129,7 @@ export async function describe(
       detail: action.name || id,
       description: [
         action.description,
-        required.length ? "Required fields — " + required.join(", ") : "",
+        required.length ? t("Required fields — {0}", required.join(", ")) : "",
       ]
         .filter(Boolean)
         .join("\n\n"),
@@ -167,7 +170,7 @@ export async function describe(
       schema.get(key),
     );
     if (example !== undefined)
-      card.facts?.push({ label: "Example", value: JSON.stringify(example) });
+      card.facts?.push({ label: t("Example"), value: JSON.stringify(example) });
     if (source && (metadata?.filter || hasEntityOptions(context.action, key))) {
       const entities = await selectedEntities(
         data,
@@ -176,19 +179,20 @@ export async function describe(
         true,
       );
       const support = fieldSupport(metadata?.filter, entities);
-      if (support) card.facts?.push({ label: "Target", value: support.label });
+      if (support)
+        card.facts?.push({ label: t("Target"), value: support.label });
       const choices = sharedOptions(context.action, key, entities);
       if (choices) {
         const preview = choices
           .slice(0, 5)
           .map((choice) => choice.value)
           .join(", ");
-        card.facts = card.facts?.filter((fact) => fact.label !== "Choices");
+        card.facts = card.facts?.filter((fact) => fact.kind !== "choices");
         card.facts?.push({
-          label: "Target choices",
+          label: t("Target choices"),
           value: preview
             ? preview + (choices.length > 5 ? "…" : "")
-            : "No shared choices",
+            : t("No shared choices"),
         });
       }
     }

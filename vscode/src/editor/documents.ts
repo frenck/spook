@@ -1,3 +1,10 @@
+import { registerCopilotActions } from "./copilot-actions.ts";
+import { registerAutomationTimeline } from "./automation-timeline.ts";
+import { registerProposalReview } from "./copilot-proposal.ts";
+import { registerEditorTools } from "./copilot.ts";
+import { t } from "../i18n.ts";
+import { registerDashboardPreview } from "./dashboards/preview.ts";
+import { repairSelection } from "./diagnostics/repair-selection.ts";
 import { previousRevisions } from "./drafts/previous.ts";
 import { registerReview } from "../reviews/prompt.ts";
 import { draftCatalog } from "./scripts/draft-catalog.ts";
@@ -25,6 +32,7 @@ import { registerCategoryChange } from "./workspace/change-category.ts";
 import { registerDashboardReview } from "./dashboards/editing/review.ts";
 import { registerDashboardEditing } from "./dashboards/editing/editor.ts";
 import type { ConnectionHost } from "../connection/controller.ts";
+import { registerConfigurationFiles } from "./shared-files/configuration.ts";
 import { registerSharedBrowser } from "./shared-files/browser.ts";
 import { registerDashboardNavigation } from "./dashboards/navigation.ts";
 import type { recentDocuments } from "./workspace/recent.ts";
@@ -95,12 +103,14 @@ import { registerRunTimeline } from "./runs/timeline.ts";
 import { registerHistory } from "./runs/run-history.ts";
 import type { RunSource } from "./runs/trace-viewer.ts";
 import { impactLocations } from "./search/impact-locations.ts";
+import { managedCounterpart } from "./runs/debug/counterpart.ts";
 import { registerDebugger } from "./runs/debug/editor.ts";
 import { registerSearch } from "./search/search-editor.ts";
 import { registerAudit } from "./targets/audit-editor.ts";
 import { registerTargetProblems } from "./targets/target-problems.ts";
 import { registerTargetInsertion } from "./target-insertion/target-editor.ts";
 import { registerTemplateInspection } from "./templates/inspect.ts";
+import { registerFileValidation } from "./validation/file-validation.ts";
 import { registerValidation } from "./validation/validation-editor.ts";
 import {
   documentCommands,
@@ -120,6 +130,7 @@ export function registerDocuments(
   connectLinked: (home: string) => Promise<Remote | undefined>,
   recent: ReturnType<typeof recentDocuments>,
   handoff?: ConnectionHost["registerHandoff"],
+  welcomeVisible?: (visible: boolean, source?: string) => void,
 ) {
   let connected: Remote | undefined;
   let data: HomeData | undefined;
@@ -127,7 +138,7 @@ export function registerDocuments(
   let scriptVersion = 0;
   let stopWatching: (() => void) | undefined;
   const current = () => connected;
-  const files = registerFiles(context, api, startup);
+  const files = registerFiles(context, api, startup, current);
   const {
     attach,
     sourceUri,
@@ -162,7 +173,9 @@ export function registerDocuments(
     current,
     select,
     () => {
+      fileValidation.reset();
       live.stopFiles();
+      live.refreshFiles();
       entities.refreshLinks();
       competing.refresh();
       recheckFiles?.();
@@ -170,6 +183,31 @@ export function registerDocuments(
     },
     connectLinked,
   );
+  registerAutomationTimeline(context, {
+    current,
+    lookup,
+    source: projects.get,
+  });
+  const stageProposal = registerProposalReview(context, {
+    current,
+    lookup,
+    source: projects.get,
+  });
+  const editorTools = registerEditorTools(context, {
+    stageProposal,
+    trace: (uri) => recordings.snapshot(uri),
+    current,
+    lookup,
+    source: projects.get,
+    linked: linked.linked,
+  });
+  registerCopilotActions(context, {
+    lookup,
+    configuration: linked.activeConfiguration,
+    dashboard: linked.activeDashboard,
+    topics: linked.activeTopics,
+    tools: editorTools,
+  });
   const competing = registerCompetingEdits(
     context,
     current,
@@ -215,6 +253,10 @@ export function registerDocuments(
     moveFile,
     (remote, id) => entities.addWatch(remote, id),
     (remote, id) => showGeneratedDashboard(remote, id, current),
+    (remote, id) => entities.inspectReference(remote, id),
+    async (remote, ref, file) => {
+      await openSelection({ home: remote.home, ref, file });
+    },
   );
 
   function refreshExplorer() {
@@ -223,8 +265,45 @@ export function registerDocuments(
     mounted.update(connected);
   }
 
-  const refreshDebugger = registerDebugger(context, current, lookup);
+  const refreshDebugger = registerDebugger(
+    context,
+    current,
+    lookup,
+    async (remote, doc, cursor) => {
+      const source = await projects.get(doc);
+      if (!source || source.data.limited) return;
+      const valid = () =>
+        source.current() &&
+        current() === remote &&
+        linked.linked(source.folder);
+      if (!valid()) return;
+      const match = await managedCounterpart(
+        remote,
+        source.data.symbols,
+        source.path,
+        doc.offsetAt(cursor),
+        cursor.line,
+      );
+      if (!valid()) return;
+      if ("message" in match) return match;
+      return {
+        ref: match.ref,
+        open: (selected: () => boolean) =>
+          openReference(
+            remote,
+            match.ref,
+            match.key,
+            () => selected() && valid(),
+          ),
+      };
+    },
+  );
   const live = registerLiveEditor(context, lookup, linked.resolve);
+  const fileValidation = registerFileValidation(
+    context,
+    current,
+    linked.resolve,
+  );
   const validation = registerValidation(context, lookup, current, dataFor);
   const inspection = registerInspection(context, api, current);
   const drafts = registerLocalDrafts(context, files, current, api);
@@ -238,6 +317,7 @@ export function registerDocuments(
       drafts.refresh();
       refreshNavigation();
     },
+    files.retirePrevious,
   );
   const resolveChanges = registerMerge(
     context,
@@ -274,11 +354,50 @@ export function registerDocuments(
         lookup(doc.uri) === draft,
     };
   };
+  const clearDashboardPreview = registerDashboardPreview(
+    context,
+    current,
+    resolveSource,
+  );
   registerTargetInsertion(context, current, resolveSource);
   const clearTemplates = registerTemplateInspection(
     context,
     current,
     resolveSource,
+    async (remote, doc, offset, domain, valid) => {
+      const draft = lookup(doc.uri);
+      let file;
+      if (draft) {
+        if (draft.home !== remote.home || draft.isNew || draft.accessIssue)
+          return;
+        file = draft;
+      } else {
+        const source = await projects.get(doc);
+        if (!source || source.data.limited || !valid()) return;
+        const match = await managedCounterpart(
+          remote,
+          source.data.symbols,
+          source.path,
+          offset,
+          doc.positionAt(offset).line,
+        );
+        if ("message" in match || !source.current()) return;
+        file = match;
+      }
+      if (!valid() || file.ref.kind !== domain) return;
+      return recordings.choose(
+        doc,
+        {
+          source: doc.uri,
+          home: remote.home,
+          domain,
+          key: file.key,
+          id: file.ref.id,
+        },
+        undefined,
+        "Choose a run to review its available inputs",
+      );
+    },
   );
   context.subscriptions.push(registerInspectionActions(resolveSource));
   const yaml = registerYamlEditor(
@@ -320,30 +439,45 @@ export function registerDocuments(
     lookup,
     open: recordings.open,
   });
-  recheckFiles = registerConfiguration(context, projects, {
+  const configurationEditor = registerConfiguration(context, projects, {
     onChange: () => {
       live.refreshFiles();
+      fileValidation.refresh();
+      yaml.refreshFileTemplates();
       refreshConfiguration();
     },
-    onRefresh: linked.refreshStatus,
+    onRefresh: async () => {
+      await linked.refreshStatus();
+      updateTemplateTopic();
+    },
     onConfigurationCreated: linked.configurationCreated,
     live: linked.resolve,
+    current,
   });
+
+  recheckFiles = configurationEditor.recheck;
 
   async function open(kind?: DocumentKind) {
     const selection = await api.choose(kind);
     if (!selection) return;
+    return openSelection(selection);
+  }
+
+  async function openSelection(
+    selection: NonNullable<Awaited<ReturnType<EditorAPI["choose"]>>>,
+    valid: () => boolean = () => true,
+  ) {
     const { home, ref } = selection;
     const remote = connected;
     if (remote?.home !== home) return;
     if (selection.generated && ref.kind === "dashboard")
       return showGeneratedDashboard(remote, ref.id, current);
     if (!selection.file) {
-      await openReference(remote, ref);
+      await openReference(remote, ref, undefined, valid);
       return;
     }
     const location = await linked.source(remote, ref, selection.file.key);
-    if (current() !== remote) return;
+    if (current() !== remote || !valid()) return;
     if (location) {
       await window.showTextDocument(location.uri, {
         selection: location.range,
@@ -352,14 +486,18 @@ export function registerDocuments(
       void recent.record(home, ref);
       return;
     }
-    const link = "Link Configuration…";
+    const link = t("Link Configuration…");
     const action = await window.showInformationMessage(
-      `Home Assistant loads ${ref.id} from YAML. Spook couldn't identify a unique source in the configuration folders linked to ${remote.name}.`,
+      t(
+        "Home Assistant loads {0} from YAML. Spook couldn't identify a unique source in the configuration folders linked to {1}.",
+        ref.id,
+        remote.name,
+      ),
       ...(workspace.isTrusted && workspace.workspaceFolders?.length
         ? [link]
         : []),
     );
-    if (action === link && current() === remote)
+    if (action && current() === remote && valid())
       await commands.executeCommand("spook.linkConfiguration");
   }
 
@@ -369,17 +507,19 @@ export function registerDocuments(
     remote: Remote,
     ref: DocumentRef,
     expectedKey?: string,
+    valid: () => boolean = () => true,
+    reveal = true,
   ) {
-    if (!remote || connected !== remote) return;
+    if (!remote || connected !== remote || !valid()) return;
     const item = await api.open(remote.home, ref);
-    if (connected !== remote) return;
+    if (connected !== remote || !valid()) return;
     if (expectedKey !== undefined && item.key !== expectedKey)
-      throw new Error("The saved item changed.");
+      throw new Error(t("The saved item changed."));
     const uri = await attach(remote.home, ref, item);
-    if (connected !== remote) return;
-    const doc = await workspace.openTextDocument(uri);
-    if (connected !== remote) return;
-    await window.showTextDocument(doc, { preview: false });
+    if (connected !== remote || !valid()) return;
+    const doc = await files.openRegistered(uri);
+    if (connected !== remote || !valid()) return;
+    if (reveal) await window.showTextDocument(doc, { preview: false });
     return doc;
   }
 
@@ -387,22 +527,23 @@ export function registerDocuments(
     const remote = connected;
     if (!remote || remote.home !== home)
       throw new Error(
-        "Connect to the home that owns this " + domain + " first.",
+        t("Connect to the home that owns this {0} first.", t(domain)),
       );
     const ref = { kind: domain, id };
     const item = await api.open(home, ref);
     if (remote !== connected || item.key !== key)
       throw new Error(
-        "The original " +
-          domain +
-          " is no longer available on this connection.",
+        t(
+          "The original {0} is no longer available on this connection.",
+          t(domain),
+        ),
       );
     const uri = await attach(home, ref, item);
     if (remote !== connected || uri.toString() !== source.toString())
-      throw new Error("Could not identify the original draft.");
-    const doc = await workspace.openTextDocument(uri);
+      throw new Error(t("Could not identify the original draft."));
+    const doc = await files.openRegistered(uri);
     if (remote !== connected)
-      throw new Error("The connection changed while opening the draft.");
+      throw new Error(t("The connection changed while opening the draft."));
     return doc;
   }
 
@@ -423,7 +564,19 @@ export function registerDocuments(
     return () => showYamlDashboard(destination, projects, linked, current);
   }
 
-  const command = documentCommands(files, current, openReference, sync.display);
+  const command = documentCommands(
+    files,
+    current,
+    (remote, ref, renameTarget) =>
+      openReference(
+        remote,
+        ref,
+        renameTarget?.savedKey,
+        undefined,
+        !renameTarget,
+      ),
+    sync.display,
+  );
   const recovery = draftRecovery(files, inspection.changed);
   const { depart, writing } = draftDeparture(files, recovery.pick);
   const writeCommand = (name: string, action: Parameters<typeof command>[1]) =>
@@ -507,7 +660,10 @@ export function registerDocuments(
     (home, ref) => recent.setPinned(home, ref, false),
     competing.beforeWrite,
   );
-  const duplicate = registerCreation(context, current, select, files.openNew);
+  const duplicate = registerCreation(context, current, select, files.openNew, {
+    lookup,
+    members: (node) => entities.sceneMembers(node),
+  });
   const updateRuns = registerAutomationRuns(
     context,
     current,
@@ -520,13 +676,41 @@ export function registerDocuments(
     yaml.refreshActions,
   );
   const icons = registerIconExplorer(context, resolveSource);
+  const updateConfigurationFiles = registerConfigurationFiles(
+    context,
+    current,
+    startup,
+    configurationEditor.onFilesChanged,
+  );
   const updateSharedFiles = registerSharedBrowser(context, current);
   const clearBlueprintPreview = registerBlueprintPreview(
     context,
     resolveSource,
   );
-  const diagnostics = registerDiagnostics(context, (location, valid) =>
-    openReportedLocation(projects, linked.linked, location, valid),
+  const diagnostics = registerDiagnostics(
+    context,
+    (location, valid) =>
+      openReportedLocation(
+        projects,
+        linked.linked,
+        location,
+        valid,
+        updateConfigurationFiles.reported,
+      ),
+    async (remote, ref, valid) => {
+      const selection = await repairSelection(remote, ref);
+      if (!valid()) return;
+      if (!selection) {
+        void window.showInformationMessage(
+          t(
+            "Spook couldn’t identify a single editable source for this repair. Check the item in Home Assistant.",
+          ),
+        );
+        return;
+      }
+      await openSelection(selection, valid);
+    },
+    (visible) => welcomeVisible?.(visible, "spook"),
   );
   registerOperations(context, current, diagnostics.showLogs, async (doc) => {
     const folder = folderOf(doc.uri);
@@ -570,16 +754,23 @@ export function registerDocuments(
     inputEntity,
   );
   const entities = registerEntities(context, current, resolveSource, {
+    welcomeVisible,
     inputEntity,
-    async evidence(remote, owner, target) {
+    async evidence(remote, owner, target, direct) {
       if (remote !== connected) return;
       const item = await api.open(remote.home, owner);
       if (remote !== connected) return;
       const uri = await attach(remote.home, owner, item);
       if (remote !== connected) return;
-      const doc = await workspace.openTextDocument(uri);
+      const doc = await files.openRegistered(uri);
       if (remote === connected)
-        await revealEvidence(doc, owner, target, () => remote === connected);
+        await revealEvidence(
+          doc,
+          owner,
+          target,
+          () => remote === connected,
+          direct,
+        );
     },
     original: (uri) => lookup(uri)?.original,
     runs: investigate,
@@ -597,9 +788,10 @@ export function registerDocuments(
       if (current() !== remote) return;
       if (!found) {
         void window.showInformationMessage(
-          "Could not match " +
-            id +
-            " to a single YAML definition in the linked folders.",
+          t(
+            "Could not match {0} to a single YAML definition in the linked folders.",
+            id,
+          ),
         );
         return;
       }
@@ -611,13 +803,39 @@ export function registerDocuments(
         });
     },
   });
+  let inlineTemplate = false;
+  function updateTemplateTopic() {
+    const editor = window.activeTextEditor;
+    const doc = editor?.document;
+    const next =
+      !!editor &&
+      !!doc &&
+      workspace.isTrusted &&
+      (doc.uri.scheme === "spook" || linked.activeConfiguration()) &&
+      /\{[{%#]/.test(doc.lineAt(editor.selection.active.line).text);
+    if (next === inlineTemplate) return;
+    inlineTemplate = next;
+    void commands.executeCommand("setContext", "spook.inlineTemplate", next);
+  }
   function activeDraftChanged() {
+    updateTemplateTopic();
     const doc = window.activeTextEditor?.document;
     const draft = doc && lookup(doc.uri);
     void commands.executeCommand(
       "setContext",
+      "spook.draftKind",
+      draft?.kind ?? "",
+    );
+    void commands.executeCommand(
+      "setContext",
       "spook.newDraft",
       !!draft?.isNew,
+    );
+    void commands.executeCommand(
+      "setContext",
+      "spook.newDebugDraft",
+      !!draft?.isNew &&
+        (draft.kind === "script" || draft.kind === "automation"),
     );
     // Breakpoint contributions use the global context, outside the editor.
     void commands.executeCommand(
@@ -626,7 +844,8 @@ export function registerDocuments(
       doc?.uri.scheme === "spook" &&
         !!draft &&
         !draft.isNew &&
-        draft.kind !== "dashboard",
+        draft.kind !== "dashboard" &&
+        draft.kind !== "scene",
     );
     if (draft && !draft.isNew && draft.home === connected?.home)
       void recent.record(draft.home, draft.ref);
@@ -637,6 +856,11 @@ export function registerDocuments(
     registerInlineDiagnostics(),
     registerTemplateSnippets(resolveSource),
     window.onDidChangeActiveTextEditor(activeDraftChanged),
+    window.onDidChangeTextEditorSelection(({ textEditor }) => {
+      if (textEditor !== window.activeTextEditor) return;
+      linked.updateTopics();
+      updateTemplateTopic();
+    }),
     registerViewRename(projects, files, current),
     registerDashboardEditing(resolveSource, registerDashboardReview(context)),
     registerDefinitions(context, api, files, current, dataFor),
@@ -660,7 +884,7 @@ export function registerDocuments(
         } catch {
           if (active())
             void window.showWarningMessage(
-              "Could not inspect attributes for " + id + ".",
+              t("Could not inspect attributes for {0}.", id),
             );
         }
       },
@@ -678,10 +902,11 @@ export function registerDocuments(
     openCommand("openDocument", open),
     openCommand("openAutomation", () => open("automation")),
     openCommand("openScript", () => open("script")),
+    openCommand("openScene", () => open("scene")),
     openCommand("openDashboard", () => open("dashboard")),
     command("findUses", async (_doc, draft) => {
       if (!connected || connected.home !== draft.home)
-        throw new Error("Connect to the home that owns this draft first.");
+        throw new Error(t("Connect to the home that owns this draft first."));
       await search.findUses(connected, draft.ref);
     }),
     writeCommand("changeDashboardIcon", (doc, draft) =>
@@ -714,6 +939,7 @@ export function registerDocuments(
   );
   function updateLiveHome(remote?: Remote) {
     if (connected !== remote) {
+      clearDashboardPreview();
       revisions.clear();
       clearTemplates();
       summary.clear();
@@ -739,6 +965,7 @@ export function registerDocuments(
     icons.connect(remote, data);
     updateHandoff?.(remote);
     updateSharedFiles(remote);
+    updateConfigurationFiles(remote);
     clearBlueprintPreview();
     diagnostics.update(remote);
     entities.connect(remote, data);
@@ -748,6 +975,7 @@ export function registerDocuments(
     refreshOutline();
     sync.changeHome(remote);
     validation.refresh();
+    fileValidation.reset();
     targets.update();
     stopWatching =
       remote &&
@@ -776,5 +1004,41 @@ export function registerDocuments(
     live.changeHome(remote);
     yaml.changeHome(remote);
   }
-  return { updateLiveHome, depart, hasDrafts: files.hasDrafts };
+  return {
+    updateLiveHome,
+    depart,
+    assistanceContext() {
+      const doc = window.activeTextEditor?.document;
+      const draft = doc && lookup(doc.uri);
+      const folder =
+        doc &&
+        linked.activeConfiguration() &&
+        workspace.getWorkspaceFolder(doc.uri);
+      const home = current();
+      const ownerConnected =
+        !!home &&
+        (draft
+          ? draft.home === home.home
+          : folder
+            ? linked.linked(folder)
+            : doc?.uri.scheme === "spook-trace" &&
+              recordings.snapshot(doc.uri)?.home === home.home);
+      return {
+        ownerConnected,
+        editorTools,
+        configuration: linked.activeConfiguration(),
+        topics: [
+          ...(draft ? [draft.kind] : linked.activeTopics().split(" ")),
+          ...(inlineTemplate ? ["template"] : []),
+        ],
+        unpublished:
+          !!draft && (draft.isNew || draft.original !== doc.getText()),
+      };
+    },
+    async hasDrafts(home?: string) {
+      return (
+        updateConfigurationFiles.hasDirtyRepair(home) || files.hasDrafts(home)
+      );
+    },
+  };
 }

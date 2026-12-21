@@ -1,3 +1,4 @@
+import { t } from "../../../i18n.ts";
 import { fieldKey } from "../../completion/completion-items.ts";
 import { binaryState, stateList, type Entity } from "../../home/entities.ts";
 import { typo } from "../input-schema.ts";
@@ -46,7 +47,12 @@ export function stateProblems({ id, values }: Comparison, entity: Entity) {
         code: "condition.state" as const,
         start,
         end,
-        message: `For ${id}, did you mean “${suggestion}” instead of “${text}”?`,
+        message: t(
+          "For {0}, did you mean “{1}” instead of “{2}”?",
+          id,
+          suggestion,
+          text,
+        ),
         replacements: [fieldKey(suggestion, quote)],
       },
     ];

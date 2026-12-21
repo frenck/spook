@@ -12,7 +12,11 @@ import {
 } from "vscode";
 import type { Remote } from "../../connection/session.ts";
 import type { DocumentRef } from "../drafts/draft.ts";
-import { filePath, WorkspaceIndex, folders } from "./workspace-model.ts";
+import {
+  filePath,
+  WorkspaceIndex,
+  workspaceFolders,
+} from "./workspace-model.ts";
 import {
   relativePath,
   unavailable,
@@ -25,6 +29,7 @@ export function workspaceFiles(
   fire: (changes: FileChangeEvent[]) => void,
 ) {
   let remote: Remote | undefined;
+  let includeScenes = false;
   let index: Promise<WorkspaceIndex> | undefined;
   let previous: WorkspaceIndex | undefined;
   let expires = 0;
@@ -50,8 +55,8 @@ export function workspaceFiles(
       type,
     });
     const events = [
-      ...created.map((path) => change(path, FileChangeType.Created)),
       ...deleted.map((path) => change(path, FileChangeType.Deleted)),
+      ...created.map((path) => change(path, FileChangeType.Created)),
     ];
     if (events.length) fire(events);
   }
@@ -63,6 +68,21 @@ export function workspaceFiles(
       watching = undefined;
       remote = next;
       if (next?.home === folder.home) {
+        // The root can be listed before startup finishes. Tell Explorer when
+        // negotiation adds the scene directory, even if it is still empty.
+        // A transient disconnect must not signal deletion of open scene tabs.
+        const supported =
+          next.client.result.capabilities.includes("editor.files") &&
+          next.client.result.capabilities.includes("scene.open");
+        if (includeScenes !== supported) {
+          includeScenes = supported;
+          fire([
+            {
+              uri: Uri.joinPath(folder.root, "scenes"),
+              type: supported ? FileChangeType.Created : FileChangeType.Deleted,
+            },
+          ]);
+        }
         const subscriptions = [
           "entity_registry_updated",
           "lovelace_updated",
@@ -79,7 +99,7 @@ export function workspaceFiles(
     invalidate();
   }
 
-  async function catalog() {
+  async function catalog(): Promise<WorkspaceIndex> {
     await startup?.();
     const active = remote;
     if (
@@ -89,16 +109,24 @@ export function workspaceFiles(
     )
       throw unavailable();
     if (!index || Date.now() > expires) {
-      expires = Date.now() + 5000;
-      index = active.client
-        .request("spook/editor/files")
-        .then((raw) => new WorkspaceIndex(raw));
+      expires = Infinity;
+      const scenes = includeScenes;
+      const listing = Promise.resolve().then(() =>
+        scenes
+          ? active.client.request("spook/editor/files", {
+              include_scenes: true,
+            })
+          : active.client.request("spook/editor/files"),
+      );
+      index = listing.then((raw) => new WorkspaceIndex(raw, scenes));
     }
     const request = index;
     try {
       const result = await request;
       if (remote !== active) throw unavailable();
-      if (request === index) notify(result);
+      if (request !== index) return catalog();
+      if (expires === Infinity) expires = Date.now() + 5000;
+      notify(result);
       return result;
     } catch (error) {
       if (request === index) index = undefined;
@@ -111,11 +139,18 @@ export function workspaceFiles(
   }
   function directory(uri: Uri) {
     const value = path(uri);
-    return value === "/" || folders.some((name) => value === "/" + name);
+    return (
+      value === "/" ||
+      workspaceFolders(includeScenes).some((name) => value === "/" + name)
+    );
   }
   async function readDirectory(uri: Uri): Promise<[string, FileType][]> {
     const value = path(uri);
-    if (value === "/") return folders.map((name) => [name, FileType.Directory]);
+    if (value === "/")
+      return workspaceFolders(includeScenes).map((name) => [
+        name,
+        FileType.Directory,
+      ]);
     if (!value || !directory(uri)) throw FileSystemError.FileNotFound(uri);
     const entries = (await catalog()).list(value);
     if (!entries) throw FileSystemError.FileNotFound(uri);
@@ -125,7 +160,9 @@ export function workspaceFiles(
     const value = path(uri);
     if (
       !value ||
-      !/^\/(automations|scripts|dashboards)\/[a-z0-9._-]+\.yaml$/.test(value)
+      !/^\/(automations|scripts|dashboards|scenes)\/[a-z0-9._-]+\.yaml$/.test(
+        value,
+      )
     )
       throw FileSystemError.FileNotFound(uri);
     const item = (await catalog()).file(value);
@@ -145,22 +182,24 @@ export function workspaceFiles(
         const files = await catalog().catch(() => undefined);
         if (!files || token.isCancellationRequested) return [];
         const pattern = query.toLowerCase();
-        return folders.flatMap((name) =>
-          (files.list("/" + name) ?? [])
-            .filter((filename) => filename.includes(pattern))
-            .map(
-              (filename) =>
-                new SymbolInformation(
-                  filename,
-                  SymbolKind.File,
-                  name,
-                  new Location(
-                    Uri.joinPath(folder.root, name, filename),
-                    new Position(0, 0),
+        return files
+          .list("/")!
+          .flatMap((name) =>
+            (files.list("/" + name) ?? [])
+              .filter((filename) => filename.includes(pattern))
+              .map(
+                (filename) =>
+                  new SymbolInformation(
+                    filename,
+                    SymbolKind.File,
+                    name,
+                    new Location(
+                      Uri.joinPath(folder.root, name, filename),
+                      new Position(0, 0),
+                    ),
                   ),
-                ),
-            ),
-        );
+              ),
+          );
       },
     });
   return {

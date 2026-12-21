@@ -16,6 +16,13 @@ exports.activate = async (context) => {
   assert.equal(session.home, process.env.SPOOK_TEST_HOME + "/");
   await context.secrets.store("spook.session", JSON.stringify([session]));
   await context.workspaceState.update("spook.connectedHome", session.home);
+  const root = require("vscode").workspace.workspaceFolders?.[0]?.uri;
+  if (root?.scheme === "spook-config") {
+    assert.equal(root.authority, "Canal House");
+    await context.globalState.update("spook.workspaceRoots", [
+      { home: session.home, uri: root.toString() },
+    ]);
+  }
   await require("./dist/desktop.cjs").activate(context);
   // VS Code can retain a document after its tab closes. Check the actual
   // workspace locator and scoped recovery copy independently of that cache.

@@ -1,3 +1,4 @@
+import { t } from "../i18n.ts";
 import { HomeAssistantUpgrade } from "../protocol/compatibility.ts";
 import { editorError } from "../protocol/client.ts";
 import { studioHome } from "./home.ts";
@@ -7,10 +8,12 @@ export type ConnectionProbe = (
   signal?: AbortSignal,
 ) => Promise<"upgraded" | "refused" | "unavailable">;
 
-const unreachable =
-  "Cannot reach Home Assistant. Check the address and port from the machine running the extension.";
-const unavailable =
-  "Home Assistant is unavailable. Check that it is running and try again.";
+const unreachable = () =>
+  t(
+    "Cannot reach Home Assistant. Check the address and port from the machine running the extension.",
+  );
+const unavailable = () =>
+  t("Home Assistant is unavailable. Check that it is running and try again.");
 
 function networkFailure(error: unknown) {
   if (!(error instanceof Error)) return;
@@ -22,11 +25,13 @@ function networkFailure(error: unknown) {
       return editorError("timeout").message;
     case "ENOTFOUND":
     case "EAI_AGAIN":
-      return "Cannot resolve the Home Assistant hostname. Check the hostname from the machine running the extension.";
+      return t(
+        "Cannot resolve the Home Assistant hostname. Check the hostname from the machine running the extension.",
+      );
     case "ENETUNREACH":
     case "EHOSTUNREACH":
     case "ECONNREFUSED":
-      return unreachable;
+      return unreachable();
     case "DEPTH_ZERO_SELF_SIGNED_CERT":
     case "SELF_SIGNED_CERT_IN_CHAIN":
     case "UNABLE_TO_VERIFY_LEAF_SIGNATURE":
@@ -37,7 +42,9 @@ function networkFailure(error: unknown) {
     case "CERT_NOT_YET_VALID":
     case "CERT_REVOKED":
     case "CERT_UNTRUSTED":
-      return "Cannot verify the Home Assistant TLS certificate. Check that the address matches a valid, trusted certificate.";
+      return t(
+        "Cannot verify the Home Assistant TLS certificate. Check that the address matches a valid, trusted certificate.",
+      );
   }
 }
 
@@ -48,7 +55,9 @@ export async function connectionFailure(
   home?: string,
   probe?: ConnectionProbe,
   signal?: AbortSignal,
-  fallback = "Could not connect. Check the Home Assistant address and network.",
+  fallback = t(
+    "Could not connect. Check the Home Assistant address and network.",
+  ),
 ): Promise<string> {
   if (!(error instanceof Error)) return fallback;
   if (error instanceof HomeAssistantUpgrade) return error.message;
@@ -57,20 +66,32 @@ export async function connectionFailure(
   const code = "code" in error ? error.code : undefined;
   switch (code) {
     case "account_changed":
-      return "This workspace uses a different Home Assistant account. Reconnect with the original account or open a separate workspace for this account.";
+      return t(
+        "This workspace uses a different Home Assistant account. Reconnect with the original account or open a separate workspace for this account.",
+      );
     case "auth_invalid":
       return home === studioHome
-        ? "Home Assistant rejected the app session. Restart Studio Code Server."
-        : "Home Assistant rejected this session. Sign in again.";
+        ? t(
+            "Home Assistant rejected the app session. Restart Studio Code Server.",
+          )
+        : t("Home Assistant rejected this session. Sign in again.");
     case "unauthorized":
       return home === studioHome
-        ? "Studio Code Server lacks permission to use the editor. Check the app’s Home Assistant access."
-        : "This account lacks permission to use the editor. Sign in with a Home Assistant administrator account.";
+        ? t(
+            "Studio Code Server lacks permission to use the editor. Check the app’s Home Assistant access.",
+          )
+        : t(
+            "This account lacks permission to use the editor. Sign in with a Home Assistant administrator account.",
+          );
     case "unknown_command":
-      return "This Spook installation lacks the requested editor feature. Check for an integration update.";
+      return t(
+        "This Spook installation lacks the requested editor feature. Check for an integration update.",
+      );
     case "client_too_old":
       return home === studioHome
-        ? "Update the Studio Code Server app to get a compatible Spook extension, then reconnect."
+        ? t(
+            "Update the Studio Code Server app to get a compatible Spook extension, then reconnect.",
+          )
         : editorError(code).message;
     case "home_assistant_too_old":
     case "server_too_old":
@@ -81,15 +102,21 @@ export async function connectionFailure(
       return editorError(code).message;
     case "disconnected":
       if (home === studioHome)
-        return "Studio Code Server lost its connection to Home Assistant. Check that Home Assistant is running.";
-      if (!home || signal?.aborted) return unavailable;
+        return t(
+          "Studio Code Server lost its connection to Home Assistant. Check that Home Assistant is running.",
+        );
+      if (!home || signal?.aborted) return unavailable();
       if (!probe)
-        return "Could not connect to Home Assistant. Check that the address opens in your browser and allows WebSocket connections.";
+        return t(
+          "Could not connect to Home Assistant. Check that the address opens in your browser and allows WebSocket connections.",
+        );
       try {
         const result = await probe(home, signal);
         if (result === "refused")
-          return "The server refused the WebSocket upgrade. Check that the Home Assistant address and reverse proxy support /api/websocket.";
-        if (result === "unavailable") return unavailable;
+          return t(
+            "The server refused the WebSocket upgrade. Check that the Home Assistant address and reverse proxy support /api/websocket.",
+          );
+        if (result === "unavailable") return unavailable();
         return editorError("disconnected").message;
       } catch (cause) {
         return networkFailure(cause) ?? fallback;

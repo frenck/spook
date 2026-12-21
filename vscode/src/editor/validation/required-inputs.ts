@@ -151,7 +151,9 @@ export async function requiredInputs(
   if (
     action &&
     !owner.section &&
-    (row.has("data_template") || (row.has("service") && row.has("action")))
+    (row.has("service_template") ||
+      row.has("data_template") ||
+      (row.has("service") && row.has("action")))
   )
     return;
   const section = action

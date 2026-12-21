@@ -28,7 +28,19 @@ async function checkWorkspace(scheme, host) {
   check(extension, "Packaged Spook extension missing");
   await extension.activate();
   check(extension.isActive, "Packaged extension activation failed");
-  for (const entry of extension.packageJSON.contributes.themes) {
+  // The host generates a keyboard focus command for each contributed view.
+  // Check registrations without invoking actions that can change the home.
+  const registered = new Set(await commands.getCommands(true));
+  const contributions = extension.packageJSON.contributes;
+  for (const { command } of contributions.commands) {
+    if (command === "spook.revealInspection") continue; // Only during inspection.
+    if (host === "web" && command === "spook.manageHomes") continue;
+    check(registered.has(command), "Missing registered command " + command);
+  }
+  for (const { id } of Object.values(contributions.views).flat()) {
+    check(registered.has(id + ".focus"), "Missing focus command for " + id);
+  }
+  for (const entry of contributions.themes) {
     const file = Uri.joinPath(extension.extensionUri, entry.path);
     const theme = JSON.parse(
       new TextDecoder().decode(await workspace.fs.readFile(file)),
@@ -43,7 +55,15 @@ async function checkWorkspace(scheme, host) {
     workspace.isTrusted && folder?.scheme === scheme,
     "Expected the trusted test workspace",
   );
-  const open = (name) => workspace.openTextDocument(Uri.joinPath(folder, name));
+  async function open(name) {
+    const doc = await workspace.openTextDocument(Uri.joinPath(folder, name));
+    if (name !== "ordinary.yaml")
+      await eventually(
+        "Missing Home Assistant YAML mode for " + name,
+        () => doc.languageId === "spook-yaml",
+      );
+    return doc;
+  }
   const root = await open("configuration.yaml");
   await window.showTextDocument(root);
   const target = Uri.joinPath(folder, "automations.yaml");
@@ -208,6 +228,8 @@ async function checkWorkspace(scheme, host) {
   check(doc.getText() === before, "Undo did not remove the snippet probe");
   await checkSmartSelection(doc);
   if (yaml) {
+    // Switching back to YAML should leave the other extension in charge.
+    await languages.setTextDocumentLanguage(doc, "yaml");
     const editor = await window.showTextDocument(doc);
     check(
       await editor.edit((edit) =>
@@ -250,6 +272,7 @@ async function checkWorkspace(scheme, host) {
   await eventually("No duplicate key problem", hasDuplicate);
   await commands.executeCommand("undo");
   await eventually("Stale duplicate key problem", () => !hasDuplicate());
+  await open("blueprints/template/homeassistant/inverted_binary_sensor.yaml");
   await checkAnchors(await open("scripts.yaml"));
   await checkPackage(await open("packages/hallway.yaml"), expectHelp);
   await checkTemplateEntity(await open("packages/door.yaml"));
@@ -288,6 +311,7 @@ async function checkWorkspace(scheme, host) {
   await checkLocalTheme(dashboard, await open("configuration.yaml"));
   const unrelated = await open("ordinary.yaml");
   await window.showTextDocument(unrelated);
+  check(unrelated.languageId === "yaml", "Unrelated YAML changed language");
   check(
     !(await highlightedFunction(unrelated, "states")),
     "Jinja highlighting escaped the configuration",

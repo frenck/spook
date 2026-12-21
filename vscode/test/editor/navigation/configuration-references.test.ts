@@ -407,7 +407,7 @@ test("cap collected locations across linked folders", async () => {
   assert.equal(result.truncated, true);
 });
 
-test("only picker requests read linked sections for roles, once per matching file", async () => {
+test("picker roles reuse indexed offsets without rereading linked files", async () => {
   const files = {
     "configuration.yaml": `automation: !include automations.yaml
 script: !include scripts.yaml
@@ -460,14 +460,11 @@ lovelace:
     result.hits.map((hit) => hit.role),
     ["Trigger", "Condition", "Action", "Display"],
   );
-  assert.deepEqual(reads, ["automations.yaml", "scripts.yaml", "wall.yaml"]);
-  data.readSource = async () => {
-    throw new Error("unavailable");
-  };
-  assert.deepEqual((await collect(true)).hits, native.hits);
-  data.readSource = async (path) => {
+  assert.deepEqual(reads, []);
+  const role = data.referenceRole;
+  data.referenceRole = (...args) => {
     active = false;
-    return read(path);
+    return role(...args);
   };
   const stale = await collect(true);
   assert.deepEqual(stale.hits, []);
@@ -542,10 +539,10 @@ test("renamed script references only match direct action and current entity spel
 test("discard linked matches if script ownership or home changes while reading roles", async () => {
   for (const change of ["invalidate", "switchHome"] as const) {
     const f = await renamedScript();
-    const read = f.data.readSource;
-    f.data.readSource = async (path) => {
+    const role = f.data.referenceRole;
+    f.data.referenceRole = (...args) => {
       f[change]();
-      return read(path);
+      return role(...args);
     };
     const result = await f.collect();
     assert.deepEqual(result.hits, []);

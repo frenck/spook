@@ -59,7 +59,7 @@ export function structureCatalog(value: unknown): Structure | undefined {
 
 function candidates(
   catalog: Structure,
-  kind: Exclude<DocumentKind, "dashboard">,
+  kind: Exclude<DocumentKind, "dashboard" | "scene">,
   position: StructurePosition,
 ) {
   const { section, existing } = position;
@@ -199,7 +199,7 @@ export function structureSuggestions(
   kind: DocumentKind,
   position: StructurePosition,
 ): Suggestion[] {
-  if (!catalog || kind === "dashboard") return [];
+  if (!catalog || kind === "dashboard" || kind === "scene") return [];
   const used = new Set(position.existing);
   if (position.section === "root") {
     for (const key of ["trigger", "condition", "action"])

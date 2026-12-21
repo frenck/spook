@@ -7,6 +7,7 @@ on:
     paths:
       - "frontend/**"
       - "vscode/**"
+      - "plugins/spook/skills/home-assistant/**"
       - "custom_components/spook/ectoplasms/spook/editor/**"
       - "custom_components/spook/ectoplasms/spook/websocket/editor/**"
       - "tests/fixtures/editor.json"
@@ -25,6 +26,7 @@ on:
     paths:
       - "frontend/**"
       - "vscode/**"
+      - "plugins/spook/skills/home-assistant/**"
       - "custom_components/spook/ectoplasms/spook/editor/**"
       - "custom_components/spook/ectoplasms/spook/websocket/editor/**"
       - "tests/fixtures/editor.json"

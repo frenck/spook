@@ -1,3 +1,4 @@
+import { t } from "../../i18n.ts";
 import { mapping } from "../../protocol/values.ts";
 import {
   runs,
@@ -70,7 +71,7 @@ function search<T extends RunMatch>(
     typeof value.limited !== "boolean" ||
     !Array.isArray(value.runs)
   )
-    throw new Error("Spook returned an invalid run search result.");
+    throw new Error(t("Spook returned an invalid run search result."));
 
   const matches: T[] = [];
   for (const entry of value.runs) {
@@ -119,6 +120,17 @@ export function entityRuns(value: unknown) {
     }
     return result;
   });
+}
+
+export function childSummary(value: unknown, step: Step) {
+  const { matches, limited } = search(value, (match) => match);
+  if (limited || matches.length !== 1) return;
+  const link: LinkedRun = {
+    ...matches[0],
+    relation: "child",
+    call: { path: step.path, time: step.time },
+  };
+  if (calls([step], link, link)) return link;
 }
 
 export function linkedRuns(value: unknown) {

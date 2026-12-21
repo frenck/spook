@@ -6,8 +6,9 @@ import { durationUnits } from "./duration-options.ts";
 import { fieldsOf } from "./action-fields.ts";
 import type { HomeData } from "../home/home-data.ts";
 import { mapping } from "../../protocol/values.ts";
-import { isMap, isScalar, parseDocument, visit, type YAMLMap } from "yaml";
+import { isMap, isScalar, parseDocument } from "yaml";
 import { platformRows } from "../automations/automation-rows.ts";
+import { literalMaps } from "../configuration/literal-maps.ts";
 import { placeholders } from "../configuration/tags.ts";
 import type { DocumentKind } from "../drafts/draft.ts";
 import { common, usesOptions } from "../validation/required-fields.ts";
@@ -64,34 +65,15 @@ export function durationPosition(
   )
     return;
 
-  // Follow only the path to the temporary key. Merges or dynamic keys on
-  // that path could change its owner, while unrelated steps do not matter.
-  const path = new Set<YAMLMap>();
-  visit(doc, {
-    Collection(_, node) {
-      if (
-        !node.range ||
-        start < node.range[0] ||
-        start >= node.range[1] ||
-        node.tag ||
-        node.anchor ||
-        node.flow
-      )
-        return visit.SKIP;
-      if (!isMap(node)) return;
-      for (const { key } of node.items)
-        if (
-          !isScalar(key) ||
-          key.tag ||
-          key.anchor ||
-          typeof key.value !== "string" ||
-          key.value === "<<" ||
-          /\{[{%#]|\[\[/.test(key.value)
-        )
-          return visit.SKIP;
-      path.add(node);
-    },
-  });
+  // Only block collections containing the temporary key can own it.
+  const path = literalMaps(root, (node) =>
+    Boolean(
+      node.range &&
+      start >= node.range[0] &&
+      start < node.range[1] &&
+      !node.flow,
+    ),
+  );
 
   function fields(row: unknown, scope: Position["scope"], owner?: string) {
     if (!isMap(row) || !path.has(row)) return;

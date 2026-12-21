@@ -1,3 +1,4 @@
+import { t } from "../../i18n.ts";
 import { mapping } from "../../protocol/values.ts";
 
 type Scalar = string | boolean | number;
@@ -254,7 +255,9 @@ export function listProblem(
 ): string | undefined {
   if (type !== "array" || itemCount === undefined || length === itemCount)
     return;
-  return `Expected a list of exactly ${itemCount} ${itemCount === 1 ? "item" : "items"}.`;
+  return itemCount === 1
+    ? t("Expected a list of exactly 1 item.")
+    : t("Expected a list of exactly {0} items.", itemCount);
 }
 
 export function inputProblem(
@@ -264,11 +267,11 @@ export function inputProblem(
   if (!numeric(value)) return;
   if (minimum !== undefined && maximum !== undefined) {
     if (value < minimum || value > maximum)
-      return `Expected a value between ${minimum} and ${maximum}.`;
+      return t("Expected a value between {0} and {1}.", minimum, maximum);
   } else if (minimum !== undefined && value < minimum)
-    return `Expected a value of at least ${minimum}.`;
+    return t("Expected a value of at least {0}.", minimum);
   else if (maximum !== undefined && value > maximum)
-    return `Expected a value of at most ${maximum}.`;
+    return t("Expected a value of at most {0}.", maximum);
   return;
 }
 

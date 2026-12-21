@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import subprocess
+import tarfile
 from typing import TYPE_CHECKING
 from zipfile import ZipFile
 
@@ -38,7 +39,7 @@ def test_generated_contract() -> None:
     ],
 )
 def test_stable_version(tag: str, version: str | None) -> None:
-    """Only a plain version is a stable release, and gets a VSIX."""
+    """Only a plain version is a stable release."""
     assert editor_package.stable_version(tag) == version
 
 
@@ -98,28 +99,54 @@ VSIX_MANIFEST = """<?xml version="1.0" encoding="utf-8"?>
   <Assets>
     <Asset Type="Microsoft.VisualStudio.Services.Icons.Default"
            Path="extension/dist/spook.png" Addressable="true" />
+    <Asset Type="Microsoft.VisualStudio.Services.Content.Details"
+           Path="extension/readme.md" Addressable="true" />
     <Asset Type="Microsoft.VisualStudio.Services.Content.Changelog"
            Path="extension/changelog.md" Addressable="true" />
   </Assets>
 </PackageManifest>"""
 
 
-def write_changelog(extension: ZipFile, version: str, without: str | None) -> None:
-    """Add the expected release notes unless a test replaces them."""
+def write_markdown(extension: ZipFile, version: str, without: str | None) -> None:
+    """Add the listing and release notes unless a test replaces them."""
+    if without != "readme.md":
+        readme = (editor_package.EDITOR / "README.md").read_text()
+        extension.writestr(
+            "extension/readme.md",
+            readme.replace(
+                "](showcase/",
+                f"](https://raw.githubusercontent.com/frenck/spook/v{version}/vscode/showcase/",
+            ),
+        )
     if without != "changelog.md":
         extension.writestr(
             "extension/changelog.md", editor_package.changelog(f"v{version}")
         )
 
 
+def write_skill(extension: ZipFile, without: str | None) -> None:
+    """Pack the same Markdown pages as the editor build."""
+    skill = editor_package.ROOT / "plugins/spook/skills/home-assistant"
+    for page in skill.rglob("*.md"):
+        name = f"dist/skills/home-assistant/{page.relative_to(skill).as_posix()}"
+        if name != without:
+            extension.write(page, "extension/" + name)
+
+
 def write_extension(
-    tmp_path: Path, version: str, protocol: int = 1, *, without: str | None = None
+    tmp_path: Path,
+    version: str,
+    protocol: int = 1,
+    *,
+    release: str | None = None,
+    without: str | None = None,
 ) -> None:
     """Write a VSIX like the one the build makes."""
     with ZipFile(tmp_path / "spook.vsix", "w") as extension:
         if without != "extension.vsixmanifest":
             extension.writestr(
-                "extension.vsixmanifest", VSIX_MANIFEST.format(version=version)
+                "extension.vsixmanifest",
+                VSIX_MANIFEST.format(version=version),
             )
         manifest = json.loads((editor_package.EDITOR / "package.json").read_text())
         manifest["version"] = version
@@ -134,6 +161,7 @@ def write_extension(
             name = manifest[host].removeprefix("./")
             if name != without:
                 extension.writestr("extension/" + name, "module.exports = {};")
+        write_skill(extension, without)
         for theme in manifest["contributes"]["themes"]:
             name = theme["path"].removeprefix("./")
             if name != without:
@@ -148,21 +176,38 @@ def write_extension(
                     ),
                 )
         for name in (
+            "agents/spook.agent.md",
+            *(
+                page.relative_to(editor_package.EDITOR).as_posix()
+                for page in (editor_package.EDITOR / "workflows").glob("*/SKILL.md")
+            ),
+            *(
+                entry["path"].removeprefix("./")
+                for entry in manifest["contributes"]["chatInstructions"]
+            ),
             "media/pass.svg",
             "media/fail.svg",
             "media/spook.svg",
-            "media/walkthrough/open.md",
-            "media/walkthrough/edit.md",
-            "media/walkthrough/save.md",
+            "media/home-assistant.svg",
+            *(
+                f"media/walkthrough/{page.name}"
+                for page in (editor_package.EDITOR / "media/walkthrough").glob("*.md")
+            ),
+            "showcase/hallway.png",
             "media/icons.css",
             "media/icons.js",
+            "media/happy-dark.gif",
+            "media/happy-dark.svg",
+            "media/happy-light.gif",
+            "media/happy-light.svg",
+            "syntaxes/custom-template.tmLanguage.json",
             "syntaxes/jinja.tmLanguage.json",
             "syntaxes/home-assistant.tmLanguage.json",
             "syntaxes/language-configuration.json",
         ):
             if name != without:
                 extension.write(editor_package.EDITOR / name, "extension/" + name)
-        write_changelog(extension, version, without)
+        write_markdown(extension, release or version, without)
         extension.writestr(
             "extension/dist/contract.json",
             json.dumps({**editor_package.contract(), "protocol_max": protocol}),
@@ -247,14 +292,29 @@ def test_verify_unexpected_file(checkout: Path, name: str) -> None:
         "dist/desktop.cjs",
         "dist/extension.js",
         "dist/themes/spook-light.json",
+        "agents/spook.agent.md",
+        "workflows/spook-design/SKILL.md",
+        "dist/skills/home-assistant/SKILL.md",
+        "dist/skills/home-assistant/workflows/design.md",
+        "dist/skills/home-assistant/references/guide.md",
+        "instructions/home-assistant.instructions.md",
+        "instructions/automation.instructions.md",
         "media/pass.svg",
         "media/fail.svg",
         "media/spook.svg",
+        "media/home-assistant.svg",
         "media/walkthrough/open.md",
+        "media/walkthrough/open.nl.md",
         "media/walkthrough/edit.md",
+        "showcase/hallway.png",
         "media/walkthrough/save.md",
         "media/icons.css",
         "media/icons.js",
+        "media/happy-dark.gif",
+        "media/happy-dark.svg",
+        "media/happy-light.gif",
+        "media/happy-light.svg",
+        "syntaxes/custom-template.tmLanguage.json",
         "syntaxes/jinja.tmLanguage.json",
         "syntaxes/home-assistant.tmLanguage.json",
         "syntaxes/language-configuration.json",
@@ -320,32 +380,36 @@ def test_verify_icon(tmp_path: Path, before: str, after: str) -> None:
 
 
 @pytest.mark.parametrize(
+    ("kind", "name"), [("Details", "readme"), ("Changelog", "changelog")]
+)
+@pytest.mark.parametrize(
     ("before", "after"),
     [
-        ('Path="extension/changelog.md"', 'Path="other/changelog.md"'),
+        ("{asset}", ""),
+        ("{asset}", "{asset}{asset}"),
+        ("</Metadata>", "{asset}</Metadata>"),
+        ('Path="extension/{name}.md"', 'Path="other/{name}.md"'),
         (
-            "</Assets>",
-            (
-                '<Asset Type="Microsoft.VisualStudio.Services.Content.Changelog"'
-                ' Path="extension/changelog.md" Addressable="true" /></Assets>'
-            ),
-        ),
-        (
-            (
-                '<Asset Type="Microsoft.VisualStudio.Services.Content.Changelog"\n'
-                '           Path="extension/changelog.md" Addressable="true" />'
-            ),
-            "",
+            'Path="extension/{name}.md" Addressable="true"',
+            'Path="extension/{name}.md" Addressable="false"',
         ),
     ],
 )
-def test_verify_changelog_asset(tmp_path: Path, before: str, after: str) -> None:
-    """Reject missing, conflicting or misplaced Changelog asset references."""
+def test_verify_markdown_asset(
+    tmp_path: Path, kind: str, name: str, before: str, after: str
+) -> None:
+    """Require one addressable reference under Assets for each Marketplace tab."""
     write_extension(tmp_path, "1.2.3", without="extension.vsixmanifest")
-    xml = VSIX_MANIFEST.format(version="1.2.3").replace(before, after)
+    asset = (
+        f'<Asset Type="Microsoft.VisualStudio.Services.Content.{kind}"\n'
+        f'           Path="extension/{name}.md" Addressable="true" />'
+    )
+    xml = VSIX_MANIFEST.format(version="1.2.3").replace(
+        before.format(asset=asset, name=name), after.format(asset=asset, name=name)
+    )
     with ZipFile(tmp_path / "spook.vsix", "a") as archive:
         archive.writestr("extension.vsixmanifest", xml)
-        with pytest.raises(ValueError, match="Invalid VSIX changelog asset"):
+        with pytest.raises(ValueError, match=f"Invalid VSIX {name} asset"):
             editor_package.verify_extension(archive, "1.2.3")
 
 
@@ -359,6 +423,9 @@ def test_verify_changelog_asset(tmp_path: Path, before: str, after: str) -> None
         "browser",
         "activationEvents",
         "contributes.commands",
+        "contributes.chatAgents",
+        "contributes.chatSkills",
+        "contributes.chatInstructions",
         "contributes.themes",
         "contributes.grammars",
         "contributes.viewsContainers",
@@ -388,8 +455,10 @@ def test_verify_extension_manifest(tmp_path: Path, field: str) -> None:
         ("dist/spook.png", "other", "Incorrect VSIX icon"),
         ("dist/extension.js", "  ", "Empty"),
         ("dist/themes/spook-light.json", "{}", "Incorrect VSIX theme"),
+        ("instructions/home-assistant.instructions.md", "stale", "Unexpected contents"),
         ("media/spook.svg", "other", "Unexpected contents"),
         ("syntaxes/jinja.tmLanguage.json", "{}", "Unexpected contents"),
+        ("readme.md", "stale", "Incorrect VSIX readme"),
         ("changelog.md", "stale", "Incorrect VSIX changelog"),
     ],
 )
@@ -440,13 +509,22 @@ def test_verify_duplicate_extension_entry(tmp_path: Path) -> None:
             editor_package.verify_extension(archive, "1.2.3")
 
 
-def test_verify_rejects_a_prerelease(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    """A prerelease tag never gets the shared stable checks."""
-    monkeypatch.setattr(editor_package, "DIST", tmp_path)
-    with pytest.raises(ValueError, match="stable tag"):
+def test_beta_pair(checkout: Path) -> None:
+    """A sideloaded beta has a SemVer version and links to the original tag."""
+    write_integration(checkout, "1.2.3.beta1")
+    write_extension(checkout, "1.2.3-beta.1", release="1.2.3.beta1")
+    editor_package.verify("v1.2.3.beta1")
+    write_extension(checkout, "1.2.3")
+    with pytest.raises(ValueError, match="Incorrect VSIX version"):
         editor_package.verify("v1.2.3.beta1")
+
+
+def test_editor_version() -> None:
+    """Stable releases keep their exact version, including patch releases."""
+    assert editor_package.editor_version("v6.2.0.beta1") == "6.2.0-beta.1"
+    assert editor_package.editor_version("v6.2.0.beta100") == "6.2.0-beta.100"
+    assert editor_package.editor_version("v6.2.0") == "6.2.0"
+    assert editor_package.editor_version("v6.2.1") == "6.2.1"
 
 
 def test_build_integration(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
@@ -473,8 +551,21 @@ def test_build_integration(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> N
     assert json.loads((source / "manifest.json").read_text())["version"] == "0.0.0"
 
 
+@pytest.mark.parametrize(
+    ("tag", "event", "marketplace"),
+    [
+        ("v1.2.3", "release", True),
+        ("v1.2.3.beta1", "release", False),
+        ("v1.2.3", "", False),
+    ],
+)
 def test_build_extension_removes_changelog_on_failure(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    tag: str,
+    event: str,
+    *,
+    marketplace: bool,
 ) -> None:
     """A failed package must not leave generated release notes behind."""
     notes = tmp_path / "CHANGELOG.md"
@@ -490,15 +581,18 @@ def test_build_extension_removes_changelog_on_failure(
     monkeypatch.setattr(editor_package.shutil, "which", lambda name: f"/bin/{name}")
     monkeypatch.setattr(editor_package.subprocess, "run", run)
 
+    monkeypatch.setenv("GITHUB_EVENT_NAME", event)
     with pytest.raises(subprocess.CalledProcessError):
-        editor_package.build_extension("1.2.3", "v1.2.3")
+        editor_package.build_extension(editor_package.editor_version(tag), tag)
+
+    assert ("--marketplace" in commands[0]) is marketplace
 
     assert [command[2] for command in commands] == ["build", "package"]
     assert not notes.exists()
 
 
-@pytest.fixture
-def recorded(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
+@pytest.fixture(name="recorded")
+def recorded_fixture(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
     """Return a folder with a pair and the record of what built it."""
     monkeypatch.setattr(editor_package, "DIST", tmp_path)
     monkeypatch.setattr(editor_package, "commit", lambda: COMMIT)
@@ -509,6 +603,7 @@ def recorded(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
             {
                 "tag": "v1.2.3",
                 "version": "1.2.3",
+                "editor_version": "1.2.3",
                 "commit": COMMIT,
                 "artifacts": {
                     name: editor_package.digest(tmp_path / name)
@@ -550,6 +645,61 @@ def test_verify_record_mismatch(
         editor_package.verify_record(tag)
 
 
+def write_archives(folder: Path, zip_commit: str, tar_commit: str) -> None:
+    """Write Git's ZIP comment and global PAX comment independently."""
+    name = "spook-1.2.3/README.md"
+    with ZipFile(folder / "v1.2.3.zip", "w") as archive:
+        archive.comment = zip_commit.encode()
+        archive.writestr(name, b"release source")
+    headers = {"comment": tar_commit} if tar_commit else {}
+    with tarfile.open(folder / "v1.2.3.tar.gz", "w:gz", pax_headers=headers) as source:
+        source.addfile(tarfile.TarInfo(name))
+
+
+def test_verify_archives(recorded: Path) -> None:
+    """Both GitHub source archives identify the checkout that built the pair."""
+    write_archives(recorded, COMMIT, COMMIT)
+    editor_package.verify_archives("v1.2.3")
+
+
+def test_corrupt_source_zip(recorded: Path) -> None:
+    """Keep the commit comment intact but change a stored entry."""
+    write_archives(recorded, COMMIT, COMMIT)
+    path = recorded / "v1.2.3.zip"
+    path.write_bytes(path.read_bytes().replace(b"release source", b"changed source"))
+    with pytest.raises(ValueError, match="corrupt source ZIP"):
+        editor_package.verify_archives("v1.2.3")
+
+
+def test_truncated_source_tarball(recorded: Path) -> None:
+    """The PAX header and members can survive a missing gzip trailer."""
+    write_archives(recorded, COMMIT, COMMIT)
+    path = recorded / "v1.2.3.tar.gz"
+    path.write_bytes(path.read_bytes()[:-8])
+    with pytest.raises(EOFError):
+        editor_package.verify_archives("v1.2.3")
+
+
+@pytest.mark.parametrize(
+    ("zip_commit", "tar_commit"),
+    [(COMMIT, "1" * 40), ("1" * 40, COMMIT), (COMMIT, ""), ("", COMMIT)],
+)
+def test_verify_archive_commit(
+    recorded: Path, zip_commit: str, tar_commit: str
+) -> None:
+    """Either missing or moved source revision must stop signing."""
+    write_archives(recorded, zip_commit, tar_commit)
+    with pytest.raises(ValueError, match="commit"):
+        editor_package.verify_archives("v1.2.3")
+
+
+@pytest.mark.usefixtures("recorded")
+def test_verify_archives_rejects_invalid_tag() -> None:
+    """Reject a non-release tag before looking for archives."""
+    with pytest.raises(ValueError, match="stable"):
+        editor_package.verify_archives("latest")
+
+
 @pytest.mark.parametrize("tag", ["v6.1.0", "V6.1.0", "6.1.0"])
 def test_changelog_tag(tag: str) -> None:
     """GitHub tags are case-sensitive even when the editor version is identical."""
@@ -562,7 +712,8 @@ def test_changelog_tag(tag: str) -> None:
 @pytest.mark.parametrize(
     "tag",
     [
-        "v5.0.0.beta1",
+        "v5.0.0.beta0",
+        "v5.0.0.beta01",
         "v6.1.0-rc1",
         "v6.1",
         "v6.1.0.0",
@@ -572,7 +723,7 @@ def test_changelog_tag(tag: str) -> None:
         "",
     ],
 )
-def test_rejects_non_stable_tag(tag: str) -> None:
-    """Prereleases and malformed tags have no release notes to link to."""
+def test_rejects_unsupported_tag(tag: str) -> None:
+    """Unsupported and malformed tags have no release notes to link to."""
     with pytest.raises(ValueError, match="stable"):
         editor_package.changelog(tag)

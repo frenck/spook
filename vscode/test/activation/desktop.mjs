@@ -6,6 +6,8 @@ import {
   writeFileSync,
   existsSync,
   mkdtempSync,
+  realpathSync,
+  mkdirSync,
   readFileSync,
   rmSync,
 } from "node:fs";
@@ -14,7 +16,7 @@ import { join, resolve } from "node:path";
 import { downloadAndUnzipVSCode, runTests } from "@vscode/test-electron";
 import { writeFixtures } from "./web/fixtures.mjs";
 
-const root = mkdtempSync(join(tmpdir(), "spook-desktop-"));
+const root = mkdtempSync(join(realpathSync(tmpdir()), "spook-desktop-"));
 let home;
 try {
   const folder = join(root, "home");
@@ -28,6 +30,7 @@ try {
     throw new Error(
       "Run the minimum VS Code version on a display or under Xvfb",
     );
+  const emulateFocus = hidden || (minimum && process.platform === "darwin");
   const manifest = JSON.parse(
     readFileSync(join(extension, "package.json"), "utf8"),
   );
@@ -40,11 +43,32 @@ try {
       version,
       cachePath: resolve("node_modules/.cache/vscode-test-electron"),
     }));
-  if (process.argv.includes("--connected")) {
+  const configuration = process.argv.includes("--configuration");
+  if (configuration || process.argv.includes("--connected")) {
     const { assistant } = await import("./web/home/assistant.mjs");
     home = await assistant(
       join(root, "server"),
-      undefined,
+      configuration
+        ? (config) => {
+            mkdirSync(join(config, "packages/demo"), { recursive: true });
+            mkdirSync(join(config, "custom_templates/lib"), {
+              recursive: true,
+            });
+            const macro = "custom_templates/lib/lighting.jinja";
+            writeFileSync(
+              join(config, macro),
+              "{% macro dim() %}{{ 5 }}{% endmacro %}\n",
+            );
+            writeFileSync(
+              join(config, "spook-workspace.json"),
+              JSON.stringify({
+                files: ["configuration.yaml", macro],
+                writable: [macro],
+                managed_directories: ["packages/demo"],
+              }),
+            );
+          }
+        : undefined,
       "dist/spook.zip",
       (session) => {
         writeFileSync(join(root, "session"), JSON.stringify(session), {
@@ -65,7 +89,7 @@ try {
     );
   }
   await runTests({
-    vscodeExecutablePath: hidden ? process.execPath : executable,
+    vscodeExecutablePath: emulateFocus ? process.execPath : executable,
     extensionDevelopmentPath: extension,
     extensionTestsPath: resolve("test/activation/desktop.cjs"),
     extensionTestsEnv: {
@@ -82,10 +106,16 @@ try {
       ELECTRON_RUN_AS_NODE: undefined,
     },
     launchArgs: [
-      ...(hidden
-        ? [resolve("test/activation/hidden-desktop.mjs"), executable]
+      ...(emulateFocus
+        ? [
+            resolve("test/activation/hidden-desktop.mjs"),
+            executable,
+            ...(hidden ? ["--hidden-window"] : []),
+          ]
         : []),
-      folder,
+      ...(configuration
+        ? ["--folder-uri", "spook-config://Canal%20House/home-test/config"]
+        : [folder]),
       "--user-data-dir=" + join(root, "profile"),
       "--extensions-dir=" + join(root, "extensions"),
       "--use-inmemory-secretstorage",
@@ -94,7 +124,7 @@ try {
     ],
   });
   if (!existsSync(passed)) throw new Error("Desktop checks did not finish");
-  if (home) {
+  if (home && !configuration) {
     for (const kind of ["Automation", "Script", "Dashboard"])
       assert.equal(await home.read(kind), "Desktop " + kind);
     const { dashboard, browserDashboard } =
@@ -105,7 +135,11 @@ try {
     );
   }
   reportHost(
-    home ? "Desktop managed editing" : "Desktop offline editing",
+    configuration
+      ? "Desktop remote configuration"
+      : home
+        ? "Desktop managed editing"
+        : "Desktop offline editing",
     manifest.version,
     readFileSync(passed, "utf8"),
   );

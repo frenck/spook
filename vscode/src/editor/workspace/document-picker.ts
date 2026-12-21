@@ -1,3 +1,4 @@
+import { compareText, t } from "../../i18n.ts";
 import {
   dashboardSources,
   type DashboardSource,
@@ -15,17 +16,32 @@ const names = {
   automation: "Automation",
   script: "Script",
   dashboard: "Dashboard",
+  scene: "Scene",
 };
+function newLabel(kind: DocumentKind) {
+  switch (kind) {
+    case "automation":
+      return t("New Automation…");
+    case "script":
+      return t("New Script…");
+    case "scene":
+      return t("New Scene…");
+    case "dashboard":
+      return t("New Dashboard…");
+  }
+}
 const icons = {
   automation: "zap",
   script: "file-code",
   dashboard: "dashboard",
+  scene: "symbol-color",
 };
 
-function status(kind: DocumentKind, state: unknown) {
-  if (state === "unavailable") return "Unavailable";
-  if (state === "on") return kind === "script" ? "Running" : "Enabled";
-  if (state === "off") return kind === "script" ? "Idle" : "Disabled";
+export function documentStatus(kind: DocumentKind, state: string | undefined) {
+  if (state === "unavailable") return t("Unavailable");
+  if (kind === "scene") return;
+  if (state === "on") return t(kind === "script" ? "Running" : "Enabled");
+  if (state === "off") return t(kind === "script" ? "Idle" : "Disabled");
   return undefined;
 }
 
@@ -43,45 +59,49 @@ export type CatalogDocument = {
   kind: DocumentKind;
   id: string;
   label: string;
-  state: ReturnType<typeof status>;
+  state: string | undefined;
   icon: string;
+  configuredIcon?: string;
   ownership?: Ownership;
   dashboardSource?: DashboardSource;
   traceKey?: string;
 };
 
 // Older Quick Pick hosts omit the prompt while searching.
-const managedSave = "Save to Home Assistant · Auto Save stays local";
-
 function sourceDetail(
   remote: Remote,
   { kind, ownership, dashboardSource }: CatalogDocument,
 ) {
   if (dashboardSource === "generated")
-    return "Generated · No saved YAML · View in Home Assistant";
+    return t("Generated · No saved YAML · View in Home Assistant");
   if (dashboardSource === "unverified")
-    return "Dashboard source unverified · Check on open";
+    return t("Dashboard source unverified · Check on open");
   const editable = remote.client.result.capabilities.includes(kind + ".save");
   if (dashboardSource === "strategy")
-    return (
-      "Stored strategy · Generated views · " +
-      (editable ? "Edit settings · " + managedSave : "Read only")
-    );
+    return editable
+      ? t(
+          "Stored strategy · Generated views · Edit settings · Save to Home Assistant · Auto Save stays local",
+        )
+      : t("Stored strategy · Generated views · Read only");
   if (!ownership) return;
   return [
     ownership.source === "file"
-      ? "YAML file · Requires a linked source · Save writes to file"
+      ? t("YAML file · Requires a linked source · Save writes to file")
       : editable
-        ? "Managed · " + managedSave
-        : "Managed · Read only",
-    ownership.labels?.length && "Labels · " + ownership.labels.join(", "),
-    ownership.blueprint && "Blueprint · " + ownership.blueprint,
+        ? t("Managed · Save to Home Assistant · Auto Save stays local")
+        : t("Managed · Read only"),
+    ownership.labels?.length && t("Labels · {0}", ownership.labels.join(", ")),
+    ownership.blueprint && t("Blueprint · {0}", ownership.blueprint),
   ]
     .filter(Boolean)
     .join(" · ");
 }
 
-export async function documentCatalog(remote: Remote, only?: DocumentKind) {
+export async function documentCatalog(
+  remote: Remote,
+  only?: DocumentKind,
+  inspectScenes = false,
+) {
   const { client } = remote;
   const kinds = (Object.keys(names) as DocumentKind[]).filter(
     (kind) =>
@@ -90,7 +110,7 @@ export async function documentCatalog(remote: Remote, only?: DocumentKind) {
   );
   if (!kinds.length)
     throw new Error(
-      "Update Spook in Home Assistant and reconnect to open documents.",
+      t("Update Spook in Home Assistant and reconnect to open documents."),
     );
   const wantEntities = kinds.some((kind) => kind !== "dashboard");
   const wantDashboards = kinds.includes("dashboard");
@@ -102,8 +122,17 @@ export async function documentCatalog(remote: Remote, only?: DocumentKind) {
     wantEntities ? documentOwnership(remote) : new Map<string, Ownership>(),
     verify ? dashboardSources(remote) : undefined,
   ]);
+  if (
+    inspectScenes &&
+    !only &&
+    wantEntities &&
+    states.status === "fulfilled" &&
+    Array.isArray(states.value) &&
+    !kinds.includes("scene")
+  )
+    kinds.push("scene");
   const documents: CatalogDocument[] = [];
-  const missing: string[] = [];
+  const missing: DocumentKind[] = [];
   const values = new Map<
     string,
     { state?: unknown; icon?: unknown; traceKey?: unknown }
@@ -112,7 +141,7 @@ export async function documentCatalog(remote: Remote, only?: DocumentKind) {
     for (const entry of states.value) {
       if (
         typeof entry?.entity_id === "string" &&
-        /^(automation|script)\./.test(entry.entity_id)
+        /^(automation|script|scene)\./.test(entry.entity_id)
       )
         values.set(entry.entity_id, {
           state: entry.state,
@@ -132,7 +161,7 @@ export async function documentCatalog(remote: Remote, only?: DocumentKind) {
   for (const kind of kinds) {
     const source = kind === "dashboard" ? dashboards : states;
     if (source.status === "rejected" || !Array.isArray(source.value)) {
-      missing.push(names[kind].toLowerCase() + "s");
+      missing.push(kind);
       continue;
     }
     if (kind === "dashboard") {
@@ -159,6 +188,12 @@ export async function documentCatalog(remote: Remote, only?: DocumentKind) {
         kind === "dashboard"
           ? { icon: dashboardIcons.get(id) }
           : values.get(id);
+      if (
+        kind === "scene" &&
+        !inspectScenes &&
+        (owners.status !== "fulfilled" || !owners.value.has(id))
+      )
+        continue;
       const key = entry?.traceKey;
       const dashboardSource =
         kind === "dashboard" && verify
@@ -179,8 +214,9 @@ export async function documentCatalog(remote: Remote, only?: DocumentKind) {
             : owners.status === "fulfilled"
               ? owners.value.get(id)
               : undefined,
-        state: status(kind, entry?.state),
+        state: typeof entry?.state === "string" ? entry.state : undefined,
         icon: documentIcon(kind, entry?.state, entry?.icon),
+        ...(typeof entry?.icon === "string" && { configuredIcon: entry.icon }),
         traceKey:
           kind === "automation" && typeof key === "string" && key.trim()
             ? key
@@ -190,9 +226,9 @@ export async function documentCatalog(remote: Remote, only?: DocumentKind) {
   }
   documents.sort(
     (a, b) =>
-      a.label.localeCompare(b.label) ||
-      a.kind.localeCompare(b.kind) ||
-      a.id.localeCompare(b.id),
+      compareText(a.label, b.label) ||
+      compareText(a.kind, b.kind) ||
+      compareText(a.id, b.id),
   );
   return { kinds, documents, missing };
 }
@@ -218,14 +254,27 @@ export async function documentChoices(
       doc;
     items.push({
       label: `$(${icons[kind]}) ${label}`,
-      description: [names[kind], categories.get(id)?.name, id, state, badge]
+      description: [
+        t(names[kind]),
+        categories.get(id)?.name,
+        id,
+        documentStatus(kind, state),
+        badge,
+      ]
         .filter(Boolean)
         .join(" · "),
       ...(dashboardSource === "generated" && { generated: true as const }),
       detail: sourceDetail(remote, doc),
       file:
         ownership?.source === "file"
-          ? { key: kind === "script" ? ownership.scriptKey : traceKey }
+          ? {
+              key:
+                kind === "script"
+                  ? ownership.scriptKey
+                  : kind === "scene"
+                    ? ownership.sceneKey
+                    : traceKey,
+            }
           : undefined,
       documentKind: kind,
       id,
@@ -242,7 +291,10 @@ export async function documentChoices(
             doc.dashboardSource === "generated"))
       )
         continue;
-      add(doc, pinned ? "$(pinned) Pinned" : "$(history) Recent");
+      add(
+        doc,
+        pinned ? "$(pinned) " + t("Pinned") : "$(history) " + t("Recent"),
+      );
       remaining.delete(key);
     }
   }
@@ -252,12 +304,27 @@ export async function documentChoices(
   for (const kind of kinds) {
     if (canCreate(remote, kind))
       items.push({
-        label: `$(add) New ${names[kind]}…`,
+        label: "$(add) " + newLabel(kind),
         description: "",
-        detail:
+        detail: t(
           "New draft · Save to create in Home Assistant · Auto Save stays local",
+        ),
         documentKind: kind,
       });
   }
-  return { items, missing };
+  return {
+    items,
+    missing: missing.map((kind) => {
+      switch (kind) {
+        case "automation":
+          return t("automations");
+        case "script":
+          return t("scripts");
+        case "dashboard":
+          return t("dashboards");
+        case "scene":
+          return t("scenes");
+      }
+    }),
+  };
 }

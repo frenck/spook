@@ -1,10 +1,7 @@
+import { compareNames } from "../../i18n.ts";
 import { domainName } from "../home/domain-names.ts";
 import type { Leaf } from "./tree/inventory.ts";
 
-const order = new Intl.Collator(undefined, {
-  numeric: true,
-  sensitivity: "base",
-});
 const limit = 250;
 
 function fold(value: string) {
@@ -30,7 +27,11 @@ export function entitySearch(
       [leaf.id, leaf.name, leaf.search, leaf.detail, domain].join(" "),
     );
     return { leaf, id, name, index };
-  }).sort((a, b) => order.compare(a.name, b.name) || order.compare(a.id, b.id));
+  }).sort(
+    (a, b) =>
+      compareNames(a.leaf.name, b.leaf.name) ||
+      compareNames(a.leaf.id, b.leaf.id),
+  );
 
   type Row = (typeof rows)[number];
   return (query: string) => {

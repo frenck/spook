@@ -1,7 +1,10 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import type { Diagnostic, Uri } from "vscode";
-import { syntaxProblems } from "../../../src/editor/yaml/syntax-problems.ts";
+import {
+  syntaxProblems,
+  originalMessages,
+} from "../../../src/editor/yaml/syntax-problems.ts";
 import { diagnostics } from "../../../src/editor/yaml/diagnostics.ts";
 
 const uri = {
@@ -111,4 +114,15 @@ test("deleted and closed collections never restore old findings", () => {
     h.external();
     assert.deepEqual(h.shown(), []);
   }
+});
+
+test("localized syntax errors still match the original YAML provider message", () => {
+  const h = host();
+  const localized = { ...spook, message: "Dubbele YAML-sleutel." };
+  originalMessages.set(localized, spook.message);
+  h.collection.set(uri, [localized]);
+  h.external(other);
+  assert.deepEqual(h.shown(), []);
+  h.external();
+  assert.deepEqual(h.shown(), [localized]);
 });

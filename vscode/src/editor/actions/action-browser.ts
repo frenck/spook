@@ -1,3 +1,4 @@
+import { countText, t } from "../../i18n.ts";
 import { accessible } from "../accessibility.ts";
 import {
   commands,
@@ -23,6 +24,7 @@ import { cardMarkdown, hoverImage } from "../hover/hover-markdown.ts";
 import {
   catalog,
   detailsFor,
+  unavailableEntry,
   key,
   labels,
   type Kind,
@@ -38,18 +40,18 @@ type Choice = QuickPickItem & { command?: "insert" | "copy" | "docs" };
 
 async function explain(details: Details) {
   const { id, card, fields } = details;
-  const label = "scope" in details ? labels[details.scope] : labels.action;
+  const label = t("scope" in details ? labels[details.scope] : labels.action);
   const items: Choice[] = [
-    { label: "$(add) Insert " + label, command: "insert" },
-    { label: "$(copy) Copy " + label + " ID", command: "copy" },
-    { label: "$(book) Open Documentation", command: "docs" },
+    { label: "$(add) " + t("Insert {0}", label), command: "insert" },
+    { label: "$(copy) " + t("Copy {0} ID", label), command: "copy" },
+    { label: "$(book) " + t("Open Documentation"), command: "docs" },
   ];
   for (const required of [true, false]) {
     const inputs = fields.filter((field) => field.required === required);
     if (!inputs.length) continue;
     items.push({
       kind: QuickPickItemKind.Separator,
-      label: required ? "Required inputs" : "Optional inputs",
+      label: required ? t("Required inputs") : t("Optional inputs"),
     });
     for (const field of inputs)
       items.push({
@@ -101,14 +103,19 @@ export function registerActionBrowser(
       .then(() => {
         const current =
           "domain" in node ? groups.has(node) : leaves.get(key(node)) === node;
-        return current ? row : new TreeItem("Disconnected");
+        return current ? row : new TreeItem(t("Disconnected"));
       });
   }
 
+  const sectionLabels = {
+    trigger: t("Triggers"),
+    condition: t("Conditions"),
+    action: t("Actions"),
+  };
   function item(node: Node) {
     if ("domains" in node) {
       const row = new TreeItem(
-        labels[node.scope] + "s",
+        sectionLabels[node.scope],
         filter
           ? TreeItemCollapsibleState.Expanded
           : TreeItemCollapsibleState.Collapsed,
@@ -116,7 +123,7 @@ export function registerActionBrowser(
       row.id = node.scope;
       row.description = String(node.count);
       row.accessibilityInformation = accessible(
-        labels[node.scope] + "s",
+        sectionLabels[node.scope],
         row.description,
       );
       row.iconPath = new ThemeIcon(
@@ -137,33 +144,34 @@ export function registerActionBrowser(
       row.accessibilityInformation = accessible(
         node.name,
         node.domain !== node.name && node.domain,
-        node.actions.length +
-          " " +
-          node.scope +
-          (node.actions.length === 1 ? "" : "s"),
+        node.scope === "action"
+          ? countText(node.actions.length, "{0} action", "{0} actions")
+          : node.scope === "trigger"
+            ? countText(node.actions.length, "{0} trigger", "{0} triggers")
+            : countText(node.actions.length, "{0} condition", "{0} conditions"),
       );
       if (node.domain === "built-in") {
         row.iconPath = new ThemeIcon("library");
-        row.tooltip = "Built into Home Assistant";
+        row.tooltip = t("Built into Home Assistant");
         return row;
       }
       return withIcon(row, node, "extensions");
     }
-    if (leaves.get(key(node)) !== node) return new TreeItem("Disconnected");
+    if (leaves.get(key(node)) !== node) return new TreeItem(t("Disconnected"));
     const name = node.name
       ? compact(node.name, 90)
       : readableKey(node.id.split(".")[1] ?? node.id);
     const row = new TreeItem(name);
     row.accessibilityInformation = accessible(
       name,
-      labels[node.scope],
+      t(labels[node.scope]),
       name !== node.id && node.id,
     );
     row.contextValue = "spook.action";
     row.description = node.id;
     row.command = {
       command: "spook.explainAction",
-      title: "Inspect " + labels[node.scope],
+      title: t("Inspect {0}", t(labels[node.scope])),
       arguments: [generation, node.id, node.scope],
     };
     return withIcon(row, node, "symbol-method");
@@ -184,14 +192,15 @@ export function registerActionBrowser(
     for (const { actions } of groups)
       for (const entry of actions) leaves.set(key(entry), entry);
     view.message = result.unavailable.length
-      ? "Could not load " +
-        result.unavailable.join(", ") +
-        ". Refresh to try again."
+      ? t(
+          "Could not load {0}. Refresh to try again.",
+          result.unavailable.join(", "),
+        )
       : sections.size
         ? undefined
         : filter
-          ? "No matches. Try another name or integration."
-          : "This home returned an empty catalog.";
+          ? t("No matches. Try another name or integration.")
+          : t("This home returned an empty catalog.");
     return result.sections;
   }
 
@@ -226,7 +235,7 @@ export function registerActionBrowser(
       },
     },
   });
-  view.message = "Connect to Home Assistant to browse the catalog.";
+  view.message = t("Connect to Home Assistant to browse the catalog.");
 
   function redraw(query: string, delay = 0) {
     ++generation;
@@ -254,7 +263,7 @@ export function registerActionBrowser(
       !editor.selection.isEmpty
     ) {
       void window.showInformationMessage(
-        `Place a single cursor on an empty ${node.scope} row.`,
+        t("Place a single cursor on an empty row in {0}.", node.scope + "s"),
       );
       return;
     }
@@ -281,16 +290,18 @@ export function registerActionBrowser(
     if (!plan) return;
 
     if (plan.problem === "unavailable") {
-      void window.showWarningMessage(
-        `This ${node.scope} is unavailable. Refresh the catalog.`,
-      );
+      void window.showWarningMessage(unavailableEntry(node.scope));
       return;
     }
     if (plan.problem) {
       void window.showInformationMessage(
         plan.problem === "home"
-          ? "Open an automation or script linked to this home."
-          : `Place the cursor on a blank ${node.scope} row or an empty list such as ${node.scope}s: [].`,
+          ? t("Open an automation or script linked to this home.")
+          : t(
+              "Place the cursor on a blank row in {0} or on an empty list such as {1}.",
+              node.scope + "s",
+              node.scope + "s: []",
+            ),
       );
       return;
     }
@@ -308,13 +319,15 @@ export function registerActionBrowser(
       }))
     )
       void window.showWarningMessage(
-        `Could not insert the ${node.scope}. Check that the editor is writable.`,
+        t(
+          "Could not insert the catalog item. Check that the editor is writable.",
+        ),
       );
   }
 
   async function copy(node: Entry) {
     await env.clipboard.writeText(node.id);
-    window.setStatusBarMessage("$(check) Copied " + node.id, 2500);
+    window.setStatusBarMessage("$(check) " + t("Copied {0}", node.id), 2500);
   }
 
   context.subscriptions.push(
@@ -326,12 +339,13 @@ export function registerActionBrowser(
       if (!home) return;
       const version = generation;
       const query = await window.showInputBox({
-        title: "Search the Home Assistant Catalog",
-        placeHolder:
+        title: t("Search the Home Assistant Catalog"),
+        placeHolder: t(
           "Search triggers, conditions and actions by name, integration or description",
+        ),
         value: filter,
         validateInput: (text) =>
-          text.length > 200 ? "Use a shorter filter." : undefined,
+          text.length > 200 ? t("Use a shorter filter.") : undefined,
       });
       if (query !== undefined && generation === version) redraw(query.trim());
     }),
@@ -356,9 +370,7 @@ export function registerActionBrowser(
         const details = await detailsFor(data, node).catch(() => undefined);
         if (leaves.get(key(node)) !== node) return;
         if (!details) {
-          void window.showWarningMessage(
-            `This ${node.scope} is unavailable. Refresh the catalog.`,
-          );
+          void window.showWarningMessage(unavailableEntry(node.scope));
           return;
         }
         const choice = await explain(details);
@@ -398,7 +410,7 @@ export function registerActionBrowser(
       resolveIcon = documentIcons(home?.icons);
       view.message = home
         ? undefined
-        : "Connect to Home Assistant to browse the catalog.";
+        : t("Connect to Home Assistant to browse the catalog.");
       redraw("");
     },
     refresh: () => redraw(filter, 250),

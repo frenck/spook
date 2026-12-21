@@ -1,3 +1,4 @@
+import { t } from "../../i18n.ts";
 import { fileThemes, projectThemes } from "./dashboard-source/theme-index.ts";
 import { blueprintEntities } from "./blueprints/entity-references.ts";
 import { inputFiles } from "./blueprints/input-files.ts";
@@ -133,27 +134,29 @@ export function project(
   async function resolve(source: string, link: Link) {
     const path = resolvePath(source, link.path);
     if (path === undefined) {
-      link.problem = "Spook skips hidden, private and external paths.";
+      link.problem = t("Spook skips hidden, private and external paths.");
       return;
     }
     const target = await entry(path);
     if (limited || paths.limited) return;
     if (!target) {
       link.problem = link.directory
-        ? "Include directory not found or unavailable. A missing directory contributes no entries."
-        : "Include target not found or unavailable.";
+        ? t(
+            "Include directory not found or unavailable. A missing directory contributes no entries.",
+          )
+        : t("Include target not found or unavailable.");
     } else if (
       target.directory !== link.directory ||
       (!target.directory && link.path.endsWith("/"))
     ) {
       link.problem = link.directory
-        ? "Expected a directory."
-        : "Expected a YAML file.";
+        ? t("Expected a directory.")
+        : t("Expected a YAML file.");
     } else if (link.directory) {
       await expand(path, link.targets);
     } else if (/\.ya?ml$/i.test(path)) {
       link.targets.push(path);
-    } else link.problem = "Spook only follows YAML files.";
+    } else link.problem = t("Spook only follows YAML files.");
   }
 
   function sectionFor(link: Link) {
@@ -263,9 +266,13 @@ export function project(
           limited = true;
           break;
         }
-        for (const target of link.targets) {
+        for (const [i, target] of link.targets.entries()) {
+          // Only overlap I/O. Visit in order so cycles, budgets and ownership
+          // remain independent of the order in which the requests finish.
+          if (!parsed.has(target) && links.size < 512)
+            files.prefetch?.(link.targets, i);
           if (active.has(target)) {
-            link.problem = "Circular include through " + target + ".";
+            link.problem = t("Circular include through {0}.", target);
           } else {
             // A broken sibling must not hide valid files in a directory include.
             try {
@@ -276,13 +283,13 @@ export function project(
                 sectionFor(link),
               );
             } catch {
-              link.problem = "Could not read " + target + ".";
+              link.problem = t("Could not read {0}.", target);
             }
           }
           if (limited || paths.limited) break;
         }
       } catch {
-        link.problem = "Could not read the included YAML.";
+        link.problem = t("Could not read the included YAML.");
       }
     }
     active.delete(path);
@@ -486,6 +493,7 @@ export function project(
     };
     const themes = projectThemes();
     const symbols: Flow[] = [];
+    const classified = new Set<string>();
     const definitions: (ParsedFile["definitions"][number] & {
       path: string;
     })[] = [];
@@ -500,6 +508,7 @@ export function project(
       )
         continue;
 
+      if (!file.shape.syntax?.length) classified.add(path);
       if (file.themes && owners.length <= 1) themes.add(path, file.themes);
       if (owners.length <= 1)
         for (const definition of file.definitions)
@@ -560,8 +569,29 @@ export function project(
       limited: incomplete || limited || paths.limited,
       domain,
       area,
+      // Reuse the ownership checks above, including reclassification after a
+      // parent include changes. Do not retain source buffers for suggestions.
+      conventionFacts(path: string) {
+        const file = parsed.get(path);
+        if (!file || !classified.has(path)) return;
+        return {
+          shape: file.shape.kind,
+          scriptLayout: file.scriptLayout,
+          patterns: file.patterns,
+          notificationScripts: file.notificationScripts,
+        };
+      },
       sentenceFiles: sentenceIndex(files, area),
       blueprintInputs,
+      referenceRole(path: string, line: number, col: number) {
+        const file = parsed.get(path);
+        if (!file) return;
+        const offset = file.lines.lineStarts[line - 1] + col - 1;
+        return file.roles.get(offset) ??
+          (overlays.get(path)?.inputs.some((ref) => ref.start === offset)
+            ? "Blueprint input"
+            : undefined);
+      },
       blueprintEntities(path: string) {
         return overlays.get(path)?.inputs ?? [];
       },

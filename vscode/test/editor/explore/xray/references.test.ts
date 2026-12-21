@@ -1,3 +1,4 @@
+import { useDutch } from "../../../dutch.ts";
 import assert from "node:assert/strict";
 import test from "node:test";
 import type { Remote } from "../../../../src/connection/session.ts";
@@ -171,4 +172,23 @@ test("mark skipped consumers and cap unique destinations", async () => {
   assert.equal(result.hits.length, 500);
   assert.equal(result.hits.at(-1)?.id, "automation.a499");
   assert.equal(result.truncated, true);
+});
+
+test("Dutch reference evidence translates the role and route but keeps the area name literal", async (context) => {
+  useDutch(context);
+  const { remote } = fixture({
+    thing,
+    uses: {
+      script: [
+        {
+          id: "script.night",
+          roles: ["checks"],
+          through: [{ kind: "area", name: "Kitchen" }],
+        },
+      ],
+    },
+  });
+  const { hits } = await xrayReferences(remote, id);
+  assert.equal(hits[0].role, "Voorwaarde");
+  assert.equal(hits[0].via, "ruimte Kitchen");
 });

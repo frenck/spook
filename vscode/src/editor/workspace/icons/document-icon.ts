@@ -7,6 +7,7 @@ export function documentIcon(
   configured?: unknown,
 ) {
   if (iconId(configured)) return configured;
+  if (kind === "scene") return "mdi:palette";
   if (kind === "dashboard") return "mdi:view-dashboard";
   if (kind === "script")
     return state === "on" ? "mdi:script-text-play" : "mdi:script-text";

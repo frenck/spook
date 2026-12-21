@@ -75,10 +75,15 @@ function open(capabilities = ["editor.find", "editor.search"]) {
   const pending = new Promise((resolve) => {
     reply = resolve;
   });
+  let send!: (event: unknown) => void;
   const remote = {
     name: "Home",
     client: {
       result: { capabilities },
+      async subscribe(_type: string, _fields: unknown, listener: typeof send) {
+        send = listener;
+        return () => {};
+      },
       request(type: string, fields: unknown) {
         requests.push({ type, fields });
         return pending;
@@ -91,7 +96,15 @@ function open(capabilities = ["editor.find", "editor.search"]) {
     false,
     controller.signal,
   );
-  return { pickers, picker: pickers[0], controller, result, requests, reply };
+  return {
+    pickers,
+    picker: pickers[0],
+    controller,
+    result,
+    requests,
+    reply,
+    emit: (event: unknown) => send(event),
+  };
 }
 
 test("send only submitted phrases and use the clicked result for shortcuts", async () => {
@@ -274,4 +287,31 @@ test("Enter on a device still browses members and aborting drops a pending link"
     group.hide();
     assert.equal(await result, undefined);
   }
+});
+
+test("busy results coalesce repaints, keep selection and cancel pending paints on close", async (t) => {
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  const { picker, reply, result, emit } = open();
+  picker.type("hall");
+  reply(response);
+  await picker.accept();
+  const first = picker.items;
+  picker.activeItems = [first[1]];
+  t.mock.timers.tick(120);
+  emit({ a: { [lamp.id]: { s: "off" } } });
+  for (let i = 0; i < 99; i++) {
+    emit({ c: { [lamp.id]: { "+": { s: i % 2 ? "off" : "on" } } } });
+    t.mock.timers.tick(1);
+  }
+  assert.equal(picker.items, first);
+  t.mock.timers.tick(1);
+  assert.notEqual(picker.items, first);
+  assert.deepEqual(picker.activeItems, [picker.items[1]]);
+  assert.equal(picker.items[1].leaf?.entity?.state, "on");
+  const latest = picker.items;
+  emit({ c: { [lamp.id]: { "+": { s: "off" } } } });
+  picker.hide();
+  await result;
+  t.mock.timers.tick(100);
+  assert.equal(picker.items, latest);
 });

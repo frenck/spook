@@ -1,3 +1,4 @@
+import { t } from "../i18n.ts";
 import { homeHost } from "./home.ts";
 import { browserHome } from "./browser.ts";
 import { env, Uri, window } from "vscode";
@@ -41,11 +42,12 @@ export async function offerSetup(
   issue: SetupIssue,
   current: () => boolean,
 ) {
-  const { message, action, path } = steps[issue];
+  const { message, action: actionLabel, path } = steps[issue];
+  const action = { title: t(actionLabel) };
   const host = homeHost(home);
-  const retry = "Retry Connection";
+  const retry = { title: t("Retry Connection") };
   const choice = await window.showInformationMessage(
-    `${host} · ${message}`,
+    `${host} · ${t(message)}`,
     action,
     retry,
   );
@@ -56,12 +58,14 @@ export async function offerSetup(
   const opened = await env.openExternal(Uri.parse(new URL(path, base).href));
   if (!current()) return false;
   if (!opened) {
-    void window.showErrorMessage(`Could not open Home Assistant at ${host}.`);
+    void window.showErrorMessage(
+      t("Could not open Home Assistant at {0}.", host),
+    );
     return false;
   }
   return (
     (await window.showInformationMessage(
-      `Retry when Spook is ready on ${host}.`,
+      t("Retry when Spook is ready on {0}.", host),
       retry,
     )) === retry
   );

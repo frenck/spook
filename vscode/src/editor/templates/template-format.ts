@@ -11,6 +11,8 @@ import {
 import { actionName, actionSteps } from "../completion/action-position.ts";
 import { markdownTemplates } from "../dashboards/markdown-templates.ts";
 
+const maxTemplateLength = 8192;
+
 type Span = { start: number; end: number };
 type Template = Span & { node: Scalar<string> };
 
@@ -97,7 +99,7 @@ function encode(raw: string, value: string) {
   if (raw.startsWith('"')) return JSON.stringify(value);
   if (raw.startsWith("'") && !/[\r\n]/.test(value))
     return "'" + value.replaceAll("'", "''") + "'";
-  const block = /^([>|][^\n]*\n +)[^\r\n]+((?:\r?\n)*)$/.exec(raw);
+  const block = /^([>|][^\n]*\n +)[^ \r\n][^\r\n]*((?:\r?\n)*)$/.exec(raw);
   if (block && !/[\r\n]/.test(value.trimEnd()))
     return block[1] + value.replace(/\n+$/, "") + block[2];
   return;
@@ -145,6 +147,11 @@ function read(text: string, selection?: Span, dashboard = false) {
       )
         return;
       const [start, end] = node.range;
+      if (
+        end - start > maxTemplateLength ||
+        node.value.length > maxTemplateLength
+      )
+        return;
       if (selection && (start < selection.start || end > selection.end)) return;
       const path = parents
         .filter(isPair)
@@ -174,7 +181,7 @@ export async function formatTemplates(
   const values = new Map<string, Promise<string | undefined>>();
   for (const { node } of source.templates) {
     if (values.size >= 12) break;
-    if (!values.has(node.value) && node.value.length <= 8192)
+    if (!values.has(node.value))
       values.set(
         node.value,
         format(node.value).catch(() => undefined),

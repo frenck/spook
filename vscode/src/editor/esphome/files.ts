@@ -9,6 +9,7 @@ import { nodeName } from "./identity.ts";
 
 const maxSize = 256_000;
 const maxDepth = 8;
+const batchSize = 4;
 
 function eligible({ uri }: WorkspaceFolder) {
   return uri.scheme !== "spook" && !uri.query && !uri.fragment;
@@ -85,16 +86,29 @@ export async function findFirmware(
         const children = await workspace.fs.readDirectory(uri);
         entries -= children.length;
         if (entries < 0) return { problem: "incomplete" };
+        const candidates: Uri[] = [];
         for (const [part, type] of children) {
           if (!allowed(part)) continue;
           if (type === FileType.Directory) {
             if (depth >= maxDepth) return { problem: "incomplete" };
             pending.push({ uri: Uri.joinPath(uri, part), depth: depth + 1 });
           } else if (type === FileType.File && /\.ya?ml$/i.test(part)) {
-            if (--files < 0) return { problem: "incomplete" };
-            const file = Uri.joinPath(uri, part);
-            if ((await readName(file, current)) !== name) continue;
-            check(current);
+            if (candidates.length === files) return { problem: "incomplete" };
+            candidates.push(Uri.joinPath(uri, part));
+          }
+        }
+        files -= candidates.length;
+        // Overlap filesystem round trips without opening the whole folder at once.
+        for (let i = 0; i < candidates.length; i += batchSize) {
+          const batch = candidates.slice(i, i + batchSize);
+          const names = await Promise.allSettled(
+            batch.map((file) => readName(file, current)),
+          );
+          check(current);
+          for (const [index, result] of names.entries()) {
+            if (result.status === "rejected") return { problem: "incomplete" };
+            if (result.value !== name) continue;
+            const file = batch[index];
             if (match && match.toString() !== file.toString())
               return { problem: "ambiguous" };
             match = file;

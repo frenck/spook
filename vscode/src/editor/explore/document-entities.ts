@@ -1,3 +1,4 @@
+import { countText, t } from "../../i18n.ts";
 import { QuickPickItemKind, window, type QuickPickItem } from "vscode";
 import type { DocumentKind } from "../drafts/draft.ts";
 import { entityUses } from "./entity-at.ts";
@@ -25,8 +26,8 @@ export async function pickEntityUse(
   if (!uses.size) {
     void window.showInformationMessage(
       references
-        ? "No literal entity references found in this " + kind + "."
-        : "Resolve YAML errors before listing entity references.",
+        ? t("No literal entity references found in this {0}.", t(kind))
+        : t("Resolve YAML errors before listing entity references."),
     );
     return;
   }
@@ -47,10 +48,12 @@ export async function pickEntityUse(
     groups[group].push({
       id,
       label: leaf ? display(leaf.name) : id,
-      description: leaf ? reading(leaf) : "Check the ID or the connected home",
+      description: leaf
+        ? reading(leaf)
+        : t("Check the ID or the connected home"),
       detail: [
         leaf && leaf.name !== id && id,
-        count === 1 ? "1 use" : count + " uses",
+        countText(count, "{0} use", "{0} uses"),
         leaf?.detail && display(leaf.detail),
       ]
         .filter(Boolean)
@@ -58,11 +61,13 @@ export async function pickEntityUse(
     });
   }
   const items = Object.entries(groups).flatMap(([label, rows]): Row[] =>
-    rows.length ? [{ kind: QuickPickItemKind.Separator, label }, ...rows] : [],
+    rows.length
+      ? [{ kind: QuickPickItemKind.Separator, label: t(label) }, ...rows]
+      : [],
   );
   const picked = await window.showQuickPick(items, {
-    title: "Entities in this " + kind + " · " + uses.size,
-    placeHolder: "Find a literal reference by name, ID, state or location",
+    title: t("Entities in this {0} · {1}", t(kind), uses.size),
+    placeHolder: t("Find a literal reference by name, ID, state or location"),
     matchOnDescription: true,
     matchOnDetail: true,
   });

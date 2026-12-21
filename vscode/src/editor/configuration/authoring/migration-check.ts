@@ -1,3 +1,4 @@
+import { t } from "../../../i18n.ts";
 import { isMap, isScalar, isSeq } from "yaml";
 import type { HomeData } from "../../home/home-data.ts";
 import type { TextDocument } from "vscode";
@@ -141,40 +142,47 @@ export async function migrationsAt(
       history: { version: release, moved, deprecated },
     } = item;
     const target = linked
-      ? "Linked Home Assistant " + home
-      : "Offline catalog for Home Assistant " + home;
-    if (item.warning)
+      ? t("Linked Home Assistant {0}", home)
+      : t("Offline catalog for Home Assistant {0}", home);
+    const name = item.platform ?? domain;
+    if (item.warning && deprecated)
       return {
         ...item,
         current,
-        message:
-          (item.platform ?? domain) +
-          " YAML was deprecated in Home Assistant " +
-          deprecated +
-          " and is scheduled for removal in Home Assistant " +
-          release +
-          ". " +
-          target +
-          ". Check the release notes before migrating.",
+        message: t(
+          "{0} YAML was deprecated in Home Assistant {1} and is scheduled for removal in Home Assistant {2}. {3}. Check the release notes before migrating.",
+          name,
+          deprecated,
+          release,
+          target,
+        ),
       };
-    const move = moved
-      ? " moved to the UI in Home Assistant " + moved + " and"
-      : "";
     const evidence = imports?.has(domain)
-      ? "This home has a loaded import for this integration. Verify this section before removing it."
-      : "Verify the settings in Home Assistant before removing this section.";
+      ? t(
+          "This home has a loaded import for this integration. Verify this section before removing it.",
+        )
+      : t(
+          "Verify the settings in Home Assistant before removing this section.",
+        );
     return {
       ...item,
       current,
-      message:
-        (item.platform ?? domain) +
-        move +
-        " stopped accepting YAML in Home Assistant " +
-        release +
-        ". " +
-        target +
-        ". " +
-        evidence,
+      message: moved
+        ? t(
+            "{0} moved to the UI in Home Assistant {1} and stopped accepting YAML in Home Assistant {2}. {3}. {4}",
+            name,
+            moved,
+            release,
+            target,
+            evidence,
+          )
+        : t(
+            "{0} stopped accepting YAML in Home Assistant {1}. {2}. {3}",
+            name,
+            release,
+            target,
+            evidence,
+          ),
     };
   });
 }

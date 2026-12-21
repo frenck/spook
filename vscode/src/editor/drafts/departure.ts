@@ -1,3 +1,4 @@
+import { t } from "../../i18n.ts";
 import { window } from "vscode";
 import type { DraftFiles } from "../workspace/draft-files.ts";
 
@@ -17,42 +18,50 @@ async function confirm(
   if (count) {
     lines.push(
       count === 1
-        ? "This workspace has one unpublished draft for this home."
-        : `This workspace has ${count} unpublished drafts for this home.`,
+        ? t("This workspace has one unpublished draft for this home.")
+        : t("This workspace has {0} unpublished drafts for this home.", count),
     );
     const dirty = found.filter((entry) => entry.dirty).length;
     if (dirty)
       lines.push(
         dirty === 1
-          ? "One editor has unsaved changes."
-          : `${dirty} editors have unsaved changes.`,
+          ? t("One editor has unsaved changes.")
+          : t("{0} editors have unsaved changes.", dirty),
       );
     lines.push(
-      "Your drafts stay here. Reconnect to save them to Home Assistant.",
+      t("Your drafts stay here. Reconnect to save them to Home Assistant."),
     );
   }
   if (unreadable)
     lines.push(
-      "Some recovery copies in this workspace could not be checked. They will stay on this device.",
+      t(
+        "Some recovery copies in this workspace could not be checked. They will stay on this device.",
+      ),
     );
   if (forget)
     lines.push(
-      "This removes the saved sign-in from this device. The session stays valid in Home Assistant until you revoke it in your profile.",
+      t(
+        "This removes the saved sign-in from this device. The session stays valid in Home Assistant until you revoke it in your profile.",
+      ),
     );
-  const proceed = forget ? "Forget" : "Sign Out";
-  const review = "Review Drafts";
-  const choice = await window.showWarningMessage(
+  const proceed = {
+    title: forget ? t("Forget") : t("Sign Out"),
+    id: "leave" as const,
+  };
+  const review = { title: t("Review Drafts"), id: "review" as const };
+  const choice = await window.showWarningMessage<
+    typeof review | typeof proceed
+  >(
     forget
-      ? "Forget this home on this device?"
+      ? t("Forget this home on this device?")
       : count
-        ? "Sign out with unpublished drafts?"
-        : "Sign out without checking all drafts?",
+        ? t("Sign out with unpublished drafts?")
+        : t("Sign out without checking all drafts?"),
     { modal: true, detail: lines.join("\n\n") },
     ...(count ? [review] : []),
     proceed,
   );
-  if (choice === review) return "review";
-  if (choice === proceed) return "leave";
+  return choice?.id;
 }
 
 // Track writes by home, even when a tab closes or a first save replaces its draft.
@@ -65,7 +74,9 @@ export function draftDeparture(
 
   async function writing(home: string, write: () => Promise<void>) {
     if (leaving.has(home))
-      throw new Error("Wait for the session change to finish, then try again.");
+      throw new Error(
+        t("Wait for the session change to finish, then try again."),
+      );
     writes.set(home, (writes.get(home) ?? 0) + 1);
     try {
       await write();
@@ -84,7 +95,9 @@ export function draftDeparture(
     if (leaving.has(home)) return;
     if (writes.has(home)) {
       void window.showWarningMessage(
-        "A document is being updated on this home. Wait for it to finish, then try again.",
+        t(
+          "A document is being updated on this home. Wait for it to finish, then try again.",
+        ),
       );
       return;
     }

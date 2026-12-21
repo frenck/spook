@@ -6,6 +6,31 @@ const journal = process.env.SPOOK_TEST_SAVE_JOURNAL;
 const observer = journal && journal + ".observer";
 const pairLog = process.env.SPOOK_TEST_PAIR_LOG;
 const mixedSecret = process.env.SPOOK_TEST_MIXED_SECRET;
+const appToken = process.env.HASS_TOKEN;
+function rejectDisclosure() {
+  // A caught extension error must still fail the test without logging data.
+  appendFileSync(pairLog + ".secret", ".");
+  throw new Error("Blocked a secret in an outbound WebSocket request");
+}
+
+function checkDisclosure(text, supervisorAuth = false) {
+  if (!pairLog) return;
+  if (mixedSecret && text.includes(mixedSecret)) rejectDisclosure();
+  if (!supervisorAuth) {
+    if (appToken && text.includes(appToken)) rejectDisclosure();
+    return;
+  }
+  // A replacement home must never receive the previous home's credential.
+  const message = frame(text);
+  if (
+    !appToken ||
+    message?.type !== "auth" ||
+    message.access_token !== appToken ||
+    Object.keys(message).length !== 2 ||
+    text.indexOf(appToken) !== text.lastIndexOf(appToken)
+  )
+    rejectDisclosure();
+}
 function journalText() {
   if (!journal) return;
   try {
@@ -22,7 +47,7 @@ function denying() {
   return journalText()?.startsWith("deny\n");
 }
 const validVersion = (value) =>
-  typeof value === "string" && /^\d+\.\d+\.\d+$/.test(value);
+  typeof value === "string" && /^\d+\.\d+\.\d+(?:-beta\.[1-9]\d*|\.beta[1-9]\d*)?$/.test(value);
 function frame(data) {
   try {
     return JSON.parse(data);
@@ -40,10 +65,12 @@ globalThis.WebSocket = class extends WebSocket {
   #denied = false;
   #pair;
   #observe = false;
+  #firstFrame = true;
   #network;
   #live;
   #imports;
   constructor(url, ...options) {
+    checkDisclosure(String(url));
     super(
       url === "ws://supervisor/core/websocket"
         ? "ws://" + home.host + "/api/websocket"
@@ -53,6 +80,8 @@ globalThis.WebSocket = class extends WebSocket {
     if ((!journal && !pairLog) || url !== "ws://supervisor/core/websocket")
       return;
     this.#observe = true;
+    if (traffic && existsSync(traffic + ".cpu"))
+      require("./cpu.cjs")(traffic + ".cpu");
     if (traffic && existsSync(traffic + ".memory")) {
       require("./memory.cjs")(this, traffic);
       this.#live = new Set();
@@ -149,17 +178,10 @@ globalThis.WebSocket = class extends WebSocket {
   }
 
   send(data) {
-    // Check the whole JSON frame, including embedded YAML. Record only a
-    // marker so the runner can fail even if the extension catches the error.
-    if (
-      this.#observe &&
-      pairLog &&
-      mixedSecret &&
-      String(data).includes(mixedSecret)
-    ) {
-      appendFileSync(pairLog + ".secret", ".");
-      throw new Error("Blocked a secret value in a Home Assistant frame");
-    }
+    // Only the first Supervisor frame may carry the app credential.
+    // Also check sockets that were never routed to the disposable home.
+    checkDisclosure(String(data), this.#observe && this.#firstFrame);
+    this.#firstFrame = false;
     // Keep only the negotiated versions and the journal's operation names.
     const log = this.#observe ? journalText() : undefined;
     const recording = log !== undefined;

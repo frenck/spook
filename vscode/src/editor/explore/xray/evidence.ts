@@ -1,3 +1,4 @@
+import { isMap, isScalar, parseDocument } from "yaml";
 import type { DocumentKind } from "../../drafts/draft.ts";
 import { scanTargets } from "../../targets/target-references.ts";
 import { entityUses } from "../entity-at.ts";
@@ -14,6 +15,22 @@ export function evidenceRanges(
   text: string,
   target: Focus,
 ): EvidenceRange[] {
+  if (kind === "scene" && target.kind === "entity") {
+    const doc = parseDocument(text, { logLevel: "error" });
+    if (doc.errors.length || doc.warnings.length || !isMap(doc.contents))
+      return [];
+    const members = doc.contents.get("entities", true);
+    if (!isMap(members)) return [];
+    for (const { key } of members.items) {
+      if (!isScalar(key) || key.value !== target.id || !key.range) continue;
+      const start =
+        key.range[0] +
+        Number(key.type === "QUOTE_SINGLE" || key.type === "QUOTE_DOUBLE");
+      const end = start + target.id.length;
+      if (text.slice(start, end) === target.id) return [{ start, end }];
+    }
+    return [];
+  }
   const found =
     target.kind === "entity"
       ? entityUses(text, kind)?.map(({ id, start }) => ({

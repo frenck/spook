@@ -1,3 +1,4 @@
+import { t } from "../../i18n.ts";
 import { directScript } from "../scripts/identities.ts";
 import { mapping } from "../../protocol/values.ts";
 import { safeFormDefault } from "../completion/action-example.ts";
@@ -92,22 +93,23 @@ export function operationCard(
   if (kind === "action") {
     if (id === "script.turn_on")
       facts.push({
-        label: "Execution",
-        value:
+        label: t("Execution"),
+        value: t(
           "Starts in the background. Later steps continue without a result.",
+        ),
       });
     else if (directScript(id))
       facts.push({
-        label: "Execution",
-        value: "Waits for the script. Errors propagate to the caller.",
+        label: t("Execution"),
+        value: t("Waits for the script. Errors propagate to the caller."),
       });
     if (mapping(meta?.response))
       facts.push({
-        label: "Response",
+        label: t("Response"),
         value:
           meta.response.optional === false
-            ? "Requires response_variable"
-            : "Capture with response_variable if needed",
+            ? t("Requires response_variable")
+            : t("Capture with response_variable if needed"),
       });
   }
   const entity = context?.entity;
@@ -115,38 +117,40 @@ export function operationCard(
     const unit = ["unknown", "unavailable"].includes(entity.state)
       ? undefined
       : entity.unit;
-    const state = [entity.state || "(empty)", unit].filter(Boolean).join(" ");
+    const state = [entity.state || t("(empty)"), unit]
+      .filter(Boolean)
+      .join(" ");
     facts.push({
-      label: "Target now",
+      label: t("Target now"),
       value: `${entity.name || entity.id} · ${state}`,
     });
   } else {
     const domains = entityDomains(meta?.target);
     if (domains)
-      facts.push({ label: "Target domains", value: summary(domains) });
+      facts.push({ label: t("Target domains"), value: summary(domains) });
   }
   const required = fields
     .filter((field) => field.required)
     .map((field) => field.id);
   if (required.length) {
     // The compact hover shows at most three facts.
-    const fact = { label: "Required", value: summary(required) };
+    const fact = { label: t("Required"), value: summary(required) };
     if (context && facts.length >= 2) facts.unshift(fact);
     else facts.push(fact);
   }
   const options = context && actionOptions(id, fields, context);
   if (options?.example)
-    facts.push({ label: "Example", value: options.example });
+    facts.push({ label: t("Example"), value: options.example });
   if (options?.supported.length)
     facts.push({
-      label: "Supported by target",
+      label: t("Supported by target"),
       value: summary(options.supported),
     });
   const other =
     options?.other ??
     fields.filter((field) => !field.required).map((field) => field.id);
   if (other.length)
-    facts.push({ label: "Other fields", value: summary(other) });
+    facts.push({ label: t("Other fields"), value: summary(other) });
   return {
     kind,
     title,
@@ -167,14 +171,15 @@ export function inputCard(
   const title = text(meta?.name) || id;
   const facts = [];
   const detail = fieldDetail(meta?.selector, input);
-  if (detail) facts.push({ label: "Input", value: detail });
+  if (detail) facts.push({ label: t("Input"), value: detail });
   const initial = safeFormDefault(id, meta, input);
   if (initial !== undefined)
-    facts.push({ label: "Form default", value: initial });
+    facts.push({ label: t("Form default"), value: initial });
   const options = selectorOptions(meta?.selector, input);
   if (options.length)
     facts.push({
-      label: "Choices",
+      kind: "choices" as const,
+      label: t("Choices"),
       value: summary(options.map((option) => option.value)),
     });
   const label = options.find((option) => option.value === value)?.label;
@@ -184,7 +189,7 @@ export function inputCard(
     value:
       label ||
       value ||
-      (meta?.required === true || input?.required ? "Required" : undefined),
+      (meta?.required === true || input?.required ? t("Required") : undefined),
     id: title === id ? undefined : id,
     description: text(meta?.description) || undefined,
     facts,

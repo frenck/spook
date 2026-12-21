@@ -1,7 +1,17 @@
+import { readFileSync } from "node:fs";
 import { expect } from "playwright/test";
 
 export async function checkListing(page, version) {
+  await page.setViewportSize({ width: 1600, height: 1000 });
   await checkWalkthrough(page);
+  // A candidate's tag is not public yet. Serve the exact release path locally.
+  const { tag, version: integration } = JSON.parse(
+    readFileSync("dist/release.json", "utf8"),
+  );
+  const screenshot = `https://raw.githubusercontent.com/frenck/spook/${tag}/vscode/showcase/hallway.png`;
+  await page.route(screenshot, (route) =>
+    route.fulfill({ path: "showcase/hallway.png", contentType: "image/png" }),
+  );
   const title = "Spook for Home Assistant";
   await page.keyboard.press("ControlOrMeta+Shift+x");
   const extensions = page.locator(".extensions-viewlet:visible");
@@ -38,11 +48,41 @@ export async function checkListing(page, version) {
     .toBe(true);
 
   // The README is rendered inside the webview's nested content frame.
-  await page
+  const content = page
     .frameLocator("iframe.webview:visible")
-    .frameLocator("iframe#active-frame")
+    .frameLocator("iframe#active-frame");
+  await content
     .getByRole("heading", { name: "Get started", exact: true })
     .waitFor();
+  await expect(
+    content.getByText(/connect to a remote Home Assistant instance/i),
+  ).toBeVisible();
+  await expect(
+    content.getByRole("link", { name: "Read the full guide" }),
+  ).toHaveAttribute(
+    "href",
+    /^https:\/\/github\.com\/frenck\/spook\/blob\/main\/vscode\/GUIDE\.md\?/,
+  );
+  const preview = content.getByRole("img", {
+    name: /Spook showing a hallway automation/,
+  });
+  await expect(preview).toHaveAttribute("src", screenshot);
+  await expect
+    .poll(() => preview.evaluate((img) => img.naturalWidth))
+    .toBeGreaterThan(0);
+  await listing.getByText("Changelog", { exact: true }).click();
+  await content
+    .getByRole("heading", { name: "Spook " + integration, exact: true })
+    .waitFor();
+  const link = content.getByRole("link", {
+    name: /Release notes for the Home Assistant integration/,
+  });
+  await expect(link).toHaveAttribute(
+    "href",
+    "https://github.com/frenck/spook/releases/tag/" +
+      tag +
+      "?utm_source=spook&utm_medium=referral&utm_campaign=spook_vscode",
+  );
   await page.locator(".tab.active").filter({ hasText: title }).click();
   await page.keyboard.press("ControlOrMeta+w");
   await listing.waitFor({ state: "hidden" });
@@ -84,6 +124,11 @@ async function checkWalkthrough(page) {
   await save.waitFor();
   await page.getByText("Explore your YAML", { exact: true }).first().click();
   await heading("Try a light action");
+  await page.getByText("See live checks", { exact: true }).first().click();
+  const screenshot = page.locator('img[alt^="A hallway automation"]');
+  await expect
+    .poll(() => screenshot.evaluate((img) => img.naturalWidth))
+    .toBeGreaterThan(0);
   await save.click();
   await heading("Check the destination");
   await page.getByText("Show Local Drafts", { exact: true }).first().click();

@@ -1,3 +1,4 @@
+import { t } from "../../../i18n.ts";
 import { FileType, Uri, workspace, type TextDocument } from "vscode";
 import { resolvePath } from "../../configuration/paths.ts";
 import {
@@ -7,7 +8,9 @@ import {
 } from "../../configuration/workspace.ts";
 import { dashboardIndex } from "../dashboard-routes.ts";
 
-const stale = "The dashboard files changed. Check the view path and try again.";
+const stale = t(
+  "The dashboard files changed. Check the view path and try again.",
+);
 
 // The project scan already identified the links. Open only their source files
 // and fail the whole rename if any location no longer matches the buffer.
@@ -28,7 +31,7 @@ export async function localLinks(
   check();
   if (data.limited)
     throw new Error(
-      "Spook could not scan all dashboard files for links to this view.",
+      t("Spook could not scan all dashboard files for links to this view."),
     );
   if (
     data.area(source.path) !== "dashboard" ||

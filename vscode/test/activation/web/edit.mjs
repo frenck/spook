@@ -1,4 +1,4 @@
-import { menuAction } from "../keyboard.mjs";
+import { focusSidebarViews, menuAction } from "../keyboard.mjs";
 import { reviewFix } from "../review.mjs";
 import { checkCardReview } from "./card-review.mjs";
 import { checkSubscriptions } from "./subscriptions.mjs";
@@ -7,6 +7,7 @@ import { checkBlueprint } from "../hallway/blueprint.mjs";
 import { checkMovieNight } from "../hallway/movie-night.mjs";
 import {
   browserDashboard,
+  checkCustomCard,
   dashboard,
   withDashboardTypes,
   withSiblingEdit,
@@ -34,8 +35,10 @@ import { workbench } from "./workbench.mjs";
 // Check the packaged extension and loaded integration on the same connection.
 // Ignore auth frames and keep only the two comparisons, never raw messages.
 function watchRelease(page, url) {
-  const { version } = JSON.parse(readFileSync("dist/release.json", "utf8"));
-  assert.match(version, /^\d+\.\d+\.\d+$/);
+  const { version, editor_version: editor } = JSON.parse(
+    readFileSync("dist/release.json", "utf8"),
+  );
+  assert.match(editor, /^\d+\.\d+\.\d+(?:-beta\.[1-9]\d*)?$/);
   const endpoint = url.replace("http:", "ws:") + "/api/websocket";
   let extension, integration, connected;
   function message(payload) {
@@ -58,7 +61,7 @@ function watchRelease(page, url) {
       if (request?.type !== "spook/editor/compatibility") return;
       socket.off("framesent", offer);
       const { id } = request;
-      const matches = request.version === version;
+      const matches = request.version === editor;
       function reply({ payload }) {
         const response = message(payload);
         if (response?.type !== "result" || response.id !== id) return;
@@ -81,7 +84,7 @@ function watchRelease(page, url) {
       undefined,
       "Missing successful Spook compatibility exchange",
     );
-    assert.ok(extension, "Expected the running extension to be " + version);
+    assert.ok(extension, "Expected the running extension to be " + editor);
     assert.ok(
       integration,
       "Expected the loaded Spook integration to be " + version,
@@ -95,7 +98,10 @@ function watchRelease(page, url) {
 
 async function checkSidebarKeyboard(page, command, picker) {
   async function invoke(name) {
-    await command(name);
+    await command(
+      name,
+      name.startsWith("Focus on ") ? "Home Assistant: " : "Spook: ",
+    );
     await picker.waitFor({ state: "hidden" });
   }
   await invoke("Focus on Local Drafts View");
@@ -105,8 +111,11 @@ async function checkSidebarKeyboard(page, command, picker) {
     .waitFor();
   await invoke("Refresh Local Drafts");
 
-  await invoke("Focus on Home View");
-  const home = page.getByRole("tree", { name: "Home", exact: true });
+  await invoke("Focus on Devices and Entities View");
+  const home = page.getByRole("tree", {
+    name: "Devices and Entities",
+    exact: true,
+  });
   await home.and(page.locator(":focus")).waitFor();
   const { keyboard } = page;
   const unassigned = home.getByRole("treeitem", { name: /^Unassigned,/ });
@@ -156,7 +165,7 @@ async function checkSidebarKeyboard(page, command, picker) {
     .locator(".sidebar .message:visible")
     .filter({ hasText: "Right-click an automation or script" })
     .waitFor();
-  await invoke("Focus on Home View");
+  await invoke("Focus on Devices and Entities View");
   await home.and(page.locator(":focus")).waitFor();
   await invoke("Refresh Entities");
   console.log(
@@ -554,8 +563,12 @@ await workbench(testHome, async ({ home, page, command, status, picker }) => {
       await page.keyboard.press("ArrowLeft");
       await command("Find All References", "References: ");
       const results = page.locator(".sidebar:visible .monaco-list-row:visible");
-      const entry = results.filter({ hasText: "closed-test" }).first();
-      await entry.waitFor();
+      // References reveals the first match asynchronously and rebuilds the
+      // tree. Wait for that reveal before expanding the other dashboard.
+      await results.filter({ hasText: "path: night" }).first().waitFor();
+      const entry = results
+        .filter({ hasText: "dashboard.closed-test.yaml" })
+        .first();
       if ((await entry.getAttribute("aria-expanded")) === "false")
         await entry.locator(".monaco-tl-twistie").click();
       const use = results.filter({ hasText: "/browser-test/night" }).first();
@@ -609,16 +622,34 @@ await workbench(testHome, async ({ home, page, command, status, picker }) => {
     await line.filter({ hasText: "Updated" }).first().waitFor();
     if (kind === "Automation") {
       await command("Show Local Drafts");
-      const draft = page
-        .locator(".monaco-list-row:visible")
-        .filter({ hasText: "Unsaved changes" })
-        .filter({ hasText: "Browser smoke" })
-        .first();
+      await picker.waitFor({ state: "hidden" });
+      const tree = page.getByRole("tree", {
+        name: "Local Drafts",
+        exact: true,
+      });
+      const draft = tree.getByRole("treeitem", {
+        name: /Browser smoke, automation\.browser_smoke, .*Unsaved changes, Automation/,
+      });
       await draft.waitFor({ timeout: 10000 });
+      await tree.and(page.locator(":focus")).waitFor();
+      await page.keyboard.press("Home");
+      const selected = draft.and(page.locator(".focused"));
+      for (let i = 0; i < 10 && !(await selected.isVisible()); i++)
+        await page.keyboard.press("ArrowDown");
+      await selected.waitFor();
+      const id = await selected.getAttribute("id");
+      assert.ok(id);
+      assert.equal(await tree.getAttribute("aria-activedescendant"), id);
+      await page.keyboard.press("Enter");
+      await page
+        .locator(".monaco-editor.focused .view-line:visible")
+        .filter({ hasText: "description: Updated" })
+        .first()
+        .waitFor();
       assert.equal(await home.read(kind), "Original");
-      await draft.click();
-      await line.filter({ hasText: "Updated" }).first().click();
-      console.log("Local Drafts revealed the unpublished automation");
+      console.log(
+        "Opened the unpublished automation from Local Drafts by keyboard",
+      );
     }
     if (kind === "Automation" || kind === "Script") {
       const row = page
@@ -720,11 +751,12 @@ await workbench(testHome, async ({ home, page, command, status, picker }) => {
           .filter({ hasText: "Keep this card" })
           .first()
           .waitFor();
+        await checkCustomCard(editor, home);
       } finally {
         await editor.context().close();
       }
       console.log(
-        "Reopened a renamed dashboard button and icon with the sibling card and second view intact",
+        "Rendered the renamed button, sibling markdown and second view with saved custom card options",
       );
       await replaceEnd("Open kitchen", "Local kitchen");
       const local = line.filter({ hasText: "name: Local kitchen" }).first();
@@ -767,7 +799,7 @@ await workbench(testHome, async ({ home, page, command, status, picker }) => {
     }
     if (kind === "Automation") {
       await command("Pin Home File");
-      await command("Show Home in Explorer");
+      await command("Show Home Assistant Documents");
       await page
         .locator(".monaco-list-row:visible")
         .filter({ hasText: /^Pinned/ })
@@ -812,7 +844,7 @@ await workbench(testHome, async ({ home, page, command, status, picker }) => {
   await matches.filter({ hasText: "Pinned" }).first().waitFor();
   assert.equal(await matches.count(), 1);
   await page.keyboard.press("Escape");
-  await command("Show Home in Explorer");
+  await command("Show Home Assistant Documents");
   const homeRows = page.locator(".monaco-list-row:visible");
   const pinned = homeRows.filter({ hasText: /^Pinned/ }).first();
   await pinned.waitFor();
@@ -847,7 +879,7 @@ await workbench(testHome, async ({ home, page, command, status, picker }) => {
     .waitFor();
   await watchAction(watched, "Remove from Watch");
   await watched.waitFor({ state: "hidden" });
-  await command("Show Home in Explorer");
+  await command("Show Home Assistant Documents");
   await pinned.waitFor();
   console.log(
     "Watched a pinned automation, reopened its definition and removed only the watch",
@@ -1016,6 +1048,7 @@ await workbench(testHome, async ({ home, page, command, status, picker }) => {
   );
   // Keep the sidebar check outside editor and subscription assertions.
   await checkSidebarKeyboard(page, command, picker);
+  await focusSidebarViews(page);
   await command("Sign Out");
   await picker
     .locator(".monaco-list-row")

@@ -1,3 +1,4 @@
+import { t } from "../i18n.ts";
 import { window, workspace } from "vscode";
 import type { EditorClient } from "../protocol/client.ts";
 import { configure } from "../protocol/onboarding/config-flow.ts";
@@ -17,7 +18,7 @@ export function setup(
 ): SetupHandler {
   const tried = new Set<string>();
   const stopped = () => signal.aborted || !workspace.isTrusted;
-  const manual = "Continue in Home Assistant";
+  const manual = { title: t("Continue in Home Assistant") };
 
   return async ({ issue }, request, homeassistant) => {
     if (stopped()) return "cancel";
@@ -33,14 +34,15 @@ export function setup(
     let guided = false;
     async function approve(action: string, detail: string) {
       if (stopped()) return false;
+      const approveAction = { title: action };
       const choice = await window.showWarningMessage(
-        `${action} on ${homeURL(home)}?`,
+        t("{0} on {1}?", action, homeURL(home)),
         { modal: true, detail },
-        action,
+        approveAction,
         manual,
       );
       guided = choice === manual;
-      return !stopped() && choice === action;
+      return !stopped() && choice === approveAction;
     }
 
     try {
@@ -50,8 +52,10 @@ export function setup(
           token,
           () =>
             approve(
-              "Set Up Spook",
-              "Spook is a custom integration outside Home Assistant Core. It checks automations, scripts and dashboards for missing references, reports issues under Repairs and adds actions, triggers, conditions and helpers.",
+              t("Set Up Spook"),
+              t(
+                "Spook is a custom integration outside Home Assistant Core. It checks automations, scripts and dashboards for missing references, reports issues under Repairs and adds actions, triggers, conditions and helpers.",
+              ),
             ),
           signal,
         );
@@ -62,7 +66,7 @@ export function setup(
 
       // Cancellation during a Marketplace read must also prevent the next write.
       const guarded: EditorClient["request"] = (type, fields) => {
-        if (stopped()) throw new Error("Setup cancelled.");
+        if (stopped()) throw new Error(t("Setup cancelled."));
         return request(type, fields);
       };
       // An absent manifest can still leave saved or disabled entries behind.
@@ -78,8 +82,12 @@ export function setup(
       if (!offer) return "manual";
       if (
         !(await approve(
-          "Install Spook",
-          `Install frenck/spook ${offer.version} from the Marketplace for Home Assistant ${homeassistant}? This custom integration runs with Home Assistant’s permissions. You’ll confirm setup separately. If a restart is needed, you decide when.`,
+          t("Install Spook"),
+          t(
+            "Install frenck/spook {0} from the Marketplace for Home Assistant {1}? This custom integration runs with Home Assistant’s permissions. You’ll confirm setup separately. If a restart is needed, you decide when.",
+            offer.version,
+            homeassistant,
+          ),
         ))
       )
         return !stopped() && guided ? "manual" : "cancel";

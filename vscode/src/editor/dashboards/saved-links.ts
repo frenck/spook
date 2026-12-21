@@ -13,7 +13,7 @@ export async function savedLinks(
   if (
     !current() ||
     !remote.client.result.capabilities.includes("editor.search") ||
-    path.length > 200 ||
+    [...path].length > 200 ||
     !route.test(path) ||
     path.endsWith("/hass-unused-entities")
   )

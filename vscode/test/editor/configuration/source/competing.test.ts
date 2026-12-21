@@ -138,8 +138,8 @@ function blocked(h: ReturnType<typeof fixture>, draft: Draft) {
   assert.fail("Expected the dirty linked file to block the managed write");
 }
 
-test("dirty root automations and scripts block matching writes and offer the original buffer for review", async () => {
-  for (const kind of ["automation", "script"] as const) {
+test("dirty root automations, scripts and scenes block matching writes and offer the original buffer for review", async () => {
+  for (const kind of ["automation", "script", "scene"] as const) {
     const h = fixture(kind + "s.yaml");
     const review = blocked(h, managed(kind));
     assert.deepEqual(h.shown, []);

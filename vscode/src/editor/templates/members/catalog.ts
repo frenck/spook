@@ -1,3 +1,4 @@
+import { t } from "../../../i18n.ts";
 import type { CompletionSource } from "../../completion/source.ts";
 import { targetCard, type HoverCard } from "../../hover/hover-card.ts";
 import { visibleVariables } from "../../variables/template-scope.ts";
@@ -40,8 +41,8 @@ export async function members(
     return path.length === 1
       ? Object.entries(loopFields).map(([name, description]) => ({
           name,
-          detail: "Jinja loop",
-          description,
+          detail: t("Jinja loop"),
+          description: t(description),
         }))
       : [];
   if (root === "states") {
@@ -77,8 +78,8 @@ export async function members(
         context: "Context associated with the previous state.",
       }).map(([name, description]) => ({
         name,
-        description,
-        detail: "Template entity",
+        description: t(description),
+        detail: t("Template entity"),
       }));
     return [];
   }
@@ -105,12 +106,18 @@ export async function members(
     }
     return [...names].map(([name, sources]) => ({
       name,
-      detail: "State attribute",
+      detail: t("State attribute"),
       description:
-        "Currently reported by " +
-        sources.slice(0, 3).join(", ") +
-        (sources.length > 3 ? " and " + (sources.length - 3) + " more." : ".") +
-        " The recorded state may differ.",
+        sources.length > 3
+          ? t(
+              "Currently reported by {0} and {1} more. The recorded state may differ.",
+              sources.slice(0, 3).join(", "),
+              sources.length - 3,
+            )
+          : t(
+              "Currently reported by {0}. The recorded state may differ.",
+              sources.join(", "),
+            ),
     }));
   }
   return root === "trigger"

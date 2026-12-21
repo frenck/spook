@@ -1,3 +1,4 @@
+import { t } from "../../../i18n.ts";
 import type { Link, ParsedFile } from "../project.ts";
 
 type Problem = {
@@ -34,20 +35,20 @@ export function includeProblems(
   for (const [path, file] of files) {
     if (file.shape.syntax?.length === 10) partial = true;
     for (const error of file.shape.syntax ?? [])
-      record({ ...error, path, label: "YAML syntax" });
+      record({ ...error, path, label: t("YAML syntax") });
     for (const span of file.missingPaths ?? [])
       record({
         ...span,
         path,
-        label: "Missing include path",
-        message: "Enter a path after this include tag.",
+        label: t("Missing include path"),
+        message: t("Enter a path after this include tag."),
       });
     for (const span of file.missingSecretKeys ?? [])
       record({
         ...span,
         path,
-        label: "Missing secret key",
-        message: "Enter a key after !secret.",
+        label: t("Missing secret key"),
+        message: t("Enter a key after !secret."),
       });
   }
   for (const { path, issue } of queue) {

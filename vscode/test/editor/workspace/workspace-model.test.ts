@@ -91,3 +91,30 @@ test("report exact Explorer changes when items are added or removed", () => {
   });
   assert.deepEqual(before.changesSince(before), { created: [], deleted: [] });
 });
+
+test("scene folders can be empty, and their paths use entity IDs rather than storage keys", () => {
+  const scene = { kind: "scene", id: "scene.night", key: "opaque/id" };
+  assert.deepEqual(new WorkspaceIndex([], true).list("/scenes"), []);
+  assert.equal(new WorkspaceIndex([], false).list("/scenes"), undefined);
+  const index = new WorkspaceIndex([scene], true);
+  assert.deepEqual(index.list("/scenes"), ["scene.night.yaml"]);
+  const item = index.file("/scenes/scene.night.yaml")!;
+  assert.equal(filePath(item.ref), "/scenes/scene.night.yaml");
+  assert.equal(item.key, scene.key);
+  assert.throws(() => new WorkspaceIndex([scene], false));
+  assert.throws(
+    () => new WorkspaceIndex([{ ...scene, id: "scene.../other" }], true),
+  );
+  assert.throws(
+    () => new WorkspaceIndex([scene, { ...scene, id: "scene.other" }], true),
+  );
+});
+
+test("a replacement under the same entity ID retires the old filename first", () => {
+  const before = new WorkspaceIndex([automation]);
+  const after = new WorkspaceIndex([{ ...automation, key: "456" }]);
+  assert.deepEqual(after.changesSince(before), {
+    deleted: ["/automations/hall.yaml"],
+    created: ["/automations/hall.yaml"],
+  });
+});

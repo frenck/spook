@@ -39,9 +39,12 @@ function fixture(choice = "Paste Access Token") {
   };
   window.showWarningMessage = async (...args: unknown[]) => {
     calls.push("choice");
-    assert.ok(args.includes(choice));
+    const button = args.find(
+      (item) => (item as { title?: string }).title === choice,
+    );
+    assert.ok(button);
     during.choice();
-    return choice;
+    return button;
   };
   window.showInputBox = async (options: InputBoxOptions) => {
     calls.push("input");

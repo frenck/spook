@@ -1,3 +1,4 @@
+import { t } from "../../i18n.ts";
 import {
   commands,
   Disposable,
@@ -12,6 +13,13 @@ import {
 } from "vscode";
 import type { Remote } from "../../connection/session.ts";
 import type { Draft } from "../drafts/draft.ts";
+import type { BlueprintHome } from "../configuration/blueprints/editor.ts";
+import { flowContext } from "../configuration/package-scope.ts";
+import {
+  checkSectionEdit,
+  documentSections,
+  sectionMapping,
+} from "../configuration/sections.ts";
 import type { ConfigurationFile } from "../configuration/file-providers.ts";
 import type {
   configurationProjects,
@@ -68,7 +76,7 @@ export function registerFormatting(
       return;
     if (!source && !draft) {
       void window.showInformationMessage(
-        "Open a Home Assistant configuration file or a managed Spook draft.",
+        t("Open a Home Assistant configuration file or a managed Spook draft."),
       );
       return;
     }
@@ -78,7 +86,9 @@ export function registerFormatting(
       : formatConfiguration(text, included(source));
     if (output === undefined) {
       void window.showInformationMessage(
-        "Spook could not safely format this YAML. The document was left unchanged.",
+        t(
+          "Spook could not safely format this YAML. The document was left unchanged.",
+        ),
       );
       return;
     }
@@ -89,7 +99,9 @@ export function registerFormatting(
       undoStopAfter: true,
     });
     if (!applied)
-      void window.showWarningMessage("Spook could not apply the formatting.");
+      void window.showWarningMessage(
+        t("Spook could not apply the formatting."),
+      );
   }
 
   async function edits(
@@ -165,7 +177,65 @@ export function registerFormatting(
   );
 }
 
-export function registerConfigurationFormatting(local: ConfigurationFile) {
+// Project only recognized scripts and automations. Their first line has
+// spaces in place of the YAML list marker, so restore that prefix verbatim.
+async function fileTemplates(
+  doc: TextDocument,
+  source: ConfigurationSource,
+  text: string,
+  selection: { start: number; end: number },
+  format: (template: string) => Promise<string | undefined>,
+) {
+  if (source.data.area(source.path) === "dashboard")
+    return formatTemplates(text, format, selection, true);
+  const sections = documentSections(doc, flowContext(source));
+  const values = new Map<string, Promise<string | undefined>>();
+  async function shared(value: string) {
+    if (!values.has(value) && values.size < 12)
+      values.set(value, format(value));
+    return values.get(value);
+  }
+  const replacements = await Promise.all(
+    sections.map(async (section) => {
+      const { start, end } = section;
+      const first = sectionMapping(section)?.range?.[0];
+      if (
+        first === undefined ||
+        start >= selection.end ||
+        end <= selection.start
+      )
+        return;
+      if (!/\{[{%]/.test(section.text)) return;
+      try {
+        checkSectionEdit(doc, section);
+      } catch {
+        // A parent anchor or tag can affect more than this projection.
+        return;
+      }
+      const output = await formatTemplates(section.text, shared, {
+        start: selection.start - start,
+        end: selection.end - start,
+      });
+      if (output !== section.text)
+        return { start: first, end, value: output.slice(first - start) };
+    }),
+  );
+  let offset = 0;
+  let output = "";
+  for (const edit of replacements) {
+    if (!edit) continue;
+    if (edit.start < offset) return text;
+    output += text.slice(offset, edit.start) + edit.value;
+    offset = edit.end;
+  }
+  return offset ? output + text.slice(offset) : text;
+}
+
+export function registerConfigurationFormatting(
+  local: ConfigurationFile,
+  live?: BlueprintHome,
+  current?: () => Remote | undefined,
+) {
   const { doc, selector } = local;
   async function edits(
     target: TextDocument,
@@ -173,6 +243,7 @@ export function registerConfigurationFormatting(local: ConfigurationFile) {
     range?: Range,
   ) {
     const version = doc.version;
+    const remote = current?.();
     const source = await local.source(target);
     if (
       !source?.current() ||
@@ -184,9 +255,53 @@ export function registerConfigurationFormatting(local: ConfigurationFile) {
     const text = doc.getText();
     const start = range ? doc.offsetAt(range.start) : 0;
     const end = range ? doc.offsetAt(range.end) : text.length;
+    const valid = () =>
+      source.current() &&
+      doc.version === version &&
+      !doc.isClosed &&
+      !token.isCancellationRequested;
+    let input = text;
+    const enabled = () =>
+      workspace.isTrusted &&
+      workspace.getConfiguration("spook.templates").get("format", true);
+    if (
+      remote &&
+      live &&
+      current?.() === remote &&
+      /\{[{%]/.test(text.slice(start, end)) &&
+      remote.client.result.capabilities.includes("template.format") &&
+      enabled()
+    ) {
+      const linked = await live(doc);
+      if (!valid()) return [];
+      if (linked?.current()) {
+        const ready = () =>
+          valid() && enabled() && current?.() === remote && linked.current();
+        if (!ready()) return [];
+        let timer: ReturnType<typeof setTimeout> | undefined;
+        try {
+          input = await Promise.race([
+            fileTemplates(doc, source, text, { start, end }, (value) =>
+              formattedTemplate(remote, value),
+            ),
+            new Promise<string>((resolve) => {
+              timer = setTimeout(() => resolve(text), 1500);
+            }),
+          ]);
+        } finally {
+          clearTimeout(timer);
+        }
+        if (!ready()) return [];
+      }
+    }
     const output = range
-      ? formatConfigurationRange(text, start, end, included(source))
-      : formatConfiguration(text, included(source));
+      ? formatConfigurationRange(
+          input,
+          start,
+          end + input.length - text.length,
+          included(source),
+        )
+      : formatConfiguration(input, included(source));
     if (!output || output === text) return [];
     return [
       TextEdit.replace(

@@ -1,3 +1,4 @@
+import { t } from "../i18n.ts";
 import { SignInProblem } from "./problem.ts";
 
 // Home Assistant sign-in with IndieAuth and PKCE (S256). Protocol only: this
@@ -55,39 +56,6 @@ export function authorizeUrl(
   return url.href;
 }
 
-function sameText(a: string, b: string) {
-  if (a.length !== b.length) return false;
-
-  let difference = 0;
-  for (let index = 0; index < a.length; index++) {
-    difference |= a.charCodeAt(index) ^ b.charCodeAt(index);
-  }
-
-  return difference === 0;
-}
-
-export type CallbackResult = { code: string } | { error: string };
-
-// Reads what came back from the browser. Returns nothing when the callback is
-// not an answer to this sign-in, so a stray or forged link can neither finish
-// nor cancel it.
-export function parseCallback(
-  query: string,
-  state: string,
-): CallbackResult | undefined {
-  const params = new URLSearchParams(query);
-
-  const received = params.getAll("state");
-  if (received.length !== 1 || !sameText(received[0], state)) return;
-
-  if (params.has("error")) return { error: params.get("error") ?? "" };
-
-  const codes = params.getAll("code");
-  if (codes.length !== 1 || !codes[0]) return { error: "invalid_response" };
-
-  return { code: codes[0] };
-}
-
 async function post(
   home: string,
   path: string,
@@ -96,6 +64,7 @@ async function post(
 ) {
   const timeout = AbortSignal.timeout(15000);
   let response: Response;
+  let body: string;
 
   try {
     response = await send(new URL(path, home), {
@@ -107,19 +76,22 @@ async function post(
       referrerPolicy: "no-referrer",
       signal: signal ? AbortSignal.any([signal, timeout]) : timeout,
     });
+    body = await response.text();
   } catch {
     if (signal?.aborted) throw signal.reason;
 
     // A browser reports CORS, mixed content and network errors all the same.
     throw new SignInProblem(
       "unreachable",
-      "The browser could not read the answer from Home Assistant. A proxy in front of it may block requests from other websites to /auth/token.",
+      t(
+        "The browser could not read the answer from Home Assistant. A proxy in front of it may block requests from other websites to /auth/token.",
+      ),
     );
   }
 
   let data: Record<string, unknown> = {};
   try {
-    const parsed: unknown = await response.json();
+    const parsed: unknown = JSON.parse(body);
     if (parsed && typeof parsed === "object") {
       data = parsed as Record<string, unknown>;
     }
@@ -131,12 +103,15 @@ async function post(
 }
 
 const refused = () =>
-  new SignInProblem("rejected", "Home Assistant did not accept the sign-in.");
+  new SignInProblem(
+    "rejected",
+    t("Home Assistant did not accept the sign-in."),
+  );
 
 const unavailable = () =>
   new SignInProblem(
     "unavailable",
-    "Home Assistant is not available right now.",
+    t("Home Assistant is not available right now."),
   );
 
 export async function exchangeCode(

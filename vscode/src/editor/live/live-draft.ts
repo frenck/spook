@@ -1,3 +1,4 @@
+import { locale, t } from "../../i18n.ts";
 import { scheduleRule } from "./schedule-condition.ts";
 import { scheduleTriggerRule } from "./schedule-trigger.ts";
 import { stateTriggerRule } from "./trigger-config.ts";
@@ -41,34 +42,34 @@ const nouns = {
 };
 
 function pending(kind: Observer["kind"], connected: boolean): Reading {
-  const noun = nouns[kind];
+  const noun = t(nouns[kind]);
   if (!connected)
     return {
       tone: "quiet",
       pending: true,
-      text: "Connecting…",
-      description: `${noun} connecting`,
+      text: t("Connecting…"),
+      description: t("{0} connecting", noun),
     };
   return kind === "trigger"
     ? {
         tone: "quiet",
         pending: true,
-        text: "Listening",
-        description: "Trigger listening for changes",
+        text: t("Listening"),
+        description: t("Trigger listening for changes"),
       }
     : {
         tone: "quiet",
         pending: true,
-        text: "Waiting…",
-        description: `${noun} waiting for a result`,
+        text: t("Waiting…"),
+        description: t("{0} waiting for a result", noun),
       };
 }
 
 function reading(kind: Observer["kind"], event: unknown): Reading {
   const unavailable: Reading = {
     tone: "quiet",
-    text: "Unavailable",
-    description: `${nouns[kind]} unavailable`,
+    text: t("Unavailable"),
+    description: t("{0} unavailable", t(nouns[kind])),
   };
   if (
     !event ||
@@ -78,17 +79,17 @@ function reading(kind: Observer["kind"], event: unknown): Reading {
   )
     return unavailable;
   if (kind === "trigger" && "variables" in event) {
-    const time = new Date().toLocaleTimeString();
+    const time = new Date().toLocaleTimeString(locale);
     return {
       tone: "flash",
-      text: `Triggered at ${time}`,
-      description: `Trigger fired at ${time}`,
+      text: t("Triggered at {0}", time),
+      description: t("Trigger fired at {0}", time),
     };
   }
   if (!("result" in event)) return unavailable;
   const value = event.result;
   if (kind === "condition" && typeof value === "boolean") {
-    const text = value ? "Condition passes" : "Condition does not pass";
+    const text = value ? t("Condition passes") : t("Condition does not pass");
     return { tone: value ? "pass" : "fail", text, description: text };
   }
   if (
@@ -98,11 +99,11 @@ function reading(kind: Observer["kind"], event: unknown): Reading {
     const text = String(value)
       .replace(/[\p{Cc}\p{Cf}]/gu, " ")
       .slice(0, 80);
-    const shown = text || "(empty)";
+    const shown = text || t("(empty)");
     return {
       tone: "quiet",
       text: shown,
-      description: `Template result: ${shown}`,
+      description: t("Template result: {0}", shown),
     };
   }
   return unavailable;
@@ -125,9 +126,8 @@ export class LiveDraft {
     this.observe({ text, start: 0, line: 0 }, previewTemplates);
   }
 
-  updateLinked(section: Section) {
-    // Linked configuration never sends action templates to the home.
-    this.observe(section, false);
+  updateLinked(section: Section, previewTemplates = true) {
+    this.observe(section, previewTemplates);
   }
 
   private observe(section: Section, previewTemplates: boolean) {
@@ -159,7 +159,7 @@ export class LiveDraft {
           kind: "condition",
           tone: "quiet",
           text: "",
-          description: "No live verdict",
+          description: t("No live verdict"),
           pending: true,
           rule,
         });

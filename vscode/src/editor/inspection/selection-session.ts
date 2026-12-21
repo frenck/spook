@@ -1,3 +1,4 @@
+import { t } from "../../i18n.ts";
 import {
   commands,
   languages,
@@ -10,7 +11,7 @@ import {
 } from "vscode";
 import type { EditorClient } from "../../protocol/client.ts";
 import type { Draft } from "../drafts/draft.ts";
-import { inspectionPath, inspectionRange } from "./inspection.ts";
+import { inspectionIndex } from "./inspection.ts";
 
 export async function selectionSession(
   client: EditorClient,
@@ -22,7 +23,7 @@ export async function selectionSession(
   end: () => void,
 ) {
   const { document: doc, viewColumn: column } = editor;
-  const kind = draft.kind;
+  const index = inspectionIndex(doc, saved, draft.kind);
   const fields = { session, side: "editor" };
   const revision = draft.revision;
   const unsubscribe = await client.subscribe(
@@ -41,10 +42,10 @@ export async function selectionSession(
       )
         return;
       const version = doc.version;
-      const span = inspectionRange(doc.getText(), event.path, saved, kind);
+      const span = index.rangeFor(event.path);
       if (!span) {
         window.setStatusBarMessage(
-          "$(info) No matching item in this draft",
+          "$(info) " + t("No matching item in this draft"),
           3000,
         );
         return;
@@ -55,7 +56,12 @@ export async function selectionSession(
           preview: false,
         })
         .then((target) => {
-          if (!activeSession() || doc.isClosed || doc.version !== version)
+          if (
+            !activeSession() ||
+            doc.isClosed ||
+            doc.version !== version ||
+            draft.revision !== revision
+          )
             return;
           const range = new Range(
             doc.positionAt(span.start),
@@ -77,12 +83,7 @@ export async function selectionSession(
   let previous = "";
   let restore: ReturnType<typeof setTimeout> | undefined;
   function selected(active: TextEditor, offset?: number) {
-    return inspectionPath(
-      doc.getText(),
-      offset ?? doc.offsetAt(active.selection.start),
-      saved,
-      kind,
-    );
+    return index.pathAt(offset ?? doc.offsetAt(active.selection.start));
   }
   async function reveal() {
     const active = window.activeTextEditor;
@@ -95,7 +96,7 @@ export async function selectionSession(
     const path = selected(active);
     if (!path.length) {
       window.setStatusBarMessage(
-        "$(info) Select an item that matches the saved configuration",
+        "$(info) " + t("Select an item that matches the saved configuration"),
         3500,
       );
       return;
@@ -112,7 +113,9 @@ export async function selectionSession(
     } catch {
       if (activeSession())
         void window.showWarningMessage(
-          "Could not reach the paired browser. Open Inspect in Home Assistant again.",
+          t(
+            "Could not reach the paired browser. Open Inspect in Home Assistant again.",
+          ),
         );
     }
   }

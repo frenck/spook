@@ -1,3 +1,4 @@
+import { useDutch } from "../../dutch.ts";
 import assert from "node:assert/strict";
 import test from "node:test";
 import type { Remote } from "../../../src/connection/session.ts";
@@ -195,5 +196,23 @@ test("script search overlays dashboard gestures and keeps unrelated text matches
       ({ match }) => match.line,
     ),
     [6],
+  );
+});
+
+test("Dutch deletion warning lists three IDs and the remaining count", async (context) => {
+  useDutch(context);
+  const files = [1, 2, 3, 4].map((n) => ({
+    ...automation,
+    key: "key" + n,
+    id: "automation.a" + n,
+  }));
+  const impact = await deletionImpact(
+    remote(files),
+    { kind: "script", id: "script.wake" },
+    "wake",
+  );
+  assert.match(
+    impact.detail,
+    /Mogelijke verwijzingen in opgeslagen YAML: automation.a1, automation.a2, automation.a3 en 1 meer\./,
   );
 });

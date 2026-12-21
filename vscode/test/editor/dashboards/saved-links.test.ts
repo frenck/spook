@@ -133,3 +133,10 @@ test("invalid or ambiguous document identities and failed searches are partial",
   };
   assert.deepEqual(await savedLinks(remote, path, current), partial);
 });
+
+test("dashboard link limits count Unicode code points", async () => {
+  const route = "/my-home/" + "𐐀".repeat(191);
+  const { remote } = fixture([dashboard("first-wall", route)]);
+  assert.equal((await savedLinks(remote, route, current)).files.length, 1);
+  assert.deepEqual(await savedLinks(remote, route + "x", current), empty);
+});

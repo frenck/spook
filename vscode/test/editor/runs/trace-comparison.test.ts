@@ -230,3 +230,13 @@ test("script field changes are visible even when both runs took the same steps",
   );
   assert.deepEqual(parse(older), parse(newer));
 });
+
+test("different hidden numbers still produce a visible difference", () => {
+  const [a, b] = comparisonPair(
+    side([step("sequence/0", "Passed", "Value 2389")]),
+    side([step("sequence/0", "Passed", "Value 4923")]),
+  );
+  assert.notEqual(a, b);
+  assert.match(a, /First differing input/);
+  assert.doesNotMatch(a + b, /2389|4923/);
+});

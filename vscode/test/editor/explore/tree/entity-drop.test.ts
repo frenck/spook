@@ -139,3 +139,29 @@ test("multiple IDs respect indentation and only extend YAML entity lists", async
   assert.equal(await insert("name: "), undefined);
   assert.equal(await insert("other:\n  - "), undefined);
 });
+
+test("location drops are single-use, internal, cancellable and bound to the same home", async () => {
+  let active = {} as Remote;
+  const moves: unknown[] = [];
+  const controller = entityDrag(
+    () => active,
+    () => undefined,
+    async (from, to) => {
+      moves.push([from, to]);
+    },
+  );
+  const transfer = new Map() as unknown as DataTransfer;
+  const token = { isCancellationRequested: false } as CancellationToken;
+  const drag = () => controller.handleDrag!(["device"], transfer, token);
+  const drop = (cancel = token) =>
+    controller.handleDrop!("hall", transfer, cancel);
+  await drag();
+  await drop();
+  await drop();
+  await drag();
+  active = {} as Remote;
+  await drop();
+  await drag();
+  await drop({ ...token, isCancellationRequested: true });
+  assert.deepEqual(moves, [["device", "hall"]]);
+});

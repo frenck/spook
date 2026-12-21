@@ -1,3 +1,4 @@
+import { t } from "../../i18n.ts";
 import { CST, Lexer } from "yaml";
 
 // Home Assistant receives a managed object as plain data and renders it again
@@ -46,10 +47,11 @@ export function findLosses(text: string): Loss[] {
 }
 
 const warnings: Record<LossKind, string> = {
-  comment:
+  comment: t(
     "Home Assistant discards this comment and the original YAML formatting when you save.",
-  anchor: "Home Assistant saves the value without this YAML anchor.",
-  directive: "Home Assistant discards this YAML directive when you save.",
+  ),
+  anchor: t("Home Assistant saves the value without this YAML anchor."),
+  directive: t("Home Assistant discards this YAML directive when you save."),
 };
 
 // The comment preference applies only to diagnostics. Save review still

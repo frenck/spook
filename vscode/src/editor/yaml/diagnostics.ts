@@ -1,10 +1,21 @@
+import { syntaxMessage } from "./syntax-message.ts";
+import { t } from "../../i18n.ts";
 import { isMap, isNode, isScalar, isSeq, parseDocument, visit } from "yaml";
 import type { DocumentKind } from "../drafts/draft.ts";
 
-type Problem = { start: number; end: number; message: string; code?: string };
+type Problem = {
+  start: number;
+  end: number;
+  message: string;
+  code?: string;
+  original?: string;
+};
 
-export function diagnostics(text: string, kind: DocumentKind): Problem[] {
-  const doc = parseDocument(text, { stringKeys: true, prettyErrors: false });
+export function diagnostics(
+  text: string,
+  kind: DocumentKind,
+  doc = parseDocument(text, { stringKeys: true, prettyErrors: false }),
+): Problem[] {
   const problems: Problem[] = [];
   function report(start: number, end: number, message: string, code?: string) {
     // At EOF the YAML parser may point one character past the document.
@@ -12,8 +23,11 @@ export function diagnostics(text: string, kind: DocumentKind): Problem[] {
     end = Math.min(text.length, Math.max(start + 1, end));
     problems.push({ start, end, message, ...(code && { code }) });
   }
-  for (const { pos, message } of doc.errors)
-    report(pos[0], pos[1], message, "yaml.syntax");
+  for (const { pos, message, code } of doc.errors) {
+    const localized = syntaxMessage(code, message);
+    report(pos[0], pos[1], localized, "yaml.syntax");
+    if (localized !== message) problems[problems.length - 1].original = message;
+  }
   for (const { pos, message } of doc.warnings) report(pos[0], pos[1], message);
   if (problems.length) return problems;
 
@@ -25,13 +39,13 @@ export function diagnostics(text: string, kind: DocumentKind): Problem[] {
   }
   if (!isMap(root)) {
     const start = root?.range?.[0] ?? 0;
-    report(start, start + 1, "The draft must be a YAML mapping.");
+    report(start, start + 1, t("The draft must be a YAML mapping."));
     return problems;
   }
 
   visit(doc, {
     Alias(_, node) {
-      mark(node, "Replace this YAML alias with the value it references.");
+      mark(node, t("Replace this YAML alias with the value it references."));
     },
     Scalar(_, node) {
       const n = node.value;
@@ -42,7 +56,7 @@ export function diagnostics(text: string, kind: DocumentKind): Problem[] {
       )
         mark(
           node,
-          "Use a quoted string for numbers outside the JSON number range.",
+          t("Use a quoted string for numbers outside the JSON number range."),
         );
     },
   });
@@ -52,14 +66,31 @@ export function diagnostics(text: string, kind: DocumentKind): Problem[] {
     root.items.map(({ key }) => [isScalar(key) ? key.value : undefined, key]),
   );
   const first = root.items[0]?.key;
+  if (kind === "scene") {
+    if (root.has("id"))
+      mark(
+        keys.get("id"),
+        t("Spook keeps the stored ID separately. Remove the top-level id."),
+      );
+    const name: unknown = root.get("name");
+    if (typeof name !== "string" || !name.trim())
+      mark(keys.get("name") ?? first, t("Give the scene a name."));
+    const entities = root.get("entities", true);
+    if (!isMap(entities) || !entities.items.length)
+      mark(
+        keys.get("entities") ?? first,
+        t("Add at least one entity and its desired state under entities."),
+      );
+    return problems;
+  }
   if (kind === "dashboard") {
     const views = root.get("views", true);
     if (root.has("views")) {
       if (!isSeq(views))
-        mark(keys.get("views"), "Dashboard views must be a list.");
+        mark(keys.get("views"), t("Dashboard views must be a list."));
       else
         for (const view of views.items)
-          if (!isMap(view)) mark(view, "Each view must be a mapping.");
+          if (!isMap(view)) mark(view, t("Each view must be a mapping."));
     }
     if (root.has("strategy")) {
       const strategy = root.get("strategy", true);
@@ -67,22 +98,24 @@ export function diagnostics(text: string, kind: DocumentKind): Problem[] {
       if (typeof type !== "string" || !type.trim())
         mark(
           keys.get("strategy"),
-          "A dashboard strategy needs a non-empty type.",
+          t("A dashboard strategy needs a non-empty type."),
         );
       if (isSeq(views) && views.items.length)
         mark(
           keys.get("views"),
-          "A strategy generates its own views. Remove the explicit views or the strategy.",
+          t(
+            "A strategy generates its own views. Remove the explicit views or the strategy.",
+          ),
         );
     } else if (!root.has("views"))
-      mark(first, "Add views or a strategy to the dashboard.");
+      mark(first, t("Add views or a strategy to the dashboard."));
     return problems;
   }
 
   if (root.has("id"))
     mark(
       keys.get("id"),
-      "Spook keeps the stored ID separately. Remove the top-level id.",
+      t("Spook keeps the stored ID separately. Remove the top-level id."),
     );
   if (root.has("use_blueprint")) return problems;
 
@@ -90,13 +123,14 @@ export function diagnostics(text: string, kind: DocumentKind): Problem[] {
   const checkSection = (key: string, legacy?: string) => {
     const name = legacy && !root.has(key) ? legacy : key;
     if (!root.has(name)) {
-      mark(first, `Add the required ${key} section.`);
+      mark(first, t("Add the required {0} section.", key));
       return;
     }
     const section = root.get(name, true);
     if (isScalar(section) && section.value === null) return;
     for (const item of isSeq(section) ? section.items : [section])
-      if (!isMap(item)) mark(item, `Each item in ${name} must be a mapping.`);
+      if (!isMap(item))
+        mark(item, t("Each item in {0} must be a mapping.", name));
   };
   if (kind === "script") checkSection("sequence");
   else {

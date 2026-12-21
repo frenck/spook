@@ -1,5 +1,19 @@
+import {
+  compareText,
+  countText,
+  locale as displayLocale,
+  t,
+} from "../../i18n.ts";
+import type { DocumentRef } from "../drafts/draft.ts";
 import { validLinkId } from "../../connection/entity-link.ts";
-import { yamlLocation, type YamlLocation } from "./locations.ts";
+import { configuration } from "../configuration/paths.ts";
+import {
+  locationLabel,
+  repairFile,
+  yamlLocations,
+  yamlLocation,
+  type YamlLocation,
+} from "./locations.ts";
 import { mapping } from "../../protocol/values.ts";
 import { clip, headline, redact, safeLink } from "./redaction.ts";
 
@@ -18,6 +32,7 @@ export interface Repair {
   domain: string;
   issueId: string;
   objectLabel?: string;
+  document?: DocumentRef;
   location?: YamlLocation;
   severity: Severity;
   title: string;
@@ -108,7 +123,7 @@ function milliseconds(value: unknown) {
   }
 }
 
-function placeholders(value: unknown) {
+export function placeholders(value: unknown) {
   const result: Record<string, string> = {};
   if (!mapping(value)) return result;
   for (const [key, item] of Object.entries(value))
@@ -119,7 +134,7 @@ function placeholders(value: unknown) {
 
 // Translations carry `{name}` placeholders, and sometimes ICU plural syntax
 // that is not worth interpreting here. Those fall back to a plain title.
-function fill(template: string, values: Record<string, string>) {
+export function fill(template: string, values: Record<string, string>) {
   return template.replace(/\{(\w+)\}/g, (whole, key: string) =>
     Object.hasOwn(values, key) ? values[key] : whole,
   );
@@ -163,7 +178,7 @@ export function integrationOptions(repairs: Repair[], logs: LogEntry[]) {
   }
   for (const repair of repairs) add(repair.integration, "repairs");
   for (const entry of logs) add(entry.integration, "logs");
-  return [...options.values()].sort((a, b) => a.domain.localeCompare(b.domain));
+  return [...options.values()].sort((a, b) => compareText(a.domain, b.domain));
 }
 
 function severity(value: unknown): Severity {
@@ -172,17 +187,55 @@ function severity(value: unknown): Severity {
 
 // Only use identifiers reported by the repair. Titles can collide, and
 // descriptions can mention several other objects or include private data.
+function dashboardPath(values: Record<string, string>) {
+  if (!values.dashboard || !values.edit) return;
+  const path = /^\/([a-z0-9_-]{1,128})\/[^/?#]*\?edit=1$/.exec(
+    values.edit,
+  )?.[1];
+  if (path && redact(path) === path) return path;
+}
+
+function repairDocument(
+  domain: string,
+  issueDomain: string,
+  values: Record<string, string>,
+): DocumentRef | undefined {
+  if (domain !== "spook") return;
+  if (values.dashboard) {
+    const id = dashboardPath(values);
+    if (id && !values.entity_id && (!issueDomain || issueDomain === "lovelace"))
+      return { kind: "dashboard", id };
+    return;
+  }
+  const id = values.entity_id;
+  if (!validLinkId("entity", id) || redact(id) !== id) return;
+  const kind = id.split(".")[0];
+  if (
+    (kind === "automation" || kind === "script") &&
+    (!issueDomain || issueDomain === kind)
+  )
+    return { kind, id };
+}
+
 function repairObject(values: Record<string, string>, location?: YamlLocation) {
   const id = values.entity_id;
   if (validLinkId("entity", id) && redact(id) === id) return id;
-  if (values.dashboard && values.edit) {
-    const path = /^\/([a-z0-9_-]{1,128})\/[^/?#]*\?edit=1$/.exec(
-      values.edit,
-    )?.[1];
-    if (path && redact(path) === path) return "Dashboard · " + path;
-  }
+  const path = dashboardPath(values);
+  if (path) return t("Dashboard") + " · " + path;
   if (location) return "YAML · " + location.path;
 }
+
+// Keep raw registry addresses and translations out of diagnostics, chat and webviews.
+export const repairTargets = new WeakMap<
+  Repair,
+  {
+    domain: string;
+    issueId: string;
+    prefix: string;
+    translations: Record<string, unknown>;
+    values: Record<string, string>;
+  }
+>();
 
 export function parseRepairs(
   value: unknown,
@@ -210,12 +263,31 @@ export function parseRepairs(
     const base = redact(domain + "/" + issueId);
     const index = keys.get(base) ?? 0;
     keys.set(base, index + 1);
-    const file = values.config_file;
-    const line = values.line;
-    const location =
-      file && line ? yamlLocation(redact(file), line) : undefined;
-    repairs.push({
+    const document = repairDocument(domain, issueDomain, values);
+    const body = description
+      ? clip(redact(fill(description, values)), messageLimit)
+      : undefined;
+    let location: YamlLocation | undefined;
+    if (domain === "http" && issueId === "yaml_still_present_after_migration") {
+      location = { path: configuration, line: 1, section: "http" };
+    } else if (values.config_file !== undefined) {
+      if (redact(values.config_file) === values.config_file)
+        location = yamlLocation(values.config_file, values.line ?? "1");
+    } else if (
+      body &&
+      !document &&
+      description.length <= messageLimit &&
+      !/\.ya?ml\b/i.test(filledTitle) &&
+      !yamlLocations([body]).length
+    ) {
+      // Only offer a literal that survives interpolation, redaction and clipping.
+      const candidate = repairFile(description);
+      if (candidate && repairFile(body)?.path === candidate.path)
+        location = candidate;
+    }
+    const repair: Repair = {
       ...(location && { location }),
+      ...(document && { document }),
       key: index + "/" + base,
       domain: redact(issueDomain || domain),
       issueId: redact(issueId),
@@ -229,9 +301,7 @@ export function parseRepairs(
         ),
         200,
       ),
-      description: description
-        ? clip(redact(fill(description, values)), messageLimit)
-        : undefined,
+      description: body,
       fixable: item.is_fixable === true,
       ignored:
         item.ignored === true || typeof item.dismissed_version === "string",
@@ -239,7 +309,16 @@ export function parseRepairs(
       breaksIn: breaksIn ? clip(redact(breaksIn), 40) : undefined,
       link: safeLink(item.learn_more_url),
       integration: integrationDomain(issueDomain || domain),
-    });
+    };
+    repairs.push(repair);
+    if (repair.fixable && !repair.ignored)
+      repairTargets.set(repair, {
+        domain,
+        issueId,
+        prefix: prefix + "fix_flow.",
+        translations,
+        values,
+      });
   }
   return repairs;
 }
@@ -329,7 +408,7 @@ export function visibleRepairs(repairs: Repair[], filters: Filters) {
     (a, b) =>
       severityRank[b.severity] - severityRank[a.severity] ||
       (b.created ?? 0) - (a.created ?? 0) ||
-      a.title.localeCompare(b.title),
+      compareText(a.title, b.title),
   );
 }
 
@@ -378,27 +457,38 @@ export function repairsSummary(
   filters: Filters,
 ) {
   const ignored = repairs.filter((repair) => repair.ignored).length;
-  const parts = [String(shown)];
-  if (ignored && filters.ignored) parts.push(`${ignored} ignored`);
-  else if (ignored) parts.push(`${ignored} ignored hidden`);
+  const parts = [shown.toLocaleString(displayLocale)];
+  if (ignored && filters.ignored)
+    parts.push(t("{0} ignored", ignored.toLocaleString(displayLocale)));
+  else if (ignored)
+    parts.push(t("{0} ignored hidden", ignored.toLocaleString(displayLocale)));
   return parts.join(" · ");
 }
 
 export function logsSummary(logs: LogEntry[], shown: number) {
-  return shown === logs.length ? String(shown) : `${shown} of ${logs.length}`;
+  return shown === logs.length
+    ? shown.toLocaleString(displayLocale)
+    : t(
+        "{0} of {1}",
+        shown.toLocaleString(displayLocale),
+        logs.length.toLocaleString(displayLocale),
+      );
 }
 
 export function filterSummary(filters: Filters) {
   const parts: string[] = [];
   const domain = integrationDomain(filters.integration);
-  if (domain) parts.push("integration " + domain);
-  if (filters.errorsOnly) parts.push("warnings hidden");
-  if (filters.ignored) parts.push("showing ignored repairs");
+  if (domain) parts.push(t("integration {0}", domain));
+  if (filters.errorsOnly) parts.push(t("warnings hidden"));
+  if (filters.ignored) parts.push(t("showing ignored repairs"));
   if (filters.period)
     parts.push(
-      `logs from the ${logPeriods[filters.period].label.toLowerCase()}`,
+      t(
+        "logs from the {0}",
+        t(logPeriods[filters.period].label).toLocaleLowerCase(displayLocale),
+      ),
     );
-  if (filters.text) parts.push(`matching “${clip(filters.text, 30)}”`);
+  if (filters.text) parts.push(t("matching “{0}”", clip(filters.text, 30)));
   return parts.join(" · ");
 }
 
@@ -414,7 +504,7 @@ function sameDay(a: Date, b: Date) {
 export function clock(
   time: number | undefined,
   now: number,
-  locale?: string,
+  locale = displayLocale,
   timeZone?: string,
 ) {
   if (time === undefined) return "";
@@ -437,7 +527,7 @@ export function clock(
   ).format(when);
 }
 
-function stamp(time: number | undefined) {
+export function stamp(time: number | undefined) {
   return time === undefined
     ? ""
     : new Date(time)
@@ -448,8 +538,8 @@ function stamp(time: number | undefined) {
 
 export function repairDescription(repair: Repair) {
   const parts = [repair.domain];
-  if (repair.ignored) parts.push("Ignored");
-  else if (repair.fixable) parts.push("Fixable");
+  if (repair.ignored) parts.push(t("Ignored"));
+  else if (repair.fixable) parts.push(t("Fixable"));
   return parts.join(" · ");
 }
 
@@ -460,70 +550,105 @@ export function logTitle(entry: LogEntry) {
 export function logDescription(entry: LogEntry, now: number, spoken = false) {
   const parts = [entry.integration ?? entry.logger];
   const when = clock(entry.last ?? entry.first, now);
-  if (when) parts.push(entry.last === undefined ? "First seen " + when : when);
+  if (when)
+    parts.push(entry.last === undefined ? t("First seen {0}", when) : when);
   if (spoken)
-    parts.push(
-      entry.count === 1 ? "1 occurrence" : `${entry.count} occurrences`,
-    );
-  else if (entry.count > 1) parts.push(`×${entry.count}`);
+    parts.push(countText(entry.count, "{0} occurrence", "{0} occurrences"));
+  else if (entry.count > 1)
+    parts.push(`×${entry.count.toLocaleString(displayLocale)}`);
   return parts.join(" · ");
 }
 
-function capitalize(value: string) {
-  return value[0].toUpperCase() + value.slice(1);
+export function severityLabel(severity: Severity) {
+  return severity === "critical"
+    ? t("Critical")
+    : severity === "error"
+      ? t("Error")
+      : t("Warning");
+}
+
+// Only translate known log levels. A custom logger can supply arbitrary text.
+export function levelLabel(level: string) {
+  switch (level) {
+    case "CRITICAL":
+      return t("Critical").toLocaleUpperCase(displayLocale);
+    case "ERROR":
+      return t("Error").toLocaleUpperCase(displayLocale);
+    case "WARNING":
+      return t("Warning").toLocaleUpperCase(displayLocale);
+    case "FATAL":
+      return t("Fatal").toLocaleUpperCase(displayLocale);
+    case "DEBUG":
+      return t("Debug").toLocaleUpperCase(displayLocale);
+    case "INFO":
+      return t("Info").toLocaleUpperCase(displayLocale);
+    default:
+      return level;
+  }
 }
 
 export function repairTooltip(repair: Repair) {
   const lines = [repair.title, ""];
-  lines.push(`${capitalize(repair.severity)} · ${repair.domain}`);
-  if (repair.ignored) lines.push("Ignored in Home Assistant");
-  if (repair.fixable) lines.push("Can be fixed in Home Assistant");
-  if (repair.breaksIn) lines.push(`Breaks in ${repair.breaksIn}`);
+  lines.push(`${severityLabel(repair.severity)} · ${repair.domain}`);
+  if (repair.ignored) lines.push(t("Ignored in Home Assistant"));
+  if (repair.fixable) lines.push(t("Can be fixed in Home Assistant"));
+  if (repair.breaksIn) lines.push(t("Breaks in {0}", repair.breaksIn));
   return lines.join("\n");
 }
 
 export function logTooltip(entry: LogEntry) {
   const lines = [clip(entry.messages[0], 400), ""];
-  lines.push(`${entry.level} · ${entry.logger}`);
+  lines.push(`${levelLabel(entry.level)} · ${entry.logger}`);
   if (entry.source) lines.push(entry.source);
-  if (entry.count > 1) lines.push(`Seen ${entry.count} times`);
-  if (entry.exception) lines.push("Includes a traceback");
+  if (entry.count > 1)
+    lines.push(countText(entry.count, "Seen {0} time", "Seen {0} times"));
+  if (entry.exception) lines.push(t("Includes a traceback"));
   return lines.join("\n");
+}
+
+function field(label: string, value: string) {
+  return t("{0}: {1}", label, value);
 }
 
 export function repairDetails(repair: Repair) {
   const lines = [
     `# ${repair.title}`,
     "",
-    `Severity: ${capitalize(repair.severity)}`,
-    `Integration: ${repair.domain}`,
-    `Issue: ${repair.issueId}`,
-    `Fixable in Home Assistant: ${repair.fixable ? "yes" : "no"}`,
-    `Ignored: ${repair.ignored ? "yes" : "no"}`,
+    field(t("Severity"), severityLabel(repair.severity)),
+    field(t("Integration"), repair.domain),
+    field(t("Issue"), repair.issueId),
+    field(t("Fixable in Home Assistant"), repair.fixable ? t("Yes") : t("No")),
+    field(t("Ignored"), repair.ignored ? t("Yes") : t("No")),
   ];
   if (repair.created !== undefined)
-    lines.push(`Created: ${stamp(repair.created)}`);
-  if (repair.breaksIn) lines.push(`Breaks in: ${repair.breaksIn}`);
+    lines.push(field(t("Created"), stamp(repair.created)));
+  if (repair.breaksIn) lines.push(field(t("Breaks in"), repair.breaksIn));
   if (repair.location)
-    lines.push(
-      `Configuration: ${repair.location.path}, line ${repair.location.line}`,
-    );
-  if (repair.link) lines.push(`Learn more: ${repair.link}`);
+    lines.push(field(t("Configuration"), locationLabel(repair.location)));
+  if (repair.link) lines.push(field(t("Learn more"), repair.link));
   if (repair.description) lines.push("", repair.description);
   return lines.join("\n") + "\n";
 }
 
 export function logDetails(entry: LogEntry) {
-  const lines = [`Level: ${entry.level}`, `Logger: ${entry.logger}`];
-  if (entry.source) lines.push(`Source: ${entry.source}`);
-  lines.push(`Occurrences: ${entry.count}`);
-  if (entry.first !== undefined) lines.push(`First: ${stamp(entry.first)}`);
-  if (entry.last !== undefined) lines.push(`Last: ${stamp(entry.last)}`);
-  lines.push("", entry.messages.length > 1 ? "Messages:" : "Message:");
+  const lines = [
+    field(t("Level"), levelLabel(entry.level)),
+    field(t("Logger"), entry.logger),
+  ];
+  if (entry.source) lines.push(field(t("Source"), entry.source));
+  lines.push(
+    field(t("Occurrences"), entry.count.toLocaleString(displayLocale)),
+  );
+  if (entry.first !== undefined)
+    lines.push(field(t("First"), stamp(entry.first)));
+  if (entry.last !== undefined) lines.push(field(t("Last"), stamp(entry.last)));
+  lines.push("", entry.messages.length > 1 ? t("Messages:") : t("Message:"));
   for (const [index, message] of entry.messages.entries())
     lines.push(
-      entry.messages.length > 1 ? `${index + 1}. ${message}` : message,
+      entry.messages.length > 1
+        ? `${(index + 1).toLocaleString(displayLocale)}. ${message}`
+        : message,
     );
-  if (entry.exception) lines.push("", "Traceback:", entry.exception);
+  if (entry.exception) lines.push("", t("Traceback:"), entry.exception);
   return lines.join("\n") + "\n";
 }

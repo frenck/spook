@@ -5,6 +5,7 @@ import { parseDocument, visit } from "yaml";
 export function numberRange(
   text: string,
   offset: number,
+  document?: ReturnType<typeof parseDocument>,
 ): { start: number; end: number } | undefined {
   if (
     offset < 0 ||
@@ -12,11 +13,13 @@ export function numberRange(
     !/[\d+.-]/.test(text.slice(Math.max(0, offset - 1), offset + 1))
   )
     return;
-  const doc = parseDocument(text, {
-    stringKeys: true,
-    prettyErrors: false,
-    logLevel: "error",
-  });
+  const doc =
+    document ??
+    parseDocument(text, {
+      stringKeys: true,
+      prettyErrors: false,
+      logLevel: "error",
+    });
   if (doc.errors.length) return;
   let result: { start: number; end: number } | undefined;
   visit(doc, {

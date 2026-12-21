@@ -1,9 +1,10 @@
+import { t } from "../../../i18n.ts";
 import { isMap, parseDocument, type YAMLMap } from "yaml";
 import type { DocumentKind } from "../../drafts/draft.ts";
 import { variablesIn } from "../../variables/variable-scope.ts";
 
 function member(name: string, detail: string, description: string) {
-  return { name, detail, description };
+  return { name, detail: t(detail), description: t(description) };
 }
 
 export function runtimeMembers(
@@ -61,11 +62,23 @@ export function runtimeMembers(
   // Automations and scripts capture State.as_dict(), not a live TemplateState.
   if (name === "this")
     return [
-      member("entity_id", "Entity ID", `Entity ID of this ${kind}.`),
+      member(
+        "entity_id",
+        "Entity ID",
+        kind === "automation"
+          ? "Entity ID of this automation."
+          : kind === "script"
+            ? "Entity ID of this script."
+            : "Entity ID of this scene.",
+      ),
       member(
         "state",
         "State",
-        `State of this ${kind} when Home Assistant captured it.`,
+        kind === "automation"
+          ? "State of this automation when Home Assistant captured it."
+          : kind === "script"
+            ? "State of this script when Home Assistant captured it."
+            : "State of this scene when Home Assistant captured it.",
       ),
       member(
         "attributes",

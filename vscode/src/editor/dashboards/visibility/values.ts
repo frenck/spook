@@ -1,3 +1,4 @@
+import { t } from "../../../i18n.ts";
 import { isScalar, isSeq, type YAMLMap } from "yaml";
 import { typo } from "../../validation/input-schema.ts";
 import { visibilityChoices } from "./catalog.ts";
@@ -46,10 +47,10 @@ export function valueProblems(row: YAMLMap, text: string): Problem[] {
       end,
       code: "dashboard.visibility.option",
       message:
-        (time ? "Unknown weekday." : "Unknown location match mode.") +
+        (time ? t("Unknown weekday.") : t("Unknown location match mode.")) +
         (replacement
-          ? " Did you mean “" + replacement + "”?"
-          : " Choose " + choices.join(", ") + "."),
+          ? t(" Did you mean “{0}”?", replacement)
+          : t(" Choose {0}.", choices.join(", "))),
       ...(replacement && { replacement }),
     });
   }

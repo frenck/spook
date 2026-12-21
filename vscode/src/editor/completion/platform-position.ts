@@ -133,7 +133,11 @@ export function platformPosition(text: string, cursor: number) {
   );
 }
 
-export function automationPosition(text: string, cursor: number) {
+export function automationPosition(
+  text: string,
+  cursor: number,
+  original?: ReturnType<typeof parseDocument>,
+) {
   return positionAt(
     text,
     cursor,
@@ -141,5 +145,6 @@ export function automationPosition(text: string, cursor: number) {
       targetContext(root, offset) ??
       context(root, offset, text) ??
       actionContext(root, offset),
+    original,
   );
 }

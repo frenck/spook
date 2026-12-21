@@ -1,3 +1,5 @@
+import { t } from "../../../i18n.ts";
+import { parallelSibling } from "./parallel.ts";
 import type { Remote } from "../../../connection/session.ts";
 import { mapping } from "../../../protocol/values.ts";
 import { editorAPI } from "../../drafts/api.ts";
@@ -5,9 +7,9 @@ import { parseDraft, type Draft } from "../../drafts/draft.ts";
 import { stepChanges, type ChangeRow } from "../step-changes.ts";
 import { recordedRun, timestamp, type RecordedVisit } from "../trace-data.ts";
 import { traceRanges } from "../trace-paths.ts";
+import type { Variable } from "./scope.ts";
 
 type Domain = "automation" | "script";
-type Variable = { name: string; value: string; children?: Variable[] };
 
 function variable({ label, description, children }: ChangeRow): Variable {
   return {
@@ -35,10 +37,16 @@ function actionLines(
   const paths: string[] = [];
   function walk(prefix: string, steps: unknown): boolean {
     for (const [index, step] of list(steps).entries()) {
-      // Continue and stop affect a whole run, not a single parallel branch.
-      if (!mapping(step) || Object.hasOwn(step, "parallel")) return false;
+      if (!mapping(step)) return false;
       const path = prefix + "/" + index;
       paths.push(path);
+      for (const [i, branch] of list(step.parallel).entries()) {
+        const actions =
+          mapping(branch) && Object.hasOwn(branch, "sequence")
+            ? branch.sequence
+            : branch;
+        if (!walk(path + "/parallel/" + i + "/sequence", actions)) return false;
+      }
       for (const field of ["then", "else", "default", "sequence"])
         if (!walk(path + "/" + field, step[field])) return false;
       if (
@@ -60,10 +68,18 @@ function actionLines(
       ? !walk("sequence", config.sequence)
       : !walk("action", config.actions ?? config.action)
   )
-    return;
-  if (!paths.length) return;
+    return t(
+      "The debugger could not identify each action. Check the action list in Problems.",
+    );
+  if (!paths.length)
+    return t(
+      "There are no actions to pause on. Add an action and save before debugging.",
+    );
   const ranges = traceRanges(text, domain, paths);
-  if (ranges.size !== paths.length) return;
+  if (ranges.size !== paths.length)
+    return t(
+      "The debugger could not map every action to the saved YAML. Put each action on its own line.",
+    );
   const lines = new Map<string, number>();
   let line = 1,
     offset = 0;
@@ -73,13 +89,31 @@ function actionLines(
     const before = line;
     while (offset < start) if (text[offset++] === "\n") line++;
     // Two actions on a single flow-style line are ambiguous in the gutter.
-    if (lines.size && line === before) return;
+    if (lines.size && line === before)
+      return t(
+        "Several actions share a line. Put each action on its own line and save before debugging.",
+      );
     lines.set(path, line);
   }
   return lines;
 }
 
-export async function debugSource(remote: Remote, draft: Draft, text: string) {
+export type DebugProblem = {
+  message: string;
+  action?: "save" | "runs" | "compare" | "resolve" | "open";
+};
+
+export async function debugSource(
+  remote: Remote,
+  draft: Draft,
+  text: string,
+  report?: (problem: DebugProblem) => void,
+  dirty = false,
+) {
+  function reject(message: string, action?: DebugProblem["action"]) {
+    report?.({ message, action });
+    return undefined;
+  }
   const { kind: domain, key, revision, ref } = draft;
   function clean() {
     return (
@@ -94,17 +128,83 @@ export async function debugSource(remote: Remote, draft: Draft, text: string) {
       draft.fileText === text
     );
   }
-  if (domain === "dashboard" || !key || !revision || draft.isNew || !clean())
-    return;
+  if (domain === "dashboard" || domain === "scene")
+    return reject(
+      t("Live debugging is available for automations and scripts."),
+      "open",
+    );
+  if (draft.home !== remote.home)
+    return reject(
+      t(
+        "This draft belongs to another home. Reconnect to its home before debugging.",
+      ),
+    );
+  if (draft.busy)
+    return reject(
+      t(
+        "This draft is busy. Wait for the current operation to finish and try again.",
+      ),
+    );
+  if (draft.accessIssue)
+    return reject(
+      t(
+        "This draft is no longer available at its saved address. Open the current item from Home Assistant.",
+      ),
+      "open",
+    );
+  if (draft.conflict)
+    return reject(
+      t(
+        "The saved version changed. Resolve the conflicting edits before debugging.",
+      ),
+      "resolve",
+    );
+  if (draft.isNew)
+    return reject(
+      domain === "script"
+        ? t("Save this new script to Home Assistant before debugging.")
+        : t("Save this new automation to Home Assistant before debugging."),
+      "save",
+    );
+  if (!key || !revision)
+    return reject(
+      t("This draft has no saved revision. Reopen it from Home Assistant."),
+      "open",
+    );
+  if (dirty || !clean())
+    return reject(
+      t(
+        "The debugger follows the version running in Home Assistant. Save your local edits first.",
+      ),
+      "save",
+    );
+  let config;
   try {
-    const config = parseDraft(text, domain);
-    if (
-      Object.hasOwn(config, "use_blueprint") ||
-      (mapping(config.trace) && Number(config.trace.stored_traces) === 0)
-    )
-      return;
-    const paths = actionLines(text, domain, config);
-    if (!paths) return;
+    config = parseDraft(text, domain);
+  } catch {
+    return reject(
+      t(
+        "The debugger could not read this YAML. Check Problems and fix the draft before debugging.",
+      ),
+    );
+  }
+  try {
+    if (Object.hasOwn(config, "use_blueprint"))
+      return reject(
+        t(
+          "Blueprint instances run generated actions. Inspect a recorded run to see what happened.",
+        ),
+        "runs",
+      );
+    if (mapping(config.trace) && Number(config.trace.stored_traces) === 0)
+      return reject(
+        t(
+          "Trace storage is disabled. Set trace.stored_traces to a positive number and save before debugging.",
+        ),
+      );
+    const mapped = actionLines(text, domain, config);
+    if (typeof mapped === "string") return reject(mapped, "runs");
+    const paths = mapped;
     const api = editorAPI(
       () => remote,
       async () => undefined,
@@ -112,19 +212,33 @@ export async function debugSource(remote: Remote, draft: Draft, text: string) {
     const saved = await draft.remote(api);
     // Mapping order matters for variables that use earlier bindings.
     const expected = JSON.stringify(config);
+    if (!clean())
+      return reject(
+        t(
+          "The draft changed while checking it. Review your edits and try again.",
+        ),
+      );
+    if (saved.ownership !== "managed")
+      return reject(
+        t("Live debugging requires a UI-managed automation or script."),
+        "open",
+      );
     if (
-      !clean() ||
-      saved.ownership !== "managed" ||
       saved.revision !== revision ||
       JSON.stringify(saved.config) !== expected
     )
-      return;
+      return reject(
+        t(
+          "The saved version in Home Assistant differs from this draft. Compare the versions before debugging.",
+        ),
+        "compare",
+      );
 
     async function inspect(
       runId: string,
       path: string,
     ): Promise<Inspection | undefined> {
-      if (!clean() || !runId || !paths?.has(path)) return;
+      if (!clean() || !runId || !paths.has(path)) return;
       const value = await remote.client
         .request("trace/get", { domain, item_id: key, run_id: runId })
         .catch(() => undefined);
@@ -140,13 +254,19 @@ export async function debugSource(remote: Remote, draft: Draft, text: string) {
       if (!trace || JSON.stringify(trace.config) !== expected) return;
       // last_step is the last distinct dictionary key. On a loop revisit
       // the most recent entry can belong to an earlier key.
-      const last = trace.steps.at(-1);
+      // Sibling branches can advance while this branch is paused. Verify
+      // its own latest visit and never attribute another branch's changes.
+      const parallel = path.includes("/parallel/");
+      const steps = parallel
+        ? trace.steps.filter((step) => !parallelSibling(path, step.path))
+        : trace.steps;
+      const last = steps.at(-1);
       const visits = value.trace[path];
       const entry = Array.isArray(visits) ? visits.at(-1) : undefined;
       if (
         !last ||
         last.path !== path ||
-        trace.steps.at(-2)?.time === last.time ||
+        steps.at(-2)?.time === last.time ||
         !mapping(entry) ||
         entry.path !== path ||
         timestamp(entry.timestamp) !== last.time ||
@@ -165,7 +285,6 @@ export async function debugSource(remote: Remote, draft: Draft, text: string) {
       // Earlier visits can belong to a different iteration or scope. Keep
       // their changes separate and omit visits whose order is ambiguous.
       const earlier: Inspection["earlier"] = [];
-      const { steps } = trace;
       // stepChanges searches a path's visits. Avoid repeatedly scanning a
       // long loop with no deltas by indexing candidate timestamps once.
       const changed = new Set<number>();
@@ -196,6 +315,11 @@ export async function debugSource(remote: Remote, draft: Draft, text: string) {
     }
     return { domain, key, paths, inspect };
   } catch {
-    return;
+    return reject(
+      t(
+        "Could not verify the saved version. Check the Home Assistant connection and reopen the item.",
+      ),
+      "open",
+    );
   }
 }

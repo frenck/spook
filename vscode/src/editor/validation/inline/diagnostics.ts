@@ -1,3 +1,4 @@
+import { t } from "../../../i18n.ts";
 import {
   DiagnosticSeverity,
   Disposable,
@@ -55,7 +56,9 @@ function messages(doc: TextDocument, errorsOnly: boolean): DecorationOptions[] {
           color: new ThemeColor(
             error ? "editorError.foreground" : "editorWarning.foreground",
           ),
-          contentText: (error ? "Error · " : "Warning · ") + text,
+          contentText: error
+            ? t("Error · {0}", text)
+            : t("Warning · {0}", text),
         },
       },
     };

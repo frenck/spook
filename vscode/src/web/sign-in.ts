@@ -1,3 +1,5 @@
+import { parseCallback } from "../connection/oauth-callback.ts";
+import { t } from "../i18n.ts";
 import {
   env,
   ProgressLocation,
@@ -6,14 +8,13 @@ import {
   type ExtensionContext,
 } from "vscode";
 import type { PendingLogin } from "../connection/controller.ts";
-import { homeURL } from "../connection/home.ts";
+import { homeURL, plainLAN } from "../connection/home.ts";
 import { callbackFor } from "./callback.ts";
 import { manualToken } from "../connection/manual-token.ts";
 import {
   authorizeUrl,
   challengeFor,
   exchangeCode,
-  parseCallback,
   randomToken,
 } from "./oauth.ts";
 import { Cancelled, SignInProblem } from "./problem.ts";
@@ -31,7 +32,7 @@ const waitTime = 180000;
 
 class TimedOut extends SignInProblem {
   constructor() {
-    super("timeout", "Home Assistant did not come back in time.");
+    super("timeout", t("Home Assistant did not come back in time."));
   }
 }
 
@@ -69,7 +70,7 @@ export function registerWebSignIn(context: ExtensionContext) {
           attempt.reject(
             new SignInProblem(
               "denied",
-              "Home Assistant did not allow the sign-in.",
+              t("Home Assistant did not allow the sign-in."),
             ),
           );
         }
@@ -112,7 +113,7 @@ export function registerWebSignIn(context: ExtensionContext) {
     // re-encode it and split it, while the editor opens a plain string as is.
     const opened = await env.openExternal(url as unknown as Uri);
     if (!opened) {
-      throw new SignInProblem("unavailable", "The browser did not open.");
+      throw new SignInProblem("unavailable", t("The browser did not open."));
     }
   }
 
@@ -121,7 +122,9 @@ export function registerWebSignIn(context: ExtensionContext) {
     if (!crypto?.subtle) {
       throw new SignInProblem(
         "unavailable",
-        "This editor page is not a secure context, so it cannot do the sign-in checks.",
+        t(
+          "This editor page is not a secure context, so it cannot do the sign-in checks.",
+        ),
       );
     }
 
@@ -164,7 +167,7 @@ export function registerWebSignIn(context: ExtensionContext) {
     return window.withProgress(
       {
         location: ProgressLocation.Notification,
-        title: "Sign in to Home Assistant in your browser",
+        title: t("Sign in to Home Assistant in your browser"),
         cancellable: true,
       },
       async (_, cancel) => {
@@ -198,20 +201,15 @@ export function registerWebSignIn(context: ExtensionContext) {
     try {
       home = homeURL(address);
     } catch {
-      void window.showErrorMessage("Enter a valid Home Assistant address.");
+      void window.showErrorMessage(t("Enter a valid Home Assistant address."));
       return;
     }
 
     // The editor page is https, and a browser blocks plain http to anything
     // but this machine.
-    const url = new URL(home);
-    if (
-      url.protocol === "http:" &&
-      url.hostname !== "localhost" &&
-      url.hostname !== "127.0.0.1"
-    ) {
+    if (plainLAN(new URL(home))) {
       void window.showErrorMessage(
-        "The web editor reaches Home Assistant over HTTPS, or on localhost.",
+        t("The web editor reaches Home Assistant over HTTPS, or on localhost."),
       );
       return;
     }
@@ -240,10 +238,10 @@ export function registerWebSignIn(context: ExtensionContext) {
         if (reason instanceof Cancelled || !current()) return;
         const token = await manualToken(
           home,
-          "Sign-in in the browser did not work. " +
+          t("Sign-in in the browser did not work. ") +
             (reason instanceof SignInProblem
               ? reason.message
-              : "Something went wrong."),
+              : t("Something went wrong.")),
           { confirmDestination: false, current },
         );
         return current() ? token : undefined;
@@ -271,7 +269,10 @@ export function registerWebSignIn(context: ExtensionContext) {
         async accept() {
           if (disposed || signal?.aborted || sessions.signal(home))
             return candidate.discard();
-          if (finish()) sessions.remember(home, { clientId, refreshToken });
+          if (finish()) {
+            sessions.remember(home, { clientId, refreshToken });
+            return sessions.repairWatch(home);
+          }
         },
         discard() {
           if (finish()) sessions.discard(home, refreshToken);

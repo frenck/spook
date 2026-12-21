@@ -42,8 +42,10 @@ export async function checkDebugger(page, home) {
       .first()
       .waitFor();
     assert.deepEqual(await list(), []);
-    await command("Spook: Attach Debugger");
-    await page.getByText("Attach to Test Home").last().click();
+    await page.keyboard.press("F5");
+    await page
+      .getByRole("button", { name: "Attach Debugger", exact: true })
+      .click();
     await until(async () => (await list()).length > 0);
     const script = { domain: "script", item_id: "trace_example" };
     assert.deepEqual(await list(), [
@@ -69,6 +71,19 @@ export async function checkDebugger(page, home) {
       .first()
       .waitFor();
     await command("Debug: Focus on Variables View");
+    const current = page
+      .getByRole("treeitem", { name: /Current variables/ })
+      .first();
+    await current.waitFor();
+    if ((await current.getAttribute("aria-expanded")) === "false") {
+      await current.locator(".monaco-tl-twistie").click();
+    }
+    await page
+      .getByRole("treeitem", { name: /count.*17/ })
+      .first()
+      .waitFor();
+    // Collapse the snapshot to inspect the earlier visit independently.
+    await current.locator(".monaco-tl-twistie").click();
     const history = page
       .getByRole("treeitem", { name: /Earlier change 1 .*sequence\/0/ })
       .first();

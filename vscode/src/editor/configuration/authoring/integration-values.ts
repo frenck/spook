@@ -1,6 +1,7 @@
 import { isScalar, parseDocument } from "yaml";
 import { fieldKey } from "../../completion/completion-items.ts";
 import { integrationScopes } from "./integration-scopes.ts";
+import { unitValues } from "./unit-values.ts";
 import type { Analysis } from "./types.ts";
 
 export function integrationValues(
@@ -9,15 +10,20 @@ export function integrationValues(
   area: string,
 ): ReturnType<NonNullable<Analysis["values"]>> {
   const line = text.lastIndexOf("\n", offset - 1) + 1;
-  const match = /^( *(?:- +)?)(\w+): +(["']?)([\w.-]*)$/.exec(
-    text.slice(line, offset),
-  );
+  const before = text.slice(line, offset);
+  const match =
+    /^( *(?:- +)?)(unit_of_measurement): +(["']?)([\p{L}\p{N}°%/⋅().$€¢-]*)$/u.exec(
+      before,
+    ) ?? /^( *(?:- +)?)(\w+): +(["']?)([\w.-]*)$/.exec(before);
   if (!match) return;
   const [, indent, key, quote, prefix] = match;
   const start = offset - quote.length - prefix.length;
   const newline = text.indexOf("\n", offset);
   const rest = text.slice(offset, newline < 0 ? text.length : newline);
-  const suffix = /^[\w.-]*/.exec(rest)![0];
+  const unit = key === "unit_of_measurement";
+  const suffix = (unit ? /^[\p{L}\p{N}°%/⋅().$€¢-]*/u : /^[\w.-]*/).exec(
+    rest,
+  )![0];
   const closed = quote && rest[suffix.length] === quote;
   // Only repair an unfinished quote at the end of the typed value. A
   // trailing comment or more text could still belong to the quoted string.
@@ -34,6 +40,20 @@ export function integrationValues(
     logLevel: "error",
   });
   if (doc.errors.length) return;
+  if (unit) {
+    const choices = unitValues(doc.contents, start, area);
+    if (!choices) return;
+    return {
+      start,
+      end,
+      key,
+      quote,
+      items: choices.map((label) => ({
+        label,
+        insert: fieldKey(label, quote),
+      })),
+    };
+  }
   for (const { map, schema } of integrationScopes(doc.contents, area)) {
     if (map.flow || map.tag || map.anchor || !Object.hasOwn(schema.fields, key))
       continue;

@@ -10,6 +10,17 @@ from pathlib import Path
 import re
 from typing import Any
 
+from homeassistant import const
+from homeassistant.components.number.const import (
+    DEVICE_CLASS_UNITS as NUMBER_UNITS,
+    NumberDeviceClass,
+)
+from homeassistant.components.sensor.const import (
+    DEVICE_CLASS_UNITS as SENSOR_UNITS,
+    SensorDeviceClass,
+)
+from homeassistant.generated.currencies import ACTIVE_CURRENCIES
+
 OUTPUT = (
     Path(__file__).parents[1]
     / "vscode/src/editor/configuration/authoring/integrations.json"
@@ -355,5 +366,46 @@ def render() -> str:
     return json.dumps(catalog(), ensure_ascii=False, sort_keys=True, indent=2) + "\n"
 
 
+def render_units() -> str:
+    """Keep the editor's unit suggestions in sync with both Core domains."""
+    units = {
+        str(unit)
+        for name, enum in vars(const).items()
+        if name.startswith("UnitOf")
+        for unit in enum
+    }
+    units.update(
+        (
+            const.REVOLUTIONS_PER_MINUTE,
+            const.UV_INDEX,
+            const.CURRENCY_EURO,
+            const.CURRENCY_DOLLAR,
+            const.CURRENCY_CENT,
+        )
+    )
+    catalog_units: Data = {}
+    for domain, classes, supported in (
+        ("sensor", SensorDeviceClass, SENSOR_UNITS),
+        ("number", NumberDeviceClass, NUMBER_UNITS),
+    ):
+        choices = {}
+        for device_class in classes:
+            values = {
+                str(unit)
+                for unit in supported.get(device_class, ())
+                if unit is not None
+            }
+            units.update(values)
+            choices[str(device_class)] = sorted(
+                ACTIVE_CURRENCIES if device_class == "monetary" else values
+            )
+        catalog_units[domain] = choices
+    catalog_units["all"] = sorted(units)
+    return (
+        json.dumps(catalog_units, ensure_ascii=False, sort_keys=True, indent=2) + "\n"
+    )
+
+
 if __name__ == "__main__":
+    OUTPUT.with_name("units.json").write_text(render_units(), encoding="utf-8")
     OUTPUT.write_text(render(), encoding="utf-8")

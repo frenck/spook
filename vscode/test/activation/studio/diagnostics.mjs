@@ -33,15 +33,29 @@ export async function checkDiagnostics(page, serverConfig) {
     await log.waitFor();
     const tree = page.getByRole("tree", { name: "Repairs and Logs" });
     await tree.and(page.locator(":focus")).waitFor();
+    async function announced(row) {
+      await page.waitForFunction(
+        (item) =>
+          item.id &&
+          document.activeElement?.getAttribute("aria-activedescendant") ===
+            item.id,
+        await row.elementHandle(),
+      );
+    }
+
+    // The failed check creates a log, while the Repairs group may be empty.
+    // Move away from the automatically revealed log and verify both stops.
+    await page.keyboard.press("Home");
+    const repairs = tree.getByRole("treeitem", {
+      name: /^Repairs, (?:All clear|\d+\b)/,
+    });
+    await announced(repairs.and(page.locator(".focused")));
     // Other errors can arrive while the tree opens. Navigate by the
     // announced message instead of assuming the first log is the check.
     const active = log.and(page.locator(".focused"));
-    if (!(await active.isVisible())) {
-      await page.keyboard.press("Home");
-      for (let i = 0; i < 30 && !(await active.isVisible()); i++)
-        await page.keyboard.press("ArrowDown");
-    }
-    await active.waitFor();
+    for (let i = 0; i < 30 && !(await active.isVisible()); i++)
+      await page.keyboard.press("ArrowDown");
+    await announced(active);
     await menuAction(page, "Open Reported YAML");
     await page
       .locator(".tab.active")

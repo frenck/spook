@@ -1,3 +1,4 @@
+import { t } from "../../i18n.ts";
 import { env, window, type ExtensionContext, type Uri } from "vscode";
 import type { Remote } from "../../connection/session.ts";
 import { redeem, type OpenSaved } from "../../connection/handoff.ts";
@@ -22,13 +23,15 @@ export function registerHandoff(
         const remote = current();
         if (!remote) {
           void window.showInformationMessage(
-            "Connect to the same Home Assistant in VS Code, then open the saved item again from Home Assistant.",
+            t(
+              "Connect to the same Home Assistant in VS Code, then open the saved item again from Home Assistant.",
+            ),
           );
           return;
         }
         if (!remote.client.result.capabilities.includes("editor.handoff")) {
           void window.showInformationMessage(
-            "Update Spook and reconnect to open items from Home Assistant.",
+            t("Update Spook and reconnect to open items from Home Assistant."),
           );
           return;
         }

@@ -5,9 +5,12 @@ type Host = Pick<
   "createDiagnosticCollection" | "getDiagnostics" | "onDidChangeDiagnostics"
 >;
 
-function signature(issue: Diagnostic) {
+// Another YAML provider may show the original parser message.
+export const originalMessages = new WeakMap<Diagnostic, string>();
+
+function signature(issue: Diagnostic, message = issue.message) {
   const { line, character } = issue.range.start;
-  return JSON.stringify([line, character, issue.severity, issue.message]);
+  return JSON.stringify([line, character, issue.severity, message]);
 }
 
 // YAML providers can report the same parser error over different end ranges.
@@ -26,10 +29,13 @@ export function syntaxProblems(host: Host, name: string) {
       host
         .getDiagnostics(uri)
         .filter((item) => item.source && item.source !== "Spook")
-        .map(signature),
+        .map((item) => signature(item)),
     );
     const visible = entry.all.filter(
-      (item) => item.code !== "yaml.syntax" || !external.has(signature(item)),
+      (item) =>
+        item.code !== "yaml.syntax" ||
+        (!external.has(signature(item)) &&
+          !external.has(signature(item, originalMessages.get(item)))),
     );
     // A write to this collection also raises onDidChangeDiagnostics.
     if (

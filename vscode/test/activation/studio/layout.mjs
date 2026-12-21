@@ -1,4 +1,4 @@
-import { menuAction } from "../keyboard.mjs";
+import { focusSidebarViews, menuAction } from "../keyboard.mjs";
 import assert from "node:assert/strict";
 
 // Exercise the generated focus command in both containers. Moving the focused
@@ -91,17 +91,17 @@ export async function checkLayout(page) {
 
   await keyboard.press("ControlOrMeta+Shift+e");
   await sidebarTitle.filter({ hasText: "Explorer" }).waitFor();
-  await pick("Spook: Focus on Home View", true);
-  await sidebarTitle.filter({ hasText: "Spook" }).waitFor();
+  await pick("Home Assistant: Focus on Devices and Entities View", true);
+  await sidebarTitle.filter({ hasText: "Home Assistant" }).waitFor();
   await page
     .locator(".sidebar .pane-header:visible")
-    .filter({ hasText: /^Home/ })
+    .filter({ hasText: /^Devices and Entities/ })
     .waitFor();
   // Opening the palette can clear focusedView, particularly when an empty
   // tree switches to its welcome message. Wait for the pane before invoking.
   await pick("Spook: Refresh Entities", true);
   await picker.waitFor({ state: "hidden" });
-  await pick("Spook: Focus on Local Drafts View", true);
+  await pick("Home Assistant: Focus on Local Drafts View", true);
   await page
     .locator(".sidebar .pane-header:visible")
     .filter({ hasText: /^Local Drafts/ })
@@ -111,11 +111,11 @@ export async function checkLayout(page) {
   await picker.waitFor({ state: "hidden" });
 
   // Focusing Home by command must move keyboard focus into its pane, not only show it.
-  await pick("Spook: Focus on Home View", true);
+  await pick("Home Assistant: Focus on Devices and Entities View", true);
   await picker.waitFor({ state: "hidden" });
   await page
     .locator(".sidebar .pane:focus-within .pane-header")
-    .filter({ hasText: /^Home/ })
+    .filter({ hasText: /^Devices and Entities/ })
     .waitFor();
 
   assert.equal(await header.isVisible(), false);
@@ -124,9 +124,12 @@ export async function checkLayout(page) {
     "Watch stayed hidden across sidebar changes until explicitly focused by keyboard",
   );
 
-  await pick("Spook: Focus on Home View", true);
+  await pick("Home Assistant: Focus on Devices and Entities View", true);
   await picker.waitFor({ state: "hidden" });
-  const home = page.getByRole("tree", { name: "Home", exact: true });
+  const home = page.getByRole("tree", {
+    name: "Devices and Entities",
+    exact: true,
+  });
   const unassigned = home.getByRole("treeitem", { name: /^Unassigned,/ });
   await unassigned.waitFor();
   await keyboard.press("End");
@@ -150,15 +153,31 @@ export async function checkLayout(page) {
 
   await menuAction(page, "Toggle Entity Watch");
   await watch.waitFor();
-  const pin = page
-    .getByRole("tree", { name: "Watch", exact: true })
-    .getByRole("treeitem", { name: /input_number\.hallway_lux, .*Watched/ });
+  const tree = page.getByRole("tree", { name: "Watch", exact: true });
+  const pin = tree.getByRole("treeitem", {
+    name: /input_number\.hallway_lux, .*Watched/,
+  });
   await pin.waitFor();
   await keyboard.press("Home");
   await pin.and(page.locator(".focused")).waitFor();
+  // Dismissing a menu should return the screen reader to the same entity.
+  await keyboard.press("Shift+F10");
+  const remove = page.getByRole("menuitem", {
+    name: "Remove from Watch",
+    exact: true,
+  });
+  await remove.waitFor();
+  await keyboard.press("Escape");
+  await remove.waitFor({ state: "hidden" });
+  await tree.and(page.locator(":focus")).waitFor();
+  assert.equal(
+    await tree.getAttribute("aria-activedescendant"),
+    await pin.getAttribute("id"),
+  );
   await menuAction(page, "Remove from Watch");
   await welcome.waitFor();
   console.log(
     "Used Shift+F10 to add and remove the selected entity in the restored Watch view",
   );
+  await focusSidebarViews(page);
 }

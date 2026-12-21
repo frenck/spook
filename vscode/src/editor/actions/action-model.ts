@@ -1,3 +1,4 @@
+import { compareText, compareNames } from "../../i18n.ts";
 import { domainName, type DomainTitles } from "../home/domain-names.ts";
 import { mapping } from "../../protocol/values.ts";
 import { fieldSuggestions } from "../completion/action-fields.ts";
@@ -35,18 +36,13 @@ export function actionGroups(
     if (group) group.actions.push(action);
     else groups.set(domain, { domain, name, actions: [action] });
   }
-  const sort = new Intl.Collator(undefined, {
-    numeric: true,
-    sensitivity: "base",
-  });
   for (const group of groups.values())
     group.actions.sort(
       (a, b) =>
-        sort.compare(a.name ?? a.id, b.name ?? b.id) ||
-        a.id.localeCompare(b.id),
+        compareNames(a.name ?? a.id, b.name ?? b.id) || compareText(a.id, b.id),
     );
   return [...groups.values()].sort(
-    (a, b) => sort.compare(a.name, b.name) || a.domain.localeCompare(b.domain),
+    (a, b) => compareNames(a.name, b.name) || compareText(a.domain, b.domain),
   );
 }
 

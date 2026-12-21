@@ -1,3 +1,4 @@
+import { t } from "../../../i18n.ts";
 import { commands, languages, Location, Range, window } from "vscode";
 import type { ConfigurationFile } from "../file-providers.ts";
 import type { Link } from "../project.ts";
@@ -58,7 +59,9 @@ export function registerIncludingFiles(
     if (window.activeTextEditor !== editor) return;
     if (!source) {
       void window.showInformationMessage(
-        "Open an included YAML file in a trusted Home Assistant configuration folder.",
+        t(
+          "Open an included YAML file in a trusted Home Assistant configuration folder.",
+        ),
       );
       return;
     }
@@ -66,12 +69,12 @@ export function registerIncludingFiles(
     const locations = includingFiles(source, [source.path]);
     if (source.data.limited)
       window.setStatusBarMessage(
-        "Spook checked only part of this configuration.",
+        t("Spook checked only part of this configuration."),
         5000,
       );
     if (!locations.length) {
       void window.showInformationMessage(
-        "No including files found in this configuration.",
+        t("No including files found in this configuration."),
       );
       return;
     }

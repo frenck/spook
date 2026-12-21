@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { initializeTranslations } from "../../../src/i18n.ts";
 import { entitySearch } from "../../../src/editor/explore/entity-search.ts";
 import {
   inventory,
@@ -105,4 +106,20 @@ test("match changing states within a device name or alias without following unre
   assert.deepEqual(query.results(), [lamp]);
   state = "on";
   assert.deepEqual(query.results(), []);
+});
+
+test("localized sorting uses the original names while search ignores accents", () => {
+  const lamps = [leaf("light.a", "Åland"), leaf("light.z", "Zebra")];
+  function sorted(language: string) {
+    initializeTranslations(language, { t: (key: string) => key } as Parameters<
+      typeof initializeTranslations
+    >[1]);
+    const search = entitySearch(lamps, () => "");
+    assert.deepEqual(search("aland").results(), [lamps[0]]);
+    return search("")
+      .results()
+      .map((row) => row.name);
+  }
+  assert.deepEqual(sorted("sv"), ["Zebra", "Åland"]);
+  assert.deepEqual(sorted("en"), ["Åland", "Zebra"]);
 });

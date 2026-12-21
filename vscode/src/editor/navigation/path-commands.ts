@@ -1,3 +1,4 @@
+import { t } from "../../i18n.ts";
 import {
   commands,
   Disposable,
@@ -20,12 +21,12 @@ async function copyPath(editor: TextEditor) {
   const path = pathAt(document.getText(), document.offsetAt(selection.active));
   if (!path) {
     void window.showInformationMessage(
-      "Place the cursor on a YAML key or value.",
+      t("Place the cursor on a YAML key or value."),
     );
     return;
   }
   await env.clipboard.writeText(path);
-  window.setStatusBarMessage("Spook: Copied YAML path", 2500);
+  window.setStatusBarMessage(t("Spook: Copied YAML path"), 2500);
 }
 
 async function goToPath(editor: TextEditor, source?: ConfigurationSource) {
@@ -33,8 +34,8 @@ async function goToPath(editor: TextEditor, source?: ConfigurationSource) {
   const version = document.version;
   const cursor = document.offsetAt(editor.selection.active);
   const input = await window.showInputBox({
-    title: "Go to YAML Path",
-    prompt: "Paste a YAML path or a Home Assistant validation error.",
+    title: t("Go to YAML Path"),
+    prompt: t("Paste a YAML path or a Home Assistant validation error."),
     placeHolder: "data['actions'][0]['data']['brightness_pct']",
   });
   if (!input?.trim() || window.activeTextEditor !== editor) return;
@@ -44,7 +45,7 @@ async function goToPath(editor: TextEditor, source?: ConfigurationSource) {
     (source && (!workspace.isTrusted || !source.current()))
   ) {
     void window.showWarningMessage(
-      "The document or workspace changed. Look up the path again.",
+      t("The document or workspace changed. Look up the path again."),
     );
     return;
   }
@@ -55,7 +56,7 @@ async function goToPath(editor: TextEditor, source?: ConfigurationSource) {
   );
   if (!location) {
     void window.showInformationMessage(
-      "Could not find that path in this document.",
+      t("Could not find that path in this document."),
     );
     return;
   }
@@ -83,7 +84,9 @@ export function registerPathCommands(
         if (editor !== window.activeTextEditor) return;
         if (!source || !source.current() || !workspace.isTrusted) {
           void window.showInformationMessage(
-            "Open a Home Assistant configuration file in a trusted workspace folder.",
+            t(
+              "Open a Home Assistant configuration file in a trusted workspace folder.",
+            ),
           );
           return;
         }
@@ -92,7 +95,7 @@ export function registerPathCommands(
         void window.showErrorMessage(
           error instanceof Error
             ? error.message
-            : "Could not read the YAML path.",
+            : t("Could not read the YAML path."),
         );
       }
     });

@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { useDutch } from "../../dutch.ts";
 import { parseDraft } from "../../../src/editor/drafts/draft.ts";
 import { starter } from "../../../src/editor/drafts/starter.ts";
 
@@ -106,4 +107,35 @@ test("refuse unsafe or ambiguous transformations", () => {
     "actions: [",
   ])
     assert.throws(() => starter("automation", { text, name: "Unsafe" }), text);
+});
+
+test("scene starters select the name and copies preserve entity settings and comments", () => {
+  const blank = starter("scene");
+  assert.equal(blank.text.slice(blank.start, blank.end), "New scene");
+  assert.deepEqual(parseDraft(blank.text, "scene"), {
+    name: "New scene",
+    entities: {},
+  });
+  const text =
+    "name: 'Movie night' # title\nicon: mdi:movie\nentities:\n  light.hall:\n    state: 'on'\n    brightness: 17\n";
+  const copy = starter("scene", { text, name: "scene.movie" });
+  assert.equal(copy.text, text.replace("Movie night", "Movie night copy"));
+  assert.equal(copy.text.slice(copy.start, copy.end), "Movie night copy");
+  assert.equal(copy.label, "Movie night copy");
+});
+
+test("Dutch drafts select the translated title and preserve literal YAML when copying", (context) => {
+  useDutch(context);
+  const draft = starter("automation");
+  assert.equal(
+    draft.text.slice(draft.start, draft.end),
+    "Nieuwe automatisering",
+  );
+  const copy = starter("automation", {
+    name: "Evening",
+    text: "alias: 'Evening' # keep\nactions: []\n",
+  });
+  assert.equal(copy.label, "Evening kopie");
+  assert.match(copy.text, /alias: 'Evening kopie' # keep/);
+  assert.equal(parseDraft(copy.text, "automation").initial_state, false);
 });

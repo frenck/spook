@@ -1,7 +1,11 @@
+import { t } from "../../i18n.ts";
 import { redact } from "../diagnostics/redaction.ts";
 import { isSafeVariableName, visibleNumber } from "./step-changes.ts";
 
-export type RecordedInputs = ReadonlyMap<string, number | boolean | string>;
+export type RecordedInputs = ReadonlyMap<
+  string,
+  number | boolean | string | null
+>;
 
 export function safeValue(key: string, value: unknown) {
   if (key.startsWith("field."))
@@ -33,7 +37,10 @@ export function inputDiff(
 ): [string[], string[]] {
   if (!a && !b) return [[], []];
   if (!a || !b)
-    return [["Input comparison unavailable"], ["Input comparison unavailable"]];
+    return [
+      [t("Input comparison unavailable")],
+      [t("Input comparison unavailable")],
+    ];
 
   const left: string[] = [];
   const right: string[] = [];
@@ -48,8 +55,8 @@ export function inputDiff(
       (b.has(key) && !safeValue(key, after))
     )
       continue;
-    const oldValue = String(before ?? "Not recorded");
-    const newValue = String(after ?? "Not recorded");
+    const oldValue = String(before ?? t("Not recorded"));
+    const newValue = String(after ?? t("Not recorded"));
     if (oldValue === newValue) continue;
     left.push(key + " · " + oldValue);
     right.push(key + " · " + newValue);

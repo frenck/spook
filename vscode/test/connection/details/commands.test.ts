@@ -1,7 +1,8 @@
+import { detailsHost } from "./panel.ts";
 import assert from "node:assert/strict";
 import { registerHooks } from "node:module";
 import test from "node:test";
-import type { ExtensionContext, QuickPickItem } from "vscode";
+import type { ExtensionContext } from "vscode";
 import type { Remote } from "../../../src/connection/session.ts";
 import { studioHome } from "../../../src/connection/home.ts";
 
@@ -22,7 +23,9 @@ const { registerConnectionDetails } =
   await import("../../../src/connection/details/commands.ts");
 hooks.deregister();
 
-function host(home = "https://home.example/", desktop = true) {
+function host(home = "https://home.example/", desktop = true, saved = true) {
+  const disconnected: string[] = [];
+  const signedOut: Remote[] = [];
   const calls: string[] = [];
   const handlers = new Map<string, () => Promise<void>>();
   const executed: string[] = [];
@@ -51,15 +54,27 @@ function host(home = "https://home.example/", desktop = true) {
     },
   } as Remote;
   const state = { current: remote };
-  registerConnectionDetails(
+  const ui = detailsHost(window);
+  const changed = registerConnectionDetails(
     {
       subscriptions: [],
       extension: { packageJSON: { version: "2.0" } },
     } as unknown as ExtensionContext,
     () => state.current,
     desktop,
+    (home) => disconnected.push(home),
+    (target) =>
+      saved
+        ? async (active) => {
+            if (active()) signedOut.push(target);
+          }
+        : undefined,
   );
   return {
+    ...ui,
+    disconnected,
+    signedOut,
+    changed,
     calls,
     executed,
     responses,
@@ -69,71 +84,83 @@ function host(home = "https://home.example/", desktop = true) {
   };
 }
 
-type Item = QuickPickItem & { command?: string };
-
-test("live details distinguish the server's supported and missing script operations", async () => {
-  const { show, calls, executed } = host();
-  window.showQuickPick = (items: Item[]) => {
-    assert.match(items[0].description!, /^Connected · \d+ ms$/);
-    const text = JSON.stringify(items);
-    for (const value of [
-      "Lee",
-      "Administrator",
-      "Loaded",
-      "2026.12.1",
-      "4.0",
-      "Extension 2.0",
-      "Protocol 1",
-      "spook.signOut",
-      "spook.openHome",
-    ])
-      assert.ok(text.includes(value), value);
-    assert.doesNotMatch(text, /Session activity/i);
-    assert.deepEqual(
-      items.filter((i) => i.label === "Scripts").map((i) => i.description),
-      ["create, save, delete", "open"],
-    );
-    return items.find((i) => i.command === "spook.reconnect");
-  };
-  await show();
-  assert.deepEqual(calls, ["get_config", "auth/current_user"]);
-  assert.deepEqual(executed, ["spook.reconnect"]);
+test("live details distinguish supported and missing script operations in one tab", async () => {
+  const h = host();
+  await h.show();
+  const html = h.html();
+  assert.match(html, /Connected · \d+ ms/);
+  for (const text of [
+    "Lee",
+    "Administrator",
+    "Loaded",
+    "2026.12.1",
+    "4.0",
+    "Extension",
+    "Protocol",
+    "signOut",
+    "openHome",
+    "create, save, delete",
+    "<dt>Scripts</dt><dd>open</dd>",
+  ])
+    assert.ok(html.includes(text), text);
+  assert.doesNotMatch(html, /Session activity/i);
+  await h.send("spook.signOut");
+  await h.send("delete");
+  await h.send("reconnect");
+  assert.deepEqual(h.calls, ["get_config", "auth/current_user"]);
+  assert.deepEqual(h.executed, ["spook.reconnect"]);
+  await h.send("test");
+  assert.equal(h.created(), 1);
+  assert.equal(h.calls.length, 4);
 });
 
-test("retesting reports reduced access and never exposes raw failures or stale identity", async () => {
-  const { responses, testConnection } = host(studioHome);
-  responses["auth/current_user"] = { name: "Lee", is_admin: false };
-  delete responses.get_config;
-  let text = "";
-  window.showQuickPick = (items: Item[]) => {
-    text = JSON.stringify(items);
-  };
-  await testConnection();
-  assert.match(text, /Not an administrator/);
-  assert.match(text, /Connection test failed/);
-  assert.doesNotMatch(text, /private|spook.signOut|studio-code-server.invalid/);
-  delete responses["auth/current_user"];
-  await testConnection();
-  assert.match(text, /Permissions unverified/);
-  assert.doesNotMatch(text, /Lee|private/);
+test("retesting reports reduced access without raw failures or stale identity", async () => {
+  const h = host(studioHome);
+  h.responses["auth/current_user"] = { name: "Lee", is_admin: false };
+  delete h.responses.get_config;
+  await h.testConnection();
+  assert.match(h.html(), /Not an administrator/);
+  assert.match(h.html(), /Connection test failed/);
+  assert.doesNotMatch(h.html(), /private|signOut|studio-code-server.invalid/);
+  await h.send("signOut");
+  assert.deepEqual(h.executed, []);
+  delete h.responses["auth/current_user"];
+  await h.testConnection();
+  assert.match(h.html(), /Permissions unverified/);
+  assert.doesNotMatch(h.html(), /Lee|private/);
 });
 
-test("discard the report and actions when the session changes, even for the same home", async () => {
-  const { state, show, executed } = host();
-  window.showQuickPick = () => assert.fail();
-  const first = show();
-  state.current = { ...state.current };
+test("discard the report and actions on session change, even for the same home", async () => {
+  const h = host();
+  const first = h.show();
+  h.state.current = { ...h.state.current };
   await first;
-  window.showQuickPick = () => {
-    state.current = { ...state.current };
-    return { command: "spook.reconnect" };
-  };
-  await show();
-  assert.deepEqual(executed, []);
+  assert.equal(h.html(), "");
+  await h.show();
+  assert.equal(h.disposed(), 1);
+  h.state.current = { ...h.state.current };
+  await h.send("reconnect");
+  assert.deepEqual(h.executed, []);
+  h.changed(h.state.current);
+  assert.equal(h.disposed(), 2);
+});
+
+test("untrusted names render as text and hidden panels cannot run commands", async () => {
+  const h = host();
+  h.responses["auth/current_user"] = { name: "<script>alert(1)</script>" };
+  await h.show();
+  assert.match(h.html(), /&lt;script&gt;/);
+  assert.doesNotMatch(h.html(), /<script>alert/);
+  assert.match(h.html(), /base-uri 'none'/);
+  assert.match(h.html(), /form-action 'none'/);
+  assert.match(h.html(), /default-src 'none'/);
+  h.panel.visible = false;
+  await h.send("reconnect");
+  assert.deepEqual(h.executed, []);
 });
 
 test("copy refreshes the session metrics and keeps only fixed group names", async () => {
-  const { state, show, calls, executed } = host();
+  const { state, show, calls, executed, html, send } = host();
   const snapshot = {
     pending: 2,
     subscriptions: 3,
@@ -181,18 +208,12 @@ test("copy refreshes the session metrics and keeps only fixed group names", asyn
   const copied: string[] = [];
   env.clipboard.writeText = (text: string) => copied.push(text);
   window.showInformationMessage = () => {};
-  window.showQuickPick = (items: Item[]) => {
-    const start = items.findIndex((i) => i.label === "Session activity");
-    const end = items.findIndex((i) => i.label === "Versions");
-    assert.deepEqual(
-      items.slice(start + 2, end).map((i) => i.label + " · " + i.description),
-      expected,
-    );
-    assert.doesNotMatch(JSON.stringify(items), /private/);
-    latest = true;
-    return items.find((i) => i.label.includes("Copy Session Activity"));
-  };
   await show();
+  assert.match(html(), /Documents/);
+  assert.match(html(), /Median 21 ms/);
+  assert.doesNotMatch(html(), /private/);
+  latest = true;
+  await send("copy");
   assert.deepEqual(copied, [
     [
       "Pending requests · 0",
@@ -206,7 +227,7 @@ test("copy refreshes the session metrics and keeps only fixed group names", asyn
 });
 
 test("empty sessions omit latency and a stale selection never writes the clipboard", async () => {
-  const { state, show } = host();
+  const { state, show, html, send } = host();
   state.current.client.activity = () => ({
     pending: 1,
     subscriptions: 0,
@@ -219,58 +240,83 @@ test("empty sessions omit latency and a stale selection never writes the clipboa
   });
   let writes = 0;
   env.clipboard.writeText = () => writes++;
-  window.showQuickPick = (items: Item[]) => {
-    assert.ok(!items.some((i) => i.label === "Latency"));
-    const copy = items.find((i) => i.label.includes("Copy Session Activity"));
-    assert.ok(copy);
-    state.current = { ...state.current };
-    return copy;
-  };
   await show();
+  assert.doesNotMatch(html(), /Latency/);
+  assert.match(html(), /Copy Session Activity/);
+  state.current = { ...state.current };
+  await send("copy");
   assert.equal(writes, 0);
 });
 
-test("details explain missing shared YAML and navigation support for the current host", async () => {
+test("details explain missing shared YAML and host-specific navigation", async () => {
   for (const desktop of [true, false]) {
-    const { state, show } = host(undefined, desktop);
-    const capabilities = state.current.client.result.capabilities;
+    const h = host(undefined, desktop);
+    const capabilities = h.state.current.client.result.capabilities;
     capabilities.push("editor.handoff");
-    let missing: Item[] = [];
-    let supported: Item[] = [];
-    window.showQuickPick = (items: Item[]) => {
-      const start = items.findIndex((i) =>
-        i.label.startsWith("Unavailable on this home"),
-      );
-      const end = items.findIndex(
-        (i) => i.label === "Supported by this Spook version",
-      );
-      assert.ok(start >= 0 && end > start);
-      assert.match(items[start].label, /Spook updates and reconnect/);
-      missing = items.slice(start + 1, end);
-      supported = items.slice(end + 1);
-    };
-    await show();
-    const navigation = (items: Item[]) =>
-      items.find((i) => i.label === "Navigation")?.description;
-    const documents = (items: Item[]) =>
-      items.find((i) => i.label === "Documents")!.description!;
-    assert.match(documents(missing), /browse shared YAML/);
-    const open = "open items from Home Assistant";
-    const tools =
-      "search Home Assistant by synonym and location, find ESPHome devices";
-    assert.equal(navigation(missing), desktop ? tools : tools + ", " + open);
-    assert.equal(navigation(supported), desktop ? open : undefined);
-
+    await h.show();
+    const missing = () => h.html().split("Unavailable on this home")[1];
+    const supported = () =>
+      h
+        .html()
+        .split("Supported by this Spook version")[1]
+        .split("</details>")[0];
+    assert.match(missing(), /Spook updates and reconnect/);
+    assert.match(missing(), /browse shared YAML/);
+    assert.equal(
+      supported().includes("open items from Home Assistant"),
+      desktop,
+    );
+    assert.equal(
+      missing().includes("open items from Home Assistant"),
+      !desktop,
+    );
     capabilities.push(
       "editor.shared_yaml",
       "editor.find",
       "editor.esphome",
       "editor.web_handoff",
     );
-    await show();
-    assert.doesNotMatch(documents(missing), /browse shared YAML/);
-    assert.match(documents(supported), /browse shared YAML/);
-    assert.equal(navigation(missing), undefined);
-    assert.equal(navigation(supported), tools + ", " + open);
+    await h.show();
+    assert.doesNotMatch(missing(), /browse shared YAML|<dt>Navigation/);
+    assert.match(supported(), /browse shared YAML/);
+    assert.match(
+      supported(),
+      /search Home Assistant by synonym and location, find ESPHome devices, open items from Home Assistant/,
+    );
+  }
+});
+
+test("desktop separates Disconnect from Sign Out for the displayed account without the picker", async () => {
+  const h = host();
+  await h.show();
+  assert.match(h.html(), /data-action="disconnect"/);
+  assert.match(h.html(), /Disconnect keeps your saved sign-in/);
+  assert.match(h.html(), /<h2>Account<\/h2><button data-action="signOut"/);
+  await h.send("disconnect");
+  assert.deepEqual(h.disconnected, [h.state.current.home]);
+  assert.deepEqual(h.signedOut, []);
+  await h.send("signOut");
+  assert.deepEqual(h.signedOut, [h.state.current]);
+  assert.deepEqual(h.executed, []);
+  h.state.current = { ...h.state.current };
+  await h.send("signOut");
+  await h.send("disconnect");
+  assert.equal(h.signedOut.length, 1);
+  assert.equal(h.disconnected.length, 1);
+});
+
+test("web, Studio and unsaved logins only offer Disconnect", async () => {
+  for (const create of [
+    () => host(undefined, false),
+    () => host(studioHome),
+    () => host(undefined, true, false),
+  ]) {
+    const h = create();
+    await h.show();
+    assert.doesNotMatch(h.html(), /data-action="signOut"/);
+    await h.send("signOut");
+    await h.send("disconnect");
+    assert.deepEqual(h.disconnected, [h.state.current.home]);
+    assert.deepEqual(h.signedOut, []);
   }
 });

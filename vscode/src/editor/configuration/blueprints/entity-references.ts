@@ -37,18 +37,24 @@ export async function blueprintEntities(
   const text = selectors.size ? await read() : undefined;
   const inputs =
     text?.length === file.length ? inputEntities(text, selectors) : [];
-  const entities = file.entities.filter(
-    (ref) =>
-      ref.template ||
-      (!values &&
-        !items.some(
-          (item) =>
-            item.inputStart !== undefined &&
-            item.inputEnd !== undefined &&
-            ref.start >= item.inputStart &&
-            ref.start < item.inputEnd,
-        )),
-  );
+  // Both YAML visitors follow source order. Advance past each inline input
+  // once, even when thousands of ordinary references follow the last one.
+  let index = 0;
+  const entities = file.entities.filter((ref) => {
+    if (ref.template) return true;
+    if (values) return false;
+    while (index < items.length) {
+      const { inputStart, inputEnd } = items[index];
+      if (
+        inputStart !== undefined &&
+        inputEnd !== undefined &&
+        ref.start < inputEnd
+      )
+        return ref.start < inputStart;
+      index++;
+    }
+    return true;
+  });
   return {
     entities: [...entities, ...inputs].sort((a, b) => a.start - b.start),
     inputs,

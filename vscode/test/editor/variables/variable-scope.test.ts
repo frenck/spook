@@ -3,6 +3,7 @@ import test from "node:test";
 import { parseDocument, isMap } from "yaml";
 import {
   variableDeclarations,
+  variableLookup,
   variablesAt,
   variablesIn,
 } from "../../../src/editor/variables/variable-scope.ts";
@@ -253,4 +254,85 @@ test("bare parallel lists expose only preceding outputs in the current branch", 
   ]);
   assert.deepEqual(at("sibling"), outer);
   assert.deepEqual(at("after"), outer);
+});
+
+test("sequential lookups match cursor scopes through branches and after rewinding", () => {
+  const text = `alias: "{{ outside }}"
+variables:
+  start: "{{ first }}"
+sequence:
+  - variables:
+      initial: "{{ second }}"
+      local: "{{ third }}"
+  - action: weather.get_forecasts
+    response_variable: forecast
+  - enabled: false
+    variables:
+      disabled: true
+  - parallel:
+      - sequence:
+          - wait_template: "{{ fourth }}"
+          - variables:
+              child: "{{ fifth }}"
+          - repeat:
+              count: 2
+              sequence:
+                - delay: "{{ sixth }}"
+      - delay: "{{ seventh }}"
+  - delay: "{{ eighth }}"
+`;
+  const root = parseDocument(text, { stringKeys: true }).contents;
+  assert.ok(isMap(root));
+  const lookup = variableLookup(root, "script");
+  const offsets = [...text.matchAll(/\{\{/g)].map((match) => match.index);
+  for (const offset of [...offsets, ...offsets.reverse()]) {
+    const expected: string[] = variablesIn(root, offset, "script").map(
+      ({ name }) => name,
+    );
+    const has = lookup(offset);
+    assert.equal(!!has, !!expected.length);
+    if (!has) continue;
+    for (const name of [
+      ...expected,
+      "disabled",
+      "forecast",
+      "wait",
+      "repeat",
+      "child",
+      "initial",
+      "local",
+      "start",
+    ])
+      assert.equal(has(name), expected.includes(name), name + " at " + offset);
+  }
+});
+
+test("indexed mapping scopes match cursor lookups before, within and after declarations", () => {
+  const text = `sequence:
+  - variables:
+      first: "{{ early }}"
+      middle:
+        - "{{ nested }}"
+        - "{{ again }}"
+      'not valid': 3
+      last: "{{ late }}"
+  - delay: "{{ after }}"
+variables:
+  start: "{{ initial }}"
+  end: "{{ final }}"
+`;
+  const root = parseDocument(text, { stringKeys: true }).contents;
+  assert.ok(isMap(root));
+  const lookup = variableLookup(root, "script");
+  // Include whitespace, mapping keys and nested values as well as calls.
+  for (let offset = 0; offset <= text.length; offset++) {
+    const expected: string[] = variablesIn(root, offset, "script").map(
+      ({ name }) => name,
+    );
+    const has = lookup(offset);
+    assert.equal(!!has, !!expected.length);
+    if (!has) continue;
+    for (const name of ["first", "middle", "last", "not valid", "start", "end"])
+      assert.equal(has(name), expected.includes(name), name + " at " + offset);
+  }
 });

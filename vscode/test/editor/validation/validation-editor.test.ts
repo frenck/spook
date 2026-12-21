@@ -618,3 +618,24 @@ test("closing the final split suppresses in-flight batch findings for a cached d
   assert.equal(h.published.length, 1);
   assert.match(h.messages.at(-1)!, /0 of 1 drafts checked/);
 });
+
+test("trusted automatic validation skips apparent credentials and resumes after removal", async (t) => {
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  const h = fixture();
+  const original = workspace.isTrusted;
+  t.after(() => {
+    workspace.isTrusted = original;
+  });
+  workspace.isTrusted = true;
+  const edit = () => {
+    workspace.edit({ document: h.doc, contentChanges: [{}] });
+    t.mock.timers.tick(1000);
+  };
+  h.doc.getText = () => text + "\n# password: private";
+  edit();
+  assert.equal(h.payloads.length, 0);
+  h.doc.getText = () => text;
+  edit();
+  await new Promise((resolve) => setImmediate(resolve));
+  assert.equal(h.payloads.length, 1);
+});

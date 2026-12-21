@@ -1,3 +1,4 @@
+import { t } from "../../i18n.ts";
 import { isMap, isScalar, isSeq, type YAMLMap } from "yaml";
 import { platforms } from "../configuration/authoring/template-keys.ts";
 import { flowOutline } from "./flow-outline.ts";
@@ -34,7 +35,7 @@ function entity(map: YAMLMap, fallback: string, instance?: YAMLMap) {
 function block(map: YAMLMap) {
   const instance = map.get("use_blueprint", true);
   if (isMap(instance) && !instance.tag)
-    return [entity(map, "Template blueprint", instance)];
+    return [entity(map, t("Template blueprint"), instance)];
 
   const items: OutlineItem[] = [];
   for (const { key, value } of map.items) {
@@ -52,7 +53,7 @@ function block(map: YAMLMap) {
     const rows = isSeq(value) ? value.items : [value];
     const children = rows.flatMap((row, index) =>
       isMap(row) && row.range && !row.tag
-        ? [entity(row, `${title} ${index + 1}`)]
+        ? [entity(row, `${t(title)} ${index + 1}`)]
         : [],
     );
     const name =
@@ -61,7 +62,7 @@ function block(map: YAMLMap) {
         : field.value === "weather"
           ? "Weather"
           : title + "s";
-    items.push(outlineItem(value, field, name, "group", children));
+    items.push(outlineItem(value, field, t(name), "group", children));
   }
   if (!items.length) return [];
   return [...items, ...flowOutline(map)].sort((a, b) => a.start - b.start);

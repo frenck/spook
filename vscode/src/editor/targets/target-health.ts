@@ -1,3 +1,4 @@
+import { t } from "../../i18n.ts";
 import { mapping } from "../../protocol/values.ts";
 import type { HomeData } from "../home/home-data.ts";
 import type { TargetReference } from "./target-references.ts";
@@ -22,7 +23,7 @@ export function deviceAdvisory({ registry, states }: Inventory, id: string) {
     if (states.get(member)?.state !== "unavailable") return;
     enabled++;
   }
-  if (enabled) return "All enabled entities on this device are unavailable.";
+  if (enabled) return t("All enabled entities on this device are unavailable.");
 }
 
 export function targetIssues(
@@ -47,21 +48,29 @@ export function targetIssues(
           status: "missing",
           renamedTo: destination.id,
           message:
-            `“${id}” was renamed to “${destination.id}” in Home Assistant.` +
-            (destination.disabled ? " The new entity ID is disabled." : ""),
+            t(
+              "“{0}” was renamed to “{1}” in Home Assistant.",
+              id,
+              destination.id,
+            ) +
+            (destination.disabled ? t(" The new entity ID is disabled.") : ""),
         });
         continue;
       }
       issues.push({
         ref,
         status: "missing",
-        message: `Home Assistant could not find ${kind} “${id}” on this home.`,
+        message: t(
+          "Home Assistant could not find {0} “{1}” on this home.",
+          kind,
+          id,
+        ),
       });
     } else if (target?.disabled)
       issues.push({
         ref,
         status: "disabled",
-        message: `“${id}” is disabled in Home Assistant.`,
+        message: t("“{0}” is disabled in Home Assistant.", id),
       });
     else if (kind === "device") {
       const message = deviceAdvisory(inventory, id);
@@ -70,13 +79,13 @@ export function targetIssues(
       issues.push({
         ref,
         status: "inactive",
-        message: `“${id}” is registered but has no current state.`,
+        message: t("“{0}” is registered but has no current state.", id),
       });
     else if (state?.state === "unavailable" || state?.state === "unknown")
       issues.push({
         ref,
         status: state.state,
-        message: `The current state of “${id}” is ${state.state}.`,
+        message: t("The current state of “{0}” is {1}.", id, state.state),
       });
   }
   return issues;
@@ -86,11 +95,23 @@ export function needsRepair(issue: TargetIssue) {
   return issue.status === "disabled" || issue.status === "missing";
 }
 
+export function availableReplacement(
+  { registry, states }: Inventory,
+  kind: TargetKind,
+  id: string,
+) {
+  const target = registry.lookup(kind, id);
+  return target ? !target.disabled : kind === "entity" && states.has(id);
+}
+
 export function replacements(
   { registry, states }: Inventory,
   kind: TargetKind,
 ): Target[] {
-  const targets = registry.list(kind).filter((target) => !target.disabled);
+  // repairOptions ranks these by similarity, so skip the registry name sort.
+  const targets: Target[] = [];
+  for (const target of registry.targets(kind))
+    if (!target.disabled) targets.push(target);
   if (kind === "entity")
     for (const { id, name } of states.values())
       if (!registry.lookup(kind, id))

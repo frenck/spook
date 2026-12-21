@@ -9,6 +9,37 @@ import { spawn } from "node:child_process";
 import { randomBytes } from "node:crypto";
 import { once } from "node:events";
 
+// Check every destination, including transient redirects and popup fragments.
+// Retain only the outcome so a failure cannot print the offending URL.
+export function watchBrowserUrls(page, token) {
+  const context = page.context();
+  const watched = new Set();
+  let disclosed = false;
+  function inspect(target) {
+    const url = target.url();
+    if (url.includes(mixedSecret) || (token && url.includes(token)))
+      disclosed = true;
+  }
+  function watch(tab) {
+    watched.add(tab);
+    inspect(tab);
+    tab.on("framenavigated", inspect);
+    tab.on("websocket", inspect);
+  }
+  watch(page);
+  context.on("page", watch);
+  context.on("request", inspect);
+  return () => {
+    context.off("page", watch);
+    context.off("request", inspect);
+    for (const tab of watched) {
+      tab.off("framenavigated", inspect);
+      tab.off("websocket", inspect);
+    }
+    assert.ok(!disclosed, "Studio exposed a secret in a browser URL");
+  };
+}
+
 export async function server({
   directory,
   root,
@@ -18,12 +49,15 @@ export async function server({
   browser,
   check,
   home,
+  browserToken = home?.token,
   integration,
   installed,
   journal,
   traffic,
   expectNoTraffic = false,
   panel,
+  renewSession = false,
+  promptForTrust = false,
   port,
 }) {
   const pairLog = join(root, "negotiated.jsonl");
@@ -57,7 +91,7 @@ export async function server({
       "--disable-telemetry",
       "--disable-update-check",
       "--disable-proxy",
-      "--disable-workspace-trust",
+      ...(promptForTrust ? [] : ["--disable-workspace-trust"]),
       folder,
     ],
     {
@@ -82,14 +116,30 @@ export async function server({
     },
   );
   const stopped = once(child, "close").catch(() => {});
-  let page, proxy;
+  let page, proxy, checkUrls;
   try {
     page = await browser.newPage();
+    checkUrls = watchBrowserUrls(page, browserToken);
     page.setDefaultTimeout(20000);
     if (panel) {
       proxy = await ingress(socket, panel);
       assert.equal((await fetch(proxy.url)).status, 401);
-      await proxy.signIn(page.context());
+      // Reusing the app path carries the previous session cookie across
+      // restarts. It must fail before we issue a fresh browser session.
+      const context = page.context();
+      if (renewSession) {
+        assert.ok(
+          (await context.cookies(proxy.url)).some(
+            ({ name }) => name === "studio_fixture",
+          ),
+          "Expected a prior session cookie on the original Ingress path",
+        );
+        const denied = await context.request.get(proxy.url);
+        assert.equal(denied.status(), 401);
+        await denied.dispose();
+        console.log("Rejected the previous session on the same Ingress path");
+      }
+      await proxy.signIn(context);
     }
     for (let i = 0; i < 150; i++) {
       if (!child.pid || child.exitCode !== null)
@@ -152,9 +202,16 @@ export async function server({
         .map((line) => JSON.parse(line));
       for (const row of records) {
         assert.equal(row.extension, installed);
-        assert.equal(row.integration, version);
+        if (!Array.isArray(version)) assert.equal(row.integration, version);
         assert.equal(row.protocol, 1);
       }
+      if (Array.isArray(version))
+        assert.deepEqual(
+          records
+            .map((row) => row.integration)
+            .filter((v, i, all) => i === 0 || all[i - 1] !== v),
+          version,
+        );
       console.log(
         "Verified protocol 1 with extension",
         installed,
@@ -171,10 +228,11 @@ export async function server({
       }
       await stopped;
       if (panel) rmSync(socket, { force: true });
+      checkUrls?.();
     }
     assert.ok(
       !existsSync(pairLog + ".secret"),
-      "Studio attempted to send a secret value to Home Assistant",
+      "Studio attempted to disclose a secret in a WebSocket request",
     );
   }
   if (expectNoTraffic) {

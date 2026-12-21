@@ -1,3 +1,4 @@
+import { t } from "../../i18n.ts";
 import { display } from "../explore/inspection/attributes.ts";
 import {
   instance,
@@ -93,7 +94,10 @@ export function blueprintIssues(
       const { names, ...change } = edit;
       missing.fix = {
         ...change,
-        title: "Add missing blueprint inputs · " + display(names.join(", ")),
+        title: t(
+          "Add missing blueprint inputs · {0}",
+          display(names.join(", ")),
+        ),
       };
     }
   }

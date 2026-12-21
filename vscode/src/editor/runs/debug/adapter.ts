@@ -1,3 +1,5 @@
+import { t } from "../../../i18n.ts";
+import { parallelSibling } from "./parallel.ts";
 import {
   EventEmitter,
   window,
@@ -6,12 +8,11 @@ import {
   Uri,
 } from "vscode";
 import { mapping } from "../../../protocol/values.ts";
-import type { attach } from "./session.ts";
+import type { attach, Hit } from "./session.ts";
 import type { debugSource } from "./source.ts";
 
 type Source = NonNullable<Awaited<ReturnType<typeof debugSource>>>;
 type Link = Awaited<ReturnType<typeof attach>>;
-type Hit = { runId: string; path: string };
 type Inspection = NonNullable<Awaited<ReturnType<Source["inspect"]>>>;
 type DisplayVariable = {
   name: string;
@@ -66,6 +67,7 @@ export function debugAdapter(
 } {
   const output = new EventEmitter<DebugProtocolMessage>();
   const paused = new Map<number, Pause>();
+  const inspections = new Map<string, symbol>();
   // Core doesn't report when a resumed run finishes. Keep only recent labels
   // between pauses, without retaining its variables or reusing its handles.
   const resumed = new Map<string, string>();
@@ -84,6 +86,7 @@ export function debugAdapter(
     if (ended) return;
     ended = true;
     paused.clear();
+    inspections.clear();
     resumed.clear();
     event("terminated");
     end();
@@ -95,27 +98,33 @@ export function debugAdapter(
     return false;
   }
 
-  async function hit({ runId, path }: Hit) {
+  async function hit({ runId, path, scope }: Hit) {
     if (!live()) return;
+    const stop = inspections.get(runId) ?? Symbol();
+    inspections.set(runId, stop);
     const line = source.paths.get(path);
     const variables =
       line && (await source.inspect(runId, path).catch(() => undefined));
-    if (!live()) return;
+    if (!live() || inspections.get(runId) !== stop) return;
+    const siblings = [...paused.values()].filter((p) => p.runId === runId);
     if (
       !line ||
       !variables ||
-      [...paused.values()].some((p) => p.runId === runId)
+      siblings.some((p) => !parallelSibling(path, p.path))
     ) {
       finish();
       void window.showWarningMessage(
-        "The paused action could not be verified against the saved document. Debugging ended. Check the run in Home Assistant.",
+        t(
+          "The paused action could not be verified against the saved document. Debugging ended. Check the run in Home Assistant.",
+        ),
       );
       return;
     }
     // A repeat may revisit the same action. Fresh handles keep an old
     // Variables request or picker from operating on the next pause.
     const id = ++next;
-    const label = resumed.get(runId) ?? "Run " + ++nextRun;
+    const label =
+      siblings[0]?.label ?? resumed.get(runId) ?? t("Run {0}", ++nextRun);
     resumed.delete(runId);
     // Only mapped ancestors in the attached YAML belong on the stack.
     // Earlier siblings and repeat iterations belong in history instead.
@@ -139,18 +148,24 @@ export function debugAdapter(
       return {
         path: visit.path,
         scope: {
-          name:
-            "Earlier change " +
-            (index + 1) +
-            " · Line " +
-            visit.line +
-            " · " +
+          name: t(
+            "Earlier change {0} · Line {1} · {2}",
+            index + 1,
+            visit.line,
             visit.path,
+          ),
           variablesReference,
           expensive: true,
         },
       };
     });
+    // Serial child actions write through to the run. Only the innermost
+    // repeat binding is visible in Core's snapshot. Never infer a shadowed
+    // outer binding from trace history, or show an inner one above its loop.
+    const branchOwner = path.lastIndexOf("/parallel/");
+    const repeatOwner = path.lastIndexOf("/repeat/sequence/");
+    let snapshot: number | undefined;
+    let shared: number | undefined;
     for (
       let action = path;
       action;
@@ -162,7 +177,7 @@ export function debugAdapter(
       const currentAction = action === path;
       frames.push({
         id: frameId,
-        name: currentAction ? path : "Enclosing action · " + action,
+        name: currentAction ? path : t("Enclosing action · {0}", action),
         source: file,
         line: location,
         column: 1,
@@ -173,8 +188,30 @@ export function debugAdapter(
       if (currentAction) {
         register(frameId, variables.current);
         rows.unshift({
-          name: "Recorded variable changes",
+          name: t("Recorded variable changes"),
           variablesReference: frameId,
+          expensive: !!scope,
+        });
+      }
+      // Protected branch variables are not visible above the fork.
+      if (scope && action.length > branchOwner) {
+        if (snapshot === undefined) {
+          snapshot = ++handle;
+          register(snapshot, scope);
+        }
+        const outsideLoop = repeatOwner >= 0 && action.length < repeatOwner;
+        if (outsideLoop && shared === undefined) {
+          shared = ++handle;
+          values.set(
+            shared,
+            values.get(snapshot)!.filter((row) => row.name !== "repeat"),
+          );
+        }
+        rows.unshift({
+          name: currentAction
+            ? t("Current variables")
+            : t("Shared variables at pause"),
+          variablesReference: outsideLoop ? shared! : snapshot,
           expensive: false,
         });
       }
@@ -190,7 +227,11 @@ export function debugAdapter(
   }
 
   async function resume(pause: Pause, mode: "stop" | "continue" | "step") {
-    paused.delete(pause.id);
+    // Core continues all paused branches of one run with a single request.
+    // Invalidate pending trace reads before that request can cause a new hit.
+    inspections.delete(pause.runId);
+    const group = [...paused.values()].filter((p) => p.runId === pause.runId);
+    for (const member of group) paused.delete(member.id);
     // A repeat may hit its next breakpoint before resume returns.
     if (mode !== "stop") {
       resumed.set(pause.runId, pause.label);
@@ -198,20 +239,24 @@ export function debugAdapter(
     }
     await link.resume(pause.runId, mode);
     if (!live()) return;
-    event("continued", { threadId: pause.id, allThreadsContinued: false });
-    event("thread", { reason: "exited", threadId: pause.id });
+    for (const member of group) {
+      event("continued", { threadId: member.id, allThreadsContinued: false });
+      event("thread", { reason: "exited", threadId: member.id });
+    }
   }
 
   async function stop() {
     if (!live()) return;
-    const choices = [...paused.values()].map((pause) => ({
+    const choices = [
+      ...new Map([...paused.values()].map((p) => [p.runId, p])).values(),
+    ].map((pause) => ({
       label: pause.label,
-      description: "Line " + pause.line,
+      description: t("Line {0}", pause.line),
       pause,
     }));
     if (!choices.length) {
       void window.showInformationMessage(
-        "There are no paused Home Assistant runs.",
+        t("There are no paused Home Assistant runs."),
       );
       return;
     }
@@ -219,7 +264,7 @@ export function debugAdapter(
       choices.length === 1
         ? choices[0]
         : await window.showQuickPick(choices, {
-            title: "Stop a Paused Home Assistant Run",
+            title: t("Stop a Paused Home Assistant Run"),
           });
     if (
       !selected ||
@@ -232,7 +277,7 @@ export function debugAdapter(
     } catch {
       finish();
       void window.showWarningMessage(
-        "Could not confirm the stop. Check the run in Home Assistant.",
+        t("Could not confirm the stop. Check the run in Home Assistant."),
       );
     }
   }
@@ -275,7 +320,7 @@ export function debugAdapter(
       return reply();
     }
     if (!attached)
-      return reply(undefined, "Attach to the saved document first.");
+      return reply(undefined, t("Attach to the saved document first."));
     try {
       switch (command) {
         case "configurationDone":
@@ -305,8 +350,9 @@ export function debugAdapter(
             if (!path)
               return {
                 verified: false,
-                message:
+                message: t(
                   "Choose an unconditional breakpoint on an action line in the attached document.",
+                ),
               };
             paths.add(path);
             return { verified: true, line: source.paths.get(path) };
@@ -317,9 +363,9 @@ export function debugAdapter(
         }
         case "threads":
           return reply({
-            threads: [...paused.values()].map(({ id, label }) => ({
+            threads: [...paused.values()].map(({ id, label, path }) => ({
               id,
-              name: label,
+              name: path.includes("/parallel/") ? label + " · " + path : label,
             })),
           });
         case "scopes":
@@ -337,14 +383,15 @@ export function debugAdapter(
               if (values) return reply({ variables: values });
             }
           }
-          return reply(undefined, "This run is no longer paused.");
+          return reply(undefined, t("This run is no longer paused."));
         }
         case "stackTrace":
         case "stepIn":
         case "continue": {
           const id = args.threadId;
           const pause = typeof id === "number" ? paused.get(id) : undefined;
-          if (!pause) return reply(undefined, "This run is no longer paused.");
+          if (!pause)
+            return reply(undefined, t("This run is no longer paused."));
           if (command === "stackTrace")
             return reply({
               stackFrames: pause.frames,
@@ -357,13 +404,13 @@ export function debugAdapter(
         default:
           reply(
             undefined,
-            "This operation is unavailable in the Home Assistant debugger.",
+            t("This operation is unavailable in the Home Assistant debugger."),
           );
       }
     } catch {
       reply(
         undefined,
-        "Home Assistant could not confirm the debugger request.",
+        t("Home Assistant could not confirm the debugger request."),
       );
       finish();
     }

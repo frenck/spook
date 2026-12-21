@@ -1,3 +1,4 @@
+import { t } from "../../i18n.ts";
 import {
   commands,
   Range,
@@ -16,6 +17,41 @@ import {
 } from "./target-blocks.ts";
 import { targetSlot } from "./target-slot.ts";
 
+type Search = Awaited<ReturnType<typeof targetChoices>>;
+type Choice = ReturnType<Search>["items"][number];
+
+async function pickTarget(search: Search, title: string) {
+  const picker = window.createQuickPick<Choice>();
+  picker.placeholder = t(
+    "Search floors, areas, labels, devices and entities by name or ID",
+  );
+  function update(query: string) {
+    const { items, total } = search(query);
+    picker.title =
+      total > items.length
+        ? title + " · " + t("Showing {0} of {1} matches", items.length, total)
+        : title;
+    picker.items = items;
+    return total;
+  }
+  try {
+    if (!update("")) {
+      void window.showWarningMessage(
+        t("No targets available from Home Assistant."),
+      );
+      return;
+    }
+    return await new Promise<Choice | undefined>((resolve) => {
+      picker.onDidChangeValue(update);
+      picker.onDidAccept(() => resolve(picker.selectedItems[0]));
+      picker.onDidHide(() => resolve(undefined));
+      picker.show();
+    });
+  } finally {
+    picker.dispose();
+  }
+}
+
 export function registerTargetInsertion(
   context: ExtensionContext,
   current: () => Remote | undefined,
@@ -32,7 +68,9 @@ export function registerTargetInsertion(
         !editor.selection.isEmpty
       ) {
         void window.showInformationMessage(
-          "Place a single cursor in an automation or script linked to Home Assistant.",
+          t(
+            "Place a single cursor in an automation or script linked to Home Assistant.",
+          ),
         );
         return;
       }
@@ -50,7 +88,7 @@ export function registerTargetInsertion(
         source?.current();
       if (!source?.data) {
         void window.showInformationMessage(
-          "Open an automation or script linked to this home.",
+          t("Open an automation or script linked to this home."),
         );
         return;
       }
@@ -58,7 +96,9 @@ export function registerTargetInsertion(
       const slot = targetSlot(source, offset);
       if (!slot) {
         void window.showInformationMessage(
-          "Place the cursor on a blank trigger, condition or action row, or an empty list such as triggers: [].",
+          t(
+            "Place the cursor on a blank trigger, condition or action row, or an empty list such as triggers: [].",
+          ),
         );
         return;
       }
@@ -67,7 +107,7 @@ export function registerTargetInsertion(
           checkSectionEdit(document, source);
         } catch {
           void window.showWarningMessage(
-            "Resolve YAML errors or edit anchored or tagged YAML manually.",
+            t("Resolve YAML errors or edit anchored or tagged YAML manually."),
           );
           return;
         }
@@ -75,19 +115,16 @@ export function registerTargetInsertion(
       const data = source.data;
       const choices = await targetChoices(data).catch(() => undefined);
       if (!ready()) return;
-      if (!choices?.length) {
+      if (!choices) {
         void window.showWarningMessage(
-          "No targets available from Home Assistant.",
+          t("No targets available from Home Assistant."),
         );
         return;
       }
-      const target = await window.showQuickPick(choices, {
-        title: "Choose a target for the " + slot.kind,
-        placeHolder:
-          "Search floors, areas, labels, devices and entities by name or ID",
-        matchOnDetail: true,
-        matchOnDescription: true,
-      });
+      const target = await pickTarget(
+        choices,
+        t("Choose a target for the {0}", t(slot.kind)),
+      );
       if (!target || !ready()) return;
       const blocks = await applicableBlocks(
         remote.client,
@@ -97,21 +134,29 @@ export function registerTargetInsertion(
       if (!ready()) return;
       if (!blocks) {
         void window.showWarningMessage(
-          "Home Assistant could not list applicable " + slot.kind + "s.",
+          slot.kind === "trigger"
+            ? t("Home Assistant could not list applicable triggers.")
+            : slot.kind === "condition"
+              ? t("Home Assistant could not list applicable conditions.")
+              : t("Home Assistant could not list applicable actions."),
         );
         return;
       }
       if (!blocks.length) {
         void window.showInformationMessage(
-          "No applicable " + slot.kind + "s for " + target.label + ".",
+          slot.kind === "trigger"
+            ? t("No applicable triggers for {0}.", target.label)
+            : slot.kind === "condition"
+              ? t("No applicable conditions for {0}.", target.label)
+              : t("No applicable actions for {0}.", target.label),
         );
         return;
       }
       const operations = await blockChoices(data, slot.kind, blocks);
       if (!ready()) return;
       const operation = await window.showQuickPick(operations, {
-        title: "Insert " + slot.kind + " for " + target.label,
-        placeHolder: "Search by name, integration or ID",
+        title: t("Insert {0} for {1}", t(slot.kind), target.label),
+        placeHolder: t("Search by name, integration or ID"),
         matchOnDescription: true,
         matchOnDetail: true,
       });
@@ -125,7 +170,7 @@ export function registerTargetInsertion(
       if (!ready()) return;
       if (!snippet) {
         void window.showWarningMessage(
-          "Could not prepare the selected " + slot.kind + ".",
+          t("Could not prepare the selected {0}.", t(slot.kind)),
         );
         return;
       }
@@ -139,13 +184,15 @@ export function registerTargetInsertion(
       if (!latest?.includes(operation.id)) {
         void window.showWarningMessage(
           latest
-            ? operation.label +
-                " is no longer available for " +
-                target.label +
-                ". Choose a target again."
-            : "Home Assistant could not verify the selected " +
-                slot.kind +
-                ". Try again.",
+            ? t(
+                "{0} is no longer available for {1}. Choose a target again.",
+                operation.label,
+                target.label,
+              )
+            : t(
+                "Home Assistant could not verify the selected {0}. Try again.",
+                slot.kind,
+              ),
         );
         return;
       }
@@ -161,7 +208,7 @@ export function registerTargetInsertion(
         }))
       )
         void window.showWarningMessage(
-          "Could not insert the selected " + slot.kind + ".",
+          t("Could not insert the selected {0}.", t(slot.kind)),
         );
     }),
   );

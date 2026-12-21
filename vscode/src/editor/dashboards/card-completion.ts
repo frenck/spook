@@ -1,3 +1,4 @@
+import { t } from "../../i18n.ts";
 import type { HomeData } from "../home/home-data.ts";
 import { cardAttributes } from "./card-options/live.ts";
 import { cardOptionPosition, cardChoices } from "./card-options/position.ts";
@@ -34,7 +35,7 @@ export async function cardItems(
   const live = Array.from(options, ([value, kind]) => {
     const item = new CompletionItem(value, CompletionItemKind.Property);
     item.detail = slot.entity;
-    item.documentation = kind + " of " + slot.entity + ".";
+    item.documentation = t("{0} of {1}.", t(kind), slot.entity);
     item.range = range;
     item.insertText =
       slot.prefix + optionItem({ value }, slot.quote).insertText + slot.suffix;
@@ -61,8 +62,8 @@ function staticItems(
         doc.positionAt(start + choice.start),
         doc.positionAt(start + choice.end),
       );
-      item.detail = cardTypes[option.type].title + " card";
-      item.documentation = help;
+      item.detail = t("{0} card", t(cardTypes[option.type].title));
+      item.documentation = help && t(help);
       // A boolean replaces the surrounding quotes too. Monaco filters
       // against the whole replacement prefix, including the opening quote.
       if (choice.start < option.start)
@@ -81,7 +82,7 @@ function staticItems(
     );
     return key.choices.map((value) => {
       const item = new CompletionItem(value, CompletionItemKind.Value);
-      item.detail = "Energy collection";
+      item.detail = t("Energy collection");
       item.range = range;
       item.insertText =
         (key.prefix ?? "") + optionItem({ value }, key.quote).insertText;
@@ -97,13 +98,13 @@ function staticItems(
   );
   return Object.entries(cardTypes).map(([id, info]) => {
     const item = new CompletionItem(
-      { label: id, description: info.title },
+      { label: id, description: t(info.title) },
       CompletionItemKind.EnumMember,
     );
-    item.detail = "Dashboard card";
+    item.detail = t("Dashboard card");
     item.range = range;
-    item.filterText = id + " " + info.title;
-    item.documentation = info.description;
+    item.filterText = id + " " + t(info.title);
+    item.documentation = t(info.description);
     item.insertText = slot.prefix + id + slot.suffix;
     return item;
   });
@@ -131,9 +132,11 @@ function fieldItems(
     .filter(([name]) => !existing.includes(name))
     .map(([name, help]) => {
       const item = new CompletionItem(name, CompletionItemKind.Property);
-      item.detail = type ? cardTypes[type].title + " card" : "Dashboard card";
+      item.detail = type
+        ? t("{0} card", t(cardTypes[type].title))
+        : t("Dashboard card");
       item.range = range;
-      item.documentation = help;
+      item.documentation = help && t(help);
       item.insertText = name + (slot.colon ? "" : ": ");
       if (required.includes(name)) item.sortText = "!" + name;
       if (
@@ -153,7 +156,7 @@ function fieldItems(
       )
         item.command = {
           command: "editor.action.triggerSuggest",
-          title: "Suggest values",
+          title: t("Suggest values"),
         };
       return item;
     });

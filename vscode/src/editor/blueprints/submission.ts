@@ -1,3 +1,4 @@
+import { t } from "../../i18n.ts";
 import { isScalar, parseDocument } from "yaml";
 import type { Remote } from "../../connection/session.ts";
 import { mapping } from "../../protocol/values.ts";
@@ -12,18 +13,20 @@ export async function blueprintInputs(
   use: unknown,
 ) {
   if (!mapping(use) || typeof use.path !== "string" || !use.path.trim())
-    throw new Error("Choose an installed blueprint in use_blueprint.path.");
+    throw new Error(t("Choose an installed blueprint in use_blueprint.path."));
   const supplied = use.input ?? {};
   if (!mapping(supplied))
     throw new Error(
-      "Use a mapping of input names and values in use_blueprint.input.",
+      t("Use a mapping of input names and values in use_blueprint.input."),
     );
 
   const installed = await blueprints(remote.client, kind);
   const blueprint = installed.find((item) => item.path === use.path);
   if (!blueprint)
     throw new Error(
-      `Choose a ${kind} blueprint installed in this Home Assistant.`,
+      kind === "automation"
+        ? t("Choose an automation blueprint installed in this Home Assistant.")
+        : t("Choose a script blueprint installed in this Home Assistant."),
     );
 
   // Blank YAML placeholders must not mask defaults that control visibility.
@@ -35,9 +38,10 @@ export async function blueprintInputs(
     .map((input) => input.name);
   if (missing.length)
     throw new Error(
-      "Fill in the required blueprint inputs before saving — " +
-        missing.join(", ") +
-        ".",
+      t(
+        "Fill in the required blueprint inputs before saving — {0}.",
+        missing.join(", "),
+      ),
     );
 
   return { ...use, input: Object.fromEntries(values) };

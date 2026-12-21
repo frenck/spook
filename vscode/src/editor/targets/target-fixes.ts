@@ -1,3 +1,4 @@
+import { countText, t } from "../../i18n.ts";
 import { pickReplacement } from "./target-picker.ts";
 import {
   CodeAction,
@@ -17,7 +18,7 @@ import { yamlSelector } from "../completion/source.ts";
 import type { HomeData } from "../home/home-data.ts";
 import {
   needsRepair,
-  replacements,
+  availableReplacement,
   targetIssues,
   type EntityRenames,
 } from "./target-health.ts";
@@ -88,16 +89,16 @@ export function registerTargetFixes(
         window.activeTextEditor?.document !== doc
       )
         throw new Error(
-          "The document or connection changed. Choose the target again.",
+          t("The document or connection changed. Choose the target again."),
         );
     };
     check();
     const inventory = await data.inventory();
     check();
-    if (!inventory) throw new Error("Could not verify the current targets.");
+    if (!inventory) throw new Error(t("Could not verify the current targets."));
     const original = targetIssues([ref], inventory, renames())[0];
     if (!original || !needsRepair(original))
-      throw new Error("This target is now available. No repair is needed.");
+      throw new Error(t("This target is now available. No repair is needed."));
     const renamed = original.renamedTo;
     const history =
       rename?.history ||
@@ -108,8 +109,12 @@ export function registerTargetFixes(
         inventory,
         ref,
         refs.length === 1
-          ? "This occurrence"
-          : refs.length + " occurrences in this file",
+          ? t("This occurrence")
+          : countText(
+              refs.length,
+              "{0} occurrence in this file",
+              "{0} occurrences in this file",
+            ),
         renamed,
       ));
     if (!picked) return;
@@ -118,12 +123,9 @@ export function registerTargetFixes(
     data.invalidateTargets();
     const latest = await data.inventory();
     check();
-    if (
-      !latest ||
-      !replacements(latest, ref.kind).some((target) => target.id === picked.id)
-    )
+    if (!latest || !availableReplacement(latest, ref.kind, picked.id))
       throw new Error(
-        "The selected target is no longer available. Choose again.",
+        t("The selected target is no longer available. Choose again."),
       );
     const issue = targetIssues(
       [ref],
@@ -132,10 +134,10 @@ export function registerTargetFixes(
     )[0];
     if ((rename || renamed === picked.id) && issue?.renamedTo !== picked.id)
       throw new Error(
-        "The rename changed. Check the current entity ID and try again.",
+        t("The rename changed. Check the current entity ID and try again."),
       );
     if (!issue || !needsRepair(issue))
-      throw new Error("This target is now available. No repair is needed.");
+      throw new Error(t("This target is now available. No repair is needed."));
     if (template && text.slice(ref.start, ref.end) !== ref.id) return;
     const edits = template
       ? [{ start: ref.start, end: ref.end, text: picked.id }]
@@ -146,7 +148,10 @@ export function registerTargetFixes(
         ? {
             label:
               `${ref.id} → ${picked.id}` +
-              (edits.length > 1 ? ` · ${edits.length} occurrences` : ""),
+              (edits.length > 1
+                ? " · " +
+                  countText(edits.length, "{0} occurrence", "{0} occurrences")
+                : ""),
             needsConfirmation: true,
           }
         : undefined;
@@ -159,7 +164,7 @@ export function registerTargetFixes(
       );
     // Dismissing the native preview also returns false.
     if (!(await workspace.applyEdit(edit)) && !review)
-      throw new Error("Could not replace the target.");
+      throw new Error(t("Could not replace the target."));
   }
 
   return Disposable.from(
@@ -178,7 +183,7 @@ export function registerTargetFixes(
           void window.showWarningMessage(
             error instanceof Error
               ? error.message
-              : "Could not change this target.",
+              : t("Could not change this target."),
           );
         }
       },
@@ -262,7 +267,7 @@ export function registerTargetFixes(
               rename,
             );
             const preview = fix(
-              `Review replacing ${ref.id} with ${issue.renamedTo}…`,
+              t("Review replacing {0} with {1}…", ref.id, issue.renamedTo),
               false,
               { ...rename, review: true },
             );
@@ -283,7 +288,7 @@ export function registerTargetFixes(
             context.triggerKind === CodeActionTriggerKind.Invoke
           ) {
             actions.push(
-              fix(`Review a replacement for ${ref.id}…`, false, {
+              fix(t("Review a replacement for {0}…", ref.id), false, {
                 review: true,
               }),
             );
@@ -292,11 +297,15 @@ export function registerTargetFixes(
           if (count > 1)
             actions.push(
               fix(
-                `Review replacing all ${count} occurrences of ${ref.id} in this file…`,
+                t(
+                  "Review replacing all {0} occurrences of {1} in this file…",
+                  count,
+                  ref.id,
+                ),
                 true,
               ),
             );
-          const title = "Review replacements across files…";
+          const title = t("Review replacements across files…");
           const review = new CodeAction(title, CodeActionKind.QuickFix);
           review.command = {
             title,

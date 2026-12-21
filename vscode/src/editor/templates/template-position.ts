@@ -30,6 +30,7 @@ export type TemplatePosition = {
 // Scan template delimiters in the scalar alone. Track the original offsets
 // because one Jinja quote may take two characters in the YAML source.
 function decodeScalar(text: string, node: Scalar, cursor?: number) {
+  if (node.tag === "!secret" || node.tag === "!input") return;
   let [start, end] = node.range!;
   const single = node.type === "QUOTE_SINGLE";
   const double = node.type === "QUOTE_DOUBLE";
@@ -66,10 +67,14 @@ function decodeScalar(text: string, node: Scalar, cursor?: number) {
     };
 }
 type TemplateSource = NonNullable<ReturnType<typeof decodeScalar>>;
-function scalarAt(text: string, cursor: number) {
+export function scalarAt(
+  text: string,
+  cursor: number,
+  document?: ReturnType<typeof parseDocument>,
+) {
   if (!text.includes("{{") && !text.includes("{%")) return;
   let result: TemplateSource | undefined;
-  visit(parseDocument(text, { stringKeys: true }), {
+  visit(document ?? parseDocument(text, { stringKeys: true }), {
     Scalar(key, node) {
       if (
         key === "key" ||
@@ -185,8 +190,9 @@ function stringEnd(source: string, start: number) {
 export function jinjaPosition(
   text: string,
   cursor: number,
+  document?: ReturnType<typeof parseDocument>,
 ): TemplatePosition | undefined {
-  const scalar = scalarAt(text, cursor);
+  const scalar = scalarAt(text, cursor, document);
   if (scalar) return scan(scalar);
 }
 
@@ -213,6 +219,7 @@ function scan(
   const { source, at, offsets } = scalar;
   const stack: Frame[] = [];
   const bindings = new Bindings();
+  const separators: number[] = [];
   let close = "";
   let expression = 0;
   for (let i = 0; i < at; i++) {
@@ -243,7 +250,10 @@ function scan(
         literals?.push(...pending);
         pending = [];
       }
-      if (close === "%}") bindings.statement(source.slice(expression, i));
+      if (close === "%}") {
+        bindings.statement(source.slice(expression, i), separators);
+        separators.length = 0;
+      }
       close = "";
       i++;
       continue;
@@ -306,7 +316,18 @@ function scan(
         // An unfinished quote can run through the rest of a block scalar.
         // Never replace trailing template code or a different line.
         let limit = end;
-        if (end === source.length) {
+        // The next quote may actually open another call. Entity IDs cannot
+        // contain parentheses, whitespace or template delimiters.
+        if (
+          call?.name === "states" &&
+          !comparison &&
+          call.kind === "function" &&
+          (call.keyword === "entity_id" || (!call.index && !call.keyword))
+        ) {
+          limit = i + 1;
+          while (limit < end && /[\w.-]/.test(source[limit])) limit++;
+          if (at > limit) return;
+        } else if (end === source.length) {
           limit = at;
           while (limit < end && /[\w.-]/.test(source[limit])) limit++;
         }
@@ -326,6 +347,8 @@ function scan(
       }
       i = end;
     } else if (char === "(" || char === "[" || char === "{") {
+      // Bound the work of matching comparison prefixes in incomplete code.
+      if (stack.length >= 64) return;
       const next: Frame = {
         close: char === "(" ? ")" : char === "[" ? "]" : "}",
         argument: i + 1,
@@ -383,6 +406,7 @@ function scan(
       stack.push(next);
     } else if (char === frame?.close) stack.pop();
     else if (char === "," && frame) nextArgument(frame, source, i);
+    else if (char === "," && close === "%}") separators.push(i - expression);
   }
   if (close !== "}}" && close !== "%}") return;
   let start = at,

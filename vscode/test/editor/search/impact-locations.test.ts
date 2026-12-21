@@ -1,3 +1,4 @@
+import { useDutch } from "../../dutch.ts";
 import assert from "node:assert/strict";
 import { registerHooks } from "node:module";
 import test from "node:test";
@@ -231,4 +232,26 @@ test("the 32-report limit preserves open snapshots and reuses an existing report
   assert.match(h.read(uri), /light.extra/);
   assert.equal(h.read(reports[2].uri), "");
   for (const { uri } of workspace.textDocuments) assert.ok(h.read(uri));
+});
+
+test("Dutch snapshot filenames and captions preserve the evidence ranges", (context) => {
+  useDutch(context);
+  const h = host();
+  const [hit] = h.locations(
+    h.remote,
+    target,
+    [{ ...entity, possible: true, via: "apparaat" }],
+    false,
+  );
+  assert.equal(hit.uri.path, "/X-ray · Mogelijk.txt");
+  const lines = h.read(hit.uri).split("\n");
+  assert.equal(
+    lines[0],
+    "Opgeslagen X-ray-momentopname · light.porch · Mogelijk",
+  );
+  assert.equal(lines[hit.range.start.line].length, hit.range.end.character);
+  assert.match(
+    lines[hit.range.start.line],
+    /automation.welcome .*Via apparaat/,
+  );
 });

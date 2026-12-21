@@ -1,3 +1,4 @@
+import { t } from "../../i18n.ts";
 import { deviceOptions } from "./platform-device.ts";
 import { inputCard, inputValue, operationCard } from "../hover/input-cards.ts";
 import { triggerOptions } from "../automations/trigger-groups.ts";
@@ -40,13 +41,13 @@ function platformItem(id: string, meta: Metadata, scope: string): Suggestion {
       typeof meta.name === "string"
         ? meta.name
         : scope === "trigger"
-          ? "Trigger"
-          : "Condition",
+          ? t("Trigger")
+          : t("Condition"),
     description:
       typeof meta.description === "string"
         ? meta.description
         : names.length
-          ? "Options — " + names.join(", ")
+          ? t("Options — {0}", names.join(", "))
           : undefined,
   };
 }
@@ -109,7 +110,7 @@ export async function platformSuggestions(
         .filter((field) => field.required)
         .map((field) => field.id);
       if (required.length)
-        item.description = "Required fields — " + required.join(", ");
+        item.description = t("Required fields — {0}", required.join(", "));
       return [item];
     }
     return [...catalog].map(([id, meta]) => platformItem(id, meta, scope));

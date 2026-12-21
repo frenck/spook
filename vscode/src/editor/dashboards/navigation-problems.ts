@@ -1,3 +1,4 @@
+import { t } from "../../i18n.ts";
 import {
   isAlias,
   isCollection,
@@ -113,7 +114,9 @@ export function navigationProblems(
       problems.push({
         ...span,
         code: "dashboard.duplicate_path",
-        message: "Multiple views use this path. Give each view a unique path.",
+        message: t(
+          "Multiple views use this path. Give each view a unique path.",
+        ),
       });
   }
   const known = new Map<string, ReturnType<typeof viewDeclarations>>([
@@ -149,8 +152,8 @@ export function navigationProblems(
       end,
       code: "dashboard.missing_view",
       message:
-        "This dashboard has no view with that path." +
-        (replacement ? ` Did you mean “${replacement}”?` : ""),
+        t("This dashboard has no view with that path.") +
+        (replacement ? t(" Did you mean “{0}”?", replacement) : ""),
       ...(replacement && { replacement }),
     });
   }

@@ -362,3 +362,43 @@ test("offer the saved dashboard only while clean and connected to its own home",
   hidden();
   window.activeTextEditor = undefined;
 });
+
+test("incoming changes retire the matching undo snapshot even when the YAML is identical", async (t) => {
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  const home = "https://home.example/";
+  const item = {
+    key: "123",
+    revision: "v1",
+    ownership: "managed" as const,
+    config: { alias: "Hall" },
+  };
+  const ref = { kind: "automation" as const, id: "automation.hall" };
+  const text = new Draft(home, ref, item).text;
+  const snapshot = {
+    text,
+    base: text,
+    revision: "v1",
+    previous: { text: "alias: Old\n", revision: "v0" },
+  };
+  const draft = new Draft(home, ref, item, snapshot);
+  const document = { uri: {}, isDirty: false, getText: () => text };
+  window.visibleTextEditors = [{ document }];
+  t.after(() => {
+    window.visibleTextEditors = [];
+  });
+  const retired: unknown[] = [];
+  const sync = documentSync(
+    { subscriptions: [] } as unknown as ExtensionContext,
+    { open: async () => ({ ...item, revision: "v2" }) } as unknown as EditorAPI,
+    () => draft,
+    () => assert.fail("no text change"),
+    () => {},
+    undefined,
+    (_uri, _draft, saved) => retired.push(saved),
+  );
+  sync.changeHome(connected(home));
+  t.mock.timers.tick(250);
+  await new Promise<void>((resolve) => setImmediate(resolve));
+  assert.deepEqual(retired, [snapshot]);
+  assert.equal(draft.recovery, undefined);
+});

@@ -1,3 +1,4 @@
+import { countText, t } from "../../../i18n.ts";
 import {
   isMap,
   isScalar,
@@ -39,16 +40,15 @@ function vocabulary(map: YAMLMap, lines: LineCounter) {
       const { line, col } = lines.linePos(name.range[0]);
       const length = name.range[1] - name.range[0] - (quoted ? 2 : 0);
       if (length !== name.value.length) continue;
-      let detail = kind === "rule" ? "Expansion rule" : "Slot list";
+      let detail = kind === "rule" ? t("Expansion rule") : t("Slot list");
       if (kind === "list" && isMap(value)) {
         const values = value.get("values", true);
         if (isSeq(values))
           detail +=
-            " · " +
-            values.items.length +
-            (values.items.length === 1 ? " value" : " values");
-        else if (value.get("wildcard") === true) detail += " · Free text";
-        else if (value.has("range")) detail += " · Number range";
+            " · " + countText(values.items.length, "{0} value", "{0} values");
+        else if (value.get("wildcard") === true)
+          detail += " · " + t("Free text");
+        else if (value.has("range")) detail += " · " + t("Number range");
       }
       result.push({
         kind,
@@ -157,9 +157,9 @@ type Option = {
 };
 
 const runtime = {
-  name: "Names and aliases of exposed entities",
-  area: "Area names and aliases",
-  floor: "Floor names and aliases",
+  name: t("Names and aliases of exposed entities"),
+  area: t("Area names and aliases"),
+  floor: t("Floor names and aliases"),
 };
 
 // Merged files may each contribute values. Assist then supplies runtime
@@ -178,14 +178,13 @@ export function phraseOptions(
       if (found) {
         found.sources.push(source);
         found.detail =
-          (entry.kind === "list" ? "Slot list" : "Expansion rule") +
+          (entry.kind === "list" ? t("Slot list") : t("Expansion rule")) +
           " · " +
-          found.sources.length +
-          " definitions";
+          t("{0} definitions", found.sources.length);
       } else
         options.set(entry.name, {
           name: entry.name,
-          detail: entry.detail + " · Shared",
+          detail: entry.detail + " · " + t("Shared"),
           sources: [source],
         });
     }
@@ -194,14 +193,14 @@ export function phraseOptions(
     for (const [name, detail] of Object.entries(runtime))
       options.set(name, {
         name,
-        detail: detail + " · Provided by Home Assistant",
+        detail: detail + " · " + t("Provided by Home Assistant"),
         sources: [],
       });
   for (const entry of context.local)
     if (entry.kind === context.kind)
       options.set(entry.name, {
         name: entry.name,
-        detail: entry.detail + " · This intent group",
+        detail: entry.detail + " · " + t("This intent group"),
         sources: [{ ...entry, path }],
       });
   return options;

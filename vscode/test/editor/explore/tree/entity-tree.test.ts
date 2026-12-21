@@ -10,6 +10,7 @@ const api =
   "data:text/javascript," +
   encodeURIComponent(`
   export const window={}, languages={}, commands={}, env={}, workspace={}, Uri={parse:value=>value}, ColorThemeKind={};
+  export const focusedTreeItem=async view=>view.focus;
   export const TreeItemCollapsibleState={Collapsed:1, Expanded:2};
   export class ThemeIcon {}
   export class DocumentDropEdit {}
@@ -28,7 +29,7 @@ const api =
 const { window } = await import(api);
 const hooks = registerHooks({
   resolve(specifier, ctx, next) {
-    return specifier === "vscode"
+    return specifier === "vscode" || specifier.endsWith("/focused-tree-item.ts")
       ? { shortCircuit: true, url: api }
       : next(specifier, ctx);
   },
@@ -45,8 +46,10 @@ type Provider = {
 };
 
 const registry = targetRegistry({
-  floors: [{ id: "north" }],
-  areas: [{ id: "deck", floor_id: "north", labels: ["outside"] }],
+  floors: [{ id: "north", icon: "mdi:home-floor-1" }],
+  areas: [
+    { id: "deck", icon: "mdi:sofa", floor_id: "north", labels: ["outside"] },
+  ],
   devices: [{ id: "panel", area_id: "deck" }],
   entities: [
     { id: "switch.one", device_id: "panel", labels: ["lights"] },
@@ -62,12 +65,17 @@ const states = [
   { id: "switch.two", state: "on" },
 ];
 
-function host(saved = new Map<string, unknown>()) {
+function host(
+  saved = new Map<string, unknown>(),
+  onCatalog?: Parameters<typeof entityTree>[3],
+) {
   let provider!: Provider;
   let visibility!: () => void;
   let revealed: unknown;
   const changes: unknown[] = [];
   const view = {
+    focus: undefined as unknown,
+    selection: [] as unknown[],
     visible: false,
     description: undefined as string | undefined,
     message: undefined as string | undefined,
@@ -87,13 +95,18 @@ function host(saved = new Map<string, unknown>()) {
     return view;
   };
 
-  const tree = entityTree({
-    subscriptions: [],
-    globalState: {
-      get: (key: string) => saved.get(key),
-      update: (key: string, value: unknown) => saved.set(key, value),
-    },
-  } as unknown as ExtensionContext);
+  const tree = entityTree(
+    {
+      subscriptions: [],
+      globalState: {
+        get: (key: string) => saved.get(key),
+        update: (key: string, value: unknown) => saved.set(key, value),
+      },
+    } as unknown as ExtensionContext,
+    undefined,
+    undefined,
+    onCatalog,
+  );
   const subscriptions: { send: (event: unknown) => void; stopped: boolean }[] =
     [];
   const remote = (name: string) =>
@@ -148,6 +161,10 @@ test("reveal follows the floor, area and device path; switching homes invalidate
   assert.equal(tree.clicked(generation, id)?.id, "switch.one");
   const original = leaf;
   const device = provider.getParent(leaf);
+  assert.equal(
+    provider.getTreeItem(device).command?.command,
+    "spook.inspectTreeDevice",
+  );
   assert.deepEqual(tree.selectedDevice(device), { id: "panel", name: "panel" });
   assert.equal(tree.selectedDevice(leaf), undefined);
   for (const name of ["panel", "deck", "north"]) {
@@ -378,6 +395,29 @@ test("grouping by label keeps all copies selectable, revealable and live; the pr
     reopened.provider.getTreeItem(domain).accessibilityInformation!.label,
     /^Schakelaar, domain, switch, \d+ entit/,
   );
+});
+
+test("floor and area use the configured registry icons", async () => {
+  const h = host();
+  h.tree.connect(h.remote("house"), {
+    ...h.data,
+    icons: async () =>
+      new Map([
+        ["mdi:home-floor-1", "M1 1L4 2"],
+        ["mdi:sofa", "M2 2L5 3"],
+      ]),
+  });
+  await h.tree.load();
+  const [floor] = h.provider.getChildren();
+  const [area] = h.provider.getChildren(floor);
+  const icons = await Promise.all(
+    [floor, area].map(async (node) => {
+      const icon = (await h.provider.getTreeItem(node)).iconPath;
+      assert.ok(icon && typeof icon === "object" && "dark" in icon);
+      return String(icon.dark);
+    }),
+  );
+  assert.notEqual(icons[0], icons[1]);
 });
 
 test("late grouping and icon resolution cannot cross a home switch", async () => {
@@ -761,4 +801,99 @@ test("filtering and revealing a later domain leave earlier collapsed branches un
     "light.two",
     "light.ten",
   ]);
+});
+
+test("the delayed registry event keeps the current move target after a local reload", async () => {
+  const h = host();
+  h.tree.connect(h.remote("first"), h.data);
+  h.visible(true);
+  await h.tree.load();
+  await h.tree.reveal("switch.one");
+  const source = h.revealed();
+  const original = h.tree.location(source);
+  assert.equal(original?.id, "switch.one");
+  await h.tree.refresh();
+  assert.equal(h.tree.location(source), original);
+  h.tree.connect(h.remote("second"), h.data);
+  assert.equal(h.tree.location(source), undefined);
+});
+
+test("rename follows a single tree selection and rejects stale or ambiguous targets", async () => {
+  const h = host();
+  h.tree.connect(h.remote("first"), h.data);
+  h.visible(true);
+  await h.tree.load();
+  await h.tree.reveal("switch.one");
+  const leaf = h.revealed();
+  const device = h.provider.getParent(leaf);
+  const area = h.provider.getParent(device);
+  assert.equal(h.provider.getTreeItem(area).contextValue, "spook.area");
+  assert.equal(await h.tree.renameTarget(), undefined);
+  assert.equal(await h.tree.renameTarget(area), area);
+  h.view.selection = [device];
+  h.view.focus = leaf;
+  assert.equal(await h.tree.renameTarget(), leaf);
+  h.view.selection = [leaf, device];
+  assert.equal(await h.tree.renameTarget(), undefined);
+  assert.equal(await h.tree.renameTarget(leaf), undefined);
+  h.view.selection = [leaf];
+  h.tree.connect(h.remote("second"), h.data);
+  await h.tree.load();
+  assert.equal(await h.tree.renameTarget(), undefined);
+  assert.equal(await h.tree.renameTarget(leaf), undefined);
+});
+
+test("rename accepts only current Watch pins while Devices and Entities is collapsed", async () => {
+  const h = host();
+  const { tree } = h;
+  tree.connect(h.remote("first"), h.data);
+  tree.watchVisible(true);
+  await tree.watched.toggle("switch.one");
+  const [pin] = tree.watchPins();
+  assert.equal(await tree.renameTarget(pin), pin);
+  assert.equal(tree.location(pin, true)?.id, "switch.one");
+  assert.equal(tree.location(pin), undefined);
+  await tree.watched.toggle("switch.one");
+  assert.equal(await tree.renameTarget(pin), undefined);
+  assert.equal(tree.location(pin, true), undefined);
+});
+
+test("open detail tabs can refresh a hidden tree without accepting partial registries", async () => {
+  const members: string[][] = [];
+  const h = host(undefined, (catalog) =>
+    members.push(
+      catalog.deviceDetails("panel")?.leaves.map((leaf) => leaf.id) ?? [],
+    ),
+  );
+  let snapshot = registry;
+  h.tree.connect(h.remote("first"), {
+    ...h.data,
+    targets: async () => snapshot,
+  });
+  await h.tree.refresh();
+  assert.deepEqual(members, []);
+  await h.tree.refresh(true);
+  assert.deepEqual(members, [["switch.one", "switch.two"]]);
+  snapshot = targetRegistry({ devices: [] });
+  await h.tree.refresh(true);
+  assert.equal(members.length, 1);
+});
+
+test("entity rows use Home Assistant domain and state icons when there is no override", async () => {
+  const h = host();
+  h.tree.connect(h.remote("house"), {
+    ...h.data,
+    domainIcon: async (source) => {
+      assert.equal(typeof source !== "string" && source.state, "off");
+      return "mdi:toggle-switch-off";
+    },
+    icons: async (names) => {
+      assert.deepEqual(names, ["mdi:toggle-switch-off"]);
+      return new Map([["mdi:toggle-switch-off", "M1 1L4 2"]]);
+    },
+  });
+  await h.tree.load();
+  await h.tree.reveal("switch.one");
+  const icon = (await h.provider.getTreeItem(h.revealed())).iconPath;
+  assert.ok(icon && typeof icon === "object" && "dark" in icon);
 });

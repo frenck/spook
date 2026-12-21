@@ -244,3 +244,15 @@ test("an explicit revision check never prevents duplicating an existing draft", 
     assert.deepEqual(calls, [["spook.duplicateDocument", "spook://test"]]);
   }
 });
+
+test("ask about the selected draft only after opening the matching local document", async () => {
+  const { command, row, calls, state } = await host();
+  workspace.getConfiguration = () => ({ get: () => false });
+  workspace.isTrusted = false;
+  await command("askAboutLocalDraft", row);
+  assert.equal(state.opened, 0);
+  workspace.isTrusted = true;
+  await command("askAboutLocalDraft", { ...row });
+  await command("askAboutLocalDraft", row);
+  assert.deepEqual(calls, [["spook.askCopilot", "spook://test"]]);
+});

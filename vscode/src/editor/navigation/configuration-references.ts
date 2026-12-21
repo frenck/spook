@@ -1,3 +1,4 @@
+import { compareText, t } from "../../i18n.ts";
 import {
   languages,
   Location,
@@ -9,10 +10,6 @@ import {
   type QuickPickItem,
 } from "vscode";
 import { scriptLookup } from "./script-lookup.ts";
-import { flowContext } from "../configuration/package-scope.ts";
-import type { Project } from "../configuration/project.ts";
-import { sections } from "../configuration/sections.ts";
-import { referenceRoles } from "../search/reference-roles.ts";
 import type { ConfigurationFile } from "../configuration/file-providers.ts";
 import {
   projectUri,
@@ -104,7 +101,7 @@ async function references(
       .entityReferences(id, identities)
       .sort(
         (a, b) =>
-          a.path.localeCompare(b.path) ||
+          compareText(a.path, b.path) ||
           a.start.line - b.start.line ||
           a.start.col - b.start.col,
       );
@@ -120,44 +117,6 @@ type Hit = {
   role?: string;
   valid?: (text: string) => Promise<boolean>;
 };
-
-// Only the picker needs labels. Reuse its sorted hits to read a matching
-// file once, without retaining its text in the project or the returned hits.
-async function rolesForFile(
-  data: Project,
-  path: string,
-  id: string,
-  valid: Current,
-) {
-  const roles = new Map<string, string>();
-  for (const ref of data.blueprintEntities?.(path) ?? []) {
-    if (ref.id !== id) continue;
-    const pos = data.linePos(path, ref.start);
-    if (pos) roles.set(pos.line + ":" + pos.col, "Blueprint input");
-  }
-  const dashboard = data.area(path) === "dashboard";
-  const domain = flowContext({ data, path });
-  if (
-    !valid() ||
-    (!dashboard &&
-      domain &&
-      !["script", "automation", "packages", "homeassistant"].includes(domain))
-  )
-    return roles;
-  const text = await data.readSource(path).catch(() => undefined);
-  if (!text || !valid()) return;
-  const sources = dashboard
-    ? [{ kind: "dashboard" as const, text, start: 0 }]
-    : sections(text, domain);
-  for (const source of sources) {
-    if (!source.text.includes(id)) continue;
-    for (const [offset, role] of referenceRoles(source.text, source.kind, id)) {
-      const pos = data.linePos(path, source.start + offset);
-      if (pos) roles.set(pos.line + ":" + pos.col, role);
-    }
-  }
-  return roles;
-}
 
 export async function linkedReferences(
   projects: Projects,
@@ -180,23 +139,16 @@ export async function linkedReferences(
     workspace.isTrusted && current() && checks.every((check) => check());
   let truncated = result.partial;
   collect: for (const { folder, matches, data } of result.groups) {
-    let file: string | undefined;
-    let roles: Map<string, string> | undefined;
     for (const { path, start, end, action } of matches) {
       if (hits.length >= 1000) {
         truncated = true;
         break collect;
       }
-      if (includeRoles && !action && file !== path) {
-        file = path;
-        roles = await rolesForFile(data, path, id, valid);
-        if (!valid())
-          return { hits: [], truncated: true, current: () => false };
-      }
-      const role =
-        includeRoles && action
+      const role = includeRoles
+        ? action
           ? "Action"
-          : roles?.get(start.line + ":" + start.col);
+          : data.referenceRole(path, start.line, start.col)
+        : undefined;
       const range = new Range(
         start.line - 1,
         start.col - 1,
@@ -219,7 +171,7 @@ export async function linkedReferences(
       });
     }
   }
-  if (lookup && (!(await lookup.valid()) || !valid()))
+  if ((lookup && !(await lookup.valid())) || !valid())
     return { hits: [], truncated: true, current: () => false };
   return { hits, truncated, current: valid };
 }
@@ -237,7 +189,7 @@ export async function showConfigurationReferences(
   const folders = (workspace.workspaceFolders ?? []).filter(linked);
   if (!folders.length) {
     void window.showInformationMessage(
-      "Link a configuration folder to this home to find local references.",
+      t("Link a configuration folder to this home to find local references."),
     );
     return;
   }
@@ -267,7 +219,8 @@ export async function showConfigurationReferences(
       }
       items.push({
         label:
-          "$(symbol-reference) Line " + start.line + " · Column " + start.col,
+          "$(symbol-reference) " +
+          t("Line {0} · Column {1}", start.line, start.col),
         description: path,
         match: {
           folder,
@@ -286,18 +239,16 @@ export async function showConfigurationReferences(
   }
   if (!items.length) {
     void window.showInformationMessage(
-      "No references to " +
-        id +
-        " found in linked files." +
-        (partial ? " Only part of the configuration was checked." : ""),
+      t("No references to {0} found in linked files.", id) +
+        (partial ? t(" Only part of the configuration was checked.") : ""),
     );
     return;
   }
   const picked = await window.showQuickPick(items, {
-    title: "Linked configuration · " + id,
+    title: t("Linked configuration") + " · " + id,
     placeHolder: partial
-      ? "Partial results · Search by file or line"
-      : "Search by file or line",
+      ? t("Partial results · Search by file or line")
+      : t("Search by file or line"),
     matchOnDescription: true,
   });
   const match = picked?.match;

@@ -1,9 +1,10 @@
+import { t } from "../../../i18n.ts";
 import { commands, Range, window, workspace } from "vscode";
 import { projectUri, type configurationProjects } from "../workspace.ts";
 
 function stale() {
   void window.showWarningMessage(
-    "The configuration changed. Choose an including file again.",
+    t("The configuration changed. Choose an including file again."),
   );
 }
 
@@ -37,7 +38,9 @@ export function registerGoToIncludingFile(
     }
     if (!source) {
       void window.showInformationMessage(
-        "Open an included YAML file in a trusted workspace with configuration.yaml at its root.",
+        t(
+          "Open an included YAML file in a trusted workspace with configuration.yaml at its root.",
+        ),
       );
       return;
     }
@@ -46,7 +49,7 @@ export function registerGoToIncludingFile(
     const parents = data.parents(path);
     if (!parents.length) {
       void window.showInformationMessage(
-        "No including file found in this configuration.",
+        t("No including file found in this configuration."),
       );
       return;
     }
@@ -58,14 +61,16 @@ export function registerGoToIncludingFile(
               ...item,
               label: item.path,
               description:
-                "Line " +
-                data.linePos(item.path, item.link.start)?.line +
+                t(
+                  "Line {0}",
+                  data.linePos(item.path, item.link.start)?.line ?? "?",
+                ) +
                 " · " +
                 item.link.tag +
                 " " +
                 item.link.path,
             })),
-            { title: "Go to Including File", matchOnDescription: true },
+            { title: t("Go to Including File"), matchOnDescription: true },
           );
     if (!parent || !unchanged()) return;
 
@@ -117,7 +122,7 @@ export function registerGoToIncludingFile(
     } catch {
       if (unchanged())
         void window.showWarningMessage(
-          "The including file is no longer available.",
+          t("The including file is no longer available."),
         );
     }
   });

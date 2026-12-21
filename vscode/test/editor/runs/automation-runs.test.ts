@@ -218,7 +218,7 @@ test("only automation category changes rebuild the catalog, and hidden views rel
   await h.visible(false);
   await h.wait();
   assert.equal(h.calls.length, initial * 3);
-  assert.equal(h.released(), 3);
+  assert.equal(h.released(), 4);
   assert.deepEqual(await h.children(), []);
 });
 
@@ -241,7 +241,7 @@ test("ignore old callbacks and in-flight history when switching to a home with t
   await h.wait();
   assert.deepEqual(await h.children(file), []);
   assert.equal(h.calls.length, count);
-  assert.equal(h.released(), 3);
+  assert.equal(h.released(), 4);
 });
 
 test("select a filter without eager trace requests, show safe run details and reset on home change", async (t) => {
@@ -464,4 +464,19 @@ test("screen readers get category counts, automation IDs and safe recording deta
     item.accessibilityInformation.label,
     /^automation\.entry, Conditions not met, /,
   );
+});
+
+test("unknown triggers and reloads refresh visible roots without opening histories", async (t) => {
+  const ids = ["hall"];
+  const h = host(t, ids);
+  await h.visible(true);
+  ids.push("new");
+  h.emit("automation_triggered", { entity_id: "automation.new" });
+  await h.wait();
+  assert.equal((await h.children()).length, 2);
+  ids.pop();
+  h.emit("automation_reloaded", {});
+  await h.wait();
+  assert.equal((await h.children()).length, 1);
+  assert.ok(!h.calls.includes("trace/list"));
 });

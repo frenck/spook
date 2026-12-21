@@ -1,3 +1,4 @@
+import { t } from "../../../i18n.ts";
 import { Range, workspace, WorkspaceEdit, type TextDocument } from "vscode";
 import type { DraftFiles } from "../../workspace/draft-files.ts";
 import type { Proposal } from "./changes.ts";
@@ -10,7 +11,7 @@ export async function applyChanges(
   verify: () => Promise<boolean>,
 ) {
   const opened: { file: Proposal; doc: TextDocument; version: number }[] = [];
-  const stale = "A file or connection changed. Review replacements again.";
+  const stale = t("A file or connection changed. Review replacements again.");
   const seen = new Set<string>();
   for (const file of files) {
     if (!current() || !file.current() || seen.has(file.uri.toString()))
@@ -21,7 +22,9 @@ export async function applyChanges(
   }
   if (!current() || !(await verify()))
     throw new Error(
-      "Could not verify the replacement on this home. Review replacements again.",
+      t(
+        "Could not verify the replacement on this home. Review replacements again.",
+      ),
     );
   // Opening one document can invalidate a previously opened buffer. Recheck
   // every snapshot in the same turn that submits the single text-only edit.
@@ -58,5 +61,5 @@ export async function applyChanges(
     }
   }
   if (!opened.length || !(await workspace.applyEdit(edit)))
-    throw new Error("VS Code could not apply the reviewed changes.");
+    throw new Error(t("VS Code could not apply the reviewed changes."));
 }

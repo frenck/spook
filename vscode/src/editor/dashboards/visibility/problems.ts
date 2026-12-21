@@ -1,3 +1,4 @@
+import { t } from "../../../i18n.ts";
 import { isAlias, isNode, isSeq, type YAMLMap } from "yaml";
 import { typo } from "../../validation/input-schema.ts";
 import { referenceSource } from "../reference-source.ts";
@@ -22,7 +23,11 @@ function correction(
     start,
     end,
     code: "dashboard.visibility." + kind,
-    message: `Possible typo in visibility ${kind}. Did you mean “${replacement}”?`,
+    message: t(
+      "Possible typo in visibility {0}. Did you mean “{1}”?",
+      kind,
+      replacement,
+    ),
     replacement,
   };
 }
@@ -32,29 +37,31 @@ function check(row: YAMLMap, type: string): string | undefined {
   switch (type) {
     case "screen":
       if (!has("media_query"))
-        return "Specify a CSS media query with “media_query”.";
+        return t("Specify a CSS media query with “media_query”.");
       break;
     case "user":
       if (!has("users"))
-        return "List the users who should see this item under “users”.";
+        return t("List the users who should see this item under “users”.");
       break;
     case "view_columns":
       if (!has("min") && !has("max"))
-        return "Set a column limit with “min” or “max”.";
+        return t("Set a column limit with “min” or “max”.");
       break;
     case "and":
     case "or":
     case "not":
       if (!has("conditions"))
-        return "List nested visibility checks under “conditions”.";
+        return t("List nested visibility checks under “conditions”.");
       break;
     case "state":
       if (!has("state") && !has("state_not"))
-        return "Choose a state to match with “state” or exclude with “state_not”.";
+        return t(
+          "Choose a state to match with “state” or exclude with “state_not”.",
+        );
       break;
     case "numeric_state": {
       if (!has("above") && !has("below"))
-        return "Set a numeric limit with “above” or “below”.";
+        return t("Set a numeric limit with “above” or “below”.");
       const above = row.get("above");
       const below = row.get("below");
       if (
@@ -62,7 +69,9 @@ function check(row: YAMLMap, type: string): string | undefined {
         typeof below === "number" &&
         above >= below
       )
-        return "This condition can never match. “above” must be less than “below”.";
+        return t(
+          "This condition can never match. “above” must be less than “below”.",
+        );
       break;
     }
     case "time": {
@@ -72,7 +81,7 @@ function check(row: YAMLMap, type: string): string | undefined {
         !row.get("before") &&
         (!has("weekdays") || (isSeq(days) && !days.items.length))
       )
-        return "Set “after”, “before” or at least one weekday.";
+        return t("Set “after”, “before” or at least one weekday.");
       for (const field of ["after", "before"]) {
         const time = row.get(field);
         if (typeof time !== "string" || !time || /\{[{%#]|\[\[/.test(time))
@@ -84,7 +93,10 @@ function check(row: YAMLMap, type: string): string | undefined {
           minute > 59 ||
           second > 59
         )
-          return `Set “${field}” to a clock time such as "08:00" or "08:00:30".`;
+          return t(
+            'Set “{0}” to a clock time such as "08:00" or "08:00:30".',
+            field,
+          );
       }
       const after = row.get("after");
       if (
@@ -92,18 +104,20 @@ function check(row: YAMLMap, type: string): string | undefined {
         /^\d+:\d+(:\d+)?$/.test(after) &&
         after === row.get("before")
       )
-        return "Use different times for “after” and “before”.";
+        return t("Use different times for “after” and “before”.");
       break;
     }
     case "location":
       if (has("locations") && (has("target") || has("match_mode")))
-        return "Use “locations” on its own or select zones with “target” and “match_mode”.";
+        return t(
+          "Use “locations” on its own or select zones with “target” and “match_mode”.",
+        );
       if (
         !has("locations") &&
         !has("target") &&
         (!has("away") || row.get("away") === false)
       )
-        return "Choose zones with “target” or set “away” to true.";
+        return t("Choose zones with “target” or set “away” to true.");
   }
 }
 

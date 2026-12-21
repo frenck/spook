@@ -118,12 +118,17 @@ export function entityFeed(
     if (!mapping(event)) return false;
     const added = mapping(event.a) ? event.a : undefined;
     const changed = mapping(event.c) ? event.c : undefined;
-    const removed = Array.isArray(event.r) ? event.r : [];
+    const removed =
+      Array.isArray(event.r) && event.r.length ? new Set(event.r) : undefined;
+    // Snapshots also establish which requested entities are missing. Ordinary
+    // patches only touch IDs with a cached snapshot, even in a large outline.
+    const candidates =
+      changed && !added && !removed ? Object.keys(changed) : ids;
     let dirty = false;
-    for (const id of ids) {
+    for (const id of candidates) {
       const delta = changed?.[id];
       let next: Snapshot | undefined;
-      if (removed.includes(id)) next = undefined;
+      if (removed?.has(id)) next = undefined;
       else if (added && (Object.hasOwn(added, id) || !states.has(id)))
         next = patch(id, added[id]);
       else if (mapping(delta) && values.has(id))

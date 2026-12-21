@@ -1,3 +1,4 @@
+import { t } from "../../i18n.ts";
 import {
   commands,
   languages,
@@ -9,7 +10,7 @@ import {
   type TextDocument,
   type TextEditor,
 } from "vscode";
-import { draftStep } from "./trace-paths.ts";
+import { draftSteps } from "./trace-paths.ts";
 import type { Recording, RunSource } from "./trace-viewer.ts";
 
 export type MatchesDraft = (doc: TextDocument, source: RunSource) => boolean;
@@ -21,13 +22,28 @@ function openDraft(recording: Recording) {
   );
 }
 
+const destinations = new WeakMap<
+  Recording,
+  {
+    draft: TextDocument;
+    version: number;
+    spans: ReturnType<typeof draftSteps>;
+  }
+>();
+
 function destination(recording: Recording, draft: TextDocument, path: string) {
-  const span = draftStep(
-    recording.text,
-    draft.getText(),
-    recording.domain,
-    path,
-  );
+  let cached = destinations.get(recording);
+  if (!cached || cached.draft !== draft || cached.version !== draft.version) {
+    cached = {
+      draft,
+      version: draft.version,
+      spans: draftSteps(recording.text, draft.getText(), recording.domain, [
+        ...recording.ranges.keys(),
+      ]),
+    };
+    destinations.set(recording, cached);
+  }
+  const span = cached.spans.get(path);
   if (!span) return;
   return new Range(draft.positionAt(span.start), draft.positionAt(span.end));
 }
@@ -86,7 +102,9 @@ export function registerTraceNavigation(
         draft.uri.toString() !== recording.source.toString() ||
         !matches(draft, recording)
       )
-        throw new Error("Could not identify the original draft for this run.");
+        throw new Error(
+          t("Could not identify the original draft for this run."),
+        );
       const range = path && destination(recording, draft, path);
       if (range) {
         await window.showTextDocument(draft, {
@@ -97,21 +115,21 @@ export function registerTraceNavigation(
       }
       if (path)
         window.setStatusBarMessage(
-          "Spook: No exact match for this step. Comparing with the draft.",
+          t("Spook: No exact match for this step. Comparing with the draft."),
           5000,
         );
       await commands.executeCommand(
         "vscode.diff",
         editor.document.uri,
         draft.uri,
-        "Recorded run ↔ Draft",
+        t("Recorded run ↔ Draft"),
       );
     } catch (error) {
       if (!current()) return;
       void window.showErrorMessage(
         error instanceof Error
           ? error.message
-          : "Could not open the original draft.",
+          : t("Could not open the original draft."),
       );
     }
   };

@@ -85,3 +85,15 @@ test("recognize an endpoint that somebody added by hand", () => {
   ])
     assert.ok(!mentionsEndpoint(text, endpoint), text);
 });
+
+test("only active JSONC server URLs suppress discovery", () => {
+  const endpoint = "https://home.example.org/api/mcp";
+  for (const text of [
+    `{"servers":{ // "home":{"url":"${endpoint}"}\n}}`,
+    `{"servers":{/* "home":{"url":"${endpoint}"} */}}`,
+    `{"servers":{"other":{"enabled":false,"url":"${endpoint}"}}}`,
+    `{"servers":{"other":{"headers":{"url":"${endpoint}"}}}}`,
+    `{"servers":{"other":{"type":"stdio","args":["${endpoint}"]}}}`,
+  ])
+    assert.equal(mentionsEndpoint(text, endpoint), false);
+});

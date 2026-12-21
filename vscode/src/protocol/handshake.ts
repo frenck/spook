@@ -1,31 +1,47 @@
+import { t } from "../i18n.ts";
 import { check, request, type Contract } from "./compatibility.ts";
 
 export class AuthenticationError extends Error {
   readonly code = "auth_invalid";
 }
 
+export class InvalidHandshake extends Error {}
+
 export async function negotiate(
   socket: WebSocket,
   token: string,
   version: string,
   contract: Contract,
+  signal?: AbortSignal,
 ) {
+  let abort: (() => void) | undefined;
   let homeassistant = "";
   let sent = false;
   let timeout: ReturnType<typeof setTimeout> | undefined;
   try {
     const result = await new Promise<ReturnType<typeof check>>(
       (resolve, reject) => {
-        const fail = () => reject(new Error("Connection failed"));
+        const fail = () => reject(new Error(t("Connection failed")));
+        abort = fail;
+        if (signal?.aborted) return fail();
+        signal?.addEventListener("abort", fail, { once: true });
         timeout = setTimeout(
           () =>
-            reject(new DOMException("Connection timed out", "TimeoutError")),
+            reject(new DOMException(t("Connection timed out"), "TimeoutError")),
           15000,
         );
         socket.onerror = socket.onclose = fail;
         socket.onmessage = ({ data }) => {
+          if (signal?.aborted) return;
+          let message;
           try {
-            const message = JSON.parse(data);
+            message = JSON.parse(data);
+          } catch {
+            reject(new InvalidHandshake());
+            return;
+          }
+          if (!message) return reject(new InvalidHandshake());
+          try {
             if (!sent && message.type === "auth_required") {
               sent = true;
               socket.send(
@@ -38,7 +54,7 @@ export async function negotiate(
             ) {
               reject(
                 new AuthenticationError(
-                  "Home Assistant rejected this session. Sign in again.",
+                  t("Home Assistant rejected this session. Sign in again."),
                 ),
               );
             } else if (
@@ -59,7 +75,7 @@ export async function negotiate(
             ) {
               resolve(check(homeassistant, contract, message));
             } else {
-              fail();
+              reject(new InvalidHandshake());
             }
           } catch {
             fail();
@@ -69,6 +85,7 @@ export async function negotiate(
     );
     return { homeassistant, result };
   } finally {
+    if (abort) signal?.removeEventListener("abort", abort);
     clearTimeout(timeout);
     socket.onmessage = socket.onerror = socket.onclose = null;
   }

@@ -1,3 +1,4 @@
+import { t } from "../../../i18n.ts";
 import {
   isAlias,
   isCollection,
@@ -101,7 +102,7 @@ function changes(
   if (oldPath === newPath) return [];
   if (!route.test(newPath) || newPath.endsWith("/hass-unused-entities"))
     throw new Error(
-      "Use a view path with letters, numbers, underscores or hyphens.",
+      t("Use a view path with letters, numbers, underscores or hyphens."),
     );
   const links = new Map(
     data.links
@@ -129,7 +130,7 @@ function changes(
           /\{[{%#]|\[\[|\r|\n/.test(node.value)
         )
           throw new Error(
-            "Use literal navigation paths before renaming this view.",
+            t("Use literal navigation paths before renaming this view."),
           );
         node.value = replacement + node.value.slice(original.length);
         edits.push({ start, end, text: replacement });
@@ -145,14 +146,14 @@ function changes(
   }
   const updated = parts.join("") + text.slice(at);
   if (!matchesDashboardYaml(updated, data.doc.toJS({ maxAliasCount: 0 })))
-    throw new Error("Could not safely update the dashboard YAML.");
+    throw new Error(t("Could not safely update the dashboard YAML."));
   if (
     field &&
     !dashboardIndex(updated, newPath.split("/")[1])?.routes.some(
       (r) => r.path === newPath,
     )
   )
-    throw new Error("This path conflicts with another view or its index.");
+    throw new Error(t("This path conflicts with another view or its index."));
   return edits;
 }
 
@@ -166,7 +167,9 @@ export function renameView(
   const field = data && declaration(text, data, id, offset);
   if (!data || !field)
     throw new Error(
-      "Select an explicit, unambiguous view path in a dashboard without aliases.",
+      t(
+        "Select an explicit, unambiguous view path in a dashboard without aliases.",
+      ),
     );
   const root = "/" + id + "/";
   return changes(text, data, root + field.name, root + name, {
@@ -183,11 +186,11 @@ export function renameLinks(
 ): Change[] {
   if (oldPath === newPath) return [];
   if (!route.test(oldPath) || oldPath.split("/")[1] !== newPath.split("/")[1])
-    throw new Error("Both paths must refer to views on the same dashboard.");
+    throw new Error(t("Both paths must refer to views on the same dashboard."));
   const data = source(text);
   if (!data)
     throw new Error(
-      "Check the dashboard YAML and remove aliases before renaming links.",
+      t("Check the dashboard YAML and remove aliases before renaming links."),
     );
   return changes(text, data, oldPath, newPath);
 }

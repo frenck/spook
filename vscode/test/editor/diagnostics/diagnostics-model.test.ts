@@ -386,3 +386,105 @@ test("repair objects use verified IDs, dashboard paths or YAML marks only", () =
     ],
   );
 });
+
+test("only explicit Spook repair sources become editor targets", () => {
+  const issue = (
+    values: Record<string, string>,
+    domain = "spook",
+    issue_domain?: string,
+  ) =>
+    parseRepairs({
+      issues: [
+        {
+          domain,
+          issue_domain,
+          issue_id: "repair",
+          translation_placeholders: values,
+        },
+      ],
+    })![0];
+  assert.deepEqual(issue({ entity_id: "automation.hall" }).document, {
+    kind: "automation",
+    id: "automation.hall",
+  });
+  assert.deepEqual(
+    issue({ dashboard: "Rooms", edit: "/rooms-board/kitchen?edit=1" }).document,
+    { kind: "dashboard", id: "rooms-board" },
+  );
+  assert.deepEqual(
+    issue({ config_file: "/config/packages/porch.yaml" }).location,
+    { path: "packages/porch.yaml", line: 1 },
+  );
+  assert.equal(issue({ config_file: "../porch.yaml" }).location, undefined);
+  assert.equal(
+    issue({ entity_id: "script.example" }, "other").document,
+    undefined,
+  );
+  assert.equal(
+    issue({ entity_id: "script.example" }, "spook", "automation").document,
+    undefined,
+  );
+  for (const values of [
+    { entity_id: "scene.example" },
+    { entity_id: "automation." + "a".repeat(32) },
+    { dashboard: "Rooms", edit: "https://bad.example/x?edit=1" },
+    { dashboard: "Rooms", edit: "/rooms/0?edit=1", entity_id: "script.test" },
+    { name: "automation.hall" },
+  ] as Record<string, string>[])
+    assert.equal(issue(values).document, undefined);
+});
+
+test("repair links use one explicit YAML reference and preserve precise sources", () => {
+  function target(description: string, values: Record<string, string> = {}) {
+    return parseRepairs(
+      {
+        issues: [
+          {
+            domain: "mqtt",
+            issue_id: "example",
+            translation_placeholders: values,
+          },
+        ],
+      },
+      { "component.mqtt.issues.example.description": description },
+    )![0].location;
+  }
+  assert.deepEqual(target("Check configuration.yaml."), {
+    path: "configuration.yaml",
+    line: 1,
+  });
+  assert.deepEqual(
+    target(
+      "See `/config/packages/My room.yaml`. Update `packages/My room.yaml`.",
+    ),
+    { path: "packages/My room.yaml", line: 1 },
+  );
+  assert.deepEqual(
+    target("Edit `configuration.yaml`.", { config_file: "sensors.yaml" }),
+    { path: "sensors.yaml", line: 1 },
+  );
+  for (const description of [
+    "See `secrets.yaml`.",
+    "See `bad\x00name.yaml`.",
+    "See `/config/../outside.yaml`.",
+    "See `file:///config/a.yaml`.",
+    "See `https://example.test/configuration.yaml`.",
+    "See /tmp/configuration.yaml.",
+    "Check `a.yaml` and `b.yaml`.",
+    "Check `a.yaml` and b.yaml.",
+    "See [configuration.yaml](https://example.test).",
+    "See `a.yaml` at a.yaml, line 8",
+    "See `{path}`.",
+    "See {name}.",
+    "Look in `a.yaml` and {path}.",
+  ])
+    assert.equal(
+      target(description, { path: "b.yaml", name: "`a.yaml`" }),
+      undefined,
+      description,
+    );
+  assert.equal(
+    target("Try configuration.yaml.", { config_file: "../invalid.yaml" }),
+    undefined,
+  );
+});

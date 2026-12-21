@@ -1,3 +1,4 @@
+import { t } from "../../../i18n.ts";
 import type { Memento } from "vscode";
 import type { Remote } from "../../../connection/session.ts";
 import { entityFeed } from "../../home/entity-feed.ts";
@@ -96,8 +97,8 @@ export function watchList(state: Storage, changed: () => void) {
     const selected = remote;
     return enqueue(state, async () => {
       if (!selected || disposed || selected !== remote)
-        throw new Error("Connect to the selected home first.");
-      if (!valid(id)) throw new Error("Choose a valid entity ID.");
+        throw new Error(t("Connect to the selected home first."));
+      if (!valid(id)) throw new Error(t("Choose a valid entity ID."));
       // Another window may have cleared or edited these pins. Compare
       // inside the queue so earlier local toggles have already taken effect.
       const current = saved(selected.home);
@@ -107,7 +108,7 @@ export function watchList(state: Storage, changed: () => void) {
         if (typeof operation === "number") {
           if (!present || !sameOrder(current))
             throw new Error(
-              "This watch list changed. Review it and try again.",
+              t("This watch list changed. Review it and try again."),
             );
           const index = current.indexOf(id);
           const destination = index + operation;
@@ -120,12 +121,17 @@ export function watchList(state: Storage, changed: () => void) {
           return;
         }
         if (operation === "toggle" && present !== ids.includes(id))
-          throw new Error("This watch changed in another window. Try again.");
+          throw new Error(
+            t("This watch changed in another window. Try again."),
+          );
         if (operation === "add" && present) return;
         if (operation === "remove" && !present) return;
         if (!present && current.length >= limit)
           throw new Error(
-            `Watch up to ${limit} entities per home. Remove an entity first.`,
+            t(
+              "Watch up to {0} entities per home. Remove an entity first.",
+              limit,
+            ),
           );
         const updated = present
           ? current.filter((item) => item !== id)

@@ -1,3 +1,4 @@
+import { t } from "../../../i18n.ts";
 import { display } from "../../explore/inspection/attributes.ts";
 import { selectorCard, selectorValueItems } from "./selector-items.ts";
 import { selectorHelp } from "./selector-help.ts";
@@ -74,13 +75,17 @@ function filterText(key: string, input: BlueprintInput) {
 
 function card(name: string, input: BlueprintInput) {
   const body = new MarkdownString(
-    "$(symbol-parameter) **Blueprint input**\n\n",
+    "$(symbol-parameter) **" + t("Blueprint input") + "**\n\n",
     true,
   );
   body.appendText(input.name === name ? name : input.name + " · " + name);
   body.appendMarkdown("\n\n$(settings-gear) ");
   body.appendText(
-    [input.selector, input.section, input.required ? "Required" : "Optional"]
+    [
+      input.selector,
+      input.section,
+      input.required ? t("Required") : t("Optional"),
+    ]
       .filter(Boolean)
       .join(" · "),
   );
@@ -92,7 +97,10 @@ function card(name: string, input: BlueprintInput) {
 }
 
 function pathCard(path: string, model: Blueprint) {
-  const body = new MarkdownString("$(file-code) **Blueprint**", true);
+  const body = new MarkdownString(
+    "$(file-code) **" + t("Blueprint") + "**",
+    true,
+  );
   if (model.name)
     body.appendMarkdown("  ·  ").appendText(model.name.slice(0, 120));
   body.appendMarkdown("\n\n").appendText(path);
@@ -197,8 +205,9 @@ async function suggestions(
           item.range = range(doc, key);
           item.insertText =
             field.name + (colon ? "" : key.selector ? ": " : ":");
-          item.detail =
-            (field.required ? "Required · " : "") + field.description;
+          item.detail = field.required
+            ? t("Required · {0}", field.description)
+            : field.description;
           item.sortText = (field.required ? "0" : "1") + field.name;
           if (
             !colon &&
@@ -207,7 +216,7 @@ async function suggestions(
           )
             item.command = {
               command: "editor.action.triggerSuggest",
-              title: "Suggest selector values",
+              title: t("Suggest selector values"),
             };
           item.documentation = selectorCard(field, key.selector);
           return item;
@@ -294,11 +303,11 @@ async function suggestions(
       if (input.selectorConfig)
         item.command = {
           command: "editor.action.triggerSuggest",
-          title: "Suggest blueprint input values",
+          title: t("Suggest blueprint input values"),
         };
       item.documentation = card(name, input);
       item.detail = [
-        input.required ? "Required" : "Optional",
+        input.required ? t("Required") : t("Optional"),
         input.section,
         input.name !== name && input.name,
       ]
@@ -354,7 +363,7 @@ export function registerBlueprints(
               const before = display(doc.getText(span));
               for (const replacement of problem.replacements) {
                 const fix = new CodeAction(
-                  `Replace “${before}” with “${replacement}”`,
+                  t("Replace “{0}” with “{1}”", before, replacement),
                   CodeActionKind.QuickFix,
                 );
                 fix.diagnostics = [diagnostic];
@@ -365,7 +374,7 @@ export function registerBlueprints(
                 if (request.triggerKind !== CodeActionTriggerKind.Invoke)
                   continue;
                 const review = new CodeAction(
-                  `Review “${before}” → “${replacement}”…`,
+                  t("Review “{0}” → “{1}”…", before, replacement),
                   CodeActionKind.QuickFix,
                 );
                 review.diagnostics = [diagnostic];
@@ -415,8 +424,10 @@ export function registerBlueprints(
           );
           edit.keepWhitespace = true;
           const action = new CodeAction(
-            "Insert required blueprint inputs · " +
+            t(
+              "Insert required blueprint inputs · {0}",
               display(plan.names.join(", ")),
+            ),
             CodeActionKind.QuickFix,
           );
           action.diagnostics = issues.filter((d) =>
@@ -428,7 +439,7 @@ export function registerBlueprints(
             return [action];
           // A reviewed workspace edit inserts the same YAML without snippet tab stops.
           const review = new CodeAction(
-            "Review missing blueprint inputs…",
+            t("Review missing blueprint inputs…"),
             CodeActionKind.QuickFix,
           );
           review.diagnostics = action.diagnostics;

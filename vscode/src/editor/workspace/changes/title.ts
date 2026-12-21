@@ -2,13 +2,15 @@ import { isAlias, isMap, isScalar, parseDocument, visit } from "yaml";
 import { displayName } from "../../../connection/home.ts";
 import type { DocumentKind } from "../../drafts/draft.ts";
 
+export const maxTitleSourceLength = 256_000;
+
 // Recovery lists can contain many unsaved documents. A missing title must
 // never expose another field, a parser error, or a preview of the YAML.
 export function draftTitle(
   text: string,
   kind: DocumentKind,
 ): string | undefined {
-  if (!text || text.length > 256_000) return;
+  if (!text || text.length > maxTitleSourceLength) return;
   try {
     const doc = parseDocument(text, {
       stringKeys: true,
@@ -17,7 +19,10 @@ export function draftTitle(
     });
     const root = doc.contents;
     if (doc.errors.length || doc.warnings.length || !isMap(root)) return;
-    const value = root.get(kind === "dashboard" ? "title" : "alias", true);
+    const value = root.get(
+      kind === "dashboard" ? "title" : kind === "scene" ? "name" : "alias",
+      true,
+    );
     if (
       !isScalar(value) ||
       !value.range ||

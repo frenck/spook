@@ -1,4 +1,4 @@
-"""Stage a separate Studio Code Server app from a verified Spook release."""
+"""Stage a Studio Code Server preview or verify its installed Spook extension."""
 
 from __future__ import annotations
 
@@ -50,7 +50,10 @@ def _preview_config(text: str, version: str) -> str:
     actual = [
         line for line in lines if line.partition(":")[0].rstrip().strip("'\"") in keys
     ]
-    if sorted(actual) != sorted(required) or release.stable_version(version) != version:
+    if (
+        sorted(actual) != sorted(required)
+        or release.editor_version(version.replace("-beta.", ".beta")) != version
+    ):
         msg = "Unexpected Studio app identity, boot setting, version or access"
         raise ValueError(msg)
     return "\n".join(replacements.get(line, line) for line in lines) + "\n"
@@ -186,6 +189,9 @@ def configure(app: Path, version: str) -> None:
 
 def verify_bundle(root: Path, vsix: Path) -> None:
     """Require the staged built-in extension to match the release payload."""
+    if root.is_symlink() or not root.is_dir():
+        msg = "Bundled Spook directory differs from the VSIX destination"
+        raise ValueError(msg)
     with ZipFile(vsix) as archive:
         release.verify_extension_paths(archive)
         expected = {
@@ -212,7 +218,7 @@ def verify_bundle(root: Path, vsix: Path) -> None:
                 raise ValueError(msg)
 
 
-def _check_builtins(root: Path) -> None:
+def _check_builtins(root: Path, *, installed: Path | None = None) -> None:
     """Reject duplicate Spook or Config Helper installations, even if renamed."""
     if not root.exists():
         return
@@ -220,7 +226,7 @@ def _check_builtins(root: Path) -> None:
         if extension.is_symlink():
             msg = f"Unexpected symlink in Studio extensions: {extension}"
             raise ValueError(msg)
-        if not extension.is_dir():
+        if extension == installed or not extension.is_dir():
             continue
         if re.match(r"frenck\.spook(?:$|-[0-9])", extension.name, re.IGNORECASE):
             msg = f"Studio already contains frenck.spook: {extension}"
@@ -241,19 +247,40 @@ def _check_builtins(root: Path) -> None:
             raise ValueError(msg)
 
 
+def _destination(rootfs: Path, version: str) -> Path:
+    """Keep the built-in inside the supplied filesystem."""
+    target = rootfs / Path(BUILTINS).relative_to("rootfs") / f"frenck.spook-{version}"
+    for parent in target.parents:
+        if parent.is_symlink():
+            msg = f"Unexpected symlink in Studio extension path: {parent}"
+            raise ValueError(msg)
+        if parent == rootfs:
+            break
+    return target
+
+
+def verify_installed(tag: str, rootfs: Path) -> None:
+    """Read back the built-in from an extracted Studio image without running it."""
+    release.verify_record(tag)
+    release.verify(tag)
+    version = release.editor_version(tag)
+    if version is None:
+        msg = f"Expected a stable or beta Spook release, got {tag}"
+        raise ValueError(msg)
+    target = _destination(rootfs, version)
+    verify_bundle(target, release.DIST / release.EXTENSION)
+    _check_builtins(target.parent, installed=target)
+
+
 def bundle(app: Path, version: str) -> None:
     """Use the app's COPY rootfs step instead of the Marketplace install loop."""
-    target = app / BUILTINS / f"frenck.spook-{version}"
+    if app.is_symlink():
+        msg = f"Unexpected symlink in Studio extension path: {app}"
+        raise ValueError(msg)
+    target = _destination(app / "rootfs", version)
     vsix = release.DIST / release.EXTENSION
     with ZipFile(vsix) as archive:
         release.verify_extension_paths(archive)
-        # Never follow an upstream link or merge into an existing installation.
-        for parent in target.parents:
-            if parent.is_symlink():
-                msg = f"Unexpected symlink in Studio extension path: {parent}"
-                raise ValueError(msg)
-            if parent == app:
-                break
         _check_builtins(target.parent)
         target.mkdir(parents=True)
         for entry in archive.infolist():
@@ -270,7 +297,7 @@ def stage(tag: str, archive: Path, output: Path) -> None:
     """Create a new local build context without touching either installed app."""
     release.verify_record(tag)
     release.verify(tag)
-    version = release.stable_version(tag)
+    version = release.editor_version(tag)
     content = archive.read_bytes()
     if not version or hashlib.sha256(content).hexdigest() != SHA256:
         msg = f"Expected the pinned app-vscode source archive at {STUDIO}"
@@ -292,7 +319,23 @@ def stage(tag: str, archive: Path, output: Path) -> None:
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("tag")
-    parser.add_argument("archive", type=Path)
-    parser.add_argument("output", type=Path)
+    parser.add_argument(
+        "--verify-installed",
+        action="store_true",
+        help="Compare an extracted Studio root filesystem with the verified VSIX",
+    )
+    parser.add_argument(
+        "source",
+        type=Path,
+        help="Pinned source archive, or extracted root filesystem with --verify-installed",
+    )
+    parser.add_argument("output", type=Path, nargs="?")
     args = parser.parse_args()
-    stage(args.tag, args.archive, args.output)
+    if args.verify_installed:
+        if args.output is not None:
+            parser.error("--verify-installed takes no output directory")
+        verify_installed(args.tag, args.source)
+    elif args.output is None:
+        parser.error("Staging a preview requires an output directory")
+    else:
+        stage(args.tag, args.source, args.output)
