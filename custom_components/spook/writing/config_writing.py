@@ -20,11 +20,13 @@ from __future__ import annotations
 import asyncio
 from contextlib import suppress
 from copy import deepcopy
-from dataclasses import dataclass
+from dataclasses import dataclass, field
+from io import StringIO
 import json
-from pathlib import PurePath
+from pathlib import Path, PurePath
+import re
 import time
-from typing import TYPE_CHECKING, Any, Final
+from typing import TYPE_CHECKING, Any, Final, Literal
 
 import probatio
 
@@ -53,7 +55,7 @@ from homeassistant.helpers.llm import ToolResult
 from homeassistant.util import slugify
 from homeassistant.util.file import write_utf8_file_atomic
 from homeassistant.util.hass_dict import HassKey
-from homeassistant.util.yaml import dump
+from homeassistant.util.yaml import dump, parse_yaml
 
 from ..base.core_compat import async_set_raw_blueprint_inputs
 from ..llm_tools.base import error
@@ -239,8 +241,62 @@ class ConfigStorageError(Exception):
     """The editor file could not be read or written."""
 
 
-async def async_current(hass: HomeAssistant, kind: Kind) -> Any:
-    """Read the editor file without exposing a tool result to editor clients."""
+_MAX_SNAPSHOT_CHARACTERS: Final = 2_000_000
+# Include escaped and verbatim tags. Ordinary exclamations and Jinja's
+# inequality operator are common in messages and templates.
+_YAML_TAG: Final = re.compile(r"![a-zA-Z%<!]")
+
+
+@dataclass(slots=True)
+class _EditorSnapshot:
+    """One parsed file per home and kind, shared only by read-only operations."""
+
+    lock: asyncio.Lock = field(default_factory=asyncio.Lock)
+    source: str | None = None
+    parsed: Any = None
+
+    def read(
+        self, path: Path, mode: Literal["open", "index"]
+    ) -> tuple[str | None, Any, Any]:
+        """Compare actual text, even for replacements preserving size and mtime."""
+        if not path.is_file():
+            return None, None, None
+        with path.open(encoding="utf-8") as stream:
+            text = stream.read(_MAX_SNAPSHOT_CHARACTERS + 1)
+        # Let the editor resolve includes, environment variables and other
+        # YAML tags afresh. Bound the amount retained for large homes.
+        if len(text) > _MAX_SNAPSHOT_CHARACTERS or _YAML_TAG.search(text):
+            return None, None, None
+        if text == self.source:
+            parsed = self.parsed
+        else:
+            with StringIO(text) as stream:
+                stream.name = str(path)
+                parsed = parse_yaml(stream)
+        # Opening a single document copies only that item in managed_editor.
+        return text, parsed, deepcopy(parsed) if mode == "index" else parsed
+
+
+_SNAPSHOTS: HassKey[dict[Kind, _EditorSnapshot]] = HassKey("spook_editor_snapshots")
+
+
+async def async_current(
+    hass: HomeAssistant, kind: Kind, *, snapshot: Literal["open", "index"] | None = None
+) -> Any:
+    """Read the editor file. Mutations always go through the editor view."""
+    if snapshot:
+        cache = hass.data.setdefault(_SNAPSHOTS, {}).setdefault(kind, _EditorSnapshot())
+        async with cache.lock:
+            try:
+                # A cancelled executor job must never publish an older snapshot.
+                cache.source, cache.parsed, current = await hass.async_add_executor_job(
+                    cache.read, Path(hass.config.path(kind.file)), snapshot
+                )
+            except (OSError, UnicodeError, HomeAssistantError) as err:
+                message = f"Could not read {kind.file}: {err}. Nothing changed."
+                raise ConfigStorageError(message) from err
+            if cache.source is not None:
+                return current or ({} if kind.domain == SCRIPT_DOMAIN else [])
     current = await async_read(hass, kind)
     if isinstance(current, ToolResult):
         raise ConfigStorageError(current.data["error"])

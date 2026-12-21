@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from hashlib import sha256
 import json
 import os
 from typing import TYPE_CHECKING
@@ -9,7 +10,17 @@ from unittest.mock import patch
 
 import pytest
 
-from custom_components.spook.writing.shared_yaml import list_shared, read_shared
+from custom_components.spook.writing.config_writing import (
+    ConfigConflictError,
+    ConfigStorageError,
+)
+from custom_components.spook.writing.shared_yaml import (
+    list_shared,
+    manage_workspace,
+    read_shared,
+    save_workspace,
+    workspace_grants,
+)
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -31,6 +42,41 @@ def fixture_root(tmp_path: Path) -> Path:
     (root / _FILE).write_bytes("name: 👻\r\n".encode())
     _grant(root, _FILE)
     return root
+
+
+def test_workspace_revisions(root: Path) -> None:
+    """Track only granted regular files, including same-size replacements."""
+    source = root / _FILE
+    original = source.stat()
+    manifest = root / "spook-workspace.json"
+    manifest.write_text(json.dumps({"files": [_FILE, "configuration.yaml"]}))
+    (root / "configuration.yaml").write_text("default_config:")
+    (root / "unshared.yaml").write_text("unshared: true")
+
+    def snapshot() -> dict[str, str]:
+        result = workspace_grants(root, include_revisions=True)["file_revisions"]
+        assert isinstance(result, dict)
+        return result
+
+    first = snapshot()
+    assert set(first) == {_FILE, "configuration.yaml"}
+    replacement = root / "replacement.yaml"
+    replacement.write_bytes(b"x" * original.st_size)
+    os.utime(replacement, ns=(original.st_atime_ns, original.st_mtime_ns))
+    replacement.replace(source)
+    second = snapshot()
+    assert second[_FILE] != first[_FILE]
+    assert second["configuration.yaml"] == first["configuration.yaml"]
+
+    source.unlink()
+    source.symlink_to(root / "unshared.yaml")
+    assert snapshot() == {"configuration.yaml": first["configuration.yaml"]}
+    source.unlink()
+    source.hardlink_to(root / "unshared.yaml")
+    assert _FILE not in snapshot()
+    source.parent.rename(root / "elsewhere")
+    source.parent.symlink_to(root / "elsewhere", target_is_directory=True)
+    assert _FILE not in snapshot()
 
 
 def test_grants(root: Path) -> None:
@@ -189,3 +235,197 @@ def test_missing_support(root: Path) -> None:
     with patch.object(os, "supports_dir_fd", set()):
         assert list_shared(root) is None
         assert read_shared(root, _FILE) is None
+
+
+def test_workspace_save_aborted_before_replacement(tmp_path: Path) -> None:
+    """A session ending after preparation leaves the original and no temporary file."""
+    path = "configuration.yaml"
+    file = tmp_path / path
+    file.write_text("default_config:\n")
+    manifest = tmp_path / "spook-workspace.json"
+    manifest.write_text(json.dumps({"files": [path], "writable": [path]}))
+    revision = sha256(file.read_bytes()).hexdigest()
+
+    def expired() -> None:
+        raise PermissionError
+
+    with pytest.raises(ConfigStorageError):
+        save_workspace(tmp_path, path, revision, "homeassistant: {}\n", expired)
+    assert file.read_text() == "default_config:\n"
+    assert set(tmp_path.iterdir()) == {file, manifest}
+
+
+def test_workspace_save_rejects_replaced_file(tmp_path: Path) -> None:
+    """An intervening replacement cannot be overwritten by a prepared save."""
+    path = "configuration.yaml"
+    file = tmp_path / path
+    file.write_text("default_config:\n")
+    manifest = tmp_path / "spook-workspace.json"
+    manifest.write_text(json.dumps({"files": [path], "writable": [path]}))
+    revision = sha256(file.read_bytes()).hexdigest()
+
+    def replace() -> None:
+        file.unlink()
+        file.write_text("external: true\n")
+
+    with pytest.raises(ValueError, match=r"^$"):
+        save_workspace(tmp_path, path, revision, "homeassistant: {}\n", replace)
+    assert file.read_text() == "external: true\n"
+    assert set(tmp_path.iterdir()) == {file, manifest}
+
+
+@pytest.mark.parametrize(
+    "directories",
+    [
+        ["."],
+        ["/"],
+        [""],
+        ["themes/.."],
+        ["themes/.hidden"],
+        ["not_allowed"],
+        ["themes/link"],
+        ["themes/local", "themes/local"],
+        ["themes/local"] * 17,
+        ["themes/local", None],
+    ],
+)
+def test_invalid_managed_directories(root: Path, directories: list[str | None]) -> None:
+    """Reject root, traversal, missing, duplicate, malformed and symlink grants."""
+    (root / "themes/link").symlink_to(root / "themes/local", target_is_directory=True)
+    (root / "spook-workspace.json").write_text(
+        json.dumps({"files": [], "managed_directories": directories})
+    )
+    assert list_shared(root, workspace=True) is None
+
+
+def test_directory_revocation(root: Path) -> None:
+    """An owner revoking access during a write leaves the original alone."""
+    manifest = root / "spook-workspace.json"
+    original = (root / _FILE).read_bytes()
+    revision = sha256(original).hexdigest()
+
+    def revoke() -> None:
+        manifest.write_text('{"files":[]}')
+
+    for path, change in [
+        ("themes/local/new.yaml", {"create": "light: []"}),
+        (_FILE, {"revision": revision, "rename": "themes/local/new.yaml"}),
+        (_FILE, {"revision": revision, "delete": True}),
+    ]:
+        manifest.write_text(
+            json.dumps({"files": [], "managed_directories": ["themes/local"]})
+        )
+        with pytest.raises(ValueError, match=r"^$"):
+            manage_workspace(root, path, change, revoke)
+        assert (root / _FILE).read_bytes() == original
+        assert list((root / "themes/local").iterdir()) == [root / _FILE]
+
+
+def test_directory_does_not_promote_files(root: Path) -> None:
+    """An explicit read-only share cannot also belong to a managed directory."""
+    manifest = root / "spook-workspace.json"
+    manifest.write_text(
+        json.dumps({"files": [_FILE], "managed_directories": ["themes/local"]})
+    )
+    assert list_shared(root, workspace=True) is None
+
+
+def test_workspace_folder_ownership(root: Path) -> None:
+    """A marker cannot grant access to a replacement, copy or symlink."""
+    manifest = root / "spook-workspace.json"
+    manifest.write_text(
+        json.dumps({"files": [], "managed_directories": ["themes/local"]})
+    )
+    path = "themes/local/room"
+    revision = manage_workspace(root, path, {"mkdir": True}, lambda: None)
+    folder = root / path
+    marker = folder / ".spook-directory"
+    original = marker.read_bytes()
+    saved = folder.with_name("old")
+    folder.rename(saved)
+    folder.mkdir()
+    marker.write_bytes(original)
+    (folder / "hidden.yaml").write_text("light: []")
+    assert list_shared(root, workspace=True) == [_FILE]
+    marker.unlink()
+    marker.symlink_to(saved / marker.name)
+    assert list_shared(root, workspace=True) == [_FILE]
+    with pytest.raises(ConfigConflictError):
+        manage_workspace(
+            root, path, {"rmdir": True, "revision": revision}, lambda: None
+        )
+    assert (folder / "hidden.yaml").exists()
+
+
+def test_workspace_destination_revoked(root: Path) -> None:
+    """Moving cannot overwrite a target or outlive a destination grant."""
+    manifest = root / "spook-workspace.json"
+    destination = "themes/new"
+    (root / destination).mkdir()
+    manifest.write_text(
+        json.dumps({"files": [], "managed_directories": ["themes/local", destination]})
+    )
+    target = destination + "/renamed.yaml"
+    contents = (root / _FILE).read_bytes()
+    change = {"revision": sha256(contents).hexdigest(), "rename": target}
+    (root / target).write_text("keep: true")
+    with pytest.raises(ConfigConflictError):
+        manage_workspace(root, _FILE, change, lambda: None)
+    assert (root / target).read_text() == "keep: true"
+    (root / target).unlink()
+
+    def revoke() -> None:
+        manifest.write_text(
+            json.dumps({"files": [], "managed_directories": ["themes/local"]})
+        )
+
+    with pytest.raises(ValueError, match=r"^$"):
+        manage_workspace(root, _FILE, change, revoke)
+    assert not (root / target).exists()
+    assert (root / _FILE).read_bytes() == contents
+
+
+def test_workspace_read_reuses_only_flat_names(root: Path) -> None:
+    """Repeated reads still check the manifest, file bytes, links and limits."""
+    manifest = root / "spook-workspace.json"
+    grants = {"files": [], "managed_directories": ["themes/local"]}
+    manifest.write_text(json.dumps(grants))
+    source = root / _FILE
+    second = source.with_name("second.yaml")
+    second.write_text("second: true")
+    with patch("os.scandir", wraps=os.scandir) as scans:
+        assert read_shared(root, _FILE, workspace=True)
+        assert read_shared(root, "themes/local/second.yaml", workspace=True)
+        source.write_text("changed: true")
+        assert read_shared(root, _FILE, workspace=True) == "changed: true"
+        assert scans.call_count == 1
+        (root / "link").hardlink_to(source)
+        assert read_shared(root, _FILE, workspace=True) is None
+        (root / "link").unlink()
+        assert scans.call_count == 1
+    manifest.write_text(
+        json.dumps({**grants, "files": [f"{i}.yaml" for i in range(127)]})
+    )
+    assert read_shared(root, _FILE, workspace=True) is None
+    manifest.write_text('{"files":[]}')
+    assert read_shared(root, _FILE, workspace=True) is None
+    manifest.write_text(json.dumps(grants))
+    third = source.with_name("third.yaml")
+    third.write_text("third: true")
+    assert read_shared(root, "themes/local/third.yaml", workspace=True) == "third: true"
+
+
+def test_clear_granted_file(tmp_path: Path) -> None:
+    """An explicitly writable include can return to its initially empty state."""
+    path = "automations.yaml"
+    file = tmp_path / path
+    file.write_text("[]\n")
+    (tmp_path / "spook-workspace.json").write_text(
+        json.dumps({"files": [path], "writable": [path]})
+    )
+    revision = sha256(file.read_bytes()).hexdigest()
+    assert (
+        save_workspace(tmp_path, path, revision, "", lambda: None)
+        == sha256(b"").hexdigest()
+    )
+    assert file.read_bytes() == b""

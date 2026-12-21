@@ -76,6 +76,9 @@ if TYPE_CHECKING:
         SAVE_AUTOMATION,
         OPEN_SCRIPT,
         SAVE_SCRIPT,
+        {"type": "spook/editor/open_scene", "entity_id": "scene.hall"},
+        {"type": "spook/editor/create_scene", "config": {}},
+        {**SAVE_AUTOMATION, "type": "spook/editor/save_scene"},
         OPEN_DASHBOARD,
         {"type": "spook/editor/dashboard_routes"},
         {"type": "spook/editor/dashboard_sources"},
@@ -88,7 +91,7 @@ if TYPE_CHECKING:
         },
         *(
             {"type": f"spook/editor/delete_{kind}", "key": "hall", "revision": "old"}
-            for kind in ("automation", "script", "dashboard")
+            for kind in ("automation", "script", "dashboard", "scene")
         ),
         ICONS,
         {"type": "spook/editor/icons"},
@@ -100,6 +103,7 @@ if TYPE_CHECKING:
         LINKED_RUNS,
         {"type": "spook/editor/find", "query": "lamp"},
         {"type": "spook/editor/esphome_nodes"},
+        {"type": "spook/editor/debug_scope", "domain": "script", "item_id": "hall"},
         TARGET_REGISTRY,
     ],
 )

@@ -8,6 +8,7 @@ from unittest.mock import patch
 import pytest
 from pytest_homeassistant.common import async_mock_service
 
+from homeassistant.components.trace.const import DATA_TRACE
 from homeassistant.setup import async_setup_component
 
 from tests.ectoplasms.spook.websocket.editor.requests import CHECK, LINKED_RUNS, ask
@@ -89,3 +90,33 @@ async def test_linked_runs(
         ],
     ):
         assert (await ask(client, parent))["result"] == {"runs": [], "limited": True}
+
+
+async def test_retained_child(
+    hass: HomeAssistant, hass_ws_client: WebSocketGenerator
+) -> None:
+    """An open step can still follow its child after the parent expires."""
+    assert await async_setup_component(hass, "trace", {})
+    client = await hass_ws_client(hass)
+    await ask(client, CHECK)
+    async_mock_service(hass, "light", "turn_on")
+    await hass.services.async_call("script", "caller", {}, blocking=True)
+    (child,) = (
+        await ask(client, {"type": "trace/list", "domain": "script", "item_id": "hall"})
+    )["result"]
+    hass.data[DATA_TRACE]["script.caller"].runs.clear()
+    request = {**LINKED_RUNS, "run_id": child["run_id"], "summary_only": True}
+    with patch(
+        "custom_components.spook.ectoplasms.spook.websocket.editor.runs.linked_runs.async_search"
+    ) as search:
+        result = (await ask(client, request))["result"]
+        search.assert_not_called()
+    assert not result["limited"]
+    (run,) = result["runs"]
+    assert run["run_id"] == child["run_id"]
+    assert run["entity_id"] == "script.hall"
+    assert "config" not in run
+    assert (await ask(client, {**request, "item_id": "caller"}))["result"] == {
+        "runs": [],
+        "limited": True,
+    }

@@ -5,10 +5,14 @@ from __future__ import annotations
 from contextlib import suppress
 from typing import TYPE_CHECKING, Any, override
 
+import voluptuous as vol
+
 from ......base.websocket import AbstractSpookWebSocketCommand
 from ......dashboards.editor import DASHBOARDS
+from ......writing.config_writing import ConfigConflictError, ConfigStorageError
 from ......writing.managed_editor import (
     AUTOMATIONS,
+    SCENES,
     SCRIPTS,
     InvalidDraftError,
     NotEditableError,
@@ -20,10 +24,13 @@ if TYPE_CHECKING:
     from homeassistant.core import HomeAssistant
 
 
-async def _files(hass: HomeAssistant) -> list[dict[str, str]]:
+async def _files(hass: HomeAssistant, *, include_scenes: bool) -> list[dict[str, str]]:
     """Return addresses only. Opening a file reads its latest saved revision."""
     files: list[dict[str, str]] = []
-    for editor in (AUTOMATIONS, SCRIPTS):
+    editors = (
+        (AUTOMATIONS, SCRIPTS, SCENES) if include_scenes else (AUTOMATIONS, SCRIPTS)
+    )
+    for editor in editors:
         with suppress(NotEditableError):
             entities = await editor.async_files(hass)
             files.extend(
@@ -31,7 +38,9 @@ async def _files(hass: HomeAssistant) -> list[dict[str, str]]:
                 for entity_id, (key, _) in entities.items()
             )
     for path in DASHBOARDS.paths(hass):
-        with suppress(NotEditableError, InvalidDraftError):
+        with suppress(
+            NotEditableError, InvalidDraftError, ConfigConflictError, ConfigStorageError
+        ):
             await DASHBOARDS.async_open(hass, path)
             files.append({"kind": "dashboard", "id": path, "key": path})
     return files
@@ -43,7 +52,7 @@ class SpookWebSocketCommand(AbstractSpookWebSocketCommand):
 
     command = FILES
     admin_only = True
-    schema = {}
+    schema = {vol.Optional("include_scenes", default=False): bool}
 
     @override
     async def async_handle(
@@ -55,6 +64,6 @@ class SpookWebSocketCommand(AbstractSpookWebSocketCommand):
         """Recheck the session after reading the editor files."""
         with editor_request(hass, connection, msg["id"]) as check:
             check()
-            files = await _files(hass)
+            files = await _files(hass, include_scenes=msg["include_scenes"])
             check()
             connection.send_result(msg["id"], files)

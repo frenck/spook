@@ -159,6 +159,10 @@ async def async_check_config(
     hass: HomeAssistant, domain: str, key: str, config: dict[str, Any]
 ) -> None:
     """Run the editor checks, preserving structured exceptions and field paths."""
+    # Older scene views accept an entire platform block in place of one scene.
+    if domain == SCENE_DOMAIN and "platform" in config:
+        message = "A scene draft cannot configure a platform."
+        raise probatio.Invalid(message)
     view = editor_view(hass, domain)
     view.key_schema(key)
     if view.data_validator is not None:

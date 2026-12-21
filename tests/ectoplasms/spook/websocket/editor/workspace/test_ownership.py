@@ -60,6 +60,7 @@ caller:
     assert [call.args[1].domain for call in read.await_args_list] == [
         "automation",
         "script",
+        "scene",
     ]
     assert result["result"] == [
         {"entity_id": "automation.hallway", "ownership": "managed"},

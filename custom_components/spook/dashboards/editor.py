@@ -8,6 +8,7 @@ import math
 import re
 from typing import TYPE_CHECKING, Any
 
+from homeassistant.components.lovelace import DOMAIN as LOVELACE_DOMAIN
 from homeassistant.components.lovelace.dashboard import LovelaceStorage
 from homeassistant.exceptions import (
     HomeAssistantError,
@@ -41,7 +42,8 @@ if TYPE_CHECKING:
 
 def _storage(hass: HomeAssistant, path: str) -> LovelaceStorage:
     """Never read a YAML dashboard, where secrets have been expanded."""
-    dashboard = (dashboards(hass) or {}).get(path)
+    lovelace = hass.data.get(LOVELACE_DOMAIN)
+    dashboard = lovelace.dashboards.get(path) if lovelace else None
     if not isinstance(dashboard, LovelaceStorage) or not dashboard.config:
         raise NotEditableError(path)
     return dashboard

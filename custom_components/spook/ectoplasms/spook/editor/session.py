@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from contextlib import contextmanager
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import TYPE_CHECKING, Final
 
 from homeassistant.exceptions import Unauthorized
@@ -49,6 +49,10 @@ OPEN_SCRIPT: Final = "spook/editor/open_script"
 CREATE_SCRIPT: Final = "spook/editor/create_script"
 SAVE_SCRIPT: Final = "spook/editor/save_script"
 DELETE_SCRIPT: Final = "spook/editor/delete_script"
+OPEN_SCENE: Final = "spook/editor/open_scene"
+CREATE_SCENE: Final = "spook/editor/create_scene"
+SAVE_SCENE: Final = "spook/editor/save_scene"
+DELETE_SCENE: Final = "spook/editor/delete_scene"
 OPEN_DASHBOARD: Final = "spook/editor/open_dashboard"
 DASHBOARD_ROUTES: Final = "spook/editor/dashboard_routes"
 DASHBOARD_SOURCES: Final = "spook/editor/dashboard_sources"
@@ -61,6 +65,7 @@ LINKED_RUNS: Final = "spook/editor/linked_runs"
 ENTITY_RUNS: Final = "spook/editor/entity_runs"
 FIND_HOME: Final = "spook/editor/find"
 ESPHOME_NODES: Final = "spook/editor/esphome_nodes"
+DEBUG_SCOPE: Final = "spook/editor/debug_scope"
 TARGET_REGISTRY: Final = "spook/editor/target_registry"
 STRUCTURE: Final = "spook/editor/structure"
 PLATFORM_SCHEMA: Final = "spook/editor/platform_schema"
@@ -77,16 +82,25 @@ class _Session:
 
     commands: object
     protocol: int
+    debug_stops: set[Callable[[], None]] = field(default_factory=set)
 
     def __call__(self) -> None:
         """Nothing else needs releasing when the connection drops this session."""
+
+
+def _end_debug_subscriptions(connection: ActiveConnection) -> None:
+    """Release listeners when a new handshake replaces their agreement."""
+    previous = connection.subscriptions.pop(_SESSION, None)
+    if isinstance(previous, _Session):
+        for stop in tuple(previous.debug_stops):
+            stop()
 
 
 def negotiate(
     hass: HomeAssistant, connection: ActiveConnection, protocol: int | None
 ) -> list[str]:
     """Replace any previous negotiation, even if the new one failed."""
-    connection.subscriptions.pop(_SESSION, None)
+    _end_debug_subscriptions(connection)
     if protocol is None:
         return []
     commands = hass.data[DATA_WEBSOCKET_COMMANDS]
@@ -97,6 +111,8 @@ def negotiate(
             (DOCUMENT_CATEGORIES, "editor.categories"),
             (FILES, "editor.files"),
             (SHARED_YAML, "editor.shared_yaml"),
+            (SHARED_YAML, "editor.configuration_files"),
+            (SHARED_YAML, "editor.file_revisions"),
             (OWNERSHIP, "editor.ownership"),
             (SEARCH, "editor.search"),
             (AUDIT, "editor.audit"),
@@ -110,6 +126,10 @@ def negotiate(
             (CREATE_SCRIPT, "script.create"),
             (SAVE_SCRIPT, "script.save"),
             (DELETE_SCRIPT, "script.delete"),
+            (OPEN_SCENE, "scene.open"),
+            (CREATE_SCENE, "scene.create"),
+            (SAVE_SCENE, "scene.save"),
+            (DELETE_SCENE, "scene.delete"),
             (OPEN_DASHBOARD, "dashboard.open"),
             (DASHBOARD_ROUTES, "dashboard.routes"),
             (DASHBOARD_SOURCES, "dashboard.sources"),
@@ -128,8 +148,10 @@ def negotiate(
             (STRUCTURE, "yaml.structure"),
             (ENTITY_RUNS, "entity.runs"),
             (LINKED_RUNS, "linked.runs"),
+            (LINKED_RUNS, "linked.run_summary"),
             (FIND_HOME, "editor.find"),
             (ESPHOME_NODES, "editor.esphome"),
+            (DEBUG_SCOPE, "debug.scope"),
             (TARGET_REGISTRY, "target.registry"),
             (ICONS, "icons.catalog"),
         )
@@ -140,6 +162,7 @@ def negotiate(
         if WEB_LISTEN in commands and WEB_SEND in commands:
             capabilities.append("editor.web_handoff")
     for first, second, capability in (
+        (SEARCH, OPEN_SCENE, "editor.search_scenes"),
         (CATEGORY_OPTIONS, CHANGE_CATEGORY, "editor.change_category"),
         (ICON_OPTIONS, CHANGE_ICON, "editor.change_icon"),
         (LABEL_OPTIONS, CHANGE_LABELS, "editor.change_labels"),
@@ -160,7 +183,9 @@ class _NegotiationRequiredError(Exception):
     """The editor and this load of Spook have no agreement."""
 
 
-def current_session(hass: HomeAssistant, connection: ActiveConnection) -> object | None:
+def current_session(
+    hass: HomeAssistant, connection: ActiveConnection
+) -> _Session | None:
     """Identify this connection's agreement with the current load of Spook."""
     session = connection.subscriptions.get(_SESSION)
     if isinstance(session, _Session) and session.commands is hass.data.get(

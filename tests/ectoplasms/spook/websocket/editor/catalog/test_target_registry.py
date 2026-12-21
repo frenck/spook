@@ -27,10 +27,16 @@ async def test_target_registry(
     """Expose names and links, including disabled and hidden entities, without private fields."""
     client = await hass_ws_client(hass)
     await ask(client, CHECK)
-    floor = fr.async_get(hass).async_create("Ground", aliases={"Downstairs"})
+    floor = fr.async_get(hass).async_create(
+        "Ground", level=0, icon="mdi:home-floor-0", aliases={"Downstairs"}
+    )
     label = lr.async_get(hass).async_create("Reading", description="private")
     area = ar.async_get(hass).async_create(
-        "Library", aliases={"Study"}, floor_id=floor.floor_id, labels={label.label_id}
+        "Library",
+        icon="mdi:bookshelf",
+        aliases={"Study"},
+        floor_id=floor.floor_id,
+        labels={label.label_id},
     )
     devices = dr.async_get(hass)
     device = devices.async_get_or_create(
@@ -68,12 +74,15 @@ async def test_target_registry(
     assert editor_home.entry_id not in str(result)
     assert {
         "id": floor.floor_id,
+        "icon": "mdi:home-floor-0",
+        "level": 0,
         "name": "Ground",
         "aliases": ["Downstairs"],
     } in result["floors"]
     assert {"id": label.label_id, "name": "Reading"} in result["labels"]
     assert {
         "id": area.id,
+        "icon": "mdi:bookshelf",
         "name": "Library",
         "aliases": ["Study"],
         "floor_id": floor.floor_id,

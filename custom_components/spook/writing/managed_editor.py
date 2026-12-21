@@ -1,4 +1,4 @@
-"""Manage UI-managed automations and scripts by revision."""
+"""Manage UI-managed automations, scenes and scripts by revision."""
 
 from __future__ import annotations
 
@@ -13,11 +13,13 @@ import probatio
 from homeassistant.components.automation import DOMAIN as AUTOMATION_DOMAIN
 from homeassistant.components.blueprint import CONF_USE_BLUEPRINT
 from homeassistant.components.blueprint.const import CONF_INPUT
+from homeassistant.components.scene import DOMAIN as SCENE_DOMAIN
 from homeassistant.components.script import DOMAIN as SCRIPT_DOMAIN
 from homeassistant.const import (
     CONF_ALIAS,
     CONF_DEFAULT,
     CONF_ID,
+    CONF_NAME,
     CONF_PATH,
     CONF_SELECTOR,
 )
@@ -85,16 +87,16 @@ class CreateResult(SaveResult):
     entity_id: str | None
 
 
-def _check_automation_ids(current: Any) -> None:
+def _check_ids(current: Any, file: str) -> None:
     """Prevent the editor from assigning missing IDs or replacing duplicates."""
     if not isinstance(current, list) or any(
         not isinstance(item, dict) or CONF_ID not in item for item in current
     ):
-        message = "Each item in automations.yaml needs an ID before it can be edited."
+        message = f"Each item in {file} needs an ID before it can be edited."
         raise NotEditableError(message)
     ids = [str(item[CONF_ID]) for item in current]
     if len(set(ids)) != len(ids):
-        message = "Automation IDs in automations.yaml must be unique."
+        message = f"IDs in {file} must be unique."
         raise NotEditableError(message)
 
 
@@ -157,21 +159,21 @@ async def _async_check_blueprint_inputs(
         raise InvalidDraftError(message) from err
 
 
-def _variable_orders(value: Any) -> Iterator[list[str]]:
-    """Record variable order in a stable traversal of otherwise unordered mappings."""
+def _variable_orders(value: Any, *, ordered: bool = False) -> Iterator[list[str]]:
+    """Validate editor numbers and capture observable mapping order in variables."""
+    if isinstance(value, int) and abs(value) >= 2**53:
+        message = "An integer exceeds the safe range for the editor."
+        raise InvalidDraftError(message)
     if isinstance(value, list):
         for item in value:
-            yield from _variable_orders(item)
+            yield from _variable_orders(item, ordered=ordered)
     elif isinstance(value, dict):
+        if ordered and len(value) > 1:
+            yield list(value)
         for key in sorted(value):
-            item = value[key]
-            if (
-                key in {"variables", "trigger_variables"}
-                and isinstance(item, dict)
-                and len(item) > 1
-            ):
-                yield list(item)
-            yield from _variable_orders(item)
+            yield from _variable_orders(
+                value[key], ordered=ordered or key in {"variables", "trigger_variables"}
+            )
 
 
 @dataclass(frozen=True, slots=True)
@@ -181,9 +183,9 @@ class ManagedEditor:
     kind: config_writing.Kind
 
     def _check_storage(self, current: Any) -> None:
-        """Scripts use mapping keys. Automations carry their IDs in each item."""
-        if self.kind.domain == AUTOMATION_DOMAIN:
-            _check_automation_ids(current)
+        """Scripts use mapping keys. Automations and scenes carry their IDs in each item."""
+        if self.kind.domain != SCRIPT_DOMAIN:
+            _check_ids(current, self.kind.file)
         elif not isinstance(current, dict):
             message = "scripts.yaml must contain a mapping."
             raise NotEditableError(message)
@@ -224,11 +226,11 @@ class ManagedEditor:
         self, hass: HomeAssistant
     ) -> tuple[dict[str, tuple[str, dict[str, Any]]], set[str]]:
         """Include all stored keys so an invalid item never looks hand-written."""
-        current = await config_writing.async_current(hass, self.kind)
+        current = await config_writing.async_current(hass, self.kind, snapshot="index")
         self._check_storage(current)
         items = (
             ((item[CONF_ID], item) for item in current)
-            if self.kind.domain == AUTOMATION_DOMAIN
+            if self.kind.domain != SCRIPT_DOMAIN
             else current.items()
         )
         keys = set()
@@ -251,7 +253,7 @@ class ManagedEditor:
         """Open the stored document, never a package or its running expansion."""
         if config_writing.domain_of(entity_id) != self.kind.domain:
             raise NotEditableError(entity_id)
-        current = await config_writing.async_current(hass, self.kind)
+        current = await config_writing.async_current(hass, self.kind, snapshot="open")
         self._check_storage(current)
         key = await config_writing.async_stored_key(hass, self.kind, entity_id, current)
         if isinstance(key, ToolResult):
@@ -261,7 +263,7 @@ class ManagedEditor:
             self.kind.domain == SCRIPT_DOMAIN and CONF_ID in item
         ):
             raise NotEditableError(entity_id)
-        return self.document(key, item)
+        return self.document(key, deepcopy(item))
 
     def document(self, key: str, item: dict[str, Any]) -> Document:
         """Expose the same draft and revision for file searches and direct opens."""
@@ -279,7 +281,7 @@ class ManagedEditor:
             key,
             draft if self.kind.domain == SCRIPT_DOMAIN else {CONF_ID: key, **draft},
         )
-        if CONF_USE_BLUEPRINT in draft:
+        if self.kind.domain != SCENE_DOMAIN and CONF_USE_BLUEPRINT in draft:
             await _async_check_blueprint_inputs(hass, self.kind.domain, draft, before)
         if (
             invalid := await config_writing.async_validate(
@@ -318,7 +320,9 @@ class ManagedEditor:
         check_access: Callable[[], None] | None = None,
     ) -> CreateResult:
         """Assign a new identity and never replace an existing document."""
-        alias = config.get(CONF_ALIAS)
+        alias = config.get(
+            CONF_NAME if self.kind.domain == SCENE_DOMAIN else CONF_ALIAS
+        )
         if CONF_ID in config or not isinstance(alias, str) or not alias.strip():
             message = "A new document needs a name and cannot specify an ID."
             raise InvalidDraftError(message)
@@ -475,3 +479,4 @@ class ManagedEditor:
 
 AUTOMATIONS: Final = ManagedEditor(config_writing.kind_of(AUTOMATION_DOMAIN))
 SCRIPTS: Final = ManagedEditor(config_writing.kind_of(SCRIPT_DOMAIN))
+SCENES: Final = ManagedEditor(config_writing.kind_of(SCENE_DOMAIN))

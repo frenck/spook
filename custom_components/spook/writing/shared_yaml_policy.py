@@ -122,31 +122,41 @@ class _Collection:
     key_is_sensitive: bool = False
 
 
-def safe_to_share(text: str) -> bool:
-    """Return whether a YAML file is safe to share read only, as it is."""
+_ASSIGNMENT: Final = re.compile(r"""\b([a-zA-Z_]\w*)["']?\s*[:=]""")
+
+
+def safe_to_share(text: str, *, workspace: bool = False, jinja: bool = False) -> bool:
+    """Screen file contents without loading or rendering templates."""
     if not isinstance(text, str):
         return False
 
     # PyYAML takes a byte order mark at the start, nowhere else.
     text = text.removeprefix("\ufeff")
     if not text.strip() or len(text) > _MAX_CHARACTERS:
+        # Explorer creates a zero-byte file before the first edit.
+        return workspace and not text
+
+    if _UNSAFE_CHARACTERS.search(text) or any(
+        pattern.search(text) for pattern in _SECRET_PATTERNS
+    ):
         return False
 
-    if _UNSAFE_CHARACTERS.search(text):
-        return False
-
-    if any(pattern.search(text) for pattern in _SECRET_PATTERNS):
-        return False
+    if jinja:
+        # Jinja source is not YAML. Screen literal assignments, macro
+        # defaults and mapping keys in addition to the shared text checks.
+        return workspace and not any(
+            _is_sensitive_key(match[1]) for match in _ASSIGNMENT.finditer(text)
+        )
 
     try:
-        return _structure_is_safe(text)
+        return _structure_is_safe(text, workspace=workspace)
     except yaml.YAMLError, ValueError:
         # Malformed, so nobody can say what it means. The message would quote
         # the file, so it goes nowhere.
         return False
 
 
-def _structure_is_safe(text: str) -> bool:
+def _structure_is_safe(text: str, *, workspace: bool) -> bool:
     """Walk the parser events and turn down anything out of policy."""
     stack: list[_Collection] = []
     documents = 0
@@ -173,7 +183,7 @@ def _structure_is_safe(text: str) -> bool:
         if not isinstance(event, yaml.NodeEvent):
             continue
 
-        if not _node_is_safe(event, stack):
+        if not _node_is_safe(event, stack, workspace=workspace):
             return False
 
         if len(stack) > _MAX_DEPTH:
@@ -182,9 +192,11 @@ def _structure_is_safe(text: str) -> bool:
     return documents == 1
 
 
-def _node_is_safe(event: yaml.NodeEvent, stack: list[_Collection]) -> bool:
+def _node_is_safe(
+    event: yaml.NodeEvent, stack: list[_Collection], *, workspace: bool
+) -> bool:
     """Check one scalar or collection start, and track where the walk is."""
-    if event.anchor is not None or not _tag_is_allowed(event):
+    if event.anchor is not None or not _tag_is_allowed(event, workspace=workspace):
         return False
 
     tag = getattr(event, "tag", None)
@@ -215,7 +227,7 @@ def _node_is_safe(event: yaml.NodeEvent, stack: list[_Collection]) -> bool:
 
     if is_scalar:
         # A blueprint input stands in for the value; it is not the value.
-        if not holds_credential or tag == _INPUT_TAG:
+        if not holds_credential or tag in {_INPUT_TAG, "!secret"}:
             return True
 
         return event.value.strip().lower() in _EMPTY_VALUES
@@ -229,12 +241,22 @@ def _node_is_safe(event: yaml.NodeEvent, stack: list[_Collection]) -> bool:
     return True
 
 
-def _tag_is_allowed(event: yaml.NodeEvent) -> bool:
+def _tag_is_allowed(event: yaml.NodeEvent, *, workspace: bool) -> bool:
     """Return whether a node's tag is one of YAML's own, or a blueprint input."""
     tag = getattr(event, "tag", None)
     if tag is None or tag in _CORE_TAGS:
         return True
 
+    # Configuration references stay literal. Never load the target.
+    if workspace and tag in {
+        "!include",
+        "!include_dir_named",
+        "!include_dir_merge_named",
+        "!include_dir_list",
+        "!include_dir_merge_list",
+        "!secret",
+    }:
+        return isinstance(event, yaml.ScalarEvent)
     # `!input` names one input, so it only makes sense on a scalar.
     return tag == _INPUT_TAG and isinstance(event, yaml.ScalarEvent)
 

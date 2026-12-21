@@ -2,7 +2,9 @@
 
 from __future__ import annotations
 
+import json
 from copy import deepcopy
+from pathlib import Path
 from typing import TYPE_CHECKING
 
 from custom_components.spook.writing.editor_lint import editor_lint
@@ -63,3 +65,19 @@ async def test_dashboard(hass: HomeAssistant) -> None:
     assert [issue["path"] for issue in issues] == [
         ["views", 0, "cards", 1, "tap_action", key] for key in tap
     ]
+
+
+async def test_offline_editor_legacy_syntax(hass: HomeAssistant) -> None:
+    """Keep the editor's offline key migrations aligned with backend lint paths."""
+    fixture = Path(__file__).parents[1] / "fixtures/editor_legacy_syntax.json"
+    codes = {
+        "top_level_renamed",
+        "trigger_platform",
+        "service_renamed",
+        "template_keys",
+    }
+    for case in json.loads(fixture.read_text()):
+        issues = editor_lint(hass, case["kind"], case["config"])
+        assert sorted(
+            [item["code"], *item["path"]] for item in issues if item["code"] in codes
+        ) == sorted(case["findings"])

@@ -25,7 +25,8 @@ class SpookWebSocketCommand(AbstractSpookWebSocketCommand):
     command = SEARCH
     admin_only = True
     schema = {
-        vol.Required("query"): vol.All(str, str.strip, vol.Length(min=1, max=200))
+        vol.Required("query"): vol.All(str, str.strip, vol.Length(min=1, max=200)),
+        vol.Optional("include_scenes", default=False): bool,
     }
 
     @override
@@ -39,7 +40,11 @@ class SpookWebSocketCommand(AbstractSpookWebSocketCommand):
         with editor_request(hass, connection, msg["id"]) as check:
             check()
             result = await async_snapshot(
-                hass, max_files=_MAX_FILES, max_bytes=_MAX_BYTES, query=msg["query"]
+                hass,
+                max_files=_MAX_FILES,
+                max_bytes=_MAX_BYTES,
+                query=msg["query"],
+                include_scenes=msg["include_scenes"],
             )
             check()
             connection.send_result(msg["id"], result)

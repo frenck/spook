@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 from unittest.mock import patch
@@ -98,6 +99,52 @@ async def hallway_document(hass: HomeAssistant) -> managed_editor.Document:
     return await managed_editor.AUTOMATIONS.async_open(
         hass, "automation.hallway_motion"
     )
+
+
+async def test_read_snapshot(
+    hass: HomeAssistant, hallway: managed_editor.Document
+) -> None:
+    """Concurrent readers share a parse, but each gets an independent draft."""
+    editor = managed_editor.AUTOMATIONS
+    name = "automations.yaml"
+    entity_id = "automation.hallway_motion"
+    hallway.config["actions"].clear()
+    text = _text(hass, name)
+    brightness = 99
+    _write(hass, name, text.replace("100", " 99") + "# Hello! {{ a != b }}\n")
+    with patch.object(
+        config_writing, "parse_yaml", wraps=config_writing.parse_yaml
+    ) as parse:
+        opened, files = await asyncio.gather(
+            editor.async_open(hass, entity_id), editor.async_files(hass)
+        )
+        assert opened.config["actions"][0]["data"]["brightness_pct"] == brightness
+        opened.config["actions"].clear()
+        assert files[entity_id][1]["actions"][0]["data"]["brightness_pct"] == brightness
+        files[entity_id][1]["actions"].clear()
+        reopened = await editor.async_open(hass, entity_id)
+        assert reopened.config["actions"][0]["data"]["brightness_pct"] == brightness
+        assert parse.call_count == 1
+        _write(hass, name, "invalid: [")
+        with pytest.raises(config_writing.ConfigStorageError):
+            await editor.async_open(hass, entity_id)
+        _write(hass, name, text)
+        assert (await editor.async_open(hass, entity_id)).revision == hallway.revision
+
+
+async def test_read_included_file(
+    hass: HomeAssistant, hallway: managed_editor.Document
+) -> None:
+    """An unchanged include must reflect changes in its target."""
+    name = "automations.yaml"
+    text = _text(hass, name)
+    _write(hass, name, "!include other.yaml")
+    editor = managed_editor.AUTOMATIONS
+    for value in (100, 99):
+        _write(hass, "other.yaml", text.replace("100", str(value)))
+        opened = await editor.async_open(hass, "automation.hallway_motion")
+        assert opened.key == hallway.key
+        assert opened.config["actions"][0]["data"]["brightness_pct"] == value
 
 
 async def test_edit_hallway(
@@ -346,3 +393,22 @@ async def test_variable_order_conflict(
             hass, hallway.key, opened.revision, opened.config, Context()
         )
     assert _text(hass, "automations.yaml") == after
+
+
+def test_nested_variable_order_and_safe_integers() -> None:
+    """Nested variable order affects iteration and integers must round trip."""
+    document = managed_editor.SCRIPTS.document
+    first = {"a": 1, "b": 2}
+    second = {"b": 2, "a": 1}
+    assert (
+        document("demo", {"variables": {"rooms": [first]}}).revision
+        != document("demo", {"variables": {"rooms": [second]}}).revision
+    )
+    assert (
+        document("demo", {"data": first}).revision
+        == document("demo", {"data": second}).revision
+    )
+    for value in (2**53, -(2**53)):
+        with pytest.raises(managed_editor.InvalidDraftError):
+            document("demo", {"sequence": [{"data": {"number": value}}]})
+    assert document("demo", {"value": 2**53 - 1}).revision

@@ -28,10 +28,27 @@ def _calls(trace: dict[str, Any]) -> Iterator[tuple[dict[str, Any], dict[str, An
                 yield child, {"path": path, "step_time": entry["timestamp"]}
 
 
+async def _summary(
+    hass: HomeAssistant, target: dict[str, Any]
+) -> dict[str, Any] | None:
+    """Resolve just one retained run by its complete identity."""
+    try:
+        trace = await async_get_trace(
+            hass, f"{target['domain']}.{target['item_id']}", target["run_id"]
+        )
+    except KeyError:
+        return None
+    return summary(hass, trace)
+
+
 async def _links(hass: HomeAssistant, msg: dict[str, Any]) -> dict[str, Any]:
     """Find callers by search, then resolve children even outside that window."""
     if "trace" not in hass.config.components:
         return {"runs": [], "limited": True}
+    # An open step knows the child ID even after the caller expires.
+    if msg.get("summary_only"):
+        run = await _summary(hass, msg)
+        return {"runs": [run] if run else [], "limited": not run}
     target = {key: msg[key] for key in ("domain", "item_id", "run_id")}
 
     def caller(trace: dict[str, Any]) -> dict[str, Any] | None:
@@ -56,14 +73,7 @@ async def _links(hass: HomeAssistant, msg: dict[str, Any]) -> dict[str, Any]:
         ):
             result["limited"] = True
             continue
-        try:
-            trace = await async_get_trace(
-                hass, f"{child['domain']}.{child['item_id']}", child["run_id"]
-            )
-        except KeyError:
-            result["limited"] = True
-            continue
-        run = summary(hass, trace)
+        run = await _summary(hass, child)
         if not run:
             result["limited"] = True
             continue
@@ -78,6 +88,7 @@ class SpookWebSocketCommand(AbstractSpookWebSocketCommand):
     command = LINKED_RUNS
     admin_only = True
     schema = {
+        vol.Optional("summary_only"): bool,
         vol.Required("domain"): vol.In(("automation", "script")),
         vol.Required("item_id"): vol.All(str, vol.Length(min=1)),
         vol.Required("run_id"): vol.All(str, vol.Length(min=1)),

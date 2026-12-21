@@ -37,6 +37,7 @@ from .ectoplasms.lovelace.dashboards import (
 from .ectoplasms.media_player.fading import async_setup_volume_fades
 from .ectoplasms.scene.snapshots import async_setup_scene_snapshots
 from .energy_dashboard.home_batteries import async_setup_home_batteries
+from .frontend.browser_session import async_setup_browser_sessions
 from .frontend.browser_tab import (
     async_remove_browser_tab_icons,
     async_setup_browser_tab,
@@ -268,6 +269,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:  #
     # the manifest an installed app reads. The bundle does the open tabs.
     # Before the API for assistants and the websocket commands: both change
     # the icon, and one cleared before this would never be deleted.
+    entry.async_on_unload(await async_setup_browser_sessions(hass))
     entry.async_on_unload(await async_setup_browser_tab(hass))
 
     # Spook's own API for assistants, with the tools found once here, for as

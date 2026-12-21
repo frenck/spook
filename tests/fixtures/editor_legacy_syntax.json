@@ -1,0 +1,42 @@
+[
+  {
+    "kind": "automation",
+    "config": {
+      "trigger": [{ "platform": "state", "entity_id": "light.hall" }],
+      "condition": [],
+      "action": [
+        { "service": "script.start", "data_template": { "service": "payload" } }
+      ]
+    },
+    "findings": [
+      ["top_level_renamed", "trigger"],
+      ["trigger_platform", "trigger", 0, "platform"],
+      ["top_level_renamed", "condition"],
+      ["top_level_renamed", "action"],
+      ["service_renamed", "action", 0, "service"],
+      ["template_keys", "action", 0, "data_template"]
+    ]
+  },
+  {
+    "kind": "script",
+    "config": {
+      "sequence": [
+        { "variables": { "service": "payload" } },
+        { "if": [], "then": [{ "service_template": "light.turn_on" }] },
+        { "event": "example", "event_data_template": { "action": "payload" } }
+      ]
+    },
+    "findings": [
+      ["template_keys", "sequence", 1, "then", 0, "service_template"],
+      ["template_keys", "sequence", 2, "event_data_template"]
+    ]
+  },
+  {
+    "kind": "automation",
+    "config": {
+      "triggers": [{ "trigger": "state", "entity_id": "light.hall" }],
+      "actions": [{ "action": "script.start", "data": { "service": "payload" } }]
+    },
+    "findings": []
+  }
+]

@@ -6,8 +6,10 @@ import json
 from typing import TYPE_CHECKING
 from unittest.mock import patch
 
+from custom_components.spook.dashboards.editor import DASHBOARDS
+from custom_components.spook.writing.config_writing import ConfigConflictError
 from custom_components.spook.writing.editor_snapshot import async_snapshot
-from custom_components.spook.writing.managed_editor import ManagedEditor
+from custom_components.spook.writing.managed_editor import Document, ManagedEditor
 
 if TYPE_CHECKING:
     from homeassistant.core import HomeAssistant
@@ -29,3 +31,52 @@ async def test_byte_budget(hass: HomeAssistant) -> None:
             "files": [],
             "truncated": True,
         }
+
+
+async def test_rendered_literals(hass: HomeAssistant) -> None:
+    """Rendered YAML and JavaScript number spelling must survive the prefilter."""
+    item = {
+        "actions": [],
+        "variables": {},
+        "description": "one\ntwo",
+        "num": 1e-7,
+        "small": 1e-6,
+    }
+    with patch.object(
+        ManagedEditor, "async_files", return_value={"script.demo": ("demo", item)}
+    ):
+        for query in (
+            "actions: []",
+            "variables: {}",
+            "description: |-",
+            "num: 1e-7",
+            "small: 0.000001",
+        ):
+            result = await async_snapshot(
+                hass, max_files=4, max_bytes=2000, query=query
+            )
+            assert result["files"], query
+            assert not result["truncated"]
+
+
+async def test_dashboard_conflict(hass: HomeAssistant) -> None:
+    """A dashboard disappearing during a search does not hide unrelated results."""
+    with (
+        patch.object(
+            ManagedEditor,
+            "async_files",
+            side_effect=[{}, {"script.demo": ("demo", {"alias": "Demo"})}],
+        ),
+        patch.object(DASHBOARDS, "paths", return_value=["broken", "working"]),
+        patch.object(
+            DASHBOARDS,
+            "async_open",
+            side_effect=[
+                ConfigConflictError(),
+                Document("working", {"views": []}, "rev"),
+            ],
+        ),
+    ):
+        result = await async_snapshot(hass, max_files=4, max_bytes=2000)
+        assert [f["id"] for f in result["files"]] == ["script.demo", "working"]
+        assert result["truncated"]

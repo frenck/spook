@@ -27,7 +27,14 @@ def _target(identifier: str, **fields: Any) -> dict[str, Any]:
     """Omit empty optional fields from the registry snapshot."""
     if aliases := fields.get("aliases"):
         fields["aliases"] = [alias for alias in aliases if alias != fields.get("name")]
-    return {"id": identifier, **{key: value for key, value in fields.items() if value}}
+    return {
+        "id": identifier,
+        **{
+            key: value
+            for key, value in fields.items()
+            if value or (key == "level" and value == 0)
+        },
+    }
 
 
 def _integrations(hass: HomeAssistant, device: dr.BaseDeviceEntry) -> list[str]:
@@ -95,6 +102,7 @@ def _snapshot(hass: HomeAssistant) -> dict[str, Any]:
             _target(
                 area.id,
                 name=area.name,
+                icon=area.icon,
                 aliases=sorted(area.aliases),
                 floor_id=area.floor_id,
                 labels=sorted(area.labels),
@@ -102,7 +110,13 @@ def _snapshot(hass: HomeAssistant) -> dict[str, Any]:
             for area in ar.async_get(hass).async_list_areas()
         ],
         "floors": [
-            _target(floor.floor_id, name=floor.name, aliases=sorted(floor.aliases))
+            _target(
+                floor.floor_id,
+                name=floor.name,
+                icon=floor.icon,
+                level=floor.level,
+                aliases=sorted(floor.aliases),
+            )
             for floor in fr.async_get(hass).async_list_floors()
         ],
         "labels": [

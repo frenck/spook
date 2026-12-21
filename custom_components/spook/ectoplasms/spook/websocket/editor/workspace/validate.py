@@ -55,7 +55,7 @@ def _errors(error: probatio.Invalid | HomeAssistantError) -> Iterator[dict[str, 
 
 async def _issues(
     hass: HomeAssistant,
-    kind: Literal["automation", "script", "dashboard"],
+    kind: Literal["automation", "script", "dashboard", "scene"],
     key: str,
     config: dict[str, Any],
 ) -> list[dict[str, Any]]:
@@ -79,6 +79,8 @@ async def _issues(
             await async_check_config(hass, kind, key, deepcopy(config))
         except (probatio.Invalid, HomeAssistantError) as err:
             return list(islice(_errors(err), _MAX_ISSUES + 1))
+    if kind == "scene":
+        return []
     return editor_lint(hass, kind, config)
 
 
@@ -89,7 +91,7 @@ class SpookWebSocketCommand(AbstractSpookWebSocketCommand):
     command = VALIDATE
     admin_only = True
     schema = {
-        vol.Required("kind"): vol.In(("automation", "script", "dashboard")),
+        vol.Required("kind"): vol.In(("automation", "script", "dashboard", "scene")),
         vol.Required("key"): vol.All(str, vol.Length(min=1)),
         vol.Required("config"): dict,
     }

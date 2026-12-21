@@ -13,6 +13,7 @@ from homeassistant.helpers import (
     entity_registry as er,
 )
 
+from custom_components.spook.dashboards.editor import DASHBOARDS
 from custom_components.spook.writing import config_writing
 
 from tests.ectoplasms.spook.websocket.editor.requests import CHECK, FILES, ask
@@ -76,4 +77,28 @@ async def test_files_without_scripts(
     (tmp_path / "scripts.yaml").unlink()
     assert (await ask(client, FILES))["result"] == [
         {"kind": "automation", "id": "automation.hallway", "key": "hall"}
+    ]
+
+
+async def test_files_dashboard_conflict(
+    hass: HomeAssistant, hass_ws_client: WebSocketGenerator
+) -> None:
+    """A concurrent dashboard change leaves the rest of the catalog available."""
+    client = await hass_ws_client(hass)
+    await ask(client, CHECK)
+    with (
+        patch.object(DASHBOARDS, "paths", return_value=["broken", "working"]),
+        patch.object(
+            DASHBOARDS,
+            "async_open",
+            side_effect=[config_writing.ConfigConflictError(), None],
+        ),
+    ):
+        result = await ask(client, FILES)
+    assert [item["id"] for item in result["result"]] == [
+        "automation.hallway",
+        "script.hall",
+        "script.other",
+        "script.caller",
+        "working",
     ]
