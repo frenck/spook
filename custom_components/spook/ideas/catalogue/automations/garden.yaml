@@ -277,12 +277,13 @@ frost_warning:
   - time trigger
   - temperature.is_value condition
   - temperature.crossed_threshold trigger
-  - weather.get_forecasts
-  spook: []
-  how_to_build: A time trigger at 20:00 calls weather.get_forecasts for the hourly
-    forecast. A template condition checks for temperatures below 1 degree or a dew
-    point below 0 tonight, and the notification says to cover the car or bring the
-    plants in.
+  spook:
+  - spook.temperature_expected
+  - spook.weather_expected
+  how_to_build: 'A time trigger at 20:00 with an or condition: Spook''s Temperature
+    expected condition for tonight below 1 degree, or Spook''s Weather expected
+    condition on the dew point tonight below 0. The notification says to cover the
+    car or bring the plants in.'
   aliases:
   - Frost warning for garden plants
   - Snow and frost warning for the garden
@@ -683,23 +684,27 @@ irrigation_by_weather:
     domain: weather
   building_blocks:
   - Smart Irrigation custom integration
-  - weather.get_forecasts
   - valve.open_valve
   - time trigger
   - template sensor
   - template condition
-  - template condition on forecast
-  - statistics helper of rainfall
-  - statistics helper
   - numeric_state condition
+  - input_select season
+  - schedule helper
+  - state trigger
+  - integration action to suspend watering
   spook:
   - script.run_in
+  - spook.rain_expected
+  - spook.value_history
   - switch.turn_on_for
-  how_to_build: 'At the watering time, skip zones whose soil is moist or rain is
-    forecast, and run the others one after another: each zone''s switch on for its
-    time with Spook''s turn on for action, then a delay of that time before the
-    next. A zone that is a valve entity gets valve.open_valve, and Spook''s run
-    in action starts a script with valve.close_valve after its time, which survives
+  how_to_build: 'At the watering time, skip the round when Spook''s Value history
+    condition says the usage of the rain gauge in the last 24 hours is above 5 mm,
+    or Spook''s Rain expected condition sees more than 2 mm today. Skip zones whose
+    soil is moist, and run the others one after another: each zone''s switch on
+    for its time with Spook''s turn on for action, then a delay of that time before
+    the next. A zone that is a valve entity gets valve.open_valve, and Spook''s
+    run in action starts a script with valve.close_valve after its time, which survives
     a restart where a delay does not. A restart of Home Assistant in the middle
     ends the round, but the zone that was running still closes by itself. One zone
     at a time keeps the water pressure up.'

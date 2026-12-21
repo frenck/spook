@@ -1143,13 +1143,14 @@ radon_level_alert:
     unverified: true
   building_blocks:
   - numeric_state trigger
-  - statistics helper
-  spook: []
+  spook:
+  - spook.value_history
   how_to_build: The radon monitor's integration (like Airthings) gives the short
     and long term average. A radon level crossed threshold trigger on the long term
     average above 100 Bq per cubic metre for a day sends a notification, and can
-    run the basement fan. A statistics helper with a mean over 30 days gives a long
-    term number where the device has none.
+    run the basement fan. Where the device has no long term number, a daily time
+    trigger with Spook's Value history condition on the average of the last 30 days
+    above 100 does the same, without a helper.
   keywords:
   - radon
   sources:

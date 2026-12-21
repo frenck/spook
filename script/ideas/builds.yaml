@@ -146,6 +146,14 @@ appliance_done:
   instead_of:
     numeric_state trigger with for: power.crossed_threshold trigger with for
     numeric state trigger with for: power.crossed_threshold trigger with for
+appliance_not_started:
+  how_to_build: >-
+    A time trigger at 21:00, with a not condition around Spook's Was condition: the
+    dishwasher's operation state was running today. When it did not run, send a
+    notification with a Start now action, and on that action set the machine's program
+    select or button to run. Clear the notification when the machine starts by itself.
+  instead_of:
+    history_stats helper: spook.was condition
 aquarium_dosing_pump_safety:
   how_to_build: >-
     A script converts millilitres to seconds from the pump's flow rate, turns the pump off
@@ -679,14 +687,15 @@ close_window_when_gets_cold:
     numeric state trigger: temperature.crossed_threshold trigger
 close_windows_before_heavy_rain:
   how_to_build: >-
-    Every 15 minutes a time pattern trigger calls weather.get_forecasts for the
-    hourly forecast. A template condition checks for heavy rain in the next hour,
-    and a window is open condition on the skylight. Then notify, with Spook's cooldown
-    condition so the warning comes once per rain shower.
+    Spook's Rain expected trigger, in the next hour with an amount above 2 mm, fires
+    when the forecast starts to have heavy rain. A window is open condition on the
+    skylight, then notify, with Spook's cooldown condition so the warning comes once
+    per rain shower.
   building_blocks:
     - spook.cooldown
   instead_of:
     state condition: window.is_open condition
+    template trigger: spook.rain_expected trigger
 close_zigbee_pairing_again:
   how_to_build: >-
     Open pairing from a tile card that calls Spook's turn on for action on the Zigbee2MQTT
@@ -1018,10 +1027,24 @@ dryer_exhaust_open_window_co:
     state condition: window.is_open condition
 drying_advice_for_laundry:
   how_to_build: >-
-    Each morning a time trigger calls weather.get_forecasts for the hourly forecast.
-    A template condition checks the next hours for no rain, reasonable humidity
-    and some wind, and the notification says "outside" or "on the rack". A template
-    sensor with the same logic can show the advice on a tile card.
+    Each morning a time trigger runs Spook's Find a weather window action for today:
+    dry for at least 4 hours, above 10 degrees, with wind below 40 km/h. When it finds
+    a stretch, the notification says "outside" with its start and end. When the start
+    is empty, it says "on the rack". Where damp days dry badly, add Spook's Weather
+    expected condition on humidity, in range up to 75 percent today.
+  building_blocks:
+    - time trigger
+  instead_of:
+    weather.get_forecasts: spook.find_weather_window
+    template condition: spook.weather_expected condition
+drying_rack_reminder_rain:
+  how_to_build: >-
+    Start when the 'laundry waiting' helper turns off after unloading, and store when
+    it was hung. At an evening time, remind with a Put away button that clears the
+    helper. When the place is outside, Spook's Rain expected trigger, in the next hour,
+    sends a separate warning while the laundry is still out.
+  instead_of:
+    weather.get_forecasts: spook.rain_expected trigger
 dumb_ev_charger_stops_80_percent:
   instead_of:
     numeric state trigger: battery.level_crossed_threshold trigger
@@ -1040,10 +1063,16 @@ electronic_fence:
     state trigger: window.opened trigger
 energy_report:
   how_to_build: >-
-    Spook's cron trigger fires daily, weekly ("0 8 * * 1") or monthly ("0 8 1 *
-    *"). recorder.get_statistics with the period gives the energy, solar and cost
-    totals. A template builds the message, or ai_task.generate_data turns the numbers
-    into a short summary, and the notification goes to everyone who pays the bill.
+    Spook's cron trigger fires daily, weekly ("0 8 * * 1") or monthly ("0 8 1 * *").
+    Spook's Value history action gives the usage of the energy, solar and cost sensors
+    for yesterday, last week or last month, and with Compared to set to the one before,
+    the difference too. A template builds the message, or ai_task.generate_data turns
+    the numbers into a short summary, and the notification goes to everyone who pays
+    the bill.
+  instead_of:
+    statistics helper: ~
+    recorder.get_statistics: spook.value_history
+    recorder statistics: ~
 entry_and_exit_photos:
   how_to_build: >-
     A door opened trigger on the front door saves a snapshot with camera.snapshot
@@ -1301,18 +1330,23 @@ frost_protection:
     a target of 5 degrees, switches the heater on below it and off above it again. A
     thermostat that is already there gets its frost protection preset instead. A
     temperature crossed threshold trigger on the indoor temperature below 3 degrees
-    warns that the heating does not keep up, and every evening weather.get_forecasts
-    with a template condition on tonight's minimum below 0 sends a warning.
+    warns that the heating does not keep up, and Spook's Temperature expected trigger,
+    tonight below 0 degrees, warns when the forecast starts to show frost.
   instead_of:
     numeric_state trigger: temperature.crossed_threshold trigger
+    weather.get_forecasts action: spook.temperature_expected trigger
 frost_warning:
   how_to_build: >-
-    A time trigger at 20:00 calls weather.get_forecasts for the hourly forecast.
-    A template condition checks for temperatures below 1 degree or a dew point below
-    0 tonight, and the notification says to cover the car or bring the plants in.
+    A time trigger at 20:00 with an or condition: Spook's Temperature expected
+    condition for tonight below 1 degree, or Spook's Weather expected condition on the
+    dew point tonight below 0. The notification says to cover the car or bring the
+    plants in.
+  building_blocks:
+    - spook.weather_expected condition
   instead_of:
     numeric_state trigger: temperature.crossed_threshold trigger
     numeric_state condition: temperature.is_value condition
+    weather.get_forecasts: spook.temperature_expected condition
 gaming_pc_too_hot:
   instead_of:
     numeric state trigger with for: temperature.crossed_threshold trigger with for
@@ -1582,6 +1616,17 @@ heating_schedule:
     zone sets eco, and a calendar event started trigger on "holiday" or "party"
     overrides the schedule. Spook's set the time blocks of a day action changes
     a day's hours from a script or an AI agent.
+heating_season:
+  how_to_build: >-
+    Each morning a time trigger checks the outdoor temperature with Spook's Value
+    history condition: an average of the last 3 days above 18 degrees switches the
+    season to cooling, below 14 degrees to heating. The season boolean switches, the
+    other system turns off, and logbook.log records why.
+  instead_of:
+    statistics helper: spook.value_history condition
+    statistics helper (24h mean): ~
+    statistics helper (mean): ~
+    template trigger: ~
 hidden_admin_controls_on_a_kiosk:
   how_to_build: >-
     Secret Taps plugin maps tap sequences to actions like opening the sidebar. Stock:
@@ -1744,16 +1789,23 @@ intruder_turns_light_off_comes:
       conditions
 irrigation_by_weather:
   how_to_build: >-
-    At the watering time, skip zones whose soil is moist or rain is forecast, and run the
-    others one after another: each zone's switch on for its time with Spook's turn on for
-    action, then a delay of that time before the next. A zone that is a valve entity gets
-    valve.open_valve, and Spook's run in action starts a script with valve.close_valve
-    after its time, which survives a restart where a delay does not. A restart of Home
-    Assistant in the middle ends the round, but the zone that was running still closes by
-    itself. One zone at a time keeps the water pressure up.
+    At the watering time, skip the round when Spook's Value history condition says the
+    usage of the rain gauge in the last 24 hours is above 5 mm, or Spook's Rain expected
+    condition sees more than 2 mm today. Skip zones whose soil is moist, and run the
+    others one after another: each zone's switch on for its time with Spook's turn on
+    for action, then a delay of that time before the next. A zone that is a valve
+    entity gets valve.open_valve, and Spook's run in action starts a script with
+    valve.close_valve after its time, which survives a restart where a delay does not.
+    A restart of Home Assistant in the middle ends the round, but the zone that was
+    running still closes by itself. One zone at a time keeps the water pressure up.
   building_blocks:
     - switch.turn_on_for
     - script.run_in
+  instead_of:
+    weather.get_forecasts: spook.rain_expected condition
+    template condition on forecast: ~
+    statistics helper of rainfall: spook.value_history condition
+    statistics helper: ~
 irrigation_freeze_protection:
   how_to_build: >-
     The watering automation gets a temperature condition that the outdoor temperature
@@ -2668,6 +2720,14 @@ porch_light_colour_shows_outside:
 porch_lights_during_dark_rainy:
   instead_of:
     state trigger: moisture.detected trigger
+pre_cool_before_forecast:
+  how_to_build: >-
+    Early in the morning, a time trigger with Spook's Temperature expected condition:
+    today above your limit, like 30 degrees. Then run fans or air conditioning while
+    outside is cooler, close the blinds and remind to close windows. Skip any cooling
+    while a window is open.
+  instead_of:
+    weather.get_forecasts: spook.temperature_expected condition
 preheat_on_the_way_home:
   how_to_build: >-
     The proximity integration gives the distance to home and the direction of travel
@@ -2736,16 +2796,41 @@ radiator_booster_fans_when:
 radon_level_alert:
   how_to_build: >-
     The radon monitor's integration (like Airthings) gives the short and long term
-    average. A radon level crossed threshold trigger on the long term average above
-    100 Bq per cubic metre for a day sends a notification, and can run the basement
-    fan. A statistics helper with a mean over 30 days gives a long term number where
-    the device has none.
+    average. A radon level crossed threshold trigger on the long term average above 100
+    Bq per cubic metre for a day sends a notification, and can run the basement fan.
+    Where the device has no long term number, a daily time trigger with Spook's Value
+    history condition on the average of the last 30 days above 100 does the same,
+    without a helper.
+  instead_of:
+    statistics helper: spook.value_history condition
+rain_alert:
+  how_to_build: >-
+    Spook's Rain expected trigger, in the next 30 minutes, fires when the forecast
+    starts to have rain. A rain sensor turning on catches the rain that comes anyway.
+    Notify, with Spook's cooldown condition so it comes once per shower, and only while
+    the washing line toggle is on, if you have one.
+  instead_of:
+    weather.get_forecasts: spook.rain_expected trigger
+    weather.get_forecasts response: ~
+    template trigger on forecast: ~
+    time pattern trigger: ~
+    template condition: ~
 rain_gauge_history:
   how_to_build: >-
     A utility meter helper with a daily cycle on the rain sensor gives today's total,
     and its last_period attribute holds yesterday's. A statistics helper with a
     max age of seven days on the daily meter, or a second weekly utility meter,
     gives this week. Irrigation automations use those numbers in their conditions.
+raise_battery_reserve_before:
+  how_to_build: >-
+    Each evening a time trigger with a choose: when Spook's Temperature expected
+    condition sees tomorrow below minus 5 degrees, or Spook's Wind expected condition
+    sees tomorrow above 75 km/h, set the reserve to 50 percent. Otherwise set it to
+    your normal value.
+  building_blocks:
+    - spook.wind_expected condition
+  instead_of:
+    weather.get_forecasts: spook.temperature_expected condition
 recurring_chores:
   in_sketch:
     Postpone moves the due date.: Postpone moves the due date with Spook's shift
@@ -3314,10 +3399,12 @@ test_the_ups_periodically:
     (on battery, charge, runtime) and send a short report.
 thaw_dinner_reminder:
   how_to_build: >-
-    A history stats helper counts how often the freezer door opened today. A time
-    trigger at 20:00, with a template condition that it opened zero times and tomorrow's
-    meal plan has something from the freezer, sends "take tomorrow's dinner out
-    of the freezer".
+    A time trigger at 20:00, with a not condition around Spook's Was condition: the
+    freezer door was open today. With a template condition that tomorrow's meal plan
+    has something from the freezer, it sends "take tomorrow's dinner out of the
+    freezer".
+  instead_of:
+    history_stats helper: spook.was condition
 theme_park_queue_wait_time_alert:
   how_to_build: >-
     A wait time integration (like ThemeParks or Queue-Times through a REST sensor)
@@ -3328,6 +3415,15 @@ thermostat_setpoint_reached:
     Spook's "Target temperature reached" trigger on the thermostat, oven or water
     heater sends a notification like "the living room is at 21 degrees". Give it
     a tolerance of half a degree for devices that settle just under their setpoint.
+time_go_home_after_eight_hours:
+  how_to_build: >-
+    A time pattern trigger every 10 minutes, with a workday condition and Spook's Time
+    spent condition: the person was in the Work zone for at least 8 hours today.
+    Spook's quota condition (once per day) makes it fire once, without the helper
+    boolean and the midnight reset the source used.
+  instead_of:
+    history_stats helper: spook.time_spent condition
+    numeric_state trigger: time pattern trigger
 time_to_leave_for_school:
   how_to_build: >-
     Spook's cron trigger "25 8 * * 1-5" fires five minutes before leaving time,
@@ -3451,6 +3547,15 @@ unfamiliar_face_alert_time:
 unstick_blinds_stay_opening:
   building_blocks:
     - spook.position_reached
+unusual_water_flow:
+  how_to_build: >-
+    Numeric_state triggers with ids away_high, away, running and long, each with its
+    own duration. For the overnight case, a template binary sensor is on while water
+    flows, and a time trigger at 04:30 with Spook's Time spent condition checks it was
+    on for at least 20 minutes in the last 3 hours and 30 minutes. Conditions exclude
+    irrigation. Critical notification for burst and long.
+  instead_of:
+    history_stats sensor: spook.time_spent condition
 update_available:
   instead_of:
     state trigger on update entities: update.became_available trigger
@@ -3790,6 +3895,14 @@ window_opens_after_dark:
   how_to_build:
     A window opened trigger, with a sun is set condition, sends a quick
     notification. Leave out the windows people open every evening with a label.
+winter_sun_open_office_blinds:
+  how_to_build: >-
+    Motion detected trigger in the office, with conditions: sun above horizon, person
+    home, outdoor temperature in a mild band, and a not condition around Spook's
+    Temperature expected condition for today above 20 degrees, so the blinds stay shut
+    on a day that gets hot. Then open the blinds.
+  instead_of:
+    numeric_state on weather forecast high: spook.temperature_expected condition
 work_day_start_and_end:
   how_to_build: >-
     A time trigger at 08:30, with a workday condition, wakes the PC with the Wake

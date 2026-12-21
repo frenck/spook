@@ -820,14 +820,14 @@ close_windows_before_heavy_rain:
   - what: weather, or precipitation forecast
     domain: weather
   building_blocks:
-  - template trigger
   - window.is_open condition
   spook:
   - spook.cooldown
-  how_to_build: Every 15 minutes a time pattern trigger calls weather.get_forecasts
-    for the hourly forecast. A template condition checks for heavy rain in the next
-    hour, and a window is open condition on the skylight. Then notify, with Spook's
-    cooldown condition so the warning comes once per rain shower.
+  - spook.rain_expected
+  how_to_build: Spook's Rain expected trigger, in the next hour with an amount above
+    2 mm, fires when the forecast starts to have heavy rain. A window is open condition
+    on the skylight, then notify, with Spook's cooldown condition so the warning
+    comes once per rain shower.
   keywords:
   - rain window
   - skylight
@@ -1593,14 +1593,15 @@ frost_protection:
       unverified: true
   building_blocks:
   - temperature.crossed_threshold trigger
-  - weather.get_forecasts action
-  spook: []
+  spook:
+  - spook.temperature_expected
   how_to_build: A generic thermostat helper on the heater switch and the indoor
     temperature, with a target of 5 degrees, switches the heater on below it and
     off above it again. A thermostat that is already there gets its frost protection
     preset instead. A temperature crossed threshold trigger on the indoor temperature
-    below 3 degrees warns that the heating does not keep up, and every evening weather.get_forecasts
-    with a template condition on tonight's minimum below 0 sends a warning.
+    below 3 degrees warns that the heating does not keep up, and Spook's Temperature
+    expected trigger, tonight below 0 degrees, warns when the forecast starts to
+    show frost.
   keywords:
   - frost
   - freezing
@@ -1979,21 +1980,19 @@ heating_season:
     - temperature
     unverified: true
   building_blocks:
-  - statistics helper
   - input_select season
   - date condition
-  - statistics helper (24h mean)
-  - template trigger
   - input_boolean
   - logbook.log
-  - statistics helper (mean)
   - numeric_state trigger with duration
   - actionable notification
   spook:
   - spook.cron
-  how_to_build: A statistics helper gives the 24 hour mean of the house temperature.
-    Template triggers compare it with the two input_numbers; the season boolean
-    switches and logbook.log records why.
+  - spook.value_history
+  how_to_build: 'Each morning a time trigger checks the outdoor temperature with
+    Spook''s Value history condition: an average of the last 3 days above 18 degrees
+    switches the season to cooling, below 14 degrees to heating. The season boolean
+    switches, the other system turns off, and logbook.log records why.'
   custom: []
   aliases:
   - Seasonal thermostat switch
@@ -2903,15 +2902,15 @@ pre_cool_before_forecast:
     device_class:
     - window
   building_blocks:
-  - weather.get_forecasts
   - time trigger
   - climate.set_temperature
   - cover.close_cover
-  spook: []
-  how_to_build: Every evening, read the daily forecast; when tomorrow's high is
-    above your limit, set a helper. Early next morning, run fans or air conditioning
-    while outside is cooler, then close blinds and remind to close windows. Skip
-    any cooling while a window is open.
+  spook:
+  - spook.temperature_expected
+  how_to_build: 'Early in the morning, a time trigger with Spook''s Temperature
+    expected condition: today above your limit, like 30 degrees. Then run fans or
+    air conditioning while outside is cooler, close the blinds and remind to close
+    windows. Skip any cooling while a window is open.'
   custom: []
   keywords:
   - heatwave
@@ -4181,13 +4180,13 @@ winter_sun_open_office_blinds:
   building_blocks:
   - motion.detected trigger
   - sun condition
-  - numeric_state on weather forecast high
   - cover.open_cover
-  spook: []
+  spook:
+  - spook.temperature_expected
   how_to_build: 'Motion detected trigger in the office, with conditions: sun above
-    horizon, person home, outdoor temperature in a mild band and the daily forecast
-    high below a threshold (from weather.get_forecasts into a template sensor).
-    Then open the blinds.'
+    horizon, person home, outdoor temperature in a mild band, and a not condition
+    around Spook''s Temperature expected condition for today above 20 degrees, so
+    the blinds stay shut on a day that gets hot. Then open the blinds.'
   custom: []
   keywords:
   - passive solar
