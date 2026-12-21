@@ -101,6 +101,7 @@ from .issues.exclusions import (
 from .issues.state_change_wakes import async_listen_entity_added_or_removed
 from .recorder_database.questions import RecorderDidNotAnswer
 from .recorder_database.statistics_sources import async_settled_orphaned_statistic_ids
+from .references.action_extraction import async_renamed_since_load
 from .references.attribute_checking import (
     NAMES_THE_STATE_HINT,
     async_note_attributes,
@@ -1421,6 +1422,12 @@ class AbstractSpookEntityComponentUnknownReferencesRepair(AbstractSpookRepair, A
     #: (deleted on/by, or a likely rename). Only set on entity repairs.
     references_are_entities: bool = False
 
+    #: Whether the entities can be ones a device step names by registry ID,
+    #: renamed since Home Assistant loaded it. Those need another load, not
+    #: another entity, and an issue about nothing else is worded that way, in
+    #: the repair's own translation key with ``_renamed`` behind it.
+    tells_renamed_since_load: bool = False
+
     #: The Home Assistant version in which what is reported stops working,
     #: for references that still work today. Home Assistant shows it with
     #: the issue.
@@ -1576,10 +1583,14 @@ class AbstractSpookEntityComponentUnknownReferencesRepair(AbstractSpookRepair, A
             )
 
         for entity, sorted_unknown in findings:
+            only_renamed = self.tells_renamed_since_load and async_renamed_since_load(
+                self.hass, sorted_unknown, getattr(entity, "raw_config", None)
+            ) == set(sorted_unknown)
             self.async_create_issue(
                 breaks_in_ha_version=self.breaks_in_ha_version,
                 issue_id=entity.entity_id,
                 references=sorted_unknown,
+                translation_key=f"{self.repair}_renamed" if only_renamed else None,
                 translation_placeholders={
                     self.reference_label: self._format_references_in(
                         entity, sorted_unknown

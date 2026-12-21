@@ -911,27 +911,6 @@ async def async_unknown_entities_named(  # noqa: PLR0913 # pylint: disable=too-m
             named | mentioned_only_in_disabled_steps(raw_config)
         ) - still_named
 
-        # A device trigger, condition or action names its entity by registry
-        # ID, and Home Assistant's list holds the entity ID that stood for when
-        # it loaded. Renamed since, the step still names that same entity,
-        # unless the old ID is written out somewhere too, which stays stale.
-        written: set[str] = set()
-        collect_mentioned_strings(raw_config, written)
-        # Spelled the way Home Assistant reads it: `Scene.Old` is `scene.old`.
-        written_ids = {
-            entity_id.lower()
-            for text in written
-            for entity_id in split_comma_separated_entity_ids(text)
-        }
-        renames = async_get_entity_renames(hass)
-        entity_ids -= {
-            entity_id
-            for entity_id in entity_ids - named
-            if entity_id not in written_ids
-            and (rename := renames.async_renamed_to(entity_id)) is not None
-            and rename.registry_id in written
-        }
-
     unknown = await async_unknown_entity_ids(
         hass,
         entity_ids,
@@ -947,6 +926,31 @@ async def async_unknown_entities_named(  # noqa: PLR0913 # pylint: disable=too-m
         unknown |= unknown_registry_ids_in_targets(hass, raw_config)
 
     return unknown
+
+
+def async_renamed_since_load(
+    hass: HomeAssistant, entity_ids: Iterable[str], raw_config: Any
+) -> set[str]:
+    """Return which entity IDs only stand for a registry ID in a device step.
+
+    A device trigger, condition or action names its entity by registry ID, and
+    Home Assistant looks up the entity ID once, when it loads the automation or
+    script. Renamed since, the step is written correctly, but uses the old ID
+    until it is loaded again. An old ID that is also written out somewhere is
+    left out: loading it again does not fix that one.
+    """
+    written: set[str] = set()
+    collect_mentioned_strings(raw_config, written)
+    # Anywhere in a string counts, for templates and comma separated lists.
+    text = "\n".join(written).lower()
+    renames = async_get_entity_renames(hass)
+    return {
+        entity_id
+        for entity_id in entity_ids
+        if (rename := renames.async_renamed_to(entity_id)) is not None
+        and rename.registry_id in written
+        and not re.search(rf"(?<!\w){re.escape(entity_id)}(?!\w)", text)
+    }
 
 
 # The selector an action describes a config entry field with. Home Assistant

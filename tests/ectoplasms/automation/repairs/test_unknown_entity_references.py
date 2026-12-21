@@ -27,6 +27,7 @@ from homeassistant.helpers.entity_component import DATA_INSTANCES
 from homeassistant.helpers.trigger import Trigger
 from homeassistant.setup import async_setup_component
 from pytest_homeassistant.common import (
+    MockConfigEntry,
     MockModule,
     mock_integration,
     mock_platform,
@@ -44,6 +45,9 @@ from custom_components.spook.ectoplasms.automation.repairs.unknown_entity_refere
     extract_entities_from_condition_config,
     extract_entities_from_trigger_config,
 )
+from custom_components.spook.ectoplasms.script.repairs.unknown_entity_references import (
+    SpookRepair as ScriptRepair,
+)
 import pytest
 from tests.repair_helpers import async_issue_about
 import voluptuous as vol
@@ -52,7 +56,11 @@ if TYPE_CHECKING:
     from collections.abc import Iterable, Iterator
 
     from homeassistant.core import HomeAssistant
-    from homeassistant.helpers import entity_registry as er, issue_registry as ir
+    from homeassistant.helpers import (
+        device_registry as dr,
+        entity_registry as er,
+        issue_registry as ir,
+    )
 
 
 class MockAutomationEntity:
@@ -873,57 +881,86 @@ async def test_plural_condition_entity_is_reported_unknown(
     }
 
 
+@pytest.mark.parametrize("domain", ["automation", "script"])
 @pytest.mark.parametrize(
-    "also_written",
+    ("also", "translation_key"),
     [
-        None,
-        {"action": "button.press", "entity_id": "button.old"},
-        {"action": "scene.turn_on", "target": {"entity_id": "button.old"}},
-        {"scene": "button.old"},
-        {"scene": "Button.Old"},
-        {"action": "button.press", "entity_id": "light.other, Button.Old"},
+        (None, "unknown_entity_references_renamed"),
+        # Another entity, whose ID only starts the same.
+        (
+            {"action": "button.press", "entity_id": "button.old_2"},
+            "unknown_entity_references_renamed",
+        ),
+        ({"action": "button.press", "entity_id": "button.old"}, None),
+        ({"action": "button.press", "entity_id": "light.other, Button.Old"}, None),
+        ({"action": "scene.turn_on", "target": {"entity_id": "button.old"}}, None),
+        ({"delay": "{{ states('button.old') }}"}, None),
+        ({"action": "button.press", "entity_id": "button.gone"}, None),
     ],
 )
-async def test_a_device_action_on_a_renamed_entity_is_not_reported(
+async def test_a_device_action_on_a_renamed_entity_needs_another_load(  # noqa: PLR0913 # pylint: disable=too-many-arguments
     hass: HomeAssistant,
+    device_registry: dr.DeviceRegistry,
     entity_registry: er.EntityRegistry,
+    issue_registry: ir.IssueRegistry,
     *,
-    also_written: dict[str, Any] | None,
+    domain: str,
+    also: dict[str, Any] | None,
+    translation_key: str | None,
 ) -> None:
-    """A device action naming its entity by registry ID survives a rename.
+    """A device action keeps the entity ID its registry ID had when loaded.
 
-    Home Assistant's list keeps the entity ID the registry ID stood for when
-    the automation loaded, here `button.old`. The step still names the same
-    entity, so that is no unknown reference, unless the old ID is also
-    written down somewhere else.
+    So after a rename it is broken until it is loaded again, and the repair
+    tells that apart from an entity ID that is written down, or gone.
     """
     await async_setup_entity_renames(hass)
-    entry = entity_registry.async_get_or_create(
-        "button", "test", "restart", suggested_object_id="old"
+    config_entry = MockConfigEntry(domain="test")
+    config_entry.add_to_hass(hass)
+    device = device_registry.async_get_or_create(
+        config_entry_id=config_entry.entry_id, identifiers={("test", "restart")}
     )
-    entity_registry.async_update_entity("button.old", new_entity_id="button.new")
-    await hass.async_block_till_done()
-
-    actions: list[dict[str, Any]] = [
+    button = entity_registry.async_get_or_create(
+        "button", "test", "restart", suggested_object_id="old", device_id=device.id
+    )
+    steps: list[dict[str, Any]] = [
         {
-            "device_id": "abc123",
+            "device_id": device.id,
             "domain": "button",
-            "entity_id": entry.id,
+            "entity_id": button.id,
             "type": "press",
         }
     ]
-    if also_written:
-        actions.append(also_written)
-    entity = MockAutomationEntity(
-        raw_config={"actions": actions},
-        referenced_entities={"button.old"},
+    if also:
+        steps.append(also)
+    config: dict[str, Any] = (
+        {
+            "automation": {
+                "id": "movie",
+                "alias": "movie",
+                "triggers": [],
+                "actions": steps,
+            }
+        }
+        if domain == "automation"
+        else {"script": {"movie": {"sequence": steps}}}
     )
-    repair = SpookRepair(hass)
-    repair._known_entity_ids = {"button.new"}
-    repair._known_services = async_get_all_services(hass)
+    assert await async_setup_component(hass, "button", {})
+    assert await async_setup_component(hass, domain, config)
+    hass.states.async_set("button.old_2", "unknown")
+    entity_registry.async_update_entity("button.old", new_entity_id="button.new")
+    await hass.async_block_till_done()
 
-    assert await repair._async_compute_unknown_references(entity) == (
-        {"button.old"} if also_written else set()
+    repair = (SpookRepair if domain == "automation" else ScriptRepair)(hass)
+    await repair.async_inspect()
+
+    (issue,) = issue_registry.issues.values()
+    assert issue.translation_key == (
+        f"{domain}_{translation_key or 'unknown_entity_references'}"
+    )
+    assert issue.translation_placeholders is not None
+    assert (
+        "`button.old` (renamed to `button.new`"
+        in (issue.translation_placeholders["entities"])
     )
 
 
