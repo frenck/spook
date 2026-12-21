@@ -1,1 +1,37 @@
-{}
+{
+    "config": {
+        "step": {
+            "user": {
+                "data": {
+                    "entity_id": "Entidade orixe",
+                    "name": "Nome",
+                    "offset": "Desprazamento",
+                    "factor": "Factor"
+                },
+                "data_description": {
+                    "offset": "Súmase ao valor da orixe. Un sensor que marca 1,5 graos de máis leva -1.5. Na unidade na que informa a orixe.",
+                    "factor": "O valor da orixe multiplícase primeiro por isto. Déixao en 1 para só sumar o desprazamento."
+                },
+                "description": "Este axudante corrixe un sensor que marca mal: unha temperatura cun grao de máis, unha humidade uns puntos por baixo. Amosa o valor da orixe multiplicado polo factor, máis o desprazamento.",
+                "title": "Calibración 👻"
+            }
+        }
+    },
+    "options": {
+        "step": {
+            "init": {
+                "data": {
+                    "entity_id": "Entidade orixe",
+                    "offset": "Desprazamento",
+                    "factor": "Factor"
+                },
+                "data_description": {
+                    "offset": "Súmase ao valor da orixe. Un sensor que marca 1,5 graos de máis leva -1.5. Na unidade na que informa a orixe.",
+                    "factor": "O valor da orixe multiplícase primeiro por isto. Déixao en 1 para só sumar o desprazamento."
+                },
+                "title": "Calibración 👻"
+            }
+        }
+    },
+    "title": "Calibración 👻"
+}
