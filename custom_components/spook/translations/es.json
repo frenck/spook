@@ -1590,9 +1590,9 @@
                 "step": {
                     "init": {
                         "title": "{resource} está más de una vez como recurso de panel de control",
-                        "description": "Este recurso de panel de control aparece más de una vez. Veces que aparece: {count}\n\n{resources}\n\nEl navegador carga todas las copias. La tarjeta se registra con la primera, y la siguiente falla, lo que parece una tarjeta rota. Normalmente se añadió un recurso para una versión nueva junto al antiguo.\n\nPuedo quitar las copias que sobran y quedarme con la última que se añadió.\n\nSpook 👻 Tu colega.",
+                        "description": "Este recurso de panel de control aparece más de una vez. Veces que aparece: {count}\n\n{resources}\n\nEl navegador carga todas las copias. La tarjeta se registra con la primera, y la siguiente falla, lo que parece una tarjeta rota. Normalmente se añadió un recurso para una versión nueva junto al antiguo.\n\nPuedo quitar las copias que sobran. Me quedo con la que el Marketplace mantiene actualizada o, si no la hay, con la última que se añadió.\n\nSpook 👻 Tu colega.",
                         "menu_options": {
-                            "remove": "Limpiar las copias sobrantes y quedarse con la más reciente",
+                            "remove": "Quitar las copias que sobran y conservar una",
                             "ignore": "Dejarlos, no me avises más",
                             "manage": "Lo arreglo yo mismo"
                         }
@@ -7986,7 +7986,7 @@
             "things": {
                 "title": "Lo que me cuesta cada cosa",
                 "intro": "Todo aquello en lo que mis comprobaciones encuentran algo, por área, y lo que suma al número arreglarlo. Cuando sé por qué se estropeó un hallazgo, lo digo.",
-                "empty": "Ahora mismo nada de tu casa me cuesta nada.",
+                "empty": "Lo que está pendiente no me cuesta nada, o no se refiere a una sola cosa. Las otras vistas lo muestran.",
                 "learn_more": "Cómo lo sumo",
                 "no_area": "Fuera de un área",
                 "gain_title": "Más o menos lo que suma al número arreglar esto",
@@ -8038,7 +8038,7 @@
                 },
                 "low_batteries": {
                     "name": "Baterías bajas",
-                    "description": "Un dispositivo que dice que su batería está baja. Uno que no lo dice por sí mismo está bajo al 20 por ciento o menos. Una proporción de todos los dispositivos con batería. Se dejan fuera los teléfonos, las aspiradoras, los cortacéspedes, lo que se carga solo y las baterías domésticas del panel de energía."
+                    "description": "Un dispositivo que dice que su batería está baja. Uno que no lo dice por sí mismo está bajo al 20 por ciento o menos. Una proporción de todos los dispositivos con batería. Se dejan fuera los teléfonos, las aspiradoras, los cortacéspedes, lo que se carga solo, las baterías domésticas y lo que omitas."
                 },
                 "home_assistant_age": {
                     "name": "La edad de Home Assistant",
@@ -8066,10 +8066,10 @@
                 },
                 "automatic_backup_on": {
                     "name": "Las copias de seguridad automáticas están activadas",
-                    "description": "Hay una programación, y un sitio donde guardar la copia de seguridad.",
+                    "description": "Las hace una programación o una automatización, y hay un sitio donde guardarlas.",
                     "failing": {
                         "name": "Todavía no hay copias de seguridad automáticas",
-                        "description": "Nada hace una copia de seguridad por sí solo. Dale una programación y un sitio donde guardarlas."
+                        "description": "Nada hace una copia de seguridad por sí solo. Dale una programación o una automatización, y un sitio donde guardarlas."
                     }
                 },
                 "automatic_backup_works": {
@@ -8163,7 +8163,13 @@
             },
             "switch": {
                 "refused": "No he podido confirmar ese interruptor. La página muestra cómo están las cosas ahora.",
-                "switched_off": "Ya no cuento: {check}"
+                "switched_off": "Ya no cuento: {check}",
+                "off": "Desactivar comprobación",
+                "on": "Activar comprobación",
+                "where": "La comprobación está desactivada. La encuentras en Dejadas fuera, en la lente {lens}."
+            },
+            "found": {
+                "at_least": "desde hace al menos {duration}"
             }
         },
         "spook_dashboard": {
@@ -8240,7 +8246,7 @@
                 "title": "Baterías",
                 "level": {
                     "name": "Baja a partir de",
-                    "description": "Una batería en este porcentaje o por debajo está baja. Mi felicidad se rige por esto, y también mi tarjeta y mi insignia de baterías, salvo que una indique el suyo propio. Una batería doméstica del panel de energía nunca está baja: se descarga a propósito."
+                    "description": "Una batería en este porcentaje o por debajo está baja. Mi felicidad se rige por esto, y también mi tarjeta y mi insignia de baterías, salvo que una indique el suyo propio. Una batería doméstica nunca está baja: se descarga a propósito."
                 }
             },
             "happiness": {
@@ -9021,7 +9027,8 @@
                 "state_compared_with_number": "Un estado es texto, nunca un número, así que {comparison} nunca se cumple como parece. Compáralo con texto, o conviértelo antes en número.",
                 "never_true": "Esto nunca puede cumplirse: nunca da verdadero.",
                 "never_fires": "Esto nunca se dispara: nunca pasa de falso a verdadero.",
-                "never_rendered": "Home Assistant nunca procesa una plantilla aquí: compara este texto tal cual con el estado, y ningún estado es nunca este texto. Usa un disparador o una condición de plantilla en su lugar."
+                "never_rendered": "Home Assistant nunca procesa una plantilla aquí: compara este texto tal cual con el estado, y ningún estado es nunca este texto. Usa un disparador o una condición de plantilla en su lugar.",
+                "unknown_state_always_a_number": "{entity_id} siempre es un número, así que nunca está en {state}."
             }
         },
         "icon_picker": {
@@ -9974,7 +9981,7 @@
                     "in_area": "{device}, {area}",
                     "on_floor": "En {floor}",
                     "only_show": "Aquí solo muestro.",
-                    "only_show_text": "Una reparación se arregla, o se ignora, en la página de reparaciones de Home Assistant.",
+                    "only_show_text": "Selecciona una reparación y Home Assistant abre su propio diálogo para ella.",
                     "summary": "Cosas que merecen un vistazo: {count}. Habitaciones: {rooms} de {total}."
                 },
                 "room": {
