@@ -688,7 +688,8 @@ close_window_when_gets_cold:
 close_windows_before_heavy_rain:
   how_to_build: >-
     Spook's Rain expected trigger, in the next hour with an amount above 2 mm, fires
-    when the forecast starts to have heavy rain. A window is open condition on the
+    when the forecast starts to have heavy rain. It needs a weather entity that
+    forecasts by the hour. A window is open condition on the
     skylight, then notify, with Spook's cooldown condition so the warning comes once
     per rain shower. A window opened trigger on the skylight, with Rain expected as
     a condition, warns when it is opened while the rain is already on its way.
@@ -1042,8 +1043,8 @@ drying_rack_reminder_rain:
   how_to_build: >-
     Start when the 'laundry waiting' helper turns off after unloading, and store when
     it was hung. At an evening time, remind with a Put away button that clears the
-    helper. When the place is outside, Spook's Rain expected trigger, in the next hour,
-    sends a separate warning while the laundry is still out. Hanging it out while rain
+    helper. When the place is outside, Spook's Rain expected trigger, in the next hour
+    of a forecast by the hour, sends a separate warning while the laundry is still out. Hanging it out while rain
     is already expected gets the same check as a condition, and the warning right away.
   instead_of:
     weather.get_forecasts: spook.rain_expected trigger
@@ -1792,7 +1793,7 @@ intruder_turns_light_off_comes:
 irrigation_by_weather:
   how_to_build: >-
     At the watering time, skip the round when Spook's Rain expected condition sees more
-    than 2 mm today, or, with a rain gauge, when Spook's Value history condition says
+    than 2 mm in an hour or day of today's forecast, or, with a rain gauge, when Spook's Value history condition says
     its usage in the last 24 hours is above 5 mm. Skip zones whose soil is moist, and run the
     others one after another: each zone's switch on for its time with Spook's turn on
     for action, then a delay of that time before the next. A zone that is a valve
@@ -2811,7 +2812,7 @@ radon_level_alert:
 rain_alert:
   how_to_build: >-
     Spook's Rain expected trigger, in the next hour, fires when the forecast starts
-    to have rain. A rain sensor turning on catches the rain that comes anyway.
+    to have rain. It needs a weather entity that forecasts by the hour. A rain sensor turning on catches the rain that comes anyway.
     Notify, with Spook's cooldown condition so it comes once per shower, and only while
     the washing line toggle is on, if you have one. Turning that toggle on checks Rain
     expected as a condition too, so rain that was already expected is not missed.

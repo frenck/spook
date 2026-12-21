@@ -745,9 +745,9 @@ drying_rack_reminder_rain:
   how_to_build: Start when the 'laundry waiting' helper turns off after unloading,
     and store when it was hung. At an evening time, remind with a Put away button
     that clears the helper. When the place is outside, Spook's Rain expected trigger,
-    in the next hour, sends a separate warning while the laundry is still out. Hanging
-    it out while rain is already expected gets the same check as a condition, and
-    the warning right away.
+    in the next hour of a forecast by the hour, sends a separate warning while the
+    laundry is still out. Hanging it out while rain is already expected gets the
+    same check as a condition, and the warning right away.
   custom: []
   keywords:
   - laundry

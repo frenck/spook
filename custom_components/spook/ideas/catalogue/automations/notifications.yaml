@@ -1866,11 +1866,11 @@ rain_alert:
   - spook.cooldown
   - spook.rain_expected
   how_to_build: Spook's Rain expected trigger, in the next hour, fires when the
-    forecast starts to have rain. A rain sensor turning on catches the rain that
-    comes anyway. Notify, with Spook's cooldown condition so it comes once per shower,
-    and only while the washing line toggle is on, if you have one. Turning that
-    toggle on checks Rain expected as a condition too, so rain that was already
-    expected is not missed.
+    forecast starts to have rain. It needs a weather entity that forecasts by the
+    hour. A rain sensor turning on catches the rain that comes anyway. Notify, with
+    Spook's cooldown condition so it comes once per shower, and only while the washing
+    line toggle is on, if you have one. Turning that toggle on checks Rain expected
+    as a condition too, so rain that was already expected is not missed.
   custom: []
   aliases:
   - Rain alert before leaving
