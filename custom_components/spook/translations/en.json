@@ -9707,6 +9707,8 @@
           "twin": "{list}. It is one thing, so I draw it once.",
           "inherited_title": "Its room comes from its twin",
           "inherited": "{device} has no room in Home Assistant. Its twin is in this room, so I put it here too.",
+          "from_whole_title": "Its room comes from the device it is a part of",
+          "from_whole": "{device} has no room in Home Assistant. The device it is a part of is in this room, so I put it here too.",
           "open_in": "Open in Home Assistant",
           "way_home": "Show its way home",
           "close": "Close {device}",
@@ -9849,6 +9851,7 @@
           "seen_as": "As {device}. Open it in Home Assistant.",
           "parts": "Its parts: {count}",
           "inherited": "{device} has no room in Home Assistant. Its twin has one, so I put it there too.",
+          "from_whole": "{device} has no room in Home Assistant. The device it is a part of has one, so I put it there too.",
           "entity_settings": "Open its settings",
           "show_in_room": "Show it in {area}",
           "alone": "Nothing connects through it. It is not part of anything, and nothing else sees it twice.",
@@ -10070,6 +10073,7 @@
           "via_elsewhere": "Connects through {hub}, in {area}.",
           "twin": "One thing, seen by {integrations}.",
           "room_from_twin": "Home Assistant has it in no room. I put it here, where its twin is.",
+          "room_from_whole": "Home Assistant has it in no room. I put it here, where the device it is a part of is.",
           "twin_without_room": "In Home Assistant, its {integration} side has no room. I go by this one."
         },
         "badge": {

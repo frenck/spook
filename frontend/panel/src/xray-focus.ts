@@ -38,6 +38,8 @@ export interface FocusStop {
   area: string | null;
   /** In the room of its twin, without one of its own. */
   inherited: boolean;
+  /** In the room of the device it is a part of, without one of its own. */
+  fromWhole: boolean;
   unavailableSince: XrayUnavailableSince | null;
   /**
    * How the stop before it hangs on this one: connects through it, or is
@@ -183,6 +185,7 @@ export const stopOf = (
     mark: markOf(device),
     area: row.area,
     inherited: row.area_inherited,
+    fromWhole: row.area_from_whole,
     unavailableSince,
     via: link?.via,
     over: link?.over ?? null,

@@ -824,6 +824,7 @@ async def test_the_overview_groups_by_floor_and_area(hass: HomeAssistant) -> Non
         "same_as": [],
         "twin_of": None,
         "area_inherited": False,
+        "area_from_whole": False,
         "state": STATE_OK,
         "battery": None,
         "battery_low": False,

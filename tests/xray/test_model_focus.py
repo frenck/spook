@@ -320,6 +320,7 @@ async def test_the_focus_of_a_device(hass: HomeAssistant, home: dict[str, str]) 
             "area": attic,
             "floor": upstairs,
             "area_inherited": False,
+            "area_from_whole": False,
         }
     ]
     assert relay["parts"] == [home["channel"]]

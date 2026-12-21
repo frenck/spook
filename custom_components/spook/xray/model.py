@@ -905,6 +905,7 @@ def _async_device_row(
         "same_as": list(device.same_as),
         "twin_of": device.twin_of,
         "area_inherited": device.area_inherited,
+        "area_from_whole": device.area_from_whole,
         "state": async_device_state(hass, model, device),
         "battery": async_device_battery(hass, model, device),
         "battery_low": async_device_battery_low(hass, model, device, low_at),
@@ -1393,6 +1394,7 @@ def _step(model: Model, link: dict[str, str]) -> dict[str, Any]:
         "area": _area_brief(model, device.area_id),
         "floor": _floor_brief(model, device.area_id),
         "area_inherited": device.area_inherited,
+        "area_from_whole": device.area_from_whole,
     }
 
 
