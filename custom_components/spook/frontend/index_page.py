@@ -40,6 +40,10 @@ if TYPE_CHECKING:
 #: the page is open.
 HOME_ASSISTANT_HREF: Final = "data-spook-home-assistant-href"
 
+#: The attribute with the icon Spook served, so the bundle can tell it still
+#: shows: something else, like a theme, can write over it before it runs.
+SPOOK_HREF: Final = "data-spook-href"
+
 # The name Home Assistant registers its index view under.
 _INDEX_RESOURCE: Final = "frontend:index"
 
@@ -64,14 +68,14 @@ def _links(source: str, rel: str) -> list[re.Match[str]]:
 def _with_href(link: str, href: str, *, mark: bool = False) -> str | None:
     """Return the link pointing at another icon, or None without an `href`.
 
-    Marked, it says in an attribute where it pointed before.
+    Marked, it says in attributes where it pointed before, and at what.
     """
     if (found := re.search(r'\shref="([^"]*)"', link)) is None:
         return None
 
     replaced = f' href="{href}"'
     if mark:
-        replaced += f' {HOME_ASSISTANT_HREF}="{found.group(1)}"'
+        replaced += f' {HOME_ASSISTANT_HREF}="{found.group(1)}" {SPOOK_HREF}="{href}"'
     return link[: found.start()] + replaced + link[found.end() :]
 
 

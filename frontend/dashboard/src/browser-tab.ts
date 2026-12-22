@@ -21,7 +21,8 @@
  *
  * Safari never looks at an icon a script sets, so Home Assistant serves the
  * page with Spook's icon in it already (`index_page.py`). Its link says
- * which icon Home Assistant had there, for when the icon is cleared.
+ * which icon Home Assistant had there, for when the icon is cleared, and
+ * which icon Spook served, to tell it still shows.
  */
 import type { HomeAssistant } from "@spook/shared/hass";
 import { imageUrl } from "@spook/shared/image-upload";
@@ -55,6 +56,7 @@ const HOME_ASSISTANT = "Home Assistant";
 // What the icon link of a page served with Spook's icon says Home
 // Assistant's own was.
 const HOME_ASSISTANT_HREF = "data-spook-home-assistant-href";
+const SPOOK_HREF = "data-spook-href";
 // How the frontend puts the name of the page in front: an en dash between
 // spaces, the one character that says it is Home Assistant's title.
 const SEPARATOR = " \u2013 ";
@@ -111,12 +113,18 @@ export class BrowserTab {
     this._frontendTitle = _document.title;
 
     // Served with Spook's icon in it: as if Spook wrote it, over Home
-    // Assistant's own.
+    // Assistant's own. Only while it still shows: an icon a theme wrote
+    // over it before this ran is the theme's.
     for (const link of this._iconLinks()) {
-      const own = link.getAttribute(HOME_ASSISTANT_HREF);
-      if (own !== null) {
+      const served = link.getAttribute(SPOOK_HREF);
+      const own = homeAssistantIcon(link);
+      if (
+        served !== null &&
+        own !== undefined &&
+        link.getAttribute("href") === served
+      ) {
         this._frontendIcons.set(link, own);
-        this._writtenIcon = link.getAttribute("href") ?? undefined;
+        this._writtenIcon = served;
       }
     }
 
@@ -245,6 +253,25 @@ export class BrowserTab {
     this._writtenIcon = icon ?? undefined;
   }
 }
+
+/**
+ * The icon Home Assistant had on a link it served with Spook's, as the link
+ * says. A path on this server without HTML in it, the way Home Assistant
+ * writes it: anything else is not put in an `href`.
+ */
+const homeAssistantIcon = (link: HTMLLinkElement): string | undefined => {
+  const own = link.getAttribute(HOME_ASSISTANT_HREF);
+  if (
+    own === null ||
+    !own.startsWith("/") ||
+    own.startsWith("//") ||
+    /["&<>]/.test(own)
+  ) {
+    return undefined;
+  }
+
+  return own;
+};
 
 /**
  * Whether a change in the head is one of the title: the text inside the

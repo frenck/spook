@@ -133,7 +133,8 @@ def test_the_page_gets_the_icon() -> None:
     assert page_with_icon(PAGE, ICON) == PAGE.replace(
         '<link rel="icon" href="/static/icons/favicon.ico">',
         f'<link rel="icon" href="{ICON}" '
-        'data-spook-home-assistant-href="/static/icons/favicon.ico">',
+        'data-spook-home-assistant-href="/static/icons/favicon.ico" '
+        f'data-spook-href="{ICON}">',
     ).replace(
         '<link rel="mask-icon" href="/static/icons/mask-icon.svg" color="#18bcf2">',
         "",
@@ -189,7 +190,8 @@ def test_the_home_screen_icon_is_optional() -> None:
     assert page_with_icon(page, ICON) == page.replace(
         '<link rel="icon" href="/static/icons/favicon.ico">',
         f'<link rel="icon" href="{ICON}" '
-        'data-spook-home-assistant-href="/static/icons/favicon.ico">',
+        'data-spook-home-assistant-href="/static/icons/favicon.ico" '
+        f'data-spook-href="{ICON}">',
     )
 
 
@@ -205,6 +207,8 @@ async def test_the_served_page_follows_the_icon(
     entry = await set_up_spook()
     home_assistant = await _page(hass_client)
     assert home_assistant == _served()
+    home_assistant_template = index._template_cache  # noqa: SLF001
+    assert home_assistant_template is not None
 
     image_id = await upload()
     async_get_settings(hass).async_set_texts({BROWSER_TAB_ICON: image_id})
@@ -212,15 +216,16 @@ async def test_the_served_page_follows_the_icon(
 
     async_get_settings(hass).async_set_texts({BROWSER_TAB_ICON: None})
     assert await _page(hass_client) == home_assistant
+    assert index._template_cache is home_assistant_template  # noqa: SLF001
 
-    # Set again, and Spook unloads: Home Assistant's own template is back,
-    # the very one.
-    async_get_settings(hass).async_set_texts({BROWSER_TAB_ICON: image_id})
+    # Another icon (a cleared one is deleted), and Spook unloads: Home
+    # Assistant's own template is back, the very one.
+    other_id = await upload()
+    async_get_settings(hass).async_set_texts({BROWSER_TAB_ICON: other_id})
+    assert await _page(hass_client) == _served(f"/api/image/serve/{other_id}/256x256")
     assert await hass.config_entries.async_unload(entry.entry_id)
     assert await _page(hass_client) == home_assistant
-    assert index._template_cache is await hass.async_add_executor_job(  # noqa: SLF001
-        index.get_template
-    )
+    assert index._template_cache is home_assistant_template  # noqa: SLF001
 
 
 @pytest.mark.usefixtures("frontend_files")

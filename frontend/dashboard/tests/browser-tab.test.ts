@@ -51,6 +51,7 @@ const servedWithSpooksIcon = () => {
     "data-spook-home-assistant-href",
     "/static/icons/favicon.ico",
   );
+  link?.setAttribute("data-spook-href", TAB_ICON);
 };
 
 /** Lets the observer hear what changed, the way a browser does after a task. */
@@ -331,6 +332,30 @@ describe("the browser tab", () => {
     // Cleared between Home Assistant serving the page and the bundle asking.
     tab.set({ title: null, icon: null });
     expect(icon()).toBe("/static/icons/favicon.ico");
+    tab.stop();
+  });
+
+  it("leaves an icon written over the one it was served with alone", () => {
+    servedWithSpooksIcon();
+    document.head
+      .querySelector('link[rel="icon"]')
+      ?.setAttribute("href", "/local/theme.png");
+    const tab = new BrowserTab();
+
+    tab.set({ title: null, icon: null });
+    expect(icon()).toBe("/local/theme.png");
+    tab.stop();
+  });
+
+  it("puts back only a path on this server", () => {
+    servedWithSpooksIcon();
+    document.head
+      .querySelector('link[rel="icon"]')
+      ?.setAttribute("data-spook-home-assistant-href", "javascript:alert(1)");
+    const tab = new BrowserTab();
+
+    tab.set({ title: null, icon: null });
+    expect(icon()).toBe(TAB_ICON);
     tab.stop();
   });
 
