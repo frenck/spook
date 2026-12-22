@@ -929,7 +929,7 @@ async def async_unknown_entities_named(  # noqa: PLR0913 # pylint: disable=too-m
 
 
 def async_renamed_since_load(
-    hass: HomeAssistant, entity_ids: Iterable[str], raw_config: Any
+    hass: HomeAssistant, entity_ids: Iterable[str], raw_config: Any, named: set[str]
 ) -> set[str]:
     """Return which entity IDs only stand for a registry ID in a device step.
 
@@ -937,19 +937,19 @@ def async_renamed_since_load(
     Home Assistant looks up the entity ID once, when it loads the automation or
     script. Renamed since, the step is written correctly, but uses the old ID
     until it is loaded again. An old ID that is also written out somewhere is
-    left out: loading it again does not fix that one.
+    left out: loading it again does not fix that one. `named` is what the repair
+    reads in the configuration, for an ID a template puts together.
     """
     written: set[str] = set()
     collect_mentioned_strings(raw_config, written)
     # Anywhere in a string counts, for templates and comma separated lists.
     text = "\n".join(written).lower()
-    # `states['button']['old']` reads `button.old` just as well.
-    text = re.sub(r"\[\s*['\"](\w+)['\"]\s*\]", r".\1", text)
     renames = async_get_entity_renames(hass)
     return {
         entity_id
         for entity_id in entity_ids
-        if (rename := renames.async_renamed_to(entity_id)) is not None
+        if entity_id not in named
+        and (rename := renames.async_renamed_to(entity_id)) is not None
         and rename.registry_id in written
         and not re.search(rf"(?<!\w){re.escape(entity_id)}(?!\w)", text)
     }

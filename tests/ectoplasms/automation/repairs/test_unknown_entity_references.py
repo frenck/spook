@@ -900,6 +900,13 @@ async def test_plural_condition_entity_is_reported_unknown(
         ({"delay": "{{ states['button']['old'].state }}"}, None),
         ({"delay": '{{ states.button[ "old" ].state }}'}, None),
         ({"delay": "{{ states['button'].old.state }}"}, None),
+        ({"delay": "{{ states['button'] ['old'].state }}"}, None),
+        ({"delay": "{{ states('button.' ~ 'old') }}"}, None),
+        # Not a lookup, only a name that looks like one.
+        (
+            {"alias": "button['old']", "delay": 1},
+            "unknown_entity_references_renamed",
+        ),
         ({"action": "button.press", "entity_id": "button.gone"}, None),
     ],
 )
