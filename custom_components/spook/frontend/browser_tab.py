@@ -15,6 +15,10 @@ bundle looks after (`frontend/dashboard/src/browser-tab.ts`). That is the
 title and the icon in the document's head, nothing else: the sidebar, the
 login page and the moment before the bundle loads keep Home Assistant's own.
 
+Safari never looks at an icon a script sets, so the icon goes in the page
+Home Assistant serves as well (`index_page.py`). There, Safari shows it
+from the next time the page loads.
+
 The icon is an image uploaded in the panel, into Home Assistant's own
 image upload, the one the picture of a person goes through. Home Assistant
 serves it without a login, in the sizes an icon needs. It goes through
@@ -55,6 +59,7 @@ from ..base.settings import (
     async_read_settings,
 )
 from ..const import DOMAIN, LOGGER
+from .index_page import async_setup_index_page
 
 if TYPE_CHECKING:
     from aiohttp import web
@@ -477,6 +482,10 @@ async def async_setup_browser_tab(hass: HomeAssistant) -> CALLBACK_TYPE:
 
     await _async_tidy_icons_and_take_uploads(hass, settings)
 
+    # The icon in the page Home Assistant serves, for Safari. None when
+    # Spook cannot do that safely: then the bundle is all there is.
+    index_page = await async_setup_index_page(hass)
+
     # The icon as Spook last saw it, to delete once another replaces it.
     shown_icon = settings.text(BROWSER_TAB_ICON)
 
@@ -512,6 +521,13 @@ async def async_setup_browser_tab(hass: HomeAssistant) -> CALLBACK_TYPE:
                 eager_start=True,
             )
 
+        # The size the bundle shows in an open tab: the page then already
+        # says what the bundle would write.
+        if index_page is not None:
+            index_page.async_show(
+                None if icon is None or image is None else icon_url(icon, ICON_SIZES[0])
+            )
+
     unsubscribe = async_dispatcher_connect(hass, SIGNAL_SETTINGS_CHANGED, _async_follow)
     stop_following_images = (
         None if images is None else _async_follow_images(settings, images)
@@ -530,6 +546,8 @@ async def async_setup_browser_tab(hass: HomeAssistant) -> CALLBACK_TYPE:
             stop_following_images()
         for key, value in original.items():
             _async_set(key, value)
+        if index_page is not None:
+            index_page.async_restore()
 
     return _async_unload
 
