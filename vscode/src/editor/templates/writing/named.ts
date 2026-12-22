@@ -3,6 +3,8 @@ import {
   spokenStates,
   type SpokenState,
 } from "../../target-insertion/entity-first/states.ts";
+import { attributeChoices, changeChoices } from "./attributes.ts";
+import { countChoices } from "./counts.ts";
 import { jinjaPosition, scalarAt } from "../template-position.ts";
 
 export type NamedTemplate = { start: number; query: string; quote: string };
@@ -107,5 +109,10 @@ export async function templateChoices(
 
   for (const [entity, name] of plain)
     result.push({ entity, name, code: "states(" + literal(entity) + ")" });
-  return result;
+  const [counts, attributes, changes] = await Promise.all([
+    countChoices(data, query, quote),
+    attributeChoices(data, query, quote),
+    changeChoices(data, query, quote),
+  ]);
+  return [...counts, ...result, ...attributes, ...changes];
 }

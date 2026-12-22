@@ -9,8 +9,9 @@ import {
 import { t } from "../../../i18n.ts";
 import { yamlSelector, type ResolveSource } from "../../completion/source.ts";
 import type { HomeData } from "../../home/home-data.ts";
+import { stepChoices } from "./more-steps.ts";
 import { rowSnippet, spokenRows } from "./rows.ts";
-import { speaks, spokenChoices, spokenStep, type Spoken } from "./steps.ts";
+import { speaks, spokenStep, type Spoken } from "./steps.ts";
 import { spokenTime, spokenTimes } from "./times.ts";
 
 type Choice = {
@@ -51,7 +52,7 @@ async function entityChoices(
       snippet,
     }));
 
-  return (await spokenChoices(data, spoken)).map(
+  return (await stepChoices(data, spoken)).map(
     ({ entity, name, action, operation, snippet }) => ({
       label: name + " · " + operation,
       description: entity,
@@ -101,7 +102,7 @@ export function registerEntityFirst(resolve: ResolveSource) {
         return new CompletionList(items, true);
       },
     },
-    " ",
-    ":",
+    // A percent or degree sign ends a word, and would close the list.
+    ...[" ", ":", "%", "°"],
   );
 }

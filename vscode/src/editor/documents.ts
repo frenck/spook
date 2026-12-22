@@ -110,6 +110,7 @@ import { registerDebugger } from "./runs/debug/editor.ts";
 import { registerSearch } from "./search/search-editor.ts";
 import { registerAudit } from "./targets/audit-editor.ts";
 import { registerTriggerBranches } from "./automations/branches/editor.ts";
+import { registerStepReshaping } from "./automations/reshape/editor.ts";
 import { registerRowEditing } from "./automations/rows/editor.ts";
 import { registerCardFirst } from "./dashboards/card-first/provider.ts";
 import { registerCardWrapping } from "./dashboards/editing/wrap-editor.ts";
@@ -903,6 +904,7 @@ export function registerDocuments(
     registerStepWrapping(resolveSource, lookup, files.openNew),
     registerRowEditing(resolveSource),
     registerTriggerBranches(resolveSource),
+    registerStepReshaping(resolveSource),
     registerCardWrapping(resolveSource),
     registerScriptInputs(resolveSource),
     registerNormalConditions(resolveSource),

@@ -18,6 +18,8 @@ export function actionInputs(
   details: Inputs,
   section = "data",
   targetValue?: string,
+  // Fields that already have a value, written as YAML.
+  values: Record<string, string> = {},
 ) {
   let index = 0;
   const lines: string[] = [];
@@ -27,10 +29,14 @@ export function actionInputs(
       "  " + details.target + ": " + (targetValue ?? "$" + ++index),
     );
   const required = details.fields.filter(
-    (field) => field.required && field.id !== details.target,
+    ({ id, required }) =>
+      required && id !== details.target && !Object.hasOwn(values, id),
   );
-  if (required.length) {
+  const given = Object.entries(values);
+  if (given.length || required.length) {
     lines.push(section + ":");
+    for (const [id, value] of given)
+      lines.push("  " + fieldKey(id) + ": " + value);
     for (const { id } of required)
       lines.push("  " + fieldKey(id) + ": $" + ++index);
   }
@@ -43,8 +49,9 @@ export function actionSnippet(
   details: Inputs,
   { prefix, indent }: NonNullable<ReturnType<typeof actionSlot>>,
   targetValue?: string,
+  values?: Record<string, string>,
 ) {
-  const inputs = actionInputs(details, "data", targetValue);
+  const inputs = actionInputs(details, "data", targetValue, values);
   const lines = [
     "- action: " + details.id,
     ...inputs.map((line) => "  " + line),

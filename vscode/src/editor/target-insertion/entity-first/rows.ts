@@ -17,7 +17,7 @@ function literal(text: string) {
   return text.replace(/[\\$}]/g, "\\$&");
 }
 
-function stateText(value: string) {
+export function plainText(value: string) {
   return literal(optionItem({ value }, "").insertText ?? value);
 }
 
@@ -35,7 +35,7 @@ function stateLines(choice: SpokenState, role: Role) {
     if (above === undefined && below === undefined)
       lines.push("${1|above,below|}: $2");
   } else
-    lines.push((role === "trigger" ? "to: " : "state: ") + stateText(value!));
+    lines.push((role === "trigger" ? "to: " : "state: ") + plainText(value!));
   // A numeric condition only knows the value right now.
   if (duration && !(numeric && role === "condition"))
     lines.push("for: " + JSON.stringify(duration));

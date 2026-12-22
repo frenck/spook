@@ -9,6 +9,7 @@ import {
 } from "../../automations/step-keys.ts";
 import { fieldSuggestions } from "../../completion/action-fields.ts";
 import type { CompletionSource } from "../../completion/source.ts";
+import { actionMetadata } from "../../home/action-catalog.ts";
 import { readableKey } from "../../home/domain-names.ts";
 import type { HomeData } from "../../home/home-data.ts";
 import { entityMatch } from "../../targets/entity-filter.ts";
@@ -66,6 +67,7 @@ export function spokenStep(
 }
 
 export type SpokenChoice = {
+  // The ID of what it is about: an entity, an area or a floor.
   entity: string;
   name: string;
   action: string;
@@ -77,9 +79,12 @@ const entityLimit = 12;
 const choiceLimit = 40;
 // Without a word about the action, a few for each entity say enough.
 const actionLimit = 4;
-const common = ["turn_on", "turn_off", "toggle"];
+const common = [
+  ...["turn_on", "turn_off", "open_cover", "close_cover"],
+  ...["open_valve", "close_valve", "toggle"],
+];
 
-type Operation = {
+export type Operation = {
   id: string;
   key: string;
   name: string;
@@ -87,7 +92,7 @@ type Operation = {
   meta: Record<string, unknown>;
 };
 
-function operationsOf(services: unknown, domain: string): Operation[] {
+export function operationsOf(services: unknown, domain: string): Operation[] {
   const entries = mapping(services) && services[domain];
   if (!mapping(entries)) return [];
   const order = (key: string) => (common.indexOf(key) + 1 || 9) - 1;
@@ -102,17 +107,50 @@ function operationsOf(services: unknown, domain: string): Operation[] {
     .sort((a, b) => order(a.key) - order(b.key) || compareText(a.key, b.key));
 }
 
+// The rest of a step, once it is known what it does and to what.
+export function stepSnippet(
+  services: unknown,
+  action: string,
+  slot: TargetSlot,
+  target?: { field: string; value: string },
+  values?: Record<string, string>,
+) {
+  const response = actionMetadata(services, action)?.response;
+  return actionSnippet(
+    {
+      id: action,
+      fields: fieldSuggestions(services, action, []),
+      target: target?.field,
+      response: mapping(response) && response.optional === false,
+    },
+    slot,
+    target?.value,
+    values,
+  );
+}
+
+// "turn off the lights in the living room" says it with fewer words too.
+const small = new Set(["the", "in", "my", "of"]);
+
+// Nothing for a single letter, or for the start of a key.
+export function spokenWords(query: string) {
+  const all = fold(query).split(/\s+/).filter(Boolean);
+  const telling = all.filter((word) => !small.has(word));
+  const words = telling.length ? telling : all;
+  const [first] = words;
+  if (!first || (words.length === 1 && first.length < 2)) return;
+  if (words.length === 1 && keys.some((key) => key.startsWith(first))) return;
+  return words;
+}
+
 // Every word is about the entity or about what to do with it, in any order.
 // Words that fit neither rule the entity out.
 export async function spokenChoices(
   data: HomeData,
   { query, slot }: Spoken,
 ): Promise<SpokenChoice[]> {
-  const words = fold(query).split(/\s+/).filter(Boolean);
-  const [first] = words;
-  if (!first || (words.length === 1 && first.length < 2)) return [];
-  if (words.length === 1 && keys.some((key) => key.startsWith(first)))
-    return [];
+  const words = spokenWords(query);
+  if (!words) return [];
 
   const [{ services }, named] = await Promise.all([
     data.actions(),
@@ -151,23 +189,16 @@ export async function spokenChoices(
       .slice(0, actionLimit);
     if (!possible.length) continue;
     entities++;
-    for (const { id, name, meta } of possible)
+    for (const { id, name } of possible)
       choices.push({
         entity: state.id,
         name: displayName(state.name, state.id) || state.id,
         action: id,
         operation: name,
-        snippet: actionSnippet(
-          {
-            id,
-            fields: fieldSuggestions(services, id, []),
-            target: "entity_id",
-            response:
-              mapping(meta.response) && meta.response.optional === false,
-          },
-          slot,
-          state.id,
-        ),
+        snippet: stepSnippet(services, id, slot, {
+          field: "entity_id",
+          value: state.id,
+        }),
       });
   }
   return choices;

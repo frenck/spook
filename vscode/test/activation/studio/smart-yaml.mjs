@@ -177,6 +177,47 @@ export async function checkSmartYaml(page) {
   await reads(actions + '- delay: "00:05:00"');
   await finish();
 
+  await start(actions);
+  await keyboard.type("- hallway 50%", { delay: 80 });
+  await suggestions.filter({ hasText: "50%" }).first().click();
+  await reads(
+    actions +
+      "- action: light.turn_on\n    target:\n      entity_id: light.hallway\n" +
+      "    data:\n      brightness_pct: 50",
+  );
+  await refactor("Switch back after a while");
+  await keyboard.type("00:01:00");
+  await reads(
+    actions +
+      "- action: light.turn_on\n    target:\n      entity_id: light.hallway\n" +
+      '    data:\n      brightness_pct: 50\n  - delay: "00:01:00"\n' +
+      "  - action: light.turn_off\n    target:\n      entity_id: light.hallway",
+  );
+  await finish();
+
+  await start(actions);
+  await keyboard.type("- all lights off", { delay: 80 });
+  await suggestions.filter({ hasText: "All" }).first().click();
+  await reads(
+    actions + "- action: light.turn_off\n    target:\n      entity_id: all",
+  );
+  await finish();
+
+  await start(template);
+  await keyboard.type("{{ lights on", { delay: 80 });
+  await suggestions.filter({ hasText: "count" }).first().click();
+  await expect(lines.filter({ hasText: "| list | count" })).toHaveCount(1);
+  await finish();
+
+  await start(actions + "- if: []\n    then:\n      - delay: 1");
+  for (let row = 0; row < 2; row++) await keyboard.press("ArrowUp");
+  await refactor("Convert to choose");
+  await reads(
+    actions +
+      "- choose:\n      - conditions: []\n        sequence:\n          - delay: 1",
+  );
+  await finish();
+
   await start(actions + "- delay: 5");
   await refactor("Make this a variable");
   await page.locator(".quick-input-widget:visible input").fill("pause");

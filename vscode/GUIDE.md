@@ -1755,6 +1755,12 @@ times.
 
 - Steps: `- hall off`, `- wait for hall motion on`, `- if hall motion on` or
   `- 5m` for a delay.
+- Steps with a value: `- hall 50%`, `- hall red`, `- heater 21`, `- blinds 30%`
+  or `- egg timer 6m`. Only values the entity can have are offered.
+- Steps for a place: `- living room lights off`, `- downstairs 50%` or
+  `- all lights off`.
+- `- run movie night` calls the script with its inputs, and `- notify phone`
+  sends a message.
 - Triggers and conditions: `- hall motion off for 5m` or
   `- temperature above 25`.
 - Triggers by time: `- sunset`, `- every 15m` or `- at 7:30`. Conditions by
@@ -1763,6 +1769,9 @@ times.
   offers a tile for each of its lights, switches and other devices.
 - Templates: `{{ hall motion on` offers `is_state(…)`, and
   `{{ temperature above 25` offers a comparison of numbers.
+- Templates about more: `{{ hall brightness` reads an attribute, `{{ lights on`
+  or `{{ windows open in kitchen` counts or lists them, and
+  `{{ minutes since hall motion` says how long ago something changed.
 
 Press Enter after a line with only `{% if … %}`, `{% for … %}` or another
 block, and Spook writes the closing tag, unless it is there already. A state
@@ -1786,6 +1795,13 @@ The same menu has more, depending on where the cursor is:
 - On triggers, conditions and steps: move them up or down, duplicate them,
   switch them on or off, or take the steps out of a block. These are commands
   as well, so you can give them a keyboard shortcut.
+- On steps next to each other with the same action and data: combine them into
+  one. On a step with several entities: split it into one for each.
+- On an `if` or a `choose`: convert one into the other, add an option, or add
+  what happens otherwise. A comment that would get lost keeps the block as it is.
+- On a step that turns on, opens or unlocks something: switch it back after a
+  while. When one motion sensor started the automation, Spook waits until that
+  sensor is off.
 - On a fixed value in a step: make it a script input or a variable. Every step
   with the same value for the same setting uses the new name. A script input
   keeps the old value as its default.

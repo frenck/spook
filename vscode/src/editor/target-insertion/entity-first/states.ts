@@ -56,7 +56,8 @@ type Parts = Pick<SpokenState, "above" | "below" | "duration"> & {
   compares?: boolean;
 };
 
-function parts(query: string): Parts {
+// A name with its state, and the limits or the time that came with it.
+export function parts(query: string): Parts {
   let text = fold(query).trim();
 
   // "hallway off for 1h 30m": try the longest duration first.
@@ -89,7 +90,7 @@ export function measures(entity: Entity) {
   );
 }
 
-function statesOf(entity: Entity) {
+export function statesOf(entity: Entity) {
   const known = domainStates[entity.id.split(".")[0]] ?? [];
   return [...new Set([...known, ...stateChoices(entity)])].filter(
     (state) => state !== "unavailable" && state !== "unknown",

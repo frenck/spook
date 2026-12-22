@@ -81,27 +81,41 @@ export async function checkRename(page) {
       .waitFor();
     await keyboard.press("ControlOrMeta+.");
   }
+  // CI once got a menu without this fix, probably while home data was being
+  // refreshed. Open it again like a person would, and log what was there.
+  async function pickFix(row, format, hasText) {
+    const fix = actions.filter({ hasText }).first();
+    for (let attempt = 1; ; attempt++) {
+      await openFixes(row, format);
+      try {
+        await fix.waitFor({ timeout: 7_000 });
+        break;
+      } catch (error) {
+        const shown = await actions.allTextContents();
+        console.log(`No “${hasText}” in the menu, only:`, shown);
+        if (attempt === 3) throw error;
+        await keyboard.press("Escape");
+      }
+    }
+    await fix.click();
+  }
   for (const [row, format, other] of [
     [5, target, template],
     [7, template, target],
   ]) {
-    await openFixes(row, format);
     if (format === template) {
-      await actions
-        .filter({
-          hasText: "Review replacing " + original + " with " + replacement,
-        })
-        .click();
+      await pickFix(
+        row,
+        format,
+        "Review replacing " + original + " with " + replacement,
+      );
       await accept.waitFor();
       await clean.waitFor();
       await line(format(original)).waitFor();
       await accept.click();
       await preview.getByText("Apply", { exact: true }).first().click();
     } else {
-      await actions
-        .filter({ hasText: "Use " + replacement })
-        .first()
-        .click();
+      await pickFix(row, format, "Use " + replacement);
     }
     await line(format(replacement)).waitFor();
     await line(other(original)).waitFor();
@@ -113,10 +127,11 @@ export async function checkRename(page) {
   // Dismissing a bulk review must leave the file clean. Reopen it and
   // apply to verify exactly which literals the preview offered to change.
   for (const apply of [false, true]) {
-    await openFixes(5, target);
-    await actions
-      .filter({ hasText: `Review replacing all 2 occurrences of ${original}` })
-      .click();
+    await pickFix(
+      5,
+      target,
+      `Review replacing all 2 occurrences of ${original}`,
+    );
     await picker
       .locator(".monaco-list-row:visible")
       .filter({ hasText: `${original} → ${replacement}` })
