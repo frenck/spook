@@ -33,6 +33,7 @@ export const workspace={
   registerFileSystemProvider(scheme,provider){this.provider=provider;this.textDocuments=[]},
   registerTextDocumentContentProvider(){},
   onDidOpenTextDocument(listener){this.opened=listener},
+  onDidSaveTextDocument(){},
   onDidChangeTextDocument(listener){this.typed=listener},onDidCloseTextDocument(listener){this.closed=listener},
   async openTextDocument(uri){
     const text=new TextDecoder().decode(await this.provider.readFile(uri));

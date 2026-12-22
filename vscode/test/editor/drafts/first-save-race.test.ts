@@ -32,6 +32,7 @@ export const workspace={
   registerFileSystemProvider(scheme,provider){this.provider=provider;this.textDocuments=[]},
   registerTextDocumentContentProvider(){},
   onDidOpenTextDocument(listener){this.opened=listener},
+  onDidSaveTextDocument(){},
   onDidChangeTextDocument(listener){this.typed=listener},onDidCloseTextDocument(listener){this.closed=listener},
   document(uri,text,isDirty){
     const provider=()=>this.provider;

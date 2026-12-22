@@ -309,6 +309,8 @@ export function registerFiles(
   const settled = new WeakSet<TextDocument>();
   // Drafts of such text, until VS Code saves it. A read gives the saved version.
   const recovered = new Map<Draft, ManagedDocument | undefined>();
+  // What VS Code last wrote. Any other text in a draft came from an action.
+  const written = new WeakMap<Draft, string>();
   const shows = (doc: TextDocument, text: string) =>
     editorText(doc.getText()) === editorText(text);
 
@@ -444,6 +446,7 @@ export function registerFiles(
       recovered.delete(item.draft);
       item.draft.text = decode.decode(content);
       item.draft.editorChanged(item.draft.text, true);
+      written.set(item.draft, item.draft.text);
       await persist(uri, item.draft);
       if (files.get(uri.toString()) === item) changed(uri);
     },
@@ -751,6 +754,24 @@ export function registerFiles(
     else void recover(doc).catch(() => undefined);
   }
 
+  // Undo during a save can bring back a version that was saved before. VS Code
+  // then sees no unsaved changes and never writes it, so the draft would keep
+  // the undone text. The file time stays the same: with a newer one, VS Code
+  // could refuse the next save.
+  function saved(doc: TextDocument) {
+    const { uri } = doc;
+    if (uri.scheme !== "spook" || doc.isDirty) return;
+    const draft = files.get(uri.toString())?.draft;
+    if (!draft || draft.fileText !== written.get(draft)) return;
+    if (shows(doc, draft.fileText)) return;
+
+    draft.text = doc.getText();
+    written.set(draft, draft.text);
+    void persist(uri, draft).catch(() =>
+      window.showWarningMessage(t("Could not update the local draft list.")),
+    );
+  }
+
   context.subscriptions.push(
     mounted,
     {
@@ -784,6 +805,7 @@ export function registerFiles(
     }),
     workspace.onDidOpenTextDocument(opened),
     workspace.onDidChangeTextDocument(({ document }) => edited(document)),
+    workspace.onDidSaveTextDocument(saved),
     workspace.onDidCloseTextDocument((doc) => {
       // Changing language mode reopens the same, still-live document.
       if (doc.isClosed === false) return;

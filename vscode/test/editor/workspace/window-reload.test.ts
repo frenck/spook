@@ -36,9 +36,11 @@ export const workspace={
   registerFileSystemProvider(scheme,provider){this.provider=provider;this.textDocuments=[]},
   registerTextDocumentContentProvider(){},
   onDidOpenTextDocument(listener){this.opened=listener},
+  onDidSaveTextDocument(listener){this.saved=listener},
   onDidChangeTextDocument(listener){this.typed=listener},onDidCloseTextDocument(listener){this.closed=listener},
   document(uri,text,isDirty){
     const provider=()=>this.provider;
+    const clean=text;
     const doc={uri,languageId:"spook-yaml",version:1,isClosed:false,isDirty,getText:()=>text,
       type:(next)=>{text=next;doc.version++;doc.isDirty=true;this.typed({document:doc})},
       dirty:()=>{doc.isDirty=true;this.typed({document:doc})},
@@ -49,7 +51,14 @@ export const workspace={
         const stat=await provider().stat(uri);
         if(this.meta&&this.meta.mtime<stat.mtime&&this.meta.size!==stat.size) return false;
         await provider().writeFile(uri,new TextEncoder().encode(text),{create:true,overwrite:true});
-        this.isDirty=false;return true}};
+        this.isDirty=false;return true},
+      // TextFileEditorModel calls a version it saved before clean, also while
+      // it is still writing a newer one.
+      undoDuringSave:async()=>{
+        const saving=provider().writeFile(uri,new TextEncoder().encode(text),{create:true,overwrite:true});
+        text=clean;doc.version++;doc.isDirty=false;this.typed({document:doc});
+        await saving;
+        this.saved(doc)}};
     this.textDocuments.push(doc);
     this.opened(doc);
     return doc;
@@ -219,6 +228,43 @@ for (const [label, at] of [
       );
     },
   );
+
+test("an undo while Auto Save is writing also undoes the local draft", async () => {
+  const house = setup();
+  const { files } = house.start();
+  const uri: Uri = await files.attach(home, ref, house.saved());
+  const doc = await workspace.openTextDocument(uri);
+  const before = await workspace.provider.stat(uri);
+  const original = doc.getText();
+
+  doc.type(original.replace("Hall", "My edit"));
+  await doc.undoDuringSave();
+  await settle();
+
+  assert.equal(files.lookup(uri)?.text, original);
+  assert.equal(files.lookup(uri)?.snapshot, undefined);
+  assert.equal((await files.localChanges()).found.length, 0);
+  const after = await workspace.provider.stat(uri);
+  assert.equal(after.size, before.size);
+
+  // The next edit is a normal one again.
+  doc.type(original.replace("Hall", "Another edit"));
+  doc.meta = after;
+  assert.ok(await doc.save());
+  assert.match(files.lookup(uri)!.text, /Another edit/);
+});
+
+test("saving leaves a draft alone that an action has changed", async () => {
+  const house = setup();
+  const { files } = house.start();
+  const uri: Uri = await files.attach(home, ref, house.saved());
+  const doc = await workspace.openTextDocument(uri);
+  const replaced = doc.getText().replace("Hall", "Merged");
+  files.lookup(uri)!.text = replaced;
+
+  workspace.saved(doc);
+  assert.equal(files.lookup(uri)?.text, replaced);
+});
 
 const moved = { trigger: "time", at: "08:00:00" };
 
