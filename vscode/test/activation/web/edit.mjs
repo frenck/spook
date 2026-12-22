@@ -848,7 +848,14 @@ await workbench(testHome, async ({ home, page, command, status, picker }) => {
   const homeRows = page.locator(".monaco-list-row:visible");
   const pinned = homeRows.filter({ hasText: /^Pinned/ }).first();
   await pinned.waitFor();
-  const shortcut = homeRows.filter({ hasText: "Browser smoke" }).first();
+  // The same file is also listed under the local changes. While VS Code redraws
+  // the sidebar, that row can be the first match.
+  const shortcut = page
+    .locator(".monaco-list:visible")
+    .filter({ has: pinned })
+    .locator(".monaco-list-row:visible")
+    .filter({ hasText: "Browser smoke" })
+    .first();
   await shortcut.click();
   await page
     .locator(".monaco-editor .view-line:visible")
