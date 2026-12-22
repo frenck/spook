@@ -16,6 +16,7 @@ import {
   challengeFor,
   exchangeCode,
   randomToken,
+  refreshAccessToken,
 } from "./oauth.ts";
 import { Cancelled, SignInProblem } from "./problem.ts";
 
@@ -277,6 +278,8 @@ export function registerWebSignIn(context: ExtensionContext) {
         discard() {
           if (finish()) sessions.discard(home, refreshToken);
         },
+        renew: (signal) =>
+          refreshAccessToken(home, { clientId, refreshToken }, { signal }),
       };
       staged = candidate;
       signal?.addEventListener("abort", candidate.discard, { once: true });

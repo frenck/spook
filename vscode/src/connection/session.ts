@@ -203,9 +203,10 @@ export class Session {
     return remote;
   }
 
-  async disconnect(home?: string) {
+  // Keep an attempt to connect to another home going when asked to.
+  async disconnect(home?: string, keepAttempt = false) {
     if (home && this.current?.home !== home) return;
-    this.generation++;
+    if (!keepAttempt) this.generation++;
     const previous = this.current;
     this.subscription?.dispose();
     this.subscription = undefined;

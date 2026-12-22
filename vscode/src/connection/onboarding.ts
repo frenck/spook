@@ -12,7 +12,7 @@ import { homeURL, studioHome } from "./home.ts";
 
 export function setup(
   home: string,
-  token: string,
+  accessToken: () => string | undefined,
   version: string,
   signal: AbortSignal,
 ): SetupHandler {
@@ -21,6 +21,7 @@ export function setup(
   const manual = { title: t("Continue in Home Assistant") };
 
   return async ({ issue }, request, homeassistant) => {
+    const token = accessToken();
     if (stopped()) return "cancel";
     if (
       home === studioHome ||

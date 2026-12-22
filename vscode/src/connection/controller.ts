@@ -27,6 +27,8 @@ import type { HomeWorkspace } from "../editor/workspace/home-workspace.ts";
 export type PendingLogin = {
   accept(): Promise<void | SessionWatch>;
   discard(): void;
+  // An access token lasts half an hour. Repairing Spook can take longer.
+  renew?(signal: AbortSignal): Promise<string | undefined>;
 };
 
 type Access = string | { token: string; watch: SessionWatch };
@@ -68,6 +70,10 @@ export function connectionController(
   const reconnect = new Reconnect();
   const session = new Session(
     (remote) => {
+      if (unsaved && unsaved.remote !== remote) {
+        unsaved.login.discard();
+        unsaved = undefined;
+      }
       if (disposed) return;
       // Publish the reconnect target before the old debugger finishes detaching.
       if (remote && interactive && !interactive.signal.aborted)
@@ -94,6 +100,9 @@ export function connectionController(
   let selectedHome: string | undefined;
   let pending: Promise<Remote | undefined> | undefined;
   let deferredDrop: string | undefined;
+  // Home Assistant closes the connection of a revoked login. Keep one that
+  // could not be saved until its connection ends.
+  let unsaved: { remote: Remote; login: PendingLogin } | undefined;
   function rememberHome(home?: string) {
     // A connection or disconnect in this window supersedes saved startup state.
     awaitingTrust = false;
@@ -206,6 +215,11 @@ export function connectionController(
       return;
     }
     reconnect.cancel();
+    if (home && interactive && selectedHome !== home) {
+      // Signing out can finish while another home is being chosen or connected.
+      rememberHome();
+      return session.disconnect(home, true);
+    }
     interactive?.abort();
     rememberHome();
     return session.disconnect();
@@ -239,11 +253,21 @@ export function connectionController(
         : await signIn(home, selected.name, signal, (session) => {
             login = session;
           });
-      const token = typeof access === "string" ? access : access?.token;
+      let token = typeof access === "string" ? access : access?.token;
       if ((!app && !token) || signal.aborted) return;
       const agreement = await contract();
       if (token) probe = host.probe;
-      const onboard = token ? setup(home, token, version, signal) : undefined;
+      const onboard = token
+        ? setup(home, () => token, version, signal)
+        : undefined;
+      async function renewToken() {
+        if (app) return;
+        const renewed = login
+          ? await login.renew?.(signal)
+          : await refresh(home, signal);
+        token =
+          (typeof renewed === "string" ? renewed : renewed?.token) ?? token;
+      }
       while (!signal.aborted) {
         try {
           const remote = await session.switchTo(
@@ -283,6 +307,8 @@ export function connectionController(
                 void window.showWarningMessage(
                   t("Connected, but this sign-in could not be remembered."),
                 );
+                unsaved = { remote, login };
+                login = undefined;
               }
             }
           }
@@ -290,12 +316,14 @@ export function connectionController(
         } catch (error) {
           if (signal.aborted) return;
           if (error instanceof SetupHandled) {
-            if (error.retry) continue;
-            return;
+            if (!error.retry) return;
+            await renewToken();
+            continue;
           }
           if (!(error instanceof SetupRequired)) throw error;
           if (!(await offerSetup(home, error.issue, () => !signal.aborted)))
             return;
+          await renewToken();
         }
       }
     } catch (error) {
@@ -323,6 +351,7 @@ export function connectionController(
     if (disposed || (pending && requested && requested.home !== selectedHome))
       return Promise.resolve(undefined);
     if (pending) return pending;
+    const interrupted = restoring && target;
     reconnect.cancel();
     discovering = undefined;
     interactive = new AbortController();
@@ -330,9 +359,10 @@ export function connectionController(
       selectedHome = undefined;
       interactive = undefined;
       pending = undefined;
-      // The old socket can drop while the picker or sign-in is open.
-      // Only retry if the selection left that home active but offline.
-      const dropped = deferredDrop;
+      // The old socket can drop while the picker or sign-in is open, or have
+      // been reconnecting already. Only retry if the selection left that home
+      // active but offline.
+      const dropped = deferredDrop ?? interrupted;
       deferredDrop = undefined;
       if (dropped && !disposed && !session.current && target === dropped)
         void resume(dropped, false);

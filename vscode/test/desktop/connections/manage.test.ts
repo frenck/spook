@@ -367,7 +367,8 @@ for (const phase of ["network", "drafts", "revoke"]) {
         };
       }
       await signOut(() => active);
-      assert.deepEqual(disconnected, []);
+      // Only the revoked address, never the home that was switched to.
+      assert.deepEqual(disconnected, phase === "revoke" ? [address] : []);
       assert.deepEqual(
         revoked,
         phase === "revoke" ? [address + " secret-token"] : [],

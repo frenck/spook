@@ -118,3 +118,17 @@ test("a replacement under the same entity ID retires the old filename first", ()
     created: ["/automations/hall.yaml"],
   });
 });
+
+test("documents that could not be read stay listed", () => {
+  const broken = { kind: "automation", unreadable: "storage_error" };
+  const before = new WorkspaceIndex([automation, script]);
+  const after = new WorkspaceIndex([broken]);
+  assert.equal(after.problem("/automations"), "storage_error");
+  after.keepUnreadable(before);
+  assert.equal(after.problem("/automations"), undefined);
+  assert.deepEqual(after.list("/automations"), ["hall.yaml"]);
+  assert.deepEqual(after.changesSince(before), {
+    created: [],
+    deleted: ["/scripts/script.hall.yaml"],
+  });
+});

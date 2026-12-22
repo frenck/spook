@@ -28,6 +28,7 @@ type Options = {
     DraftFiles,
     | "adopt"
     | "trackSave"
+    | "creationRejected"
     | "persist"
     | "comparison"
     | "originalComparison"
@@ -346,6 +347,7 @@ export function draftEdits({
         () => persist(doc.uri, draft),
         () => dashboardDetails(remote, draft.ref.id, valid),
         beforeWrite,
+        () => files.creationRejected(doc.uri, draft),
       );
       if (!created) return;
       await files.adopt(doc.uri, draft, submitted, created.ref, created.item);

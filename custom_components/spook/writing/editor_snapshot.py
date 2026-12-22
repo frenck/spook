@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-from contextlib import suppress
 from decimal import Decimal
 from itertools import batched
 import json
@@ -127,13 +126,16 @@ async def _matches_in_home(
         (AUTOMATIONS, SCRIPTS, SCENES) if include_scenes else (AUTOMATIONS, SCRIPTS)
     )
     for editor in editors:
-        with suppress(NotEditableError):
+        try:
             entities = await editor.async_files(hass)
-            for batch in batched(entities.items(), 32, strict=False):
-                for match in await hass.async_add_executor_job(
-                    _batch, editor, candidate, batch
-                ):
-                    yield match
+        except NotEditableError, ConfigStorageError:
+            yield None
+            continue
+        for batch in batched(entities.items(), 32, strict=False):
+            for match in await hass.async_add_executor_job(
+                _batch, editor, candidate, batch
+            ):
+                yield match
     for path in DASHBOARDS.paths(hass):
         try:
             document = await DASHBOARDS.async_open(hass, path)

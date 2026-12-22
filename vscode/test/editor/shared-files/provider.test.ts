@@ -40,6 +40,7 @@ const api =
     onDidChangeConfiguration(fn){state.settings=()=>fn({affectsConfiguration:()=>true})},
     registerFileSystemProvider(scheme,provider,options){Object.assign(state,{scheme,provider,options})},
     onDidChangeTextDocument(fn){state.change=fn},
+    onDidOpenTextDocument(fn){state.open=fn},
     onDidCloseTextDocument(fn){state.close=fn},
     async openTextDocument(uri){
       const size=state.provider.stat(uri).size;

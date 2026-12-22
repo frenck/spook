@@ -117,7 +117,9 @@ export function activate(context: ExtensionContext) {
               login.session.refreshToken,
             );
           };
-          if (stage) stage({ accept, discard });
+          const renew = (signal: AbortSignal) =>
+            refresh(home, login.session, signal);
+          if (stage) stage({ accept, discard, renew });
           else await accept();
           return login.accessToken;
         } catch (error) {

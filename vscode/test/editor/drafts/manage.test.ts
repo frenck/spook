@@ -117,3 +117,12 @@ test("scene rename uses the saved name and edits only the top-level name", async
   await assert.rejects(renameDashboard(remote, draft, "Cinema"), /dashboard/);
   assert.deepEqual(calls, []);
 });
+
+test("rename an indented document without a name", () => {
+  const text = "# Hall\n  triggers: []\n  actions: []\n";
+  const { start, end, text: value } = renameAlias(text, "Hall");
+  assert.equal(
+    text.slice(0, start) + value + text.slice(end),
+    '# Hall\n  alias: "Hall"\n  triggers: []\n  actions: []\n',
+  );
+});

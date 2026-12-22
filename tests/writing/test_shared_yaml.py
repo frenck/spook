@@ -5,6 +5,7 @@ from __future__ import annotations
 from hashlib import sha256
 import json
 import os
+import stat
 from typing import TYPE_CHECKING
 from unittest.mock import patch
 
@@ -429,3 +430,20 @@ def test_clear_granted_file(tmp_path: Path) -> None:
         == sha256(b"").hexdigest()
     )
     assert file.read_bytes() == b""
+
+
+def _mode(path: Path) -> str:
+    return oct(stat.S_IMODE(path.stat().st_mode))
+
+
+def test_new_files_are_readable_by_others(root: Path) -> None:
+    """Get the permissions Home Assistant gives the files it writes itself."""
+    manifest = {"files": [], "managed_directories": ["packages"]}
+    (root / "spook-workspace.json").write_text(json.dumps(manifest))
+    (root / "packages").mkdir()
+
+    manage_workspace(root, "packages/new.yaml", {"create": "a: 1\n"}, lambda: None)
+    manage_workspace(root, "packages/sub", {"mkdir": True}, lambda: None)
+
+    assert _mode(root / "packages/new.yaml") == "0o644"
+    assert _mode(root / "packages/sub") == "0o755"

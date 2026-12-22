@@ -23,12 +23,17 @@ export function renameAlias(
     throw new Error(t("Expected an automation, script or scene."));
   const alias = root.get(field, true);
   const quoted = JSON.stringify(name);
-  if (!root.has(field) && !root.flow && root.range)
-    return {
-      start: root.range[0],
-      end: root.range[0],
-      text: `${field}: ${quoted}\n`,
-    };
+  if (!root.has(field) && !root.flow && root.range) {
+    const [start] = root.range;
+    // The first key may be indented. Give it the same indentation again.
+    const indent = text.slice(text.lastIndexOf("\n", start - 1) + 1, start);
+    const inserted =
+      `${field}: ${quoted}\n` + (/^ +$/.test(indent) ? indent : "");
+    const next = text.slice(0, start) + inserted + text.slice(start);
+    if (parseDraft(next)[field] !== name)
+      throw new Error(t("Could not rename this item safely."));
+    return { start, end: start, text: inserted };
+  }
   if (!isScalar(alias) || !alias.range)
     throw new Error(
       t("Edit the top-level {0} in the YAML to rename this item.", field),

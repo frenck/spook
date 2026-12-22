@@ -13,6 +13,8 @@ export type TargetReference = {
   id: string;
   start: number;
   end: number;
+  // This document makes the scene or group itself, so it may not exist yet.
+  created?: true;
 };
 
 export function validTargetId(kind: TargetKind, id: string): boolean {
@@ -37,6 +39,24 @@ function service(row: YAMLMap, read: ReadTarget) {
   read("entity", row.get("entity_id", true));
   const data = row.get("data", true) ?? row.get("service_data", true);
   if (isMap(data)) read("entity", data.get("entity_id", true));
+}
+
+const creators: Record<string, [domain: string, field: string]> = {
+  "scene.create": ["scene", "scene_id"],
+  "group.set": ["group", "object_id"],
+};
+
+function createdEntities(root: YAMLMap, kind: DocumentKind) {
+  const entities = new Set<string>();
+  for (const [section, row] of automationSlots(root, kind)) {
+    const creator = section === "step" && creators[actionName(row) ?? ""];
+    if (!creator) continue;
+    const [domain, field] = creator;
+    const data = row.get("data", true) ?? row.get("service_data", true);
+    const id = isMap(data) && data.get(field);
+    if (typeof id === "string") entities.add(domain + "." + id);
+  }
+  return entities;
 }
 
 function automation(root: YAMLMap, kind: DocumentKind, read: ReadTarget) {
@@ -161,6 +181,11 @@ export function scanTargets(
 
 export function targetsInMap(text: string, kind: DocumentKind, root: YAMLMap) {
   const result: TargetReference[] = [];
+  const created =
+    kind === "dashboard" ||
+    !Object.keys(creators).some((name) => text.includes(name))
+      ? undefined
+      : createdEntities(root, kind);
   function read(kind: TargetKind, value: unknown) {
     for (const item of isSeq(value) ? value.items : [value]) {
       // Replacing an anchor could silently change unrelated aliases.
@@ -178,7 +203,14 @@ export function targetsInMap(text: string, kind: DocumentKind, root: YAMLMap) {
         item.type === "QUOTE_SINGLE" || item.type === "QUOTE_DOUBLE" ? 1 : 0;
       const start = a + quote;
       const end = b - quote;
-      if (text.slice(start, end) === id) result.push({ kind, id, start, end });
+      if (text.slice(start, end) === id)
+        result.push({
+          kind,
+          id,
+          start,
+          end,
+          ...(kind === "entity" && created?.has(id) && { created: true }),
+        });
     }
   }
   if (kind === "dashboard") dashboard(root, read);

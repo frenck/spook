@@ -29,6 +29,7 @@ import {
 import { workspaceHome } from "./home-workspace.ts";
 import { workspaceFiles } from "./workspace-files.ts";
 import { documentFilename } from "./explorer-model.ts";
+import { editorText } from "./editor-text.ts";
 import { recoveryStore } from "../drafts/recovery-store.ts";
 import {
   restoreDraft,
@@ -63,7 +64,10 @@ export function registerFiles(
   const folder = workspaceHome(context);
   const mounted = workspaceFiles(folder, startup, (changes) => {
     for (const { type, uri } of changes) {
-      if (type === FileChangeType.Deleted)
+      const replaced =
+        type === FileChangeType.Created &&
+        mounted.listed(uri)?.key !== storage.tab(tabKey(uri))?.key;
+      if (type === FileChangeType.Deleted || replaced)
         void storage
           .forget(tabKey(uri))
           .catch(() =>
@@ -85,12 +89,15 @@ export function registerFiles(
   }
   const tabKey = (uri: Uri) =>
     mounted.path(uri) ? uri.toString() : uri.authority;
-  function address(uri: Uri, { home, ref, key }: Draft): TabAddress {
+  function tabAddress(uri: Uri, { home, ref, key }: Draft): TabAddress {
     return { uri: uri.toString(), home, ref, key };
   }
   function persist(uri: Uri, draft: Draft) {
     decorations.fire(uri);
-    return storage.persist(address(uri, draft), draft);
+    // Typing can go on while Home Assistant saves and gives a new revision.
+    const typing = unsavedDocument(uri.toString());
+    if (typing && settled.has(typing)) void rememberBase(uri, draft);
+    return storage.persist(tabAddress(uri, draft), draft);
   }
   // Invalidate a late reply as soon as another tab starts reading the same
   // recovery copy, even if it uses a different URI or has already closed again.
@@ -118,7 +125,7 @@ export function registerFiles(
     if (!saved?.previous || saved.text !== saved.base || draft.recovery) return;
     void storage
       .persistIfUnchanged(
-        address(uri, draft),
+        tabAddress(uri, draft),
         draft,
         saved,
         () => !draft.recovery,
@@ -137,7 +144,7 @@ export function registerFiles(
           publishing.has(draft) && !files.has(uri.toString());
         if (!expected || !current()) return false;
         const updated = await storage.persistIfUnchanged(
-          address(uri, draft),
+          tabAddress(uri, draft),
           draft,
           expected,
           current,
@@ -149,6 +156,29 @@ export function registerFiles(
         publishing.delete(draft);
       },
     };
+  }
+
+  // Home Assistant refused to create this draft. If its tab was closed and
+  // opened again meanwhile, that tab has a draft of its own with newer edits.
+  async function creationRejected(uri: Uri, draft: Draft) {
+    const id = await identity(draft.home, draft.kind, draft.key);
+    const tab = paths.get(id) ?? uri;
+    const open = files.get(tab.toString())?.draft;
+    if (open === draft) return persist(uri, draft);
+    if (open) {
+      if (open.key !== draft.key || open.revision !== "creating") return;
+      open.revision = "";
+      return persist(tab, open);
+    }
+    const { recovery } = draft;
+    if (!recovery) return;
+    await storage.persistIfUnchanged(
+      tabAddress(uri, draft),
+      draft,
+      { ...recovery, revision: "creating" },
+      () => !files.has(tab.toString()),
+    );
+    decorations.fire(uri);
   }
 
   // References can point at unopened tabs. Keep their addresses in memory
@@ -268,16 +298,101 @@ export function registerFiles(
     awaitDocument(key, id);
   }
 
-  async function resolveFile(uri: Uri) {
+  function unsavedDocument(key: string) {
+    return (workspace.textDocuments ?? []).find(
+      (doc) => doc.isDirty && !doc.isClosed && doc.uri.toString() === key,
+    );
+  }
+
+  // Documents that showed the text of their draft. Any other unsaved text was
+  // brought back by VS Code after a window reload, without reading the file.
+  const settled = new WeakSet<TextDocument>();
+  // Drafts of such text, until VS Code saves it. A read gives the saved version.
+  const recovered = new Map<Draft, ManagedDocument | undefined>();
+  const shows = (doc: TextDocument, text: string) =>
+    editorText(doc.getText()) === editorText(text);
+
+  // Its draft must keep the revision the typing started from, never today's.
+  async function recoverTyping(doc: TextDocument) {
+    const { uri } = doc;
     const key = uri.toString();
-    if (!files.has(key)) {
-      let loading = restoring.get(key);
-      if (!loading) {
-        loading = restore(uri).finally(() => restoring.delete(key));
-        restoring.set(key, loading);
-      }
-      await loading;
+    const known = files.get(key)?.draft;
+    const address =
+      (await storage.restorableTab(tabKey(uri))) ??
+      (known && tabAddress(uri, known));
+    if (!address || address.uri !== key)
+      throw FileSystemError.FileNotFound(uri);
+    const { home, ref } = address;
+    const id = await identity(home, ref.kind, address.key);
+    const saved = await readRecovery(id, home, ref, address.key);
+    if (doc.isClosed) return;
+    // A copy without edits only holds the previous version, for undoing a save.
+    const staged =
+      saved &&
+      (saved.text !== saved.base || saved.revision === address.revision);
+    if (!staged && address.key.startsWith("new:"))
+      throw FileSystemError.FileNotFound(uri);
+    const existing = paths.get(id)?.toString();
+    if (existing && existing !== key && files.has(existing))
+      throw FileSystemError.Unavailable(
+        t(
+          "This document is already open. Close its other tab before reopening it here.",
+        ),
+      );
+    // An unknown revision matches nothing, so saving asks for a comparison.
+    const snapshot = staged
+      ? saved
+      : { text: doc.getText(), revision: address.revision ?? "" };
+    const draft = new Draft(home, ref, { key: address.key, snapshot });
+    if (!staged) recovered.set(draft, undefined);
+    settled.add(doc);
+    paths.set(id, uri);
+    // VS Code compares this time with its backup. Saving checks for changes in
+    // Home Assistant itself, so never claim that this file is newer.
+    files.set(key, { draft, mtime: 0 });
+    decorations.fire(uri);
+    opened(doc);
+  }
+
+  const recovering = new Map<string, Promise<void>>();
+  function recover(doc: TextDocument) {
+    const key = doc.uri.toString();
+    let task = recovering.get(key);
+    if (!task) {
+      // A search may be reading the file. That must not decide the revision.
+      task = Promise.resolve(restoring.get(key))
+        .catch(() => undefined)
+        .then(() => recoverTyping(doc))
+        .finally(() => recovering.delete(key));
+      recovering.set(key, task);
     }
+    return task;
+  }
+
+  async function load(uri: Uri) {
+    const key = uri.toString();
+    const typing = unsavedDocument(key);
+    if (typing && !settled.has(typing)) return recover(typing);
+    if (files.has(key)) return;
+    let loading = restoring.get(key);
+    if (!loading) {
+      loading = restore(uri).finally(() => restoring.delete(key));
+      restoring.set(key, loading);
+    }
+    await loading;
+  }
+
+  // Reverting recovered typing leaves a document like any other.
+  function reverted(doc: TextDocument, draft: Draft) {
+    const item = recovered.get(draft);
+    if (!item || !shows(doc, render(item.config))) return;
+    recovered.delete(draft);
+    draft.reset(item);
+    decorations.fire(doc.uri);
+  }
+
+  async function resolveFile(uri: Uri) {
+    await load(uri);
     return file(uri);
   }
 
@@ -315,11 +430,18 @@ export function registerFiles(
       const key = uri.toString();
       const awaiting = pending.get(key);
       if (awaiting) awaitDocument(key, awaiting.id);
+      if (recovered.has(draft)) {
+        const item = await draft.remote(api);
+        if (recovered.has(draft)) recovered.set(draft, item);
+        return encode.encode(render(item.config));
+      }
       return encode.encode(draft.fileText);
     },
     async writeFile(uri, content) {
+      if (unsavedDocument(uri.toString())) await load(uri);
       const item = file(uri);
       claim(uri.toString());
+      recovered.delete(item.draft);
       item.draft.text = decode.decode(content);
       item.draft.editorChanged(item.draft.text, true);
       await persist(uri, item.draft);
@@ -391,6 +513,8 @@ export function registerFiles(
 
   function release(key: string) {
     claim(key);
+    const draft = files.get(key)?.draft;
+    if (draft) recovered.delete(draft);
     files.delete(key);
     for (const [id, path] of paths)
       if (path.toString() === key) paths.delete(id);
@@ -502,7 +626,7 @@ export function registerFiles(
     }
     try {
       await persist(uri, draft);
-      await storage.remember(tabKey(uri), address(uri, draft));
+      await rememberBase(uri, draft);
       await storage.remove(old);
     } catch {
       void window.showWarningMessage(
@@ -537,6 +661,7 @@ export function registerFiles(
     const uri = await sourceUri(home, ref, item.key);
     const id = await identity(home, ref.kind, item.key);
     const key = uri.toString();
+    if (unsavedDocument(key)) await load(uri);
     const saved = await readRecovery(id, home, ref, item.key);
     const existing = files.get(key);
     if (existing && existing.draft.key !== item.key)
@@ -576,6 +701,56 @@ export function registerFiles(
     return saved;
   }
 
+  function opened(doc: TextDocument) {
+    const { uri } = doc;
+    if (uri.scheme !== "spook") return;
+    const draft = files.get(uri.toString())?.draft;
+    if (!draft) {
+      // Without a tab address there is nothing to restore. Saving says so.
+      if (doc.isDirty) void recover(doc).catch(() => undefined);
+      return;
+    }
+    if (!doc.isDirty && shows(doc, draft.fileText)) settled.add(doc);
+    // VS Code reopens the same document when its language changes. Apply
+    // our default once and respect a subsequent manual language choice.
+    if (initialized.has(doc)) return;
+    initialized.add(doc);
+    if (doc.languageId === "yaml" || doc.languageId === "plaintext")
+      void languages.setTextDocumentLanguage(doc, "spook-yaml").then(
+        undefined,
+        () => undefined, // The editor may have closed in the meantime.
+      );
+    claim(uri.toString());
+    addresses.delete(uri.toString());
+    if (settled.has(doc)) void rememberBase(uri, draft);
+  }
+
+  // Only the first edit after a new revision writes to storage.
+  function rememberBase(uri: Uri, draft: Draft) {
+    const { revision, key } = draft;
+    // A new document can have taken this filename. The address is its own now.
+    const listed = mounted.listed(uri);
+    if (listed && listed.key !== key) return;
+    const stored = storage.tab(tabKey(uri));
+    if (stored?.key === key && stored.revision === revision) return;
+    return storage.remember(tabKey(uri), {
+      ...tabAddress(uri, draft),
+      revision,
+    });
+  }
+
+  function edited(doc: TextDocument) {
+    const { uri } = doc;
+    if (uri.scheme !== "spook") return;
+    const draft = files.get(uri.toString())?.draft;
+    if (!doc.isDirty) {
+      if (!draft) return;
+      reverted(doc, draft);
+      if (shows(doc, draft.fileText)) settled.add(doc);
+    } else if (draft && settled.has(doc)) void rememberBase(uri, draft);
+    else void recover(doc).catch(() => undefined);
+  }
+
   context.subscriptions.push(
     mounted,
     {
@@ -607,24 +782,8 @@ export function registerFiles(
     workspace.registerTextDocumentContentProvider("spook-saved", {
       provideTextDocumentContent: (uri) => comparisons.get(uri.toString()),
     }),
-    workspace.onDidOpenTextDocument((doc) => {
-      const { uri } = doc;
-      if (uri.scheme !== "spook") return;
-      const draft = files.get(uri.toString())?.draft;
-      if (!draft) return;
-      // VS Code reopens the same document when its language changes. Apply
-      // our default once and respect a subsequent manual language choice.
-      if (initialized.has(doc)) return;
-      initialized.add(doc);
-      if (doc.languageId === "yaml" || doc.languageId === "plaintext")
-        void languages.setTextDocumentLanguage(doc, "spook-yaml").then(
-          undefined,
-          () => undefined, // The editor may have closed in the meantime.
-        );
-      claim(uri.toString());
-      addresses.delete(uri.toString());
-      void storage.remember(tabKey(uri), address(uri, draft));
-    }),
+    workspace.onDidOpenTextDocument(opened),
+    workspace.onDidChangeTextDocument(({ document }) => edited(document)),
     workspace.onDidCloseTextDocument((doc) => {
       // Changing language mode reopens the same, still-live document.
       if (doc.isClosed === false) return;
@@ -636,6 +795,8 @@ export function registerFiles(
     }),
   );
   const lookup = (uri: Uri) => files.get(uri.toString())?.draft;
+  // Tabs with unsaved typing can be back before this extension starts.
+  for (const doc of workspace.textDocuments ?? []) if (doc.isDirty) opened(doc);
   return {
     openNew,
     openRegistered,
@@ -656,6 +817,7 @@ export function registerFiles(
     file,
     persist,
     trackSave,
+    creationRejected,
     comparison,
     lookup,
     mounted,

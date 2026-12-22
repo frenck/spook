@@ -109,3 +109,16 @@ test("Explorer never guesses a counterpart from duplicate, missing or unrelated 
     /Ambiguous/,
   );
 });
+
+test("an unreadable file is not the same as no managed item", async () => {
+  await assert.rejects(
+    managedCounterpart(
+      home([{ kind: "automation", unreadable: "storage_error" }]),
+      symbols("- id: 0001\n  alias: Test\n", "automation"),
+      "automations.yaml",
+      0,
+      0,
+    ),
+    /could not access the configuration file/,
+  );
+});

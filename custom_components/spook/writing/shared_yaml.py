@@ -616,7 +616,7 @@ def _create_yaml(
 
 
 def _mkdir(folder: int, name: str, path: str) -> str:
-    os.mkdir(name, 0o700, dir_fd=folder)
+    os.mkdir(name, 0o755, dir_fd=folder)
     with ExitStack() as stack:
         child = _open(stack, folder, name, directory=True)
         info = os.fstat(child)
@@ -669,6 +669,8 @@ def _create(folder: int, name: str, data: bytes, authorize: Callable[[], None]) 
         with os.fdopen(fd, "wb") as stream:
             stream.write(data)
             stream.flush()
+            # The mode Home Assistant gives the files it writes itself.
+            os.fchmod(fd, 0o644)
             os.fsync(fd)
             prepared = os.fstat(fd)
         authorize()

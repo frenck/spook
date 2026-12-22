@@ -27,7 +27,7 @@ function session() {
   const catalog = marketplace();
   const handle = setup(
     "https://home.example/",
-    "secret",
+    () => "secret",
     version,
     controller.signal,
   );

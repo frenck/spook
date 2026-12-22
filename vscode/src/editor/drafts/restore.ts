@@ -16,6 +16,9 @@ export type TabAddress = {
   home: string;
   ref: DocumentRef;
   key: string;
+  // What unsaved typing in this tab started from. VS Code brings back the
+  // typing after a window reload, and never reads the file again.
+  revision?: string;
 };
 
 export async function restoreDraft(

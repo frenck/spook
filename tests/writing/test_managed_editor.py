@@ -412,3 +412,10 @@ def test_nested_variable_order_and_safe_integers() -> None:
         with pytest.raises(managed_editor.InvalidDraftError):
             document("demo", {"sequence": [{"data": {"number": value}}]})
     assert document("demo", {"value": 2**53 - 1}).revision
+
+
+@pytest.mark.parametrize("key", [1, True, None])
+def test_keys_that_are_not_text(key: object) -> None:
+    """JSON would turn these keys into text, and a save would write that."""
+    with pytest.raises(managed_editor.InvalidDraftError):
+        managed_editor.SCRIPTS.document("demo", {"variables": {"days": {key: "x"}}})

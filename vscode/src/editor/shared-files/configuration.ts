@@ -19,6 +19,7 @@ import {
 } from "vscode";
 import { homeBreadcrumb } from "../../connection/home.ts";
 import type { Remote } from "../../connection/session.ts";
+import { editorText } from "../workspace/editor-text.ts";
 import { workspaceHome } from "../workspace/home-workspace.ts";
 import { remoteSaveStatus } from "./save-status.ts";
 import { configurationPath } from "./model.ts";
@@ -46,6 +47,8 @@ async function digest(bytes: Uint8Array<ArrayBuffer>) {
     n.toString(16).padStart(2, "0"),
   ).join("");
 }
+
+const basePrefix = "spook.sharedBase.";
 
 type ConfigurationListener = (changes: readonly FileChangeEvent[]) => void;
 
@@ -136,7 +139,8 @@ export function registerConfigurationFiles(
 }
 
 function configurationProvider(
-  context: Pick<ExtensionContext, "subscriptions">,
+  context: Pick<ExtensionContext, "subscriptions"> &
+    Partial<Pick<ExtensionContext, "workspaceState">>,
   current: () => Remote | undefined,
   { root, home }: { root: Uri; home: string },
   startup?: () => Promise<unknown>,
@@ -173,7 +177,42 @@ function configurationProvider(
   const notified = new Map<string, string | null>();
   // Opaque listing hints only. Saves still require the original content hash.
   const markers = new Map<string, string>();
-  const pendingReload = new Map<string, string>();
+  const pendingReload = new Map<string, { hash: string; text: string }>();
+  // VS Code brings back unsaved typing after a window reload, without reading
+  // the file again. Remember which content that typing started from, for as
+  // long as there is any.
+  const storage = context.workspaceState;
+  const baseKey = (path: string) => basePrefix + root.toString() + "/" + path;
+  const remembered = new Map<string, string>();
+  function rememberBase(path: string) {
+    const hash = versions.get(path);
+    if (!storage || !hash || remembered.get(path) === hash) return;
+    remembered.set(path, hash);
+    void storage.update(baseKey(path), hash);
+  }
+  function forgetBase(path: string) {
+    if (!storage || (!remembered.delete(path) && !storage.get(baseKey(path))))
+      return;
+    void storage.update(baseKey(path), undefined);
+  }
+  // What a search or the project index read before the editor opened a file
+  // that may have unsaved typing. That read must not become its base.
+  const served = new Map<string, string>();
+  function restoreBase(path: string, doc = openDocument(path)) {
+    const hash = storage?.get<string>(baseKey(path));
+    if (!hash || !doc || (remembered.has(path) && versions.has(path))) return;
+    const read = served.get(path);
+    served.delete(path);
+    // The restored text can show up before VS Code marks it as unsaved.
+    if (!doc.isDirty && read === editorText(doc.getText()))
+      return forgetBase(path);
+    versions.set(path, hash);
+    remembered.set(path, hash);
+    notified.set(path, hash);
+    // The save itself checks for changes in Home Assistant. A newer time here
+    // would make VS Code refuse the save before it gets there.
+    modified.set(path, 0);
+  }
   // Watcher baseline only. Access is always checked against the fresh listing.
   let grants = new Map<string, boolean>();
   let initialized = false;
@@ -323,13 +362,13 @@ function configurationProvider(
     }
     return false;
   }
-  function dirty(file: string) {
-    return (
-      saving.has(file) ||
-      workspace.textDocuments?.some(
-        (doc) => doc.isDirty && owns(doc.uri) && relative(doc.uri) === file,
-      )
+  function openDocument(file: string) {
+    return workspace.textDocuments?.find(
+      (doc) => owns(doc.uri) && relative(doc.uri) === file,
     );
+  }
+  function dirty(file: string) {
+    return saving.has(file) || openDocument(file)?.isDirty;
   }
   function notify(changes: FileChangeEvent[]) {
     if (!changes.length) return;
@@ -625,6 +664,7 @@ function configurationProvider(
       if (settings && path === ".vscode/settings.json")
         return stat(path, FileType.File, settings.length);
       const { files, permissions, directories } = await paths();
+      restoreBase(path);
       if (files.includes(path))
         return stat(
           path,
@@ -691,12 +731,18 @@ function configurationProvider(
             (notified.get(path) === "" && !watched(path))
           )
             notified.set(path, hash);
-          if (!doc || doc.getText() === text) {
+          const shown = editorText(text);
+          if (!doc || editorText(doc.getText()) === shown) {
             versions.set(path, hash);
             pendingReload.delete(path);
+            if (!doc && storage?.get(baseKey(path))) served.set(path, shown);
           } else {
-            pendingReload.set(path, hash);
+            pendingReload.set(path, { hash, text: shown });
           }
+        } else if (doc?.isDirty && !saving.has(path)) {
+          // Revert File reads while the document still counts as unsaved. This
+          // becomes the base only if the editor ends up showing it.
+          pendingReload.set(path, { hash, text: editorText(text) });
         }
         sizes.set(path, bytes.length);
         return bytes;
@@ -722,6 +768,7 @@ function configurationProvider(
     },
     async writeFile(uri, bytes, options) {
       const path = relative(uri);
+      restoreBase(path);
       const base = versions.get(path);
       const creating = !base && options?.create;
       if (
@@ -750,6 +797,7 @@ function configurationProvider(
         }
         pendingReload.delete(path);
         versions.set(path, result);
+        if (remembered.has(path)) rememberBase(path);
         notified.set(path, result);
         sizes.set(path, bytes.length);
         notify([
@@ -776,6 +824,8 @@ function configurationProvider(
     connected = remote;
     if (changed) generation++;
     pending = undefined;
+    for (const doc of workspace.textDocuments ?? [])
+      if (owns(doc.uri)) restoreBase(relative(doc.uri), doc);
     // Keep unsaved buffers and their original content hashes across a reconnect.
     // The session and write grant are still checked again for every save.
     const dirty = new Set(
@@ -830,6 +880,9 @@ function configurationProvider(
     workspace.registerFileSystemProvider(scheme, provider, {
       isCaseSensitive: true,
     }),
+    workspace.onDidOpenTextDocument((doc) => {
+      if (owns(doc.uri)) restoreBase(relative(doc.uri), doc);
+    }),
     workspace.onDidCloseTextDocument((doc) => {
       if (
         owns(doc.uri) &&
@@ -839,6 +892,7 @@ function configurationProvider(
       ) {
         versions.delete(relative(doc.uri));
         pendingReload.delete(relative(doc.uri));
+        forgetBase(relative(doc.uri));
       }
     }),
     new Disposable(() => {
@@ -846,28 +900,22 @@ function configurationProvider(
       clearTimeout(tick);
     }),
     workspace.onDidChangeTextDocument(({ document }) => {
-      if (!owns(document.uri) || document.isDirty) return;
+      if (!owns(document.uri)) return;
       const file = relative(document.uri);
-      const hash = pendingReload.get(file);
-      if (!hash || hash === versions.get(file)) return;
+      if (document.isDirty) {
+        restoreBase(file, document);
+        rememberBase(file);
+        return;
+      }
+      forgetBase(file);
+      const reload = pendingReload.get(file);
+      if (!reload || reload.hash === versions.get(file) || saving.has(file))
+        return;
       // A clean editor reloads after readFile returns. Adopt its new base
-      // only once the editor actually contains the bytes returned by readFile.
-      const version = document.version;
-      void digest(new TextEncoder().encode(document.getText())).then(
-        (actual) => {
-          if (
-            actual === hash &&
-            pendingReload.get(file) === hash &&
-            !document.isClosed &&
-            !document.isDirty &&
-            document.version === version &&
-            !saving.has(file)
-          ) {
-            versions.set(file, hash);
-            pendingReload.delete(file);
-          }
-        },
-      );
+      // only once the editor actually shows what readFile returned.
+      if (editorText(document.getText()) !== reload.text) return;
+      versions.set(file, reload.hash);
+      pendingReload.delete(file);
     }),
     window.onDidChangeWindowState((state) => {
       if (focused === state.focused) return;

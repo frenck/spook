@@ -127,6 +127,9 @@ export function registerAutomationRuns(
   let roots: RunNode[] = [];
   let active = new WeakSet<RunNode>();
   let stopWatching: (() => void) | undefined;
+  // Automations in YAML files run too, but have no row here. Look for an
+  // unknown one once, not on every run.
+  const absent = new Set<string>();
   let timer: ReturnType<typeof setTimeout> | undefined;
   const branches = new Map<string, Branch>();
   const pending = new Set<Branch>();
@@ -291,14 +294,17 @@ export function registerAutomationRuns(
             }
             if (
               typeof entity_id !== "string" ||
-              !entity_id.startsWith("automation.")
+              !entity_id.startsWith("automation.") ||
+              absent.has(entity_id)
             )
               return;
+            absent.add(entity_id);
           } else if (
             event_type !== "automation_reloaded" &&
             !categoryChanged(event_type, event.data)
           )
             return;
+          else absent.clear();
           clearTimeout(timer);
           timer = setTimeout(() => void refresh(), 350);
         })
@@ -336,9 +342,10 @@ export function registerAutomationRuns(
     if (home && home === current() && view.visible) {
       const rows = await automationRoots(home).catch(() => undefined);
       if (snapshot !== active || home !== current() || !view.visible) return;
-      if (!rows)
+      if (!rows) {
+        absent.clear();
         view.message = t("Could not load automations. Refresh to retry.");
-      else if (!rows.length) view.message = t("No automations in this home.");
+      } else if (!rows.length) view.message = t("No automations in this home.");
       else {
         roots = rows;
         for (const row of rows) {
@@ -443,6 +450,7 @@ export function registerAutomationRuns(
       stopWatching = undefined;
       resolveIcon = documentIcons(paths);
       reset();
+      absent.clear();
       change.fire(undefined);
     }
     remote = next;

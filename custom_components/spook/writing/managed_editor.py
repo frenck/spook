@@ -168,6 +168,10 @@ def _variable_orders(value: Any, *, ordered: bool = False) -> Iterator[list[str]
         for item in value:
             yield from _variable_orders(item, ordered=ordered)
     elif isinstance(value, dict):
+        if any(not isinstance(key, str) for key in value):
+            # JSON turns 1 and true into text. Saving would change them silently.
+            message = "A key that is a number, true or false needs quotes first."
+            raise InvalidDraftError(message)
         if ordered and len(value) > 1:
             yield list(value)
         for key in sorted(value):

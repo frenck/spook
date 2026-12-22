@@ -231,6 +231,10 @@ export async function attach(
         await verify();
         check();
         if (!paused.delete(runId)) throw ended;
+        // The next hit can arrive together with the reply. Expect it upfront,
+        // or it looks like it belongs to another debugger.
+        const first = mode === "step" && !stepping.has(runId);
+        if (first) stepping.add(runId);
         // A new hit can arrive before the reply. Restore the old pause
         // only on a rejection, never replay a command after a lost reply.
         try {
@@ -246,14 +250,17 @@ export async function attach(
             )
           )
             ambiguous = true;
-          else if (!paused.has(runId)) paused.set(runId, stop);
+          else {
+            if (first) stepping.delete(runId);
+            if (!paused.has(runId)) paused.set(runId, stop);
+          }
           throw error;
         }
         // Step installs a persistent run wildcard. Continue removes it,
         // but stop leaves it behind even after the run has finished.
-        if (mode === "step") stepping.add(runId);
-        else if (mode === "continue") stepping.delete(runId);
-        else if (stepping.has(runId)) await clear("*", runId);
+        if (mode === "continue") stepping.delete(runId);
+        else if (mode === "stop" && stepping.has(runId))
+          await clear("*", runId);
         await verify();
       });
     },

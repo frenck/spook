@@ -60,6 +60,8 @@ export async function firstSave(
   persist: () => Promise<void>,
   details?: () => Promise<DashboardDetails | undefined>,
   beforeWrite?: (draft: Draft) => void,
+  // The tab can close and reopen while Home Assistant is busy.
+  rejected = persist,
 ) {
   if (!draft.isNew || remote.home !== draft.home)
     throw new Error(t("Connect to the home that owns this new draft."));
@@ -106,7 +108,7 @@ export async function firstSave(
       ].includes(String(error.code))
     ) {
       draft.revision = "";
-      await persist();
+      await rejected();
     }
     throw error;
   }

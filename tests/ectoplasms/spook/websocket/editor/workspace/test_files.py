@@ -16,7 +16,13 @@ from homeassistant.helpers import (
 from custom_components.spook.dashboards.editor import DASHBOARDS
 from custom_components.spook.writing import config_writing
 
-from tests.ectoplasms.spook.websocket.editor.requests import CHECK, FILES, ask
+from tests.ectoplasms.spook.websocket.editor.requests import (
+    AUDIT,
+    CHECK,
+    FILES,
+    SEARCH,
+    ask,
+)
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -102,3 +108,48 @@ async def test_files_dashboard_conflict(
         "script.caller",
         "working",
     ]
+
+
+@pytest.mark.parametrize(
+    "scripts",
+    [
+        b"hall:\n  variables:\n    url: !secret url\n",
+        "hall:\n  alias: caf\xe9\n".encode("latin-1"),
+        b"hall: [\n",
+    ],
+    ids=["secret", "encoding", "syntax"],
+)
+async def test_unreadable_file(
+    hass: HomeAssistant,
+    hass_ws_client: WebSocketGenerator,
+    tmp_path: Path,
+    scripts: bytes,
+) -> None:
+    """One file Spook cannot read leaves the others listed, and says so."""
+    client = await hass_ws_client(hass)
+    await ask(client, CHECK)
+    (tmp_path / "scripts.yaml").write_bytes(scripts)
+
+    assert (await ask(client, FILES))["result"] == [
+        {"kind": "automation", "id": "automation.hallway", "key": "hall"},
+        {"kind": "script", "unreadable": "storage_error"},
+    ]
+    found = (await ask(client, {**SEARCH, "query": "Hallway"}))["result"]
+    assert [item["id"] for item in found["files"]] == ["automation.hallway"]
+    assert found["truncated"]
+    assert (await ask(client, AUDIT))["success"]
+
+
+async def test_item_without_id(
+    hass: HomeAssistant, hass_ws_client: WebSocketGenerator, tmp_path: Path
+) -> None:
+    """A search that had to skip the automations does not look complete."""
+    client = await hass_ws_client(hass)
+    await ask(client, CHECK)
+    with (tmp_path / "automations.yaml").open("a", encoding="utf-8") as file:
+        file.write("- alias: Pasted\n  triggers: []\n  actions: []\n")
+
+    result = await ask(client, {**SEARCH, "query": "Hallway"})
+    assert result["result"]["truncated"]
+    files = (await ask(client, FILES))["result"]
+    assert files[0] == {"kind": "automation", "unreadable": "not_editable"}

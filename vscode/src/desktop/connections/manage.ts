@@ -92,18 +92,16 @@ function sessionChanged(deps: ConnectionDeps, home: string) {
   );
 }
 
-async function removeHome(
-  deps: ConnectionDeps,
-  saved: Home & Session,
-  active: () => boolean = () => true,
-) {
+async function removeHome(deps: ConnectionDeps, saved: Home & Session) {
   const { home } = saved;
   const forgotten = await deps.homes.forget(home, saved.refreshToken);
   if (!forgotten) {
     sessionChanged(deps, home);
     return;
   }
-  if (active()) deps.disconnect(home);
+  // Revoking ends the connection, which starts reconnecting. Stop that too.
+  // This leaves a connection to any other address alone.
+  deps.disconnect(home);
   try {
     await deps.clearPins(home);
   } catch {
@@ -151,9 +149,9 @@ export async function signOutHome(
       revoked = false;
     }
 
-    // Finish removing only the revoked login even if another home was
-    // selected in flight. Never disconnect the replacement session.
-    if (!(await removeHome(deps, saved, active))) return;
+    // Finish removing the revoked login even if another home was selected
+    // in flight.
+    if (!(await removeHome(deps, saved))) return;
     if (!revoked)
       deps.ui.warn(
         t(

@@ -11,6 +11,7 @@ import {
   type FileChangeEvent,
 } from "vscode";
 import type { Remote } from "../../connection/session.ts";
+import { editorError } from "../../protocol/client.ts";
 import type { DocumentRef } from "../drafts/draft.ts";
 import {
   filePath,
@@ -126,6 +127,7 @@ export function workspaceFiles(
       if (remote !== active) throw unavailable();
       if (request !== index) return catalog();
       if (expires === Infinity) expires = Date.now() + 5000;
+      if (previous && previous !== result) result.keepUnreadable(previous);
       notify(result);
       return result;
     } catch (error) {
@@ -152,8 +154,11 @@ export function workspaceFiles(
         FileType.Directory,
       ]);
     if (!value || !directory(uri)) throw FileSystemError.FileNotFound(uri);
-    const entries = (await catalog()).list(value);
+    const files = await catalog();
+    const entries = files.list(value);
     if (!entries) throw FileSystemError.FileNotFound(uri);
+    if (files.problem(value) === "storage_error")
+      throw FileSystemError.Unavailable(editorError("storage_error").message);
     return entries.map((name) => [name, FileType.File]);
   }
   async function entry(uri: Uri) {
@@ -168,6 +173,11 @@ export function workspaceFiles(
     const item = (await catalog()).file(value);
     if (!item) throw FileSystemError.FileNotFound(uri);
     return item;
+  }
+  // The latest listing, without asking Home Assistant.
+  function listed(uri: Uri) {
+    const value = path(uri);
+    return value ? previous?.file(value) : undefined;
   }
   function source(home: string, ref: DocumentRef) {
     if (folder?.home === home)
@@ -206,6 +216,7 @@ export function workspaceFiles(
     update,
     readDirectory,
     entry,
+    listed,
     directory,
     path,
     source,

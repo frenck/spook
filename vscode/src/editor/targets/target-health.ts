@@ -38,6 +38,7 @@ export function targetIssues(
     const target = registry.lookup(kind, id);
     const state = kind === "entity" ? states.get(id) : undefined;
     if (!target && !state) {
+      if (ref.created) continue;
       const renamed =
         kind === "entity" &&
         (registry.renamedEntity?.(id) ?? observed?.lookup(ref));

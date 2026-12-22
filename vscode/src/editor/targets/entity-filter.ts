@@ -40,6 +40,13 @@ function features(value: unknown, supported?: number): Match {
     : "no";
 }
 
+// A media player reports what it can do right now. Pause and seek come and go
+// with what is playing, so their absence says nothing about the device.
+function entityFeatures(value: unknown, { id, supportedFeatures }: Entity) {
+  const match = features(value, supportedFeatures);
+  return match === "no" && id.startsWith("media_player.") ? "unknown" : match;
+}
+
 function branch(filter: unknown, state: Entity, entry?: Target): Match {
   if (!mapping(filter)) return "unknown";
   let result: Match = "yes";
@@ -59,7 +66,7 @@ function branch(filter: unknown, state: Entity, entry?: Target): Match {
         );
         break;
       case "supported_features":
-        match = features(value, state.supportedFeatures);
+        match = entityFeatures(value, state);
         break;
       case "include_entities":
         match = matches(value, [state.id], /^[a-z0-9_]+\.[a-z0-9_]+$/);
@@ -115,7 +122,7 @@ export function entityMatch(
 export function fieldMatch(filter: unknown, state: Entity): Match {
   if (!mapping(filter) || Object.keys(filter).length !== 1) return "unknown";
   if (Object.hasOwn(filter, "supported_features"))
-    return features(filter.supported_features, state.supportedFeatures);
+    return entityFeatures(filter.supported_features, state);
 
   const { attribute } = filter;
   if (

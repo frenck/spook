@@ -1,6 +1,7 @@
 import { t } from "../../../i18n.ts";
 import type { Remote } from "../../../connection/session.ts";
 import type { Flow } from "../../navigation/script-calls.ts";
+import { editorError } from "../../../protocol/client.ts";
 import { WorkspaceIndex } from "../../workspace/workspace-model.ts";
 
 // Home Assistant can rename an entity independently of its storage key.
@@ -52,8 +53,11 @@ export async function managedCounterpart(
   const files = new WorkspaceIndex(
     await remote.client.request("spook/editor/files"),
   );
+  const file = files.byKey(kind, key);
+  const problem = files.problem(`/${kind}s`);
+  if (!file && problem) throw editorError(problem);
   return (
-    files.byKey(kind, key) ?? {
+    file ?? {
       message:
         kind === "script"
           ? t(

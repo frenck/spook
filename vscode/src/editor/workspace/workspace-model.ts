@@ -34,6 +34,8 @@ export function filePath(ref: DocumentRef): string {
 export class WorkspaceIndex {
   private readonly files = new Map<string, WorkspaceFile>();
   private readonly directories = new Map<string, string[]>();
+  // Home Assistant could not read these. That says nothing about what is there.
+  private readonly unreadable = new Map<string, string>();
 
   constructor(raw: unknown, includeScenes?: boolean) {
     if (!Array.isArray(raw))
@@ -47,6 +49,14 @@ export class WorkspaceIndex {
     // A storage key is opaque. It identifies a draft, never a path segment.
     const identities = new Set<string>();
     for (const item of raw) {
+      const folder = `/${item?.kind}s`;
+      if (
+        typeof item?.unreadable === "string" &&
+        this.directories.has(folder)
+      ) {
+        this.unreadable.set(folder, item.unreadable);
+        continue;
+      }
       if (typeof item?.key !== "string" || !item.key.trim())
         throw new Error(t("Missing Home Assistant document key."));
       const { kind, id, key } = item;
@@ -64,6 +74,26 @@ export class WorkspaceIndex {
       this.directories.get(`/${kind}s`)!.push(documentFilename(ref));
     }
     for (const folder of folders) this.directories.get("/" + folder)!.sort();
+  }
+
+  // Keep what was listed before, so no open document looks deleted.
+  keepUnreadable(previous: WorkspaceIndex) {
+    for (const folder of this.unreadable.keys()) {
+      const names = previous.directories.get(folder);
+      if (!names?.length) continue;
+      this.directories.set(folder, names.slice());
+      for (const name of names) {
+        const path = folder + "/" + name;
+        this.files.set(path, previous.files.get(path)!);
+      }
+    }
+  }
+
+  // Why a folder is empty, when its documents could not be read.
+  problem(folder: string) {
+    return this.directories.get(folder)?.length
+      ? undefined
+      : this.unreadable.get(folder);
   }
 
   changesSince(previous: WorkspaceIndex) {

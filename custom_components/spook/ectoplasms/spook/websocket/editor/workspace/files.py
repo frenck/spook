@@ -31,8 +31,15 @@ async def _files(hass: HomeAssistant, *, include_scenes: bool) -> list[dict[str,
         (AUTOMATIONS, SCRIPTS, SCENES) if include_scenes else (AUTOMATIONS, SCRIPTS)
     )
     for editor in editors:
-        with suppress(NotEditableError):
+        # One unreadable file must not hide the documents of the others. Say so:
+        # an editor would take documents that are gone from the list as deleted.
+        try:
             entities = await editor.async_files(hass)
+        except NotEditableError:
+            files.append({"kind": editor.kind.domain, "unreadable": "not_editable"})
+        except ConfigStorageError:
+            files.append({"kind": editor.kind.domain, "unreadable": "storage_error"})
+        else:
             files.extend(
                 {"kind": editor.kind.domain, "id": entity_id, "key": key}
                 for entity_id, (key, _) in entities.items()
