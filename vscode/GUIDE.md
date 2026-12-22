@@ -2294,6 +2294,16 @@ Unsupported or incomplete drafts clear the preview.
 
 ## Suggestions and hover
 
+Suggestions open while you type. Rather ask for them yourself, with
+**Ctrl+Space**? Set `editor.quickSuggestions` for this language in your
+settings:
+
+```json
+"[spook-yaml]": {
+  "editor.quickSuggestions": { "strings": "off" }
+}
+```
+
 Hover over the key and value separately. In `action: light.turn_on`,
 `action` explains what the YAML key does. The `light.turn_on` card shows
 the action description, available fields and the current state of a single

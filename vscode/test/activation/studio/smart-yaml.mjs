@@ -73,6 +73,24 @@ export async function checkSmartYaml(page) {
     await finish();
   }
 
+  // Suggestions open while you type a key, without asking for them. Prose has
+  // none, because Enter would replace what you wrote.
+  await start("alias: Smart\n");
+  await keyboard.type("mod", { delay: 80 });
+  await suggestions.filter({ hasText: /^mode/ }).first().waitFor();
+  await keyboard.press("Enter");
+  await lines.filter({ hasText: /^mode:/ }).waitFor();
+  await finish();
+  for (const prose of ["description: ", "description: >\n  "]) {
+    await start("alias: Smart home\n" + prose);
+    await keyboard.type("Sma", { delay: 80 });
+    await page.waitForTimeout(1000);
+    await expect(suggestions).toHaveCount(0);
+    await keyboard.press("Enter");
+    await reads("alias: Smart home\n" + prose + "Sma");
+    await finish();
+  }
+
   // Every Enter lands where the next line goes, also behind a dash.
   for (const delay of [100, 0]) {
     await start("alias: Smart\nactions:\n  ");

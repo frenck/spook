@@ -4176,7 +4176,20 @@
         ],
         "configuration": "./syntaxes/language-configuration.json"
       }
-    ]
+    ],
+    "configurationDefaults": {
+      "[spook-yaml]": {
+        "editor.insertSpaces": true,
+        "editor.tabSize": 2,
+        "editor.quickSuggestions": {
+          "other": "on",
+          "comments": "off",
+          "strings": "on"
+        },
+        "editor.wordBasedSuggestions": "off",
+        "diffEditor.ignoreTrimWhitespace": false
+      }
+    }
   },
   "scripts": {
     "l10n:unused": "node script/localization.mjs --unused",
