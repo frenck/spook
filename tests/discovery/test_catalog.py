@@ -272,7 +272,6 @@ def test_the_catalog_has_the_first_entries() -> None:
         "svago",
         "svs_subwoofer",
         "syncleo",
-        "terma_moa_blue",
         "teufel_lan",
         "tewke",
         "thermoworks_bt",
