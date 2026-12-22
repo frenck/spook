@@ -182,14 +182,25 @@ def _upstream(
 
     Only a device connected through another device whose energy is on the
     dashboard: a lamp behind a metered plug that the registry knows about.
+    A child device, like one socket of a power strip, is part of its parent.
     """
     entity_registry = er.async_get(hass)
     if (device_id := _device_of(entity_registry, state.entity_id)) is None:
         return None
+
     device = dr.async_get(hass).async_get(device_id)
-    if device is None or device.via_device_id is None:
+    if device is None:
         return None
-    return individual.get(device.via_device_id)
+
+    # A child device has no via_device_id: its parent is what it is part of.
+    upstream = (
+        device.parent_device_id
+        if isinstance(device, dr.ChildDeviceEntry)
+        else device.via_device_id
+    )
+    if upstream is None:
+        return None
+    return individual.get(upstream)
 
 
 def _source_skip(state: State, places: Mapping[str, set[str]]) -> DeviceGap | None:

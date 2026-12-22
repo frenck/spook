@@ -172,7 +172,10 @@ def _sources_of(
     own = (
         source
         for device_id in thing
-        if (registered := registry.async_get(device_id)) is not None
+        # A part, like one socket of a power strip, is in the network of the
+        # device it is part of. That device follows it in the thing.
+        if (registered := registry.async_get(device_id, include_child_devices=False))
+        is not None
         for entry_id in sorted(
             # A composite device from before the split of Core 2026.8 still
             # spans entries; any other device belongs to one.
