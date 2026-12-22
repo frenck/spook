@@ -56,13 +56,22 @@ export async function workbench(start, run, language) {
     const picker = page.locator(".quick-input-widget");
     const input = picker.locator("input").first();
     async function command(name, prefix = "Spook: ") {
-      await page.keyboard.press("F1");
-      await input.fill(">" + prefix + name);
       const row = picker
         .locator(".monaco-list-row")
         .filter({ hasText: name })
         .first();
-      await row.waitFor();
+      for (let attempt = 0; ; attempt++) {
+        // A view that takes the focus closes the picker again. Start over then.
+        const timeout = attempt === 2 ? undefined : 5000;
+        try {
+          await page.keyboard.press("F1");
+          await input.fill(">" + prefix + name, { timeout });
+          await row.waitFor({ timeout });
+          break;
+        } catch (error) {
+          if (attempt === 2 || error.name !== "TimeoutError") throw error;
+        }
+      }
       await input.press("Enter");
     }
     const status = (name) =>
