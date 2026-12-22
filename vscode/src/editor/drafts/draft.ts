@@ -1,6 +1,7 @@
 import { t } from "../../i18n.ts";
-import { LineCounter, parseDocument, stringify } from "yaml";
+import { LineCounter, parseDocument } from "yaml";
 import { mapping } from "../../protocol/values.ts";
+import { yamlText } from "../yaml/write.ts";
 
 export type DocumentKind = "automation" | "script" | "dashboard" | "scene";
 
@@ -41,7 +42,7 @@ export interface EditorAPI {
 }
 
 export function render(config: ManagedDocument["config"]) {
-  return stringify(config, { lineWidth: 0 });
+  return yamlText(config, { lineWidth: 0 });
 }
 
 export function parseDraft(

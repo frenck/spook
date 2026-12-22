@@ -2,6 +2,7 @@ import { t } from "../../i18n.ts";
 import { isMap, isScalar, parseDocument } from "yaml";
 import { parseDraft, type DocumentKind } from "./draft.ts";
 import { editsBetween } from "./merge-plan.ts";
+import { documentText } from "../yaml/write.ts";
 
 // Patch the local syntax tree so unchanged fields keep their comments and style.
 export function mergeYaml(
@@ -41,7 +42,7 @@ export function mergeYaml(
           : value,
       );
   }
-  const result = document.toString({ lineWidth: 0 });
+  const result = documentText(document, { lineWidth: 0 });
   if (editsBetween(parseDraft(result, kind), resolved).length)
     throw new Error(
       t(

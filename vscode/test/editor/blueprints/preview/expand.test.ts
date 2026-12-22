@@ -176,3 +176,13 @@ sequence: [!input required, !input optional]`;
   assert.ok("text" in filled);
   assert.deepEqual(parse(filled.text), { sequence: [false, null] });
 });
+
+test("text of only spaces and line breaks survives the expansion", () => {
+  const result = expandBlueprint(
+    "script",
+    header + 'sequence: []\ndescription: " \\n  \\n"',
+    instance,
+  );
+  assert.ok("text" in result);
+  assert.equal(parse(result.text).description, " \n  \n");
+});

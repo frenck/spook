@@ -58,6 +58,19 @@ test("render automation strings without altering scalar types or multiline templ
   assert.deepEqual(parseDraft(render(config)), config);
 });
 
+test("text of only spaces, tabs and line breaks opens as it was saved", () => {
+  for (const blank of ["  \n", "  \n\n", " \n  \n", "  \n\t\n", "\n  \n"]) {
+    const config = { alias: blank, actions: [{ variables: { text: blank } }] };
+    assert.deepEqual(parseDraft(render(config)), config);
+  }
+});
+
+test("a line of one space in long quoted text does not gain a backslash", () => {
+  const description = "{% if is_state('light.hall', 'on') %}\n \n  on\n  ";
+  const config = { description, actions: [] };
+  assert.deepEqual(parseDraft(render(config)), config);
+});
+
 test("invalid or lossy drafts do not reach the server", async () => {
   const draft = new Draft(home, entity, stored);
   const localOnly = api({

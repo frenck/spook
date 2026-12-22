@@ -27,26 +27,24 @@ export async function checkFindEntity(page, home) {
   const picker = page.locator(".quick-input-widget");
   const input = picker.locator("input").first();
   const rows = picker.locator(".monaco-list-row:visible");
-  // Closing a webview can return focus to the workbench during dispatch.
   const title = picker.getByText("Find entity · Test Home", { exact: true });
-  for (let attempt = 0; attempt < 2; attempt++) {
-    await page.keyboard.press("F1");
-    await input.fill(">Spook: Find Entity…");
-    await rows
-      .and(page.locator(".focused"))
-      .filter({ hasText: "Find Entity…" })
-      .waitFor();
-    await page.keyboard.press("Enter");
+  for (let attempt = 0; ; attempt++) {
+    // Closing a webview can return focus to the workbench at any moment here,
+    // which closes the picker. Start over then.
+    const timeout = attempt === 2 ? undefined : 5000;
     try {
-      await title.waitFor(attempt ? {} : { timeout: 2000 });
+      await page.keyboard.press("F1");
+      await input.fill(">Spook: Find Entity…", { timeout });
+      await rows
+        .and(page.locator(".focused"))
+        .filter({ hasText: "Find Entity…" })
+        .waitFor({ timeout });
+      await page.keyboard.press("Enter");
+      await title.waitFor({ timeout });
       break;
     } catch (error) {
-      if (
-        attempt ||
-        error.name !== "TimeoutError" ||
-        (await picker.isVisible())
-      )
-        throw error;
+      if (attempt === 2 || error.name !== "TimeoutError") throw error;
+      await page.keyboard.press("Escape");
     }
   }
   await input.fill(entity);

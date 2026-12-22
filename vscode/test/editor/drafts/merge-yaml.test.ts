@@ -58,3 +58,11 @@ test("insert a new dependency before its consumer and handle nested sequence ord
   const result = mergeYaml(text, "automation", config);
   assert.equal(JSON.stringify(parseDraft(result)), JSON.stringify(config));
 });
+
+test("merge next to and into text of only spaces, tabs and line breaks", () => {
+  const text = "alias: Local\ndescription: |2+\n\n    \t\nactions: []\n";
+  const { description } = parseDraft(text);
+  assert.equal(description, "\n  \t\n");
+  const config = { alias: " \n  \n", description, actions: [] };
+  assert.deepEqual(parseDraft(mergeYaml(text, "automation", config)), config);
+});

@@ -1,15 +1,9 @@
 import { t } from "../../../i18n.ts";
-import {
-  isAlias,
-  isPair,
-  isScalar,
-  parseDocument,
-  stringify,
-  visit,
-} from "yaml";
+import { isAlias, isPair, isScalar, parseDocument, visit } from "yaml";
 import { mapping } from "../../../protocol/values.ts";
 import { inputsOf, type BlueprintKind } from "../catalog.ts";
 import { resolvedInputs } from "../visibility.ts";
+import { yamlText } from "../../yaml/write.ts";
 
 class PreviewError extends Error {}
 
@@ -166,7 +160,7 @@ export function expandBlueprint(
     const combined = { ...substitute(body, values), ...overrides };
     delete combined.blueprint;
     delete combined.use_blueprint;
-    const text = stringify(combined, {
+    const text = yamlText(combined, {
       lineWidth: 0,
       compat: "yaml-1.1",
     });

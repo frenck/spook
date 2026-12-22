@@ -2,6 +2,7 @@ import { t } from "../../i18n.ts";
 import { isMap, parseDocument } from "yaml";
 import { mapping } from "../../protocol/values.ts";
 import { parseDraft } from "./draft.ts";
+import { documentText } from "../yaml/write.ts";
 
 // Lights often report several conversions of one color. Home Assistant
 // reproduces only the attribute corresponding to the active color mode.
@@ -85,5 +86,5 @@ export function mergeScene(
   if (!entities.items.length) entities.flow = false;
   for (const [id, state] of captured)
     entities.set(id, document.createNode(state));
-  return document.toString({ lineWidth: 0 });
+  return documentText(document, { lineWidth: 0 });
 }

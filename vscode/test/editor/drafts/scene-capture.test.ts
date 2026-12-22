@@ -84,3 +84,12 @@ test("updating an existing scene preserves other members and comments and remove
     /entities mapping/,
   );
 });
+
+test("updating a scene keeps text of only spaces, tabs and line breaks", () => {
+  const text = "name: |2+\n\n    \t\nentities: {}\n";
+  const states = sceneStates([{ entity_id: "light.hall", state: "off" }]);
+  assert.deepEqual(parseDraft(mergeScene(text, states), "scene"), {
+    name: "\n  \t\n",
+    entities: { "light.hall": { state: "off" } },
+  });
+});
