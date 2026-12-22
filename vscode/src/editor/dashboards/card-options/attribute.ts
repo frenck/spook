@@ -1,4 +1,5 @@
 import { isScalar } from "yaml";
+import { typedCards } from "../card-field-position.ts";
 import { probeOption } from "./probe.ts";
 
 const attributes = new Map([
@@ -11,11 +12,11 @@ const keys = new Set(attributes.values());
 
 export function attributePosition(text: string, offset: number) {
   if (!text.includes("attribute") && !text.includes("state_content")) return;
-  const match = probeOption(text, offset, keys);
-  if (!match) return;
-  const { card, type, field, start, end, quote, closed, space, list } = match;
+  const match = probeOption(text, offset, keys, typedCards);
+  if (!match?.type) return;
+  const { map, type, field, start, end, quote, closed, space, list } = match;
   if (attributes.get(type) !== field || (list && type !== "tile")) return;
-  const entity = card.get("entity", true);
+  const entity = map.get("entity", true);
   if (
     !isScalar(entity) ||
     entity.tag ||

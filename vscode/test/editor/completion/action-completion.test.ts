@@ -600,6 +600,61 @@ test("thermostat and picture cards offer only compatible entities", async () => 
   }
 });
 
+test("an entity list offers the settings of a row before the entity IDs", async () => {
+  const data = {
+    async targets() {
+      return undefined;
+    },
+    async entities() {
+      return [{ id: "light.hall", state: "off" }];
+    },
+  } as unknown as CompletionSource["data"];
+  const base =
+    "views:\n  - cards:\n      - type: glance\n        entities:\n          - ";
+  const complete = (suffix: string, home?: typeof data) =>
+    completionProvider({
+      text: base + suffix,
+      start: 9,
+      kind: "dashboard",
+      ...(home && { data: home }),
+    })();
+  type Item = {
+    label: string;
+    insertText: string;
+    sortText?: string;
+    range: object;
+  };
+
+  const items: Item[] = await complete("", data);
+  const light = items.at(-1)!;
+  assert.equal(light.insertText, "light.hall");
+  const settings = items.slice(0, -1);
+  assert.deepEqual(
+    settings.slice(0, 2).map((item) => item.insertText),
+    ["entity: ", "name: "],
+  );
+  // VS Code orders by sortText, or by the label without one.
+  for (const item of settings) {
+    assert.ok(item.sortText! < "light.hall");
+    assert.deepEqual(item.range, light.range);
+  }
+
+  const labels = (found: Item[]) => found.map((item) => item.label);
+  assert.ok(labels(await complete("")).includes("entity"));
+  const rest = labels(await complete("entity: light.hall\n            "));
+  assert.ok(rest.includes("show_state"));
+  assert.ok(!rest.includes("entity"));
+  assert.deepEqual(
+    labels(await complete("entity: light.hall\n            show_state: ")),
+    ["true", "false"],
+  );
+  // A finished ID is no place for a setting.
+  assert.deepEqual(
+    (await complete("light.hall", data)).map((item: Item) => item.insertText),
+    ["light.hall"],
+  );
+});
+
 test("energy cards reuse collection keys offline and quote names with spaces", async () => {
   const text =
     "views:\n  - cards:\n      - type: energy-date-selection\n        collection_key: 'energy_main house'\n      - type: energy-usage-graph\n        collection_key: energy_m";
@@ -1093,12 +1148,13 @@ test("dashboard suggestions distinguish Ceiling lights by ID and inherited or ov
       ];
     },
   } as unknown as CompletionSource["data"];
-  const [first, second, temp] = await completionProvider({
+  const items = await completionProvider({
     text: "views:\n  - cards:\n      - type: entities\n        entities:\n          - ",
     start: 0,
     kind: "dashboard",
     data,
   })();
+  const [first, second, temp] = items.slice(-3);
   assert.deepEqual(first.label, {
     label: "light.one",
     description: "Hall · Ceiling · Ground floor",

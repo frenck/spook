@@ -10,6 +10,7 @@ import {
   Uri,
   type FileChangeEvent,
 } from "vscode";
+import { t } from "../../i18n.ts";
 import type { Remote } from "../../connection/session.ts";
 import { editorError } from "../../protocol/client.ts";
 import type { DocumentRef } from "../drafts/draft.ts";
@@ -23,6 +24,19 @@ import {
   unavailable,
   type HomeWorkspace,
 } from "./home-workspace.ts";
+
+// An empty folder would suggest that this home has nothing to edit.
+function listingProblem(folder: string, problem: string) {
+  if (
+    problem === "not_editable" &&
+    (folder === "/automations" || folder === "/scenes")
+  )
+    return t(
+      "Spook cannot edit the items in {0}. Check that it is a list and that every item has its own unique ID.",
+      folder.slice(1) + ".yaml",
+    );
+  return editorError(problem).message;
+}
 
 export function workspaceFiles(
   folder: HomeWorkspace | undefined,
@@ -157,8 +171,9 @@ export function workspaceFiles(
     const files = await catalog();
     const entries = files.list(value);
     if (!entries) throw FileSystemError.FileNotFound(uri);
-    if (files.problem(value) === "storage_error")
-      throw FileSystemError.Unavailable(editorError("storage_error").message);
+    const problem = files.problem(value);
+    if (problem)
+      throw FileSystemError.Unavailable(listingProblem(value, problem));
     return entries.map((name) => [name, FileType.File]);
   }
   async function entry(uri: Uri) {

@@ -18,6 +18,7 @@ import { durationHover } from "../hover/duration.ts";
 import { numberRange } from "../hover/number-range.ts";
 import { durationPosition, durationKeys } from "./duration.ts";
 import { visibilityItems } from "../dashboards/visibility/completion.ts";
+import { entityRowItems } from "../dashboards/entity-rows/completion.ts";
 import { gestureItems } from "../dashboards/gestures/completion.ts";
 import { directScript } from "../scripts/identities.ts";
 import { inputDocumentation } from "../home/documentation.ts";
@@ -55,6 +56,7 @@ import {
   type ResolveSource,
   type CompletionSource,
 } from "./source.ts";
+import { completeInputs } from "./required-command.ts";
 import { suggestions, describe } from "./suggestions.ts";
 
 function insideGestureBlock(text: string, offset: number) {
@@ -212,6 +214,8 @@ export function registerActionCompletion(
             const cards = await cardItems(doc, text, start, offset, data);
             if (stale()) return;
             if (cards) return cards;
+            const rows = entityRowItems(doc, text, start, offset);
+            if (rows) return rows;
             const items = await visibilityItems(doc, text, start, offset, data);
             if (stale()) return;
             return (
@@ -252,7 +256,7 @@ export function registerActionCompletion(
           doc.positionAt(start + span.start),
           doc.positionAt(start + span.end),
         );
-        return items.map(
+        const suggested = items.map(
           ({
             kind,
             label,
@@ -310,9 +314,16 @@ export function registerActionCompletion(
                 command: "editor.action.triggerSuggest",
                 title: t("Suggest values"),
               };
+            if (kind === "action") item.command = completeInputs();
             return item;
           },
         );
+        // Where an entity ID fits, a mapping with its settings may fit too.
+        const settings =
+          kind === "dashboard" && span.kind === "entity"
+            ? entityRowItems(doc, text, start, offset)
+            : undefined;
+        return settings ? [...settings, ...suggested] : suggested;
       },
       resolveCompletionItem(item) {
         const card = cards.get(item);

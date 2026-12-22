@@ -49,6 +49,15 @@ function options(value: unknown, id: string) {
   return { entity_id: id, key, registry_id, revision, current, categories };
 }
 
+// The home view shows a name without hidden characters. Compare it that way,
+// and go on with the name as Home Assistant saved it.
+function findFolder(categories: Category[], folder: Category) {
+  const shown = displayName(folder.name, "");
+  return categories.find(
+    (item) => item.id === folder.id && displayName(item.name, "") === shown,
+  );
+}
+
 function choices(categories: Category[], current: Category | null) {
   const items: Choice[] = categories
     .filter((item) => item.id !== current?.id)
@@ -117,11 +126,10 @@ export async function assignCreatedCategory(
 ): Promise<boolean> {
   const { id, kind } = ref;
   const { key, revision } = item;
-  const selected = { id: destination.id, name: destination.name };
   if (
     kind === "dashboard" ||
     !id.startsWith(kind + ".") ||
-    !category(selected) ||
+    !category(destination) ||
     !current() ||
     !remote.client.result.capabilities?.includes("editor.change_category")
   )
@@ -140,10 +148,8 @@ export async function assignCreatedCategory(
     )
       return false;
     const { categories, ...expected } = available;
-    if (
-      !categories.some((c) => c.id === selected.id && c.name === selected.name)
-    )
-      return false;
+    const selected = findFolder(categories, destination);
+    if (!selected) return false;
     if (expected.current) return expected.current.id === selected.id;
     await applyCategory(remote, expected, selected, remote.home);
     return current();
@@ -223,12 +229,7 @@ export function registerCategoryChange(
     }
     // A folder may have been renamed or removed since the tree was drawn.
     const selected =
-      destination === null
-        ? null
-        : categories.find(
-            (item) =>
-              item.id === destination?.id && item.name === destination.name,
-          );
+      destination === null ? null : findFolder(categories, destination);
     if (selected === undefined)
       throw new Error(
         t(

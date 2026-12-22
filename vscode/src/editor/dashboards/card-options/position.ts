@@ -1,5 +1,6 @@
 import { isScalar } from "yaml";
 import { optionItem } from "../../completion/completion-items.ts";
+import { typedCards } from "../card-field-position.ts";
 import { probeOption } from "./probe.ts";
 import { coreOptions, coreLists } from "./core.ts";
 import { displayOptions } from "./display.ts";
@@ -20,8 +21,8 @@ export function cardChoices(type: string, key: string, list = false) {
 }
 
 export function cardOptionPosition(text: string, offset: number) {
-  const match = probeOption(text, offset, keys);
-  if (!match) return;
+  const match = probeOption(text, offset, keys, typedCards);
+  if (!match?.type) return;
   const { type, field, start, end, quote, closed, space, list } = match;
   const values = cardChoices(type, field, !!list);
   const first = !values && !list && !quote && start === end;

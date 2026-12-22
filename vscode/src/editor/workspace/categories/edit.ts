@@ -1,6 +1,6 @@
 import { t } from "../../../i18n.ts";
 import { commands, window, type ExtensionContext } from "vscode";
-import { homeHost } from "../../../connection/home.ts";
+import { displayName, homeHost } from "../../../connection/home.ts";
 import type { Remote } from "../../../connection/session.ts";
 import { mapping } from "../../../protocol/values.ts";
 import type { HomeData } from "../../home/home-data.ts";
@@ -62,11 +62,13 @@ export function registerFolderEdits(
     const existing = folders.find((item) => item.id === id);
     if (!existing || existing.name !== name || existing.icon !== icon)
       throw new Error(changed);
+    const { saved } = existing;
 
     const host = homeHost(remote.home);
     let value: string | null | undefined;
     if (change === "rename") {
       const others = folders.filter((item) => item.id !== id);
+      const start = validateName(saved, others) ? name : saved;
       const answer = await window.showInputBox({
         title: `${t("Rename Folder")} · ${name} · ${host}`,
         prompt: t(
@@ -74,12 +76,12 @@ export function registerFolderEdits(
           t(scope),
           remote.name,
         ),
-        value: name,
+        value: start,
         validateInput: (input) => validateName(input, others),
       });
       if (answer === undefined || !here()) return;
       value = answer.trim();
-      if (value === name) return;
+      if (value === start) return;
       const problem = validateName(answer, others);
       if (problem) throw new Error(problem);
     } else if (change === "icon") {
@@ -122,7 +124,7 @@ export function registerFolderEdits(
       result = await remote.client.request("spook/editor/edit_category", {
         scope,
         category_id: id,
-        name,
+        name: saved,
         icon: icon ?? null,
         change,
         value,
@@ -152,7 +154,7 @@ export function registerFolderEdits(
     if (
       !mapping(result) ||
       result.category_id !== id ||
-      result.name !== (change === "rename" ? value : name) ||
+      result.name !== (change === "rename" ? value : saved) ||
       result.icon !== (change === "icon" ? value : (icon ?? null)) ||
       result.deleted !== (change === "delete")
     )
@@ -163,7 +165,7 @@ export function registerFolderEdits(
       change === "delete"
         ? t("Deleted {0}", name)
         : change === "rename"
-          ? t("Renamed {0} to {1}.", name, String(result.name))
+          ? t("Renamed {0} to {1}.", name, displayName(result.name, ""))
           : t("Updated icon for {0}", name);
     window.setStatusBarMessage(`$(check) ${status} · ${host}`, 3500);
   }

@@ -10,7 +10,10 @@ const api =
   export const commands = {}, workspace = {}, window = {};
   export const FileType = { Directory: 2, File: 1 };
   export const FileChangeType = { Created: 1, Deleted: 3 };
-  export const FileSystemError = { FileNotFound: () => new Error("Missing") };
+  export const FileSystemError = {
+    FileNotFound: () => new Error("Missing"),
+    Unavailable: (message) => new Error(message),
+  };
   export const languages = {
     registerWorkspaceSymbolProvider(provider) {
       this.provider = provider;
@@ -131,4 +134,29 @@ test("a catalog invalidated during its first request retries before listing", as
     [["hall.yaml", 1]],
   );
   assert.equal(calls, 2);
+});
+
+test("a folder says why its items cannot be listed instead of looking empty", async (t) => {
+  const root = { scheme: "spook", authority: "mounted", path: "/house" } as Uri;
+  const home = "https://house.example/";
+  const files = workspaceFiles({ root, home }, undefined, () => {});
+  t.after(() => files.dispose());
+  files.update({
+    home,
+    client: {
+      result: { capabilities: ["editor.files"] },
+      async subscribe() {},
+      request: async () => [
+        { kind: "automation", unreadable: "not_editable" },
+        { kind: "script", unreadable: "storage_error" },
+      ],
+    },
+  } as unknown as Remote);
+  const folder = (name: string) => ({ ...root, path: "/house/" + name }) as Uri;
+  await assert.rejects(
+    files.readDirectory(folder("automations")),
+    /automations\.yaml.*unique ID/,
+  );
+  await assert.rejects(files.readDirectory(folder("scripts")), /logs/);
+  assert.deepEqual(await files.readDirectory(folder("dashboards")), []);
 });

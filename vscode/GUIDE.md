@@ -950,6 +950,8 @@ Offline editing continues to work.
 
 - In an automation or script, use **Ctrl+Space** for actions, triggers,
   conditions, fields and targets. Hover over an entity for its latest state.
+  Accepting an action, trigger or condition adds its target and required
+  fields with the cursor on the first one. Undo once to remove them again.
 - Hover over keys in `configuration.yaml`, include tags and `!secret` for
   explanations and documentation, even before connecting.
 - Inside a YAML block scalar (`|` or `>`) in an automation or script, use

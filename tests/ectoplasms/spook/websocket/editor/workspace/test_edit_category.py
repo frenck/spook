@@ -60,6 +60,21 @@ async def test_edit_category(
         assert (await ask(client, command))["error"]["code"] == "conflict"
 
 
+async def test_joined_emoji(
+    hass: HomeAssistant, hass_ws_client: WebSocketGenerator
+) -> None:
+    """An emoji made of several joined ones is a fine name, hidden text is not."""
+    client = await hass_ws_client(hass)
+    await ask(client, CHECK)
+    category = cr.async_get(hass).async_create(scope="automation", name="Hall")
+    command = {**EDIT_CATEGORY, "category_id": category.category_id}
+    cook = "\U0001f9d1\u200d\U0001f373 Cook"
+    result = await ask(client, {**command, "change": "rename", "value": cook})
+    assert result["result"]["name"] == cook
+    hidden = {**command, "name": cook, "change": "rename", "value": "Cook\u202e"}
+    assert (await ask(client, hidden))["error"]["code"] == "invalid_config"
+
+
 async def test_invalid_changes(
     hass: HomeAssistant, hass_ws_client: WebSocketGenerator
 ) -> None:

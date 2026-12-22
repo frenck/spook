@@ -401,3 +401,21 @@ test("a category with a joined emoji does not block changing categories", async 
   assert.doesNotMatch(f.confirmations[0], /\p{Cf}/u);
   assert.match(f.confirmations[0], /Night → .* Cook/);
 });
+
+test("the cleaned name of the home view still finds the saved folder", async () => {
+  const cook = { id: "cook", name: "\u{1f9d1}‍\u{1f373} Cook" };
+  const shown = { id: "cook", name: "\u{1f9d1}\u{1f373} Cook" };
+  const { remote, responses, calls } = fixture();
+  responses.options = { ...available, categories: [cook] };
+  responses.change = { entity_id: ref.id, category: cook };
+  assert.ok(
+    await assignCreatedCategory(remote, ref, created, shown, () => true),
+  );
+  assert.equal(calls.length, 2);
+
+  responses.options = { ...available, categories: [{ ...cook, name: "Chef" }] };
+  assert.equal(
+    await assignCreatedCategory(remote, ref, created, shown, () => true),
+    false,
+  );
+});

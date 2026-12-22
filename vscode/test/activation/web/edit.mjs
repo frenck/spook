@@ -878,12 +878,21 @@ await workbench(testHome, async ({ home, page, command, status, picker }) => {
     .first();
   await watched.waitFor();
   await command("View: Close Editor", "");
-  await watchAction(watched, "Open Definition");
-  await page
+  // Closing the editor moves focus, which can dismiss the menu before Enter.
+  const definition = page
     .locator(".monaco-editor .view-line:visible")
     .filter({ hasText: "Updated" })
-    .first()
-    .waitFor();
+    .first();
+  for (let attempt = 0; ; attempt++) {
+    await watchAction(watched, "Open Definition");
+    try {
+      await definition.waitFor({ timeout: 5000 });
+      break;
+    } catch (error) {
+      if (attempt === 2 || error.name !== "TimeoutError") throw error;
+      await page.keyboard.press("Escape");
+    }
+  }
   await watchAction(watched, "Remove from Watch");
   await watched.waitFor({ state: "hidden" });
   await command("Show Home Assistant Documents");

@@ -24,6 +24,9 @@ if TYPE_CHECKING:
 
 _MAX_FOLDER_NAME: Final = 120
 
+# These hold emoji like a family together, and carry spelling in Persian.
+_JOINERS: Final = "\u200c\u200d"
+
 
 def _assignments(hass: HomeAssistant, scopes: tuple[str, ...]) -> list[dict[str, str]]:
     """Resolve assigned categories in one pass over the entity registry."""
@@ -126,7 +129,10 @@ def _folder_name(value: str | None) -> str:
         or len(value) > _MAX_FOLDER_NAME
         or value in {".", ".."}
         or any(part in value for part in ("/", "\\", "$("))
-        or any(unicodedata.category(char) in {"Cc", "Cf"} for char in value)
+        or any(
+            unicodedata.category(char) in {"Cc", "Cf"} and char not in _JOINERS
+            for char in value
+        )
     ):
         msg = "Enter a valid category name."
         raise InvalidDraftError(msg)

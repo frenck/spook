@@ -40,6 +40,7 @@ const deferred = new Set([
   "src/editor/dashboards/card-fields.ts",
   "src/editor/dashboards/display-fields.ts",
   "src/editor/dashboards/utility-fields.ts",
+  "src/editor/dashboards/entity-rows/fields.ts",
   "src/editor/diagnostics/diagnostics-model.ts",
   "src/editor/explore/home-picker.ts",
   "src/editor/operations/reloads.ts",

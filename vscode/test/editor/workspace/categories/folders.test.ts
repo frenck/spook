@@ -88,7 +88,7 @@ function fixture() {
 test("list existing categories including empty folders within one scope", async () => {
   const { remote, calls } = fixture();
   assert.deepEqual(await categoryFolders(remote, "automation"), [
-    { id: "old", name: "Hallway" },
+    { id: "old", name: "Hallway", saved: "Hallway" },
   ]);
   remote.client.result.capabilities.length = 0;
   assert.deepEqual(await categoryFolders(remote, "script"), []);

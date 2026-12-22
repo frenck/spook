@@ -2,6 +2,7 @@ import { t } from "../../i18n.ts";
 import type { HomeData } from "../home/home-data.ts";
 import { cardAttributes } from "./card-options/live.ts";
 import { cardOptionPosition, cardChoices } from "./card-options/position.ts";
+import { completeInputs } from "../completion/required-command.ts";
 import { optionItem } from "../completion/completion-items.ts";
 import { energyKeyPosition } from "./energy-keys.ts";
 import {
@@ -106,6 +107,7 @@ function staticItems(
     item.filterText = id + " " + t(info.title);
     item.documentation = t(info.description);
     item.insertText = slot.prefix + id + slot.suffix;
+    item.command = completeInputs();
     return item;
   });
 }

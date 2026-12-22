@@ -269,3 +269,52 @@ test("Dutch category edits translate prompts and feedback but preserve the reque
   await h.run(remove, { ...h.folder, children: [{}] });
   assert.match(h.messages[0], /Alleen lege mappen/);
 });
+
+test("a folder with a joined emoji can be renamed, restyled and deleted", async () => {
+  const saved = "\u{1f9d1}‍\u{1f373} Cook‮";
+  const cook = { ...category, name: saved };
+  const label = "\u{1f9d1}\u{1f373} Cook";
+  for (const [command, change, value, reply] of [
+    [rename, "rename", "\u{1f9d1}‍\u{1f373} Chef", {}],
+    [icon, "icon", "mdi:home", { icon: "mdi:home" }],
+    [remove, "delete", null, { deleted: true }],
+  ] as const) {
+    const h = fixture();
+    h.folder.label = label;
+    h.responses[list] = [cook];
+    h.responses[edit] = {
+      ...cook,
+      deleted: false,
+      ...(change === "rename" && { name: value }),
+      ...reply,
+    };
+    window.showInputBox = async (options: InputBoxOptions) => {
+      assert.equal(options.value, label);
+      assert.equal(await options.validateInput!(value!), undefined);
+      return value;
+    };
+    window.showWarningMessage = (
+      _: string,
+      _options: MessageOptions,
+      confirm: string,
+    ) => confirm;
+    await h.run(command);
+    assert.deepEqual(h.errors, []);
+    assert.deepEqual(h.calls.at(-1), [
+      edit,
+      { scope: "script", ...cook, change, value },
+    ]);
+    assert.equal(h.result.refreshes, 1);
+  }
+});
+
+test("renaming starts from the saved name when it is a valid one", async () => {
+  const h = fixture();
+  const name = "\u{1f9d1}‍\u{1f373} Cook";
+  h.folder.label = "\u{1f9d1}\u{1f373} Cook";
+  h.responses[list] = [{ ...category, name }];
+  window.showInputBox = (options: InputBoxOptions) => options.value;
+  await h.run(rename);
+  assert.equal(h.calls.length, 1);
+  assert.deepEqual(h.errors, []);
+});

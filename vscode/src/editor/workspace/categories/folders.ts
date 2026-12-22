@@ -6,21 +6,25 @@ import { mapping } from "../../../protocol/values.ts";
 import type { ExplorerFolder } from "../explorer-model.ts";
 
 type Scope = "automation" | "script";
-type Category = { id: string; name: string; icon?: string };
+// The name is what we show. Home Assistant only accepts a change to the name
+// it saved, which can hold characters we leave out.
+type Category = { id: string; name: string; saved: string; icon?: string };
 
 function category(row: unknown): Category | undefined {
   if (
     !mapping(row) ||
     typeof row.category_id !== "string" ||
+    typeof row.name !== "string" ||
     !/^[a-zA-Z0-9_-]+$/.test(row.category_id)
   )
     return;
   const name = displayName(row.name, "");
   if (!name) return;
   const { icon } = row;
-  if (icon == null) return { id: row.category_id, name };
+  const folder = { id: row.category_id, name, saved: row.name };
+  if (icon == null) return folder;
   if (typeof icon === "string" && icon.trim() && !/[\p{Cc}\p{Cf}]/u.test(icon))
-    return { id: row.category_id, name, icon };
+    return { ...folder, icon };
 }
 
 export async function categoryFolders(
@@ -56,7 +60,9 @@ export function validateName(value: string, folders: Category[]) {
     return t(
       "Enter a single folder name. Home Assistant categories cannot be nested.",
     );
-  if (name !== displayName(name, ""))
+  // Joining characters hold emoji like a family together.
+  const plain = name.replace(/[\u200c\u200d]/gu, "");
+  if (name.length > 120 || plain !== displayName(name, ""))
     return t(
       "Use at most 120 characters without control characters or icon markup.",
     );

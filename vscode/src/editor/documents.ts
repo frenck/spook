@@ -76,6 +76,7 @@ import {
   registerBlueprintAuthoring,
 } from "./blueprints/authoring.ts";
 import { registerActionCompletion } from "./completion/action-completion.ts";
+import { registerRequiredInputs } from "./completion/required-editor.ts";
 import { showYamlDashboard } from "./dashboards/yaml-browser.ts";
 import {
   showDashboard,
@@ -871,6 +872,7 @@ export function registerDocuments(
     registerBlueprintEditing(resolveSource),
     navigation,
     registerActionCompletion(lookup, resolveSource, navigation),
+    registerRequiredInputs(resolveSource),
     registerDocumentation(),
     commands.registerCommand(
       "spook.inspectHoverAttributes",

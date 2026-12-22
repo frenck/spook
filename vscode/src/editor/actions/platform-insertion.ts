@@ -45,21 +45,30 @@ export type PlatformDetails = NonNullable<
   Awaited<ReturnType<typeof platformDetails>>
 >;
 
-export function platformSnippet(
-  { scope, id, fields, target }: PlatformDetails,
-  { prefix, indent }: Pick<TargetSlot, "prefix" | "indent">,
-) {
+export function platformInputs({ id, fields, target }: PlatformDetails) {
   let index = 0;
-  const lines = [
-    "- " + scope + ": " + optionItem({ value: id }, "").insertText,
-  ];
-  if (target) lines.push("  target:", "    " + target + ": $" + ++index);
+  const lines: string[] = [];
+  if (target) lines.push("target:", "  " + target + ": $" + ++index);
   const required = fields.filter((field) => field.required);
   const modern = id.includes(".");
-  if (modern && required.length) lines.push("  options:");
+  if (modern && required.length) lines.push("options:");
   for (const field of required) {
     const key = optionItem({ value: field.id }, "").insertText;
-    lines.push((modern ? "    " : "  ") + key + ": $" + ++index);
+    lines.push((modern ? "  " : "") + key + ": $" + ++index);
   }
+  return lines;
+}
+
+export function platformSnippet(
+  details: PlatformDetails,
+  { prefix, indent }: Pick<TargetSlot, "prefix" | "indent">,
+) {
+  const lines = [
+    "- " +
+      details.scope +
+      ": " +
+      optionItem({ value: details.id }, "").insertText,
+    ...platformInputs(details).map((line) => "  " + line),
+  ];
   return prefix + lines.join("\n" + indent);
 }
