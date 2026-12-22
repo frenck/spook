@@ -202,6 +202,7 @@ def write_extension(
             "media/happy-light.svg",
             "syntaxes/custom-template.tmLanguage.json",
             "syntaxes/jinja.tmLanguage.json",
+            "syntaxes/jinja-language-configuration.json",
             "syntaxes/home-assistant.tmLanguage.json",
             "syntaxes/language-configuration.json",
         ):
@@ -316,6 +317,7 @@ def test_verify_unexpected_file(checkout: Path, name: str) -> None:
         "media/happy-light.svg",
         "syntaxes/custom-template.tmLanguage.json",
         "syntaxes/jinja.tmLanguage.json",
+        "syntaxes/jinja-language-configuration.json",
         "syntaxes/home-assistant.tmLanguage.json",
         "syntaxes/language-configuration.json",
     ],
