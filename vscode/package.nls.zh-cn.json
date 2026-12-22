@@ -266,6 +266,8 @@
   "setting.spook.templates.compareNumbers": "按 Enter 时，为模板中与数字比较的状态添加 `| float`，因为状态始终是文本。",
   "setting.spook.yaml.startListOnNewLine": "将在键后用 `-` 开始输入的列表移到单独一行，并使用正确的缩进。",
   "setting.spook.yaml.startListOnComma": "在值后输入逗号时将其转换为列表，例如 `entity_id: light.hall,`。",
+  "setting.spook.yaml.startTextOnNewLine": "将 `|` 或 `>` 作为值输入时，将光标移到下一行并使用正确的缩进。",
+  "setting.spook.yaml.continueLists": "在实体 ID 等列表项之后按 Enter 时，开始下一个列表项。在空列表项上再次按 Enter 可结束列表。",
   "setting.spook.yaml.quoteStates": "按 Enter 时为 `on` 或 `5` 之类的状态加上引号，因为状态始终是文本。属性保留各自的类型。",
   "setting.spook.yaml.convertDurations": "按 Enter 时将 `5m` 或 `1h30m` 之类的时长转换为 `\"00:05:00\"` 或 `\"01:30:00\"`。",
   "setting.spook.yaml.adjustPastedYaml": "使粘贴的自动化、脚本和仪表板 YAML 适应光标位置：缩进、列表短横线以及 `service` 等旧名称。",

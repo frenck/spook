@@ -1,20 +1,55 @@
 import { t } from "../../../i18n.ts";
-import { CompletionItem, CompletionItemKind, languages, Range } from "vscode";
+import {
+  CompletionItem,
+  CompletionItemKind,
+  languages,
+  Range,
+  type Position,
+  type TextDocument,
+} from "vscode";
 import type { ConfigurationFile } from "../../configuration/file-providers.ts";
 import { configurationYaml } from "../../configuration/sections.ts";
 import { aliasAnalysis } from "./aliases.ts";
+import { read } from "./content.ts";
+
+// Where a new key starts, with or without the first part of a merge.
+const mergeStart = /^ *(?:- +)*(<{0,2}|<<: ?)$/;
+
+// Everything a merge can take, for someone who starts a key.
+function merges(doc: TextDocument, position: Position) {
+  const { text } = doc.lineAt(position);
+  const typed = mergeStart.exec(text.slice(0, position.character))?.[1];
+  if (typed === undefined || text.slice(position.character).trim()) return [];
+
+  // Look at the file as if the merge is there already.
+  const at = doc.offsetAt(position);
+  const start = at - typed.length;
+  const whole = doc.getText();
+  const cursor = start + "<<: *x".length;
+  const complete = read(whole.slice(0, start) + "<<: *x" + whole.slice(at));
+  if (complete.errors.some(({ code }) => code !== "BAD_ALIAS")) return [];
+
+  return aliasAnalysis(complete, cursor).choices.map(({ name, kind }) => {
+    const item = new CompletionItem(
+      "<<: *" + name,
+      CompletionItemKind.Reference,
+    );
+    item.range = new Range(doc.positionAt(start), position);
+    item.detail = t("YAML anchor") + " · " + t(kind);
+    // The keys that belong here come first.
+    item.sortText = "~" + name;
+    return item;
+  });
+}
 
 export function registerAliasCompletion(local: ConfigurationFile) {
   return languages.registerCompletionItemProvider(
     local.selector,
     {
       async provideCompletionItems(doc, position, token) {
-        if (
-          !/\*[\w-]*$/.test(
-            doc.lineAt(position).text.slice(0, position.character),
-          )
-        )
-          return;
+        const before = doc.lineAt(position).text.slice(0, position.character);
+        const alias = /\*[\w-]*$/.test(before);
+        if (!alias && !mergeStart.test(before)) return;
         const version = doc.version;
         const source = await local.source(doc);
         if (
@@ -23,6 +58,7 @@ export function registerAliasCompletion(local: ConfigurationFile) {
           token.isCancellationRequested
         )
           return;
+        if (!alias) return merges(doc, position);
         const syntax = configurationYaml(doc);
         const offset = doc.offsetAt(position);
         if (
@@ -43,5 +79,6 @@ export function registerAliasCompletion(local: ConfigurationFile) {
       },
     },
     "*",
+    "<",
   );
 }

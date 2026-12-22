@@ -15,8 +15,10 @@ import {
   type Position,
   type TextDocument,
 } from "vscode";
+import { isAlias, visit } from "yaml";
 import type { ConfigurationFile } from "../../configuration/file-providers.ts";
 import { cachedAnalysis } from "../../configuration/sections.ts";
+import { contentLines, read } from "./content.ts";
 import { anchors, renameAnchor, type Anchor } from "./index.ts";
 
 type Span = Anchor["uses"][number];
@@ -25,9 +27,10 @@ function range(doc: TextDocument, span: Span) {
   return new Range(doc.positionAt(span.start), doc.positionAt(span.end));
 }
 
-function hasYamlHover(doc: TextDocument) {
-  if (
-    ![
+// Whether the YAML extension of Red Hat looks at this document.
+export function hasYamlExtension(doc: TextDocument) {
+  return (
+    [
       "yaml",
       "home-assistant",
       "yaml-textmate",
@@ -38,12 +41,32 @@ function hasYamlHover(doc: TextDocument) {
       "github-actions-workflow",
       "manifest-yaml",
       "spring-boot-properties-yaml",
-    ].includes(doc.languageId) ||
-    !extensions.getExtension("redhat.vscode-yaml")
-  )
-    return false;
+    ].includes(doc.languageId) &&
+    !!extensions.getExtension("redhat.vscode-yaml")
+  );
+}
+
+function hasYamlHover(doc: TextDocument) {
+  if (!hasYamlExtension(doc)) return false;
   const settings = workspace.getConfiguration("yaml", doc);
   return settings.get("hover", true) && settings.get("hoverAnchor", true);
+}
+
+const mostLines = 12;
+
+// The start of what an alias stands for.
+function anchorContent(text: string, { name, start }: Anchor) {
+  let lines: string[] | undefined;
+  visit(read(text), {
+    Node(_, node) {
+      if (isAlias(node) || node.anchor !== name || !node.range) return;
+      if (node.range[0] < start) return;
+      lines = contentLines(text, node);
+      return visit.BREAK;
+    },
+  });
+  if (!lines?.join("").trim()) return;
+  return lines.length > mostLines ? [...lines.slice(0, mostLines), "…"] : lines;
 }
 
 export function registerAnchorNavigation(local: ConfigurationFile): Disposable {
@@ -151,6 +174,8 @@ export function registerAnchorNavigation(local: ConfigurationFile): Disposable {
         body.appendMarkdown(
           `\n\n${countText(count, "Defined on line {1} · {0} alias", "Defined on line {1} · {0} aliases", line)}`,
         );
+        const lines = anchorContent(doc.getText(), anchor);
+        if (lines) body.appendCodeblock(lines.join("\n"), "yaml");
         return new Hover(
           body,
           range(doc, { start: span.start - 1, end: span.end }),

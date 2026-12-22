@@ -132,7 +132,10 @@ import {
 import { registerFiles } from "./workspace/draft-files.ts";
 import { registerExplorer } from "./workspace/home-explorer.ts";
 import { registerLineEnds } from "./yaml/line-end/typing.ts";
+import { registerEnter } from "./yaml/new-line/enter-typing.ts";
+import { registerAnchorEditing } from "./yaml/anchors/editor.ts";
 import { registerNewLines } from "./yaml/new-line/typing.ts";
+import { registerRewrites } from "./yaml/rewrite/editor.ts";
 import { registerYamlPaste } from "./yaml/paste/provider.ts";
 import { registerYamlEditor } from "./yaml/yaml-editor.ts";
 
@@ -869,6 +872,12 @@ export function registerDocuments(
       void recent.record(draft.home, draft.ref);
   }
 
+  // Home Assistant YAML, with or without a connection.
+  const recognized = async (doc: TextDocument) =>
+    doc.uri.scheme === "spook"
+      ? !!lookup(doc.uri)
+      : doc.languageId === "spook-yaml" || !!(await projects.get(doc));
+
   activeDraftChanged();
   context.subscriptions.push(
     registerInlineDiagnostics(),
@@ -890,11 +899,10 @@ export function registerDocuments(
     navigation,
     registerActionCompletion(lookup, resolveSource, navigation),
     registerRequiredInputs(resolveSource),
-    registerNewLines(async (doc) =>
-      doc.uri.scheme === "spook"
-        ? !!lookup(doc.uri)
-        : doc.languageId === "spook-yaml" || !!(await projects.get(doc)),
-    ),
+    registerNewLines(recognized),
+    registerEnter(recognized),
+    registerRewrites(recognized),
+    registerAnchorEditing(recognized),
     registerEntityFirst(resolveSource),
     registerCardFirst(resolveSource),
     registerNamedTemplates(resolveSource),

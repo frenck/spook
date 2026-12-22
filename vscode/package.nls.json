@@ -266,6 +266,8 @@
   "setting.spook.templates.compareNumbers": "Add `| float` to a state that a template compares with a number when you press Enter, because states are always text.",
   "setting.spook.yaml.startListOnNewLine": "Move a list you start typing behind a key, with `-`, to its own line at the right indentation.",
   "setting.spook.yaml.startListOnComma": "Turn a value into a list when you type a comma behind it, like `entity_id: light.hall,`.",
+  "setting.spook.yaml.startTextOnNewLine": "Move the cursor to the next line, with the right indentation, when you type `|` or `>` as a value.",
+  "setting.spook.yaml.continueLists": "Start the next item when you press Enter behind an item of a list, like an entity ID. Press Enter again on the empty item to end the list.",
   "setting.spook.yaml.quoteStates": "Put quotes around a state like `on` or `5` when you press Enter, because states are always text. Attributes keep their own type.",
   "setting.spook.yaml.convertDurations": "Turn a duration like `5m` or `1h30m` into `\"00:05:00\"` or `\"01:30:00\"` when you press Enter.",
   "setting.spook.yaml.adjustPastedYaml": "Fit pasted automation, script and dashboard YAML to the place of the cursor: indentation, list dashes and old names like `service`.",

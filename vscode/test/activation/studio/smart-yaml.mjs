@@ -63,7 +63,41 @@ export async function checkSmartYaml(page) {
     await reads(trigger + "to:\n      - home\n      - on");
     await keyboard.press("Escape");
     await keyboard.press("Enter");
+    await reads(trigger + 'to:\n      - home\n      - "on"\n      -');
+    // An empty item ends the list. The next key goes below "to".
+    await keyboard.press("Escape");
+    await keyboard.press("Enter");
     await reads(trigger + 'to:\n      - home\n      - "on"');
+    await keyboard.type("id: x");
+    await reads(trigger + 'to:\n      - home\n      - "on"\n    id: x');
+    await finish();
+  }
+
+  // Every Enter lands where the next line goes, also behind a dash.
+  for (const delay of [100, 0]) {
+    await start("alias: Smart\nactions:\n  ");
+    const rows = ["- if:", "- condition: a", "id: b", "- condition: c"];
+    for (const row of rows) {
+      await keyboard.type(row, { delay });
+      await keyboard.press("Escape");
+      await keyboard.press("Enter");
+      // Nobody types the next line within a few milliseconds.
+      await page.waitForTimeout(150);
+    }
+    await reads(
+      "alias: Smart\nactions:\n  - if:\n      - condition: a\n" +
+        "        id: b\n      - condition: c",
+    );
+    await finish();
+  }
+
+  // The text gets its line right away, also for who types |- or Enter.
+  for (const typed of ["text: |", "text: |-", "text: >\n"]) {
+    await start("alias: Smart\nvariables:\n  ");
+    await keyboard.type(typed, { delay: 150 });
+    await page.waitForTimeout(150);
+    await keyboard.type("Hello", { delay: 50 });
+    await reads("alias: Smart\nvariables:\n  " + typed.trim() + "\n    Hello");
     await finish();
   }
 
@@ -216,6 +250,39 @@ export async function checkSmartYaml(page) {
     actions +
       "- choose:\n      - conditions: []\n        sequence:\n          - delay: 1",
   );
+  await finish();
+
+  const quoted = "alias: Smart\nvariables:\n  lit: ";
+  await start(quoted + '"{{ is_state(1, 2) }}"');
+  await refactor("Convert to a > text block");
+  await reads(quoted + ">-\n    {{ is_state(1, 2) }}");
+  await refactor("Convert to quoted text");
+  await reads(quoted + '"{{ is_state(1, 2) }}"');
+  await finish();
+
+  await start(quoted + "{a: 1, b: [x, y]}");
+  await refactor("Convert to separate lines");
+  await reads(quoted.trim() + "\n    a: 1\n    b:\n      - x\n      - y");
+  await finish();
+
+  await start(
+    "alias: Smart\nvariables:\n  one: &one\n    a: 1\n  two:\n    <<: *one\n    b: 2",
+  );
+  await keyboard.press("ArrowUp");
+  await refactor("Replace all aliases and anchors");
+  await reads(
+    "alias: Smart\nvariables:\n  one:\n    a: 1\n  two:\n    a: 1\n    b: 2",
+  );
+  await finish();
+
+  // A tab looks like the spaces that replace it. Only its error goes away.
+  const errors = page.locator(".monaco-editor .squiggly-error:visible");
+  const complete = "alias: Smart\ntriggers: []\nactions: []\nvariables:\n";
+  await start(complete + "\tone: 1\n\ttwo: 2");
+  await errors.first().waitFor();
+  await refactor("Replace tabs with spaces");
+  await expect(errors).toHaveCount(0);
+  await reads(complete + "  one: 1\n  two: 2");
   await finish();
 
   await start(actions + "- delay: 5");

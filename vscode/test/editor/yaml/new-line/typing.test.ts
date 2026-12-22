@@ -136,3 +136,64 @@ test("the comma has its own setting", async () => {
     settings.clear();
   }
 });
+
+for (const [marked, result] of [
+  ["a: ¦|", "a: |\n  "],
+  ["a: ¦>", "a: >\n  "],
+  ["- ¦|", "- |\n  "],
+  ["- a: ¦|\n  b: 1", "- a: |\n    \n  b: 1"],
+])
+  test("a text starts on its own line: " + marked, async () => {
+    const typed = marked[marked.indexOf("¦") + 1];
+    assert.equal(await type(marked, { typed }), result);
+  });
+
+for (const marked of [
+  "a: ¦|\n  there already",
+  "a: b ¦|",
+  "a: '¦|'",
+  "a: |\n  b: ¦>",
+  "a: {{ b ¦|",
+])
+  test("this is not the start of a text: " + marked, async () => {
+    const typed = marked[marked.indexOf("¦") + 1];
+    assert.equal(await type(marked, { typed }), marked.replace("¦", ""));
+  });
+
+test("what people type behind | still ends up right", async () => {
+  const start = async () => {
+    const editor = openEditor("a: |", () => registerNewLines(async () => true));
+    await editor.typed("|", 3);
+    return editor;
+  };
+  const text = "a: |\n  ";
+
+  const enter = await start();
+  await enter.typed("\n  ", text.length, true);
+  assert.equal(enter.text(), text);
+  // Only that first one.
+  await enter.typed("\n  ", text.length, true);
+  assert.equal(enter.text(), text + "\n  ");
+
+  const strip = await start();
+  await strip.typed("-", text.length, true);
+  assert.equal(strip.text(), "a: |-\n  ");
+  await strip.typed("\n  ", text.length + 1, true);
+  assert.equal(strip.text(), "a: |-\n  ");
+
+  const list = await start();
+  await list.typed("-", text.length, true);
+  await list.typed(" ", text.length + 1, true);
+  assert.equal(list.text(), "a: |\n  - ");
+});
+
+test("the text has its own setting, and keeps a sign typed fast", async () => {
+  const refuse = (text: string) => text + "-";
+  assert.equal(await type("a: ¦|", { typed: "|", refuse }), "a: |-\n  ");
+  settings.set("spook.yaml.startTextOnNewLine", false);
+  try {
+    assert.equal(await type("a: ¦|", { typed: "|" }), "a: |");
+  } finally {
+    settings.clear();
+  }
+});

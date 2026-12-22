@@ -266,6 +266,8 @@
   "setting.spook.templates.compareNumbers": "`| float` hinter einen Zustand setzen, den ein Template mit einer Zahl vergleicht, wenn du die Eingabetaste drückst, denn Zustände sind immer Text.",
   "setting.spook.yaml.startListOnNewLine": "Eine Liste, die du mit `-` hinter einem Schlüssel zu tippen beginnst, mit der richtigen Einrückung in eine eigene Zeile setzen.",
   "setting.spook.yaml.startListOnComma": "Einen Wert in eine Liste umwandeln, wenn du ein Komma dahinter tippst, wie bei `entity_id: light.hall,`.",
+  "setting.spook.yaml.startTextOnNewLine": "Den Cursor mit der richtigen Einrückung in die nächste Zeile setzen, wenn du `|` oder `>` als Wert tippst.",
+  "setting.spook.yaml.continueLists": "Den nächsten Eintrag beginnen, wenn du hinter einem Listeneintrag wie einer Entitäts-ID die Eingabetaste drückst. Drücke sie beim leeren Eintrag noch einmal, um die Liste zu beenden.",
   "setting.spook.yaml.quoteStates": "Einen Zustand wie `on` oder `5` in Anführungszeichen setzen, wenn du die Eingabetaste drückst, denn Zustände sind immer Text. Attribute behalten ihren eigenen Typ.",
   "setting.spook.yaml.convertDurations": "Eine Dauer wie `5m` oder `1h30m` in `\"00:05:00\"` oder `\"01:30:00\"` umwandeln, wenn du die Eingabetaste drückst.",
   "setting.spook.yaml.adjustPastedYaml": "Eingefügtes YAML für Automationen, Skripte und Dashboards an die Cursorposition anpassen: Einrückung, Listenstriche und alte Namen wie `service`.",

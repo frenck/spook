@@ -12,7 +12,8 @@ import { registerConfigurationFolder } from "./add-folder.ts";
 import { registerDashboardLinks } from "../dashboards/route-references.ts";
 import { flowContext } from "./package-scope.ts";
 import { aliasAnalysis } from "../yaml/anchors/aliases.ts";
-import { anchorProblems } from "../yaml/anchors/index.ts";
+import { anchorProblems, anchors } from "../yaml/anchors/index.ts";
+import { hasYamlExtension } from "../yaml/anchors/navigation.ts";
 import { syntaxProblems } from "../yaml/syntax-problems.ts";
 import {
   includeDiagnostics,
@@ -29,6 +30,7 @@ import {
   CompletionItemKind,
   Diagnostic,
   DiagnosticSeverity,
+  DiagnosticTag,
   Hover,
   languages,
   Location,
@@ -248,6 +250,20 @@ export function registerConfiguration(
           item.code = issue.code;
           diagnostics.push(item);
         }
+        // Red Hat reports these as well.
+        const unused = hasYamlExtension(doc)
+          ? []
+          : anchors(text).filter(({ uses }) => !uses.length);
+        for (const { name, start, end } of unused) {
+          const item = new Diagnostic(
+            new Range(doc.positionAt(start - 1), doc.positionAt(end)),
+            t("Nothing in this file uses &{0}.", name),
+            DiagnosticSeverity.Hint,
+          );
+          item.code = "anchor.unused";
+          item.tags = [DiagnosticTag.Unnecessary];
+          diagnostics.push(item);
+        }
       }
       const area = source.data.area(source.path);
       const migrations = await migrationsAt(doc, source, live, (data) => {
@@ -340,7 +356,9 @@ export function registerConfiguration(
         const item = new Diagnostic(
           range(doc, problem),
           problem.message,
-          problem.warning ? DiagnosticSeverity.Warning : DiagnosticSeverity.Error,
+          problem.warning
+            ? DiagnosticSeverity.Warning
+            : DiagnosticSeverity.Error,
         );
         item.code = problem.code;
         diagnostics.push(item);

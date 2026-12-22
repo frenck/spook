@@ -53,15 +53,15 @@
     },
     {
       "id": "drafts-and-saving",
-      "hash": "c8b21858ff6e25d7",
-      "source": "6c86e3821f02e17b",
+      "hash": "3825acf0b1344f75",
+      "source": "6f1b66f32439c1f4",
       "glossary": {
         "File": "ファイル",
         "Save": "保存",
         "scene": "シーン"
       },
-      "model": "claude-opus-5-5 (manual)",
-      "date": "2026-12-21"
+      "model": "manual",
+      "date": "2026-12-22"
     },
     {
       "id": "check-before-you-save",

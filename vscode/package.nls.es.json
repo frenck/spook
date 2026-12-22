@@ -266,6 +266,8 @@
   "setting.spook.templates.compareNumbers": "Añadir `| float` a un estado que una plantilla compara con un número al pulsar Intro, porque los estados siempre son texto.",
   "setting.spook.yaml.startListOnNewLine": "Mover una lista que empiezas a escribir con `-` detrás de una clave a su propia línea, con la sangría correcta.",
   "setting.spook.yaml.startListOnComma": "Convertir un valor en una lista cuando escribes una coma detrás, como en `entity_id: light.hall,`.",
+  "setting.spook.yaml.startTextOnNewLine": "Mover el cursor a la línea siguiente, con la sangría correcta, cuando escribes `|` o `>` como valor.",
+  "setting.spook.yaml.continueLists": "Empezar el siguiente elemento al pulsar Intro detrás de un elemento de una lista, como un ID de entidad. Pulsa Intro otra vez en el elemento vacío para terminar la lista.",
   "setting.spook.yaml.quoteStates": "Poner comillas a un estado como `on` o `5` al pulsar Intro, porque los estados siempre son texto. Los atributos conservan su propio tipo.",
   "setting.spook.yaml.convertDurations": "Convertir una duración como `5m` o `1h30m` en `\"00:05:00\"` o `\"01:30:00\"` al pulsar Intro.",
   "setting.spook.yaml.adjustPastedYaml": "Adaptar el YAML de automatizaciones, scripts y paneles que pegas al lugar del cursor: sangría, guiones de lista y nombres antiguos como `service`.",

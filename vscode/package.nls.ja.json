@@ -266,6 +266,8 @@
   "setting.spook.templates.compareNumbers": "状態は常にテキストなので、Enter を押すと、テンプレートで数値と比較している状態に `| float` を追加します。",
   "setting.spook.yaml.startListOnNewLine": "キーの後ろに `-` で入力し始めたリストを、正しいインデントで独立した行に移動します。",
   "setting.spook.yaml.startListOnComma": "`entity_id: light.hall,` のように値の後ろにカンマを入力すると、リストに変換します。",
+  "setting.spook.yaml.startTextOnNewLine": "値として `|` または `>` を入力すると、正しいインデントで次の行にカーソルを移動します。",
+  "setting.spook.yaml.continueLists": "エンティティ ID などのリスト項目の後ろで Enter を押すと、次の項目を開始します。空の項目でもう一度 Enter を押すと、リストを終了します。",
   "setting.spook.yaml.quoteStates": "状態は常にテキストなので、Enter を押すと `on` や `5` などの状態を引用符で囲みます。属性は元の型のままです。",
   "setting.spook.yaml.convertDurations": "Enter を押すと、`5m` や `1h30m` などの時間を `\"00:05:00\"` や `\"01:30:00\"` に変換します。",
   "setting.spook.yaml.adjustPastedYaml": "貼り付けたオートメーション、スクリプト、ダッシュボードの YAML をカーソル位置に合わせます。インデント、リストのハイフン、`service` などの古い名前が対象です。",

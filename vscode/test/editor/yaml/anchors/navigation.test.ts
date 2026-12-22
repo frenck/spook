@@ -17,6 +17,7 @@ const api =
    constructor(value){this.value=value}
    appendText(text){this.value+=text;return this}
    appendMarkdown(text){this.value+=text;return this}
+   appendCodeblock(text){this.value+="\\n"+text;return this}
  }
  export class Disposable {static from(...items){return {dispose(){for(const item of items)item.dispose()}}}}
 `);
@@ -171,12 +172,12 @@ test("rename only names, rejecting collisions and stale requests", async () => {
   assert.equal(await api.prepareRename(doc, def, token), undefined);
 });
 
-test("show counts without values and yield to enabled Red Hat YAML anchor hovers", async () => {
+test("show the count and content, and yield to enabled Red Hat YAML anchor hovers", async () => {
   const { api, doc, use, state } = host();
   const hover = () => api.provideHover(doc, use, token);
   const shown = await hover();
   assert.match(shown.body.value, /base.*\n\nDefined on line 2 · 2 aliases/);
-  assert.doesNotMatch(shown.body.value, /private_value/);
+  assert.match(shown.body.value, /\n\{name: private_value\}$/);
   assert.equal(name(shown), "*base");
   state.installed = true;
   assert.equal(await hover(), undefined);

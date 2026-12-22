@@ -17,6 +17,19 @@ export function templateMove(text: string, opening: number): Move | undefined {
     return { start: opening, end: opening, text: ">\n" + value.indent };
 }
 
+// Start the text of | or > on the line below, where it has to be anyway.
+export function textMove(text: string, sign: number): Move | undefined {
+  // From someone who types fast, the minus of |- can be there already.
+  const typed = /^[|>][-+]?(?=\r?\n|$)/.exec(text.slice(sign))?.[0];
+  const value = typed && valueAt(text, sign);
+  if (value)
+    return {
+      start: sign,
+      end: sign + typed.length,
+      text: typed + "\n" + value.indent,
+    };
+}
+
 // These take a list, and never a negative number. Behind any other key, wait
 // for the space that makes it a list item.
 const listKeys = new Set([

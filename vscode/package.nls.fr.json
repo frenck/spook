@@ -266,6 +266,8 @@
   "setting.spook.templates.compareNumbers": "Ajouter `| float` à un état qu’un modèle compare à un nombre lorsque vous appuyez sur Entrée, car les états sont toujours du texte.",
   "setting.spook.yaml.startListOnNewLine": "Placer une liste que vous commencez à saisir avec `-` après une clé sur sa propre ligne, avec la bonne indentation.",
   "setting.spook.yaml.startListOnComma": "Transformer une valeur en liste lorsque vous saisissez une virgule après elle, comme dans `entity_id: light.hall,`.",
+  "setting.spook.yaml.startTextOnNewLine": "Placer le curseur sur la ligne suivante, avec la bonne indentation, lorsque vous saisissez `|` ou `>` comme valeur.",
+  "setting.spook.yaml.continueLists": "Commencer l’élément suivant lorsque vous appuyez sur Entrée après un élément de liste, comme un ID d’entité. Appuyez encore sur Entrée sur l’élément vide pour terminer la liste.",
   "setting.spook.yaml.quoteStates": "Mettre entre guillemets un état comme `on` ou `5` lorsque vous appuyez sur Entrée, car les états sont toujours du texte. Les attributs gardent leur propre type.",
   "setting.spook.yaml.convertDurations": "Convertir une durée comme `5m` ou `1h30m` en `\"00:05:00\"` ou `\"01:30:00\"` lorsque vous appuyez sur Entrée.",
   "setting.spook.yaml.adjustPastedYaml": "Adapter le YAML d'automatisations, de scripts et de tableaux de bord collé à l'emplacement du curseur : indentation, tirets de liste et anciens noms comme `service`.",

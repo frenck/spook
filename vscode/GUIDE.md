@@ -919,6 +919,15 @@ has its own anchors. Spook flags references that cross that boundary,
 point forward or refer back to an enclosing anchor. Formatting preserves
 supported anchors and merge order. Spook leaves ambiguous merges alone.
 
+Where a key starts, `<<: *name` completes as a whole. Hover over an anchor or
+alias to see what it stands for. An anchor that nothing in the file uses is
+faded, with a **Quick Fix** to remove it.
+
+**Refactor…** on an alias or merge replaces it with its content. In a merge, the
+keys that are there already win. On YAML that occurs more than once in the file,
+**Reuse repeated YAML** gives the first one an anchor and turns the others into
+aliases. Occurrences with comments stay as they are.
+
 Run **Spook: Copy YAML Path** on a field. **Spook: Go to YAML Path…**
 accepts that path or a Home Assistant validation error. If the error uses
 a path relative to one automation or script, put the cursor in that item
@@ -1381,6 +1390,9 @@ Home Assistant saves the parsed values and can change the formatting. A
 hash inside quoted text or a block of template text stays part of the value.
 These warnings do not apply to ordinary YAML files.
 
+Paste YAML with anchors in a managed draft, and the **Quick Fix** on an anchor or
+alias writes all of them out. The result means the same, and survives the save.
+
 Before saving to a managed object, Spook warns about new comments, anchors
 and YAML directives Home Assistant will discard. You can acknowledge those
 specific changes for this object. Auto Save keeps the draft locally without
@@ -1733,6 +1745,11 @@ Type a comma behind a single value, such as `entity_id: light.hall,` or
 `to: home,`, and it becomes a list with the cursor at the next item. Turn off
 `spook.yaml.startListOnComma` to keep your comma.
 
+Type `|` or `>` as a value, and the cursor goes to the next line, where the text
+starts. A `-` or `+` right behind it still becomes `|-` or `|+`, and an Enter
+out of habit adds no empty line. Turn off `spook.yaml.startTextOnNewLine` to
+press Enter yourself.
+
 When you press Enter, Spook finishes the line you leave. A state that YAML
 would read as something else, such as `on` or `5`, gets quotes. This covers
 `to`, `from`, `not_to`, `not_from` and `state` in state triggers and
@@ -1742,6 +1759,27 @@ when you add `attribute` later. `to: null` stays as it is. A duration such as
 `5m`, `1h30m` or `10 minutes` becomes a time behind `for`, `delay` and
 `timeout`. Turn off `spook.yaml.quoteStates` or `spook.yaml.convertDurations`
 to leave them as typed.
+
+Enter also puts the cursor where the next line goes. Behind
+`- action: light.turn_on` that is below `action`, not below the dash. Behind
+`|` or `>`, also with a sign like `|-`, it is where the text starts. Type a dash
+below a finished step, and it moves back to the list of steps. Set
+`editor.autoIndent` to `none` to do the indentation yourself.
+
+Behind an item of a list, such as an entity ID, Enter starts the next item.
+Press Enter again on the empty item to end the list. Turn off
+`spook.yaml.continueLists` to type every dash yourself.
+
+Press Ctrl+. (Cmd+. on macOS) on a value to write it in another way:
+
+- A template, a long text or a text with line breaks in it goes to a `|` or `>`
+  block, and from a block back to quotes. The text itself stays exactly the
+  same, so a block without a line break at the end gets a sign: `>-`.
+- `{a: 1, b: 2}` and `[a, b]` become normal lines, with everything inside them.
+  Spook leaves brackets with comments, tags or anchors inside alone.
+
+On a line that starts with a tab, the quick fix **Replace tabs with spaces**
+repairs the indentation of the whole file. Tabs inside a text stay.
 
 Paste steps, triggers, conditions, cards, sections or views on an empty line,
 and Spook gives them the indentation and dashes they need there. Old names such as `service` and

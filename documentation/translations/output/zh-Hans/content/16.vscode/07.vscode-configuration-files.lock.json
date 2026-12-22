@@ -66,8 +66,8 @@
     },
     {
       "id": "what-spook-understands",
-      "hash": "a1f42465a24693a4",
-      "source": "90562261ac96eff0",
+      "hash": "aabec10bdc6f7e79",
+      "source": "cb427814bb9aeb01",
       "glossary": {
         "automation": "自动化",
         "blueprint": "蓝图",
@@ -81,8 +81,8 @@
         "trigger": "触发条件",
         "trigger ID": "触发条件标识符"
       },
-      "model": "claude-opus-5-5 (manual)",
-      "date": "2026-12-21"
+      "model": "manual",
+      "date": "2026-12-22"
     },
     {
       "id": "check-reload-restart",

@@ -266,6 +266,8 @@
   "setting.spook.templates.compareNumbers": "Adicionar `| float` a um estado que um template compara com um número quando você pressiona Enter, porque estados são sempre texto.",
   "setting.spook.yaml.startListOnNewLine": "Mover uma lista que você começa a digitar com `-` após uma chave para uma linha própria, com o recuo correto.",
   "setting.spook.yaml.startListOnComma": "Transformar um valor em lista quando você digita uma vírgula depois dele, como em `entity_id: light.hall,`.",
+  "setting.spook.yaml.startTextOnNewLine": "Mover o cursor para a próxima linha, com o recuo certo, quando você digita `|` ou `>` como valor.",
+  "setting.spook.yaml.continueLists": "Começar o próximo item quando você pressiona Enter depois de um item de lista, como um ID de entidade. Pressione Enter de novo no item vazio para terminar a lista.",
   "setting.spook.yaml.quoteStates": "Colocar aspas em um estado como `on` ou `5` quando você pressiona Enter, porque estados são sempre texto. Atributos mantêm o próprio tipo.",
   "setting.spook.yaml.convertDurations": "Converter uma duração como `5m` ou `1h30m` em `\"00:05:00\"` ou `\"01:30:00\"` quando você pressiona Enter.",
   "setting.spook.yaml.adjustPastedYaml": "Adaptar o YAML de automações, scripts e painéis colado ao lugar do cursor: recuo, traços de lista e nomes antigos como `service`.",

@@ -266,6 +266,8 @@
   "setting.spook.templates.compareNumbers": "Aggiunge `| float` a uno stato che un modello confronta con un numero quando premi Invio, perché gli stati sono sempre testo.",
   "setting.spook.yaml.startListOnNewLine": "Sposta un elenco che inizi a digitare con `-` dopo una chiave su una riga propria, con il rientro corretto.",
   "setting.spook.yaml.startListOnComma": "Trasforma un valore in un elenco quando digiti una virgola dopo di esso, come in `entity_id: light.hall,`.",
+  "setting.spook.yaml.startTextOnNewLine": "Sposta il cursore alla riga successiva, con il rientro giusto, quando digiti `|` o `>` come valore.",
+  "setting.spook.yaml.continueLists": "Inizia l’elemento successivo quando premi Invio dopo un elemento di un elenco, come un ID entità. Premi di nuovo Invio sull’elemento vuoto per terminare l’elenco.",
   "setting.spook.yaml.quoteStates": "Mette tra virgolette uno stato come `on` o `5` quando premi Invio, perché gli stati sono sempre testo. Gli attributi mantengono il proprio tipo.",
   "setting.spook.yaml.convertDurations": "Converte una durata come `5m` o `1h30m` in `\"00:05:00\"` o `\"01:30:00\"` quando premi Invio.",
   "setting.spook.yaml.adjustPastedYaml": "Adatta il codice YAML incollato di automazioni, script e plance alla posizione del cursore: rientro, trattini degli elenchi e vecchi nomi come `service`.",

@@ -266,6 +266,8 @@
   "setting.spook.templates.compareNumbers": "Zet `| float` achter een status die een template met een getal vergelijkt als je op Enter drukt, want statussen zijn altijd tekst.",
   "setting.spook.yaml.startListOnNewLine": "Zet een lijst die je met `-` achter een sleutel begint te typen op een eigen regel, met de juiste inspringing.",
   "setting.spook.yaml.startListOnComma": "Maak van een waarde een lijst als je er een komma achter typt, zoals `entity_id: light.hall,`.",
+  "setting.spook.yaml.startTextOnNewLine": "Zet de cursor op de volgende regel, met de juiste inspringing, als je `|` of `>` als waarde typt.",
+  "setting.spook.yaml.continueLists": "Begin aan het volgende item als je op Enter drukt achter een item van een lijst, zoals een entiteits-ID. Druk nog eens op Enter bij het lege item om de lijst te beëindigen.",
   "setting.spook.yaml.quoteStates": "Zet aanhalingstekens om een status zoals `on` of `5` als je op Enter drukt, want statussen zijn altijd tekst. Attributen houden hun eigen type.",
   "setting.spook.yaml.convertDurations": "Maak van een tijdsduur zoals `5m` of `1h30m` `\"00:05:00\"` of `\"01:30:00\"` als je op Enter drukt.",
   "setting.spook.yaml.adjustPastedYaml": "Pas geplakte YAML voor automatiseringen, scripts en dashboards aan de plek van de cursor aan: inspringing, streepjes en oude namen zoals `service`.",

@@ -3630,6 +3630,18 @@
           "scope": "resource",
           "markdownDescription": "%setting.spook.yaml.startListOnComma%"
         },
+        "spook.yaml.startTextOnNewLine": {
+          "type": "boolean",
+          "default": true,
+          "scope": "resource",
+          "markdownDescription": "%setting.spook.yaml.startTextOnNewLine%"
+        },
+        "spook.yaml.continueLists": {
+          "type": "boolean",
+          "default": true,
+          "scope": "resource",
+          "markdownDescription": "%setting.spook.yaml.continueLists%"
+        },
         "spook.yaml.quoteStates": {
           "type": "boolean",
           "default": true,

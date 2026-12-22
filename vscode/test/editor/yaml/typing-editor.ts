@@ -90,7 +90,13 @@ export function openEditor(
   }
   function refused() {
     if (!refuse) return false;
+    const lines = text.split("\n").length;
     text = refuse(text);
+    // The cursor goes along with every Enter in what was typed.
+    selection.active = selection.active.translate(
+      text.split("\n").length - lines,
+      0,
+    );
     document.version++;
     refuse = undefined;
     return true;
@@ -107,6 +113,8 @@ export function openEditor(
       change({
         replace: (range: Record<string, Position>, value: string) =>
           edits.push([range, value]),
+        insert: (at: Position, value: string) =>
+          edits.push([{ start: at, end: at }, value]),
         delete: (range: Record<string, Position>) => edits.push([range, ""]),
       });
       edits.sort(([a], [b]) => offsetAt(b.start) - offsetAt(a.start));
@@ -130,6 +138,15 @@ export function openEditor(
   return {
     document,
     text: () => text,
+    // Change something else while the code under test is still looking.
+    replace(from: number, to: number, value: string) {
+      const range = new vscode.Range(positionAt(from), positionAt(to));
+      replace(range, value);
+      void vscode.listeners[0]({
+        document,
+        contentChanges: [{ text: value, range }],
+      });
+    },
     // Report what was typed at this offset. It is in the text already, unless
     // insert puts it there first.
     async typed(value: string, offset: number, insert = false) {
