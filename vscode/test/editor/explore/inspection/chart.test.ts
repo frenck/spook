@@ -132,3 +132,31 @@ test("narrowing history keeps keyboard and accessible selection on a visible rea
   key("ArrowRight");
   assert.match(svg.props.get("aria-valuetext")!, /^30 /);
 });
+
+test("a meter that counts far still gets a different number on every line", () => {
+  const axis = (...states: string[]) => {
+    const { root, render } = host();
+    const items = states.map((state, i) => ({ state, timestamp: i * 100 }));
+    render({ ...period, items, unit: "kWh" });
+    return root.children[1].children
+      .filter((n) => n.tag === "text")
+      .map((n) => n.textContent)
+      .filter((label) => !label.includes(":")); // The times below the chart.
+  };
+  assert.deepEqual(axis("12345.6", "12346.6"), [
+    "12,345.6",
+    "12,346.1",
+    "12,346.6",
+  ]);
+  assert.deepEqual(axis("1234567", "1234587"), [
+    "1,234,567",
+    "1,234,577",
+    "1,234,587",
+  ]);
+  assert.deepEqual(axis("0", "0.0004"), ["0", "0.0002", "0.0004"]);
+
+  // A flat line has no span to follow.
+  assert.deepEqual(axis("12345.67"), ["12,345.67"]);
+  assert.deepEqual(axis("21.299999237"), ["21.3"]);
+  assert.deepEqual(axis("0.00042"), ["0.00042"]);
+});

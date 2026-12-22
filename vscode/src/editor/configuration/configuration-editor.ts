@@ -134,6 +134,10 @@ export function registerConfiguration(
     selector.pattern,
     changed,
     options.onConfigurationCreated,
+    (folder) => {
+      projects.invalidate(folder);
+      refreshFolder(folder);
+    },
   );
   let timer: ReturnType<typeof setTimeout> | undefined;
 

@@ -41,6 +41,7 @@ const api =
     registerFileSystemProvider(scheme,provider,options){Object.assign(state,{scheme,provider,options})},
     onDidChangeTextDocument(fn){state.change=fn},
     onDidOpenTextDocument(fn){state.open=fn},
+    onDidSaveTextDocument(fn){state.saved=fn},
     onDidCloseTextDocument(fn){state.close=fn},
     async openTextDocument(uri){
       const size=state.provider.stat(uri).size;
@@ -326,3 +327,38 @@ for (const [name, before, after, shown] of [
     });
     assert.match(server.text, /mine/);
   });
+
+test("an undo during a save shows what Home Assistant really has", async () => {
+  const server = { text: "a: 1\n" };
+  const { state, provider, file, workspace } = start(server);
+  await provider.readFile(file);
+  const doc = editor(file, "a: 2\n", true);
+  workspace.textDocuments = [doc];
+  state.change({ document: doc });
+
+  // VS Code calls the earlier text saved, while the newer one is on its way.
+  const saving = provider.writeFile(file, bytes(doc.text), overwrite);
+  Object.assign(doc, { text: "a: 1\n", isDirty: false });
+  state.change({ document: doc });
+  await saving;
+  const { mtime } = await provider.stat(file);
+  state.events.length = 0;
+  state.saved(doc);
+  assert.deepEqual(state.events, [{ type: 1, uri: file }]);
+  assert.ok((await provider.stat(file)).mtime > mtime);
+
+  // The clean editor reads the file again, and the next edit is a normal one.
+  doc.text = new TextDecoder().decode(await provider.readFile(file));
+  state.change({ document: doc });
+  assert.equal(doc.text, "a: 2\n");
+  Object.assign(doc, { text: "a: 3\n", isDirty: true });
+  state.change({ document: doc });
+  await provider.writeFile(file, bytes(doc.text), overwrite);
+  assert.equal(server.text, "a: 3\n");
+
+  // An ordinary save has nothing to read again.
+  doc.isDirty = false;
+  state.events.length = 0;
+  state.saved(doc);
+  assert.deepEqual(state.events, []);
+});

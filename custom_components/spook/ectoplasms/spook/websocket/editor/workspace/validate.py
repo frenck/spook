@@ -29,6 +29,7 @@ if TYPE_CHECKING:
 
 _MAX_ISSUES: Final = 100
 _MAX_DEPTH: Final = 64
+_SCENE_WRAPPER: Final = ["states", 0]
 _DASHBOARD_PATHS: Final = {
     "lovelace_config_strategy_without_type": ["strategy", "type"],
     "lovelace_config_views_not_a_list": ["views"],
@@ -46,11 +47,18 @@ def _error(message: str, path: list[str | int]) -> dict[str, Any]:
     }
 
 
-def _errors(error: probatio.Invalid | HomeAssistantError) -> Iterator[dict[str, Any]]:
+def _errors(
+    error: probatio.Invalid | HomeAssistantError, config: dict[str, Any]
+) -> Iterator[dict[str, Any]]:
     """Use Home Assistant's paths and secret redaction, omitting raw values."""
     for info in iter_validation_errors(error):
         item = validation_error_as_dict(info)
-        yield _error(item["message"], item["path"])
+        path = item["path"]
+        # Home Assistant wraps a single scene in a list of states before it
+        # checks it. The draft has no such list.
+        if path[:2] == _SCENE_WRAPPER and "states" not in config:
+            path = path[2:]
+        yield _error(item["message"], path)
 
 
 async def _issues(
@@ -78,7 +86,7 @@ async def _issues(
         try:
             await async_check_config(hass, kind, key, deepcopy(config))
         except (probatio.Invalid, HomeAssistantError) as err:
-            return list(islice(_errors(err), _MAX_ISSUES + 1))
+            return list(islice(_errors(err, config), _MAX_ISSUES + 1))
     if kind == "scene":
         return []
     return editor_lint(hass, kind, config)

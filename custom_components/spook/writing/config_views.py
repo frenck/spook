@@ -165,7 +165,15 @@ async def async_check_config(
         raise probatio.Invalid(message)
     view = editor_view(hass, domain)
     view.key_schema(key)
-    if view.data_validator is not None:
-        await view.data_validator(hass, key, config)
-    elif view.data_schema is not None:
-        view.data_schema(config)
+    try:
+        if view.data_validator is not None:
+            await view.data_validator(hass, key, config)
+        elif view.data_schema is not None:
+            view.data_schema(config)
+    except probatio.Invalid, HomeAssistantError:
+        raise
+    except Exception as err:
+        # Some validators trip over a value they did not expect, like a list
+        # for the minutes of a time pattern. Home Assistant won't take it.
+        message = "Home Assistant could not check this configuration."
+        raise probatio.Invalid(message) from err

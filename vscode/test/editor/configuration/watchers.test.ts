@@ -26,17 +26,29 @@ const { configurationBuffers, configurationWatchers } =
 hooks.deregister();
 
 const yaml = "**/*.{yaml,yml}";
+const anything = "**";
 const root = "configuration.yaml";
 
+class Path {
+  readonly path: string;
+  constructor(path: string) {
+    this.path = path;
+  }
+  toString() {
+    return this.path;
+  }
+}
+
 function folder(name: string, scheme = "file") {
-  return { name, uri: { scheme, toString: () => name } };
+  return { name, uri: { scheme, path: name, toString: () => name } };
 }
 
 function host() {
-  const active = new Map<string, Map<string, (uri: string) => void>>();
+  const active = new Map<string, Map<string, (uri: Path) => void>>();
   const files = new Set<string>();
   const changed: string[] = [];
   const created: string[] = [];
+  const moved: string[] = [];
   workspace.isTrusted = true;
   workspace.workspaceFolders = [folder("home")];
   workspace.fs = {
@@ -45,22 +57,22 @@ function host() {
       return { type: 1 };
     },
   };
-  workspace.getWorkspaceFolder = (uri: string) =>
+  workspace.getWorkspaceFolder = ({ path }: Path) =>
     workspace.workspaceFolders.find((item: WorkspaceFolder) =>
-      uri.startsWith(item.name + "/"),
+      path.startsWith(item.name + "/"),
     );
-  workspace.createFileSystemWatcher = ({
-    folder,
-    pattern,
-  }: {
-    folder: WorkspaceFolder;
-    pattern: string;
-  }) => {
+  workspace.createFileSystemWatcher = (
+    { folder, pattern }: { folder: WorkspaceFolder; pattern: string },
+    ignoreCreate = false,
+    ignoreChange = false,
+  ) => {
+    assert.equal(ignoreCreate, false);
+    assert.equal(ignoreChange, pattern === anything);
     const key = folder.name + "/" + pattern;
     assert.ok(!active.has(key));
-    const listeners = new Map<string, (uri: string) => void>();
+    const listeners = new Map<string, (uri: Path) => void>();
     active.set(key, listeners);
-    const on = (event: string) => (fn: (uri: string) => void) =>
+    const on = (event: string) => (fn: (uri: Path) => void) =>
       listeners.set(event, fn);
     return {
       onDidCreate: on("create"),
@@ -74,14 +86,16 @@ function host() {
     files,
     changed,
     created,
+    moved,
     start: () =>
       configurationWatchers(
         yaml,
         (uri) => changed.push(uri.toString()),
         (folder) => created.push(folder.name),
+        (folder) => moved.push(folder.name),
       ),
     fire(pattern: string, event: string, file = root) {
-      active.get("home/" + pattern)!.get(event)!("home/" + file);
+      active.get("home/" + pattern)!.get(event)!(new Path("home/" + file));
     },
   };
 }
@@ -104,7 +118,7 @@ test("only trusted configuration roots get recursive YAML watches", async () => 
   await tick();
   assert.deepEqual(
     [...active.keys()],
-    ["remote/" + root, "other/" + root, "remote/" + yaml],
+    ["remote/" + root, "other/" + root, "remote/" + yaml, "remote/" + anything],
   );
   workspace.workspaceFolders = [folder("other")];
   watchers.refresh();
@@ -166,4 +180,33 @@ test("closing untouched mounted documents preserves the project, discarding edit
   buffers.close(document("file"));
   assert.deepEqual(changes, [...Array(4).fill("spook-config"), "file"]);
   workspace.textDocuments = [];
+});
+
+test("moving or deleting a folder with YAML files reports the configuration", async () => {
+  const { files, start, fire, moved, changed } = host();
+  files.add("home/configuration.yaml");
+  const watchers = start();
+  await tick();
+
+  fire(anything, "delete", "packages/kitchen");
+  fire(anything, "create", "packages/dining");
+  assert.deepEqual(moved, ["home", "home"]);
+
+  // YAML files have their own watch, and a running home writes all the time.
+  for (const file of [
+    "packages/dining/lights.yaml",
+    ".storage",
+    ".storage/lovelace",
+    ".git/refs/heads/main",
+    "home-assistant_v2.db-wal",
+    "www/photo.jpg",
+  ])
+    fire(anything, "create", file);
+  assert.equal(moved.length, 2);
+  assert.deepEqual(changed, []);
+
+  workspace.workspaceFolders.unshift(folder("home/packages/nested"));
+  fire(anything, "delete", "packages/nested/rooms");
+  assert.equal(moved.length, 2);
+  watchers.dispose();
 });

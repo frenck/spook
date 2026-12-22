@@ -388,3 +388,16 @@ test("first save never retries a rejected or unconfirmed category assignment", a
     assert.equal(calls.length, 2);
   }
 });
+
+test("a category with a joined emoji does not block changing categories", async () => {
+  const f = fixture();
+  const cook = { id: "cook", name: "\u{1f9d1}\u200d\u{1f373} Cook\u202e" };
+  f.responses.options = { ...expected, categories: [current, cook] };
+  f.responses.change = { entity_id: expected.entity_id, category: cook };
+  await f.run();
+  assert.deepEqual(f.errors, []);
+  assert.equal(f.calls.length, 2);
+  // Formatting characters could disguise what is confirmed.
+  assert.doesNotMatch(f.confirmations[0], /\p{Cf}/u);
+  assert.match(f.confirmations[0], /Night → .* Cook/);
+});

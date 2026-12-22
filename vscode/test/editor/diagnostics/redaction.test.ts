@@ -25,7 +25,7 @@ test("URLs keep scheme, host and path but lose credentials and secrets", () => {
     `https://api.telegram.org/bot${redacted}/sendMessage`,
   );
   assert.equal(
-    redact("mqtt://user:secret@broker.local:1883"),
+    redact("mqtt://user:sec@ret@broker.local:1883"),
     `mqtt://${redacted}@broker.local:1883`,
   );
 });

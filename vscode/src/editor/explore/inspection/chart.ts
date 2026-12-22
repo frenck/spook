@@ -89,12 +89,6 @@ function chartView(series: typeof chartSeries, labels: Record<string, string>) {
       minute: "2-digit",
     },
   );
-  const format = new Intl.NumberFormat(
-    document.documentElement.lang || undefined,
-    {
-      maximumSignificantDigits: 5,
-    },
-  );
   let redraw: () => void = () => {};
   let selected: number | undefined;
   new ResizeObserver(() => redraw()).observe(root);
@@ -120,6 +114,19 @@ function chartView(series: typeof chartSeries, labels: Record<string, string>) {
       numbers.length > 0 &&
       Number.isFinite(high - low) &&
       points.every((p) => p.missing || p.value !== undefined);
+    const values = high === low ? [low] : [low, low + (high - low) / 2, high];
+    // A meter can count far and still move little. The precision follows what
+    // is between the lines, so that each of them gets its own number.
+    const fractionDigits =
+      high === low ? 2 : Math.max(0, 2 - Math.floor(Math.log10(high - low)));
+    const format = new Intl.NumberFormat(
+      document.documentElement.lang || undefined,
+      high === low && Math.abs(low) < 1000
+        ? { maximumSignificantDigits: 5 }
+        : {
+            maximumFractionDigits: numeric ? Math.min(20, fractionDigits) : 0,
+          },
+    );
     if (!root.contains(svg)) root.replaceChildren(reading, svg, hint);
     redraw = () => {
       svg.replaceChildren();
@@ -130,10 +137,7 @@ function chartView(series: typeof chartSeries, labels: Record<string, string>) {
       const left = numeric
         ? Math.min(
             width * 0.3,
-            Math.max(
-              32,
-              ...[low, high].map((v) => format.format(v).length * 8 + 9),
-            ),
+            Math.max(32, ...values.map((v) => format.format(v).length * 8 + 9)),
           )
         : 0;
       const span = Math.max(1, width - left);
@@ -164,9 +168,7 @@ function chartView(series: typeof chartSeries, labels: Record<string, string>) {
         );
       }
       if (numeric) {
-        for (const n of high === low
-          ? [low]
-          : [low, low + (high - low) / 2, high]) {
+        for (const n of values) {
           draw("line", {
             class: "guide",
             x1: left,

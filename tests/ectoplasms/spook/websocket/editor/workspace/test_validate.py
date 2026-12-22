@@ -78,6 +78,11 @@ async def test_validate(
         ("script", {"sequence": [{"delay": "bad"}]}, [["sequence", 0, "delay"]]),
         ("dashboard", {"views": {}}, [["views"]]),
         ("script", {"id": "other", "sequence": []}, [["id"]]),
+        (
+            "scene",
+            {"name": "Movie night", "entities": {"light.desk": None}},
+            [["entities"]],
+        ),
     ],
 )
 async def test_validation_errors(
@@ -121,3 +126,20 @@ async def test_validation_limits(
     assert result["truncated"]
     assert len(result["issues"]) == 1
     assert "private value" not in str(result)
+
+
+@pytest.mark.parametrize("minutes", [[0, 30], None])
+async def test_validator_that_crashes(
+    hass: HomeAssistant, hass_ws_client: WebSocketGenerator, minutes: Any
+) -> None:
+    """A value a validator of Home Assistant trips over is a problem to show."""
+    client = await hass_ws_client(hass)
+    await ask(client, CHECK)
+    config = {
+        "alias": "Hallway",
+        "triggers": [{"trigger": "time_pattern", "minutes": minutes}],
+        "actions": [],
+    }
+    result = (await ask(client, {**VALIDATE, "config": config}))["result"]
+    assert [issue["code"] for issue in result["issues"]] == ["invalid_config"]
+    assert "could not check" in result["issues"][0]["message"]

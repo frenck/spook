@@ -111,7 +111,7 @@ export function registerLabelChange(
     const changes = choices.flatMap(({ value }) => {
       if (before.has(value.id) === after.has(value.id)) return [];
       return [
-        `${after.has(value.id) ? "Add" : "Remove"} ${value.name} (${value.id})`,
+        `${after.has(value.id) ? "Add" : "Remove"} ${displayName(value.name, value.id)} (${value.id})`,
       ];
     });
     if (!changes.length) return;

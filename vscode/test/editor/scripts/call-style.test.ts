@@ -107,3 +107,38 @@ test("accept a single literal target in a block list", () => {
     { action: "script.original", data: { level: 1 } },
   ]);
 });
+
+test("an empty last input never pulls the rest of the step in", () => {
+  const direct = `sequence:
+  - action: script.original
+    data:
+      title: # optional
+    enabled: false # paused
+    continue_on_error: true
+`;
+  const started = apply(direct);
+  assert.deepEqual(parse(started).sequence, [
+    {
+      action: "script.turn_on",
+      target: { entity_id: "script.renamed" },
+      data: { variables: { title: null } },
+      enabled: false,
+      continue_on_error: true,
+    },
+  ]);
+  assert.deepEqual(parse(apply(started)), parse(direct));
+
+  // The arguments may also come before the target that is removed.
+  const launch = `sequence:
+  - action: script.turn_on
+    data:
+      variables:
+        title: # optional
+    target:
+      entity_id: script.renamed
+    enabled: false
+`;
+  assert.deepEqual(parse(apply(launch)).sequence, [
+    { action: "script.original", data: { title: null }, enabled: false },
+  ]);
+});

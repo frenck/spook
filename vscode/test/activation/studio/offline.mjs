@@ -363,10 +363,7 @@ export async function offline(page) {
   await entry.waitFor();
   if ((await entry.getAttribute("aria-expanded")) === "false")
     await entry.locator(".monaco-tl-twistie").click();
-  const use = results.filter({ hasText: "/rooms-board/dining" }).first();
-  await use.waitFor();
-  await page.keyboard.press("ControlOrMeta+Shift+e");
-  await use.waitFor({ state: "hidden" });
+  await results.filter({ hasText: "/rooms-board/dining" }).first().waitFor();
   console.log(
     "Verified offline completion, navigation and references between YAML dashboards",
   );

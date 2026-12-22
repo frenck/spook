@@ -220,3 +220,17 @@ test("no success or retry on conflict, interrupted write or unexpected assignmen
     assert.deepEqual(statuses, []);
   }
 });
+
+test("a label with a joined emoji does not block changing labels", async () => {
+  const f = fixture();
+  const cook = { id: "cook", name: "\u{1f9d1}\u200d\u{1f373} Cook\u202e" };
+  f.responses.options = { ...expected, labels: [night, hall, cook] };
+  f.responses.change = { entity_id: ref.id, labels: [night, hall, cook] };
+  window.showQuickPick = (items: QuickPickItem[]) => items;
+  await f.run();
+  assert.deepEqual(f.errors, []);
+  assert.equal(f.calls.length, 2);
+  // Formatting characters could disguise what is confirmed.
+  assert.doesNotMatch(f.confirmations[0], /\p{Cf}/u);
+  assert.match(f.confirmations[0], /Cook \(cook\)/);
+});

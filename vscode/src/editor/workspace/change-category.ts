@@ -17,7 +17,7 @@ function category(value: unknown): value is Category {
     /^[a-zA-Z0-9_-]+$/.test(value.id) &&
     typeof value.name === "string" &&
     !!value.name.trim() &&
-    !/[\p{Cc}\p{Cf}]/u.test(value.name)
+    !/\p{Cc}/u.test(value.name)
   );
 }
 
@@ -194,6 +194,8 @@ export function registerCategoryChange(
         ),
       );
     const { categories, ...expected } = available;
+    const nameOf = (item: Category | null) =>
+      item ? displayName(item.name, item.id) : t("No category");
     const host = homeHost(remote.home);
     const address = remote.home === studioHome ? host : remote.home;
     if (destination === undefined) {
@@ -213,7 +215,7 @@ export function registerCategoryChange(
       const picked = await window.showQuickPick(items, {
         title: `${t("Change category")} · ${id} · ${host}`,
         placeHolder: expected.current
-          ? t("Current category · {0}", expected.current.name)
+          ? t("Current category · {0}", nameOf(expected.current))
           : t("Choose a category"),
       });
       if (!picked || !here()) return;
@@ -239,7 +241,7 @@ export function registerCategoryChange(
       t("Change the category of {0} on {1}?", id, remote.name),
       {
         modal: true,
-        detail: `${address}\n${expected.current?.name ?? t("No category")} → ${selected?.name ?? t("No category")}\n${t("Only the Home Assistant category will change.")}`,
+        detail: `${address}\n${nameOf(expected.current)} → ${nameOf(selected)}\n${t("Only the Home Assistant category will change.")}`,
       },
       confirm,
     );

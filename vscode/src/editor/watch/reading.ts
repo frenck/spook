@@ -14,6 +14,9 @@ export function reading(leaf: Leaf) {
   );
 }
 
+// The clock of the home can run a little ahead of this one.
+const clockDifference = 5 * 60_000;
+
 let dateTime: Intl.DateTimeFormat | undefined;
 
 export function watchReading(leaf: Leaf, now = Date.now()): string {
@@ -38,7 +41,7 @@ export function watchReading(leaf: Leaf, now = Date.now()): string {
   const sample = entity.reading;
   if (sample?.domain !== domain || !sample.triggered) return status;
   const time = Date.parse(sample.triggered);
-  if (!Number.isFinite(time) || time > now) return status;
+  if (!Number.isFinite(time) || time > now + clockDifference) return status;
   dateTime ??= new Intl.DateTimeFormat(locale, {
     dateStyle: "short",
     timeStyle: "short",

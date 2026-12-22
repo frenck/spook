@@ -50,7 +50,8 @@ function maskUrl(url: string) {
   const [location, ...rest] = url.split(/(?=[?#])/);
   const query = rest.join("");
   const origin = location.replace(
-    /^([a-z][a-z0-9+.-]*:\/\/)[^/?#@\s]*@/i,
+    // Up to the last @, because a password may have one too.
+    /^([a-z][a-z0-9+.-]*:\/\/)[^/?#\s]*@/i,
     "$1" + redacted + "@",
   );
   const path = origin

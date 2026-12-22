@@ -14,7 +14,7 @@ function labels(value: unknown): Label[] | undefined {
       result.has(id) ||
       typeof name !== "string" ||
       !name.trim() ||
-      /[\p{Cc}\p{Cf}]/u.test(name)
+      /\p{Cc}/u.test(name)
     )
       return;
     result.set(id, { id, name });

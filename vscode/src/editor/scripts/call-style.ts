@@ -70,6 +70,12 @@ function removeLine(text: string, pos: number): Change | undefined {
   return { start, end, text: comment < 0 ? "" : indent + line.slice(comment) };
 }
 
+// When the last value is empty, YAML counts the indentation of the next line as
+// part of the mapping. That line belongs to the step.
+function mappingEnd(text: string, start: number, end: number) {
+  return start + text.slice(start, end).replace(/\n +$/, "\n").length;
+}
+
 function transform(
   text: string,
   step: YAMLMap,
@@ -186,8 +192,9 @@ function transform(
           changes.push({ start: at, end: args.range[0], text: "" });
         } else {
           changes.push(header);
-          const [first, end] = args.range;
+          const first = args.range[0];
           const start = text.lastIndexOf("\n", first - 1) + 1;
+          const end = mappingEnd(text, first, args.range[1]);
           const width = first - start - (at - header.start);
           if (width <= 0) return;
           changes.push({
@@ -200,7 +207,8 @@ function transform(
         }
       }
     } else {
-      const [start, end] = data.range;
+      const start = data.range[0];
+      const end = mappingEnd(text, start, data.range[1]);
       const raw = text.slice(start, end);
       if (data.flow && raw.includes("\n")) return;
       const indent = " ".repeat(start - text.lastIndexOf("\n", start - 1) - 1);
@@ -252,8 +260,12 @@ export function scriptCallFix(text: string, offset: number, scripts: Scripts) {
     const fix = transform(text, step, offset, scripts);
     if (!fix) continue;
     let result = text;
-    for (const edit of [...fix.changes].sort((a, b) => b.start - a.start))
+    let following = text.length;
+    for (const edit of [...fix.changes].sort((a, b) => b.start - a.start)) {
+      if (edit.end > following) return;
+      following = edit.start;
       result = result.slice(0, edit.start) + edit.text + result.slice(edit.end);
+    }
     const updated = parseDocument(result, {
       prettyErrors: false,
       logLevel: "error",
@@ -263,8 +275,18 @@ export function scriptCallFix(text: string, offset: number, scripts: Scripts) {
     if (!next) return;
     // A block scalar can remain valid YAML while indentation changes its value.
     if (JSON.stringify(inputs(step)) !== JSON.stringify(inputs(next))) return;
+    if (JSON.stringify(settings(step)) !== JSON.stringify(settings(next)))
+      return;
     return fix;
   }
+}
+
+// Everything about the step that a different way of calling leaves alone.
+function settings(step: YAMLMap) {
+  const rewritten = new Set(["action", "service", "target", "data"]);
+  return step.items.filter(
+    ({ key }) => !isScalar(key) || !rewritten.has(String(key.value)),
+  );
 }
 
 function inputs(step: YAMLMap) {

@@ -31,13 +31,13 @@ export async function organizeHome(
     (destination !== undefined && !to)
   )
     return;
+  // The tree may reload while a prompt is open, which replaces its rows. That
+  // says nothing about the item. Changes to it show up in the registry.
   const valid = () =>
     workspace.isTrusted &&
     current() === remote &&
     tree.homeData() === data &&
-    !cancelled() &&
-    tree.location(source, action === "rename") === from &&
-    tree.location(destination) === to;
+    !cancelled();
   if (!valid()) return;
   const registry = await data.targets();
   if (!valid()) return;

@@ -41,6 +41,7 @@ const api =
     registerFileSystemProvider(scheme,provider,options){Object.assign(state,{scheme,provider,options})},
     onDidChangeTextDocument(fn){state.change=fn},
     onDidOpenTextDocument(fn){state.open=fn},
+    onDidSaveTextDocument(fn){state.saved=fn},
     onDidCloseTextDocument(fn){state.close=fn},
     async openTextDocument(uri){
       const size=state.provider.stat(uri).size;

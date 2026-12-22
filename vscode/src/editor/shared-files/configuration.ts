@@ -16,6 +16,7 @@ import {
   type ExtensionContext,
   type FileChangeEvent,
   type FileSystemProvider,
+  type TextDocument,
 } from "vscode";
 import { homeBreadcrumb } from "../../connection/home.ts";
 import type { Remote } from "../../connection/session.ts";
@@ -178,6 +179,8 @@ function configurationProvider(
   // Opaque listing hints only. Saves still require the original content hash.
   const markers = new Map<string, string>();
   const pendingReload = new Map<string, { hash: string; text: string }>();
+  // What an open editor last wrote, until VS Code reports that save as done.
+  const written = new Map<string, string>();
   // VS Code brings back unsaved typing after a window reload, without reading
   // the file again. Remember which content that typing started from, for as
   // long as there is any.
@@ -645,6 +648,18 @@ function configurationProvider(
       if (target) saving.delete(target);
     }
   }
+  // An undo while a save is still running can bring back the text of an earlier
+  // save. VS Code then calls the file saved, but Home Assistant has the undone
+  // text. Let the editor read the file again, so it shows what is really there.
+  function saved(doc: TextDocument) {
+    if (!owns(doc.uri)) return;
+    const path = relative(doc.uri);
+    const text = written.get(path);
+    written.delete(path);
+    if (text === undefined || doc.isDirty || editorText(doc.getText()) === text)
+      return;
+    notify([{ type: FileChangeType.Changed, uri: doc.uri }]);
+  }
   const provider: FileSystemProvider = {
     onDidChangeFile: events.event,
     watch(uri, options) {
@@ -789,6 +804,8 @@ function configurationProvider(
           deny();
         const result = await saveConfiguration(remote, path, base, bytes);
         check(remote, expected);
+        if (openDocument(path))
+          written.set(path, editorText(new TextDecoder().decode(bytes)));
         if (creating) {
           pending = undefined;
           grants.set(path, true);
@@ -883,6 +900,7 @@ function configurationProvider(
     workspace.onDidOpenTextDocument((doc) => {
       if (owns(doc.uri)) restoreBase(relative(doc.uri), doc);
     }),
+    workspace.onDidSaveTextDocument(saved),
     workspace.onDidCloseTextDocument((doc) => {
       if (
         owns(doc.uri) &&
@@ -892,6 +910,7 @@ function configurationProvider(
       ) {
         versions.delete(relative(doc.uri));
         pendingReload.delete(relative(doc.uri));
+        written.delete(relative(doc.uri));
         forgetBase(relative(doc.uri));
       }
     }),

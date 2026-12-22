@@ -1,8 +1,9 @@
+// Integrations put their own words in front, like wifi_password or X-API-Key.
 const keys =
-  "password|passwd|passphrase|api[_-]?key|secret|access[_-]?token|refresh[_-]?token|token|client_secret|authorization";
+  "(?:[\\w-]*[_-])?(?:password|passwd|passphrase|api[_-]?key|secret|(?:access|refresh)?token|authorization)";
 
 const valueBeside = new RegExp(
-  `(?:^|[\\s{,])["']?(?:${keys})["']?[ \\t]*[:=][ \\t]*` +
+  `(?:^|[\\s{,])["']?${keys}["']?[ \\t]*[:=][ \\t]*` +
     `(?![ \\t]|!secret(?:\\s|$)|!input(?:\\s|$)|#)\\S`,
   "im",
 );
@@ -10,7 +11,7 @@ const valueBeside = new RegExp(
 // YAML lets a value start on a later, deeper line. A mapping or list there
 // holds settings, like a blueprint input called "token", not a credential.
 const valueBelow = new RegExp(
-  `^([ \\t]*)(?:- +)*["']?(?:${keys})["']?[ \\t]*:` +
+  `^([ \\t]*)(?:- +)*["']?${keys}["']?[ \\t]*:` +
     // The rest of this line, blank lines and comments.
     `(?:[ \\t]*(?:#[^\\r\\n]*)?\\r?\\n)+` +
     `\\1[ \\t]+(?![ \\t]|[#[]|-[ \\t]|!(?:secret|input)(?:\\s|$))` +

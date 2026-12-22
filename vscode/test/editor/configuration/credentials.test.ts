@@ -36,3 +36,30 @@ test("stays fast on long runs of blank lines and comments", () => {
   possibleCredential("password:\n " + "a".repeat(500_000));
   assert.ok(performance.now() - start < 1000);
 });
+
+test("finds a credential whose key starts with the name of what it is for", () => {
+  for (const text of [
+    "wifi_password: example_password",
+    "mqtt-password: example_password",
+    "bot_token: example",
+    "accesstoken: example",
+    "headers:\n  X-API-Key: example",
+    "headers: {X-Plex-Token: example}",
+    "wifi_password:\n  example_password",
+  ])
+    assert.equal(possibleCredential(text), true, text);
+
+  for (const text of [
+    "wifi_password: !secret wifi_password",
+    "token_count: 3",
+    "passwordless: true",
+    "entity_id: sensor.password_age",
+  ])
+    assert.equal(possibleCredential(text), false, text);
+});
+
+test("stays fast on a long word with many separators", () => {
+  const start = performance.now();
+  possibleCredential("a_-".repeat(200_000));
+  assert.ok(performance.now() - start < 1000);
+});

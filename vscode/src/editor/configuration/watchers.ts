@@ -32,27 +32,42 @@ export function configurationBuffers(changed: (uri: Uri) => void) {
   };
 }
 
+// Home Assistant skips hidden folders, and its own storage changes all the time.
+function mayBeFolder(folder: WorkspaceFolder, uri: Uri) {
+  const path = uri.path.slice(folder.uri.path.length);
+  return !path.includes("/.") && !path.split("/").at(-1)!.includes(".");
+}
+
 function watchFolder(
   folder: WorkspaceFolder,
   pattern: string,
   changed: (uri: Uri) => void,
   created?: (folder: WorkspaceFolder) => void,
+  foldersChanged?: (folder: WorkspaceFolder) => void,
 ) {
   const root = Uri.joinPath(folder.uri, configuration).toString();
   const marker = workspace.createFileSystemWatcher(
     new RelativePattern(folder, configuration),
   );
   let files: FileSystemWatcher | undefined;
+  let folders: FileSystemWatcher | undefined;
   let generation = 0;
 
-  function included(uri: Uri) {
-    // The marker owns root events. A nested workspace folder owns its files.
-    if (
-      uri.toString() !== root &&
+  // A nested workspace folder owns its files.
+  function owned(uri: Uri) {
+    return (
       workspace.getWorkspaceFolder(uri)?.uri.toString() ===
-        folder.uri.toString()
-    )
-      changed(uri);
+      folder.uri.toString()
+    );
+  }
+
+  function included(uri: Uri) {
+    // The marker owns root events.
+    if (uri.toString() !== root && owned(uri)) changed(uri);
+  }
+
+  function moved(uri: Uri) {
+    if (owned(uri) && mayBeFolder(folder, uri)) foldersChanged?.(folder);
   }
 
   async function check() {
@@ -62,6 +77,8 @@ function watchFolder(
     if (!valid) {
       files?.dispose();
       files = undefined;
+      folders?.dispose();
+      folders = undefined;
     } else if (!files) {
       files = workspace.createFileSystemWatcher(
         new RelativePattern(folder, pattern),
@@ -69,6 +86,15 @@ function watchFolder(
       files.onDidCreate(included);
       files.onDidChange(included);
       files.onDidDelete(included);
+
+      // Moving or deleting a folder says nothing about the YAML files in it.
+      folders = workspace.createFileSystemWatcher(
+        new RelativePattern(folder, "**"),
+        false,
+        true,
+      );
+      folders.onDidCreate(moved);
+      folders.onDidDelete(moved);
     }
   }
 
@@ -89,6 +115,7 @@ function watchFolder(
       generation++;
       marker.dispose();
       files?.dispose();
+      folders?.dispose();
     },
   };
 }
@@ -97,6 +124,7 @@ export function configurationWatchers(
   pattern: string,
   changed: (uri: Uri) => void,
   created?: (folder: WorkspaceFolder) => void,
+  foldersChanged?: (folder: WorkspaceFolder) => void,
 ) {
   const roots = new Map<string, ReturnType<typeof watchFolder>>();
 
@@ -118,7 +146,10 @@ export function configurationWatchers(
       const key = uri.toString();
       current.add(key);
       if (!roots.has(key))
-        roots.set(key, watchFolder(folder, pattern, changed, created));
+        roots.set(
+          key,
+          watchFolder(folder, pattern, changed, created, foldersChanged),
+        );
     }
     for (const [key, watcher] of roots) {
       if (current.has(key)) continue;

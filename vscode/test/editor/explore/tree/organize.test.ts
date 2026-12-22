@@ -141,11 +141,10 @@ test("moving a device never moves its entities explicitly and keyboard reset res
     ],
   ]);
 });
-test("a stale node, switch of home, declined confirmation, registry refresh or lost trust cancels a move", async () => {
-  for (const mode of ["stale", "switch", "decline", "refresh", "restricted"]) {
+test("a switch of home, declined confirmation, registry refresh or lost trust cancels a move", async () => {
+  for (const mode of ["switch", "decline", "refresh", "restricted"]) {
     const h = host();
     window.showWarningMessage = async () => {
-      if (mode === "stale") h.nodes.clear();
       if (mode === "switch") h.state.active = { ...h.state.active };
       if (mode === "decline") return;
       if (mode === "refresh") h.state.registry = targetRegistry({});
@@ -219,12 +218,11 @@ test("cancelled, unchanged, synthetic and unregistered names never reach confirm
   assert.deepEqual(h.writes, []);
 });
 
-test("renaming revalidates the home, registry, node and trust after confirmation", async () => {
-  for (const mode of ["stale", "switch", "decline", "refresh", "restricted"]) {
+test("renaming revalidates the home, registry and trust after confirmation", async () => {
+  for (const mode of ["switch", "decline", "refresh", "restricted"]) {
     const h = host();
     h.inputs.push("Changed");
     window.showWarningMessage = async () => {
-      if (mode === "stale") h.nodes.clear();
       if (mode === "switch") h.state.active = { ...h.state.active };
       if (mode === "decline") return;
       if (mode === "refresh") h.state.registry = targetRegistry({});
@@ -234,4 +232,35 @@ test("renaming revalidates the home, registry, node and trust after confirmation
     await h.run("rename", h.entity);
     assert.deepEqual(h.writes, []);
   }
+});
+
+test("a tree that reloads while a prompt is open does not drop the change", async () => {
+  const h = host();
+  window.showInputBox = async () => {
+    h.nodes.clear();
+    return "Changed";
+  };
+  await h.run("rename", h.entity);
+  assert.deepEqual(h.writes, [
+    [
+      "config/entity_registry/update",
+      { entity_id: "light.bulb", name: "Changed" },
+    ],
+  ]);
+
+  // A row that was gone before the start is still refused.
+  await h.run("rename", h.entity);
+  assert.equal(h.writes.length, 1);
+});
+
+test("a registry that changed during the prompt is reported", async () => {
+  const h = host();
+  h.inputs.push("Changed");
+  window.showWarningMessage = async () => {
+    h.state.registry = targetRegistry({});
+    return "Rename";
+  };
+  await h.run("rename", h.entity);
+  assert.deepEqual(h.writes, []);
+  assert.match(h.notices[0], /The home changed/);
 });
