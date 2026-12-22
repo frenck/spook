@@ -943,6 +943,8 @@ def async_renamed_since_load(
     collect_mentioned_strings(raw_config, written)
     # Anywhere in a string counts, for templates and comma separated lists.
     text = "\n".join(written).lower()
+    # `states['button']['old']` reads `button.old` just as well.
+    text = re.sub(r"\[\s*['\"](\w+)['\"]\s*\]", r".\1", text)
     renames = async_get_entity_renames(hass)
     return {
         entity_id

@@ -893,8 +893,13 @@ async def test_plural_condition_entity_is_reported_unknown(
         ),
         ({"action": "button.press", "entity_id": "button.old"}, None),
         ({"action": "button.press", "entity_id": "light.other, Button.Old"}, None),
+        # A known entity next to it, so only the way it is written decides.
+        ({"action": "button.press", "entity_id": "button.old_2, Button.Old"}, None),
         ({"action": "scene.turn_on", "target": {"entity_id": "button.old"}}, None),
         ({"delay": "{{ states('button.old') }}"}, None),
+        ({"delay": "{{ states['button']['old'].state }}"}, None),
+        ({"delay": '{{ states.button[ "old" ].state }}'}, None),
+        ({"delay": "{{ states['button'].old.state }}"}, None),
         ({"action": "button.press", "entity_id": "button.gone"}, None),
     ],
 )
