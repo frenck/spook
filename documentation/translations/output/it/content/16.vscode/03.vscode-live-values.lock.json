@@ -36,11 +36,13 @@
     },
     {
       "id": "entities-by-their-name",
-      "hash": "fb2f1ac42fda6110",
-      "source": "7b92501e073ca3ec",
+      "hash": "7cf9fd43071094c3",
+      "source": "8d05d52827a00d4e",
       "glossary": {
+        "Enter": "Invio",
         "action": "azione",
         "area": "area",
+        "blueprint": "progetto",
         "condition": "condizione",
         "custom integration": "integrazione personalizzata",
         "device": "dispositivo",
@@ -48,6 +50,7 @@
         "floor": "piano",
         "integration": "integrazione",
         "label": "etichetta",
+        "script": "script",
         "state": "stato",
         "template": "modello",
         "trigger": "attivazione",

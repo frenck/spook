@@ -1,0 +1,136 @@
+// A document and editor that change like VS Code's do, for code that reacts to
+// typing. Load the code under test with loadTyping, which supplies the API.
+import { registerHooks } from "node:module";
+
+const stub =
+  "data:text/javascript," +
+  encodeURIComponent(`
+  export const executed = [], settings = new Map(), window = {}, listeners = [];
+  export class Position {
+    constructor(line, character) {this.line = line; this.character = character}
+    isEqual(other) {
+      return this.line === other.line && this.character === other.character;
+    }
+    translate(lines, characters) {
+      return new Position(this.line + lines, this.character + characters);
+    }
+  }
+  export class Range {
+    constructor(start, end) {this.start = start; this.end = end}
+    get isEmpty() {return this.start.isEqual(this.end)}
+  }
+  export const TextDocumentChangeReason = {Undo: 1, Redo: 2};
+  export const commands = {executeCommand: async (id) => {executed.push(id)}};
+  export const workspace = {
+    onDidChangeTextDocument: (listener) => listeners.push(listener),
+    getConfiguration: (section) => ({
+      get: (key, fallback) => settings.get(section + "." + key) ?? fallback,
+    }),
+  };
+`);
+const vscode = await import(stub);
+export const { executed, settings } = vscode;
+
+export async function loadTyping<T>(load: () => Promise<T>) {
+  const hooks = registerHooks({
+    resolve: (name, ctx, next) =>
+      name === "vscode" ? { url: stub, shortCircuit: true } : next(name, ctx),
+  });
+  try {
+    return await load();
+  } finally {
+    hooks.deregister();
+  }
+}
+
+export type Position = { line: number; character: number };
+export type Options = {
+  reason?: number;
+  cursors?: number;
+  // Refuse the first edit, because this was typed in the meantime.
+  refuse?: (text: string) => string;
+};
+
+export function openEditor(
+  initial: string,
+  register: () => unknown,
+  { reason, cursors = 1, refuse }: Options = {},
+) {
+  let text = initial;
+  const positionAt = (at: number) => {
+    const lines = text.slice(0, at).split("\n");
+    return new vscode.Position(lines.length - 1, lines.at(-1)!.length);
+  };
+  const offsetAt = ({ line, character }: Position) =>
+    text
+      .split("\n")
+      .slice(0, line)
+      .reduce((sum, value) => sum + value.length + 1, character);
+  const document = {
+    uri: {},
+    version: 1,
+    getText: () => text,
+    lineAt(line: number) {
+      const content = text.split("\n")[line];
+      const start = new vscode.Position(line, 0);
+      const end = new vscode.Position(line, content.length);
+      return { text: content, range: new vscode.Range(start, end) };
+    },
+    positionAt,
+    offsetAt,
+  };
+  function replace({ start, end }: Record<string, Position>, value: string) {
+    text = text.slice(0, offsetAt(start)) + value + text.slice(offsetAt(end));
+    document.version++;
+  }
+  const selection = { active: positionAt(0) };
+  vscode.window.activeTextEditor = {
+    document,
+    selection,
+    selections: Array(cursors).fill(selection),
+    async edit(change: (edit: object) => void) {
+      if (refuse) {
+        text = refuse(text);
+        document.version++;
+        refuse = undefined;
+        return false;
+      }
+      // Every range refers to the text before the edit.
+      const edits: [Record<string, Position>, string][] = [];
+      change({
+        replace: (range: Record<string, Position>, value: string) =>
+          edits.push([range, value]),
+        delete: (range: Record<string, Position>) => edits.push([range, ""]),
+      });
+      edits.sort(([a], [b]) => offsetAt(b.start) - offsetAt(a.start));
+      for (const [range, value] of edits) replace(range, value);
+      return true;
+    },
+  };
+  vscode.listeners.length = 0;
+  executed.length = 0;
+  register();
+
+  return {
+    document,
+    text: () => text,
+    // Report what was typed at this offset. It is in the text already, unless
+    // insert puts it there first.
+    async typed(value: string, offset: number, insert = false) {
+      const start = positionAt(offset);
+      if (insert) replace({ start, end: start }, value);
+      const lines = value.split("\n");
+      selection.active = new vscode.Position(
+        start.line + lines.length - 1,
+        lines.length > 1 ? lines.at(-1)!.length : start.character,
+      );
+      await vscode.listeners[0]({
+        document,
+        reason,
+        contentChanges: [
+          { text: value, range: new vscode.Range(start, start) },
+        ],
+      });
+    },
+  };
+}

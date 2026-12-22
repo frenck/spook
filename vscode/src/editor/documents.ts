@@ -1,4 +1,5 @@
 import { registerCopilotActions } from "./copilot-actions.ts";
+import { registerStepWrapping } from "./automations/wrap/editor.ts";
 import { registerAutomationTimeline } from "./automation-timeline.ts";
 import { registerProposalReview } from "./copilot-proposal.ts";
 import { registerEditorTools } from "./copilot.ts";
@@ -109,6 +110,7 @@ import { registerDebugger } from "./runs/debug/editor.ts";
 import { registerSearch } from "./search/search-editor.ts";
 import { registerAudit } from "./targets/audit-editor.ts";
 import { registerTargetProblems } from "./targets/target-problems.ts";
+import { registerEntityFirst } from "./target-insertion/entity-first/provider.ts";
 import { registerTargetInsertion } from "./target-insertion/target-editor.ts";
 import { registerTemplateInspection } from "./templates/inspect.ts";
 import { registerFileValidation } from "./validation/file-validation.ts";
@@ -119,7 +121,9 @@ import {
 } from "./workspace/document-commands.ts";
 import { registerFiles } from "./workspace/draft-files.ts";
 import { registerExplorer } from "./workspace/home-explorer.ts";
+import { registerLineEnds } from "./yaml/line-end/typing.ts";
 import { registerNewLines } from "./yaml/new-line/typing.ts";
+import { registerYamlPaste } from "./yaml/paste/provider.ts";
 import { registerYamlEditor } from "./yaml/yaml-editor.ts";
 
 declare const __SPOOK_MARKETPLACE__: boolean;
@@ -879,6 +883,10 @@ export function registerDocuments(
         ? !!lookup(doc.uri)
         : doc.languageId === "spook-yaml" || !!(await projects.get(doc)),
     ),
+    registerEntityFirst(resolveSource),
+    registerLineEnds(resolveSource),
+    registerYamlPaste(resolveSource),
+    registerStepWrapping(resolveSource, lookup, files.openNew),
     registerDocumentation(),
     commands.registerCommand(
       "spook.inspectHoverAttributes",

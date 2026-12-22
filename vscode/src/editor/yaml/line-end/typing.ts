@@ -1,0 +1,86 @@
+import {
+  Range,
+  TextDocumentChangeReason,
+  window,
+  workspace,
+  type TextDocument,
+  type TextDocumentChangeEvent,
+} from "vscode";
+import type { ResolveSource } from "../../completion/source.ts";
+import { clockDurations, mayChange, quotedStates } from "./values.ts";
+
+// The line someone just finished with Enter. Enter halfway a line splits it,
+// and then neither half is finished.
+function finishedLine({
+  document: doc,
+  contentChanges,
+  reason,
+}: TextDocumentChangeEvent) {
+  // Undo has to be able to take the change away for good.
+  if (
+    reason === TextDocumentChangeReason.Undo ||
+    reason === TextDocumentChangeReason.Redo ||
+    contentChanges.length !== 1
+  )
+    return;
+  const [{ text, range }] = contentChanges;
+  if (!/^\r?\n[ \t]*$/.test(text)) return;
+
+  const { line } = range.start;
+  if (doc.lineAt(line + 1).text.trim()) return;
+  if (mayChange(doc.lineAt(line).text)) return line;
+}
+
+// Write what Home Assistant expects once a line is done. Doing it any earlier
+// would get in the way of someone still typing.
+export function registerLineEnds(resolve: ResolveSource) {
+  const remembered = new WeakMap<TextDocument, Set<string>>();
+
+  return workspace.onDidChangeTextDocument(async (event) => {
+    const { document: doc } = event;
+    const editor = window.activeTextEditor;
+    if (editor?.document !== doc || editor.selections.length !== 1) return;
+    const line = finishedLine(event);
+    if (line === undefined) return;
+
+    const settings = workspace.getConfiguration("spook.yaml", doc.uri);
+    const quote = settings.get("quoteStates", true);
+    const convert = settings.get("convertDurations", true);
+    if (!quote && !convert) return;
+
+    const known = remembered.get(doc) ?? new Set<string>();
+    remembered.set(doc, known);
+
+    // Someone typing on makes the edit out of date. Look again when it does.
+    for (let attempt = 0; attempt < 10; attempt++) {
+      const { version } = doc;
+      const end = doc.offsetAt(doc.lineAt(line).range.end);
+      const source = await resolve(doc, end);
+      if (window.activeTextEditor !== editor || doc.isClosed) return;
+      if (doc.version !== version) continue;
+      if (!source?.current() || editor.selection.active.line === line) return;
+
+      const span = {
+        start: doc.offsetAt(doc.lineAt(line).range.start) - source.start,
+        end: end - source.start,
+      };
+      const edits = [
+        ...(quote ? quotedStates(source, span, known) : []),
+        ...(convert ? clockDurations(source, span) : []),
+      ];
+      if (!edits.length) return;
+
+      const applied = await editor.edit((builder) => {
+        for (const edit of edits)
+          builder.replace(
+            new Range(
+              doc.positionAt(source.start + edit.start),
+              doc.positionAt(source.start + edit.end),
+            ),
+            edit.text,
+          );
+      });
+      if (applied) return;
+    }
+  });
+}

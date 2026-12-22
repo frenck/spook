@@ -13,6 +13,7 @@ import {
   type TextDocument,
   type Position,
 } from "vscode";
+import { completeInputs } from "../completion/required-command.ts";
 import { selectorKind, selectorOptions } from "../completion/action-fields.ts";
 import {
   needsStates,
@@ -636,6 +637,7 @@ function render(
     const start = suggestion.start ?? position.start;
     item.range = new Range(doc.positionAt(base + start), end);
     item.insertText = suggestion.insertText;
+    if (suggestion.kind === "blueprint") item.command = completeInputs();
     if (suggestion.kind === "folder") {
       const path = suggestion.insertText;
       if (path.startsWith("'") || path.startsWith('"'))

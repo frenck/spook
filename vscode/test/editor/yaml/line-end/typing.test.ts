@@ -1,0 +1,82 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import type { ResolveSource } from "../../../../src/editor/completion/source.ts";
+import {
+  loadTyping,
+  openEditor,
+  settings,
+  type Options,
+} from "../typing-editor.ts";
+
+const { registerLineEnds } = await loadTyping(
+  () => import("../../../../src/editor/yaml/line-end/typing.ts"),
+);
+
+const resolve: ResolveSource = async (doc) => ({
+  text: doc.getText(),
+  start: 0,
+  kind: "automation",
+  current: () => true,
+});
+
+const row = "triggers:\n  - trigger: state\n    ";
+const enter = "\n    ";
+
+async function finish(line: string, options: Options = {}) {
+  const editor = openEditor(
+    row + line + enter,
+    () => registerLineEnds(resolve),
+    options,
+  );
+  await editor.typed(enter, (row + line).length);
+  return editor.text().slice(row.length);
+}
+
+test("Enter quotes a state and converts a duration", async () => {
+  assert.equal(await finish("to: on"), 'to: "on"' + enter);
+  assert.equal(await finish("to: [on, off]"), 'to: ["on", "off"]' + enter);
+  assert.equal(await finish("for: 5m"), 'for: "00:05:00"' + enter);
+});
+
+test("typing on before the edit lands does not lose it", async () => {
+  const refuse = (text: string) => text + "id: x";
+  assert.equal(
+    await finish("to: on", { refuse }),
+    'to: "on"' + enter + "id: x",
+  );
+});
+
+test("undo, redo and several cursors change nothing", async () => {
+  for (const options of [{ reason: 1 }, { reason: 2 }, { cursors: 2 }])
+    assert.equal(await finish("to: on", options), "to: on" + enter);
+});
+
+test("splitting a line leaves both halves alone", async () => {
+  const text = row + "to: on" + enter + "off";
+  const editor = openEditor(text, () => registerLineEnds(resolve));
+  await editor.typed(enter, (row + "to: on").length);
+  assert.equal(editor.text(), text);
+});
+
+test("both have their own setting", async () => {
+  try {
+    settings.set("spook.yaml.quoteStates", false);
+    assert.equal(await finish("to: on"), "to: on" + enter);
+    assert.equal(await finish("for: 5m"), 'for: "00:05:00"' + enter);
+    settings.set("spook.yaml.convertDurations", false);
+    assert.equal(await finish("for: 5m"), "for: 5m" + enter);
+  } finally {
+    settings.clear();
+  }
+});
+
+test("an attribute typed later gives a state its type back", async () => {
+  const line = row + "to: 5" + enter;
+  const editor = openEditor(line, () => registerLineEnds(resolve));
+  await editor.typed(enter, line.length - enter.length);
+  assert.equal(editor.text(), row + 'to: "5"' + enter);
+  const rest = "attribute: brightness";
+  await editor.typed(rest, editor.text().length, true);
+  await editor.typed(enter, editor.text().length, true);
+  assert.equal(editor.text(), row + "to: 5" + enter + rest + enter);
+});

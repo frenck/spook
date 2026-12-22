@@ -78,14 +78,17 @@
     },
     {
       "id": "files-and-formatting",
-      "hash": "1d60ea469b623ec7",
-      "source": "d558b96cc87f1159",
+      "hash": "8bf43bc6f3d7ec37",
+      "source": "02f268bd618c128a",
       "glossary": {
+        "Enter": "Enter",
+        "attribute": "atributo",
         "automation": "automação",
         "dashboard": "dashboard",
         "entity": "entidade",
         "entity ID": "ID da entidade",
         "script": "script",
+        "state": "estado",
         "template": "template"
       },
       "model": "manual",

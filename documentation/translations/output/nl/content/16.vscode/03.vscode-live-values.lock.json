@@ -36,11 +36,13 @@
     },
     {
       "id": "entities-by-their-name",
-      "hash": "a6f3a932528539e3",
-      "source": "7b92501e073ca3ec",
+      "hash": "8ad3072fbcdf6297",
+      "source": "8d05d52827a00d4e",
       "glossary": {
+        "Enter": "Enter",
         "action": "actie",
         "area": "ruimte",
+        "blueprint": "blueprint",
         "condition": "voorwaarde",
         "custom integration": "aangepaste integratie",
         "device": "apparaat",
@@ -48,6 +50,7 @@
         "floor": "verdieping",
         "integration": "integratie",
         "label": "label",
+        "script": "script",
         "state": "status",
         "template": "template",
         "trigger": "trigger"

@@ -36,11 +36,13 @@
     },
     {
       "id": "entities-by-their-name",
-      "hash": "df688729141f96dc",
-      "source": "7b92501e073ca3ec",
+      "hash": "dbc09f0e3e919726",
+      "source": "8d05d52827a00d4e",
       "glossary": {
+        "Enter": "Enter",
         "action": "动作",
         "area": "区域",
+        "blueprint": "蓝图",
         "condition": "条件",
         "custom integration": "自定义集成",
         "device": "设备",
@@ -48,6 +50,7 @@
         "floor": "楼层",
         "integration": "集成",
         "label": "标签",
+        "script": "脚本",
         "state": "状态",
         "template": "模板",
         "trigger": "触发条件",

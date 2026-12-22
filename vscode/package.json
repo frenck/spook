@@ -3567,6 +3567,30 @@
           "scope": "resource",
           "markdownDescription": "%setting.spook.yaml.startListOnNewLine%"
         },
+        "spook.yaml.startListOnComma": {
+          "type": "boolean",
+          "default": true,
+          "scope": "resource",
+          "markdownDescription": "%setting.spook.yaml.startListOnComma%"
+        },
+        "spook.yaml.quoteStates": {
+          "type": "boolean",
+          "default": true,
+          "scope": "resource",
+          "markdownDescription": "%setting.spook.yaml.quoteStates%"
+        },
+        "spook.yaml.convertDurations": {
+          "type": "boolean",
+          "default": true,
+          "scope": "resource",
+          "markdownDescription": "%setting.spook.yaml.convertDurations%"
+        },
+        "spook.yaml.adjustPastedYaml": {
+          "type": "boolean",
+          "default": true,
+          "scope": "resource",
+          "markdownDescription": "%setting.spook.yaml.adjustPastedYaml%"
+        },
         "spook.yaml.registerFileFormatter": {
           "type": "boolean",
           "default": true,

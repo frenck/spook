@@ -77,14 +77,17 @@
     },
     {
       "id": "files-and-formatting",
-      "hash": "8c0180d82113fa99",
-      "source": "d558b96cc87f1159",
+      "hash": "1f288fabbe6fa696",
+      "source": "02f268bd618c128a",
       "glossary": {
+        "Enter": "Eingabe",
+        "attribute": "Attribut",
         "automation": "Automation",
         "dashboard": "Dashboard",
         "entity": "Entität",
         "entity ID": "Entitäts-ID",
         "script": "Skript",
+        "state": "Zustand",
         "template": "Template"
       },
       "model": "manual",

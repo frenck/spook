@@ -194,3 +194,42 @@ test("cards and rows lay out their required settings without a home", async () =
   ])
     assert.equal(await fill("dashboard", text, offline), undefined, text);
 });
+
+test("a blueprint gets its required inputs", async () => {
+  const blueprints = async () => [
+    {
+      path: "frenck/motion.yaml",
+      name: "Motion",
+      inputs: [
+        { id: "sensor", name: "Sensor", selector: { entity: {} } },
+        { id: "wait", name: "Wait", default: 5 },
+        { id: "on", name: "On" },
+        { id: "extra", name: "Extra", visible: false },
+      ],
+    },
+    { path: "frenck/none.yaml", name: "None", inputs: [] },
+  ];
+  const home = { data: { blueprints } as unknown as typeof data };
+  const using = (path: string) => "use_blueprint:\n  path: " + path;
+  const inputs = '\n  input:\n    sensor: $1\n    "on": $2';
+
+  assert.equal(
+    await fill("automation", using("frenck/motion.yaml¦\n"), home),
+    using("frenck/motion.yaml") + inputs + "\n",
+  );
+  assert.equal(
+    await fill("automation", using('"frenck/motion.yaml"¦ # mine'), home),
+    using('"frenck/motion.yaml" # mine') + inputs,
+  );
+  for (const text of [
+    using("frenck/none.yaml¦"),
+    using("frenck/unknown.yaml¦"),
+    using("frenck/motion.yaml¦\n  input: {}"),
+    using("frenck/motion.yaml\nalias: Hall¦"),
+  ])
+    assert.equal(await fill("automation", text, home), undefined);
+  assert.equal(
+    await fill("automation", using("frenck/motion.yaml¦"), offline),
+    undefined,
+  );
+});

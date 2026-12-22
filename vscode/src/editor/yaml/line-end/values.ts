@@ -1,0 +1,201 @@
+import {
+  isAlias,
+  isMap,
+  isScalar,
+  isSeq,
+  parseDocument,
+  visit,
+  type Scalar,
+  type YAMLMap,
+} from "yaml";
+import { automationSlots } from "../../automations/automation-rows.ts";
+import type { CompletionSource } from "../../completion/source.ts";
+
+export type Edit = { start: number; end: number; text: string };
+type Document = Pick<CompletionSource, "text" | "kind">;
+type Line = { start: number; end: number };
+
+// Home Assistant reads these as a boolean, a number, a time or a date. Null is
+// not one of them: to: null has a meaning of its own.
+const native =
+  /^(?:yes|no|on|off|true|false|[-+]?(?:\d[\d_]*(?:\.[\d_]*)?|\.\d[\d_]*)(?:e[-+]?\d+)?|[-+]?0[xb][\da-f_]+|[-+]?\d[\d_]*(?::[0-5]?\d)+(?:\.\d*)?|\d{4}-\d\d?-\d\d?(?:[Tt ].*)?)$/i;
+
+// Reading a long document on every Enter is not free. Most lines hold nothing
+// that could change. An item of a list can finish the items above it.
+const candidate =
+  /^ *(?:- +)*attribute *:|^ *- +[^\s:]+ *(?:#.*)?$|[\s:[,](?:yes|no|on|off|true|false|[-+.]?\d[^,\]#]*) *(?:[,\]]|#.*|$)/i;
+
+export function mayChange(line: string) {
+  return candidate.test(line);
+}
+
+const stateFields = ["to", "from", "not_to", "not_from", "state", "state_not"];
+
+const durationFields = /^ *(?:- +)*(?:for|delay|timeout) *: +\d/;
+
+const spoken =
+  /^(?:(\d+) ?d(?:ays?)?)?(?: ?(\d+) ?h(?:(?:ou)?rs?)?)?(?: ?(\d+) ?m(?:in(?:ute)?s?)?)?(?: ?(\d+) ?s(?:ec(?:ond)?s?)?)?$/i;
+
+// "1h30m" is how people say it, "01:30:00" is how Home Assistant reads it.
+export function clockTime(value: string) {
+  const match = spoken.exec(value);
+  if (!value || !match) return;
+  const [days, hours, minutes, seconds] = match
+    .slice(1)
+    .map((amount) => Number(amount ?? 0));
+  const total = ((days * 24 + hours) * 60 + minutes) * 60 + seconds;
+  if (!Number.isSafeInteger(total)) return;
+  return [Math.floor(total / 3600), Math.floor(total / 60) % 60, total % 60]
+    .map((part) => String(part).padStart(2, "0"))
+    .join(":");
+}
+
+function parsed(text: string) {
+  const { contents } = parseDocument(text, {
+    stringKeys: true,
+    prettyErrors: false,
+    logLevel: "error",
+  });
+  if (isMap(contents)) return contents;
+}
+
+// A plain value on its own, which nothing else refers to.
+function plain(node: unknown): node is Scalar & { source: string } {
+  return (
+    isScalar(node) &&
+    node.type === "PLAIN" &&
+    !node.tag &&
+    !node.anchor &&
+    !!node.source &&
+    !!node.range
+  );
+}
+
+function values(node: unknown): unknown[] {
+  return isSeq(node) && !node.tag ? node.items : [node];
+}
+
+type StateField = { row?: YAMLMap; field: string; value: unknown };
+
+function* stateRows(root: YAMLMap, kind: Document["kind"]) {
+  if (kind === "automation" || kind === "script") {
+    for (const [scope, row] of automationSlots(root, kind)) {
+      const platform =
+        scope === "trigger"
+          ? (row.get("trigger") ?? row.get("platform"))
+          : scope === "condition" && row.get("condition");
+      if (platform === "state") yield row;
+    }
+    return;
+  }
+
+  // Cards show themselves with the same conditions.
+  const rows: YAMLMap[] = [];
+  visit(root, {
+    Map(_, row) {
+      if (row.get("condition") === "state") rows.push(row);
+    },
+  });
+  yield* rows;
+}
+
+// Every place that holds the state of an entity, which is always text.
+function* states(root: YAMLMap, kind: Document["kind"]): Generator<StateField> {
+  if (kind === "scene") {
+    const entities = root.get("entities", true);
+    if (!isMap(entities)) return;
+    for (const { key, value } of entities.items)
+      yield {
+        field: String(key),
+        value: isMap(value) ? value.get("state", true) : value,
+      };
+    return;
+  }
+
+  for (const row of stateRows(root, kind))
+    for (const field of stateFields)
+      if (row.has(field)) yield { row, field, value: row.get(field, true) };
+}
+
+function touches(node: unknown, { start, end }: Line) {
+  if (!isScalar(node) && !isSeq(node)) return false;
+  return !!node.range && node.range[0] <= end && node.range[1] >= start;
+}
+
+// The states on this line that Home Assistant would not read as text. The ones
+// quoted here are remembered, for when they turn out to be an attribute.
+export function quotedStates(
+  { text, kind }: Document,
+  line: Line,
+  remembered: Set<string>,
+): Edit[] {
+  const source = text.slice(line.start, line.end);
+  const attribute = /^ *(?:- +)*attribute *: *\S/.test(source);
+  const root = parsed(text);
+  if (!root) return [];
+
+  const edits: Edit[] = [];
+  for (const { row, field, value } of states(root, kind)) {
+    if (row?.has("attribute")) {
+      if (attribute && touches(row.get("attribute", true), line))
+        edits.push(...nativeAgain(field, value, remembered));
+      continue;
+    }
+    if (isAlias(value) || !touches(value, line)) continue;
+    for (const node of values(value)) {
+      if (!plain(node) || !native.test(node.source)) continue;
+      const [start, end] = node.range!;
+      edits.push({ start, end, text: JSON.stringify(node.source) });
+      remembered.add(field + ":" + node.source);
+    }
+  }
+  return edits.sort((a, b) => a.start - b.start);
+}
+
+// An attribute keeps its own type, so 5 and "5" are not the same there. Only
+// take away quotes that nobody typed.
+function nativeAgain(
+  field: string,
+  value: unknown,
+  remembered: ReadonlySet<string>,
+): Edit[] {
+  return values(value).flatMap((node) => {
+    if (!isScalar(node) || node.type !== "QUOTE_DOUBLE" || !node.range)
+      return [];
+    const source = String(node.value);
+    if (!remembered.has(field + ":" + source)) return [];
+    const [start, end] = node.range;
+    return [{ start, end, text: source }];
+  });
+}
+
+function* durations(root: YAMLMap, kind: "automation" | "script") {
+  for (const [scope, row] of automationSlots(root, kind)) {
+    if (scope === "step") {
+      yield row.get("delay", true);
+      if (row.has("wait_template") || row.has("wait_for_trigger"))
+        yield row.get("timeout", true);
+    } else if (scope === "trigger" || scope === "condition") {
+      yield row.get("for", true);
+      const options = row.get("options", true);
+      if (isMap(options)) yield options.get("for", true);
+    }
+  }
+}
+
+// The duration on this line, when it is written the way people say it.
+export function clockDurations({ text, kind }: Document, line: Line): Edit[] {
+  if (kind !== "automation" && kind !== "script") return [];
+  if (!durationFields.test(text.slice(line.start, line.end))) return [];
+  const root = parsed(text);
+  if (!root) return [];
+
+  for (const node of durations(root, kind)) {
+    if (!plain(node) || !touches(node, line)) continue;
+    const time = clockTime(node.source);
+    if (!time) return [];
+    const [start, end] = node.range!;
+    return [{ start, end, text: JSON.stringify(time) }];
+  }
+  return [];
+}

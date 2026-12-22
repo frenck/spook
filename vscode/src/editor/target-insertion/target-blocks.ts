@@ -33,7 +33,7 @@ type Candidate = {
 
 const limit = 250;
 
-function fold(value: string) {
+export function fold(value: string) {
   return value.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
 }
 

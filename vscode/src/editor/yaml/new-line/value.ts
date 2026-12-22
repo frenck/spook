@@ -1,4 +1,4 @@
-import { isCollection, parseDocument, visit } from "yaml";
+import { isCollection, isPair, isScalar, parseDocument, visit } from "yaml";
 
 export type Move = { start: number; end: number; text: string };
 
@@ -38,6 +38,32 @@ export function listMove(text: string, dash: number): Move | undefined {
   return { start: value.keyEnd, end: dash, text: "\n" + value.indent };
 }
 
+// One value that can be written without a comma in it: an ID, a state or a day.
+const single = /^("[^"\r\n]*"|'[^'\r\n]*'|-?\w[\w.-]*(?: [\w.-]+)*)(, *)/;
+
+// These take one value or a list of them, and those values have no commas.
+const oneOrMore = new Set([
+  ...["entity_id", "device_id", "area_id", "floor_id", "label_id"],
+  ...["to", "from", "not_to", "not_from", "event_type", "weekday"],
+]);
+
+// Turn a value with a comma behind it into a list, ready for the next item.
+export function commaMove(text: string, start: number): Move | undefined {
+  const typed = single.exec(text.slice(start));
+  if (!typed) return;
+  const value = valueAt(text, start);
+  if (!value?.owner || !oneOrMore.has(value.owner)) return;
+
+  const [, item, comma] = typed;
+  const end = start + item.length + comma.length;
+  if (value.key) {
+    const dash = "\n" + value.indent + "- ";
+    return { start: value.keyEnd, end, text: dash + item + dash };
+  }
+  const dash = "\n" + value.indent.slice(2) + "- ";
+  return { start: start + item.length, end, text: dash };
+}
+
 function valueAt(text: string, start: number) {
   const lineStart = text.lastIndexOf("\n", start - 1) + 1;
   const match = valueStart.exec(text.slice(lineStart, start));
@@ -58,9 +84,11 @@ function valueAt(text: string, start: number) {
       return;
   }
 
-  if (!isPlainValue(text.slice(0, start) + placeholder + rest, start)) return;
+  const plain = plainValue(text.slice(0, start) + placeholder + rest, start);
+  if (!plain) return;
   return {
     key: key?.slice(0, -1),
+    owner: plain.owner,
     keyEnd: start - space.length,
     indent: " ".repeat(parent + 2),
   };
@@ -68,16 +96,24 @@ function valueAt(text: string, start: number) {
 
 // Quoted text, block text and flow collections can all hold a line that looks
 // like a value. A plain value outside a flow collection is the only match.
-function isPlainValue(text: string, start: number) {
-  let found = false;
+function plainValue(text: string, start: number) {
+  let found: { owner?: string } | undefined;
   visit(parseDocument(text, { stringKeys: true }), {
     Scalar(key, node, path) {
       if (node.range?.[0] !== start) return;
-      found =
+      if (
         key !== "key" &&
         node.type === "PLAIN" &&
         node.value === placeholder &&
-        !path.some((parent) => isCollection(parent) && parent.flow);
+        !path.some((parent) => isCollection(parent) && parent.flow)
+      ) {
+        // The key it belongs to, directly or as an item of its list.
+        const pair = path.at(isPair(path.at(-1)) ? -1 : -2);
+        found =
+          isPair(pair) && isScalar(pair.key)
+            ? { owner: String(pair.key.value) }
+            : {};
+      }
       return visit.BREAK;
     },
   });

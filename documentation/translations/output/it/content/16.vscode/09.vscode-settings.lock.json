@@ -79,14 +79,17 @@
     },
     {
       "id": "files-and-formatting",
-      "hash": "1491bb911ada80ff",
-      "source": "d558b96cc87f1159",
+      "hash": "bad7e8574365e12f",
+      "source": "02f268bd618c128a",
       "glossary": {
+        "Enter": "Invio",
+        "attribute": "attributo",
         "automation": "automazione",
         "dashboard": "plancia",
         "entity": "entità",
         "entity ID": "ID entità",
         "script": "script",
+        "state": "stato",
         "template": "modello",
         "list": "lista"
       },

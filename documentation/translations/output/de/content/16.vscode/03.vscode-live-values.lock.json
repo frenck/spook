@@ -36,11 +36,13 @@
     },
     {
       "id": "entities-by-their-name",
-      "hash": "d5ce7213018494fa",
-      "source": "7b92501e073ca3ec",
+      "hash": "166f620a81efd6a2",
+      "source": "8d05d52827a00d4e",
       "glossary": {
+        "Enter": "Eingabe",
         "action": "Aktion",
         "area": "Bereich",
+        "blueprint": "Blueprint",
         "condition": "Bedingung",
         "custom integration": "benutzerdefinierte Integration",
         "device": "Gerät",
@@ -48,6 +50,7 @@
         "floor": "Etage",
         "integration": "Integration",
         "label": "Label",
+        "script": "Skript",
         "state": "Zustand",
         "template": "Template",
         "trigger": "Auslöser"

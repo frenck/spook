@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { parse } from "yaml";
 import {
+  commaMove,
   listMove,
   templateMove,
 } from "../../../../src/editor/yaml/new-line/value.ts";
@@ -74,4 +75,31 @@ for (const [name, text] of [
 ])
   test("a dash stays where it is: " + name, () => {
     assert.equal(convert(text, listMove), undefined);
+  });
+
+for (const [name, before, after] of [
+  ["a value", "to: ¦home,\nb: 1", "to:\n  - home\n  - \nb: 1"],
+  ["quotes", 'to: ¦"on",', 'to:\n  - "on"\n  - '],
+  ["words", "to: ¦partly cloudy,", "to:\n  - partly cloudy\n  - "],
+  ["typed fast", "to: ¦home, aw", "to:\n  - home\n  - aw"],
+  ["a key in a list", "- to: ¦a,\n  b: 1", "- to:\n    - a\n    - \n  b: 1"],
+  ["an item", "to:\n  - ¦a,\n  - c", "to:\n  - a\n  - \n  - c"],
+  ["an unindented item", "to:\n- ¦a,\nb: 1", "to:\n- a\n- \nb: 1"],
+])
+  test("a comma starts the next item: " + name, () => {
+    assert.equal(convert(before, commaMove), after);
+    assert.doesNotThrow(() => parse(after));
+  });
+
+for (const [name, text] of [
+  ["another key", "message: ¦hi,"],
+  ["an item of another key", "message:\n  - ¦hi,"],
+  ["a flow list", "to: [¦home,"],
+  ["quoted text", 'a: "\n  to: ¦home,\n  "'],
+  ["a block", "a: |\n  to: ¦home,"],
+  ["a template", "to: ¦{{ a,"],
+  ["an anchor", "to: ¦&a home,"],
+])
+  test("a comma stays a comma: " + name, () => {
+    assert.equal(convert(text, commaMove), undefined);
   });

@@ -857,7 +857,7 @@ test("browse one folder at a time and retrigger inside a quoted path", async () 
   assert.equal(file.label, "motion_light.yaml");
   assert.equal(file.detail, motion.name);
   assert.equal(file.insertText, motion.path);
-  assert.equal(file.command, undefined);
+  assert.equal(file.command.command, "spook.completeRequiredInputs");
   assert.equal(deep.label, "sub/path.yaml");
   assert.equal(folder.label, "sub/");
   assert.equal(folder.insertText, "homeassistant/sub/");
@@ -885,7 +885,7 @@ test("local path completions share quoted folder and file insertion", () => {
   assert.equal(file.label, "porch.yaml");
   assert.equal(file.detail, "script blueprint");
   assert.equal(file.insertText, "'Mamá''s lights/porch.yaml'");
-  assert.equal(file.command, undefined);
+  assert.equal(file.command?.command, "spook.completeRequiredInputs");
 });
 
 test("complete standalone registry selectors without fetching entity states", async () => {

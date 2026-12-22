@@ -1729,6 +1729,37 @@ Lists work the same way. Type `-` behind a key that takes a list, such as
 any other key it waits for the space after the dash, so `offset: -5` stays a
 number. Turn off `spook.yaml.startListOnNewLine` to keep typing lists yourself.
 
+Type a comma behind a single value, such as `entity_id: light.hall,` or
+`to: home,`, and it becomes a list with the cursor at the next item. Turn off
+`spook.yaml.startListOnComma` to keep your comma.
+
+When you press Enter, Spook finishes the line you leave. A state that YAML
+would read as something else, such as `on` or `5`, gets quotes. This covers
+`to`, `from`, `not_to`, `not_from` and `state` in state triggers and
+conditions, dashboard conditions, and scenes. An attribute keeps its own type:
+rows with `attribute` are left alone, and quotes Spook added are removed again
+when you add `attribute` later. `to: null` stays as it is. A duration such as
+`5m`, `1h30m` or `10 minutes` becomes a time behind `for`, `delay` and
+`timeout`. Turn off `spook.yaml.quoteStates` or `spook.yaml.convertDurations`
+to leave them as typed.
+
+Paste steps, triggers or conditions on an empty line, and Spook gives them the
+indentation and dashes they need there. Old names such as `service` and
+`platform` become `action` and `trigger`. Pasting a whole automation or script
+over a draft also removes its `id`. The paste menu of VS Code still has the
+plain text. Turn off `spook.yaml.adjustPastedYaml` to always paste plain text.
+
+In an empty step, type the name of an entity, with or without what it should
+do: `- hall off`. The suggestions insert the whole step. This needs a
+connected home.
+
+Select steps, or place the cursor in one, and open **Refactor…**. Wrap them in
+`if` / `then` or `choose`, run several in parallel, or move them to a new
+script. Moving works in drafts of a connected home. Variables the steps use
+become inputs of the script. Spook leaves the steps where they are when they
+use `trigger`, `this` or `stop`, or when later steps need their result. The new
+script is a local draft: publish it before the draft that calls it.
+
 Inside a quoted entity ID argument, completion and hover use the connected
 home. Try `{{ state_attr('light.kitchen', '') }}` with your own entity.
 Between the last two quotes you can pick an attribute. For `is_state`,

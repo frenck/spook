@@ -36,11 +36,13 @@
     },
     {
       "id": "entities-by-their-name",
-      "hash": "81b4061f840cd748",
-      "source": "7b92501e073ca3ec",
+      "hash": "47097304e94bc18f",
+      "source": "8d05d52827a00d4e",
       "glossary": {
+        "Enter": "Enter",
         "action": "アクション",
         "area": "エリア",
+        "blueprint": "ブループリント",
         "condition": "条件",
         "custom integration": "カスタム統合",
         "device": "デバイス",
@@ -48,6 +50,7 @@
         "floor": "フロア",
         "integration": "統合",
         "label": "ラベル",
+        "script": "スクリプト",
         "state": "状態",
         "template": "テンプレート",
         "trigger": "トリガー",

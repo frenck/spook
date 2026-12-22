@@ -77,14 +77,17 @@
     },
     {
       "id": "files-and-formatting",
-      "hash": "294d37c218a863d3",
-      "source": "d558b96cc87f1159",
+      "hash": "7cc69143bdb6063f",
+      "source": "02f268bd618c128a",
       "glossary": {
+        "Enter": "Enter",
+        "attribute": "attribuut",
         "automation": "automatisering",
         "dashboard": "dashboard",
         "entity": "entiteit",
         "entity ID": "entiteit-ID",
         "script": "script",
+        "state": "status",
         "template": "template"
       },
       "model": "manual",

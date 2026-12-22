@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { undoTo } from "./undo.mjs";
 
 export async function checkCleanup(page, home) {
   const original = await home.read("Automation");
@@ -11,8 +12,8 @@ export async function checkCleanup(page, home) {
   await clean.waitFor();
   await line("description: " + original).click();
   await keyboard.press("ControlOrMeta+a");
-  await page.evaluate(
-    (text) => {
+  const paste = (value) =>
+    page.evaluate((text) => {
       const clipboardData = new DataTransfer();
       clipboardData.setData("text/plain", text);
       document.activeElement.dispatchEvent(
@@ -22,8 +23,9 @@ export async function checkCleanup(page, home) {
           cancelable: true,
         }),
       );
-    },
-    `alias: Browser smoke
+    }, value);
+  // Pasting a whole automation already modernizes it. This one has to stay old.
+  await paste(`alias: Browser smoke
 description: Cleanup test
 trigger:
   - platform: device
@@ -32,11 +34,12 @@ trigger:
     entity_id: light.hallway
     type: turned_on
 condition: []
-action:
+`);
+  await line("condition: []").waitFor();
+  await paste(`action:
   - service: light.turn_on
     target:
-      entity_id: light.hallway`,
-  );
+      entity_id: light.hallway`);
   const warning = page
     .locator(".monaco-editor .squiggly-warning:visible")
     .first();
@@ -87,8 +90,7 @@ action:
   await keyboard.press("ControlOrMeta+z");
   await line("platform: device").waitFor();
   await line("service: light.turn_on").waitFor();
-  await keyboard.press("ControlOrMeta+z");
-  await line("description: " + original).waitFor();
+  await undoTo(page, line("description: " + original));
   await clean.waitFor();
   assert.equal(await home.read("Automation"), original);
   console.log(

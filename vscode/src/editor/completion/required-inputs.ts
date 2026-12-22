@@ -9,6 +9,9 @@ import {
   platformInputs,
 } from "../actions/platform-insertion.ts";
 import { platformRows } from "../automations/automation-rows.ts";
+import { resolvedInputs } from "../blueprints/visibility.ts";
+import { instance } from "../configuration/blueprints/inputs.ts";
+import { inputKey } from "../configuration/blueprints/usage.ts";
 import { missingFields } from "../dashboards/card-requirements.ts";
 import { cardSlots } from "../dashboards/card-position.ts";
 import { dashboardCalls } from "../dashboards/dashboard-calls.ts";
@@ -17,6 +20,7 @@ import { rowSlots } from "../dashboards/entity-rows/slots.ts";
 import { referenceSource } from "../dashboards/reference-source.ts";
 import type { HomeData } from "../home/home-data.ts";
 import type { Scope } from "../home/platform-data.ts";
+import { selectorKind } from "./action-fields.ts";
 import { actionName, actionSteps } from "./action-position.ts";
 import type { CompletionSource } from "./source.ts";
 
@@ -133,7 +137,6 @@ function* dashboardChoices(
 }
 
 function* stepChoices(root: YAMLMap, data?: HomeData): Generator<Chosen> {
-  if (root.has("use_blueprint")) return;
   for (const row of actionSteps(root)) {
     const name = actionName(row);
     if (name)
@@ -151,6 +154,46 @@ function* stepChoices(root: YAMLMap, data?: HomeData): Generator<Chosen> {
     };
 }
 
+// What a blueprint asks for, below its path.
+async function blueprint(
+  text: string,
+  kind: "automation" | "script",
+  data: HomeData | undefined,
+  offset: number,
+): Promise<RequiredInputs | undefined> {
+  const use = instance(text);
+  if (!data || !use || use.inputKey !== undefined) return;
+  if (offset < use.start || offset > use.end) return;
+
+  const line = text.lastIndexOf("\n", use.start - 1) + 1;
+  const indent = /^( +)path: *$/.exec(text.slice(line, use.start))?.[1];
+  const rest = /^(?: *| +#.*)(?=\r?(?:\n|$))/.exec(text.slice(use.end));
+  if (!indent || !rest) return;
+
+  const installed = (await data.blueprints(kind)).filter(
+    (item) => item.path === use.path,
+  );
+  if (installed.length !== 1) return;
+  const required = resolvedInputs(installed[0].inputs, new Map()).filter(
+    (input) => input.required,
+  );
+  if (!required.length) return;
+
+  const newline = "\n" + indent;
+  const lines = required.map(
+    ({ id }, index) => "  " + inputKey(id) + ": $" + (index + 1),
+  );
+  const { selector } = required[0];
+  const type = selector && Object.keys(selector)[0];
+  return {
+    start: use.end + rest[0].length,
+    snippet: ["input:", ...lines].map((line) => newline + line).join(""),
+    suggest:
+      !!selectorKind(selector) ||
+      ["boolean", "select", "target"].includes(type ?? ""),
+  };
+}
+
 // Lay out what the choice at the cursor cannot do without, below that choice.
 export async function inputsAfterChoice(
   { text, kind, data }: Pick<CompletionSource, "text" | "kind" | "data">,
@@ -162,6 +205,8 @@ export async function inputsAfterChoice(
   if (!source) return;
 
   const { root, safe } = source;
+  if (kind !== "dashboard" && root.has("use_blueprint"))
+    return blueprint(text, kind, data, offset);
   const choices =
     kind === "dashboard"
       ? dashboardChoices(root, safe, data)

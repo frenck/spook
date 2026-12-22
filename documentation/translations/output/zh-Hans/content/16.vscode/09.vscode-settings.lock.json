@@ -79,14 +79,17 @@
     },
     {
       "id": "files-and-formatting",
-      "hash": "4338402f554bf5aa",
-      "source": "d558b96cc87f1159",
+      "hash": "f62fedd22837be94",
+      "source": "02f268bd618c128a",
       "glossary": {
+        "Enter": "Enter",
+        "attribute": "属性",
         "automation": "自动化",
         "dashboard": "仪表盘",
         "entity": "实体",
         "entity ID": "实体标识符",
         "script": "脚本",
+        "state": "状态",
         "template": "模板",
         "list": "列表"
       },

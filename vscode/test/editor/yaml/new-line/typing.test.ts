@@ -1,91 +1,29 @@
 import assert from "node:assert/strict";
-import { registerHooks } from "node:module";
 import test from "node:test";
+import {
+  executed,
+  loadTyping,
+  openEditor,
+  settings,
+  type Options as EditorOptions,
+} from "../typing-editor.ts";
 
-const stub =
-  "data:text/javascript," +
-  encodeURIComponent(`
-  export const executed = [], settings = new Map(), window = {}, listeners = [];
-  export class Range {constructor(start, end) {this.start = start; this.end = end}}
-  export const TextDocumentChangeReason = {Undo: 1, Redo: 2};
-  export const commands = {executeCommand: async (id) => {executed.push(id)}};
-  export const workspace = {
-    onDidChangeTextDocument: (listener) => listeners.push(listener),
-    getConfiguration: (section) => ({
-      get: (key, fallback) => settings.get(section + "." + key) ?? fallback,
-    }),
-  };
-`);
-const { executed, settings, window, listeners } = await import(stub);
-const hooks = registerHooks({
-  resolve: (name, ctx, next) =>
-    name === "vscode" ? { url: stub, shortCircuit: true } : next(name, ctx),
-});
-const { registerNewLines } =
-  await import("../../../../src/editor/yaml/new-line/typing.ts");
-hooks.deregister();
+const { registerNewLines } = await loadTyping(
+  () => import("../../../../src/editor/yaml/new-line/typing.ts"),
+);
 
-type Position = { line: number; character: number };
-type Options = {
-  typed?: string;
-  reason?: number;
-  recognized?: boolean;
-  cursors?: number;
-  refuse?: (text: string) => string;
-};
+type Options = EditorOptions & { typed?: string; recognized?: boolean };
 
 // The document right after typing, where ¦ marks the last typed character.
 async function type(marked: string, options: Options = {}) {
-  const { typed = "{}", recognized = true, cursors = 1 } = options;
-  const offset = marked.indexOf("¦");
-  let text = marked.replaceAll("¦", "");
-  let { refuse } = options;
-  const positionAt = (at: number): Position => {
-    const lines = text.slice(0, at).split("\n");
-    return { line: lines.length - 1, character: lines.at(-1)!.length };
-  };
-  const offsetAt = ({ line, character }: Position) =>
-    text
-      .split("\n")
-      .slice(0, line)
-      .reduce((sum, value) => sum + value.length + 1, character);
-  const start = positionAt(offset);
-  const document = {
-    uri: {},
-    getText: () => text,
-    lineAt: (line: number) => ({ text: text.split("\n")[line] }),
-    positionAt,
-    offsetAt,
-  };
-  const selection = { active: start };
-  window.activeTextEditor = {
-    document,
-    selection,
-    selections: Array(cursors).fill(selection),
-    async edit(change: (edit: object) => void) {
-      if (refuse) {
-        text = refuse(text);
-        refuse = undefined;
-        return false;
-      }
-      change({
-        replace({ start, end }: Record<string, Position>, value: string) {
-          text =
-            text.slice(0, offsetAt(start)) + value + text.slice(offsetAt(end));
-        },
-      });
-      return true;
-    },
-  };
-  listeners.length = 0;
-  executed.length = 0;
-  registerNewLines(async () => recognized);
-  await listeners[0]({
-    document,
-    reason: options.reason,
-    contentChanges: [{ text: typed, range: { start, end: start } }],
-  });
-  return text;
+  const { typed = "{}", recognized = true } = options;
+  const editor = openEditor(
+    marked.replaceAll("¦", ""),
+    () => registerNewLines(async () => recognized),
+    options,
+  );
+  await editor.typed(typed, marked.indexOf("¦"));
+  return editor.text();
 }
 
 const moved = "a: >\n  {{}}";
@@ -158,6 +96,42 @@ test("lists and templates have their own setting", async () => {
   try {
     assert.equal(await type("to: ¦-", { typed: "-" }), "to: -");
     assert.equal(await type("a: {¦{}}"), moved);
+  } finally {
+    settings.clear();
+  }
+});
+
+test("a comma behind a value makes it a list, with suggestions", async () => {
+  assert.equal(
+    await type("entity_id: light.one¦,", { typed: "," }),
+    "entity_id:\n  - light.one\n  - ",
+  );
+  assert.deepEqual(executed, ["editor.action.triggerSuggest"]);
+  assert.equal(
+    await type("to:\n  - home¦,", { typed: "," }),
+    "to:\n  - home\n  - ",
+  );
+  assert.equal(await type("message: Hi¦,", { typed: "," }), "message: Hi,");
+});
+
+test("the space people type behind a comma is not doubled", async () => {
+  const editor = openEditor("to: home,", () =>
+    registerNewLines(async () => true),
+  );
+  await editor.typed(",", 8);
+  const list = "to:\n  - home\n  - ";
+  assert.equal(editor.text(), list);
+  await editor.typed(" ", list.length, true);
+  assert.equal(editor.text(), list);
+  // Only that first one.
+  await editor.typed(" ", list.length, true);
+  assert.equal(editor.text(), list + " ");
+});
+
+test("the comma has its own setting", async () => {
+  settings.set("spook.yaml.startListOnComma", false);
+  try {
+    assert.equal(await type("to: home¦,", { typed: "," }), "to: home,");
   } finally {
     settings.clear();
   }

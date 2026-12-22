@@ -79,14 +79,17 @@
     },
     {
       "id": "files-and-formatting",
-      "hash": "8625edc74dd1f8b6",
-      "source": "d558b96cc87f1159",
+      "hash": "cd36c652ac6aa128",
+      "source": "02f268bd618c128a",
       "glossary": {
+        "Enter": "Enter",
+        "attribute": "属性",
         "automation": "オートメーション",
         "dashboard": "ダッシュボード",
         "entity": "エンティティ",
         "entity ID": "エンティティ ID",
         "script": "スクリプト",
+        "state": "状態",
         "template": "テンプレート",
         "list": "リスト"
       },
