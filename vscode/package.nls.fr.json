@@ -256,6 +256,8 @@
   "setting.spook.templates.checkOnEdit": "Vérifier les modèles à l’ouverture ou à la modification de YAML approuvé. Envoyer au foyer connecté les brouillons gérés ou les sections d’automatisations et de scripts contenant des modèles dans les fichiers liés ou distants, commentaires inclus.",
   "setting.spook.templates.format": "Formater les valeurs Jinja reconnues des brouillons gérés et des fichiers liés ou distants via le foyer connecté dans les espaces approuvés.",
   "setting.spook.templates.preview": "Envoyer les expressions prises en charge des brouillons et des fichiers liés ou distants à Home Assistant pour un aperçu au survol.",
+  "setting.spook.templates.startOnNewLine": "Placer un modèle que vous commencez à saisir comme valeur sur sa propre ligne, sous un `>`. Il n’a ainsi pas besoin de guillemets.",
+  "setting.spook.yaml.startListOnNewLine": "Placer une liste que vous commencez à saisir avec `-` après une clé sur sa propre ligne, avec la bonne indentation.",
   "setting.spook.actions.checkOnEdit": "Signaler les champs non pris en charge ou en conflit dans les brouillons et fichiers liés. Avertir des actions inconnues, entités incompatibles, états et options incorrects. Vérifier les entrées obligatoires des scripts même hors ligne.",
   "setting.spook.references.includeManaged": "Inclure les automatisations, scripts, tableaux de bord gérés et X-ray dans les références du YAML lié approuvé. Seuls les identifiants d’entité reconnus sont envoyés à Home Assistant. Le contenu reste local.",
   "setting.spook.targets.checkOnEdit": "Signaler les cibles absentes ou désactivées des brouillons ouverts selon les registres et états du foyer.",

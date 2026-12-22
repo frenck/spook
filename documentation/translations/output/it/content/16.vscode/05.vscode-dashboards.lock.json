@@ -39,18 +39,21 @@
     },
     {
       "id": "writing-cards",
-      "hash": "3a5b2b288b20c03d",
-      "source": "385d6a3da7a12805",
+      "hash": "6994211a5af117e2",
+      "source": "8db3c8014f6d0226",
       "glossary": {
         "action": "azione",
         "condition": "condizione",
         "dashboard": "plancia",
         "entity": "entità",
+        "entity ID": "ID entità",
+        "icon": "icona",
         "script": "script",
-        "state": "stato"
+        "state": "stato",
+        "list": "lista"
       },
-      "model": "claude-opus-5-5 (manual)",
-      "date": "2026-12-21"
+      "model": "manual",
+      "date": "2026-12-22"
     },
     {
       "id": "seeing-it",

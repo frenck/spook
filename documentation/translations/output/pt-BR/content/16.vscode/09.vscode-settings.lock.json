@@ -78,8 +78,8 @@
     },
     {
       "id": "files-and-formatting",
-      "hash": "66772f4e54fac378",
-      "source": "9c273f23c2582d7c",
+      "hash": "1d60ea469b623ec7",
+      "source": "d558b96cc87f1159",
       "glossary": {
         "automation": "automação",
         "dashboard": "dashboard",
@@ -88,8 +88,8 @@
         "script": "script",
         "template": "template"
       },
-      "model": "claude-opus-5-5 (manual)",
-      "date": "2026-12-21"
+      "model": "manual",
+      "date": "2026-12-22"
     },
     {
       "id": "drafts-and-dashboards",

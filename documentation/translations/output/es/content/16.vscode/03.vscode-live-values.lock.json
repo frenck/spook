@@ -36,11 +36,12 @@
     },
     {
       "id": "entities-by-their-name",
-      "hash": "5e2da7c326556cfa",
-      "source": "f2f017cf5b870a07",
+      "hash": "ea4fe6c5a0c16637",
+      "source": "7b92501e073ca3ec",
       "glossary": {
         "action": "acción",
         "area": "área",
+        "condition": "condición",
         "custom integration": "integración personalizada",
         "device": "dispositivo",
         "entity": "entidad",
@@ -48,10 +49,13 @@
         "integration": "integración",
         "label": "etiqueta",
         "state": "estado",
-        "template": "plantilla"
+        "template": "plantilla",
+        "trigger": "disparador",
+        "list": "lista",
+        "number": "número"
       },
-      "model": "claude-opus-5-5 (manual)",
-      "date": "2026-12-21"
+      "model": "manual",
+      "date": "2026-12-22"
     },
     {
       "id": "hover-for-the-answer",

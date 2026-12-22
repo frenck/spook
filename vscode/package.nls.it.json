@@ -256,6 +256,8 @@
   "setting.spook.templates.checkOnEdit": "Verifica i modelli aprendo o modificando YAML attendibile. Invia alla casa connessa le bozze gestite o le sezioni di automazioni e script con modelli nei file collegati o remoti, inclusi i commenti.",
   "setting.spook.templates.format": "Formatta i valori Jinja riconosciuti in bozze gestite e file collegati o remoti tramite la casa connessa nelle aree di lavoro attendibili.",
   "setting.spook.templates.preview": "Invia le espressioni supportate di bozze e file collegati o remoti a Home Assistant per l’anteprima al passaggio del mouse.",
+  "setting.spook.templates.startOnNewLine": "Sposta un modello che inizi a digitare come valore su una riga propria, sotto un `>`. Così non servono virgolette.",
+  "setting.spook.yaml.startListOnNewLine": "Sposta un elenco che inizi a digitare con `-` dopo una chiave su una riga propria, con il rientro corretto.",
   "setting.spook.actions.checkOnEdit": "Segnala campi non supportati o in conflitto in bozze e file collegati. Avvisa per azioni sconosciute, entità incompatibili e stati o opzioni dispositivo errati. Verifica gli input obbligatori degli script anche offline.",
   "setting.spook.references.includeManaged": "Includi automazioni, script, dashboard gestiti e X-ray nei riferimenti da YAML collegato attendibile. Solo gli ID entità riconosciuti sono inviati a Home Assistant. I contenuti restano locali.",
   "setting.spook.targets.checkOnEdit": "Avvisa per destinazioni mancanti o disabilitate nelle bozze aperte usando registri e stati della casa.",

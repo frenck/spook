@@ -1718,6 +1718,17 @@ including helpers registered by integrations. Type `(` to see the active
 parameter. Optional parameters have a `?`. Named arguments are suggested
 as you type. If a signature is unavailable, only the name is suggested.
 
+Start a value with `{{`, `{%` or `{#` and Spook moves the template to its own
+line, below a `>`. It then needs no quotes. Undo once to keep it on the line
+of its key, or turn off `spook.templates.startOnNewLine`. This also works
+without a connection. Quoted text, lists in brackets and existing blocks stay
+as you type them.
+
+Lists work the same way. Type `-` behind a key that takes a list, such as
+`entity_id:` or `conditions:`, and Spook moves the dash below the key. Behind
+any other key it waits for the space after the dash, so `offset: -5` stays a
+number. Turn off `spook.yaml.startListOnNewLine` to keep typing lists yourself.
+
 Inside a quoted entity ID argument, completion and hover use the connected
 home. Try `{{ state_attr('light.kitchen', '') }}` with your own entity.
 Between the last two quotes you can pick an attribute. For `is_state`,
@@ -1751,6 +1762,7 @@ The local YAML pass still works offline or in Restricted Mode.
 | `spook.templates.checkOnEdit` | On      | Check managed drafts and visible linked or remote files with templates in trusted workspaces. |
 | `spook.templates.format`      | On      | Include supported Jinja values when formatting YAML.                                                    |
 | `spook.templates.preview`     | On      | Subscribe to supported template results for hover previews.                                      |
+| `spook.templates.startOnNewLine` | On      | Move a template you type as a value to its own line, below a `>`.                                       |
 
 ## Recorded runs
 

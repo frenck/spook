@@ -9,8 +9,8 @@ const {
   window,
 } = require("vscode");
 
-async function until(message, probe) {
-  for (let i = 0; i < 100; i++) {
+async function until(message, probe, attempts = 100) {
+  for (let i = 0; i < attempts; i++) {
     const value = await probe();
     if (value) return value;
     await delay(50);
@@ -122,21 +122,39 @@ async function checkCase(kind, editor, unchanged) {
     const previous = new Set(workspace.textDocuments);
     const active = await window.showTextDocument(doc);
     active.selection = new Selection(issue.range.start, issue.range.start);
-    await commands.executeCommand("editor.action.quickFix");
-    // Quick Fix returns before VS Code populates the action list.
-    await delay(500);
-    await commands.executeCommand("selectNextCodeAction");
-    const applying = commands.executeCommand("acceptSelectedCodeAction");
+    let applying;
+    // Quick Fix returns before VS Code populates the action list. Accepting an
+    // empty list does nothing, so open it again until the preview shows up.
+    async function openPreview() {
+      await commands.executeCommand("editor.action.quickFix");
+      await delay(500);
+      await commands.executeCommand("selectNextCodeAction");
+      applying = commands.executeCommand("acceptSelectedCodeAction");
+      return until(
+        "No native preview model",
+        () => {
+          assert.equal(doc.getText(), legacy, "Edit applied without review");
+          return workspace.textDocuments.find(
+            (item) =>
+              !previous.has(item) &&
+              item.uri.scheme === "vscode-bulkeditpreview-editor" &&
+              item.uri.path === doc.uri.path,
+          );
+        },
+        60,
+      );
+    }
     try {
-      const preview = await until("No native preview model", () => {
-        assert.equal(doc.getText(), legacy, "Edit applied without review");
-        return workspace.textDocuments.find(
-          (item) =>
-            !previous.has(item) &&
-            item.uri.scheme === "vscode-bulkeditpreview-editor" &&
-            item.uri.path === doc.uri.path,
-        );
-      });
+      let preview;
+      for (let attempt = 0; !preview; attempt++) {
+        try {
+          preview = await openPreview();
+        } catch (error) {
+          if (attempt === 4 || error.message !== "No native preview model")
+            throw error;
+          await commands.executeCommand("hideCodeActionWidget");
+        }
+      }
       assert.equal(preview.getText(), legacy);
       await commands.executeCommand("list.focusFirst");
       await commands.executeCommand("refactorPreview.toggleCheckedState");

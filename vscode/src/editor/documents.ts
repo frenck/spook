@@ -119,6 +119,7 @@ import {
 } from "./workspace/document-commands.ts";
 import { registerFiles } from "./workspace/draft-files.ts";
 import { registerExplorer } from "./workspace/home-explorer.ts";
+import { registerNewLines } from "./yaml/new-line/typing.ts";
 import { registerYamlEditor } from "./yaml/yaml-editor.ts";
 
 declare const __SPOOK_MARKETPLACE__: boolean;
@@ -873,6 +874,11 @@ export function registerDocuments(
     navigation,
     registerActionCompletion(lookup, resolveSource, navigation),
     registerRequiredInputs(resolveSource),
+    registerNewLines(async (doc) =>
+      doc.uri.scheme === "spook"
+        ? !!lookup(doc.uri)
+        : doc.languageId === "spook-yaml" || !!(await projects.get(doc)),
+    ),
     registerDocumentation(),
     commands.registerCommand(
       "spook.inspectHoverAttributes",

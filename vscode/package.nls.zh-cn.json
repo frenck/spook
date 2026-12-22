@@ -256,6 +256,8 @@
   "setting.spook.templates.checkOnEdit": "打开或编辑受信任的 YAML 时检查模板。将托管草稿或已关联和远程文件中含模板的自动化和脚本片段连同注释发送到已连接的家庭。",
   "setting.spook.templates.format": "在受信任的工作区中，通过已连接的家庭格式化托管草稿、关联文件及远程文件中的 Jinja 值。",
   "setting.spook.templates.preview": "将草稿、关联文件和远程文件中支持的模板表达式发送到 Home Assistant，以便悬停时实时预览。",
+  "setting.spook.templates.startOnNewLine": "将作为值开始输入的模板移到 `>` 下方的单独一行，这样就不需要引号。",
+  "setting.spook.yaml.startListOnNewLine": "将在键后用 `-` 开始输入的列表移到单独一行，并使用正确的缩进。",
   "setting.spook.actions.checkOnEdit": "在草稿和关联文件中标记不支持或冲突的字段，并警告未知动作、不兼容实体、条件状态或设备选项错误。离线时也检查脚本必填输入。",
   "setting.spook.references.includeManaged": "从受信任的关联 YAML 查找引用时包含托管的自动化、脚本、仪表盘和 X-ray 结果。仅向 Home Assistant 发送识别出的实体标识符，文件内容保留在本地。",
   "setting.spook.targets.checkOnEdit": "根据家庭的注册表和状态，警告打开的草稿中缺失或已禁用的目标。",

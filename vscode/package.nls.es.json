@@ -256,6 +256,8 @@
   "setting.spook.templates.checkOnEdit": "Comprobar plantillas al abrir o editar YAML de confianza. Enviar al hogar conectado los borradores gestionados o las secciones de automatizaciones y scripts con plantillas de archivos vinculados o remotos, incluidos los comentarios.",
   "setting.spook.templates.format": "Formatear valores Jinja reconocidos en borradores gestionados y archivos vinculados o remotos de espacios de confianza mediante el hogar conectado.",
   "setting.spook.templates.preview": "Enviar expresiones compatibles de borradores y archivos vinculados o remotos a Home Assistant para ver resultados al pasar el cursor.",
+  "setting.spook.templates.startOnNewLine": "Mover una plantilla que empiezas a escribir como valor a su propia línea, debajo de un `>`. Así no necesita comillas.",
+  "setting.spook.yaml.startListOnNewLine": "Mover una lista que empiezas a escribir con `-` detrás de una clave a su propia línea, con la sangría correcta.",
   "setting.spook.actions.checkOnEdit": "Marcar campos incompatibles o en conflicto en borradores y archivos vinculados. Avisar de acciones desconocidas, entidades incompatibles y errores en estados u opciones de dispositivo. Revisar entradas obligatorias de scripts también sin conexión.",
   "setting.spook.references.includeManaged": "Incluir automatizaciones, scripts, paneles de control gestionados y X-ray al buscar referencias en YAML vinculado de confianza. Solo se envían los ID de entidad reconocidos a Home Assistant. El contenido permanece local.",
   "setting.spook.targets.checkOnEdit": "Avisar de destinos ausentes o desactivados en borradores abiertos según los registros y estados del hogar.",

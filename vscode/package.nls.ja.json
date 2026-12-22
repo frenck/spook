@@ -256,6 +256,8 @@
   "setting.spook.templates.checkOnEdit": "信頼済み YAML の表示・編集時にテンプレートを検証します。管理対象の下書き、またはリンク済み・リモートファイルのテンプレートを含むオートメーションやスクリプトの該当部分をコメントごと接続先に送信します。",
   "setting.spook.templates.format": "信頼済みワークスペースの管理対象の下書き、リンク済みファイル、リモートファイルの Jinja 値を接続先で整形します。",
   "setting.spook.templates.preview": "下書き、リンク済み・リモートファイルの対応するテンプレート式を Home Assistant に送信してホバー時にプレビューします。",
+  "setting.spook.templates.startOnNewLine": "値として入力し始めたテンプレートを `>` の下の独立した行に移動します。引用符は不要になります。",
+  "setting.spook.yaml.startListOnNewLine": "キーの後ろに `-` で入力し始めたリストを、正しいインデントで独立した行に移動します。",
   "setting.spook.actions.checkOnEdit": "下書きとリンク済みファイルで未対応・競合する入力をエラーとして表示し、不明なアクション、互換性のないエンティティ、条件の状態やデバイス設定の誤りを警告します。スクリプトの必須入力はオフラインでも確認します。",
   "setting.spook.references.includeManaged": "信頼済みのリンク済み YAML から参照を検索する際に管理対象のオートメーション、スクリプト、ダッシュボード、X-ray を含めます。認識したエンティティ ID のみ Home Assistant に送信し、ファイル内容はローカルに残します。",
   "setting.spook.targets.checkOnEdit": "接続先のレジストリと状態を使い、開いた下書きの存在しない対象や無効な対象を警告します。",

@@ -256,6 +256,8 @@
   "setting.spook.templates.checkOnEdit": "Check templates when opening or editing trusted YAML. Sends managed drafts or individual linked and remote automation and script sections containing templates, including comments, to their connected home.",
   "setting.spook.templates.format": "Format recognized Jinja values with the connected home when formatting managed drafts, linked local files and remote files in a trusted workspace.",
   "setting.spook.templates.preview": "Send supported template expressions in managed drafts, linked files and remote files to the connected Home Assistant instance for live hover previews.",
+  "setting.spook.templates.startOnNewLine": "Move a template you start typing as a value to its own line, below a `>`. That way it needs no quotes.",
+  "setting.spook.yaml.startListOnNewLine": "Move a list you start typing behind a key, with `-`, to its own line at the right indentation.",
   "setting.spook.actions.checkOnEdit": "Show errors for unsupported fields and conflicting action inputs, and warnings for unknown actions, incompatible entities, misspelled condition states and device options in managed drafts and linked configuration files. Also check direct script calls for missing or misspelled required inputs in offline configuration files.",
   "setting.spook.references.includeManaged": "Include managed automations, scripts, dashboards and X-ray results in Find All References from trusted, linked YAML files. Reference requests send recognized entity IDs to the connected Home Assistant. File contents stay local.",
   "setting.spook.targets.checkOnEdit": "Warn about missing and disabled targets in open Spook drafts using the connected home’s registries and states.",

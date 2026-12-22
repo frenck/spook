@@ -1,3 +1,5 @@
+import { undoTo } from "./undo.mjs";
+
 // Accept a suggestion as a person would, and type into the field that follows.
 export async function checkRequiredInputs(page) {
   const { keyboard } = page;
@@ -44,17 +46,7 @@ export async function checkRequiredInputs(page) {
     .filter({ hasText: /action:\s+persistent_notification\.create$/ })
     .waitFor();
 
-  // VS Code splits the inserted text into words. Wait after every undo, or the
-  // next one reaches into earlier edits.
-  for (let step = 0; ; step++) {
-    await keyboard.press("ControlOrMeta+z");
-    try {
-      await original.waitFor({ timeout: 500 });
-      break;
-    } catch (error) {
-      if (step === 30 || error.name !== "TimeoutError") throw error;
-    }
-  }
+  await undoTo(page, original);
   await clean.waitFor();
   console.log(
     "Filled in the required data of an accepted action and undid the edit",

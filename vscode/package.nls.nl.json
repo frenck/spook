@@ -256,6 +256,8 @@
   "setting.spook.templates.checkOnEdit": "Controleer templates bij het openen of bewerken van vertrouwde YAML. Stuur beheerde concepten of afzonderlijke automatiseringen en scripts met templates uit gekoppelde of externe bestanden inclusief opmerkingen naar het verbonden huis.",
   "setting.spook.templates.format": "Formatteer herkende Jinja-waarden in beheerde concepten en gekoppelde of externe bestanden via het verbonden huis in vertrouwde werkruimten.",
   "setting.spook.templates.preview": "Stuur ondersteunde templateexpressies uit concepten en gekoppelde of externe bestanden naar Home Assistant voor een livevoorbeeld bij aanwijzen.",
+  "setting.spook.templates.startOnNewLine": "Zet een template die je als waarde begint te typen op een eigen regel, onder een `>`. Zo zijn er geen aanhalingstekens nodig.",
+  "setting.spook.yaml.startListOnNewLine": "Zet een lijst die je met `-` achter een sleutel begint te typen op een eigen regel, met de juiste inspringing.",
   "setting.spook.actions.checkOnEdit": "Meld ongeldige of conflicterende velden in concepten en gekoppelde bestanden. Waarschuw voor onbekende acties, ongeschikte entiteiten en fouten in statussen of apparaatopties. Controleer verplichte scriptinvoer ook offline.",
   "setting.spook.references.includeManaged": "Neem beheerde automatiseringen, scripts, dashboards en X-ray mee bij het zoeken naar verwijzingen in vertrouwde gekoppelde YAML. Alleen herkende entiteits-ID’s gaan naar Home Assistant. De inhoud blijft lokaal.",
   "setting.spook.targets.checkOnEdit": "Waarschuw in open concepten voor ontbrekende of uitgeschakelde doelen op basis van de registers en statussen van je huis.",

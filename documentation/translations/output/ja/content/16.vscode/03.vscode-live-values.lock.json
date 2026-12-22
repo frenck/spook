@@ -36,11 +36,12 @@
     },
     {
       "id": "entities-by-their-name",
-      "hash": "1d237f96552a789b",
-      "source": "f2f017cf5b870a07",
+      "hash": "81b4061f840cd748",
+      "source": "7b92501e073ca3ec",
       "glossary": {
         "action": "アクション",
         "area": "エリア",
+        "condition": "条件",
         "custom integration": "カスタム統合",
         "device": "デバイス",
         "entity": "エンティティ",
@@ -48,10 +49,12 @@
         "integration": "統合",
         "label": "ラベル",
         "state": "状態",
-        "template": "テンプレート"
+        "template": "テンプレート",
+        "trigger": "トリガー",
+        "list": "リスト"
       },
-      "model": "claude-opus-5-5 (manual)",
-      "date": "2026-12-21"
+      "model": "manual",
+      "date": "2026-12-22"
     },
     {
       "id": "hover-for-the-answer",

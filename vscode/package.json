@@ -3383,6 +3383,12 @@
           "scope": "application",
           "description": "%setting.spook.templates.format%"
         },
+        "spook.templates.startOnNewLine": {
+          "type": "boolean",
+          "default": true,
+          "scope": "resource",
+          "markdownDescription": "%setting.spook.templates.startOnNewLine%"
+        },
         "spook.templates.preview": {
           "type": "boolean",
           "default": true,
@@ -3554,6 +3560,12 @@
           "default": true,
           "scope": "resource",
           "markdownDescription": "%setting.spook.yaml.autoSelectLanguage%"
+        },
+        "spook.yaml.startListOnNewLine": {
+          "type": "boolean",
+          "default": true,
+          "scope": "resource",
+          "markdownDescription": "%setting.spook.yaml.startListOnNewLine%"
         },
         "spook.yaml.registerFileFormatter": {
           "type": "boolean",

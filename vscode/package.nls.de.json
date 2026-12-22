@@ -256,6 +256,8 @@
   "setting.spook.templates.checkOnEdit": "Templates beim Öffnen oder Bearbeiten vertrauenswürdiger YAML prüfen. Verwaltete Entwürfe oder einzelne Templates enthaltende Automations- und Skriptabschnitte aus verknüpften oder entfernten Dateien samt Kommentaren an das verbundene Zuhause senden.",
   "setting.spook.templates.format": "Erkannte Jinja-Werte in verwalteten Entwürfen sowie verknüpften und entfernten Dateien in einem vertrauenswürdigen Arbeitsbereich mit dem verbundenen Zuhause formatieren.",
   "setting.spook.templates.preview": "Unterstützte Templates aus Entwürfen, verknüpften und entfernten Dateien zur Live-Vorschau beim Überfahren an Home Assistant senden.",
+  "setting.spook.templates.startOnNewLine": "Ein Template, das du als Wert zu tippen beginnst, in eine eigene Zeile unter ein `>` setzen. So braucht es keine Anführungszeichen.",
+  "setting.spook.yaml.startListOnNewLine": "Eine Liste, die du mit `-` hinter einem Schlüssel zu tippen beginnst, mit der richtigen Einrückung in eine eigene Zeile setzen.",
   "setting.spook.actions.checkOnEdit": "In Entwürfen und verknüpften Dateien ungültige oder widersprüchliche Eingaben als Fehler markieren. Vor unbekannten Aktionen, inkompatiblen Entitäten und falschen Zuständen oder Geräteoptionen warnen. Skriptpflichtfelder auch offline prüfen.",
   "setting.spook.references.includeManaged": "Bei der Referenzsuche aus vertrauenswürdigen verknüpften YAML-Dateien verwaltete Automationen, Skripte, Dashboards und X-ray einbeziehen. Nur erkannte Entitäts-IDs werden an Home Assistant gesendet. Dateiinhalte bleiben lokal.",
   "setting.spook.targets.checkOnEdit": "Mit Registern und Zuständen des verbundenen Zuhauses vor fehlenden oder deaktivierten Zielen in offenen Entwürfen warnen.",
