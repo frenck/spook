@@ -77,15 +77,19 @@
     },
     {
       "id": "files-and-formatting",
-      "hash": "1f288fabbe6fa696",
-      "source": "02f268bd618c128a",
+      "hash": "e30ad5c6dc23f963",
+      "source": "4e59deace1b2270c",
       "glossary": {
         "Enter": "Eingabe",
+        "area": "Bereich",
         "attribute": "Attribut",
         "automation": "Automation",
         "dashboard": "Dashboard",
+        "device": "Gerät",
         "entity": "Entität",
         "entity ID": "Entitäts-ID",
+        "floor": "Etage",
+        "label": "Label",
         "script": "Skript",
         "state": "Zustand",
         "template": "Template"

@@ -1743,15 +1743,36 @@ when you add `attribute` later. `to: null` stays as it is. A duration such as
 `timeout`. Turn off `spook.yaml.quoteStates` or `spook.yaml.convertDurations`
 to leave them as typed.
 
-Paste steps, triggers or conditions on an empty line, and Spook gives them the
-indentation and dashes they need there. Old names such as `service` and
+Paste steps, triggers, conditions, cards, sections or views on an empty line,
+and Spook gives them the indentation and dashes they need there. Old names such as `service` and
 `platform` become `action` and `trigger`. Pasting a whole automation or script
 over a draft also removes its `id`. The paste menu of VS Code still has the
 plain text. Turn off `spook.yaml.adjustPastedYaml` to always paste plain text.
 
-In an empty step, type the name of an entity, with or without what it should
-do: `- hall off`. The suggestions insert the whole step. This needs a
-connected home.
+In an empty row, type the name of an entity and what you mean by it. The
+suggestions insert the whole row. This needs a connected home, except for
+times.
+
+- Steps: `- hall off`, `- wait for hall motion on`, `- if hall motion on` or
+  `- 5m` for a delay.
+- Triggers and conditions: `- hall motion off for 5m` or
+  `- temperature above 25`.
+- Triggers by time: `- sunset`, `- every 15m` or `- at 7:30`. Conditions by
+  time: `- after sunset`, `- between 8:00 and 22:00` or `- weekdays`.
+- Dashboards: `- hall` offers cards that suit the entity. The name of an area
+  offers a tile for each of its lights, switches and other devices.
+- Templates: `{{ hall motion on` offers `is_state(…)`, and
+  `{{ temperature above 25` offers a comparison of numbers.
+
+Press Enter after a line with only `{% if … %}`, `{% for … %}` or another
+block, and Spook writes the closing tag, unless it is there already. A state
+that a template compares with a number, such as `states('sensor.hall') > 5`,
+gets `| float`. Spook adds no default, so an unavailable sensor never counts as
+zero. Turn off `spook.templates.closeBlocks` or
+`spook.templates.compareNumbers` to write both yourself.
+
+Behind the ID of a device, entity, area, floor or label, Spook shows its name
+when the ID does not say it. Turn off `spook.yaml.showNames` to hide the names.
 
 Select steps, or place the cursor in one, and open **Refactor…**. Wrap them in
 `if` / `then` or `choose`, run several in parallel, or move them to a new
@@ -1759,6 +1780,23 @@ script. Moving works in drafts of a connected home. Variables the steps use
 become inputs of the script. Spook leaves the steps where they are when they
 use `trigger`, `this` or `stop`, or when later steps need their result. The new
 script is a local draft: publish it before the draft that calls it.
+
+The same menu has more, depending on where the cursor is:
+
+- On triggers, conditions and steps: move them up or down, duplicate them,
+  switch them on or off, or take the steps out of a block. These are commands
+  as well, so you can give them a keyboard shortcut.
+- On a fixed value in a step: make it a script input or a variable. Every step
+  with the same value for the same setting uses the new name. A script input
+  keeps the old value as its default.
+- On the triggers of an automation: give every trigger its own steps. Triggers
+  without an ID get one.
+- On a template condition that only checks states: use a normal condition.
+- On cards: put them in a stack or a grid, take them out again, or show them
+  only when a condition is true.
+
+In a script, a Quick Fix adds a name that a template uses, and that nothing
+provides, as an input.
 
 Inside a quoted entity ID argument, completion and hover use the connected
 home. Try `{{ state_attr('light.kitchen', '') }}` with your own entity.

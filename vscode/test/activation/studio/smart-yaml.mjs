@@ -116,6 +116,75 @@ export async function checkSmartYaml(page) {
   await keyboard.type("way");
   await reads(pasted + "way");
   await finish();
+
+  await start("alias: Smart\ntriggers:\n  ");
+  await keyboard.type("- hallway on for 5m", { delay: 80 });
+  await suggestions.filter({ hasText: "light.hallway" }).first().click();
+  await reads(
+    "alias: Smart\ntriggers:\n  - trigger: state\n" +
+      '    entity_id: light.hallway\n    to: "on"\n    for: "00:05:00"',
+  );
+  await finish();
+
+  for (const [typed, written] of [
+    ["every 15m", 'trigger: time_pattern\n    minutes: "/15"'],
+    ["7:30", 'trigger: time\n    at: "07:30:00"'],
+  ]) {
+    await start("alias: Smart\ntriggers:\n  ");
+    await keyboard.type("- " + typed, { delay: 80 });
+    await suggestions.filter({ hasText: typed }).first().click();
+    await reads("alias: Smart\ntriggers:\n  - " + written);
+    await finish();
+  }
+
+  const template = "alias: Smart\nvariables:\n  lit: >\n    ";
+  await start(template);
+  await keyboard.type("{% if hallway on", { delay: 80 });
+  await suggestions.filter({ hasText: "is_state" }).first().click();
+  await keyboard.type(" %}");
+  await keyboard.press("Escape");
+  await keyboard.press("Enter");
+  await keyboard.type("yes");
+  await reads(
+    template +
+      "{% if is_state('light.hallway', 'on') %}\n      yes\n    {% endif %}",
+  );
+  await finish();
+
+  await start(template + "{{ states('sensor.a') > 5 }}");
+  await keyboard.press("Enter");
+  await reads(template + "{{ states('sensor.a') | float > 5 }}");
+  await finish();
+
+  const refactor = async (name) => {
+    await keyboard.press("ControlOrMeta+.");
+    await page
+      .locator(".action-widget .monaco-list-row:visible")
+      .filter({ hasText: name })
+      .click();
+  };
+  await start(actions + "- delay: 1\n  - delay: 2");
+  await refactor("Move Up");
+  await reads(actions + "- delay: 2\n  - delay: 1");
+  // The cursor went along, so this is about the same step.
+  await refactor("Disable");
+  await reads(actions + "- delay: 2\n    enabled: false\n  - delay: 1");
+  await finish();
+
+  await start(actions);
+  await keyboard.type("- 5m", { delay: 80 });
+  await suggestions.filter({ hasText: "5m" }).first().click();
+  await reads(actions + '- delay: "00:05:00"');
+  await finish();
+
+  await start(actions + "- delay: 5");
+  await refactor("Make this a variable");
+  await page.locator(".quick-input-widget:visible input").fill("pause");
+  await keyboard.press("Enter");
+  await reads(
+    'alias: Smart\nvariables:\n  pause: 5\nactions:\n  - delay: "{{ pause }}"',
+  );
+  await finish();
   console.log(
     "Typed, pasted and wrapped YAML that Spook completed, and undid it",
   );

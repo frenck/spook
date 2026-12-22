@@ -1,0 +1,79 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import type { ResolveSource } from "../../../../src/editor/completion/source.ts";
+import {
+  loadTyping,
+  openEditor,
+  settings,
+  type Options,
+} from "../../yaml/typing-editor.ts";
+
+const { registerClosingTags } = await loadTyping(
+  () => import("../../../../src/editor/templates/writing/closing-typing.ts"),
+);
+
+const resolve: ResolveSource = async (doc) => ({
+  text: doc.getText(),
+  start: 0,
+  kind: "automation",
+  current: () => true,
+});
+
+// ¦ marks where Enter is pressed, and afterwards where the cursor is.
+async function enter(marked: string, options: Options = {}) {
+  const at = marked.indexOf("¦");
+  const line = marked.slice(marked.lastIndexOf("\n", at) + 1, at);
+  const typed = "\n" + /^ */.exec(line)![0];
+  const editor = openEditor(
+    marked.replace("¦", typed),
+    () => registerClosingTags(resolve),
+    options,
+  );
+  await editor.typed(typed, at);
+  return editor.text();
+}
+
+test("Enter behind the start of a block closes it", async () => {
+  assert.equal(
+    await enter("x: >\n  {% if a > 1 %}¦\n"),
+    "x: >\n  {% if a > 1 %}\n    ¦\n  {% endif %}\n",
+  );
+  assert.equal(
+    await enter("x: >\n  {%- for a in b -%}¦\n"),
+    "x: >\n  {%- for a in b -%}\n    ¦\n  {%- endfor -%}\n",
+  );
+});
+
+test("a block that is closed already is left alone", async () => {
+  for (const text of [
+    "x: >\n  {% if a %}¦\n  {% endif %}\n",
+    "x: >\n  {% if a %}¦\n    {% for b in c %}{% endfor %}\n  {% endif %}\n",
+    "x: >\n  {% set a = 1 %}¦\n",
+    "x: >\n  {% else %}¦\n",
+    "x: |\n  {% raw %}\n  {% if a %}¦\n  {% endraw %}\n",
+  ])
+    assert.ok(!(await enter(text)).includes("¦"), text);
+});
+
+test("a new block inside another one gets its own closing tag", async () => {
+  const same = "x: >\n  {% if a %}\n    {% if b %}¦\n  {% endif %}\n";
+  assert.match(await enter(same), /\n {6}¦\n {4}{% endif %}\n {2}{% endif %}/);
+  const other = "x: >\n  {% if a %}\n    {% for b in c %}¦\n  {% endif %}\n";
+  assert.match(await enter(other), /\n {6}¦\n {4}{% endfor %}\n {2}{% endif/);
+});
+
+test("what was typed meanwhile ends up inside the block", async () => {
+  const refuse = (text: string) => text.replace("%}\n  \n", "%}\n  yes\n");
+  assert.equal(
+    await enter("x: >\n  {% if a %}¦\n", { refuse }),
+    "x: >\n  {% if a %}\n    yes¦\n  {% endif %}\n",
+  );
+});
+
+test("the setting and Undo keep blocks open", async () => {
+  const text = "x: >\n  {% if a %}¦\n";
+  assert.ok(!(await enter(text, { reason: 1 })).includes("endif"));
+  settings.set("spook.templates.closeBlocks", false);
+  assert.ok(!(await enter(text)).includes("endif"));
+  settings.clear();
+});

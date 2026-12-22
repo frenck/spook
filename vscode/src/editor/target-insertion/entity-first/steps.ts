@@ -2,23 +2,51 @@ import { compareText } from "../../../i18n.ts";
 import { displayName } from "../../../connection/home.ts";
 import { mapping } from "../../../protocol/values.ts";
 import { actionSnippet } from "../../actions/action-insertion.ts";
-import { stepKeys } from "../../automations/step-keys.ts";
+import {
+  conditionKeys,
+  stepKeys,
+  triggerKeys,
+} from "../../automations/step-keys.ts";
 import { fieldSuggestions } from "../../completion/action-fields.ts";
 import type { CompletionSource } from "../../completion/source.ts";
 import { readableKey } from "../../home/domain-names.ts";
-import type { Entity } from "../../home/entities.ts";
 import type { HomeData } from "../../home/home-data.ts";
 import { entityMatch } from "../../targets/entity-filter.ts";
-import type { Target } from "../../targets/target-registry.ts";
 import { fold } from "../target-blocks.ts";
 import { targetSlot, type TargetSlot } from "../target-slot.ts";
+import { namedEntities, type Named } from "./named.ts";
 
 export type Spoken = { query: string; slot: TargetSlot };
 
 // Other keys that can start a step. Someone typing one is not naming a lamp.
 const keys = [...stepKeys, "alias", "enabled", "continue_on_error", "data"];
 
-// Words typed where a new step can start, instead of one of its keys.
+// The same for the rows of the other lists.
+export const rowKeys: Record<"trigger" | "condition", string[]> = {
+  trigger: [
+    ...triggerKeys,
+    "alias",
+    "enabled",
+    "entity_id",
+    "id",
+    "to",
+    "from",
+  ],
+  condition: [...conditionKeys, "alias", "enabled", "entity_id", "state"],
+};
+
+// A colon makes a key, except in the middle of a time.
+const spokenLine =
+  /^( *(?:- +)*)([^\s#:"'{}[\]&*!|>%@`-](?:[^#:"'{}[\]]|(?<=\d):(?=\d|$))*)?$/;
+
+// Whether a line can hold any words at all, before looking any further. A new
+// row has none yet, but gets its first suggestions.
+export function speaks(line: string) {
+  const typed = spokenLine.exec(line);
+  return !!typed && (!!typed[2] || /- +$/.test(typed[1]));
+}
+
+// Words typed where a new row can start, instead of one of its keys.
 export function spokenStep(
   source: CompletionSource,
   offset: number,
@@ -26,9 +54,7 @@ export function spokenStep(
   const { text, start } = source;
   const cursor = offset - start;
   const line = text.lastIndexOf("\n", cursor - 1) + 1;
-  const typed = /^( *(?:- +)*)([^\s#:"'{}[\]&*!|>%@`-][^#:"'{}[\]]*)?$/.exec(
-    text.slice(line, cursor),
-  );
+  const typed = spokenLine.exec(text.slice(line, cursor));
   if (!typed || !/^[ \t]*(?:\r?\n|$)/.test(text.slice(cursor))) return;
 
   const [, lead, query = ""] = typed;
@@ -36,7 +62,7 @@ export function spokenStep(
   const at = line + lead.length;
   const empty = { ...source, text: text.slice(0, at) + text.slice(cursor) };
   const slot = targetSlot(empty, start + at);
-  if (slot?.kind === "action" && !slot.prefix) return { query, slot };
+  if (slot && !slot.prefix) return { query, slot };
 }
 
 export type SpokenChoice = {
@@ -52,16 +78,6 @@ const choiceLimit = 40;
 // Without a word about the action, a few for each entity say enough.
 const actionLimit = 4;
 const common = ["turn_on", "turn_off", "toggle"];
-
-const searches = new WeakMap<Entity, { target?: Target; text: string }>();
-
-function searchText(state: Entity, target?: Target) {
-  const known = searches.get(state);
-  if (known && known.target === target) return known.text;
-  const text = fold([state.id, state.name, target?.search].join(" "));
-  searches.set(state, { target, text });
-  return text;
-}
 
 type Operation = {
   id: string;
@@ -98,26 +114,15 @@ export async function spokenChoices(
   if (words.length === 1 && keys.some((key) => key.startsWith(first)))
     return [];
 
-  const [{ services }, states, registry] = await Promise.all([
+  const [{ services }, named] = await Promise.all([
     data.actions(),
-    data.entities(),
-    data.targets().catch(() => undefined),
+    namedEntities(data, words),
   ]);
 
   const catalog = new Map<string, Operation[]>();
-  const found: {
-    state: Entity;
-    target?: Target;
-    rank: number;
-    operations: Operation[];
-  }[] = [];
-  for (const state of states) {
-    const target = registry?.lookup("entity", state.id);
-    if (target?.disabled) continue;
-    const text = searchText(state, target);
-    const others = words.filter((word) => !text.includes(word));
-    if (others.length === words.length) continue;
-
+  const found: (Named & { operations: Operation[] })[] = [];
+  for (const match of named) {
+    const { state, others } = match;
     const domain = state.id.split(".")[0];
     let operations = catalog.get(domain);
     if (!operations) {
@@ -130,30 +135,12 @@ export async function spokenChoices(
     if (!fitting.length) continue;
 
     // The "on" of "balcony on" is in the name as well. It still says what to do.
-    const named = (operation: Operation) =>
+    const spoken = (operation: Operation) =>
       words.filter((word) => operation.search.split(" ").includes(word)).length;
-    fitting.sort((a, b) => named(b) - named(a));
+    fitting.sort((a, b) => spoken(b) - spoken(a));
 
-    // The name someone typed goes before an entity in the same room.
-    const name = fold(state.name ?? state.id);
-    const about = words.filter((word) => text.includes(word));
-    const rank = name.startsWith(about.join(" "))
-      ? 0
-      : about.every((word) => name.includes(word))
-        ? 1
-        : 2;
-    found.push({
-      state,
-      target,
-      rank,
-      operations: fitting,
-    });
+    found.push({ ...match, operations: fitting });
   }
-  found.sort(
-    (a, b) =>
-      a.rank - b.rank ||
-      compareText(a.state.name ?? a.state.id, b.state.name ?? b.state.id),
-  );
 
   const choices: SpokenChoice[] = [];
   let entities = 0;

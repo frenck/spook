@@ -109,6 +109,15 @@ import { managedCounterpart } from "./runs/debug/counterpart.ts";
 import { registerDebugger } from "./runs/debug/editor.ts";
 import { registerSearch } from "./search/search-editor.ts";
 import { registerAudit } from "./targets/audit-editor.ts";
+import { registerTriggerBranches } from "./automations/branches/editor.ts";
+import { registerRowEditing } from "./automations/rows/editor.ts";
+import { registerCardFirst } from "./dashboards/card-first/provider.ts";
+import { registerCardWrapping } from "./dashboards/editing/wrap-editor.ts";
+import { registerScriptInputs } from "./scripts/inputs/editor.ts";
+import { registerClosingTags } from "./templates/writing/closing-typing.ts";
+import { registerNormalConditions } from "./templates/writing/condition-action.ts";
+import { registerNamedTemplates } from "./templates/writing/named-completion.ts";
+import { registerTargetNames } from "./targets/names/provider.ts";
 import { registerTargetProblems } from "./targets/target-problems.ts";
 import { registerEntityFirst } from "./target-insertion/entity-first/provider.ts";
 import { registerTargetInsertion } from "./target-insertion/target-editor.ts";
@@ -170,6 +179,7 @@ export function registerDocuments(
     refreshNavigation();
     refreshOutline();
     targets.refreshConfiguration();
+    names.refresh();
     yaml.refreshConfiguration();
   }
   let recheckFiles: (() => void) | undefined;
@@ -229,6 +239,7 @@ export function registerDocuments(
     dataFor,
     linked.resolve,
   );
+  const names = registerTargetNames(targets.resolve);
   registerRecipes(context, async (doc, forId) => {
     const draft = lookup(doc.uri);
     const source = draft ? undefined : await projects.get(doc);
@@ -884,9 +895,18 @@ export function registerDocuments(
         : doc.languageId === "spook-yaml" || !!(await projects.get(doc)),
     ),
     registerEntityFirst(resolveSource),
+    registerCardFirst(resolveSource),
+    registerNamedTemplates(resolveSource),
     registerLineEnds(resolveSource),
+    registerClosingTags(resolveSource),
     registerYamlPaste(resolveSource),
     registerStepWrapping(resolveSource, lookup, files.openNew),
+    registerRowEditing(resolveSource),
+    registerTriggerBranches(resolveSource),
+    registerCardWrapping(resolveSource),
+    registerScriptInputs(resolveSource),
+    registerNormalConditions(resolveSource),
+    names.disposable,
     registerDocumentation(),
     commands.registerCommand(
       "spook.inspectHoverAttributes",
@@ -993,6 +1013,7 @@ export function registerDocuments(
     validation.refresh();
     fileValidation.reset();
     targets.update();
+    names.refresh();
     stopWatching =
       remote &&
       data &&
@@ -1005,6 +1026,7 @@ export function registerDocuments(
         if (type.endsWith("_registry_updated")) entities.registryChanged();
         if (type === "entity_registry_updated") yaml.refreshVisible();
         targets.update(type, event);
+        if (type.endsWith("_registry_updated")) names.refresh();
         if (
           [
             "automation_reloaded",

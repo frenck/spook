@@ -20,13 +20,24 @@ export async function checkAutoSave(page, home) {
   assert.ok(before.length);
   const picker = page.locator(".quick-input-widget");
   const rows = picker.locator(".monaco-list-row:visible");
+  // The palette lists what is possible when it opens. Right after a reload that
+  // can be before VS Code knows which editor is active, so open it again.
   async function command(name, category = "Spook") {
-    await page.keyboard.press("F1");
-    await picker
-      .locator("input")
-      .first()
-      .fill(">" + category + ": " + name);
-    await rows.filter({ hasText: name }).first().click();
+    const row = rows.filter({ hasText: name }).first();
+    for (let attempt = 0; attempt < 4; attempt++) {
+      await page.keyboard.press("F1");
+      await picker
+        .locator("input")
+        .first()
+        .fill(">" + category + ": " + name);
+      const found = await row.waitFor({ timeout: 5000 }).then(
+        () => true,
+        () => false,
+      );
+      if (found) break;
+      await page.keyboard.press("Escape");
+    }
+    await row.click();
   }
   const status = (text) =>
     page.locator(".statusbar-item:visible").filter({ hasText: text }).first();

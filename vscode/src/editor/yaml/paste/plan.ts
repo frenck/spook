@@ -12,6 +12,7 @@ import {
   triggerKeys,
 } from "../../automations/step-keys.ts";
 import type { CompletionSource } from "../../completion/source.ts";
+import { partSlot, type PartSlot } from "../../dashboards/card-first/slot.ts";
 import {
   targetSlot,
   type TargetSlot,
@@ -40,21 +41,22 @@ function fits(kind: TargetSlot["kind"], row: YAMLMap) {
 }
 
 // Rows of a list, from a list, a single row or the section around them.
-function pastedRows({ text, root }: Copied, kind: TargetSlot["kind"]) {
+function listRows(
+  { text, root }: Copied,
+  wrappers: string[],
+  fitting: (row: YAMLMap) => boolean,
+) {
   if (isMap(root) && root.items.length === 1) {
     const [{ key, value }] = root.items;
-    const wrapper = isScalar(key) && wrappers[kind].includes(String(key.value));
+    const wrapper = isScalar(key) && wrappers.includes(String(key.value));
     if (wrapper && isSeq(value) && !value.flow && value.range) {
       const rows = value.items.filter((row) => isMap(row));
       if (rows.length !== value.items.length) return;
-      return rows.every((row) => fits(kind, row))
-        ? inner(text, value)
-        : undefined;
+      return rows.every(fitting) ? inner(text, value) : undefined;
     }
   }
-  if (Array.isArray(root))
-    return root.every((row) => fits(kind, row)) ? text : undefined;
-  if (!fits(kind, root)) return;
+  if (Array.isArray(root)) return root.every(fitting) ? text : undefined;
+  if (!fitting(root)) return;
 
   // A single row without its dash. Comments above it stay above it.
   const start = root.range![0];
@@ -141,11 +143,15 @@ function insideText(text: string, offset: number) {
   return found;
 }
 
+type Slot = { start: number; end: number; prefix: string; indent: string };
+
 // Where a row fits on this empty line. Try the cursor first, and otherwise the
 // levels of the lines above it, the deepest one first.
-function emptyRow({ text, kind }: Source, offset: number) {
-  const slotAt = (source: string, cursor: number) =>
-    targetSlot({ text: source, kind, start: 0 } as CompletionSource, cursor);
+function emptyRow<T extends Slot>(
+  text: string,
+  offset: number,
+  slotAt: (text: string, offset: number) => T | undefined,
+) {
   const here = slotAt(text, offset);
   if (here) return { slot: here, end: here.end };
 
@@ -175,6 +181,30 @@ function emptyRow({ text, kind }: Source, offset: number) {
   }
 }
 
+function dashboardRows({ text, root }: Copied, kind: PartSlot["kind"]) {
+  const lists = { view: "views", section: "sections", card: "cards" };
+  const fitting = (row: YAMLMap) => {
+    const type = row.get("type");
+    const typed = typeof type === "string";
+    if (kind === "card") return typed && !row.has("sections");
+    if (kind === "section")
+      return row.has("cards") && (!row.has("type") || type === "grid");
+    return ["cards", "sections", "strategy"].some((key) => row.has(key));
+  };
+  return listRows({ text, root }, [lists[kind]], fitting);
+}
+
+// The rows as they have to be in this slot, below each other.
+function placed(
+  { slot, end }: { slot: Slot; end: number },
+  rows: string,
+): Paste {
+  const lines = rows
+    .split("\n")
+    .map((line, index) => (index && line ? slot.indent + line : line));
+  return { start: slot.start, end, text: slot.prefix + lines.join("\n") };
+}
+
 // The copied YAML as it has to be at the cursor. Nothing when an ordinary
 // paste already gives that, or when it is not clear where the copy belongs.
 export function pastedYaml(
@@ -183,32 +213,32 @@ export function pastedYaml(
   clipboard: string,
 ): Paste | undefined {
   const { text, kind } = source;
-  if (kind !== "automation" && kind !== "script") return;
+  if (!kind || kind === "scene") return;
   if (!/^\s*(?:```|#|- |[\w"']+ *:)/.test(clipboard)) return;
   const copied = copiedYaml(clipboard);
   if (!copied) return;
 
   const { start, end } = range;
   let paste: Paste | undefined;
-  if (!text.slice(0, start).trim() && !text.slice(end).trim()) {
+  if (kind === "dashboard") {
+    if (start !== end) return;
+    const found = emptyRow(text, start, (text, cursor) => {
+      const slot = partSlot(text, cursor);
+      return slot && !slot.words ? { ...slot, prefix: "" } : undefined;
+    });
+    const rows = found && dashboardRows(copied, found.slot.kind);
+    if (rows) paste = placed(found, rows);
+  } else if (!text.slice(0, start).trim() && !text.slice(end).trim()) {
     const draft = wholeDraft(copied, kind);
     if (draft) paste = { start: 0, end: text.length, text: draft };
   } else if (start === end) {
-    const found = emptyRow(source, start);
+    const found = emptyRow(text, start, (text, cursor) =>
+      targetSlot({ ...source, text, start: 0 } as CompletionSource, cursor),
+    );
     if (!found) return;
-    const { slot } = found;
-    const rows = pastedRows(copied, slot.kind);
-    if (!rows) return;
-    const lines = modernRows(rows, slot.kind).split("\n");
-    paste = {
-      start: slot.start,
-      end: found.end,
-      text:
-        slot.prefix +
-        lines
-          .map((line, index) => (index && line ? slot.indent + line : line))
-          .join("\n"),
-    };
+    const { kind: list } = found.slot;
+    const rows = listRows(copied, wrappers[list], (row) => fits(list, row));
+    if (rows) paste = placed(found, modernRows(rows, list));
   }
   if (!paste) return;
 

@@ -79,19 +79,24 @@
     },
     {
       "id": "files-and-formatting",
-      "hash": "e06a7e81e6051fc4",
-      "source": "02f268bd618c128a",
+      "hash": "49e4dc366712afba",
+      "source": "4e59deace1b2270c",
       "glossary": {
         "Enter": "Intro",
+        "area": "área",
         "attribute": "atributo",
         "automation": "automatización",
         "dashboard": "panel de control",
+        "device": "dispositivo",
         "entity": "entidad",
         "entity ID": "ID de entidad",
+        "floor": "planta",
+        "label": "etiqueta",
         "script": "script",
         "state": "estado",
         "template": "plantilla",
-        "list": "lista"
+        "list": "lista",
+        "number": "número"
       },
       "model": "manual",
       "date": "2026-12-22"

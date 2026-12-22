@@ -289,6 +289,31 @@
         "icon": "$(edit)"
       },
       {
+        "command": "spook.moveRowUp",
+        "title": "%command.spook.moveRowUp%",
+        "category": "Spook"
+      },
+      {
+        "command": "spook.moveRowDown",
+        "title": "%command.spook.moveRowDown%",
+        "category": "Spook"
+      },
+      {
+        "command": "spook.duplicateRow",
+        "title": "%command.spook.duplicateRow%",
+        "category": "Spook"
+      },
+      {
+        "command": "spook.toggleRow",
+        "title": "%command.spook.toggleRow%",
+        "category": "Spook"
+      },
+      {
+        "command": "spook.unwrapRow",
+        "title": "%command.spook.unwrapRow%",
+        "category": "Spook"
+      },
+      {
         "command": "spook.attachDebugger",
         "title": "%command.spook.attachDebugger%",
         "category": "Spook"
@@ -1447,6 +1472,26 @@
         }
       ],
       "commandPalette": [
+        {
+          "command": "spook.moveRowUp",
+          "when": "isWorkspaceTrusted && !editorReadonly && (resourceScheme == spook && spook.draftKind =~ /^(automation|script)$/ || spook.configurationFile)"
+        },
+        {
+          "command": "spook.moveRowDown",
+          "when": "isWorkspaceTrusted && !editorReadonly && (resourceScheme == spook && spook.draftKind =~ /^(automation|script)$/ || spook.configurationFile)"
+        },
+        {
+          "command": "spook.duplicateRow",
+          "when": "isWorkspaceTrusted && !editorReadonly && (resourceScheme == spook && spook.draftKind =~ /^(automation|script)$/ || spook.configurationFile)"
+        },
+        {
+          "command": "spook.toggleRow",
+          "when": "isWorkspaceTrusted && !editorReadonly && (resourceScheme == spook && spook.draftKind =~ /^(automation|script)$/ || spook.configurationFile)"
+        },
+        {
+          "command": "spook.unwrapRow",
+          "when": "isWorkspaceTrusted && !editorReadonly && (resourceScheme == spook && spook.draftKind =~ /^(automation|script)$/ || spook.configurationFile)"
+        },
         {
           "command": "spook.remoteHome",
           "when": "false"
@@ -3389,6 +3434,18 @@
           "scope": "resource",
           "markdownDescription": "%setting.spook.templates.startOnNewLine%"
         },
+        "spook.templates.closeBlocks": {
+          "type": "boolean",
+          "default": true,
+          "scope": "resource",
+          "markdownDescription": "%setting.spook.templates.closeBlocks%"
+        },
+        "spook.templates.compareNumbers": {
+          "type": "boolean",
+          "default": true,
+          "scope": "resource",
+          "markdownDescription": "%setting.spook.templates.compareNumbers%"
+        },
         "spook.templates.preview": {
           "type": "boolean",
           "default": true,
@@ -3590,6 +3647,12 @@
           "default": true,
           "scope": "resource",
           "markdownDescription": "%setting.spook.yaml.adjustPastedYaml%"
+        },
+        "spook.yaml.showNames": {
+          "type": "boolean",
+          "default": true,
+          "scope": "resource",
+          "markdownDescription": "%setting.spook.yaml.showNames%"
         },
         "spook.yaml.registerFileFormatter": {
           "type": "boolean",

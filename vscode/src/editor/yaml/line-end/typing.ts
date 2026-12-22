@@ -7,11 +7,15 @@ import {
   type TextDocumentChangeEvent,
 } from "vscode";
 import type { ResolveSource } from "../../completion/source.ts";
+import {
+  comparesNumber,
+  numberComparisons,
+} from "../../templates/writing/numbers.ts";
 import { clockDurations, mayChange, quotedStates } from "./values.ts";
 
 // The line someone just finished with Enter. Enter halfway a line splits it,
 // and then neither half is finished.
-function finishedLine({
+export function finishedLine({
   document: doc,
   contentChanges,
   reason,
@@ -28,7 +32,7 @@ function finishedLine({
 
   const { line } = range.start;
   if (doc.lineAt(line + 1).text.trim()) return;
-  if (mayChange(doc.lineAt(line).text)) return line;
+  return line;
 }
 
 // Write what Home Assistant expects once a line is done. Doing it any earlier
@@ -43,10 +47,14 @@ export function registerLineEnds(resolve: ResolveSource) {
     const line = finishedLine(event);
     if (line === undefined) return;
 
-    const settings = workspace.getConfiguration("spook.yaml", doc.uri);
-    const quote = settings.get("quoteStates", true);
-    const convert = settings.get("convertDurations", true);
-    if (!quote && !convert) return;
+    const { text } = doc.lineAt(line);
+    const settings = workspace.getConfiguration("spook", doc.uri);
+    const values = mayChange(text);
+    const quote = values && settings.get("yaml.quoteStates", true);
+    const convert = values && settings.get("yaml.convertDurations", true);
+    const compare =
+      comparesNumber(text) && settings.get("templates.compareNumbers", true);
+    if (!quote && !convert && !compare) return;
 
     const known = remembered.get(doc) ?? new Set<string>();
     remembered.set(doc, known);
@@ -67,6 +75,7 @@ export function registerLineEnds(resolve: ResolveSource) {
       const edits = [
         ...(quote ? quotedStates(source, span, known) : []),
         ...(convert ? clockDurations(source, span) : []),
+        ...(compare ? numberComparisons(source.text, span) : []),
       ];
       if (!edits.length) return;
 

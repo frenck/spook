@@ -19,6 +19,11 @@ const stub =
     constructor(start, end) {this.start = start; this.end = end}
     get isEmpty() {return this.start.isEqual(this.end)}
   }
+  export class SnippetString {
+    value = "";
+    appendText(text) {this.value += text; return this}
+    appendTabstop() {this.value += "¦"; return this}
+  }
   export const TextDocumentChangeReason = {Undo: 1, Redo: 2};
   export const commands = {executeCommand: async (id) => {executed.push(id)}};
   export const workspace = {
@@ -83,18 +88,20 @@ export function openEditor(
     text = text.slice(0, offsetAt(start)) + value + text.slice(offsetAt(end));
     document.version++;
   }
+  function refused() {
+    if (!refuse) return false;
+    text = refuse(text);
+    document.version++;
+    refuse = undefined;
+    return true;
+  }
   const selection = { active: positionAt(0) };
   vscode.window.activeTextEditor = {
     document,
     selection,
     selections: Array(cursors).fill(selection),
     async edit(change: (edit: object) => void) {
-      if (refuse) {
-        text = refuse(text);
-        document.version++;
-        refuse = undefined;
-        return false;
-      }
+      if (refused()) return false;
       // Every range refers to the text before the edit.
       const edits: [Record<string, Position>, string][] = [];
       change({
@@ -104,6 +111,15 @@ export function openEditor(
       });
       edits.sort(([a], [b]) => offsetAt(b.start) - offsetAt(a.start));
       for (const [range, value] of edits) replace(range, value);
+      return true;
+    },
+    // The text shows where the cursor ends up with ¦.
+    async insertSnippet(
+      { value }: { value: string },
+      range: Record<string, Position>,
+    ) {
+      if (refused()) return false;
+      replace(range, value);
       return true;
     },
   };

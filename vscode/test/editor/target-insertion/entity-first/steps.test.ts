@@ -115,7 +115,6 @@ test("the step is complete, with a stop for what is missing", async () => {
 for (const [name, text] of [
   ["a value", "actions:\n  - delay: hall¦"],
   ["a key of a step", "actions:\n  - action: a.b\n    hall¦"],
-  ["a condition", "conditions:\n  - hall¦\nactions: []"],
   ["a template", "actions:\n  - delay: >\n      hall¦"],
   ["data", "actions:\n  - action: a.b\n    data:\n      - hall¦"],
   ["text behind the cursor", "actions:\n  - hall¦ way"],

@@ -127,3 +127,58 @@ for (const [name, marked, clipboard] of [
   test("an ordinary paste does: " + name, () => {
     assert.equal(paste(marked, clipboard), undefined);
   });
+
+const view =
+  "views:\n  - title: Home\n    cards:\n      - type: tile\n        entity: light.a\n";
+
+function dashboard(marked: string, clipboard: string) {
+  const offset = marked.indexOf("¦");
+  const text = marked.replace("¦", "");
+  const paste = pastedYaml(
+    { text, kind: "dashboard" },
+    { start: offset, end: offset },
+    clipboard,
+  );
+  return (
+    paste && text.slice(0, paste.start) + paste.text + text.slice(paste.end)
+  );
+}
+
+test("a card from a forum lands in the list of cards", () => {
+  const expected = view + "      - type: gauge\n        entity: sensor.b";
+  for (const clipboard of [
+    "type: gauge\nentity: sensor.b",
+    "- type: gauge\n  entity: sensor.b\n",
+    "cards:\n  - type: gauge\n    entity: sensor.b",
+    "```yaml\ntype: gauge\nentity: sensor.b\n```",
+  ])
+    assert.equal(dashboard(view + "¦", clipboard), expected, clipboard);
+});
+
+test("a view finds the list of views, and a section that of sections", () => {
+  assert.equal(
+    dashboard(
+      "views:\n  - title: A\n    cards: []\n  ¦",
+      "title: B\ncards: []",
+    ),
+    "views:\n  - title: A\n    cards: []\n  - title: B\n    cards: []",
+  );
+  assert.equal(
+    dashboard(
+      "views:\n  - sections:\n      ¦",
+      "type: grid\ncards:\n  - type: tile",
+    ),
+    "views:\n  - sections:\n      - type: grid\n        cards:\n          - type: tile",
+  );
+});
+
+test("steps, text and other rows do not become cards", () => {
+  assert.equal(dashboard(view + "¦", "action: a.b"), undefined);
+  assert.equal(
+    dashboard(
+      "views:\n  - cards:\n      - type: markdown\n        content: |\n          Hi\n          ¦",
+      "type: tile",
+    ),
+    undefined,
+  );
+});
