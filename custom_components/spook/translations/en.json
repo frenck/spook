@@ -5783,7 +5783,7 @@
         },
         "fixable": {
           "name": "Fixable",
-          "description": "When on, confirming the issue removes it. Turn off to let people ignore or snooze it instead. Use repairs.remove to remove the issue. Enable persistent to keep it across Home Assistant restarts."
+          "description": "When on, selecting Submit removes the issue. Turn off to show Ignore instead. With either setting, use repairs.snooze to snooze the issue or repairs.remove to remove it. Enable persistent to keep it across Home Assistant restarts."
         }
       }
     },
