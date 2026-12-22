@@ -31,7 +31,7 @@ import { checkMount } from "./mount.mjs";
 import { checkGit } from "./git.mjs";
 import { checkBrowse } from "./browse.mjs";
 import { checkWelcome, checkOrganize } from "./sidebar-review.mjs";
-import { checkLayout } from "./layout.mjs";
+import { checkLayout, layoutKeys } from "./layout.mjs";
 import { checkLegacyUpgrade } from "./legacy.mjs";
 import { checkNested, installNested } from "./nested.mjs";
 import { checkRestart } from "./recovery.mjs";
@@ -431,6 +431,10 @@ automation yard:
       ...preferences,
       "spook.references.includeManaged": true,
     }),
+  );
+  writeFileSync(
+    join(referenceProfile, "User/keybindings.json"),
+    JSON.stringify(layoutKeys),
   );
   await seedRename(home, project);
   await server({

@@ -114,10 +114,14 @@ export async function checkAccessibleChecks(page) {
   assert.match(spoken, /Hallway illuminance.*12(?:\.0+)? lx/);
   assert.match(spoken, /Evaluated by Home Assistant\. No actions are run\./);
   assert.match(spoken, /Inspect this in the accessible view/);
-  await keyboard.press("Tab");
+  // The hover can take the focus back right after it opens.
   const row = hover.locator(".hover-row:focus");
-  await row.waitFor();
-  await expect.poll(() => row.ariaSnapshot()).toMatch(/Hallway illuminance/);
+  await expect(async () => {
+    if (!(await row.isVisible())) await keyboard.press("Tab");
+    expect(await row.ariaSnapshot({ timeout: 500 })).toMatch(
+      /Hallway illuminance/,
+    );
+  }).toPass({ timeout: 10000 });
 
   // Studio registers Accessible View providers after the workbench restores.
   // An early shortcut can leave the hover focused without opening the view.

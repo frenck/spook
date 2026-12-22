@@ -1,3 +1,5 @@
+import { expect } from "playwright/test";
+
 // A template check may suggest a state, but it never publishes an edit.
 export async function checkStateFix(page) {
   const { keyboard } = page;
@@ -103,9 +105,14 @@ sequence:
     .locator(".monaco-editor .squiggly-warning:visible")
     .first()
     .waitFor();
-  await keyboard.press("ControlOrMeta+.");
   const fixes = page.locator(".action-widget .monaco-list-row:visible");
-  await fixes.filter({ hasText: 'Review “onn” → “"on"”…' }).waitFor();
+  // VS Code drops the request for this menu when another warning arrives.
+  await expect(async () => {
+    await keyboard.press("ControlOrMeta+.");
+    await fixes
+      .filter({ hasText: 'Review “onn” → “"on"”…' })
+      .waitFor({ timeout: 2000 });
+  }).toPass({ timeout: 10000 });
   await fixes.filter({ hasText: 'Replace “onn” with “"on"”' }).click();
   await line(/state:\s+"on"/).click();
   await keyboard.press("ControlOrMeta+z");

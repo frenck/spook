@@ -1,5 +1,12 @@
-import { focusSidebarViews, menuAction } from "../keyboard.mjs";
+import { arrowDownTo, focusSidebarViews, menuAction } from "../keyboard.mjs";
 import assert from "node:assert/strict";
+
+// The command palette takes the focus away from the view, and VS Code then hides
+// the commands for the focused view. Shortcuts run them with the view focused.
+export const layoutKeys = [
+  { key: "ctrl+alt+f9", command: "workbench.action.moveFocusedView" },
+  { key: "ctrl+alt+f10", command: "workbench.action.resetFocusedViewLocation" },
+];
 
 // Exercise the generated focus command in both containers. Moving the focused
 // view avoids the other Watch entry owned by the built-in debugger.
@@ -40,21 +47,6 @@ export async function checkLayout(page) {
     }
   }
 
-  // A tree refresh can clear focusedView while the palette opens. Retry
-  // only if the command has not yet been selected.
-  async function focusedCommand(container, name) {
-    await focus(container);
-    try {
-      await pick(name, true, 1500);
-    } catch (error) {
-      if (error.name !== "TimeoutError") throw error;
-      await keyboard.press("Escape");
-      await picker.waitFor({ state: "hidden" });
-      await focus(container);
-      await pick(name, true);
-    }
-  }
-
   // The disposable profile starts with no watched entities. Let Studio
   // replace the loading tree before requesting a focus-dependent action.
   await pick("Spook: Focus on Watch View", true);
@@ -62,11 +54,13 @@ export async function checkLayout(page) {
     .locator(".sidebar .message:visible")
     .filter({ hasText: "Right-click an automation or script" });
   await welcome.waitFor();
-  await focusedCommand("Spook", "View: Move Focused View");
+  await focus("Spook");
+  await keyboard.press("Control+Alt+F9");
   await pick("Explorer");
   await sidebarTitle.filter({ hasText: "Explorer" }).waitFor();
   await welcome.waitFor();
-  await focusedCommand("Explorer", "View: Reset Focused View Location");
+  await focus("Explorer");
+  await keyboard.press("Control+Alt+F10");
   console.log("Moved the Watch view to Explorer and focused it by command");
   await sidebarTitle.filter({ hasText: "Spook" }).waitFor();
   await welcome.waitFor();
@@ -143,9 +137,7 @@ export async function checkLayout(page) {
   const helper = home.getByRole("treeitem", { name: entity });
   await home.locator('[aria-level="2"]').first().waitFor();
   const selected = helper.and(page.locator(".focused"));
-  for (let i = 0; i < 30 && !(await selected.isVisible()); i++)
-    await keyboard.press("ArrowDown");
-  await selected.waitFor();
+  await arrowDownTo(page, selected, 30);
   assert.equal(
     await home.getAttribute("aria-activedescendant"),
     await selected.getAttribute("id"),

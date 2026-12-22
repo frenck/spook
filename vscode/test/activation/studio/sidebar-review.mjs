@@ -1,4 +1,4 @@
-import { menuAction } from "../keyboard.mjs";
+import { arrowDownTo, menuAction } from "../keyboard.mjs";
 import { connect } from "../debug/socket.mjs";
 import { expect } from "playwright/test";
 
@@ -35,6 +35,13 @@ export async function checkWelcome(page) {
   for (let i = 0; i < 2; i++) {
     await ghost.click();
     await expect(tab).toBeVisible({ timeout: 10000 });
+    // The page takes the keyboard focus before it can pass on a shortcut.
+    await page
+      .frameLocator("iframe.webview:visible")
+      .frameLocator("#active-frame")
+      .locator("h1")
+      .first()
+      .waitFor();
     await page.keyboard.press("ControlOrMeta+w");
     await expect(tab).toBeHidden();
     await page.keyboard.press("ControlOrMeta+Shift+e");
@@ -117,9 +124,7 @@ export async function checkOrganize(page, home) {
   const lamp = tree
     .getByRole("treeitem", { name: /light\.hallway,/ })
     .and(page.locator(".focused"));
-  for (let i = 0; i < 80 && !(await lamp.isVisible()); i++)
-    await page.keyboard.press("ArrowDown");
-  await lamp.waitFor();
+  await arrowDownTo(page, lamp, 80);
   await menuAction(page, "Move to Area…");
   await pick("Test lounge");
   await page.getByRole("button", { name: "Move", exact: true }).click();
@@ -250,9 +255,7 @@ async function checkDocumentRename(page, home) {
     const row = page
       .getByRole("treeitem", { name: new RegExp("^" + before + ",") })
       .and(page.locator(".focused"));
-    for (let i = 0; i < 8 && !(await row.isVisible()); i++)
-      await page.keyboard.press("ArrowDown");
-    await row.waitFor();
+    await arrowDownTo(page, row, 8);
     await page.keyboard.press("F2");
     await expect(input).toHaveValue(before);
     await input.fill(after);

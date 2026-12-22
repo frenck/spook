@@ -16,6 +16,28 @@ export async function menuAction(page, name) {
   await action.waitFor({ state: "hidden" });
 }
 
+// A tree ignores the arrow keys while it loads its rows. Wait for each step to
+// move the focus instead of spending all of them at once.
+export async function arrowDownTo(page, row, limit) {
+  const active = () =>
+    document.activeElement?.getAttribute("aria-activedescendant");
+  for (let i = 0; i < limit && !(await row.isVisible()); i++) {
+    const before = await page.evaluate(active);
+    await page.keyboard.press("ArrowDown");
+    await page
+      .waitForFunction(
+        (id) =>
+          document.activeElement?.getAttribute("aria-activedescendant") !== id,
+        before,
+        { timeout: 250 },
+      )
+      .catch((error) => {
+        if (error.name !== "TimeoutError") throw error;
+      });
+  }
+  await row.waitFor();
+}
+
 // A visible pane may still leave keyboard focus in the previous view.
 export async function focusSidebarViews(page) {
   const picker = page.locator(".quick-input-widget");
