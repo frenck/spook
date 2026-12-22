@@ -137,3 +137,52 @@ sequence:
   assert.ok(problems[0].replacements?.includes("multiple"));
   assert.deepEqual(selectorProblems(blueprint("{entitty: {}}"), "script"), []);
 });
+
+test("check the options inside filters, fields, choices and select options", () => {
+  const filter = issue(blueprint("{entity: {filter: [{domian: light}]}}"));
+  assert.equal(filter.token, "domian");
+  assert.match(filter.message, /in filter/);
+  assert.deepEqual(filter.replacements, ["domain"]);
+  assert.equal(filter.uncertain, true);
+
+  assert.equal(
+    issue(blueprint("{object: {fields: {speed: {label: Speed}}}}")).token,
+    "speed",
+  );
+  assert.equal(
+    issue(blueprint("{object: {fields: {speed: {selector: {nmber: {}}}}}}"))
+      .token,
+    "nmber",
+  );
+  assert.match(
+    issue(blueprint("{select: {options: [{label: Morning}]}}")).message,
+    /value/,
+  );
+  assert.equal(
+    issue(
+      blueprint(
+        "{choose: {choices: {one: {selector: {choose: {choices: {}}}}}}}",
+      ),
+    ).token,
+    "choose",
+  );
+  assert.equal(
+    issue(blueprint("{numeric_threshold: {mode: is, number: {mode: slider}}}"))
+      .token,
+    "slider",
+  );
+});
+
+test("accept every nested option Home Assistant accepts", () => {
+  for (const selector of [
+    "{entity: {filter: {domain: [light, switch], device: {manufacturer: Signify, model_id: LCA001}}}}",
+    "{area: {entity: {integration: hue, unit_of_measurement: °C}, device: [{model: Bridge}]}}",
+    "{target: {entity: [{domain: light, supported_features: [light.LightEntityFeature.EFFECT]}]}}",
+    "{device: {filter: [{integration: zha}], entity: {capabilities: {options: [on]}}}}",
+    "{object: {fields: {speed: {selector: {number: {min: 0, max: 5}}, required: true, default: 2, label: Speed}}}}",
+    "{choose: {choices: {lamp: {selector: {entity: {filter: {domain: light}}}}}}}",
+    "{select: {options: [{label: Morning, value: morning}]}}",
+    "{unit_of_measurement: {context: {filter_device_class: kind}}}",
+  ])
+    assert.deepEqual(selectorProblems(blueprint(selector)), [], selector);
+});

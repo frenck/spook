@@ -12,7 +12,7 @@ import { structurePosition } from "./structure-position.ts";
 import { fieldHelp, fieldKeys } from "../hover/structure-hover.ts";
 import { selectorHelp } from "../configuration/blueprints/selector-help.ts";
 import { selectorCard } from "../configuration/blueprints/selector-items.ts";
-import { selectorValues } from "../configuration/blueprints/selector-values.ts";
+import { offersValues } from "../configuration/blueprints/selector-values.ts";
 import { structureCatalog, structureSuggestions } from "./structure.ts";
 
 let offlineCatalog: ReturnType<typeof structureCatalog>;
@@ -83,8 +83,7 @@ export async function structureItems(
         suggest ||
         (!position.hasValue &&
           !position.comment &&
-          ((position.selector &&
-            selectorValues(position.selector, key).length) ||
+          (offersValues(position.selector, key) ||
             (field &&
               ["required", "advanced", "example", "default"].includes(key))))
       )

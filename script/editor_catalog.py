@@ -10,7 +10,7 @@ from pathlib import Path
 import re
 from typing import Any
 
-from homeassistant import const
+from homeassistant import const, generated
 from homeassistant.components.number.const import (
     DEVICE_CLASS_UNITS as NUMBER_UNITS,
     NumberDeviceClass,
@@ -18,8 +18,10 @@ from homeassistant.components.number.const import (
 from homeassistant.components.sensor.const import (
     DEVICE_CLASS_UNITS as SENSOR_UNITS,
     SensorDeviceClass,
+    SensorStateClass,
 )
 from homeassistant.generated.currencies import ACTIVE_CURRENCIES
+from homeassistant.generated.entity_platforms import EntityPlatforms
 
 OUTPUT = (
     Path(__file__).parents[1]
@@ -406,6 +408,45 @@ def render_units() -> str:
     )
 
 
+# Entities can also come from integrations without an entity platform.
+_ENTITY_DOMAINS = {
+    "automation",
+    "counter",
+    "group",
+    "input_boolean",
+    "input_button",
+    "input_datetime",
+    "input_number",
+    "input_select",
+    "input_text",
+    "person",
+    "plant",
+    "schedule",
+    "script",
+    "sun",
+    "timer",
+    "zone",
+}
+
+
+def render_entity_filters() -> str:
+    """List what a selector can filter entities by."""
+    classes = json.loads(
+        (Path(generated.__file__).parent / "device_classes.json").read_text(
+            encoding="utf-8"
+        )
+    )
+    filters = {
+        "device_classes": classes,
+        "domains": sorted(_ENTITY_DOMAINS | {str(name) for name in EntityPlatforms}),
+        "state_classes": sorted(str(name) for name in SensorStateClass),
+    }
+    return json.dumps(filters, ensure_ascii=False, sort_keys=True, indent=2) + "\n"
+
+
 if __name__ == "__main__":
+    OUTPUT.with_name("entity-filters.json").write_text(
+        render_entity_filters(), encoding="utf-8"
+    )
     OUTPUT.with_name("units.json").write_text(render_units(), encoding="utf-8")
     OUTPUT.write_text(render(), encoding="utf-8")

@@ -1,8 +1,13 @@
 import { t } from "../../../i18n.ts";
-import { isMap, isScalar, type Scalar } from "yaml";
+import { isScalar, type Scalar, type YAMLMap } from "yaml";
 import { typo } from "../../validation/input-schema.ts";
+import { nestedSchema } from "./selector-nested.ts";
 import { selectorHelp } from "./selector-help.ts";
-import { selectorMaps, type SelectorScope } from "./selector-position.ts";
+import {
+  selectorLevels,
+  type SelectorLevel,
+  type SelectorScope,
+} from "./selector-position.ts";
 import { selectorValues } from "./selector-values.ts";
 
 type Problem = {
@@ -57,69 +62,38 @@ export function selectorProblems(
       ...(replacements?.length && { replacements }),
     });
   }
-  for (const map of selectorMaps(text, scope)) {
-    if (map.items.some(({ key }) => !literal(key))) continue;
-    if (map.items.length !== 1) {
-      for (const { key } of map.items.slice(1))
-        issue(
-          key,
-          scope === "script"
-            ? t("A field can have only one selector type.")
-            : t("An input can have only one selector type."),
-        );
-      continue;
-    }
-    const { key, value } = map.items[0];
-    if (!literal(key)) continue;
-    const type = key.value;
+  function checkMissing(
+    type: string,
+    owner: Scalar | undefined,
+    present: (name: string) => boolean,
+  ) {
+    const missing = selectorHelp(type)
+      .filter((field) => field.required && !present(field.name))
+      .map((field) => field.name)
+      .join(t(" and "));
+    if (!missing) return;
+    issue(
+      owner,
+      nestedSchema(type)
+        ? t("Add {0} here.", missing)
+        : t("The {0} selector requires {1}.", type, missing),
+    );
+  }
+
+  function checkOptions(map: YAMLMap, type: string, place: string) {
     const options = selectorHelp(type);
-    // Newer versions of Home Assistant can add selector types and options.
-    if (!options.length) {
-      issue(
-        key,
-        scope === "script"
-          ? t("Unknown script field selector.")
-          : t("Unknown blueprint selector."),
-        selectorHelp()
-          .filter((item) => !item.legacy)
-          .map((item) => item.name),
-        true,
-      );
-      continue;
-    }
-    const empty =
-      literal(value) &&
-      value.type === "PLAIN" &&
-      /^(null|~)?$/i.test(value.value);
-    if (
-      !empty &&
-      (!isMap(value) || value.anchor || value.tag || value.has("<<"))
-    )
-      continue;
-    const pairs = isMap(value) ? value.items : [];
-    if (pairs.some((pair) => !literal(pair.key))) continue;
     const fields = new Map(
-      pairs.map((pair) => [String((pair.key as Scalar).value), pair.value]),
+      map.items.map((pair) => [String((pair.key as Scalar).value), pair.value]),
     );
-    const missing = options.filter(
-      (field) => field.required && !fields.has(field.name),
-    );
-    if (missing.length)
-      issue(
-        key,
-        t(
-          "The {0} selector requires {1}.",
-          type,
-          missing.map((field) => field.name).join(t(" and ")),
-        ),
-      );
-    for (const pair of pairs) {
+    for (const pair of map.items) {
       if (!literal(pair.key)) continue;
       const name = pair.key.value;
       if (!options.some((field) => field.name === name)) {
         issue(
           pair.key,
-          t("Unknown option for the {0} selector.", type),
+          nestedSchema(type)
+            ? t("Unknown option in {0}.", place)
+            : t("Unknown option for the {0} selector.", type),
           options
             .filter((field) => !field.legacy && !fields.has(field.name))
             .map((field) => field.name),
@@ -139,7 +113,8 @@ export function selectorProblems(
       if (!choices.length || (type === "number" && name === "step")) continue;
       if (choices[0] === "true") {
         const strict =
-          name === "read_only" || ["text", "object", "location"].includes(type);
+          name === "read_only" ||
+          ["text", "object", "object field", "location"].includes(type);
         const plain = node.type === "PLAIN";
         if (
           strict &&
@@ -178,6 +153,61 @@ export function selectorProblems(
         issue(node, t("Slider mode requires both min and max."));
       }
     }
+  }
+
+  function checkType({ map, choice }: SelectorLevel) {
+    if (map.items.length !== 1) {
+      for (const { key } of map.items.slice(1))
+        issue(
+          key,
+          scope === "script"
+            ? t("A field can have only one selector type.")
+            : t("An input can have only one selector type."),
+        );
+      return;
+    }
+    const { key, value } = map.items[0];
+    if (!literal(key)) return;
+    const type = key.value;
+    if (choice && type === "choose") {
+      issue(key, t("A choose selector cannot contain another one."));
+      return;
+    }
+
+    // Newer versions of Home Assistant can add selector types and options.
+    if (!selectorHelp(type).length) {
+      issue(
+        key,
+        scope === "script"
+          ? t("Unknown script field selector.")
+          : t("Unknown blueprint selector."),
+        selectorHelp()
+          .filter((item) => !item.legacy)
+          .map((item) => item.name),
+        true,
+      );
+      return;
+    }
+
+    // A selector with options gets a turn of its own, one level further.
+    if (
+      literal(value) &&
+      value.type === "PLAIN" &&
+      /^(null|~)?$/i.test(value.value)
+    )
+      checkMissing(type, key, () => false);
+  }
+
+  for (const level of selectorLevels(text, scope)) {
+    const { map, selector } = level;
+    if (map.items.some(({ key }) => !literal(key))) continue;
+    if (selector) {
+      checkMissing(selector, level.owner, (name) => map.has(name));
+      checkOptions(map, selector, level.name ?? selector);
+      continue;
+    }
+
+    checkType(level);
   }
   return result;
 }

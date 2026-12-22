@@ -1,8 +1,18 @@
 export async function chooseFix(page, title) {
   const { keyboard } = page;
-  await keyboard.press("ControlOrMeta+.");
   const fixes = page.locator(".action-widget .monaco-list-row:visible");
   const choice = fixes.filter({ hasText: title });
+  // The menu lists the problems known when it opens. Spook checks a file again
+  // after an edit, so on a slow machine it can open just too early.
+  for (let attempt = 0; attempt < 5; attempt++) {
+    await keyboard.press("ControlOrMeta+.");
+    const found = await choice.waitFor({ timeout: 3000 }).then(
+      () => true,
+      () => false,
+    );
+    if (found) break;
+    await keyboard.press("Escape");
+  }
   await choice.waitFor();
   const focused = choice.and(page.locator(".focused"));
   for (let i = await fixes.count(); i > 0 && !(await focused.count()); i--)

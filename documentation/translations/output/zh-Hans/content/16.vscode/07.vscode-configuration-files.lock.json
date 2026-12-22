@@ -66,11 +66,13 @@
     },
     {
       "id": "what-spook-understands",
-      "hash": "aabec10bdc6f7e79",
-      "source": "cb427814bb9aeb01",
+      "hash": "feddeae27e8e7587",
+      "source": "16c3b1de6b92b811",
       "glossary": {
         "automation": "自动化",
         "blueprint": "蓝图",
+        "cover": "卷帘",
+        "device": "设备",
         "entity": "实体",
         "entity ID": "实体标识符",
         "helper": "辅助元素",

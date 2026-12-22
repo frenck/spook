@@ -1,4 +1,5 @@
 import { t } from "../../../i18n.ts";
+import { nestedSchema } from "./selector-nested.ts";
 import { optionDescription } from "./selector-options.ts";
 
 // Home Assistant selector registry. Keep legacy keys available for hover.
@@ -178,6 +179,16 @@ export function selectorHelp(selector?: string) {
       required: false,
       legacy: name === "addon",
     }));
+
+  const nested = nestedSchema(selector);
+  if (nested)
+    return Object.entries(nested.options).map(([name, description]) => ({
+      name,
+      description,
+      required: nested.required?.includes(name) ?? false,
+      legacy: false,
+    }));
+
   if (!Object.hasOwn(types, selector)) return [];
   const [, options, required] = types[selector];
   return [...options, "read_only"].map((name) => ({

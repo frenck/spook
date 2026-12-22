@@ -64,3 +64,4 @@ frontend/dashboard/src/icons/spook/
 # compares them with what the script writes, so they stay in its shape.
 custom_components/spook/ideas/catalogue/
 vscode/src/editor/configuration/authoring/integrations.json
+vscode/src/editor/configuration/authoring/entity-filters.json

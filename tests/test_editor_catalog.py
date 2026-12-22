@@ -24,6 +24,16 @@ def test_generated_units() -> None:
     ), "Run uv run python script/editor_catalog.py"
 
 
+def test_generated_entity_filters() -> None:
+    """Domains and device classes follow the locked Core as well."""
+    assert (
+        editor_catalog.OUTPUT.with_name("entity-filters.json").read_text(
+            encoding="utf-8"
+        )
+        == editor_catalog.render_entity_filters()
+    ), "Run uv run python script/editor_catalog.py"
+
+
 def _version(value: str) -> tuple[int, int]:
     """Accept the old 0.x releases and the calendar versions that followed."""
     assert re.fullmatch(r"0\.[1-9][0-9]{0,2}|20[0-9]{2}\.(?:[1-9]|1[0-2])", value)

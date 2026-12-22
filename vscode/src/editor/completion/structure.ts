@@ -1,5 +1,6 @@
 import { mapping } from "../../protocol/values.ts";
 import type { DocumentKind } from "../drafts/draft.ts";
+import { selectorSnippet } from "../configuration/blueprints/selector-snippets.ts";
 import type { StructurePosition } from "./structure-position.ts";
 
 type Structure = {
@@ -128,7 +129,11 @@ function insert(
     snippet: key + ":" + child + value,
     suggest,
   });
-  if (position.comment || section === "settings") return simple("$0");
+  if (position.comment) return simple("$0");
+  if (section === "settings") {
+    const { text, suggest } = selectorSnippet(position.selector, key, indent);
+    return { key, snippet: text, suggest };
+  }
   if (section === "selector") {
     const settings = catalog.selectors.get(key);
     return settings?.some((name) => name !== "read_only")

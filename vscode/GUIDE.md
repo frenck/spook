@@ -712,6 +712,11 @@ to recover them.
   Spook suggests values for switches and fixed choices such as a number
   selector’s `mode`. Use **Quick Fix** on a misspelled setting to replace
   just that key. These checks work offline, including inside input sections.
+- A selector’s filter works the same way. Under `filter:`, `entity:` or
+  `device:`, choose what to match on. `domain:` suggests entity domains, and
+  `device_class:` only the classes that exist for the domains beside it. The
+  `fields:` of an object, the `choices:` of a choose and the `options:` of a
+  select complete too, with the selectors inside them.
 - Type a path after `!include` or inside `use_blueprint.path`, or press
   **Ctrl+Space** for suggestions. Choose a folder to browse its contents.
 - Hover over a path to see how Home Assistant combines the files.
@@ -2482,6 +2487,7 @@ to add its description, selector or other settings. Under `selector:`, choose
 a control and hover over its settings for examples and the Home Assistant
 documentation. For a number selector, try **Ctrl+Space** after `mode:` to
 choose `box` or `slider`. **Quick Fix** can correct a misspelled setting.
+Filters and nested fields complete like they do in a blueprint.
 
 Spook suggests boolean values for `required` and `advanced`. For `default` and
 `example`, booleans, single and multiple choices, and target keys work offline.

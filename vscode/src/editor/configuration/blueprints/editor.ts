@@ -1,10 +1,11 @@
 import { t } from "../../../i18n.ts";
 import { display } from "../../explore/inspection/attributes.ts";
-import { selectorCard, selectorValueItems } from "./selector-items.ts";
-import { selectorHelp } from "./selector-help.ts";
-import { selectorValues } from "./selector-values.ts";
+import {
+  selectorHover,
+  selectorKeyItems,
+  selectorValueItems,
+} from "./selector-items.ts";
 import { selectorProblems } from "./selector-problems.ts";
-import { selectorPosition } from "./selector-position.ts";
 import { inputHover } from "./input-hover.ts";
 import {
   CodeAction,
@@ -194,34 +195,8 @@ async function suggestions(
   if (blueprintDomain(source.path)) {
     const options = selectorValueItems(doc, text, offset, 0, "blueprint");
     if (options) return options;
-    const key = selectorPosition(text, offset);
-    if (key) {
-      if (!key.selector && key.existing.length) return [];
-      const colon = /^ *:/.test(text.slice(key.end));
-      return selectorHelp(key.selector)
-        .filter((field) => !field.legacy && !key.existing.includes(field.name))
-        .map((field) => {
-          const item = new CompletionItem(field.name, CompletionItemKind.Field);
-          item.range = range(doc, key);
-          item.insertText =
-            field.name + (colon ? "" : key.selector ? ": " : ":");
-          item.detail = field.required
-            ? t("Required · {0}", field.description)
-            : field.description;
-          item.sortText = (field.required ? "0" : "1") + field.name;
-          if (
-            !colon &&
-            key.selector &&
-            selectorValues(key.selector, field.name).length
-          )
-            item.command = {
-              command: "editor.action.triggerSuggest",
-              title: t("Suggest selector values"),
-            };
-          item.documentation = selectorCard(field, key.selector);
-          return item;
-        });
-    }
+    const keys = selectorKeyItems(doc, text, offset, 0, "blueprint");
+    if (keys) return keys.items;
     const model = blueprint(text);
     const ref = model?.refs.find(
       (r) =>
@@ -514,17 +489,14 @@ export function registerBlueprints(
           !token?.isCancellationRequested;
         if (!current()) return;
         if (blueprintDomain(source.path)) {
-          const key = selectorPosition(doc.getText(), doc.offsetAt(position));
-          if (key?.word) {
-            const field = selectorHelp(key.selector).find(
-              (item) => item.name === key.word,
-            );
-            if (field)
-              return new Hover(
-                selectorCard(field, key.selector),
-                range(doc, key),
-              );
-          }
+          const help = selectorHover(
+            doc,
+            doc.getText(),
+            doc.offsetAt(position),
+            0,
+            "blueprint",
+          );
+          if (help) return help;
         }
         const hit = await at(doc, source, doc.offsetAt(position));
         if (!current()) return;

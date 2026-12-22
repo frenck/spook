@@ -64,9 +64,11 @@ test("existing flow keys resolve only at the type and direct option levels", () 
   assert.deepEqual(option?.existing, ["max"]);
 });
 
-test("skip unrelated mappings, deeper filters and ambiguous YAML", () => {
+test("skip unrelated mappings, list values and ambiguous YAML", () => {
   for (const raw of [
-    header + "entity:\n          filter:\n            dom¦",
+    header + "entity:\n          exclude_entities:\n            dom¦",
+    header +
+      "select:\n          options:\n            - Morning\n            - la¦",
     header + "entity:\n          multiple: tr¦ue",
     header + "entity:\n          # mu¦",
     header + "entity:\n          <<: *base\n          mu¦",
@@ -81,6 +83,97 @@ test("skip unrelated mappings, deeper filters and ambiguous YAML", () => {
     "description: |\n  " + header.replaceAll("\n", "\n  ") + "en¦",
   ])
     assert.equal(lookup(raw), undefined, raw);
+});
+
+test("nested levels name the schema their keys come from", () => {
+  for (const [raw, selector, existing] of [
+    [
+      "entity:\n          filter:\n            dom¦",
+      "entity and device filter",
+      [],
+    ],
+    [
+      "entity:\n          filter:\n            - domain: light\n              int¦",
+      "entity and device filter",
+      ["domain"],
+    ],
+    [
+      "entity:\n          filter:\n            - ¦",
+      "entity and device filter",
+      [],
+    ],
+    [
+      "entity:\n          filter:\n            - device:\n                man¦",
+      "device filter",
+      [],
+    ],
+    ["target:\n          entity:\n            - dom¦", "entity filter", []],
+    ["device:\n          filter: {mod¦el: Hue}", "device filter", []],
+    ["numeric_threshold:\n          number:\n            m¦", "number", []],
+    [
+      "object:\n          fields:\n            speed:\n              ¦",
+      "object field",
+      [],
+    ],
+    [
+      "select:\n          options:\n            - label: Morning\n              v¦",
+      "select option",
+      ["label"],
+    ],
+    [
+      "unit_of_measurement:\n          context:\n            f¦",
+      "unit context",
+      [],
+    ],
+  ] as [string, string, string[]][]) {
+    const position = lookup(header + raw);
+    assert.equal(position?.selector, selector, raw);
+    assert.equal(position?.nested, true, raw);
+    assert.deepEqual(position?.existing, existing, raw);
+  }
+});
+
+test("a field or choice can hold a selector with levels of its own", () => {
+  const field =
+    header +
+    "object:\n          fields:\n            lamp:\n              selector:\n                ";
+  const type = lookup(field + "en¦");
+  assert.equal(type?.selector, undefined);
+  assert.equal(type?.nested, true);
+  assert.equal(type?.choice, undefined);
+  assert.equal(
+    lookup(field + "entity:\n                  filter:\n                    ¦")
+      ?.selector,
+    "entity and device filter",
+  );
+  assert.equal(
+    lookup(
+      header +
+        "choose:\n          choices:\n            lamp:\n              selector:\n                ¦",
+    )?.choice,
+    true,
+  );
+});
+
+test("filter values know their list and the domains beside them", () => {
+  const filter = header + "entity:\n          filter:\n            ";
+  const inline = value(filter + "- domain: li¦");
+  assert.equal(inline?.option, "domain");
+  assert.equal(inline?.listed, undefined);
+
+  const listed = value(
+    filter + "domain:\n              - light\n              - sw¦",
+  );
+  assert.equal(listed?.option, "domain");
+  assert.deepEqual(listed?.listed, ["light"]);
+
+  const single = value(filter + "domain: cover\n            device_class: ¦");
+  assert.deepEqual(single?.domains, ["cover"]);
+  const several = value(
+    filter +
+      "domain:\n              - cover\n              - valve\n            device_class: '¦'",
+  );
+  assert.deepEqual(several?.domains, ["cover", "valve"]);
 });
 
 function value(raw: string) {
@@ -113,7 +206,7 @@ test("selector values replace only the scalar contents, including empty inputs",
   }
 });
 
-test("only direct options of a single selector have value positions", () => {
+test("only options that Spook knows have value positions", () => {
   const text = `blueprint:
   domain: script
   input:
@@ -125,7 +218,7 @@ test("only direct options of a single selector have value positions", () => {
               `;
   assert.equal(value(text + "multiple: f¦")?.selector, "entity");
   for (const raw of [
-    text + "filter:\n                domain: li¦",
+    text + "exclude_entities:\n                domain: li¦",
     text + "multiple: !secret tr¦",
     text + "multiple: &shared tr¦",
     text + "multiple: true # tr¦",

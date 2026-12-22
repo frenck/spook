@@ -323,6 +323,24 @@ test("script fields, selector settings, hovers and defaults work without a conne
     /^number:/,
   );
   assert.match((await find(number + "mo", "mode")).detail, /slider/);
+  const entity = selector + "entity:\n        ";
+  const filter = await find(entity + "fil", "filter");
+  assert.equal(filter.insertText.value, "filter:\n          $0");
+  assert.equal(filter.command.command, "editor.action.triggerSuggest");
+  const domain = await find(entity + "filter:\n          - do", "domain");
+  assert.equal(domain.insertText.value, "domain: $0");
+  assert.equal(domain.command.command, "editor.action.triggerSuggest");
+  assert.ok(await find(entity + "filter:\n          domain: li", "light"));
+
+  const nested =
+    selector + "object:\n        fields:\n          speed:\n            ";
+  assert.match((await find(nested, "selector")).detail, /^Required/);
+  assert.equal(
+    (await find(nested + "selector:\n              nu", "number")).insertText
+      .value,
+    "number:\n                $0",
+  );
+
   const value = await find(number + "mode: sl", "slider");
   assert.equal(value.insertText, "slider");
   assert.equal(value.range.start, start + number.length + 6);

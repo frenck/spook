@@ -19,7 +19,7 @@ const api =
   encodeURIComponent(`
 export const CompletionItemKind={}, Disposable={}, FileType={}, FileSystemError={}, Diagnostic={}, DiagnosticSeverity={}, CodeActionKind={QuickFix:{}}, SnippetTextEdit={insert:(position,snippet)=>({position,snippet})};
 export class SnippetString {
-  value = "";
+  constructor(value = "") { this.value=value }
   appendText(text){this.value+=text;return this}
   appendTabstop(){this.value+="<tab>";return this}
 }
@@ -547,7 +547,7 @@ test("offline selector keys complete and explain section inputs without querying
   const file = "blueprints/script/test/lamp.yaml";
   const items = await complete(prefix + "en", file);
   const entity = items.find((x: { label: string }) => x.label === "entity");
-  assert.equal(entity.insertText, "entity:");
+  assert.equal(entity.insertText.value, "entity:\n              $0");
   assert.deepEqual(
     { ...entity.range },
     { start: prefix.length, end: prefix.length + 2 },
@@ -571,8 +571,9 @@ test("offline selector keys complete and explain section inputs without querying
     ),
   );
   assert.equal(
-    options.find((x: { label: string }) => x.label === "multiple").insertText,
-    "multiple: ",
+    options.find((x: { label: string }) => x.label === "multiple").insertText
+      .value,
+    "multiple: $0",
   );
   const text = configured + "multiple: true";
   const doc = document(text, file);
@@ -601,6 +602,59 @@ test("offline selector keys complete and explain section inputs without querying
     select.find((x: { label: string }) => x.label === "options").detail,
     /^Required/,
   );
+});
+
+test("offline filters complete their keys, domains and matching device classes", async () => {
+  const { complete, document, providers } = await fixture(
+    false,
+    model,
+    async () => assert.fail("offline"),
+  );
+  const prefix =
+    "blueprint:\n  domain: script\n  input:\n    lamp:\n      selector:\n        entity:\n          ";
+  const labels = (items: { label: string }[]) =>
+    items.map(({ label }) => label);
+
+  const options = await complete(prefix + "fil", definition);
+  const filter = options.find((x: { label: string }) => x.label === "filter");
+  assert.equal(filter.insertText.value, "filter:\n            $0");
+  assert.equal(filter.command.command, "editor.action.triggerSuggest");
+
+  const keys = await complete(prefix + "filter:\n            - ", definition);
+  assert.deepEqual(labels(keys).sort(), [
+    "capabilities",
+    "device",
+    "device_class",
+    "domain",
+    "integration",
+    "supported_features",
+    "unit_of_measurement",
+  ]);
+  const device = keys.find((x: { label: string }) => x.label === "device");
+  assert.equal(device.insertText.value, "device:\n                $0");
+
+  const domains = await complete(
+    prefix +
+      "filter:\n            domain:\n              - light\n              - ",
+    definition,
+  );
+  assert.ok(labels(domains).includes("switch"));
+  assert.ok(!labels(domains).includes("light"));
+
+  const classes = await complete(
+    prefix + "filter:\n            domain: cover\n            device_class: ",
+    definition,
+  );
+  assert.ok(labels(classes).includes("curtain"));
+  assert.ok(!labels(classes).includes("motion"));
+
+  const text = prefix + "filter:\n            - domain: light";
+  const hover = await providers.Hover.provideHover(
+    document(text, definition),
+    text.indexOf("domain: light") + 2,
+    {},
+  );
+  assert.match(hover.contents.value, /^\*\*domain\*\*/);
 });
 
 test("offline selector option values follow the declared type and preserve surrounding YAML", async () => {

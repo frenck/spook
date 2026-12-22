@@ -66,11 +66,13 @@
     },
     {
       "id": "what-spook-understands",
-      "hash": "d1ee325155ab8b83",
-      "source": "cb427814bb9aeb01",
+      "hash": "41cec5eb5c25537d",
+      "source": "16c3b1de6b92b811",
       "glossary": {
         "automation": "オートメーション",
         "blueprint": "ブループリント",
+        "cover": "カバー",
+        "device": "デバイス",
         "entity": "エンティティ",
         "entity ID": "エンティティ ID",
         "helper": "ヘルパー",

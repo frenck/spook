@@ -64,11 +64,12 @@
     },
     {
       "id": "what-spook-understands",
-      "hash": "2ab2c778cb47519c",
-      "source": "cb427814bb9aeb01",
+      "hash": "cec6ffa8ad5008ff",
+      "source": "16c3b1de6b92b811",
       "glossary": {
         "automation": "Automation",
         "blueprint": "Blueprint",
+        "device": "Gerät",
         "entity": "Entität",
         "entity ID": "Entitäts-ID",
         "helper": "Helfer",

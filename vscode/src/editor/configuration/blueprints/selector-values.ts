@@ -1,3 +1,4 @@
+import filters from "../authoring/entity-filters.json" with { type: "json" };
 import { selectorHelp } from "./selector-help.ts";
 
 // Direct configuration options from Home Assistant's helpers/selector.py.
@@ -19,6 +20,7 @@ const flags = new Set([
   "primary_entities_only",
   "multiline",
   "include_default",
+  "required",
 ]);
 
 const literals: Record<string, string[]> = {
@@ -65,4 +67,40 @@ export function selectorValues(selector: string, option: string): string[] {
   if (!selectorHelp(selector).some(({ name }) => name === option)) return [];
   if (flags.has(option)) return ["true", "false"];
   return [...(literals[selector + "." + option] ?? [])];
+}
+
+const deviceClasses: Record<string, string[]> = filters.device_classes;
+
+// Names worth suggesting. Integrations can add their own, so unlike the fixed
+// choices above, a name that is missing here is not a mistake.
+export function suggestedValues(
+  selector: string,
+  option: string,
+  domains: string[] = [],
+): string[] {
+  if (option === "state_classes") return filters.state_classes;
+  if (option === "device_classes") return deviceClasses.sensor;
+  if (
+    !["entity", "entity filter", "entity and device filter"].includes(selector)
+  )
+    return [];
+  if (option === "domain") return filters.domains;
+  if (option !== "device_class") return [];
+
+  const known = domains.length ? domains : Object.keys(deviceClasses);
+  return [
+    ...new Set(
+      known.flatMap((domain) =>
+        Object.hasOwn(deviceClasses, domain) ? deviceClasses[domain] : [],
+      ),
+    ),
+  ].sort();
+}
+
+export function offersValues(selector: string | undefined, option: string) {
+  return (
+    !!selector &&
+    (selectorValues(selector, option).length > 0 ||
+      suggestedValues(selector, option).length > 0)
+  );
 }

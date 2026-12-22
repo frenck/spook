@@ -5,11 +5,10 @@ import { localInputItems } from "../scripts/local-inputs.ts";
 import { cardAttributeHover } from "../dashboards/card-options/live.ts";
 import { cardItems } from "../dashboards/card-completion.ts";
 import {
+  selectorHover,
+  selectorKeyItems,
   selectorValueItems,
-  selectorCard,
 } from "../configuration/blueprints/selector-items.ts";
-import { selectorPosition } from "../configuration/blueprints/selector-position.ts";
-import { selectorHelp } from "../configuration/blueprints/selector-help.ts";
 import { scriptSelectorItems } from "../scripts/selector-completion.ts";
 import { scriptFieldValues } from "../scripts/field-values.ts";
 import { scriptInputsAt } from "./action-position.ts";
@@ -136,6 +135,9 @@ export function registerActionCompletion(
         if (kind === "script" && text.includes("fields")) {
           const values = selectorValueItems(doc, text, offset, start, "script");
           if (values) return values;
+          // The first levels of a field know which options the home has.
+          const keys = selectorKeyItems(doc, text, offset, start, "script");
+          if (keys?.nested) return keys.items;
           const field = scriptFieldValues(text, offset);
           if (field)
             return field.items.map(({ label, insert }) => {
@@ -405,20 +407,8 @@ export function registerActionCompletion(
           );
       }
       if (kind === "script" && text.includes("fields")) {
-        const key = selectorPosition(text, offset, "script");
-        if (key?.word) {
-          const field = selectorHelp(key.selector).find(
-            (item) => item.name === key.word,
-          );
-          if (field)
-            return new Hover(
-              selectorCard(field, key.selector),
-              new Range(
-                doc.positionAt(start + key.start),
-                doc.positionAt(start + key.end),
-              ),
-            );
-        }
+        const help = selectorHover(doc, text, offset, start, "script");
+        if (help) return help;
       }
       const key =
         kind === "dashboard"

@@ -1,6 +1,9 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { selectorValues } from "../../../../src/editor/configuration/blueprints/selector-values.ts";
+import {
+  selectorValues,
+  suggestedValues,
+} from "../../../../src/editor/configuration/blueprints/selector-values.ts";
 
 test("boolean choices are limited to options supported by the selector", () => {
   for (const [selector, key] of [
@@ -66,4 +69,22 @@ test("distinguish device class platforms from dynamic domains and free text", ()
   assert.deepEqual(selectorValues("select", "options"), []);
   assert.deepEqual(selectorValues("constant", "value"), []);
   assert.deepEqual(selectorValues("__proto__", "read_only"), []);
+});
+
+test("suggest names that an integration can extend, limited by the domains", () => {
+  assert.ok(
+    suggestedValues("entity filter", "domain").includes("input_boolean"),
+  );
+  assert.ok(suggestedValues("entity", "domain").includes("light"));
+  assert.deepEqual(
+    suggestedValues("entity filter", "device_class", ["valve", "custom"]),
+    ["gas", "water"],
+  );
+  const all = suggestedValues("entity filter", "device_class");
+  assert.equal(all.length, new Set(all).size);
+  assert.ok(all.includes("curtain") && all.includes("motion"));
+  assert.deepEqual(suggestedValues("device filter", "manufacturer"), []);
+  assert.ok(suggestedValues("state_class", "state_classes").includes("total"));
+  // Not a mistake to use another one, so it is not a fixed choice.
+  assert.deepEqual(selectorValues("entity filter", "domain"), []);
 });
