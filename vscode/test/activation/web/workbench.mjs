@@ -37,6 +37,9 @@ export async function workbench(start, run, language) {
         observer.disconnect();
         config.dataset.settings = JSON.stringify({
           callbackRoute: "/callback",
+          // The welcome page takes the focus once it is ready. That closes the
+          // command or address prompt a test has just opened.
+          configurationDefaults: { "workbench.startupEditor": "none" },
           ...JSON.parse(config.dataset.settings),
         });
       });

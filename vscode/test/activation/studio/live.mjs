@@ -33,7 +33,12 @@ export async function linkFolder(page) {
     name: "Keep Offline",
     exact: true,
   });
-  if (await offline.isVisible()) await offline.click();
+  // The offer only has to be out of the way. It can also hide by itself between
+  // the check and the click.
+  if (await offline.isVisible())
+    await offline.click({ timeout: 2000 }).catch((error) => {
+      if (error.name !== "TimeoutError") throw error;
+    });
   await command("Link Configuration to Home Assistant");
   await page.getByRole("button", { name: "Link Folder", exact: true }).click();
 }

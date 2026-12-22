@@ -14,15 +14,17 @@ export async function checkUnrelated(page) {
       .first()
       .click();
   }
+  // Studio shows the workbench before it has loaded the installed extensions.
+  // A command list that is already open never gets their commands.
+  const bar = page.locator(".activitybar:visible");
+  await bar.locator('[aria-label^="Explorer"]:visible').first().waitFor();
+  await bar.locator('[aria-label^="Spook"]:visible').first().waitFor();
   // Wait for the installed extension to respond without starting a connection
   // or explicitly opening the sidebar. Inspect dismissed toasts as well.
   const ready = "No local drafts in this workspace.";
   await command("Spook: Open Local Draft");
   await page.getByText(ready, { exact: true }).first().waitFor();
   // The welcome entry remains available, but must not take over the editor.
-  const bar = page.locator(".activitybar:visible");
-  await bar.locator('[aria-label^="Explorer"]:visible').first().waitFor();
-  await bar.locator('[aria-label^="Spook"]:visible').first().waitFor();
   assert.equal(
     await page.locator(".tab").filter({ hasText: "Welcome to Spook" }).count(),
     0,
