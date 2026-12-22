@@ -19,6 +19,7 @@
   "tool.spookReferences": "Spook: Contar referências",
   "command.spook.renameExplorerDocument": "Renomear…",
   "command.spook.renameRegistryItem": "Renomear…",
+  "command.spook.toggleTemplateComment": "Alternar comentário do template",
   "command.spook.moveRowUp": "Mover gatilho, condição ou etapa para cima",
   "command.spook.moveRowDown": "Mover gatilho, condição ou etapa para baixo",
   "command.spook.duplicateRow": "Duplicar gatilho, condição ou etapa",

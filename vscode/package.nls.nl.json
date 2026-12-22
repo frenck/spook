@@ -19,6 +19,7 @@
   "tool.spookReferences": "Spook: Verwijzingen tellen",
   "command.spook.renameExplorerDocument": "Naam wijzigen…",
   "command.spook.renameRegistryItem": "Naam wijzigen…",
+  "command.spook.toggleTemplateComment": "Templatecommentaar aan- of uitzetten",
   "command.spook.moveRowUp": "Trigger, voorwaarde of stap omhoog verplaatsen",
   "command.spook.moveRowDown": "Trigger, voorwaarde of stap omlaag verplaatsen",
   "command.spook.duplicateRow": "Trigger, voorwaarde of stap dupliceren",

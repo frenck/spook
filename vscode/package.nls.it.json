@@ -19,6 +19,7 @@
   "tool.spookReferences": "Spook: Conta riferimenti",
   "command.spook.renameExplorerDocument": "Rinomina…",
   "command.spook.renameRegistryItem": "Rinomina…",
+  "command.spook.toggleTemplateComment": "Attiva o disattiva commento del template",
   "command.spook.moveRowUp": "Sposta su trigger, condizione o passaggio",
   "command.spook.moveRowDown": "Sposta giù trigger, condizione o passaggio",
   "command.spook.duplicateRow": "Duplica trigger, condizione o passaggio",

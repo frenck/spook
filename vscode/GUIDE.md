@@ -1818,6 +1818,19 @@ gets `| float`. Spook adds no default, so an unavailable sensor never counts as
 zero. Turn off `spook.templates.closeBlocks` or
 `spook.templates.compareNumbers` to write both yourself.
 
+Press **Ctrl+/** (**Cmd+/** on macOS) in a `|` or `>` template to comment the
+selected lines with `{# … #}`, and again to take that away. A `#` would end up
+in the result there. A tag over several lines stays whole. Everywhere else, the
+key writes the usual YAML comment.
+
+Place the cursor on `{% if`, `{% else` or `{% endif` to see which ones belong
+together. **F12** jumps from the start to the end, and from the others back to
+the start. Loops, macros and other blocks work the same.
+
+Files with macros, `custom_templates/**/*.jinja`, have all of this too, and a
+`macro` snippet. Blocks and long comments fold there. Link the folder for
+suggestions from your home.
+
 Behind the ID of a device, entity, area, floor or label, Spook shows its name
 when the ID does not say it. Turn off `spook.yaml.showNames` to hide the names.
 

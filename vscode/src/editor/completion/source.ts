@@ -14,6 +14,8 @@ export type CompletionSource = {
     typeof import("../variables/template-entities.ts").templateEntityScope
   >;
   templateFlow?: boolean;
+  // The text is a template itself, without YAML around it.
+  jinja?: boolean;
   blueprintInput?: boolean;
   data?: HomeData;
   dashboardThemes?: readonly Theme[];

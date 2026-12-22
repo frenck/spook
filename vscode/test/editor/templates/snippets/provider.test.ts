@@ -44,6 +44,7 @@ async function suggestions(
   const start = full.lastIndexOf("\n", offset - 1) + 1;
   const position = { offset, character: offset - start };
   const doc = {
+    uri: { path: "/config/scripts.yaml" },
     lineAt: () => ({ text: full.slice(start).split(/\r?\n/)[0] }),
     offsetAt: () => offset,
     positionAt: (offset: number) => ({ offset }),

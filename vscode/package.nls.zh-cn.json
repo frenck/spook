@@ -19,6 +19,7 @@
   "tool.spookReferences": "Spook：统计引用",
   "command.spook.renameExplorerDocument": "重命名…",
   "command.spook.renameRegistryItem": "重命名…",
+  "command.spook.toggleTemplateComment": "切换模板注释",
   "command.spook.moveRowUp": "上移触发器、条件或步骤",
   "command.spook.moveRowDown": "下移触发器、条件或步骤",
   "command.spook.duplicateRow": "复制触发器、条件或步骤",

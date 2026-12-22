@@ -28,7 +28,7 @@ export function registerClosingTags(resolve: ResolveSource) {
       if (doc.version !== version) continue;
       if (!source?.current() || editor.selection.active.line !== line + 1)
         return;
-      const tag = closingTag(source.text, end - source.start);
+      const tag = closingTag(source, end - source.start);
       if (!tag) return;
 
       // Keep what was typed on the new line in the meantime.

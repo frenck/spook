@@ -191,8 +191,8 @@ export function jinjaPosition(
   text: string,
   cursor: number,
   document?: ReturnType<typeof parseDocument>,
+  scalar = scalarAt(text, cursor, document),
 ): TemplatePosition | undefined {
-  const scalar = scalarAt(text, cursor, document);
   if (scalar) return scan(scalar);
 }
 

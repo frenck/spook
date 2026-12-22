@@ -18,7 +18,7 @@ const data = {
 // ¦ marks the cursor.
 function read(marked: string) {
   const cursor = marked.indexOf("¦");
-  return namedTemplate(marked.replace("¦", ""), cursor);
+  return namedTemplate({ text: marked.replace("¦", "") }, cursor);
 }
 
 async function codes(marked: string) {
@@ -77,4 +77,14 @@ test("a template that already says something else stays quiet", () => {
     "hallway motion¦",
   ])
     assert.equal(read(block(line)), undefined, line);
+});
+
+test("a macro file is a template without YAML around it", () => {
+  const text = "{% macro a() %}{{ hallway }}{% endmacro %}";
+  const cursor = text.indexOf(" }}");
+  assert.deepEqual(
+    namedTemplate({ text, jinja: true }, cursor)?.start,
+    text.indexOf("hallway"),
+  );
+  assert.equal(namedTemplate({ text }, cursor), undefined);
 });

@@ -10,14 +10,15 @@ import {
   SignatureInformation,
   SnippetString,
 } from "vscode";
-import { yamlSelector, type ResolveSource } from "../completion/source.ts";
+import type { ResolveSource } from "../completion/source.ts";
 import { visibleVariables } from "../variables/template-scope.ts";
 import type { HomeData } from "../home/home-data.ts";
 import { members, memberCard } from "./members/catalog.ts";
 import { cardMarkdown } from "../hover/hover-markdown.ts";
 import { helperCard } from "./documentation/helpers.ts";
 import { argumentChoices } from "./arguments/choices.ts";
-import { jinjaPosition } from "./template-position.ts";
+import { templatePosition, templateSelector } from "./source.ts";
+import type { TemplatePosition } from "./template-position.ts";
 import {
   activeParameter,
   keywords,
@@ -26,7 +27,7 @@ import {
   type Callable,
 } from "./template-functions.ts";
 
-type Cursor = NonNullable<ReturnType<typeof jinjaPosition>>;
+type Cursor = TemplatePosition;
 type Call = NonNullable<Cursor["call"]>;
 
 function findCall(catalog: Callable[], call: Call) {
@@ -86,7 +87,7 @@ export function registerTemplateHelp(resolve: ResolveSource) {
     () => ReturnType<typeof cardMarkdown>
   >();
   const completion = languages.registerCompletionItemProvider(
-    yamlSelector,
+    templateSelector,
     {
       async provideCompletionItems(doc, position, token) {
         const at = doc.offsetAt(position);
@@ -95,7 +96,7 @@ export function registerTemplateHelp(resolve: ResolveSource) {
           return;
         const { data, text, start } = source;
         if (!text.includes("{{") && !text.includes("{%")) return;
-        const cursor = jinjaPosition(text, at - start);
+        const cursor = templatePosition(source, at - start);
         if (
           !cursor ||
           cursor.method ||
@@ -189,15 +190,15 @@ export function registerTemplateHelp(resolve: ResolveSource) {
     ",",
   );
   const help = languages.registerSignatureHelpProvider(
-    yamlSelector,
+    templateSelector,
     {
       async provideSignatureHelp(doc, position, token) {
         const at = doc.offsetAt(position);
         const source = await resolve(doc, at);
         if (!source?.data || token.isCancellationRequested || !source.current())
           return;
-        const { data, text, start } = source;
-        const call = jinjaPosition(text, at - start)?.call;
+        const { data, start } = source;
+        const call = templatePosition(source, at - start)?.call;
         if (!call) return;
         const fn = findCall(await data.functions().catch(() => []), call);
         if (

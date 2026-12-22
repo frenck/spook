@@ -5,7 +5,7 @@ import { numberComparisons } from "../../../../src/editor/templates/writing/numb
 function written(line: string) {
   const text = "x: >\n  " + line + "\n";
   const span = { start: 5, end: text.length - 1 };
-  const edits = numberComparisons(text, span);
+  const edits = numberComparisons({ text }, span);
   return edits
     .reverse()
     .reduce(

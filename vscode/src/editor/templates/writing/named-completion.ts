@@ -6,14 +6,15 @@ import {
   Range,
 } from "vscode";
 import { t } from "../../../i18n.ts";
-import { yamlSelector, type ResolveSource } from "../../completion/source.ts";
+import type { ResolveSource } from "../../completion/source.ts";
+import { templateSelector } from "../source.ts";
 import { namedTemplate, namesSomething, templateChoices } from "./named.ts";
 
 // The name of a lamp or a sensor is easier to remember than its ID and the
 // function that reads it. Offer both for that name.
 export function registerNamedTemplates(resolve: ResolveSource) {
   return languages.registerCompletionItemProvider(
-    yamlSelector,
+    templateSelector,
     {
       async provideCompletionItems(doc, position, token) {
         const line = doc.lineAt(position).text;
@@ -24,7 +25,7 @@ export function registerNamedTemplates(resolve: ResolveSource) {
         const source = await resolve(doc, cursor);
         if (token.isCancellationRequested || !source?.current()) return;
         if (!source.data) return;
-        const named = namedTemplate(source.text, cursor - source.start);
+        const named = namedTemplate(source, cursor - source.start);
         if (!named) return;
         const choices = await templateChoices(source.data, named).catch(
           () => [],

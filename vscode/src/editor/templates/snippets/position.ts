@@ -3,7 +3,7 @@ import { variablesIn } from "../../variables/variable-scope.ts";
 
 // Statement bodies may contain snippets, but never start another tag in
 // an unfinished expression, statement, comment, or raw block.
-function betweenTags(text: string) {
+export function betweenTags(text: string) {
   const opening = /\{[#{%]/g;
   let match;
   while ((match = opening.exec(text))) {

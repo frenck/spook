@@ -19,6 +19,7 @@
   "tool.spookReferences": "Spook: Count references",
   "command.spook.renameExplorerDocument": "Rename…",
   "command.spook.renameRegistryItem": "Rename…",
+  "command.spook.toggleTemplateComment": "Toggle Template Comment",
   "command.spook.moveRowUp": "Move Trigger, Condition or Step Up",
   "command.spook.moveRowDown": "Move Trigger, Condition or Step Down",
   "command.spook.duplicateRow": "Duplicate Trigger, Condition or Step",

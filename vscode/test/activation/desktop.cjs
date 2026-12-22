@@ -299,9 +299,76 @@ script remote:
   console.log(
     "Followed remote Jinja definition, checked language and saved macro",
   );
+  await checkMacroFile(editor);
   await vscode.commands.executeCommand("workbench.action.closeActiveEditor");
   await vscode.commands.executeCommand("workbench.action.closeActiveEditor");
   console.log("Automatically checked a template in remote configuration YAML");
+}
+
+// A file with macros gets the help that templates in YAML have.
+async function checkMacroFile(editor) {
+  const { document: doc } = editor;
+  const { executeCommand } = vscode.commands;
+  const saved = doc.getText();
+  const write = async (text) => {
+    const all = new vscode.Range(0, 0, doc.lineCount, 0);
+    assert.ok(await editor.edit((edit) => edit.replace(all, text)));
+  };
+  const at = (text, extra = 0) =>
+    doc.positionAt(doc.getText().indexOf(text) + extra);
+
+  await write(
+    "{% macro dim() %}\n  {% if a %}\n    b\n  {% endif %}\n{% endmacro %}\n",
+  );
+  const highlights = await executeCommand(
+    "vscode.executeDocumentHighlights",
+    doc.uri,
+    at("if a", 1),
+  );
+  assert.deepEqual(
+    highlights.map(({ range }) => doc.getText(range)),
+    ["if", "endif"],
+  );
+  const [closing] = await executeCommand(
+    "vscode.executeDefinitionProvider",
+    doc.uri,
+    at("macro", 1),
+  );
+  assert.equal(doc.getText(closing.targetSelectionRange), "endmacro");
+  const folds = await executeCommand(
+    "vscode.executeFoldingRangeProvider",
+    doc.uri,
+  );
+  assert.deepEqual(
+    folds.map(({ start, end }) => [start, end]),
+    [
+      [0, 3],
+      [1, 2],
+    ],
+  );
+
+  editor.selection = new vscode.Selection(at("b\n"), at("b\n"));
+  await executeCommand("editor.action.commentLine");
+  assert.equal(doc.lineAt(2).text, "    {# b #}");
+
+  // Type at the end, so VS Code adds the closing marks.
+  await write("\n");
+  editor.selection = new vscode.Selection(0, 0, 0, 0);
+  for (const text of "{% macro dim()") await executeCommand("type", { text });
+  assert.equal(doc.lineAt(0).text, "{% macro dim()%}");
+
+  await write("\n");
+  const { items } = await executeCommand(
+    "vscode.executeCompletionItemProvider",
+    doc.uri,
+    new vscode.Position(0, 0),
+  );
+  assert.ok(items.some(({ label }) => label === "macro … endmacro"));
+  await write(saved);
+  assert.ok(await doc.save());
+  console.log(
+    "Matched, folded, commented and completed blocks in a macro file",
+  );
 }
 
 async function checkConfiguration(root, folder) {

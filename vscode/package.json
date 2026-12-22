@@ -289,6 +289,11 @@
         "icon": "$(edit)"
       },
       {
+        "command": "spook.toggleTemplateComment",
+        "title": "%command.spook.toggleTemplateComment%",
+        "category": "Spook"
+      },
+      {
         "command": "spook.moveRowUp",
         "title": "%command.spook.moveRowUp%",
         "category": "Spook"
@@ -1472,6 +1477,10 @@
         }
       ],
       "commandPalette": [
+        {
+          "command": "spook.toggleTemplateComment",
+          "when": "!editorReadonly && spook.templateBlock"
+        },
         {
           "command": "spook.moveRowUp",
           "when": "isWorkspaceTrusted && !editorReadonly && (resourceScheme == spook && spook.draftKind =~ /^(automation|script)$/ || spook.configurationFile)"
@@ -3371,6 +3380,12 @@
     },
     "keybindings": [
       {
+        "command": "spook.toggleTemplateComment",
+        "key": "ctrl+/",
+        "mac": "cmd+/",
+        "when": "editorTextFocus && !editorReadonly && spook.templateBlock"
+      },
+      {
         "command": "spook.openHomeTerminal",
         "key": "ctrl+shift+`",
         "when": "!isWeb && isWorkspaceTrusted && virtualWorkspace == spook-config && workspaceFolderCount == 1"
@@ -4144,6 +4159,7 @@
     "languages": [
       {
         "id": "spook-jinja",
+        "configuration": "./syntaxes/jinja-language-configuration.json",
         "aliases": [
           "Home Assistant Jinja (Spook)",
           "spook-jinja"
@@ -4224,6 +4240,7 @@
     "syntaxes/*.tmLanguage.json",
     "media/icons.css",
     "media/icons.js",
+    "syntaxes/jinja-language-configuration.json",
     "syntaxes/language-configuration.json"
   ],
   "extensionKind": [

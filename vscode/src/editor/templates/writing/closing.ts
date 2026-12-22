@@ -1,4 +1,5 @@
-import { scalarAt } from "../template-position.ts";
+import type { CompletionSource } from "../../completion/source.ts";
+import { templateText } from "../source.ts";
 
 const tag =
   /\{#[\s\S]*?#\}|\{\{[\s\S]*?\}\}|\{%([-+]?)\s*(\w+)((?:"[^"]*"|'[^']*'|[^"'])*?)([-+]?)%\}/g;
@@ -20,28 +21,32 @@ type Open = { name: string; start: number; indent: string };
 
 // The tag that closes the block starting on the line that ends here, unless
 // it is there already.
-export function closingTag(text: string, lineEnd: number): string | undefined {
+export function closingTag(
+  source: Pick<CompletionSource, "text" | "jinja">,
+  lineEnd: number,
+): string | undefined {
+  const { text } = source;
   const lineStart = text.lastIndexOf("\n", lineEnd - 1) + 1;
   const line = text.slice(lineStart, lineEnd);
   const match = opening.exec(line.trim());
   if (!match || !opens(match[2], match[3])) return;
 
-  const scalar = scalarAt(text, lineEnd);
+  const scalar = templateText(source, lineEnd);
   // Text in quotes folds its lines, so it has no lines to indent.
   if (!scalar || scalar.yamlQuote) return;
-  const { source, offsets } = scalar;
+  const { source: template, offsets } = scalar;
   const start = offsets.indexOf(lineStart + line.search(/\S/));
   if (start < 0) return;
 
   const name = match[2];
   const closing = "{%" + match[1] + " end" + name + " " + match[4] + "%}";
   const stack: Open[] = [];
-  for (const found of source.matchAll(tag)) {
+  for (const found of template.matchAll(tag)) {
     const word = found[2];
     if (!word) continue;
     // Whatever stands in a raw block only looks like a tag.
     if (word === "raw") return;
-    const indent = indentAt(source, found.index);
+    const indent = indentAt(template, found.index);
     if (opens(word, found[3])) {
       stack.push({ name: word, start: found.index, indent });
       continue;

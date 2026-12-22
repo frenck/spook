@@ -1,5 +1,5 @@
-import type { parseDocument } from "yaml";
-import { jinjaPosition } from "../template-position.ts";
+import type { CompletionSource } from "../../completion/source.ts";
+import { templatePosition } from "../source.ts";
 
 export type NumberEdit = { start: number; end: number; text: string };
 
@@ -18,16 +18,15 @@ export function comparesNumber(line: string) {
 
 // A state is always text, and Jinja does not compare text with a number.
 export function numberComparisons(
-  text: string,
+  source: Pick<CompletionSource, "text" | "jinja">,
   span: { start: number; end: number },
-  document?: ReturnType<typeof parseDocument>,
 ): NumberEdit[] {
-  const line = text.slice(span.start, span.end);
+  const line = source.text.slice(span.start, span.end);
   const edits: NumberEdit[] = [];
   for (const match of line.matchAll(compared)) {
     const [whole, , before = ""] = match;
     const start = span.start + match.index + before.length;
-    const position = jinjaPosition(text, start, document);
+    const position = templatePosition(source, start);
     if (
       !position ||
       position.quote ||

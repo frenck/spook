@@ -7,6 +7,7 @@ import {
   type TextDocumentChangeEvent,
 } from "vscode";
 import type { ResolveSource } from "../../completion/source.ts";
+import { isJinjaFile } from "../../templates/source.ts";
 import {
   comparesNumber,
   numberComparisons,
@@ -49,7 +50,8 @@ export function registerLineEnds(resolve: ResolveSource) {
 
     const { text } = doc.lineAt(line);
     const settings = workspace.getConfiguration("spook", doc.uri);
-    const values = mayChange(text);
+    // Quotes and durations are about YAML.
+    const values = !isJinjaFile(doc.uri.path) && mayChange(text);
     const quote = values && settings.get("yaml.quoteStates", true);
     const convert = values && settings.get("yaml.convertDurations", true);
     const compare =
@@ -75,7 +77,7 @@ export function registerLineEnds(resolve: ResolveSource) {
       const edits = [
         ...(quote ? quotedStates(source, span, known) : []),
         ...(convert ? clockDurations(source, span) : []),
-        ...(compare ? numberComparisons(source.text, span) : []),
+        ...(compare ? numberComparisons(source, span) : []),
       ];
       if (!edits.length) return;
 

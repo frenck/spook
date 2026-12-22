@@ -19,6 +19,7 @@
   "tool.spookReferences": "Spook : Compter les références",
   "command.spook.renameExplorerDocument": "Renommer…",
   "command.spook.renameRegistryItem": "Renommer…",
+  "command.spook.toggleTemplateComment": "Activer ou désactiver le commentaire de modèle",
   "command.spook.moveRowUp": "Déplacer le déclencheur, la condition ou l’étape vers le haut",
   "command.spook.moveRowDown": "Déplacer le déclencheur, la condition ou l’étape vers le bas",
   "command.spook.duplicateRow": "Dupliquer le déclencheur, la condition ou l’étape",

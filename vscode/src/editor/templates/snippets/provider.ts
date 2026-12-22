@@ -7,8 +7,12 @@ import {
   languages,
   type Disposable,
 } from "vscode";
-import { yamlSelector, type ResolveSource } from "../../completion/source.ts";
-import { snippetPosition } from "./position.ts";
+import type {
+  CompletionSource,
+  ResolveSource,
+} from "../../completion/source.ts";
+import { isJinjaFile, templateSelector } from "../source.ts";
+import { betweenTags, snippetPosition } from "./position.ts";
 
 const snippets = [
   ["if", "if … endif", "{% if ${1:condition} %}\n  ${2:result}\n{% endif %}$0"],
@@ -27,25 +31,42 @@ const snippets = [
   ["comment", "comment {# … #}", "{# ${1:comment} #}$0"],
 ];
 
+// Only a file with macros is a place to write one.
+const macro = [
+  "macro",
+  "macro … endmacro",
+  "{% macro ${1:name}(${2:value}) %}\n  ${3:result}\n{% endmacro %}$0",
+];
+
+function fits({ jinja, kind, text }: CompletionSource, offset: number) {
+  if (jinja) return betweenTags(text.slice(0, offset));
+  return (
+    (kind === "automation" || kind === "script") &&
+    snippetPosition(text, offset, kind)
+  );
+}
+
 export function registerTemplateSnippets(resolve: ResolveSource): Disposable {
-  return languages.registerCompletionItemProvider(yamlSelector, {
+  return languages.registerCompletionItemProvider(templateSelector, {
     async provideCompletionItems(doc, position, token) {
       const line = doc.lineAt(position).text;
-      const match = /^( +)([a-z]*)$/.exec(line.slice(0, position.character));
+      const match = /^( *)([a-z]*)$/.exec(line.slice(0, position.character));
       if (!match || line.slice(position.character).trim()) return;
       const [, indent, prefix] = match;
-      const choices = snippets.filter(([key]) => key.startsWith(prefix));
-      if (!choices.length) return;
+      // In YAML, only keys start in the first column.
+      if (!indent && !isJinjaFile(doc.uri.path)) return;
       const offset = doc.offsetAt(position);
       const source = await resolve(doc, offset);
       if (
         !source ||
         token.isCancellationRequested ||
         !source.current() ||
-        (source.kind !== "automation" && source.kind !== "script") ||
-        !snippetPosition(source.text, offset - source.start, source.kind)
+        !fits(source, offset - source.start)
       )
         return;
+      const choices = (source.jinja ? [macro, ...snippets] : snippets).filter(
+        ([key]) => key.startsWith(prefix),
+      );
       const range = new Range(doc.positionAt(offset - prefix.length), position);
       const newline = source.text.includes("\r\n") ? "\r\n" : "\n";
       return choices.map(([key, label, body]) => {

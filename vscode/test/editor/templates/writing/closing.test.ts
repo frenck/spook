@@ -77,3 +77,16 @@ test("the setting and Undo keep blocks open", async () => {
   assert.ok(!(await enter(text)).includes("endif"));
   settings.clear();
 });
+
+test("a macro file closes its blocks too, also in the first column", async () => {
+  const editor = openEditor("{% macro a(b) %}\n\n{{ a }}", () =>
+    registerClosingTags(async (doc) => ({
+      text: doc.getText(),
+      start: 0,
+      jinja: true,
+      current: () => true,
+    })),
+  );
+  await editor.typed("\n", 16);
+  assert.equal(editor.text(), "{% macro a(b) %}\n  ¦\n{% endmacro %}\n{{ a }}");
+});

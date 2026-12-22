@@ -49,7 +49,6 @@ import { triggerOptions } from "../automations/trigger-groups.ts";
 import { automationPosition, platformPosition } from "./platform-position.ts";
 import { fieldOwner } from "./field-owner.ts";
 import { structureItems } from "./structure-completion.ts";
-import { registerTemplateHelp } from "../templates/template-help.ts";
 import { templateHover } from "../templates/template-hover.ts";
 import {
   yamlSelector,
@@ -534,5 +533,5 @@ export function registerActionCompletion(
       );
     },
   });
-  return Disposable.from(completion, hover, registerTemplateHelp(resolve));
+  return Disposable.from(completion, hover);
 }

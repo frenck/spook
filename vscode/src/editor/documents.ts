@@ -134,6 +134,10 @@ import { registerExplorer } from "./workspace/home-explorer.ts";
 import { registerLineEnds } from "./yaml/line-end/typing.ts";
 import { registerEnter } from "./yaml/new-line/enter-typing.ts";
 import { registerAnchorEditing } from "./yaml/anchors/editor.ts";
+import { isJinjaFile } from "./templates/source.ts";
+import { registerTemplateHelp } from "./templates/template-help.ts";
+import { registerTemplateBlocks } from "./templates/writing/block-navigation.ts";
+import { registerTemplateComments } from "./templates/writing/comment-command.ts";
 import { registerNewLines } from "./yaml/new-line/typing.ts";
 import { registerRewrites } from "./yaml/rewrite/editor.ts";
 import { registerYamlPaste } from "./yaml/paste/provider.ts";
@@ -375,6 +379,12 @@ export function registerDocuments(
         lookup(doc.uri) === draft,
     };
   };
+  // A .jinja file is a template without YAML around it, so only what knows
+  // templates gets to see it.
+  const resolveTemplate: ResolveSource = async (doc, offset) =>
+    isJinjaFile(doc.uri.path)
+      ? linked.template(doc)
+      : resolveSource(doc, offset);
   const clearDashboardPreview = registerDashboardPreview(
     context,
     current,
@@ -881,7 +891,7 @@ export function registerDocuments(
   activeDraftChanged();
   context.subscriptions.push(
     registerInlineDiagnostics(),
-    registerTemplateSnippets(resolveSource),
+    registerTemplateSnippets(resolveTemplate),
     window.onDidChangeActiveTextEditor(activeDraftChanged),
     window.onDidChangeTextEditorSelection(({ textEditor }) => {
       if (textEditor !== window.activeTextEditor) return;
@@ -905,9 +915,12 @@ export function registerDocuments(
     registerAnchorEditing(recognized),
     registerEntityFirst(resolveSource),
     registerCardFirst(resolveSource),
-    registerNamedTemplates(resolveSource),
-    registerLineEnds(resolveSource),
-    registerClosingTags(resolveSource),
+    registerTemplateHelp(resolveTemplate),
+    registerNamedTemplates(resolveTemplate),
+    registerLineEnds(resolveTemplate),
+    registerClosingTags(resolveTemplate),
+    registerTemplateBlocks(resolveTemplate),
+    registerTemplateComments(recognized),
     registerYamlPaste(resolveSource),
     registerStepWrapping(resolveSource, lookup, files.openNew),
     registerRowEditing(resolveSource),

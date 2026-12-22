@@ -5,7 +5,8 @@ import {
 } from "../../target-insertion/entity-first/states.ts";
 import { attributeChoices, changeChoices } from "./attributes.ts";
 import { countChoices } from "./counts.ts";
-import { jinjaPosition, scalarAt } from "../template-position.ts";
+import type { CompletionSource } from "../../completion/source.ts";
+import { templatePosition, templateText } from "../source.ts";
 
 export type NamedTemplate = { start: number; query: string; quote: string };
 
@@ -37,9 +38,10 @@ export function namesSomething(before: string, after: string) {
 
 // Words about an entity where Jinja expects an expression.
 export function namedTemplate(
-  text: string,
+  source: Pick<CompletionSource, "text" | "jinja">,
   cursor: number,
 ): NamedTemplate | undefined {
+  const { text } = source;
   const line = text.lastIndexOf("\n", cursor - 1) + 1;
   const newline = text.indexOf("\n", cursor);
   const after = text.slice(cursor, newline < 0 ? text.length : newline);
@@ -47,7 +49,7 @@ export function namedTemplate(
   if (!query) return;
 
   const start = cursor - query.length;
-  const position = jinjaPosition(text, start);
+  const position = templatePosition(source, start);
   if (
     !position ||
     position.kind !== "function" ||
@@ -59,7 +61,7 @@ export function namedTemplate(
   )
     return;
 
-  const { yamlQuote } = scalarAt(text, cursor) ?? {};
+  const { yamlQuote } = templateText(source, cursor) ?? {};
   return { start, query, quote: yamlQuote === "'" ? '"' : "'" };
 }
 

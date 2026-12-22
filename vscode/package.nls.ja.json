@@ -19,6 +19,7 @@
   "tool.spookReferences": "Spook: 参照数を確認",
   "command.spook.renameExplorerDocument": "名前を変更…",
   "command.spook.renameRegistryItem": "名前を変更…",
+  "command.spook.toggleTemplateComment": "テンプレートのコメントを切り替え",
   "command.spook.moveRowUp": "トリガー、条件、ステップを上に移動",
   "command.spook.moveRowDown": "トリガー、条件、ステップを下に移動",
   "command.spook.duplicateRow": "トリガー、条件、ステップを複製",

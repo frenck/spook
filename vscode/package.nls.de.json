@@ -19,6 +19,7 @@
   "tool.spookReferences": "Spook: Verweise zählen",
   "command.spook.renameExplorerDocument": "Umbenennen…",
   "command.spook.renameRegistryItem": "Umbenennen…",
+  "command.spook.toggleTemplateComment": "Template-Kommentar umschalten",
   "command.spook.moveRowUp": "Auslöser, Bedingung oder Schritt nach oben verschieben",
   "command.spook.moveRowDown": "Auslöser, Bedingung oder Schritt nach unten verschieben",
   "command.spook.duplicateRow": "Auslöser, Bedingung oder Schritt duplizieren",

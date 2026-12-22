@@ -72,7 +72,7 @@ export function openEditor(
       .slice(0, line)
       .reduce((sum, value) => sum + value.length + 1, character);
   const document = {
-    uri: {},
+    uri: { path: "/config/scripts.yaml" },
     version: 1,
     getText: () => text,
     lineAt(line: number) {

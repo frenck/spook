@@ -1,0 +1,31 @@
+import { yamlSelector, type CompletionSource } from "../completion/source.ts";
+import { jinjaPosition, scalarAt } from "./template-position.ts";
+
+// Macros other templates import. Home Assistant reads them from this folder.
+export const jinjaFiles = [{ pattern: "**/custom_templates/**/*.jinja" }];
+export const templateSelector = [...yamlSelector, ...jinjaFiles];
+
+export function isJinjaFile(path: string) {
+  return /\/custom_templates\/.*\.jinja$/.test(path);
+}
+
+type Source = Pick<CompletionSource, "text" | "jinja">;
+
+// The template around the cursor, without its YAML quotes. A .jinja file is
+// one template from start to end.
+export function templateText({ text, jinja }: Source, cursor: number) {
+  if (!jinja) return scalarAt(text, cursor);
+  const offsets = Array.from({ length: text.length + 1 }, (_, at) => at);
+  return { source: text, offsets, at: cursor, yamlQuote: undefined };
+}
+
+export function templatePosition(source: Source, cursor: number) {
+  return source.jinja
+    ? jinjaPosition(
+        source.text,
+        cursor,
+        undefined,
+        templateText(source, cursor),
+      )
+    : jinjaPosition(source.text, cursor);
+}

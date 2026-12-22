@@ -19,6 +19,7 @@
   "tool.spookReferences": "Spook: Contar referencias",
   "command.spook.renameExplorerDocument": "Cambiar nombre…",
   "command.spook.renameRegistryItem": "Cambiar nombre…",
+  "command.spook.toggleTemplateComment": "Alternar comentario de plantilla",
   "command.spook.moveRowUp": "Mover disparador, condición o paso hacia arriba",
   "command.spook.moveRowDown": "Mover disparador, condición o paso hacia abajo",
   "command.spook.duplicateRow": "Duplicar disparador, condición o paso",

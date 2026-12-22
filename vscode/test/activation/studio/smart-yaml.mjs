@@ -190,6 +190,17 @@ export async function checkSmartYaml(page) {
   await reads(template + "{{ states('sensor.a') | float > 5 }}");
   await finish();
 
+  // A # would end up in the result of a template.
+  await start(template + "{% if a %}\n      b\n    {% endif %}");
+  await keyboard.press("ControlOrMeta+/");
+  await reads(template + "{% if a %}\n      b\n    {# {% endif %} #}");
+  await keyboard.press("ControlOrMeta+/");
+  await reads(template + "{% if a %}\n      b\n    {% endif %}");
+  for (let row = 0; row < 3; row++) await keyboard.press("ArrowUp");
+  await keyboard.press("ControlOrMeta+/");
+  await lines.filter({ hasText: /^\s*#\slit:/ }).waitFor();
+  await finish();
+
   const refactor = async (name) => {
     await keyboard.press("ControlOrMeta+.");
     await page

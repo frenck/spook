@@ -127,8 +127,25 @@ export function registerLinkedEditor(
       ...(section ?? templateSource(doc, result.authoringArea, offset)),
     };
   };
+  // A file with macros is about whatever home its folder is linked to.
+  function template(doc: TextDocument) {
+    const folder = workspace.getWorkspaceFolder(doc.uri);
+    const { version } = doc;
+    const home = folder && binding.linked(folder) ? data : undefined;
+    return {
+      jinja: true,
+      text: doc.getText(),
+      start: 0,
+      data: home,
+      current: () =>
+        !doc.isClosed &&
+        version === doc.version &&
+        home === (folder && binding.linked(folder) ? data : undefined),
+    };
+  }
   return {
     at,
+    template,
     linked: binding.linked,
     source: linkedSource(projects, binding.linked, current),
     resolve,
