@@ -1872,7 +1872,7 @@ const CHECKS: Check[] = [
         "`ha-selector` no longer loads and draws the element of its selector type",
       );
       for (const declaration of [
-        /public hass!: HomeAssistant;/,
+        /public set hass\(hass: HomeAssistant \| undefined\) \{/,
         /public selector!: Selector;/,
         /@property\(\) public value\?: any;/,
         /@property\(\{ type: Boolean \}\) public required = true;/,
@@ -2849,9 +2849,10 @@ const CHECKS: Check[] = [
         found.push("subscribe_trigger is not for administrators only");
       }
       if (
-        !/probatio\.Required\("type"\): "subscribe_condition",\s*probatio\.Required\("condition"\): cv\.CONDITION_SCHEMA,/.test(
+        !/probatio\.Required\("type"\): "subscribe_condition",\s*probatio\.Required\("condition"\): probatio\.Any\(dict, str\),/.test(
           commands,
-        )
+        ) ||
+        !/config = cv\.CONDITION_SCHEMA\(msg\["condition"\]\)/.test(commands)
       ) {
         found.push("subscribe_condition takes no `condition`");
       }

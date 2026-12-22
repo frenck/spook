@@ -88,6 +88,7 @@ export function syntaxActions(
   selection: Range,
   fixes: SyntaxFix[],
   target: "draft" | "file",
+  problems: readonly Diagnostic[] = [],
 ) {
   const actions = fixes
     .filter((fix) =>
@@ -106,6 +107,12 @@ export function syntaxActions(
         fixes,
       ),
     );
+  // VS Code lists actions that name the problem they solve first.
+  const solved = problems.filter(
+    (problem) =>
+      problem.source === "Spook" && problem.range.intersection(selection),
+  );
+  if (solved.length) for (const action of actions) action.diagnostics = solved;
   return actions;
 }
 
@@ -400,7 +407,13 @@ export function registerValidation(
               ? suggestions.get(doc)
               : localFixes(doc, draft.kind);
           if (!fixes?.length) return;
-          return syntaxActions(doc, selection, fixes, "draft");
+          return syntaxActions(
+            doc,
+            selection,
+            fixes,
+            "draft",
+            context.diagnostics,
+          );
         },
       },
       { providedCodeActionKinds: [CodeActionKind.QuickFix] },

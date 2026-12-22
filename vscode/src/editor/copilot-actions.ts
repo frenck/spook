@@ -261,7 +261,7 @@ export function registerCopilotActions(
             t("Explain with Copilot…"),
             CodeActionKind.QuickFix,
           );
-          action.diagnostics = [problem];
+          // Do not set diagnostics. VS Code would list this above direct fixes.
           action.command = {
             command: "spook.explainProblem",
             title: action.title,
@@ -282,7 +282,6 @@ export function registerCopilotActions(
             t("Propose a fix for review"),
             CodeActionKind.QuickFix,
           );
-          fix.diagnostics = [problem];
           fix.command = {
             command: "spook.explainProblem",
             title: fix.title,

@@ -413,7 +413,7 @@ export function register(context: ExtensionContext, host: ConnectionHost) {
       const remote = await select();
       if (remote)
         void window.showInformationMessage(
-          t("Compatible · {0}", details(remote).replace("\n", " · ")),
+          t("Compatible · {0}", details(remote).replaceAll("\n", " · ")),
         );
     }),
   );

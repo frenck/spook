@@ -109,6 +109,7 @@ function wholeExpression(value: string) {
   const expression = value.trim();
   return (
     expression.startsWith("{{") &&
+    expression.endsWith("}}") &&
     !/\{[{%#]/.test(expression.slice(2)) &&
     expression.indexOf("}}") === expression.length - 2
   );

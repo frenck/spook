@@ -30,7 +30,7 @@ try {
     throw new Error(
       "Run the minimum VS Code version on a display or under Xvfb",
     );
-  const emulateFocus = hidden || (minimum && process.platform === "darwin");
+  const emulateFocus = hidden || process.platform === "darwin";
   const manifest = JSON.parse(
     readFileSync(join(extension, "package.json"), "utf8"),
   );

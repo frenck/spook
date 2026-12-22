@@ -188,7 +188,7 @@ export async function keepVSCodeButton(
       const web = translate(strings + "web");
       if (!windows.size) {
         const hint = document.createElement("p");
-        hint.textContent = translate(strings + "webHint");
+        hint.textContent = translate(strings + "web_hint");
         choices.append(hint);
         choice(web, () => {
           dialog.close();

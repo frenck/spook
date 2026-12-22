@@ -9502,7 +9502,7 @@
         "insiders": "Open in VS Code Insiders",
         "tooltip": "Open the saved version in VS Code. Unsaved YAML stays here.",
         "web": "VS Code for the Web",
-        "webHint": "Connect Spook to this home in vscode.dev with the same account, then try again here.",
+        "web_hint": "Connect Spook to this home in vscode.dev with the same account, then try again here.",
         "sent": "Sent to VS Code for the Web. Switch to that tab to continue.",
         "error": "Could not open the saved version. Check your connection and try again.",
         "close": "Close"

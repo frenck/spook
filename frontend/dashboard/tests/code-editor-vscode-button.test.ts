@@ -128,7 +128,7 @@ describe("Open in VS Code", () => {
     await keep();
     await action();
     expect(document.querySelector("dialog")?.textContent).toContain(
-      "vscode.webHint",
+      "vscode.web_hint",
     );
     const web =
       document.querySelectorAll<HTMLButtonElement>("dialog button")[2];

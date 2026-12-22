@@ -57,7 +57,13 @@ export function registerConfigurationSyntax(
         )
           return;
         const fixes = suggestions(doc, flowContext(source));
-        return syntaxActions(doc, selection, fixes, "file");
+        return syntaxActions(
+          doc,
+          selection,
+          fixes,
+          "file",
+          context.diagnostics,
+        );
       },
     },
     { providedCodeActionKinds: [CodeActionKind.QuickFix] },

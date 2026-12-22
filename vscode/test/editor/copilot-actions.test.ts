@@ -242,7 +242,10 @@ test("offer a checked proposal from a diagnostic or the editor without sending t
       },
       {},
     );
-  const [, fix] = actions();
+  const [explain, fix] = actions();
+  // Naming the diagnostic would list these above the direct fixes.
+  assert.equal(explain.diagnostics, undefined);
+  assert.equal(fix.diagnostics, undefined);
   assert.equal(fix.title, "Propose a fix for review");
   const run = () => commands[fix.command.command](...fix.command.arguments);
   await run();

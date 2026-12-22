@@ -431,7 +431,11 @@ def test_registry_missing(monkeypatch: pytest.MonkeyPatch) -> None:
 def test_runner_python_syntax(filename: str) -> None:
     """Signing and publication run on system Python outside the project environment."""
     source = Path(editor_publish.__file__).with_name(filename)
-    ast.parse(source.read_text(), filename=filename, feature_version=(3, 11))
+    ast.parse(
+        source.read_text(encoding="utf-8"),
+        filename=filename,
+        feature_version=(3, 11),
+    )
 
 
 def test_studio_release_preview() -> None:

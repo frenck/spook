@@ -489,6 +489,24 @@ action:
   }
 });
 
+test("fixes name the Spook problem they solve, so VS Code lists them first", () => {
+  const text = "trigger:\n  - platform: time\n";
+  const doc = cleanupDocument(text);
+  const at = new Range(text.indexOf("platform"), text.indexOf("platform"));
+  const problem = (source: string, touches: boolean) =>
+    ({ source, range: { intersection: () => touches || undefined } }) as never;
+  const own = problem("Spook", true);
+  const actions = syntaxActions(
+    doc,
+    at,
+    suggestions(doc, "automation"),
+    "draft",
+    [problem("YAML", true), problem("Spook", false), own],
+  );
+  assert.ok(actions.length);
+  for (const action of actions) assert.deepEqual(action.diagnostics, [own]);
+});
+
 test("one dashboard migration previews all coordinated replacements", () => {
   const text =
     "tap_action: {action: 'call-service', service: light.turn_on, service_data: {}}";
