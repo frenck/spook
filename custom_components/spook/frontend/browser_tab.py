@@ -480,11 +480,13 @@ async def async_setup_browser_tab(hass: HomeAssistant) -> CALLBACK_TYPE:
         key: deepcopy(MANIFEST_JSON[key]) for key in (_NAME, _SHORT_NAME, _ICONS)
     }
 
-    await _async_tidy_icons_and_take_uploads(hass, settings)
-
     # The icon in the page Home Assistant serves, for Safari. None when
-    # Spook cannot do that safely: then the bundle is all there is.
+    # Spook cannot do that safely: then the bundle is all there is. Before
+    # the icons are tidied: from there on to following the image store,
+    # nothing waits, so no deleted image slips through in between.
     index_page = await async_setup_index_page(hass)
+
+    await _async_tidy_icons_and_take_uploads(hass, settings)
 
     # The icon as Spook last saw it, to delete once another replaces it.
     shown_icon = settings.text(BROWSER_TAB_ICON)
