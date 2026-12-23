@@ -803,6 +803,24 @@ test("reload failure after a stored save says the version is unverified and keep
   );
 });
 
+test("a save during an Auto Save publishes once that one is done", async () => {
+  const f = fixture("script", false, "alias: Hall\nsequence: []\n");
+  f.doc.save = async () => false;
+  workspace.onDidCloseTextDocument = () => ({ dispose() {} });
+  workspace.onDidSaveTextDocument = (listener: (doc: unknown) => void) => {
+    queueMicrotask(() => {
+      f.doc.isDirty = false;
+      f.draft.text = f.doc.getText();
+      listener(f.doc);
+    });
+    return { dispose() {} };
+  };
+
+  await f.save();
+
+  assert.equal(f.landed.length, 1);
+});
+
 test("a reconnect during local staging keeps existing and new drafts local", async () => {
   for (const fresh of [false, true]) {
     const f = fixture("script", fresh);

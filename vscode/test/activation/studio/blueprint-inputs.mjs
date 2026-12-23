@@ -1,6 +1,6 @@
 import { mkdirSync, renameSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { reviewFix } from "../review.mjs";
+import { chooseFix, reviewFix } from "../review.mjs";
 import { installBlueprint } from "../hallway/blueprint-home.mjs";
 import { openFile, revertFile } from "../palette.mjs";
 
@@ -174,11 +174,7 @@ export async function checkBlueprintInputs(page) {
   await page.keyboard.press("ControlOrMeta+z");
   await sensor.waitFor({ state: "hidden" });
   await focusMissingInput();
-  await page.keyboard.press("ControlOrMeta+.");
-  await page
-    .locator(".action-widget .monaco-list-row:visible")
-    .filter({ hasText: "Insert required blueprint inputs · motion_sensor" })
-    .click();
+  await chooseFix(page, "Insert required blueprint inputs · motion_sensor");
   await sensor.waitFor();
   await page.keyboard.press("Escape");
   await lines.filter({ hasText: "delay: 5" }).waitFor();

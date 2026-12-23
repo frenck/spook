@@ -26,6 +26,7 @@ import {
   type ManagedDocument,
 } from "./draft.ts";
 import type { Landed } from "./landing.ts";
+import { stage } from "./stage.ts";
 import type { DraftFiles } from "../workspace/draft-files.ts";
 
 type Options = {
@@ -272,7 +273,7 @@ export function draftEdits({
     draft.reset(item, text);
     await persist(doc.uri, draft);
     check(version, item.revision);
-    if (doc.getText() !== text || !(await doc.save()))
+    if (doc.getText() !== text || !(await stage(doc)))
       throw new Error(t("Could not confirm the reloaded draft."));
   }
 
@@ -330,7 +331,7 @@ export function draftEdits({
       throw new Error(t("Could not restore the previous revision."));
     attached(version + 1);
     stopInspection(doc);
-    if (doc.getText() !== restored || !(await doc.save()))
+    if (doc.getText() !== restored || !(await stage(doc)))
       throw new Error(
         t("Review the draft. The local restore could not be confirmed."),
       );
@@ -382,7 +383,7 @@ export function draftEdits({
     // Local staging can outlive a reconnect, even to the same address.
     const remote = current();
     const { ref, revision } = draft;
-    if (doc.isDirty && !(await doc.save()))
+    if (doc.isDirty && !(await stage(doc)))
       throw new Error(t("Could not stage this draft locally."));
     if (
       doc.isClosed ||

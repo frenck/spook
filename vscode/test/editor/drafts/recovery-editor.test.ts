@@ -155,17 +155,25 @@ test("cancelled or failed tab closes leave the draft recoverable", async () => {
   }
 });
 
-test("a failed local save or edit during save prevents closing the tab", async () => {
+test("a failed local save or edit during save prevents closing the tab", async (context) => {
+  context.mock.timers.enable({ apis: ["setTimeout"] });
+  const never = () => ({ dispose() {} });
+  workspace.onDidSaveTextDocument = never;
+  workspace.onDidCloseTextDocument = never;
+
   for (const success of [true, false]) {
     const { doc, draft, recovery, calls } = fixture();
     Object.assign(doc, {
       isDirty: true,
       async save() {
-        Object.assign(doc, { isDirty: false, version: success ? 2 : 1 });
+        Object.assign(doc, { isDirty: !success, version: success ? 2 : 1 });
         return success;
       },
     });
-    await recovery.revertLocal(doc, draft);
+    const reverting = recovery.revertLocal(doc, draft);
+    await new Promise((resolve) => setImmediate(resolve));
+    context.mock.timers.tick(5000);
+    await reverting;
     assert.deepEqual(calls, []);
   }
 });

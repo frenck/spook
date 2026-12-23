@@ -3494,7 +3494,6 @@
   "Stop live suggestions, hovers and checks in this folder. Your connection and files stay unchanged.": "Ferma le suggerimenti, i tooltip e i controlli in questo cartella. La tua connessione e i file rimangono invariati.",
   "Stop the run": "Ferma l'esecuzione",
   "Stopped waiting. {0} may still finish checking its configuration.": "Attesa interrotta. {0} potrebbe ancora completare il controllo della configurazione.",
-  "Stopped waiting. {0} was asked to reload {1} and may still finish.": "Attesa interrotta. A {0} è stato chiesto di ricaricare {1} e potrebbe ancora completare l'operazione.",
   "Stopped waiting. {0} was asked to restart and may still be restarting.": "Ferma il tentativo. {0} è stato chiesto di riavviare e potrebbe ancora stare riavviando.",
   "Stopped waiting: VS Code is connected to another home now. {0} was asked to restart.": "Attesa interrotta: VS Code è ora connesso a un altro sistema. {0} è stato chiesto di riavviarsi.",
   "Store a date, a time or both for use in automations and scripts.": "Salva una data, un'ora o entrambe per l'uso in automazioni e script.",

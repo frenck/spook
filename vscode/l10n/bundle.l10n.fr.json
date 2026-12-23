@@ -3494,7 +3494,6 @@
   "Stop live suggestions, hovers and checks in this folder. Your connection and files stay unchanged.": "Arrêtez les suggestions, les affichages en survol et les vérifications dans ce dossier. Votre connexion et les fichiers restent inchangés.",
   "Stop the run": "Arrêtez l'exécution",
   "Stopped waiting. {0} may still finish checking its configuration.": "Attente arrêtée. {0} peut encore terminer la vérification de sa configuration.",
-  "Stopped waiting. {0} was asked to reload {1} and may still finish.": "Attente arrêtée. Le rechargement de {1} a été demandé à {0} et peut encore se terminer.",
   "Stopped waiting. {0} was asked to restart and may still be restarting.": "L'attente a été interrompue. {0} a été demandé à redémarrer et pourrait toujours être en cours de redémarrage.",
   "Stopped waiting: VS Code is connected to another home now. {0} was asked to restart.": "Attente interrompue : VS Code est maintenant connecté à une autre maison. {0} a été demandé de redémarrer.",
   "Store a date, a time or both for use in automations and scripts.": "Stocker une date, une heure ou les deux pour utilisation dans des automatisations et des scripts.",

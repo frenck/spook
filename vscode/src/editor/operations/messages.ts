@@ -107,17 +107,6 @@ export function reloadDone(remote: Remote, target: ReloadTarget): Notice {
   };
 }
 
-export function reloadCancelled(remote: Remote, target: ReloadTarget): Notice {
-  return {
-    level: "info",
-    message: t(
-      "Stopped waiting. {0} was asked to reload {1} and may still finish.",
-      remote.name,
-      target.label.toLowerCase(),
-    ),
-  };
-}
-
 export function restartConfirmation(
   remote: Remote,
   unsaved: number,

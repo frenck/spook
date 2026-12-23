@@ -3494,7 +3494,6 @@
   "Stop live suggestions, hovers and checks in this folder. Your connection and files stay unchanged.": "このフォルダ内のライブ提案、ホバー、チェックを停止します。接続およびファイルは変更されません。",
   "Stop the run": "実行を停止します",
   "Stopped waiting. {0} may still finish checking its configuration.": "待機を終了しました。{0} は設定の確認をこのまま完了する可能性があります。",
-  "Stopped waiting. {0} was asked to reload {1} and may still finish.": "待機を終了しました。{0} には {1} の再読み込みを要求済みのため、このまま完了する可能性があります。",
   "Stopped waiting. {0} was asked to restart and may still be restarting.": "待機を終了しました。{0} は再起動を求められたため、まだ再起動している可能性があります。",
   "Stopped waiting: VS Code is connected to another home now. {0} was asked to restart.": "待機を終了しました：VS Codeは別のホームに接続されています。{0}に再起動を要求されました。",
   "Store a date, a time or both for use in automations and scripts.": "日付、時間、または両方を保存して、オートメーションやスクリプトで使用します。",

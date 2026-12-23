@@ -33,6 +33,7 @@ function person(
 ) {
   const seen = {
     updates: [] as string[],
+    cancellable: [] as boolean[],
     notices: [] as Notice[],
     confirmations: [] as Confirmation[],
     offered: [] as ReloadTarget[][],
@@ -49,11 +50,13 @@ function person(
       const answer = answers.confirm ?? false;
       return typeof answer === "function" ? answer() : answer;
     },
-    progress: (_title, task) =>
-      task({
+    progress: (_title, task, { cancellable } = { cancellable: true }) => {
+      seen.cancellable.push(cancellable);
+      return task({
         signal: (answers.cancel ?? new AbortController()).signal,
         update: (message) => seen.updates.push(message),
-      }),
+      });
+    },
     notify: (notice) => seen.notices.push(notice),
   };
   return { ui, seen };
@@ -347,7 +350,6 @@ test("a timeout with no disconnect never implies restart acceptance", async () =
 
 for (const [operation, expected] of [
   ["checkServerConfig", /may still finish checking its configuration/],
-  ["reloadHome", /was asked to reload .* and may still finish/],
   ["restartHome", /was asked to restart and may still be restarting/],
 ] as const) {
   test(`cancelling ${operation} stops waiting for a home that does not answer`, async () => {
@@ -358,7 +360,6 @@ for (const [operation, expected] of [
       return new Promise(() => {});
     });
     const { ui, seen } = person({
-      pick: pickTarget("reload"),
       confirm: true,
       cancel,
     });
@@ -370,6 +371,22 @@ for (const [operation, expected] of [
     assert.match(seen.notices[0].message, expected);
   });
 }
+
+test("only a reload cannot be cancelled", async () => {
+  const { remote } = fakeRemote(({ type }) =>
+    type === "get_services" ? services : undefined,
+  );
+  const { ui, seen } = person({ pick: pickTarget("reload"), confirm: true });
+  const { checkServerConfig, reloadHome } = createOperations(
+    () => remote,
+    ui,
+    instantClock,
+  );
+
+  await checkServerConfig();
+  await reloadHome();
+  assert.deepEqual(seen.cancellable, [true, false]);
+});
 
 test("an answer that fails after cancelling is not reported on top of it", async () => {
   const cancel = new AbortController();

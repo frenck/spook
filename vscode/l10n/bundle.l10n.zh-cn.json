@@ -3494,7 +3494,6 @@
   "Stop live suggestions, hovers and checks in this folder. Your connection and files stay unchanged.": "停止在此文件夹中实时建议、悬停和检查。你的连接和文件保持不变。",
   "Stop the run": "停止运行",
   "Stopped waiting. {0} may still finish checking its configuration.": "已停止等待。{0} 可能仍会完成配置检查。",
-  "Stopped waiting. {0} was asked to reload {1} and may still finish.": "已停止等待。{0} 已收到重新加载 {1} 的请求，可能仍会完成。",
   "Stopped waiting. {0} was asked to restart and may still be restarting.": "停止等待。{0} 被要求重启，可能仍在重启中。",
   "Stopped waiting: VS Code is connected to another home now. {0} was asked to restart.": "停止等待：VS Code 现在已连接到另一个家。{0} 被要求重启。",
   "Store a date, a time or both for use in automations and scripts.": "存储一个日期、一个时间或两者，用于自动化和脚本中。",

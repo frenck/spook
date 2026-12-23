@@ -3494,7 +3494,6 @@
   "Stop live suggestions, hovers and checks in this folder. Your connection and files stay unchanged.": "Stop live suggesties, muishovers en controles in deze map. Je verbinding en bestanden blijven onveranderd.",
   "Stop the run": "Stop de uitvoering",
   "Stopped waiting. {0} may still finish checking its configuration.": "Wachten gestopt. {0} maakt de controle van de configuratie mogelijk nog af.",
-  "Stopped waiting. {0} was asked to reload {1} and may still finish.": "Wachten gestopt. {0} heeft de opdracht gekregen om {1} opnieuw te laden en maakt dat mogelijk nog af.",
   "Stopped waiting. {0} was asked to restart and may still be restarting.": "Wachten gestopt. Er is een herstart van {0} aangevraagd. Die is mogelijk nog bezig.",
   "Stopped waiting: VS Code is connected to another home now. {0} was asked to restart.": "Wachten gestopt. VS Code is nu verbonden met een ander huis. Er is een herstart van {0} aangevraagd.",
   "Store a date, a time or both for use in automations and scripts.": "Stoor een datum, een tijd of beide voor gebruik in automatiseringen en scripts.",

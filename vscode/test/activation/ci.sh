@@ -41,6 +41,7 @@ if [[ "${1-all}" == minimum ]]; then exit 0; fi
 
 timeout --kill-after=30s 5m xvfb-run -a node test/activation/locales.mjs
 timeout --kill-after=10s 2m node test/activation/web/locales.mjs
+timeout --kill-after=10s 5m npm run test:lost-connection
 
 # Studio uses its own pinned build, independent of the desktop version.
 export SPOOK_CODE_SERVER_ROOT="${RUNNER_TEMP:?}/code-server"

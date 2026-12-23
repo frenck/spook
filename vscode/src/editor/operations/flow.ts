@@ -10,7 +10,6 @@ import {
   homeChanged,
   noHome,
   noReloads,
-  reloadCancelled,
   reloadConfirmation,
   reloadDone,
   reloadStarted,
@@ -49,6 +48,7 @@ export interface Interaction {
   progress<T>(
     title: string,
     task: (progress: Progress) => Promise<T>,
+    options?: { cancellable: boolean },
   ): Promise<T>;
   notify(notice: Notice, diagnosticsFor?: Remote): void;
 }
@@ -176,16 +176,17 @@ export function createOperations(
       if (!(await confirmed(remote, reloadConfirmation(remote, target))))
         return;
 
-      const finished = await ui.progress(
+      // Cancel would suggest that a reload can be taken back. It is usually
+      // over in a moment, so there is no waiting to stop either.
+      await ui.progress(
         reloadStarted(remote, target),
-        ({ signal }) => {
+        async () => {
           checkChoice();
-          return answered(signal, reload(remote, target));
+          await reload(remote, target);
         },
+        { cancellable: false },
       );
-      ui.notify(
-        finished ? reloadDone(remote, target) : reloadCancelled(remote, target),
-      );
+      ui.notify(reloadDone(remote, target));
     });
   }
 

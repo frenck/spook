@@ -3494,7 +3494,6 @@
   "Stop live suggestions, hovers and checks in this folder. Your connection and files stay unchanged.": "Stop live suggestions, hovers and checks in this folder. Your connection and files stay unchanged.",
   "Stop the run": "Stop the run",
   "Stopped waiting. {0} may still finish checking its configuration.": "Stopped waiting. {0} may still finish checking its configuration.",
-  "Stopped waiting. {0} was asked to reload {1} and may still finish.": "Stopped waiting. {0} was asked to reload {1} and may still finish.",
   "Stopped waiting. {0} was asked to restart and may still be restarting.": "Stopped waiting. {0} was asked to restart and may still be restarting.",
   "Stopped waiting: VS Code is connected to another home now. {0} was asked to restart.": "Stopped waiting: VS Code is connected to another home now. {0} was asked to restart.",
   "Store a date, a time or both for use in automations and scripts.": "Store a date, a time or both for use in automations and scripts.",

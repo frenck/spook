@@ -14,6 +14,7 @@ import type { DraftFiles } from "../workspace/draft-files.ts";
 import { displayName, homeHost } from "../../connection/home.ts";
 import { parseDraft, type Draft } from "./draft.ts";
 import type { LocalDraft } from "./restore.ts";
+import { stage } from "./stage.ts";
 
 function draftLabel(entry: LocalDraft, files: DraftFiles) {
   if (entry.name) return entry.name;
@@ -194,7 +195,7 @@ export function draftRecovery(
         return;
       // Stage only in the local provider. A cancelled close must leave the
       // confirmed text recoverable without a second save prompt.
-      if (doc.isDirty && !(await doc.save())) return;
+      if (doc.isDirty && !(await stage(doc))) return;
       if (
         doc.isClosed ||
         doc.isDirty ||
@@ -270,7 +271,7 @@ export function draftRecovery(
     if (
       doc.isClosed ||
       doc.getText() !== text ||
-      !(await doc.save()) ||
+      !(await stage(doc)) ||
       doc.getText() !== text ||
       draft.snapshot
     )

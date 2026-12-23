@@ -90,10 +90,10 @@ const interaction: Omit<Interaction, "notify" | "pickReload"> = {
     return !!answer;
   },
 
-  progress(title, task) {
+  progress(title, task, { cancellable } = { cancellable: true }) {
     return Promise.resolve(
       window.withProgress(
-        { location: ProgressLocation.Notification, title, cancellable: true },
+        { location: ProgressLocation.Notification, title, cancellable },
         (progress, token) => {
           const controller = new AbortController();
           token.onCancellationRequested(() => controller.abort());
