@@ -6,7 +6,10 @@ function ownership(entity: string) {
   return [{ entity_id: entity, script_key: "wake", ownership: "managed" }];
 }
 
-function watch(data: ReturnType<typeof homeData>) {
+function watch(
+  data: ReturnType<typeof homeData>,
+  onChange?: (type: string) => void,
+) {
   const events = new Map<unknown, (event: unknown) => void>();
   const stop = watchHome(
     {
@@ -19,6 +22,7 @@ function watch(data: ReturnType<typeof homeData>) {
       },
     },
     data,
+    onChange,
   );
   return { events, stop };
 }
@@ -167,5 +171,17 @@ test("service registration refreshes translated names and prevents late fields f
   assert.equal((await old).size, 0);
   assert.deepEqual([...(await data.schema("prism.pulse")).keys()], ["pattern"]);
   assert.equal((await data.actions()).actions[0].name, label);
+  stop();
+});
+
+test("a scene saved elsewhere is heard, without reading the dashboards again", async () => {
+  const data = homeData({
+    request: () => assert.fail("nothing to read"),
+  });
+  data.dashboard.invalidate = () => assert.fail("no dashboard changed");
+  const heard: string[] = [];
+  const { events, stop } = watch(data, (type) => heard.push(type));
+  events.get("scene_reloaded")!({});
+  assert.deepEqual(heard, ["scene_reloaded"]);
   stop();
 });

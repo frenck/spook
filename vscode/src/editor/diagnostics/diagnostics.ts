@@ -20,7 +20,9 @@ import {
 } from "vscode";
 import { openTab } from "../../connection/integrated-browser.ts";
 import { browserHome } from "../../connection/browser.ts";
+import type { Away } from "../../connection/away.ts";
 import type { Remote } from "../../connection/session.ts";
+import { sidebarVoice, tellAway } from "../away-notice.ts";
 import { possibleCredential } from "../configuration/credentials.ts";
 import { headline } from "./redaction.ts";
 import type { YamlLocation } from "./locations.ts";
@@ -105,7 +107,9 @@ export function registerDiagnostics(
   const change = new EventEmitter<Node | undefined>();
   const parents = new Map<Node, Node | undefined>();
   let grouping: RepairGrouping = "flat";
+  // While the home is away, this is still the connection that filled the rows.
   let current: Remote | undefined;
+  let away: Away | undefined;
   let generation = 0;
   let revision = 0;
   let snapshot: Snapshot | undefined;
@@ -183,6 +187,8 @@ export function registerDiagnostics(
     },
   });
 
+  const voice = sidebarVoice(view, 4, () => roots.length > 0);
+
   function render() {
     const parts: string[] = [];
     if (loading) parts.push(t("Loading repairs and logs…"));
@@ -193,7 +199,7 @@ export function registerDiagnostics(
       parts.push(t("Repairs and logs are unavailable. Refresh to try again."));
     else if (filtered(filters))
       parts.push(t("Filtered: {0}", filterSummary(filters)));
-    view.message = parts[0];
+    voice.say(parts[0]);
     void commands.executeCommand(
       "setContext",
       "spook.diagnosticsFiltered",
@@ -211,7 +217,7 @@ export function registerDiagnostics(
     clearTimeout(timer);
     timer = undefined;
     const remote = current;
-    if (!remote || !view.visible) return;
+    if (!remote || away || !view.visible) return;
     const pending = ++revision;
     if (!snapshot) {
       loading = true;
@@ -311,7 +317,7 @@ export function registerDiagnostics(
   }
 
   function sync() {
-    if (current && view.visible) {
+    if (current && !away && view.visible) {
       // The hidden view had no expiry timer. Recheck cached rows immediately
       // while the fresh request is in flight.
       if (!stopWatching && snapshot && filters.period) apply(filters);
@@ -325,7 +331,23 @@ export function registerDiagnostics(
     loading = false;
   }
 
-  function update(remote?: Remote) {
+  function update(remote?: Remote, lost?: Away) {
+    if (lost && current?.home === lost.home) {
+      away = lost;
+      stop();
+      revision++;
+      loading = false;
+      render();
+      // Home Assistant forgets a repair that was halfway.
+      if (flow && !step?.finished && selection) {
+        resetFlow();
+        paint(selection);
+      }
+      return;
+    }
+
+    away = undefined;
+    if (remote && remote.home === current?.home) current = remote;
     if (remote !== current) {
       stop();
       revision++;
@@ -377,6 +399,7 @@ export function registerDiagnostics(
     return (
       leaf.row?.type === "repair" &&
       workspace.isTrusted &&
+      !away &&
       current?.repairRequest &&
       repairTargets.has(leaf.row.item)
     );
@@ -470,6 +493,13 @@ export function registerDiagnostics(
           );
           return;
         }
+        if (
+          away &&
+          ["repair", "submit", "document", "home"].includes(
+            String(message.action),
+          )
+        )
+          return tellAway(away);
         switch (message.action) {
           case "cancel":
             resetFlow();
@@ -634,6 +664,7 @@ export function registerDiagnostics(
   async function openHomePage(path: string) {
     const remote = current;
     if (!remote) return;
+    if (away) return void tellAway(away);
     const expected = generation;
     try {
       const base = await browserHome(remote.home);
@@ -657,6 +688,7 @@ export function registerDiagnostics(
 
   async function openInHome(element?: Node) {
     if (element && !valid(element)) return;
+    if (away) return tellAway(away);
     const request = clearRepairHint();
     const remote = current;
     if (!remote) return;
@@ -699,6 +731,7 @@ export function registerDiagnostics(
   }
 
   async function refreshCommand() {
+    if (away) return commands.executeCommand("spook.tryAgain");
     if (!current) {
       void window.showInformationMessage(
         t("Connect to Home Assistant to see its repairs and logs."),
@@ -888,6 +921,7 @@ export function registerDiagnostics(
 
   context.subscriptions.push(
     view,
+    voice,
     change,
     view.onDidChangeVisibility(() => {
       welcomeVisible?.(view.visible);

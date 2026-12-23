@@ -4,16 +4,20 @@ import test from "node:test";
 import type { ExtensionContext } from "vscode";
 import type { Remote } from "../../../src/connection/session.ts";
 import type { Draft } from "../../../src/editor/drafts/draft.ts";
+import { lineEnds } from "../../../src/editor/live/line-ends.ts";
 
 const api =
   "data:text/javascript," +
   encodeURIComponent(`
   export const commands = { registerCommand(name,handler) {this[name]=handler} }, workspace = {}, window = {};
-  export const Uri = { joinPath() {} }, ColorThemeKind = {};
+  export const Uri = { joinPath: (...parts) => parts.at(-1) }, ColorThemeKind = {};
   export class ThemeColor {}
   export class Selection {constructor(start,end){this.start=start;this.end=end}}
-  export class Range {}
-  export function cardMarkdown(card) {return card}
+  export class Range {constructor(start,end){this.start=start;this.end=end}}
+  // Like a MarkdownString, it says nothing in JSON. Its text is in value.
+  export function cardMarkdown(card) {
+    return Object.create(card, { value: { get: () => JSON.stringify(card) } });
+  }
 `);
 const { commands, workspace, window } = await import(api);
 const hooks = registerHooks({
@@ -26,6 +30,8 @@ const hooks = registerHooks({
 const { registerLiveEditor } =
   await import("../../../src/editor/live/live-editor.ts");
 hooks.deregister();
+
+type Hover = { value: string };
 
 function setup(editors: unknown[], feedback = "all") {
   const idle = () => ({ dispose() {} });
@@ -102,6 +108,7 @@ for (const hide of [true, false]) {
       { subscriptions: [] } as unknown as ExtensionContext,
       () => ({ home: "home", kind: "automation" }) as Draft,
       async () => undefined,
+      lineEnds(),
     );
     live.changeHome(remote);
     await Promise.resolve();
@@ -143,7 +150,9 @@ conditions:
   - condition: state
     entity_id: sensor.mode
     state: "$(warning) day"`;
-  const hoverLocations = new Set<string>();
+  type Hover = { title: string; description?: string; facts?: Fact[] };
+  type Fact = { label: string; value: string };
+  const hovers = new Map<string, Hover>();
   const revealed: number[] = [];
   const editor = {
     document: {
@@ -161,12 +170,9 @@ conditions:
         },
       }),
     },
-    setDecorations(
-      _: unknown,
-      marks: { hoverMessage?: { location: string } }[],
-    ) {
+    setDecorations(_: unknown, marks: { hoverMessage?: Hover }[]) {
       for (const { hoverMessage } of marks)
-        if (hoverMessage) hoverLocations.add(hoverMessage.location);
+        if (hoverMessage) hovers.set(hoverMessage.title, hoverMessage);
     },
     revealRange(range: { start: number }) {
       revealed.push(range.start);
@@ -178,6 +184,7 @@ conditions:
     { subscriptions: [] } as unknown as ExtensionContext,
     () => ({ home: "home", kind: "automation" }) as Draft,
     async () => undefined,
+    lineEnds(),
   );
   live.changeHome({
     home: "home",
@@ -232,10 +239,18 @@ conditions:
   await commands["spook.showLiveChecks"]();
   assert.deepEqual(revealed, [10]);
   assert.deepEqual(executed, ["workbench.action.focusActiveEditorGroup"]);
-  assert.deepEqual(
-    hoverLocations,
-    new Set(["Line 2", "Line 4", "Line 8", "Line 11"]),
-  );
+  assert.ok(hovers.has("Trigger listening for changes"));
+
+  // The outcome comes first, then why, then what was read.
+  const verdict = hovers.get("Condition does not pass now")!;
+  assert.equal(verdict.description, "Mode must be “$(warning) day”.");
+  assert.deepEqual(verdict.facts, [
+    { label: "$(check) Hall\u202e", value: "night" },
+    {
+      label: "Live check",
+      value: "Evaluated by Home Assistant. No actions are run.",
+    },
+  ]);
   live.changeHome();
 });
 
@@ -286,6 +301,7 @@ actions:
     { subscriptions: [] } as unknown as ExtensionContext,
     () => ({ home, kind: "automation" }) as Draft,
     async () => undefined,
+    lineEnds(),
   );
   function connect(nextHome = "home") {
     home = nextHome;
@@ -462,3 +478,204 @@ test("same-home reconnect restores one observer set across splits and ignores re
   live.changeHome();
   assert.ok([...old, ...current].every((call) => call.stops === 1));
 });
+
+// One automation in one editor, with what is drawn in it by kind of mark.
+function watched(text: string) {
+  let content = text;
+  const drawn = new Map<string, unknown[]>();
+  let draws = 0;
+  const lines = () => content.split("\n");
+  const document = {
+    uri: { scheme: "spook", path: "hall" },
+    getText: () => content,
+    get lineCount() {
+      return lines().length;
+    },
+    positionAt: (offset: number) => offset,
+    lineAt: (line: number) => ({
+      text: lines()[line],
+      range: {
+        line,
+        union(other: { line: number }) {
+          return { line, endLine: other.line };
+        },
+      },
+    }),
+  };
+  const editor = {
+    document,
+    setDecorations(kind: { name: string }, marks: unknown[]) {
+      draws++;
+      drawn.set(kind.name, marks);
+    },
+  };
+  setup([editor]);
+  let icons = 0;
+  let edit!: (event: unknown) => void;
+  window.createTextEditorDecorationType = (options: {
+    gutterIconPath?: string;
+  }) => ({ name: options.gutterIconPath ?? `other ${icons++}`, dispose() {} });
+  workspace.onDidChangeTextDocument = (listener: typeof edit) => {
+    edit = listener;
+    return { dispose() {} };
+  };
+  const live = registerLiveEditor(
+    { subscriptions: [] } as unknown as ExtensionContext,
+    () => ({ home: "home", kind: "automation" }) as Draft,
+    async () => undefined,
+    lineEnds(),
+  );
+  const calls: { type: string; emit: (event: unknown) => void }[] = [];
+  const remote = (home = "home") =>
+    ({
+      home,
+      client: {
+        async subscribe(
+          type: string,
+          _: unknown,
+          emit: (event: unknown) => void,
+        ) {
+          calls.push({ type, emit });
+          return () => {};
+        },
+      },
+    }) as unknown as Remote;
+
+  return {
+    live,
+    remote,
+    // The answers of the latest subscriptions, one for each condition. What
+    // comes back sends the readings.
+    async answer(...results: boolean[]) {
+      await Promise.resolve();
+      const latest = calls.splice(0);
+      const conditions = latest.filter(
+        ({ type }) => type === "subscribe_condition",
+      );
+      for (const [index, result] of results.entries())
+        conditions[index].emit({ result });
+      return latest.flatMap(({ type, emit }) =>
+        type === "subscribe_entities" ? [emit] : [],
+      );
+    },
+    hover: () =>
+      [...drawn.values()]
+        .flat()
+        .map((mark) => (mark as { hoverMessage?: Hover }).hoverMessage?.value)
+        .join("\n"),
+    icons: () =>
+      Object.fromEntries(
+        [...drawn].flatMap(([name, marks]) =>
+          name.endsWith(".svg") && marks.length ? [[name, marks.length]] : [],
+        ),
+      ),
+    draws: () => draws,
+    type(from: string, to: string) {
+      const rangeOffset = content.indexOf(from);
+      const before = content.slice(0, rangeOffset).split("\n");
+      const start = {
+        line: before.length - 1,
+        character: before.at(-1)!.length,
+      };
+      const end = {
+        line: start.line,
+        character: start.character + from.length,
+      };
+      content = content.replace(from, to);
+      edit({
+        document,
+        contentChanges: [
+          {
+            range: { start, end },
+            rangeOffset,
+            rangeLength: from.length,
+            text: to,
+          },
+        ],
+      });
+    },
+  };
+}
+
+const twoConditions = `conditions:
+  - condition: state
+    entity_id: light.hall
+    state: "on"
+  - condition: state
+    entity_id: light.kitchen
+    state: "on"`;
+
+test("an edit takes away the mark of its block at once and draws nothing else again", async (t) => {
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  const h = watched(twoConditions);
+  h.live.changeHome(h.remote());
+  await h.answer(true, false);
+  assert.deepEqual(h.icons(), { "pass.svg": 1, "not-passed.svg": 1 });
+
+  h.type("light.kitchen", "light.kitche");
+  assert.deepEqual(h.icons(), { "pass.svg": 1 });
+
+  // The other half of the marks is about lines nobody touched.
+  const draws = h.draws();
+  h.type("light.kitche", "light.kitch");
+  assert.equal(h.draws(), draws);
+  t.mock.timers.tick(250);
+  await h.answer(true);
+  assert.deepEqual(h.icons(), { "pass.svg": 2 });
+  h.live.changeHome();
+});
+
+test("a reading that arrives after the verdict still reaches the hover", async (t) => {
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  const h = watched(`conditions:
+  - condition: numeric_state
+    entity_id: sensor.lux
+    below: 20`);
+  h.live.changeHome(h.remote());
+  const [read] = await h.answer(true);
+  assert.doesNotMatch(h.hover(), /lx/);
+
+  const lux = (s: string) => ({
+    "sensor.lux": { s, a: { unit_of_measurement: "lx" } },
+  });
+  read({ a: lux("12") });
+  assert.match(h.hover(), /12 lx/);
+
+  // The verdict stays the same, so only the hover has something new to say.
+  read({ c: { "sensor.lux": { "+": { s: "14" } } } });
+  t.mock.timers.tick(100);
+  assert.match(h.hover(), /14 lx/);
+  h.live.changeHome();
+});
+
+test("a lost connection dates the marks until each has a new answer", async (t) => {
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  const h = watched(twoConditions);
+  h.live.changeHome(h.remote());
+  await h.answer(true, false);
+
+  h.live.changeHome(undefined, true);
+  const earlier = { "pass-earlier.svg": 1, "not-passed-earlier.svg": 1 };
+  assert.deepEqual(h.icons(), earlier);
+
+  h.live.changeHome(h.remote());
+  assert.deepEqual(h.icons(), earlier);
+  await h.answer(true);
+  assert.deepEqual(h.icons(), { "pass.svg": 1, "not-passed-earlier.svg": 1 });
+  h.live.changeHome();
+  assert.deepEqual(h.icons(), {});
+});
+
+for (const [goodbye, next] of [
+  ["signing out", undefined],
+  ["another home", "other"],
+] as const)
+  test(`${goodbye} clears the marks a lost connection left behind`, async () => {
+    const h = watched(twoConditions);
+    h.live.changeHome(h.remote());
+    await h.answer(true, false);
+    h.live.changeHome(undefined, true);
+    h.live.changeHome(next && h.remote(next));
+    assert.deepEqual(h.icons(), {});
+    h.live.changeHome();
+  });

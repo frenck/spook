@@ -69,7 +69,7 @@ export async function checkLostReply(page, home, journal, kind) {
   await page.keyboard.press("End");
   await page.keyboard.insertText(" after reconnect");
   await line(submitted).waitFor();
-  await status("Local draft").waitFor();
+  await status("Save to Test Home").waitFor();
   writeFileSync(journal, kind.toLowerCase() + "\n", { flag: "wx" });
   try {
     await page.keyboard.press("ControlOrMeta+s");

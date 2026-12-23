@@ -9,6 +9,7 @@ import {
 } from "vscode";
 import type { Remote } from "../../connection/session.ts";
 import type { Section } from "../configuration/sections.ts";
+import { configurationYaml } from "../configuration/sections.ts";
 import { linkedSection } from "./linked-section.ts";
 
 type Source = { sections: Section[]; current(): boolean };
@@ -22,15 +23,15 @@ export function registerLinkedLive(
   resolve: (doc: TextDocument) => Promise<Source | undefined>,
   show: (doc: TextDocument, section: Projection) => void,
   clear: (doc: TextDocument) => void,
-  suspend: (doc: TextDocument) => void,
 ) {
   let session:
     { doc: TextDocument; remote: Remote; editor: TextEditor } | undefined;
   let active:
     { start: number; end: number; version: number; source: Source } | undefined;
   let timer: ReturnType<typeof setTimeout> | undefined;
-  let expiry: ReturnType<typeof setTimeout> | undefined;
   let generation = 0;
+  // Its marks stayed when the connection dropped, and wait for it to return.
+  let waiting: TextDocument | undefined;
   const paused = new WeakSet<TextDocument>();
   const enabled = () =>
     workspace.isTrusted &&
@@ -39,25 +40,36 @@ export function registerLinkedLive(
     editor.document.offsetAt(editor.selection.active);
 
   function release() {
-    clearTimeout(expiry);
-    expiry = undefined;
     if (active && session) clear(session.doc);
     active = undefined;
+  }
+
+  function giveUp() {
+    if (waiting) clear(waiting);
+    waiting = undefined;
   }
 
   function stop() {
     ++generation;
     clearTimeout(timer);
+    giveUp();
     if (!session) return;
     release();
     session = undefined;
     void commands.executeCommand("setContext", "spook.fileChecks", false);
   }
 
+  // The connection dropped. That is no reason to take away what was known.
+  function lose() {
+    ++generation;
+    clearTimeout(timer);
+    if (active && session) waiting = session.doc;
+    active = undefined;
+    session = undefined;
+    void commands.executeCommand("setContext", "spook.fileChecks", false);
+  }
+
   function display(doc: TextDocument, source: Source, section: Projection) {
-    if (active && active.start !== section.start) release();
-    clearTimeout(expiry);
-    expiry = undefined;
     active = {
       start: section.start,
       end: section.start + section.text.length,
@@ -87,6 +99,7 @@ export function registerLinkedLive(
     const section =
       source?.current() && linkedSection(doc, source.sections, offset(editor));
     if (!source || !section) {
+      giveUp();
       if (!automatic)
         void window.showInformationMessage(
           t(
@@ -96,6 +109,8 @@ export function registerLinkedLive(
       return;
     }
     paused.delete(doc);
+    if (waiting !== doc) giveUp();
+    waiting = undefined;
     session = { doc, remote, editor };
     void commands.executeCommand("setContext", "spook.fileChecks", true);
     display(doc, source, section);
@@ -109,10 +124,12 @@ export function registerLinkedLive(
     if (request !== generation) return;
     if (!enabled() || doc.isClosed || current() !== remote || !source)
       return stop();
-    if (doc.version !== version || !source.current()) return release();
+    // Whatever changed also asks for the next look.
+    if (doc.version !== version || !source.current()) return;
     const section = linkedSection(doc, source.sections, offset(editor));
     if (section) display(doc, source, section);
-    else release();
+    // One unfinished line does not undo what is known about the others.
+    else if (!configurationYaml(doc).errors.length) release();
   }
 
   function autoStart() {
@@ -137,12 +154,6 @@ export function registerLinkedLive(
     if (!enabled() || current() !== session.remote) return stop();
     const request = ++generation;
     clearTimeout(timer);
-    // A project refresh can come from an unrelated file. Hide stale ranges
-    // while resolving, but give unchanged watches a chance to keep listening.
-    if (active && !expiry) {
-      suspend(session.doc);
-      expiry = setTimeout(release, 2000);
-    }
     timer = setTimeout(
       () =>
         void read(request).catch(() => {
@@ -154,6 +165,7 @@ export function registerLinkedLive(
 
   function follow(editor?: TextEditor) {
     if (!editor) return;
+    if (waiting && waiting !== editor.document) giveUp();
     if (session && session.doc !== editor.document) stop();
     if (!session) return autoStart();
     session.editor = editor;
@@ -185,8 +197,9 @@ export function registerLinkedLive(
     }),
     workspace.onDidCloseTextDocument((doc) => {
       if (session?.doc === doc) stop();
+      if (waiting === doc) waiting = undefined;
     }),
     { dispose: stop },
   );
-  return { stop, refresh, autoStart };
+  return { stop, lose, refresh, autoStart };
 }

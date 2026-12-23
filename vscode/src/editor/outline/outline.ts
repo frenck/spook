@@ -10,6 +10,7 @@ import {
   type TextDocumentContentChangeEvent,
   type Uri,
 } from "vscode";
+import type { Away } from "../../connection/away.ts";
 import type { Remote } from "../../connection/session.ts";
 import { managedInputEntities } from "../blueprints/entity-inputs.ts";
 import { instance } from "../configuration/blueprints/inputs.ts";
@@ -254,6 +255,13 @@ export function registerOutline(
     clear();
   }
 
+  // The home dropped or is back while something else is active. The document
+  // on screen has to be read again, now without or with the home.
+  function otherConnection(): Target | undefined {
+    if (following && following.remote !== current() && !following.doc.isClosed)
+      return following;
+  }
+
   async function resolveSafely({ doc, offset }: Target) {
     try {
       return await resolve(doc, offset);
@@ -266,7 +274,7 @@ export function registerOutline(
     const run = ++generation;
     // A hidden view reads nothing. Showing it brings it up to date.
     if (!view.visible || !window.state.focused) return;
-    const target = pinned ?? activeTarget();
+    const target = pinned ?? activeTarget() ?? otherConnection();
     if (!target) return unavailable();
 
     const remote = current();
@@ -537,9 +545,15 @@ export function registerOutline(
     },
   );
 
-  return () => {
+  let known = current()?.home;
+  return (away?: Away) => {
     const remote = current();
-    if (following?.remote !== remote) clear();
+    const home = remote?.home ?? away?.home;
+    // A home that is away, or back, does not change what the document says.
+    const stays = known === home;
+    known = home;
+    if (!stays) clear();
+    else if (following && following.remote !== remote) stopHistory();
     else if (!remote?.client?.subscribe) monitor.stop();
     else if (following && following.version !== following.doc.version)
       return later();

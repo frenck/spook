@@ -41,24 +41,23 @@ function host() {
           },
         };
       },
-      createDiagnosticCollection: () => ({
-        set(_: Uri, values: Diagnostic[]) {
-          shown = values;
-          writes++;
-          changed?.({ uris: [uri] });
-        },
-        delete() {
-          shown = [];
-        },
-        clear() {
-          shown = [];
-        },
-        dispose() {
-          shown = [];
-        },
-      }),
     } as unknown as Parameters<typeof syntaxProblems>[0],
-    "spook",
+    {
+      set(_: Uri, values: readonly Diagnostic[]) {
+        shown = [...values];
+        writes++;
+        changed?.({ uris: [uri] });
+      },
+      delete() {
+        shown = [];
+      },
+      clear() {
+        shown = [];
+      },
+      dispose() {
+        shown = [];
+      },
+    },
   );
   return {
     collection,

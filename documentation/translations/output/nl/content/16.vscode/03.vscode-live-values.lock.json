@@ -36,8 +36,8 @@
     },
     {
       "id": "entities-by-their-name",
-      "hash": "9279d32c6a474abf",
-      "source": "a828aa71f06bcac4",
+      "hash": "9324fe7e5019c5f8",
+      "source": "058ebdba18d3317f",
       "glossary": {
         "Enter": "Enter",
         "action": "actie",
@@ -73,8 +73,8 @@
     },
     {
       "id": "conditions-that-check-themselves",
-      "hash": "9a77af2ad02166cc",
-      "source": "b65efb9ed653a6bc",
+      "hash": "cec1e8cdf4e771ff",
+      "source": "c55d24f9807b6ff4",
       "glossary": {
         "Enter": "Enter",
         "automation": "automatisering",
@@ -83,8 +83,8 @@
         "trigger": "trigger",
         "trigger ID": "trigger-ID"
       },
-      "model": "claude-opus-5-5 (manual)",
-      "date": "2026-12-21"
+      "model": "manual",
+      "date": "2026-12-23"
     },
     {
       "id": "templates-with-their-result",

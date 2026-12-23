@@ -19,6 +19,7 @@ export function accountGuard(
   hasDrafts: (home: string) => Promise<boolean>,
   active: (home: string) => boolean,
   confirm: (home: string, name: string, legacy: boolean) => Promise<boolean>,
+  switched?: (home: string) => void,
 ) {
   let pending = Promise.resolve();
   return async function check(
@@ -71,6 +72,7 @@ export function accountGuard(
       if (!current()) return;
       await state.update(key, id);
       if (!current()) await state.update(key, previous);
+      else if (!legacy) switched?.(home);
     });
     pending = change.catch(() => {});
     await change;

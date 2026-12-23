@@ -63,9 +63,37 @@ function delay(ms: number, signal: AbortSignal) {
   });
 }
 
+const pauses = [1000, 2000, 4000, 8000, 16000, 30000, 60000];
+
+// A connection that lasted this long was a good one.
+const lasting = 90_000;
+const unansweredAfter = 60_000;
+
+type Watcher = {
+  // Every failure that is worth another try, and whether it has been a while.
+  failed?(error: Error, unanswered: boolean, signal: AbortSignal): void;
+  // The retry ended by itself. There is no error when nothing could be tried.
+  stopped?(error: Error | undefined, signal: AbortSignal): void | Promise<void>;
+};
+
+// Only a home that is down or still starting can come back by itself.
+function mayPass(error: Error) {
+  if (error instanceof SetupRequired) return error.starting;
+  const code = "code" in error ? error.code : undefined;
+  return (
+    code === "disconnected" ||
+    code === "timeout" ||
+    error.name === "TimeoutError"
+  );
+}
+
 export class Reconnect {
   private active?: AbortController;
-  private attempts: number[] = [];
+  private pausing?: AbortController;
+  private step = 0;
+  private opened?: number;
+  private tried = 0;
+  private dropsQuickly = false;
   private readonly wait: typeof delay;
 
   constructor(wait = delay) {
@@ -75,52 +103,62 @@ export class Reconnect {
   cancel() {
     this.active?.abort();
     this.active = undefined;
-    this.attempts = [];
+    this.step = 0;
+    this.opened = undefined;
+  }
+
+  // Somebody is looking, so skip the pause. A home that did not answer for
+  // hours may be back, so start with short pauses again. One that keeps
+  // dropping keeps its long pauses, or every look would start a new storm.
+  tryNow(rest = 0) {
+    if (!this.pausing || Date.now() - this.tried < rest) return;
+    if (!this.dropsQuickly) this.step = Math.min(this.step, 1);
+    this.pausing.abort();
+  }
+
+  private async pause(signal: AbortSignal) {
+    const ms = pauses[Math.min(this.step++, pauses.length - 1)];
+    const pausing = new AbortController();
+    this.pausing = pausing;
+    await this.wait(ms, AbortSignal.any([signal, pausing.signal]));
+    if (this.pausing === pausing) this.pausing = undefined;
   }
 
   async run(
     startup: boolean,
     open: (signal: AbortSignal) => Promise<Remote | undefined>,
-    report?: (error: Error, signal: AbortSignal) => void | Promise<void>,
+    { failed, stopped }: Watcher = {},
   ) {
     this.active?.abort();
     const controller = new AbortController();
     this.active = controller;
     const { signal } = controller;
-    // Include short-lived successes in the budget to bound flapping connections.
-    for (const ms of [startup ? 0 : 1000, 2000, 4000, 8000, 16000, 30000]) {
-      this.attempts = this.attempts.filter((time) => Date.now() - time < 90000);
-      if (this.attempts.length >= 6) return;
-      if (ms) await this.wait(ms, signal);
+    const began = Date.now();
+
+    // The pauses keep growing over connections that drop right away.
+    this.dropsQuickly =
+      this.opened !== undefined && began - this.opened < lasting;
+    if (!this.dropsQuickly) this.step = 0;
+    this.opened = undefined;
+
+    for (let first = startup; ; first = false) {
+      if (!first) await this.pause(signal);
       if (signal.aborted) return;
-      this.attempts.push(Date.now());
+      this.tried = Date.now();
       try {
-        return await open(signal);
+        const remote = await open(signal);
+        if (remote) this.opened = Date.now();
+        else if (!signal.aborted) await stopped?.(undefined, signal);
+        return remote;
       } catch (error) {
-        if (signal.aborted || !(error instanceof Error)) return;
-        if (error instanceof SetupRequired) {
-          if (error.starting && this.attempts.length < 6) continue;
-          if (error.issue !== "missing") await report?.(error, signal);
+        if (signal.aborted) return;
+        const failure = error instanceof Error ? error : new Error();
+        if (!mayPass(failure)) {
+          await stopped?.(failure, signal);
           return;
         }
-        const code = "code" in error ? error.code : undefined;
-        if (
-          code === "client_too_old" ||
-          code === "server_too_old" ||
-          code === "home_assistant_too_old" ||
-          code === "account_changed" ||
-          code === "auth_invalid" ||
-          code === "unauthorized"
-        ) {
-          await report?.(error, signal);
-          return;
-        }
-        if (
-          code !== "disconnected" &&
-          code !== "timeout" &&
-          error.name !== "TimeoutError"
-        )
-          return;
+        const waited = Date.now() - began;
+        failed?.(failure, waited >= unansweredAfter, signal);
       }
     }
   }

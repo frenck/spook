@@ -40,24 +40,34 @@ export function watchList(state: Storage, changed: () => void) {
   let visible = false;
   let disposed = false;
   let ids: readonly string[] = [];
-  let status: "paused" | "connecting" | "live" | "unavailable" = "paused";
+  // Past means that these are the states from before the connection was lost.
+  let status: "paused" | "connecting" | "live" | "unavailable" | "past" =
+    "paused";
   let generation = 0;
   let stop: (() => void) | undefined;
-  const states = new Map<string, Entity | undefined>();
+  let away = false;
+  let states = new Map<string, Entity | undefined>();
 
-  function refresh() {
+  function refresh(keep = false) {
     const version = ++generation;
     stop?.();
     stop = undefined;
-    states.clear();
-    status = "paused";
+    if (away) return changed();
+    if (keep && states.size) status = "past";
+    else {
+      states = new Map();
+      status = "paused";
+    }
     // An empty filter in Core means every entity in the home.
     if (remote && visible && ids.length) {
-      status = "connecting";
-      const update = entityFeed(ids, states);
+      if (status !== "past") status = "connecting";
+      // The first event replaces what is on the screen in one go.
+      const fresh = new Map<string, Entity | undefined>();
+      const update = entityFeed(ids, fresh);
       void remote.client
         .subscribe("subscribe_entities", { entity_ids: ids }, (event) => {
           if (version === generation && update(event)) {
+            states = fresh;
             status = "live";
             changed();
           }
@@ -70,7 +80,7 @@ export function watchList(state: Storage, changed: () => void) {
           () => {
             if (version !== generation) return;
             status = "unavailable";
-            states.clear();
+            states = new Map();
             changed();
           },
         );
@@ -158,13 +168,22 @@ export function watchList(state: Storage, changed: () => void) {
     move: (id: string, direction: -1 | 1) => update(id, direction),
     toggle: (id: string, removeOnly = false) =>
       update(id, removeOnly ? "remove" : "toggle"),
+    // The pins are stored here, so they can still change while it is away.
+    lose() {
+      generation++;
+      stop = undefined;
+      away = true;
+      status = states.size ? "past" : "paused";
+    },
     connect(value?: Remote) {
       if (disposed || remote === value) return;
+      const returned = !!value && value.home === remote?.home;
       remote = value;
+      away = false;
       function restore() {
         if (disposed || remote !== value) return;
         ids = value ? saved(value.home) : [];
-        refresh();
+        refresh(returned);
       }
       // A new session at this address can arrive while sign-out clears pins.
       const pending = value && writes.get(state);

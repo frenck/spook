@@ -42,18 +42,26 @@ function field(row: YAMLMap, key: string) {
 
 type Source = string | ConfigurationDocument;
 
-function automations(source: Source, domain?: string) {
+export type AutomationRow = { start: number; end: number; row: YAMLMap };
+
+// Undefined when the YAML cannot be read, which is not the same as no
+// automations: somebody halfway through a line still has theirs.
+export function readAutomations(
+  source: Source,
+  domain?: string,
+): AutomationRow[] | undefined {
   const doc =
     typeof source === "string" ? { getText: () => source, version: 0 } : source;
   const text = doc.getText();
   if (domain && !["automation", "homeassistant", "packages"].includes(domain))
     return [];
-  if (text.length > 1_000_000 || !text.trim()) return [];
+  if (text.length > 1_000_000) return;
+  if (!text.trim()) return [];
   // The parser may exhaust its stack before emitting diagnostics on hostile
   // flow collections. Keep failed analysis separate from other editor checks.
   try {
     const tree = configurationYaml(doc);
-    if (tree.errors.length) return [];
+    if (tree.errors.length) return;
     const root = tree.contents;
     const direct =
       isSeq(root) ||
@@ -62,8 +70,12 @@ function automations(source: Source, domain?: string) {
       .filter((s) => s.kind === "automation")
       .map((s) => ({ start: s.start, end: s.end, row: sectionMapping(s)! }));
   } catch {
-    return [];
+    return;
   }
+}
+
+function automations(source: Source, domain?: string) {
+  return readAutomations(source, domain) ?? [];
 }
 
 function explicit(row: YAMLMap) {
@@ -256,7 +268,11 @@ export function scenarioModel(text: string, offset: number, domain?: string) {
   const row = automations(text, domain).find(
     (s) => offset >= s.start && offset <= s.end,
   )?.row;
-  if (!row || !explicit(row)) return noAutomation;
+  return row ? rowScenario(row) : noAutomation;
+}
+
+export function rowScenario(row: YAMLMap) {
+  if (!explicit(row)) return noAutomation;
   const triggers = field(row, "trigger");
   const trigger =
     isSeq(triggers) && triggers.items.length === 1
@@ -334,7 +350,7 @@ export function scenarioModel(text: string, offset: number, domain?: string) {
 }
 
 export type ScenarioModel = Extract<
-  ReturnType<typeof scenarioModel>,
+  ReturnType<typeof rowScenario>,
   { status: "ok" }
 >;
 export type ScenarioEvent = "restart" | "reload" | "retrigger";

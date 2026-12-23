@@ -36,7 +36,12 @@ function entries(node: YAMLMap, key: string) {
 
 // Build a display-only model. Never forward raw YAML, URLs, actions or custom
 // card options to the webview. Only the visible view needs live readings.
-export function previewModel(text: string, offset: number, selected?: number) {
+export function previewModel(
+  text: string,
+  offset: number,
+  selected?: number,
+  selectedName?: string,
+) {
   if (text.length > 512_000)
     throw Error(t("Dashboard exceeds the preview size limit."));
   const source = referenceSource(text);
@@ -59,13 +64,15 @@ export function previewModel(text: string, offset: number, selected?: number) {
       view.range[0] <= offset &&
       offset < view.range[2],
   );
-  const index =
-    selected !== undefined && selected >= 0 && selected < views.length
-      ? selected
-      : Math.max(0, atCursor);
   const tabs = views.map(
     (view, i) => (isMap(view) && field(view, "title")) || t("View {0}", i + 1),
   );
+  // A view that moved keeps its name. One that got a new name keeps its place.
+  const named = tabs.flatMap((name, i) => (name === selectedName ? [i] : []));
+  let index = Math.max(0, atCursor);
+  if (named.length === 1) index = named[0];
+  else if (selected !== undefined && selected >= 0 && selected < views.length)
+    index = selected;
   const view = views[index];
   const ids = new Set<string>();
   let count = 0;

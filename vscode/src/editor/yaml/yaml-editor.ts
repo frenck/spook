@@ -10,12 +10,16 @@ import {
 import { managedLossWarnings } from "../roundtrip/losses.ts";
 import { callProblems } from "../templates/calls/problems.ts";
 import { originalMessages, syntaxProblems } from "./syntax-problems.ts";
+import { calmProblems } from "../validation/calm/calm-problems.ts";
 import { registerTargetPicker } from "../validation/capabilities/picker.ts";
 import { checkCapabilities } from "../validation/capabilities/check.ts";
 import { visibleCapabilities } from "../validation/capabilities/visible.ts";
 import type { Entity } from "../home/entities.ts";
 import { registerScriptCalls } from "../scripts/call-editor.ts";
-import type { ValidationSection } from "../configuration/sections.ts";
+import {
+  configurationYaml,
+  type ValidationSection,
+} from "../configuration/sections.ts";
 import { checkBlueprint } from "../blueprints/instance.ts";
 import { checkActions } from "../validation/action-issues.ts";
 import type { ResolveSource } from "../completion/source.ts";
@@ -64,7 +68,7 @@ export function registerYamlEditor(
   projects: ReturnType<typeof configurationProjects>,
   invalidateScripts: () => void = () => {},
 ) {
-  const problems = syntaxProblems(languages, "spook");
+  const problems = syntaxProblems(languages, calmProblems("spook"));
   const { preview, refreshIcons } = registerIconPreview(context, resolve);
   const timers = new Map<TextDocument, ReturnType<typeof setTimeout>>();
   let connected: Remote | undefined;
@@ -88,6 +92,9 @@ export function registerYamlEditor(
     for (const doc of visible()) if (lookup(doc.uri)) schedule(doc);
     refreshConfiguration();
   }
+
+  // What the home said about names and fields, until it answers again.
+  const answers = new WeakMap<TextDocument, Diagnostic[]>();
 
   async function check(doc: TextDocument) {
     const draft = lookup(doc.uri);
@@ -136,10 +143,11 @@ export function registerYamlEditor(
           .get("managedComments", true),
       ).map((issue) => diagnostic(issue, DiagnosticSeverity.Warning)),
     );
-    problems.set(doc.uri, local);
-    if (issues.length || draft.kind === "scene") return capabilities.set(doc);
     const data = dataFor(doc);
-    if (!data) return capabilities.set(doc);
+    if (!data) answers.delete(doc);
+    problems.set(doc.uri, [...local, ...(answers.get(doc) ?? [])]);
+    if (issues.length || draft.kind === "scene" || !data)
+      return capabilities.set(doc);
     const version = doc.version;
     const request = catalogRevision;
     const scriptRequest = scriptRevisions.get(doc);
@@ -156,26 +164,32 @@ export function registerYamlEditor(
       cancelled,
       (entities) => capabilities.set(doc, data, entities),
     );
-    if (!cancelled()) problems.set(doc.uri, [...local, ...results]);
+    if (cancelled()) return;
+    answers.set(doc, results);
+    problems.set(doc.uri, [...local, ...results]);
   }
 
   let revision = 0;
   let timer: ReturnType<typeof setTimeout> | undefined;
-  const inputs = languages.createDiagnosticCollection(
-    "spook.configurationInputs",
-  );
+  const inputs = calmProblems("spook.configurationInputs");
 
   async function checkConfiguration(doc: TextDocument, request: number) {
     const version = doc.version;
     const source = await linked(doc);
     if (request !== revision) return;
-    if (!source) return capabilities.set(doc);
+    if (!source) {
+      inputs.delete(doc.uri);
+      return capabilities.set(doc);
+    }
     const cancelled = () =>
       request !== revision ||
       doc.isClosed ||
       doc.version !== version ||
       !source.current();
     if (cancelled()) return;
+    // An unfinished line can hide whole sections. Nothing is known about the
+    // others then, so what they showed stays.
+    if (configurationYaml(doc).errors.length) return;
     const data = source.data;
     if (!data) {
       capabilities.set(doc);
@@ -184,7 +198,7 @@ export function registerYamlEditor(
         !checksNamesAndFields() ||
         !source.sections.some((section) => section.text.includes("script."))
       )
-        return;
+        return inputs.delete(doc.uri);
       const issues = await localScriptInputProblems(
         source.sections,
         source.readScript,
@@ -215,10 +229,11 @@ export function registerYamlEditor(
 
   function refreshConfiguration() {
     clearTimeout(timer);
-    inputs.clear();
     const request = ++revision;
     timer = setTimeout(() => {
-      for (const doc of visible())
+      const shown = visible();
+      inputs.keep(shown);
+      for (const doc of shown)
         if (folderOf(doc.uri)) {
           void checkConfiguration(doc, request);
           void preview(doc);
@@ -329,8 +344,10 @@ export function registerYamlEditor(
   );
   function changeHome(remote?: Remote) {
     capabilities.reset();
+    for (const doc of workspace.textDocuments) answers.delete(doc);
     connected = remote;
     checks(remote);
+    inputs.clear();
     refreshConfiguration();
     refreshIcons();
     for (const doc of workspace.textDocuments)

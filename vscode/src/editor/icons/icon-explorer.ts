@@ -25,6 +25,7 @@ export function registerIconExplorer(
 ) {
   let home: HomeData | undefined;
   let homeKey = "";
+  let address: string | undefined;
   let sidebar: ReturnType<typeof mount> | undefined;
   let tab: ReturnType<typeof mount> | undefined;
   let panel: WebviewPanel | undefined;
@@ -288,9 +289,13 @@ export function registerIconExplorer(
   return {
     connect(remote?: Remote, data?: HomeData) {
       home = remote && data;
-      homeKey = crypto.randomUUID();
-      target = undefined;
-      initialFilters = undefined;
+      // The same home that is back keeps its filters.
+      if (!remote || remote.home !== address) {
+        homeKey = crypto.randomUUID();
+        target = undefined;
+        initialFilters = undefined;
+      }
+      address = remote?.home;
       return reload();
     },
   };

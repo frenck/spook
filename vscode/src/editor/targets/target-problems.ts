@@ -24,6 +24,8 @@ import { templateEntityReferences } from "./template-references.ts";
 import { registerTargetFixes } from "./target-fixes.ts";
 import { yamlSelector } from "../completion/source.ts";
 import { folderOf } from "../configuration/workspace.ts";
+import { configurationYaml } from "../configuration/sections.ts";
+import { calmProblems } from "../validation/calm/calm-problems.ts";
 import type { registerLinkedEditor } from "../configuration/linked-editor.ts";
 import {
   configurationTargets,
@@ -37,7 +39,7 @@ export function registerTargetProblems(
   dataFor: (doc: TextDocument) => HomeData | undefined,
   linked: ReturnType<typeof registerLinkedEditor>["resolve"],
 ) {
-  const problems = languages.createDiagnosticCollection("spook.targets");
+  const problems = calmProblems("spook.targets");
   let renames = new EntityRenames();
   const timers = new Map<TextDocument, ReturnType<typeof setTimeout>>();
   const requests = new WeakMap<TextDocument, object>();
@@ -72,11 +74,15 @@ export function registerTargetProblems(
     entry.shown = shown;
     problems.set(uri, shown);
   }
-  function clear(doc: TextDocument) {
+  function cancel(doc: TextDocument) {
     clearTimeout(timers.get(doc));
     timers.delete(doc);
     requests.delete(doc);
+    // The hover reads offsets, which an edit moves.
     issues.delete(doc);
+  }
+  function clear(doc: TextDocument) {
+    cancel(doc);
     templateWarnings.delete(doc.uri.toString());
     problems.delete(doc.uri);
   }
@@ -128,13 +134,12 @@ export function registerTargetProblems(
     const request = {};
     requests.set(doc, request);
     const source = await resolve(doc);
-    if (
-      !source ||
-      (!source.refs.length && !source.templates.length) ||
-      !source.current() ||
-      requests.get(doc) !== request
-    )
-      return;
+    if (requests.get(doc) !== request) return;
+    if (!source) return clear(doc);
+
+    // An unfinished line can hide the targets on every other line.
+    if (!source.current() || configurationYaml(doc).errors.length) return;
+    if (!source.refs.length && !source.templates.length) return clear(doc);
     const { data, refs } = source;
     const inventory = await data.inventory().catch(() => undefined);
     if (!inventory || requests.get(doc) !== request || !source.current())
@@ -158,12 +163,15 @@ export function registerTargetProblems(
     if (templates.length && doc.uri.scheme === "spook") {
       templateWarnings.set(doc.uri.toString(), { items, shown: [] });
       publish(doc.uri);
-    } else problems.set(doc.uri, items);
+    } else {
+      templateWarnings.delete(doc.uri.toString());
+      problems.set(doc.uri, items);
+    }
   }
   function schedule(doc: TextDocument) {
-    clear(doc);
     if (!workspace.getConfiguration("spook.checks").get("namesAndFields", true))
-      return;
+      return clear(doc);
+    cancel(doc);
     timers.set(
       doc,
       setTimeout(() => {
@@ -182,7 +190,7 @@ export function registerTargetProblems(
     for (const doc of workspace.textDocuments) {
       if (doc.uri.scheme === "spook") continue;
       if (visible.has(doc) && folderOf(doc.uri)) schedule(doc);
-      else if (timers.has(doc) || requests.has(doc)) clear(doc);
+      else clear(doc);
     }
   }
   function refresh() {
@@ -211,8 +219,8 @@ export function registerTargetProblems(
             kind: ref.kind,
             title: ref.id,
             value: issue.renamedTo
-              ? "Renamed to " + issue.renamedTo
-              : "Not found",
+              ? t("Renamed to {0}", issue.renamedTo)
+              : t("Not found on this home"),
             description: issue.renamedTo
               ? issue.message
               : t(

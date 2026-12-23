@@ -1,5 +1,5 @@
 import { locale, t } from "../i18n.ts";
-import { escape, htmlText, scriptValue } from "../webview-text.ts";
+import { escape, htmlText } from "../webview-text.ts";
 import {
   projectScenario,
   maxScenarioSeconds,
@@ -16,7 +16,11 @@ export function timelineView(
   const start = restart ? model.hold : 0;
   const end = start + model.durationSeconds;
   const max = Math.min(maxScenarioSeconds, Math.max(1, Math.ceil(end * 1.1)));
-  const result = projectScenario(model, event, at);
+  const result = projectScenario(
+    model,
+    event,
+    at === undefined ? undefined : Math.min(at, max),
+  );
   const elapsed = result.elapsedSeconds;
   const timing = new Intl.NumberFormat(locale, {
     style: "unit",
@@ -86,6 +90,8 @@ export function timelineView(
       kind: "second",
     });
   return {
+    policy: model.policy,
+    actions: new Intl.NumberFormat(locale).format(model.actionCount),
     max,
     elapsed,
     event,
@@ -104,7 +110,7 @@ export function timelineView(
   };
 }
 
-export function timelinePage(model: ScenarioModel) {
+export function timelinePage() {
   const nonce = crypto.randomUUID();
   return `<!doctype html>
 <html lang="${escape(locale)}"><head><meta charset="utf-8">
@@ -122,6 +128,7 @@ select{display:block;width:100%;margin:.35em 0 1.2em;padding:8px;font:inherit;co
 :focus-visible{outline:2px solid var(--vscode-focusBorder);outline-offset:3px}
 output{font-variant-numeric:tabular-nums;font-weight:600}
 input{display:block;cursor:pointer;width:100%;margin:1em 0;accent-color:var(--vscode-focusBorder)}
+#note:not(:empty){padding:.7em 1em;border:1px solid var(--vscode-inputValidation-warningBorder,var(--vscode-contrastBorder,currentColor));color:var(--vscode-inputValidation-warningForeground,var(--vscode-editor-foreground));background:var(--vscode-inputValidation-warningBackground,transparent)}
 aside{padding:1em;border-left:3px solid var(--vscode-focusBorder);background:var(--vscode-textBlockQuote-background)}
 ol{padding:0;list-style:none;margin:1.5em 0}
 li{display:grid;grid-template-columns:minmax(5em,22%) 1fr;gap:14px}
@@ -135,9 +142,10 @@ li{display:grid;grid-template-columns:minmax(5em,22%) 1fr;gap:14px}
 </style></head>
 <body><main>
 <h1>${htmlText("Automation timeline")}</h1>
-<header>${htmlText("Run mode")} · <code>${escape(model.policy)}</code> · ${htmlText("Actions")} · ${model.actionCount}</header>
+<header>${htmlText("Run mode")} · <code></code> · ${htmlText("Actions")} · <span id="actions"></span></header>
+<p id="note" role="status"></p>
 <p>${htmlText("Local simulation. Conditions pass and service calls finish instantly. No actions run.")}</p>
-<fieldset>
+<fieldset disabled>
 <label for="event">${htmlText("Event")}</label>
 <select id="event">
 <option value="restart">${htmlText("Restart Home Assistant")}</option>
@@ -152,26 +160,40 @@ li{display:grid;grid-template-columns:minmax(5em,22%) 1fr;gap:14px}
 <ol aria-label="${htmlText("Automation timeline")}"></ol>
 </main><script nonce="${nonce}">
 const api=acquireVsCodeApi(),eventInput=document.querySelector("select"),elapsed=document.querySelector("input"),list=document.querySelector("ol");
-let pending;
+let pending,started=false;
+// Writing the same text again would make a screen reader repeat it.
+function say(query,text){
+ const node=document.querySelector(query);
+ if(node.textContent!==text)node.textContent=text;
+}
 function render(data){
- if(eventInput.value!==data.event || (pending!==undefined && pending!==data.elapsed))return;
+ say("#note",data.note);
+ // A hidden page starts over. The extension still knows what was chosen.
+ if(!started)eventInput.value=data.event;
+ if(eventInput.value!==data.event || (pending!==undefined && pending!==data.asked))return;
  pending=undefined;
+ document.querySelector("fieldset").disabled=false;
  elapsed.disabled=false;
- document.querySelector("#origin").textContent=data.origin;
+ say("code",data.policy);
+ say("#actions",data.actions);
+ say("#origin",data.origin);
  elapsed.max=data.max;elapsed.value=data.elapsed;
  elapsed.setAttribute("aria-valuetext",data.time);
- document.querySelector("output").textContent=data.time;
- document.querySelector("aside").textContent=data.outcome;
+ say("output",data.time);
+ say("aside",data.outcome);
  list.replaceChildren(...data.rows.map(row=>{
    const item=document.createElement("li"),time=document.createElement("span"),step=document.createElement("span");
    item.className=row.kind;time.className="time";step.className="step";
    time.textContent=row.time;step.textContent=row.label;
    item.append(time,step);return item;
  }));
+ if(!started)scrollTo(0,api.getState()?.scroll??0);
+ started=true;
 }
 eventInput.onchange=()=>{pending=undefined;elapsed.disabled=true;api.postMessage({event:eventInput.value})};
 elapsed.oninput=()=>{pending=elapsed.valueAsNumber;api.postMessage({event:eventInput.value,at:pending})};
+window.addEventListener("scroll",()=>{if(started)api.setState({scroll:scrollY})});
 window.addEventListener("message",e=>render(e.data));
-render(${scriptValue(timelineView(model, "restart"))});
+api.postMessage("ready");
 </script></body></html>`;
 }

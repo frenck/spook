@@ -65,7 +65,7 @@ export async function checkCompeting(page, home) {
       .toBe(expected);
     await page
       .locator(".statusbar-item")
-      .filter({ hasText: "Local draft" })
+      .filter({ hasText: "Save to Test Home" })
       .waitFor({ state: "hidden" });
   }
 

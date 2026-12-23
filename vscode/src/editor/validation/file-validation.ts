@@ -2,7 +2,6 @@ import { t } from "../../i18n.ts";
 import {
   Diagnostic,
   DiagnosticSeverity,
-  languages,
   Range,
   Selection,
   window,
@@ -12,7 +11,8 @@ import {
 } from "vscode";
 import type { Remote } from "../../connection/session.ts";
 import { checkSections } from "../configuration/check-sections.ts";
-import type { Section } from "../configuration/sections.ts";
+import { configurationYaml, type Section } from "../configuration/sections.ts";
+import { calmProblems, showEveryProblem } from "./calm/calm-problems.ts";
 import { legacyKey } from "./modern-syntax.ts";
 import { syntaxCode } from "./syntax-code.ts";
 import { validateSection } from "./validation.ts";
@@ -24,18 +24,26 @@ export function registerFileValidation(
   current: () => Remote | undefined,
   resolve: (doc: TextDocument) => Promise<Source | undefined>,
 ) {
-  const issues = languages.createDiagnosticCollection("spook.fileValidation");
+  const issues = calmProblems("spook.fileValidation");
   const pending = new Map<TextDocument, ReturnType<typeof setTimeout>>();
   const checks = new Map<TextDocument, { current(): boolean }>();
+  const found = new Map<TextDocument, Diagnostic[]>();
 
-  function clear(doc: TextDocument) {
+  function cancel(doc: TextDocument) {
     clearTimeout(pending.get(doc));
     pending.delete(doc);
-    if (checks.delete(doc)) issues.delete(doc.uri);
+    checks.delete(doc);
+  }
+  function forget(doc: TextDocument) {
+    if (found.delete(doc)) issues.delete(doc.uri);
+  }
+  function clear(doc: TextDocument) {
+    cancel(doc);
+    forget(doc);
   }
 
   async function check(doc: TextDocument, offset: number, explicit: boolean) {
-    clear(doc);
+    cancel(doc);
     const home = current();
     if (
       !home ||
@@ -64,6 +72,9 @@ export function registerFileValidation(
       );
       const section = matches?.length === 1 && checkSections(doc, matches)[0];
       if (!section) {
+        // A line somebody has not finished can make the file unreadable. That
+        // says nothing about the findings on the other lines.
+        if (!configurationYaml(doc).errors.length) forget(doc);
         if (explicit)
           void window.showInformationMessage(
             t(
@@ -95,8 +106,17 @@ export function registerFileValidation(
           item.code = error ? f.code : syntaxCode(f.code, f.path.at(-1));
           return item;
         });
-      issues.set(doc.uri, items);
+      // One section is checked at a time. Findings in the others stay.
+      const top = doc.positionAt(section.start).line;
+      const bottom = doc.positionAt(section.end).line;
+      const others = (found.get(doc) ?? []).filter(
+        ({ range }) => range.end.line < top || range.start.line > bottom,
+      );
+      found.set(doc, [...others, ...items]);
+      issues.set(doc.uri, [...others, ...items]);
       if (!explicit) return;
+
+      showEveryProblem(doc.uri);
       const first =
         items.find((i) => i.severity === DiagnosticSeverity.Error) ?? items[0];
       const editor = window.activeTextEditor;
@@ -117,19 +137,21 @@ export function registerFileValidation(
         5000,
       );
     } catch (error) {
-      if (request.current() && explicit) throw error;
+      if (!request.current()) return;
+      forget(doc);
+      if (explicit) throw error;
     }
   }
 
   function reset() {
     for (const doc of pending.keys()) clear(doc);
     for (const doc of checks.keys()) clear(doc);
+    for (const doc of found.keys()) clear(doc);
   }
 
   context.subscriptions.push(
     workspace.onDidChangeTextDocument(({ document: doc, contentChanges }) => {
       if (!contentChanges.length || doc.uri.scheme === "spook") return;
-      clear(doc);
       const home = current();
       if (
         !workspace.isTrusted ||
@@ -138,7 +160,8 @@ export function registerFileValidation(
         window.activeTextEditor?.document !== doc ||
         !workspace.getConfiguration("spook.checks").get("askHome", true)
       )
-        return;
+        return clear(doc);
+      cancel(doc);
       const offset = contentChanges[0].rangeOffset;
       pending.set(
         doc,
@@ -167,8 +190,10 @@ export function registerFileValidation(
           true,
         );
     },
-    refresh() {
-      for (const [doc, request] of checks) if (!request.current()) clear(doc);
+    // A file can leave the configuration while its findings show.
+    async refresh() {
+      for (const doc of found.keys())
+        if (!(await resolve(doc).catch(() => undefined))) clear(doc);
     },
   };
 }

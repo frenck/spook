@@ -9,7 +9,7 @@ import type { RunNode } from "../../../src/editor/runs/run-tree.ts";
 const api =
   "data:text/javascript," +
   encodeURIComponent(`
-  export const commands={registerCommand(){}},window={},TreeItemCollapsibleState={},Uri={};
+  export const commands={registerCommand(){}},window={},TreeItemCollapsibleState={},Uri={},ProgressLocation={};
   export class EventEmitter {
     event=listener=>this.listener=listener;
     fire(value){this.listener(value)}
@@ -72,8 +72,9 @@ function host(t: TestContext, ids = ["hall", "entry"]) {
   };
   let hold: Promise<void> | undefined;
   const traces: unknown[] = [];
-  const remote = () =>
+  const remote = (home = "https://home.example/") =>
     ({
+      home,
       name: "Home",
       client: {
         result: { capabilities: ["automation.open", "editor.categories"] },
@@ -140,8 +141,18 @@ function host(t: TestContext, ids = ["hall", "entry"]) {
       context.subscriptions.at(-1)!.dispose();
     },
     switch() {
+      current = remote("https://other.example/");
+      update(undefined);
+    },
+    drop() {
+      const { home, name } = current!;
+      current = undefined;
+      update(undefined, { home, name, since: 0, state: "reconnecting" });
+    },
+    async back() {
       current = remote();
       update(undefined);
+      await flush();
     },
     block() {
       let release!: () => void;
@@ -412,6 +423,53 @@ test("stop fallback refresh on collapse, hidden ancestor, hide, disconnect and d
     }
     t.mock.timers.reset();
   }
+});
+
+test("a lost connection keeps the branches and runs, and says what was", async (t) => {
+  const h = host(t);
+  await h.visible(true);
+  const roots = await h.children();
+  const [category, file] = roots;
+  const run = {
+    domain: "automation",
+    item_id: "entry",
+    run_id: "one",
+    timestamp: { start: "2026-03-01T04:30:00Z" },
+  };
+  h.traces.push(
+    { ...run, state: "running" },
+    { ...run, run_id: "two", script_execution: "finished" },
+  );
+  const rows = await h.children(file);
+
+  h.drop();
+  const requests = h.calls.length;
+  assert.deepEqual(await h.children(), roots);
+  assert.deepEqual(await h.children(file), rows);
+  assert.equal((await window.getTreeItem(rows[0])).label, "Was Running");
+  assert.equal((await window.getTreeItem(rows[1])).label, "Finished");
+  // Nobody opened this one, so there is nothing to show from before.
+  const [hall] = await h.children(category);
+  const [message] = await h.children(hall);
+  assert.ok("message" in message);
+  assert.match(message.message, /Not loaded before/);
+  t.mock.timers.tick(90_000);
+  await h.wait();
+  assert.equal(h.calls.length, requests);
+
+  h.traces.length = 0;
+  h.traces.push({ ...run, script_execution: "finished" });
+  await h.back();
+  const [, again] = await h.children();
+  assert.ok("ref" in again && "ref" in file);
+  assert.equal(again.ref.id, file.ref.id);
+  const [finished] = await h.children(again);
+  assert.equal((await window.getTreeItem(finished)).label, "Finished");
+
+  h.drop();
+  h.disconnect();
+  await flush();
+  assert.deepEqual(await h.children(), []);
 });
 
 test("screen readers get category counts, automation IDs and safe recording details", async (t) => {

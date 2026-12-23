@@ -27,6 +27,8 @@ export function affectsDraft(type: string, event: unknown, draft: Draft) {
       );
     case "automation_reloaded":
       return draft.kind === "automation";
+    case "scene_reloaded":
+      return draft.kind === "scene";
     case "service_registered":
     case "service_removed":
       return (

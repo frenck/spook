@@ -64,7 +64,9 @@ test("every line mark carries a text equivalent, icons included", () => {
   );
   assert.equal(lines[2].icon, "pass");
   assert.equal(lines[2].label, undefined);
-  assert.deepEqual(templates, [{ start: 200, end: 228, value: "on" }]);
+  assert.deepEqual(templates, [
+    { start: 200, end: 228, value: "on", earlier: undefined },
+  ]);
 });
 
 test("high contrast spells out pass and fail next to the icon", () => {
@@ -116,4 +118,44 @@ test("an unknown feedback setting falls back to results", () => {
   assert.equal(liveFeedback("off"), "off");
   assert.equal(liveFeedback("loud"), "results");
   assert.equal(liveFeedback(undefined), "results");
+});
+
+test("marks from before a lost connection say when they were true", () => {
+  const asOf = new Date();
+  asOf.setHours(14, 5);
+  const failed: Indicator = { ...passes, tone: "fail" };
+  const { lines, templates } = liveMarks(
+    [passes, failed, listening, fired, template].map((indicator) => ({
+      ...indicator,
+      asOf,
+    })),
+    { ...options, highContrast: true },
+  );
+  const time = lines[0].earlier!;
+  assert.match(time, /5/);
+  assert.deepEqual(
+    lines.map(({ icon, label, description }) => [icon, label, description]),
+    [
+      ["pass", `Condition passed at ${time}`, `Condition passed at ${time}`],
+      [
+        "fail",
+        `Condition did not pass at ${time}`,
+        `Condition did not pass at ${time}`,
+      ],
+      [undefined, undefined, "Not listening now"],
+      [undefined, "Triggered at 10:00", "Trigger fired at 10:00"],
+    ],
+  );
+  assert.deepEqual(templates, [
+    { start: 200, end: 228, value: "on", earlier: time },
+  ]);
+});
+
+test("a mark from another day has its date", () => {
+  const today = new Date();
+  const [recent] = liveMarks([{ ...passes, asOf: today }], options).lines;
+  const old = new Date(2020, 0, 2, 14, 5);
+  const [aged] = liveMarks([{ ...passes, asOf: old }], options).lines;
+  assert.doesNotMatch(recent.earlier!, new RegExp(`${today.getFullYear()}`));
+  assert.match(aged.earlier!, /2020/);
 });

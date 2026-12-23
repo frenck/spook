@@ -388,7 +388,9 @@ export function registerBindings(
               : "",
             remote
               ? t(
-                  "Get live suggestions and entity states. Live checks send supported triggers, conditions and template expressions, including unsaved edits, to this home. Optional validation and template diagnostics send the relevant automation or script. Saving still writes to your files.",
+                  "You get suggestions, entity states and checks from this home. For that, Spook sends the automation, script or template you work on to this home when you open or change it, also before you save. Turn off {0} to stop the checks. Set {1} to off to stop the live results. Saving still writes to your files.",
+                  "spook.checks.askHome",
+                  "spook.live.feedback",
                 )
               : t(
                   "Stop live suggestions, hovers and checks in this folder. Your connection and files stay unchanged.",

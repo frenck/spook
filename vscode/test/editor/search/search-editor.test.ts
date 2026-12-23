@@ -156,7 +156,9 @@ function host(id = "light.hall") {
   window.showTextDocument = (document: unknown, options: unknown) =>
     shown.push([document, options]);
   window.showInformationMessage = (message: string) => messages.push(message);
-  window.showWarningMessage = (message: string) => messages.push(message);
+  window.showWarningMessage = (message: string) => {
+    messages.push(message);
+  };
   window.showErrorMessage = (message: string) => assert.fail(message);
   window.showQuickPick = (
     items: QuickPickItem[],
@@ -270,8 +272,12 @@ function host(id = "light.hall") {
     async () => managedDoc.uri,
     sources,
   ] as unknown as Parameters<typeof registerSearch>;
-  registerSearch(...args);
+  const { findUses } = registerSearch(...args);
   return {
+    findUses,
+    drop() {
+      current = undefined as unknown as typeof current;
+    },
     state,
     remote,
     switchHome,
@@ -720,4 +726,41 @@ test("managed search only advertises scenes when it requests them from a capable
       supported ? { query: "wake", include_scenes: true } : { query: "wake" },
     ]);
   }
+});
+
+test("a lost connection is not the same as no references", async () => {
+  const h = host();
+  h.state.afterRead = h.drop;
+  await h.run();
+  assert.deepEqual(h.messages, [
+    "Spook stopped looking: House is no longer connected.",
+  ]);
+  assert.deepEqual(h.titles, []);
+});
+
+test("Find Uses offers to search again when the saved YAML could not be read", async () => {
+  const h = host();
+  h.state.managedFailure = true;
+  const remote = h.remote as unknown as Parameters<typeof h.findUses>[0];
+  window.showWarningMessage = (message: string, button: string) => {
+    h.messages.push(message);
+    h.state.managedFailure = false;
+    return button;
+  };
+  await h.findUses(remote, { kind: "automation", id: "automation.other" });
+  assert.deepEqual(h.messages, [
+    "Spook could not read all saved YAML on House.",
+    "No matches in managed YAML on House.",
+  ]);
+});
+
+test("Find All References never reports silence for what it could not read", async () => {
+  const h = host();
+  h.state.managedFailure = true;
+  h.state.linked = false;
+  h.state.impactLimit = 0;
+  h.managedDoc.getText = () => "entity_id: " + id;
+  const locations = await h.runManaged(true);
+  assert.deepEqual(locations, []);
+  assert.match(h.messages[0], /Not read: linked files, managed YAML/);
 });

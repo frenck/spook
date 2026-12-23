@@ -24,6 +24,7 @@ function host(request?: () => Promise<unknown>) {
   const filters: unknown[] = [];
   let stopped = 0;
   const remote = {
+    home: "https://one.example/",
     name: "<Home>",
     client: {
       request,
@@ -49,6 +50,8 @@ function host(request?: () => Promise<unknown>) {
       usage?: { kind: string }[];
       editable?: boolean;
       status: string;
+      offline?: boolean;
+      unavailable?: boolean;
       values: string[];
       rows: string[][];
     }[] = [];
@@ -102,8 +105,9 @@ function host(request?: () => Promise<unknown>) {
   const noop = async () => {};
   let watched = false;
   const listeners = new Set<() => void>();
+  let connected: Remote | undefined = remote;
   const pages = livePages(
-    () => remote,
+    () => connected,
     {
       definition: noop,
       reveal: noop,
@@ -112,7 +116,7 @@ function host(request?: () => Promise<unknown>) {
       runs: noop,
     },
     async (home, kind, id) => {
-      assert.equal(home, remote);
+      assert.equal(home, connected);
       links.push(kind + "/" + id);
     },
     async (id) => picked.push(id),
@@ -133,6 +137,10 @@ function host(request?: () => Promise<unknown>) {
     },
   );
   return {
+    connect(address?: string, away?: string) {
+      connected = address ? { ...remote, home: address } : undefined;
+      pages.changeHome(connected, away);
+    },
     pages,
     remote,
     panels,
@@ -180,7 +188,7 @@ test("entity tab uses scoped updates, renders inline history and attributes and 
   assert.doesNotMatch(tab.webview.html, /More actions|Inspect attributes/);
   tab.hide();
   assert.equal(stopped(), 1);
-  pages.disconnectExcept({ ...remote });
+  pages.changeHome({ ...remote, home: "https://two.example/" });
   assert.ok(tab.disposed);
   tab.send("copy");
   assert.equal(picked.length, 1);
@@ -577,4 +585,84 @@ test("unchanged custom icon names retry missing and expired drawings", async (t)
   await update([leaf]);
   assert.equal(reads, 3);
   assert.notDeepEqual(results[1], results[2]);
+});
+
+test("a lost connection keeps an entity page with its time and resumes in place", async (t) => {
+  const now = Date.parse("2026-01-02T12:00:00Z");
+  t.mock.timers.enable({ apis: ["Date", "setTimeout"], now });
+  const home = "https://one.example/";
+  const h = host(async () => ({ [leaf.id]: [{ s: "85", lu: now / 1000 }] }));
+  h.pages.entity(h.remote, leaf);
+  const [tab] = h.panels;
+  tab.send("ready");
+  await wait(0);
+  h.subscriptions[0]({ a: { [leaf.id]: { s: "85" } } });
+  t.mock.timers.tick(100);
+  const { html } = tab.webview;
+
+  h.connect(undefined, home);
+  assert.ok(!tab.disposed);
+  assert.match(tab.messages.at(-1)!.status, /^Disconnected · States from .*\d/);
+  assert.equal(tab.messages.at(-1)?.offline, true);
+  assert.deepEqual(tab.messages.at(-1)?.values, ["85"]);
+  tab.send("home");
+  tab.send("copy");
+  assert.deepEqual(h.links, [], "asking the home waits");
+  assert.deepEqual(h.picked, [leaf.id], "copying does not");
+
+  // Hiding and showing the page while offline loses nothing.
+  t.mock.timers.tick(60_000);
+  tab.hide();
+  tab.visible = true;
+  tab.send("ready");
+  const offline = tab.messages.at(-1)!;
+  assert.deepEqual(offline.values, ["85"]);
+  assert.equal(offline.history?.end, now + 100, "the chart ends at the drop");
+
+  h.connect(home);
+  assert.match(tab.messages.at(-1)!.status, /^Connecting… · States from/);
+  h.subscriptions[1]({ a: { [leaf.id]: { s: "90" } } });
+  t.mock.timers.tick(100);
+  assert.equal(tab.messages.at(-1)?.status, "Live");
+  assert.deepEqual(tab.messages.at(-1)?.values, ["90"]);
+  assert.equal(tab.webview.html, html, "the page itself never reloads");
+  tab.send("home");
+  assert.deepEqual(h.links, ["entity/" + leaf.id]);
+  h.pages.dispose();
+});
+
+test("signing out closes entity pages at once, also when the home was offline", () => {
+  for (const offline of [false, true]) {
+    const h = host();
+    h.pages.entity(h.remote, leaf);
+    if (offline) h.connect(undefined, "https://one.example/");
+    assert.ok(!h.panels[0].disposed);
+    h.connect();
+    assert.ok(h.panels[0].disposed);
+  }
+});
+
+test("an entity that is not loaded yet after a restart keeps its page", () => {
+  const h = host();
+  h.pages.entity(h.remote, leaf);
+  const [tab] = h.panels;
+  tab.send("ready");
+  const catalog = (entities: { id: string; name: string }[]) =>
+    inventory(
+      targetRegistry({
+        floors: [],
+        areas: [],
+        devices: [],
+        labels: [],
+        entities,
+      }),
+      [],
+    );
+  h.pages.refresh(catalog([]));
+  assert.ok(!tab.disposed);
+  assert.match(tab.messages.at(-1)!.status, /no longer knows sensor\.battery/);
+  h.pages.refresh(catalog([{ id: leaf.id, name: "Battery" }]));
+  tab.send("ready");
+  assert.equal(tab.messages.at(-1)?.status, "Connecting…");
+  h.pages.dispose();
 });

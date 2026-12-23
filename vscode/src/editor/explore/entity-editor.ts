@@ -8,6 +8,7 @@ import { registerWatch } from "../watch/watch.ts";
 import { registerGraph } from "./xray/graph/panel.ts";
 import type { Focus } from "./xray/relationships.ts";
 import { browseXray } from "./xray/browser.ts";
+import { connectionLost } from "./xray/connection-lost.ts";
 import type { HomeData } from "../home/home-data.ts";
 import {
   commands,
@@ -26,7 +27,9 @@ import {
   validLinkId,
   type Destination,
 } from "../../connection/entity-link.ts";
+import type { Away } from "../../connection/away.ts";
 import type { Remote } from "../../connection/session.ts";
+import { tellAway } from "../away-notice.ts";
 import type { ResolveSource } from "../completion/source.ts";
 import { entityReference, type DocumentRef } from "../drafts/draft.ts";
 import { sourceEntity } from "./entity-at.ts";
@@ -78,6 +81,10 @@ export function registerEntities(
   actions: Actions,
 ) {
   let picking: AbortController | undefined;
+  // While the home is away, this is still the connection that filled the views.
+  let shown: Remote | undefined;
+  let away: Away | undefined;
+  const known = () => current() ?? shown;
   const graph = registerGraph(context);
   const firmware = firmwareNavigation(current, actions.linked, diagram);
   const tree = entityTree(
@@ -111,9 +118,14 @@ export function registerEntities(
   );
   async function openDevice(remote: Remote, id: string): Promise<void> {
     const catalog = await tree.load();
-    if (current() !== remote) return;
+    if (known() !== remote) return;
     const details = catalog?.deviceDetails(id);
-    if (details) pages.device(remote, details.target, details.leaves);
+    if (
+      details &&
+      !pages.device(remote, details.target, details.leaves) &&
+      away
+    )
+      await tellAway(away);
   }
   context.subscriptions.push(pages);
   const { watched } = tree;
@@ -129,21 +141,24 @@ export function registerEntities(
   function command(
     name: string,
     run: (remote: Remote, ...args: unknown[]) => Promise<unknown>,
+    // What only uses the rows on screen also works while the home is away.
+    offline = false,
   ) {
     return commands.registerCommand(
       "spook." + name,
       async (...args: unknown[]) => {
-        const remote = current();
-        if (!remote) return;
+        const remote = offline ? known() : current();
+        if (!remote) return away && tellAway(away);
         try {
           await run(remote, ...args);
         } catch (error) {
-          if (current() === remote)
+          if (current() === remote || (offline && known() === remote))
             void window.showErrorMessage(
               error instanceof Error
                 ? error.message
                 : t("Could not inspect this home."),
             );
+          else if (away) await tellAway(away);
         }
       },
     );
@@ -156,7 +171,7 @@ export function registerEntities(
 
   async function toggle(remote: Remote, id: string) {
     await watched.toggle(id);
-    if (remote === current() && watched.ids().includes(id))
+    if (remote === known() && watched.ids().includes(id))
       await commands.executeCommand("spook.watch.focus");
   }
 
@@ -182,12 +197,12 @@ export function registerEntities(
       id,
       kind: deviceName === undefined ? "entity" : "device",
       name: deviceName ?? tree.leaf(id)?.name,
-      data: actions.data(),
-      current: () => current() === remote,
-      inspect: (entity) => inspect(remote, entity),
-      dashboard: (dashboard) =>
-        actions.open(remote, { kind: "dashboard", id: dashboard }),
-      source: (owner, target) => actions.evidence(remote, owner, target),
+      data: actions.data,
+      current: (home) => current() === home,
+      inspect,
+      dashboard: (home, dashboard) =>
+        actions.open(home, { kind: "dashboard", id: dashboard }),
+      source: actions.evidence,
     });
   }
 
@@ -208,6 +223,9 @@ export function registerEntities(
               ...counts,
             )
         : undefined,
+      () => {
+        if (!current()) connectionLost(remote);
+      },
     );
     if (entity && current() === remote) await inspect(remote, entity);
   }
@@ -502,33 +520,52 @@ export function registerEntities(
     command("moveToArea", (_, node) =>
       organizeHome(tree, current, "move", node),
     ),
-    command("filterEntities", async () => tree.filter()),
-    command("groupEntities", async () => tree.group()),
-    command("refreshEntities", async () => tree.reload()),
+    command("filterEntities", async () => tree.filter(), true),
+    command("groupEntities", async () => tree.group(), true),
+    command(
+      "refreshEntities",
+      async () =>
+        away ? commands.executeCommand("spook.tryAgain") : tree.reload(),
+      true,
+    ),
     command("findHome", (remote) => choose(remote, "search")),
     command("findEntity", (remote) => choose(remote, "find")),
     command("inspectEntity", (remote) => choose(remote, "inspect")),
-    command("inspectTreeDevice", async (remote, node) => {
-      const device = tree.selectedDevice(node);
-      if (device) await openDevice(remote, device.id);
-    }),
-    command("inspectTreeEntity", async (remote, generation, id, watch) => {
-      if (
-        typeof generation !== "number" ||
-        typeof id !== "string" ||
-        !tree.clicked(generation, id)
-      )
-        return;
-      await tree.load();
-      if (watch) return inspect(remote, id);
-      const leaf = tree.clicked(generation, id);
-      if (leaf && current() === remote) pages.entity(remote, leaf);
-    }),
-    command("toggleWatch", async (remote, node) => {
-      if (!node) return choose(remote, "watch");
-      const id = tree.selected(node);
-      if (id) return toggle(remote, id);
-    }),
+    command(
+      "inspectTreeDevice",
+      async (remote, node) => {
+        const device = tree.selectedDevice(node);
+        if (device) await openDevice(remote, device.id);
+      },
+      true,
+    ),
+    command(
+      "inspectTreeEntity",
+      async (remote, generation, id, watch) => {
+        if (
+          typeof generation !== "number" ||
+          typeof id !== "string" ||
+          !tree.clicked(generation, id)
+        )
+          return;
+        if (watch && away) return tellAway(away);
+        await tree.load();
+        if (watch) return inspect(remote, id);
+        const leaf = tree.clicked(generation, id);
+        if (!leaf || known() !== remote) return;
+        if (!pages.entity(remote, leaf) && away) await tellAway(away);
+      },
+      true,
+    ),
+    command(
+      "toggleWatch",
+      async (remote, node) => {
+        if (!node) return away ? tellAway(away) : choose(remote, "watch");
+        const id = tree.selected(node);
+        if (id) return toggle(remote, id);
+      },
+      true,
+    ),
     command("openFirmware", async (_remote, node) => {
       if (!node) return firmware.open();
       const device = tree.selectedDevice(node);
@@ -584,10 +621,14 @@ export function registerEntities(
     command("openTreeEntity", (remote, node) =>
       openInHome(remote, "entity", tree.selected(node)),
     ),
-    command("copyEntityId", async (_remote, node) => {
-      const id = tree.selected(node);
-      if (id) await copy(id);
-    }),
+    command(
+      "copyEntityId",
+      async (_remote, node) => {
+        const id = tree.selected(node);
+        if (id) await copy(id);
+      },
+      true,
+    ),
     command("documentEntities", (remote) => documentEntities(remote, "list")),
     command("explainTarget", (remote) => documentEntities(remote, "explain")),
     command("compareTarget", (remote) => documentEntities(remote, "compare")),
@@ -624,12 +665,16 @@ export function registerEntities(
       await tree.load();
       if (current() === remote) await inspect(remote, id);
     },
-    connect(remote?: Remote, source?: HomeData) {
+    connect(remote?: Remote, source?: HomeData, lost?: Away) {
       picking?.abort();
-      graph.clear();
-      pages.disconnectExcept(remote);
-      tree.connect(remote, source);
-      watch.update(remote);
+      const home = (remote ?? lost)?.home;
+      away = lost;
+      if (remote || shown?.home !== home) shown = remote;
+
+      graph.changeHome(remote, home);
+      pages.changeHome(remote, home);
+      tree.connect(remote, source, lost);
+      watch.update(remote, lost);
     },
     registryChanged() {
       clearTimeout(timer);

@@ -129,19 +129,49 @@ test("retesting reports reduced access without raw failures or stale identity", 
   assert.doesNotMatch(h.html(), /Lee|private/);
 });
 
-test("discard the report and actions on session change, even for the same home", async () => {
+const settle = () => new Promise((resolve) => setImmediate(resolve));
+
+test("a report never comes from another session than the one it is about", async () => {
   const h = host();
   const first = h.show();
   h.state.current = { ...h.state.current };
   await first;
   assert.equal(h.html(), "");
+
   await h.show();
-  assert.equal(h.disposed(), 1);
   h.state.current = { ...h.state.current };
   await h.send("reconnect");
   assert.deepEqual(h.executed, []);
+
+  h.changed({ ...h.state.current, home: "https://other.example/" });
+  assert.equal(h.disposed(), 1);
+});
+
+test("the report stays open while the home is away, and is read again after", async () => {
+  const h = host();
+  await h.show();
+  const remote = h.state.current;
+  const { home, name } = remote;
+
+  h.state.current = undefined!;
+  h.changed(undefined, { home, name, since: 0, state: "reconnecting" });
+  assert.equal(h.disposed(), 0);
+  assert.match(h.html(), /Reconnecting to House/);
+  assert.doesNotMatch(h.html(), /Connected · \d+ ms|signOut/);
+  h.changed(undefined, { home, name, since: 0, state: "unanswered" });
+  assert.match(h.html(), /House is not answering/);
+  await h.send("test");
+  assert.deepEqual(h.executed, ["spook.tryAgain"]);
+
+  h.state.current = { ...remote };
   h.changed(h.state.current);
-  assert.equal(h.disposed(), 2);
+  await settle();
+  assert.match(h.html(), /Connected · \d+ ms/);
+  assert.equal(h.disposed(), 0);
+
+  h.changed(undefined, { home, name, since: 0, state: "reconnecting" });
+  h.changed();
+  assert.equal(h.disposed(), 1);
 });
 
 test("untrusted names render as text and hidden panels cannot run commands", async () => {

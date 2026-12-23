@@ -40,8 +40,7 @@ function fixture() {
   };
   const calls: unknown[] = [],
     errors: string[] = [],
-    statuses: string[] = [],
-    confirmations: string[] = [];
+    statuses: string[] = [];
   const responses = {
     options: { ...expected, labels: [night, hall, day] } as unknown,
     change: { entity_id: ref.id, labels: [hall, day] } as unknown,
@@ -86,15 +85,7 @@ function fixture() {
     );
     return items.slice(0, 2);
   };
-  window.showWarningMessage = (
-    message: string,
-    options: { modal: boolean; detail: string },
-    confirm: string,
-  ) => {
-    assert.equal(options.modal, true);
-    confirmations.push(message + "\n" + options.detail);
-    return confirm;
-  };
+  window.showWarningMessage = () => assert.fail("The labels were just chosen");
   registerLabelChange(
     { subscriptions: [] } as unknown as ExtensionContext,
     () => active,
@@ -108,22 +99,18 @@ function fixture() {
     responses,
     errors,
     statuses,
-    confirmations,
     disconnect() {
       active = undefined;
     },
   };
 }
 
-test("Explorer preselects current labels and confirms only additions and removals", async () => {
-  const { run, remote, calls, confirmations, statuses } = fixture();
+test("Explorer preselects current labels and changes them without asking again", async () => {
+  const { run, remote, calls, statuses } = fixture();
   await run({ ref, remote, traceKey: expected.key });
   assert.deepEqual(calls, [
     ["spook/editor/label_options", { entity_id: ref.id }],
     ["spook/editor/change_labels", { ...expected, labels: [day, hall] }],
-  ]);
-  assert.deepEqual(confirmations, [
-    "Change labels for script.welcome on My home?\nhttps://example.test/ha/\nAdd Daytime (day)\nRemove Night (night)",
   ]);
   assert.equal(statuses.length, 1);
 });
@@ -140,7 +127,7 @@ test("clearing all labels is different from cancelling a selection", async () =>
   assert.equal(statuses.length, 1);
 });
 
-test("cancelled or unchanged selections and ambiguous options never prompt or write", async () => {
+test("cancelled or unchanged selections and ambiguous options never write", async () => {
   for (const reason of [
     "cancel",
     "same",
@@ -151,7 +138,7 @@ test("cancelled or unchanged selections and ambiguous options never prompt or wr
     "wrong document",
     "stale",
   ]) {
-    const { run, calls, confirmations, responses, draft } = fixture();
+    const { run, calls, responses, draft } = fixture();
     if (reason === "cancel") window.showQuickPick = () => undefined;
     if (reason === "same")
       window.showQuickPick = (items: QuickPickItem[]) =>
@@ -176,17 +163,16 @@ test("cancelled or unchanged selections and ambiguous options never prompt or wr
     if (reason === "stale") draft.revision = "old";
     await run();
     assert.equal(calls.length, 1, reason);
-    assert.deepEqual(confirmations, [], reason);
   }
 });
 
-test("no change after a switch, save or cancellation during confirmation", async () => {
-  for (const reason of ["switch", "save", "cancel"]) {
+test("no change after a switch or save while the list is open", async () => {
+  for (const reason of ["switch", "save"]) {
     const { run, draft, calls, disconnect } = fixture();
-    window.showWarningMessage = () => {
+    window.showQuickPick = (items: QuickPickItem[]) => {
       if (reason === "switch") disconnect();
       if (reason === "save") draft.revision = "new";
-      return reason === "cancel" ? undefined : "Change Labels";
+      return items.slice(0, 2);
     };
     await run();
     assert.equal(calls.length, 1, reason);
@@ -226,11 +212,15 @@ test("a label with a joined emoji does not block changing labels", async () => {
   const cook = { id: "cook", name: "\u{1f9d1}\u200d\u{1f373} Cook\u202e" };
   f.responses.options = { ...expected, labels: [night, hall, cook] };
   f.responses.change = { entity_id: ref.id, labels: [night, hall, cook] };
-  window.showQuickPick = (items: QuickPickItem[]) => items;
+  let shown: string[] = [];
+  window.showQuickPick = (items: QuickPickItem[]) => {
+    shown = items.map(({ label }) => label);
+    return items;
+  };
   await f.run();
   assert.deepEqual(f.errors, []);
   assert.equal(f.calls.length, 2);
-  // Formatting characters could disguise what is confirmed.
-  assert.doesNotMatch(f.confirmations[0], /\p{Cf}/u);
-  assert.match(f.confirmations[0], /Cook \(cook\)/);
+  // Formatting characters could disguise what is chosen.
+  assert.doesNotMatch(shown.join(), /\p{Cf}/u);
+  assert.match(shown.join(), /Cook/);
 });

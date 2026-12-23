@@ -1,7 +1,7 @@
 import { AuthenticationError } from "../../src/protocol/handshake.ts";
 import { SetupRequired, diagnoseSetup } from "../../src/protocol/setup.ts";
 import assert from "node:assert/strict";
-import test from "node:test";
+import test, { type TestContext } from "node:test";
 import {
   Reconnect,
   resumable,
@@ -27,23 +27,118 @@ test("only HTTPS and loopback homes can reconnect without a network confirmation
     assert.equal(resumable(address), undefined);
 });
 
-test("bounded reconnect backoff includes short-lived connections", async () => {
+// A clock that moves on by exactly the pauses that are asked for.
+function pauses(t: TestContext) {
+  t.mock.timers.enable({ apis: ["Date"] });
   const waits: number[] = [];
   const retry = new Reconnect(async (ms) => {
-    waits.push(ms);
+    waits.push(ms / 1000);
+    t.mock.timers.tick(ms);
   });
+  return { retry, waits };
+}
+
+test("keep trying with growing pauses, and say so once the home does not answer", async (t) => {
+  const { retry, waits } = pauses(t);
+  const unanswered: boolean[] = [];
   let calls = 0;
-  const attempt = async () => {
-    calls++;
-    if (calls === 3) return remote;
-    throw editorError("disconnected");
-  };
-  assert.equal(await retry.run(true, attempt), remote);
-  assert.deepEqual(waits, [2000, 4000]);
-  assert.equal(await retry.run(false, attempt), undefined);
-  assert.equal(calls, 6);
-  assert.deepEqual(waits, [2000, 4000, 1000, 2000, 4000]);
+  const found = await retry.run(
+    false,
+    async () => {
+      if (++calls === 12) return remote;
+      throw editorError(calls % 2 ? "disconnected" : "timeout");
+    },
+    {
+      failed: (_, late) => unanswered.push(late),
+      stopped: () => assert.fail("gave up"),
+    },
+  );
+  assert.equal(found, remote);
+  assert.deepEqual(waits, [1, 2, 4, 8, 16, 30, 60, 60, 60, 60, 60, 60]);
+  // The first minute is a normal restart.
+  assert.equal(unanswered.indexOf(true), 5);
+  assert.equal(unanswered.lastIndexOf(false), 4);
 });
+
+test("a home that keeps dropping right after connecting does not cause a storm", async (t) => {
+  const { retry, waits } = pauses(t);
+  for (let i = 0; i < 8; i++) {
+    assert.equal(await retry.run(false, async () => remote), remote);
+    t.mock.timers.tick(5000);
+  }
+  assert.deepEqual(waits, [1, 2, 4, 8, 16, 30, 60, 60]);
+
+  // Once a connection lasts, the next drop is a normal one again.
+  t.mock.timers.tick(90_000);
+  await retry.run(false, async () => remote);
+  assert.equal(waits.at(-1), 1);
+});
+
+test("looking at the window tries again at once, but not over and over", async (t) => {
+  t.mock.timers.enable({ apis: ["setTimeout", "Date"] });
+  const settle = () => new Promise((resolve) => setImmediate(resolve));
+  const retry = new Reconnect();
+  let calls = 0;
+  void retry.run(false, async () => {
+    calls++;
+    throw editorError("disconnected");
+  });
+  await settle();
+  for (const pause of [1000, 2000, 4000, 8000, 16000, 30000]) {
+    t.mock.timers.tick(pause);
+    await settle();
+  }
+  assert.equal(calls, 6);
+
+  t.mock.timers.tick(5000);
+  retry.tryNow(2000);
+  await settle();
+  assert.equal(calls, 7);
+  retry.tryNow(2000);
+  await settle();
+  assert.equal(calls, 7);
+
+  // The pauses start short again, because somebody is waiting now.
+  t.mock.timers.tick(2000);
+  await settle();
+  assert.equal(calls, 8);
+
+  retry.cancel();
+  retry.tryNow();
+  t.mock.timers.tick(600_000);
+  await settle();
+  assert.equal(calls, 8);
+});
+
+test("looking at the window does not shorten the pauses of a home that keeps dropping", async (t) => {
+  t.mock.timers.enable({ apis: ["setTimeout", "Date"] });
+  const settle = () => new Promise((resolve) => setImmediate(resolve));
+  const retry = new Reconnect();
+  let calls = 0;
+  const open = async () => {
+    calls++;
+    return remote;
+  };
+  for (const pause of [1000, 2000, 4000]) {
+    const connected = retry.run(false, open);
+    t.mock.timers.tick(pause);
+    await connected;
+  }
+  const connected = retry.run(false, open);
+  t.mock.timers.tick(3000);
+  retry.tryNow(2000);
+  await connected;
+  assert.equal(calls, 4);
+
+  void retry.run(false, open);
+  t.mock.timers.tick(15_000);
+  await settle();
+  assert.equal(calls, 4);
+  t.mock.timers.tick(1000);
+  await settle();
+  assert.equal(calls, 5);
+});
+
 test("do not retry expired credentials, setup, permissions or invalid responses", async () => {
   for (const reason of [
     "unauthorized",
@@ -99,12 +194,12 @@ test("cancelled handshakes cannot supersede a manual selection", async () => {
   assert.equal(closed, true);
   assert.equal(session.current, remote);
 });
-test("only unexpected network failures trigger reconnection", async () => {
+test("a connection that ends by itself says which home it was, and why", async () => {
   const drops: string[] = [];
-  const session = new Session(
-    () => {},
-    (home) => drops.push(home),
-  );
+  const session = new Session((next, lost) => {
+    assert.ok(!next || !lost);
+    if (lost) drops.push(lost.remote.home + lost.reason);
+  });
   let drop: (reason?: string) => void = () => {};
   for (const reason of [
     "closed",
@@ -119,7 +214,17 @@ test("only unexpected network failures trigger reconnection", async () => {
     });
     drop(reason);
   }
-  assert.deepEqual(drops, [remote.home, remote.home]);
+  session.disconnect();
+  assert.deepEqual(
+    drops,
+    [
+      "closed",
+      "unauthorized",
+      "invalid_response",
+      "disconnected",
+      "timeout",
+    ].map((reason) => remote.home + reason),
+  );
 });
 
 test("resume during integration startup but stop for disabled or failed entries", async () => {
@@ -233,7 +338,7 @@ test("linked homes respect workspace pinning and the web editor's transport rule
   );
 });
 
-test("report definitive session, permission and compatibility errors and stop retrying", async () => {
+test("definitive session, permission and compatibility errors stop retrying", async () => {
   for (const code of [
     "client_too_old",
     "server_too_old",
@@ -241,8 +346,6 @@ test("report definitive session, permission and compatibility errors and stop re
     "unauthorized",
     "invalid_response",
     "auth_invalid",
-    "timeout",
-    "disconnected",
   ]) {
     const retry = new Reconnect(async () => {});
     const failure = Object.assign(new Error("private"), { code });
@@ -254,16 +357,10 @@ test("report definitive session, permission and compatibility errors and stop re
         if (++calls === 1) throw editorError("disconnected");
         throw failure;
       },
-      (error) => {
-        reports.push(error);
-      },
+      { stopped: (error) => void reports.push(error!) },
     );
-    const definitive =
-      code.endsWith("_too_old") ||
-      code === "unauthorized" ||
-      code === "auth_invalid";
-    assert.deepEqual(reports, definitive ? [failure] : [], code);
-    if (definitive) assert.equal(calls, 2);
+    assert.deepEqual(reports, [failure], code);
+    assert.equal(calls, 2);
   }
 });
 
@@ -274,7 +371,7 @@ test("a superseded reconnect cannot warn about an old handshake", async () => {
     async () => {
       throw editorError("client_too_old");
     },
-    () => assert.fail("stale warning"),
+    { stopped: () => assert.fail("stale warning") },
   );
   assert.equal(await retry.run(true, async () => remote), remote);
   await first;
@@ -297,7 +394,6 @@ test("guard refusal closes only the candidate and preserves the previous home", 
   const denied = new Error("account changed");
   const session = new Session(
     (next) => changes.push(next),
-    () => assert.fail("unexpected reconnect"),
     async (next, current) => {
       assert.ok(current());
       if (next === candidate) throw denied;
@@ -317,7 +413,6 @@ test("a superseded handshake never reaches the guard", async () => {
   const guarded: Remote[] = [];
   const session = new Session(
     () => {},
-    undefined,
     async (next) => {
       guarded.push(next);
     },
@@ -342,7 +437,6 @@ for (const reason of ["closed", "aborted", "superseded", "disconnect"]) {
     const { candidate, closes } = newCandidate();
     const session = new Session(
       (next) => changes.push(next),
-      () => assert.fail("unexpected reconnect"),
       async (next, current) => {
         if (next !== candidate) return;
         valid = current;
@@ -381,7 +475,7 @@ for (const reason of ["closed", "aborted", "superseded", "disconnect"]) {
   });
 }
 
-test("report installed integrations needing attention once and give a starting integration time to load", async () => {
+test("an integration that needs attention stops the retry, one that is starting does not", async () => {
   for (const failure of [
     new SetupRequired("inactive"),
     new SetupRequired("outdated"),
@@ -395,24 +489,19 @@ test("report installed integrations needing attention once and give a starting i
     await retry.run(
       true,
       async () => {
-        attempts++;
+        if (++attempts === 20) return remote;
         throw failure;
       },
-      (error) => {
-        reports.push(error);
-      },
+      { stopped: (error) => void reports.push(error!) },
     );
-    assert.equal(attempts, failure.starting ? 6 : 1);
-    assert.deepEqual(reports, failure.issue === "missing" ? [] : [failure]);
+    assert.equal(attempts, failure.starting ? 20 : 1);
+    assert.deepEqual(reports, failure.starting ? [] : [failure]);
   }
 });
 
 test("a saved login can expire while switching homes without cancelling the new connection", async () => {
   const changes: (Remote | undefined)[] = [];
-  const session = new Session(
-    (next) => changes.push(next),
-    () => assert.fail("unexpected reconnect"),
-  );
+  const session = new Session((next) => changes.push(next));
   let expire!: () => void;
   let disposed = 0;
   const first = await session.switchTo(
@@ -543,7 +632,6 @@ test(
     let drop!: (reason?: string) => void;
     const session = new Session(
       () => {},
-      undefined,
       async () => new Promise<void>(() => {}),
     );
     const pending = session.switchTo(async (closed) => {
@@ -567,7 +655,6 @@ test("a permanent rejection during the account check stops recovery", async () =
     let drop!: (reason: string) => void;
     const session = new Session(
       () => assert.fail("published a rejected candidate"),
-      undefined,
       async () => {
         drop(reason);
       },

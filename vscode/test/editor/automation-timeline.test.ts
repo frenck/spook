@@ -1,9 +1,15 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { runInNewContext } from "node:vm";
 import {
   automationScenario,
+  readAutomations,
   scenarioModel,
 } from "../../src/editor/copilot-behavior.ts";
+import {
+  followAutomation,
+  sameMoment,
+} from "../../src/editor/automation-timeline-follow.ts";
 import {
   timelinePage,
   timelineView,
@@ -81,7 +87,7 @@ test("opaque steps stop the projection and long durations stay in slider range",
 });
 test("the model and webview omit user data and do not load external content", () => {
   const model = compile();
-  const html = timelinePage(model);
+  const html = timelinePage() + JSON.stringify(timelineView(model, "restart"));
   assert.doesNotMatch(
     JSON.stringify(model) + html,
     /private|turn_on|alert\(1\)|binary_sensor/i,
@@ -110,4 +116,168 @@ test("the tool and slider use the same seven-day limit for default event times",
       event === "retrigger" ? /capacity/ : /cancelled/,
     );
   }
+});
+
+const list = `- id: "1"
+  alias: One
+  triggers: [{trigger: state}]
+  actions: [{delay: 10}]
+- alias: Two
+  triggers: [{trigger: state}]
+  actions: [{delay: 20}]
+- alias: Three
+  triggers: [{trigger: state}]
+  actions: [{delay: 30}]
+`;
+
+// Edits a text the way the editor reports it, and says who is followed after.
+function following(alias: string) {
+  let text = list;
+  const read = () => readAutomations(text, "automation");
+  const first = read()!.find(({ row }) => row.get("alias") === alias)!;
+  const automation = followAutomation(first, false);
+  return {
+    edit(old: string, next: string, whole = false) {
+      const rangeOffset = text.indexOf(old);
+      assert.notEqual(rangeOffset, -1, old);
+      const changed = text.replace(old, () => next);
+      automation.moved([
+        whole
+          ? { rangeOffset: 0, rangeLength: text.length, text: changed }
+          : { rangeOffset, rangeLength: old.length, text: next },
+      ]);
+      text = changed;
+    },
+    alias() {
+      return automation.find(read()!)?.get("alias");
+    },
+  };
+}
+
+test("a timeline follows its automation past edits above, inside and around it", () => {
+  const two = following("Two");
+  two.edit("- id:", "- alias: Zero\n  triggers: []\n  actions: []\n- id:");
+  assert.equal(two.alias(), "Two");
+  two.edit("alias: Two\n  triggers", "triggers");
+  assert.equal(two.alias(), undefined, "it lost its name, not its place");
+  two.edit("delay: 20", "delay: 25");
+  two.edit("  actions: [{delay: 25}]\n", "  actions: []\n  alias: Second\n");
+  assert.equal(two.alias(), "Second");
+  two.edit(
+    "- alias: Three",
+    "- alias: Between\n  triggers: [{trigger: state}]\n  actions: [{delay: 1}, {delay: 2}, {delay: 3}]\n- alias: Three",
+  );
+  assert.equal(two.alias(), "Second");
+});
+
+test("a removed automation is gone, not replaced by its neighbour", () => {
+  const removed =
+    "- alias: Two\n  triggers: [{trigger: state}]\n  actions: [{delay: 20}]\n";
+  const two = following("Two");
+  two.edit(removed, "");
+  assert.equal(two.alias(), undefined);
+  two.edit("- alias: Three", removed + "- alias: Three");
+  assert.equal(two.alias(), "Two", "undo brings it back");
+});
+
+test("an ID is stronger than a place, and survives a rewrite of the whole text", () => {
+  const one = following("One");
+  one.edit("alias: One", "alias: First", true);
+  assert.equal(one.alias(), "First");
+  one.edit('id: "1"', 'id: "12"');
+  assert.equal(one.alias(), "First", "typing in the ID keeps the place");
+
+  const three = following("Three");
+  three.edit("alias: Two", "alias: Second", true);
+  assert.equal(three.alias(), "Three", "without an ID the name decides");
+});
+
+test("YAML that cannot be read is not the same as no automations", () => {
+  assert.equal(readAutomations("- alias: [", "automation"), undefined);
+  assert.deepEqual(readAutomations("", "automation"), []);
+  assert.deepEqual(readAutomations("- plain", "automation"), []);
+});
+
+test("the chosen moment stays in its step when the time before it changes", () => {
+  const model = (hold: number, first: number, second: number) =>
+    compile(
+      yaml
+        .replace('"00:02:00"', String(hold))
+        .replace("delay: 30", `delay: ${first}\n  - delay: ${second}`),
+    );
+  const before = model(10, 30, 60);
+  // Five seconds into the second delay, after a hold of 10.
+  assert.equal(sameMoment(before, model(20, 30, 60), false, 45), 55);
+  assert.equal(sameMoment(before, model(20, 30, 60), true, 35), 35);
+  assert.equal(sameMoment(before, model(10, 30, 4), false, 45), 42);
+  assert.equal(sameMoment(before, model(10, 30, 60), false, 101), 101);
+  assert.equal(sameMoment(before, model(10, 30, 70), false, 101), 111);
+  assert.equal(sameMoment(before, compile(yaml), false, 5), 5);
+});
+
+test("the timeline page keeps its choice and does not repeat what it said", () => {
+  const writes: string[] = [];
+  const nodes = new Map<string, any>();
+  const node = (query: string) => {
+    if (!nodes.has(query)) {
+      let text = "";
+      nodes.set(query, {
+        get textContent() {
+          return text;
+        },
+        set textContent(value: string) {
+          text = value;
+          writes.push(value);
+        },
+        setAttribute() {},
+        replaceChildren() {},
+        append() {},
+      });
+    }
+    return nodes.get(query);
+  };
+  const messages: unknown[] = [];
+  let receive!: (event: { data: unknown }) => void;
+  runInNewContext(
+    timelinePage().match(/<script[^>]*>([\s\S]*?)<\/script>/)![1],
+    {
+      acquireVsCodeApi: () => ({
+        postMessage: (data: unknown) => messages.push(data),
+        getState() {},
+        setState() {},
+      }),
+      document: { querySelector: node, createElement: () => node("new") },
+      scrollTo() {},
+      window: {
+        addEventListener(name: string, handler: typeof receive) {
+          if (name === "message") receive = handler;
+        },
+      },
+    },
+  );
+  assert.deepEqual(messages, ["ready"]);
+
+  const model = compile();
+  const packet = (at: number, note = "") => ({
+    data: { ...timelineView(model, "retrigger", at), asked: at, note },
+  });
+  receive(packet(15));
+  assert.equal(node("select").value, "retrigger", "a reloaded page catches up");
+  assert.equal(node("input").value, 15);
+
+  // An edit arrives while somebody drags the slider to 20.
+  node("input").valueAsNumber = 20;
+  node("input").oninput();
+  receive(packet(15, "Broken"));
+  assert.equal(node("input").value, 15);
+  assert.equal(node("#note").textContent, "Broken");
+  receive(packet(20, "Broken"));
+  assert.equal(node("input").value, 20);
+
+  writes.length = 0;
+  receive(packet(20, "Broken"));
+  assert.deepEqual(
+    writes.filter((text) => text === "Broken"),
+    [],
+  );
 });

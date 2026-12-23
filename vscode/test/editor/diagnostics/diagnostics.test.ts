@@ -663,6 +663,51 @@ test("disconnecting empties the tree and stops listening", async () => {
   assert.ok(h.subscriptions.every((sub) => sub.stopped));
 });
 
+test("repairs and logs stay on screen while the home is away, and refresh in place", async () => {
+  const h = host();
+  const remote = h.remote("one");
+  h.update(remote);
+  h.show(true);
+  await h.settle();
+  const ids = () =>
+    h
+      .roots()
+      .flatMap((root) => [root, ...h.rows(root)])
+      .map((node) => h.describe(node).id);
+  const before = ids();
+  const row = h.rows(h.roots()[1])[0];
+  await h.command("spook.showDiagnostic")(
+    ...h.describe(row).command!.arguments,
+  );
+  const requests = h.requests.length;
+
+  const { home, name } = remote;
+  h.update(undefined, { home, name, since: 0, state: "reconnecting" });
+  await h.settle();
+  assert.deepEqual(ids(), before);
+  assert.ok(!h.panel.closed);
+  assert.equal(h.view.description, "one");
+  await h.command("spook.openDiagnosticsInHome")(row);
+  await h.action("home");
+  assert.deepEqual(h.external, []);
+  assert.equal(h.messages.length, 2);
+  assert.match(h.messages[0], /one is not connected/);
+  assert.equal(h.requests.length, requests);
+
+  h.update({ ...remote });
+  assert.deepEqual(ids(), before);
+  await h.settle();
+  assert.equal(h.requests.length, 2 * requests);
+  assert.deepEqual(ids(), before);
+  assert.ok(!h.panel.closed);
+
+  h.update(undefined, { home, name, since: 0, state: "reconnecting" });
+  h.update();
+  assert.deepEqual(h.roots(), []);
+  assert.ok(h.panel.closed);
+  h.dispose();
+});
+
 test("Studio uses the configured browser address and rejects stale or invalid destinations", async () => {
   const h = host();
   const studio = {

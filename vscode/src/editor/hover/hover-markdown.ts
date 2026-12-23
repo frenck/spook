@@ -37,7 +37,8 @@ export async function hoverImage(data: HomeData, card: HoverCard, id: string) {
   return cardImage(data, icon, 20);
 }
 
-// Only the layout and local icons are Markdown. Home-provided text stays inert.
+// The answer in the first line, then why, and only then the details. Only the
+// layout and local icons are Markdown. Home-provided text stays inert.
 export function cardMarkdown(card: HoverCard, image?: string) {
   const icon = image ? `![](${image})` : `$(${cardIcon(card)})`;
   const content = new MarkdownString(icon + " **", true);
@@ -56,9 +57,9 @@ export function cardMarkdown(card: HoverCard, image?: string) {
       .appendMarkdown(`  \n![](data:image/svg+xml;base64,${swatch}) `)
       .appendText(label + " · " + color);
   }
-  if (card.id) content.appendMarkdown("  \n").appendText(compact(card.id, 100));
   if (card.description)
     content.appendMarkdown("\n\n").appendText(compact(card.description, 240));
+  if (card.id) content.appendMarkdown("  \n").appendText(compact(card.id, 100));
   let separator = "\n\n---\n\n";
   function row(prefix: string, value?: string) {
     if (!value) return;

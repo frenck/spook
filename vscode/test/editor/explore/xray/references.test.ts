@@ -131,6 +131,7 @@ test("reject unrelated responses and unsafe IDs and flag unavailable results", a
     assert.deepEqual(await xrayReferences(fixture(value).remote, id), {
       hits: [],
       truncated: true,
+      failed: true,
     });
   }
   const { remote } = fixture({
@@ -146,6 +147,7 @@ test("reject unrelated responses and unsafe IDs and flag unavailable results", a
   assert.deepEqual(await xrayReferences(remote, id), {
     hits: [],
     truncated: false,
+    unread: [],
   });
 });
 
@@ -191,4 +193,27 @@ test("Dutch reference evidence translates the role and route but keeps the area 
   const { hits } = await xrayReferences(remote, id);
   assert.equal(hits[0].role, "Voorwaarde");
   assert.equal(hits[0].via, "ruimte Kitchen");
+});
+
+test("say what was not read, and tell that apart from a question without an answer", async () => {
+  const { remote } = fixture({
+    thing,
+    uses: {},
+    not_read: {
+      dashboards_not_loaded: ["rooms"],
+      dashboards_drawn_by_home_assistant: ["home", "map"],
+      disabled: { automation: 2, script: 1 },
+      unsure: [{ id: "script.other" }],
+    },
+  });
+  const partial = await xrayReferences(remote, id);
+  assert.equal(partial.failed, undefined);
+  assert.deepEqual(partial.unread, [
+    "1 dashboard that did not load",
+    "2 dashboards that Home Assistant draws itself",
+    "3 disabled automations and scripts",
+    "1 item that could not be read in full",
+  ]);
+  const failed = await xrayReferences(fixture(new Error("lost")).remote, id);
+  assert.equal(failed.failed, true);
 });

@@ -17,6 +17,7 @@ import {
   type FileChangeEvent,
   type FileSystemProvider,
 } from "vscode";
+import type { Away } from "../../connection/away.ts";
 import type { Remote } from "../../connection/session.ts";
 import { validPath } from "./model.ts";
 import { readShared, SharedFileRevoked } from "./protocol.ts";
@@ -55,11 +56,16 @@ export function registerSharedFiles(
   const encoder = new TextEncoder();
   let connected: Remote | undefined;
   let authority: string | undefined;
+  let away: Away | undefined;
 
   function check(remote: Remote | undefined, id: string | undefined) {
     if (!workspace.isTrusted)
       throw FileSystemError.NoPermissions(
         t("Trust this workspace to open shared files."),
+      );
+    if (away && id === authority)
+      throw FileSystemError.Unavailable(
+        t("{0} is not connected. Try again when it is back.", away.name),
       );
     if (
       !remote ||
@@ -165,7 +171,16 @@ export function registerSharedFiles(
     rename: denyWrite,
   };
 
-  function update(remote?: Remote) {
+  function update(remote?: Remote, lost?: Away) {
+    // A drop takes no access away. The open text stays, and only the home
+    // can say afterwards whether it still shares the file.
+    away = connected && lost;
+    if (away) return;
+    if (remote && remote !== connected && remote.home === connected?.home) {
+      connected = remote;
+      return refresh();
+    }
+
     const changed = connected !== remote;
     if (changed) {
       connected = remote;

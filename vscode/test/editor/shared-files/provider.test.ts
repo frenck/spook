@@ -4,6 +4,7 @@ import assert from "node:assert/strict";
 import { registerHooks } from "node:module";
 import test, { type TestContext } from "node:test";
 import type { ExtensionContext, FileSystemProvider, Uri } from "vscode";
+import type { Away } from "../../../src/connection/away.ts";
 import type { Remote } from "../../../src/connection/session.ts";
 
 const api =
@@ -83,6 +84,13 @@ hooks.deregister();
 
 const path = "themes/summer.yaml";
 const other = "dashboards/bedroom.yaml";
+
+const away = (state: Away["state"], home = "https://example.test"): Away => ({
+  home,
+  name: "Canal House",
+  since: 0,
+  state,
+});
 
 function setup() {
   const { workspace, window, state } = mock;
@@ -241,6 +249,53 @@ test("a reconnect never reuses a grant, even for the same home", async () => {
   assert.throws(() => provider.stat(uri));
   assert.equal(state.closed.length, 1);
 });
+
+test("a drop keeps the tab and its text, and reads it again when the same home is back", async () => {
+  const { files, remote, state, provider, shown, switchTo } = setup();
+  await files.open(remote, path);
+  const uri = shown();
+  switchTo();
+  files.update(undefined, away("reconnecting"));
+  // The retry telling how it goes is not a goodbye either.
+  files.update(undefined, away("unanswered"));
+  assert.deepEqual(state.closed, []);
+  assert.deepEqual(state.events, []);
+  await assert.rejects(
+    async () => provider.readFile(uri),
+    /Canal House is not connected/,
+  );
+  assert.equal(state.reads.length, 1);
+
+  const back = { ...remote };
+  switchTo(back);
+  files.update(back);
+  assert.deepEqual(state.closed, []);
+  assert.deepEqual(state.events, [{ type: 1, uri }]);
+  state.read = () => "name: autumn";
+  assert.equal(
+    new TextDecoder().decode(await provider.readFile(uri)),
+    "name: autumn",
+  );
+});
+
+for (const [how, next] of [
+  ["a goodbye", undefined],
+  ["another home", "https://other.test"],
+] as const) {
+  test(`${how} closes shared files, also while their home is away`, async () => {
+    const { files, remote, state, provider, shown, switchTo } = setup();
+    await files.open(remote, path);
+    const uri = shown();
+    switchTo();
+    files.update(undefined, away("reconnecting"));
+    const other = next && { ...remote, home: next };
+    switchTo(other);
+    files.update(other);
+    assert.equal(state.closed.length, 1);
+    assert.deepEqual(state.events, [{ type: 3, uri }]);
+    assert.throws(() => provider.stat(uri));
+  });
+}
 
 test("a transient failure keeps the grant and concurrent refreshes share the read", async () => {
   const { files, remote, state, provider, shown } = setup();
@@ -685,6 +740,108 @@ test("remote watches share polling, protect dirty buffers and stop with the sess
   await poll();
   assert.equal(lists, old + 1);
   workspace.textDocuments = [];
+});
+
+test("remote files keep their tab and text during a drop, and are never saved by it", async (t) => {
+  const poll = mockPolling(t);
+  const { workspace, Uri, state, window } = mock;
+  const root = Uri.from({
+    scheme: "spook-config",
+    authority: "home-test",
+    path: "/example/config",
+  });
+  const file = Uri.joinPath(root, "configuration.yaml");
+  const scripts = Uri.joinPath(root, "scripts.yaml");
+  const home = "https://example.test/";
+  workspace.workspaceFolders = [{ uri: root }];
+  workspace.textDocuments = [];
+  workspace.isTrusted = true;
+  const tabs = [
+    { input: new mock.TabInputText(file), isDirty: false },
+    { input: new mock.TabInputText(scripts), isDirty: true },
+  ];
+  window.tabGroups.all = [{ tabs: [...tabs] }];
+  Object.assign(state, { events: [], closed: [] });
+  const context = {
+    subscriptions: [],
+    globalState: { get: () => [{ home, uri: root.toString() }] },
+  } as unknown as ExtensionContext;
+  t.after(() => {
+    workspace.textDocuments = [];
+    for (const item of context.subscriptions) item?.dispose?.();
+  });
+  const requests: { path?: string; save?: { text: string } }[] = [];
+  const paths = ["configuration.yaml", "scripts.yaml"];
+  let text = "a: 1";
+  const remote = {
+    home,
+    name: "Canal House",
+    client: {
+      result: { capabilities: ["editor.configuration_files"] },
+      async request(_command: string, payload: (typeof requests)[number]) {
+        requests.push(payload);
+        if (!payload.path) return { files: paths, writable: paths };
+        return payload.save ? { revision: "a".repeat(64) } : { text };
+      },
+    },
+  } as unknown as Remote;
+  let active: Remote | undefined = remote;
+  const update = registerConfigurationFiles(context, () => active);
+  update(remote);
+  const provider = state.provider;
+  await provider.readFile(file);
+  await provider.readFile(scripts);
+  workspace.textDocuments = [
+    { uri: file, isDirty: false, version: 1, getText: () => "a: 1" },
+    { uri: scripts, isDirty: true, version: 2, getText: () => "a: mine" },
+  ];
+  provider.watch(root, { recursive: true });
+  const save = () =>
+    provider.writeFile(scripts, new TextEncoder().encode("a: mine"), {
+      overwrite: true,
+      create: false,
+    });
+
+  active = undefined;
+  update(undefined, away("reconnecting", home));
+  assert.deepEqual(state.closed, []);
+  assert.deepEqual(await poll(), [], "nothing is said to be gone");
+  const before = requests.length;
+  await assert.rejects(save(), /not saved. Your changes stay in the editor/);
+  await assert.rejects(provider.readFile(file), /Canal House is not connected/);
+  assert.equal(requests.length, before);
+
+  text = "a: 2";
+  active = { ...remote };
+  update(active);
+  assert.deepEqual(state.closed, []);
+  assert.deepEqual(
+    state.events,
+    [
+      { type: 1, uri: root },
+      { type: 1, uri: file },
+    ],
+    "the unsaved file is left alone",
+  );
+  assert.ok(
+    requests.every(({ save }) => !save),
+    "a failed save is not sent again by itself",
+  );
+  assert.equal(new TextDecoder().decode(await provider.readFile(file)), "a: 2");
+  await save();
+  assert.equal(requests.at(-1)?.save?.text, "a: mine");
+
+  active = undefined;
+  update(undefined, away("reconnecting", home));
+  state.events = [];
+  update();
+  assert.deepEqual(state.closed, [tabs[0]], "a goodbye closes clean tabs");
+  assert.ok(
+    state.events.some(
+      (event: { type: number; uri: Uri }) =>
+        event.type === 3 && event.uri.toString() === file.toString(),
+    ),
+  );
 });
 
 for (const scenario of [

@@ -39,7 +39,7 @@ export async function checkStateFix(page) {
 sequence: [{condition: template, value_template: "{{ is_state('input_boolean.sleep_mode', 'On') }}"}]`);
   await page
     .locator(".statusbar-item:visible")
-    .filter({ hasText: "Save to Home Assistant" })
+    .filter({ hasText: "Save to Test Home" })
     .first()
     .waitFor();
   const original = line(/sleep_mode',\s*'On'/);
@@ -90,7 +90,7 @@ sequence:
     state: onn`);
   await page
     .locator(".statusbar-item:visible")
-    .filter({ hasText: "Save to Home Assistant" })
+    .filter({ hasText: "Save to Test Home" })
     .first()
     .waitFor();
   const typo = line(/state:\s+onn/);

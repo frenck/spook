@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import type { Away } from "../../../src/connection/away.ts";
 import type { Remote } from "../../../src/connection/session.ts";
 import {
   createOperations,
@@ -220,16 +221,87 @@ test("a restart is done when the home comes back on a new connection", async () 
     },
   };
   const { ui, seen } = person({ confirm: true });
-  await createOperations(() => selected, ui, clock).restartHome();
+  await createOperations(
+    () => selected,
+    ui,
+    clock,
+    () =>
+      selected
+        ? undefined
+        : { home: next.remote.home, name: "Home", state: "reconnecting" },
+  ).restartHome();
   assert.deepEqual(serviceCalls(first.calls), ["homeassistant.restart"]);
   assert.deepEqual(seen.updates, [
     "Restart accepted. Waiting for Home to come back…",
+    "Reconnecting to Home",
   ]);
   assert.equal(seen.notices[0]?.level, "info");
   assert.match(
     seen.notices[0]?.message ?? "",
     /restarted and VS Code is connected/,
   );
+});
+
+test("the waiting for a restart follows the real retry to its end", async () => {
+  const live = fakeRemote(() => ({})).remote;
+  const steps: { remote?: Remote; state?: Away["state"] }[] = [
+    { state: "reconnecting" },
+    { state: "unanswered" },
+    { remote: { ...live, starting: true } },
+    { remote: live },
+  ];
+  let step: (typeof steps)[number] = {};
+  const original = fakeRemote(() => {
+    step = steps.shift()!;
+    return {};
+  }).remote;
+  step = { remote: original };
+  const { ui, seen } = person({ confirm: true });
+  await createOperations(
+    () => step.remote,
+    ui,
+    {
+      ...instantClock,
+      sleep: async () => {
+        step = steps.shift() ?? step;
+      },
+    },
+    () =>
+      step.state && { home: original.home, name: "Home", state: step.state },
+  ).restartHome();
+  assert.deepEqual(seen.updates, [
+    "Restart accepted. Waiting for Home to come back…",
+    "Reconnecting to Home",
+    "Home is not answering",
+    "Home is starting",
+  ]);
+  assert.equal(seen.notices.length, 1);
+  assert.equal(seen.notices[0].level, "info");
+});
+
+test("a restart never says the home is back when it is not", async () => {
+  for (const [state, starting, words] of [
+    ["stopped", false, /not connected. Connect again from Spook/],
+    ["unanswered", false, /has not come back yet. Spook keeps trying/],
+    [undefined, true, /still starting/],
+  ] as const) {
+    let current: Remote | undefined;
+    const { remote } = fakeRemote(() => {
+      current = starting ? { ...remote, starting } : undefined;
+      return {};
+    });
+    current = remote;
+    const { ui, seen } = person({ confirm: true });
+    await createOperations(
+      () => current,
+      ui,
+      instantClock,
+      () => state && { home: remote.home, name: "Home", state },
+    ).restartHome();
+    assert.equal(seen.notices[0].level, "warning");
+    assert.match(seen.notices[0].message, words);
+    assert.doesNotMatch(seen.notices[0].message, /restarted/);
+  }
 });
 
 test("a refused restart says Home Assistant kept running", async () => {

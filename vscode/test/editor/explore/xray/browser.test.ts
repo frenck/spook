@@ -86,3 +86,60 @@ test("X-ray passes only relationship counts to the chat draft", async () => {
   );
   assert.deepEqual(summary, ["Entity", "Used by ×2"]);
 });
+
+test("browsing offers to try again and only says none after a complete answer", async () => {
+  const answers = [
+    new Error("lost"),
+    { not_read: { disabled: { script: 1 } } },
+    {},
+  ];
+  const home = {
+    client: {
+      result: { capabilities: ["xray.browse"] },
+      async request() {
+        const answer = answers.shift();
+        if (answer instanceof Error) throw answer;
+        return { thing: { entity_id: lamp }, uses: {}, ...answer };
+      },
+    },
+  } as unknown as Remote;
+  const seen: string[] = [];
+  window.showQuickPick = (
+    items: (Item & { description?: string })[],
+    { placeHolder }: { placeHolder: string },
+  ) => {
+    seen.push(placeHolder);
+    return items.find((item) => item.action === "again");
+  };
+  await browseXray(home, lamp, () => true);
+  assert.deepEqual(seen, [
+    "Spook could not read what uses this.",
+    "Nothing found in what Spook could read.",
+    "No relationships found",
+  ]);
+});
+
+test("browsing says it when the connection is lost while reading", async () => {
+  window.showQuickPick = () => assert.fail("There is nothing to pick from");
+  let current = true;
+  let told = 0;
+  const home = {
+    client: {
+      result: { capabilities: ["xray.browse"] },
+      async request() {
+        current = false;
+        throw new Error("disconnected");
+      },
+    },
+  } as unknown as Remote;
+  await browseXray(
+    home,
+    lamp,
+    () => current,
+    undefined,
+    undefined,
+    undefined,
+    () => told++,
+  );
+  assert.equal(told, 1);
+});

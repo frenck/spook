@@ -105,7 +105,7 @@ export function documentManagement(
     await save(doc, draft, expected);
   }
 
-  async function remove(doc: TextDocument, draft: Draft) {
+  async function remove(doc: TextDocument, draft: Draft): Promise<void> {
     const { remote, name, check, version } = await prepare(
       doc,
       draft,
@@ -125,7 +125,9 @@ export function documentManagement(
       ...(impact?.result.hits.length
         ? [{ title: t("Review References"), id: "review" }]
         : []),
+      ...(impact ? [] : [{ title: t("Check Again"), id: "again" }]),
     );
+    if (confirmed?.id === "again") return remove(doc, draft);
     if (confirmed?.id === "review" && impact) {
       check();
       await review(remote, impact.query, impact.result);

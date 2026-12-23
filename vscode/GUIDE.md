@@ -137,7 +137,8 @@ replace the selected entries there or start a new draft. Review the YAML
 before saving. Capturing a scene leaves your devices alone.
 
 Saving a managed scene reloads scenes in Home Assistant. This clears temporary
-scenes created with `scene.create`, so Spook asks before saving. Opening or
+scenes created with `scene.create`, so Spook asks before the first one you save
+in a window. **Save and Don’t Ask Again** remembers your answer. Opening or
 saving a scene does not activate it. **YAML file** opens the matching entry
 in a trusted, linked configuration folder by its explicit scene ID.
 **Inspect only** means Spook cannot verify an editable source, as with temporary
@@ -189,7 +190,7 @@ automation and script icons can change while you edit YAML. Save dashboard
 edits first because Home Assistant tracks the icon and YAML together.
 
 Right-click a managed automation or script and choose **Change Labels…** to
-review its labels. Check or uncheck labels, then confirm the changes.
+review its labels. Check or uncheck labels, then choose **OK**.
 These are labels assigned directly to the document. Use the filter in the
 home view menu to find documents by name, ID, category, label or status.
 The filter only affects this view.
@@ -250,7 +251,7 @@ and choose **Spook: Refresh Local Drafts**. With a draft selected, press
 | ----------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Home (your home’s name) | Edit managed automations, scripts, dashboards and scenes.                                                                                                                                                                                 |
 | Devices and Entities    | Browse the house, inspect an entity or watch it change.                                                                                                                                                                                   |
-| In This Document        | Jump to YAML, check problems, explore targets and open recent runs. Pin the outline while working in another editor.                                                                                                                     |
+| In This Document        | Jump to YAML, check problems, explore targets and open recent runs. Pin the outline while working in another editor.                                                                                                                      |
 | Local Drafts            | Open, compare or discard unpublished edits grouped by home, even while disconnected.                                                                                                                                                      |
 | Watch                   | Follow pinned entities and selected Jinja templates.                                                                                                                                                                                      |
 | Automation Runs         | Expand an automation to see up to 25 recent runs. Open a trace or use the pencil to edit the automation.                                                                                                                                  |
@@ -460,6 +461,12 @@ for the exact reference in the current draft. If several lines match,
 choose one. Edited drafts and indirect relationships may have no literal
 match. **Refresh** reads the latest saved relationships.
 
+When Spook could not read everything, X-ray lists what it did not check
+and offers **Try Again**. Only a complete check says that nothing was
+found. If the connection drops, an open graph and inspector keep what
+they had and say from what time it is. Signing out or changing homes
+clears them.
+
 ### Follow an ESPHome device
 
 Right-click an ESPHome device in the Entities tree and choose **Open ESPHome
@@ -644,8 +651,9 @@ Shared YAML File…** in the Command Palette or the home view
 menu. Select a file to read its source, including comments and whitespace.
 The editor opens it read-only. Use **Refresh Shared YAML Files** to check
 for changes. Returning focus to the window also requests a refresh.
-Disconnecting closes the shared file tabs. Use a linked or mounted folder
-when you need to edit source files.
+Disconnecting closes the shared file tabs. When the connection drops, they
+stay open and are read again once the home is back. Use a linked or mounted
+folder when you need to edit source files.
 
 ### Share selected files from a home
 
@@ -1010,8 +1018,10 @@ Offline editing continues to work.
   the file. Comments, template strings and tagged inputs are left alone.
 
 Spook downloads catalogs and requests details for known actions, platforms
-and icons. Live checks send supported triggers, conditions and template expressions,
-including unsaved edits, to the linked home. Running **Explain Target…** sends the selected target’s
+and icons. Checks send the automation, script or template you work on to the linked home
+when you open or change it, including unsaved edits. Turn off `spook.checks.askHome` to stop them.
+Live results send supported triggers, conditions and template expressions. Set
+`spook.live.feedback` to `off` to stop those. Running **Explain Target…** sends the selected target’s
 literal IDs, including unsaved edits, to the linked home. Secret values stay local.
 Saving still writes to the file. **Spook: Unlink Configuration from Home
 Assistant…** removes the folder link even when disconnected.
@@ -1206,7 +1216,8 @@ Text search ignores case. Entity references use exact IDs and skip YAML
 comments. Dynamic expressions can still hide dependencies. Saved file
 search requires `editor.search` and returns up to 100 files or 2 MiB per
 query. Spook shows up to 500 managed matches, 1,000 linked locations and
-500 X-ray results. The picker flags incomplete sources.
+500 X-ray results. The picker names the sources it could not read and
+offers **Try Again**.
 
 ## Check and repair targets
 
@@ -1276,13 +1287,31 @@ If a selected file changes before applying, start a new review.
 
 ## Reconnection and recovery
 
-On desktop, Spook can reuse your saved OAuth session after a connection
-drop. In a trusted workspace with a folder, it also remembers the last
-home you connected to when the window reloads. Automatic connections
-require HTTPS or loopback. Disconnect to stop automatic reconnection.
+You can restart Home Assistant while you work. When the connection drops,
+the sidebar, your open tabs and what you selected stay where they are.
+Spook says once, above the first view on screen, that it is reconnecting and
+from what time the information is. States in the lists read **Was on**
+instead of **on**. When the home is back, everything refreshes in place.
+
+Spook keeps trying, with pauses that grow to a minute, and tries at once
+when you return to the window. After a minute without an answer, the status
+bar says so. Select it, or run **Spook: Try Again**, to try right away.
+A home that keeps dropping the connection gets the longer pauses too.
+
+An unsaved remote file cannot be saved while its home is away. The save
+fails, and your changes stay in the editor. Save again when the home is
+back. Spook never does that for you.
+
+On desktop, Spook reuses your saved OAuth session to reconnect. In a trusted
+workspace with a folder, it also remembers the last home you connected to
+when the window reloads. Automatic connections require HTTPS or loopback.
+For a home on plain HTTP, or with a pasted access token, choose
+**Spook: Try Again** yourself. Disconnect to stop automatic reconnection.
+Disconnecting, signing out or switching homes clears what the sidebar showed
+and closes the remote files without unsaved changes.
 
 If Home Assistant rejects a saved session during automatic reconnection,
-Spook stops retrying. Choose **Sign In** in the notification to sign in
+Spook stops retrying and disconnects. Choose **Sign In** in the notification to sign in
 again to the same home. If you see “Home Assistant rejected the app session”
 in Studio Code Server, back up any unpublished drafts, then restart Studio
 Code Server from **Settings → Apps** in Home Assistant.
@@ -1311,8 +1340,8 @@ Use separate operating system accounts on shared computers.
 
 Run **Spook: Show Local Drafts** to see unpublished work in the sidebar.
 Expand a home and select a draft to reopen it. **Unsaved changes** means
-the latest edit is in the editor buffer. **Saved locally** means VS Code
-keeps a recovery copy. Neither status confirms a save to Home Assistant.
+the latest edit is in the editor buffer. **Kept as a draft** means VS Code
+keeps a recovery copy. Neither one is in Home Assistant yet.
 Use the diff icon to compare with the saved version, or right-click to discard
 changes after confirmation. A draft marked **Creation unconfirmed** may
 already exist on the home. Check there before creating another copy.
@@ -1362,7 +1391,7 @@ lists the missing copy. On desktop, check your keychain. Choose **Retry**. Choos
 the local recovery link and leaves Home Assistant unchanged. For a new draft,
 check whether it already exists in Home Assistant before creating it again.
 
-Select **Local draft** in the status bar or run **Spook: Compare with Saved**
+Run **Spook: Compare with Saved** or use **Compare** on the editor toolbar
 to review your changes. Offline, Spook compares with the exact text you
 started with. If Home Assistant changed since then, choose between what it
 has now and what you started with.
@@ -1377,8 +1406,8 @@ Assistant and may include sensitive data. Closing the last draft tab,
 disconnecting or turning off `spook.drafts.undoSave` clears this history.
 Close any open comparison tabs separately.
 
-Run **Spook: Review Previous Revision** to compare the saved configuration
-with its predecessor. Choose **Restore Locally** to bring it back as a
+Run **Spook: Review Previous Revision**, or select the message about your save
+in the status bar, to compare the saved configuration with its predecessor. Choose **Restore Locally** to bring it back as a
 draft. Spook rechecks the saved revision before restoring. Review the
 result, then save separately to publish it.
 
@@ -1402,6 +1431,11 @@ asking.
 
 ## Inline diagnostics
 
+A problem you are just making waits. Spook says nothing about the line you are
+typing on until you leave it, or stop typing for two seconds. A problem that was
+there already stays where it is. Saving, or running a check yourself, shows
+everything at once.
+
 Spook shows one message beside each affected line. Errors take priority over
 warnings. Open **Problems** for the full list. Spook leaves inline messages
 to Error Lens when installed.
@@ -1410,6 +1444,9 @@ showing its own diagnostics.
 Set `spook.checks.besideLine` to `errors` to keep warnings out of the line,
 or to `off` to hide Spook’s inline messages. Squiggles and quick fixes remain
 available.
+
+There is one thing at the end of a line. A problem goes first, then the live
+answer, then the name behind an ID. The hover has the rest.
 
 ## Editing a linked file and a managed draft
 
@@ -1431,10 +1468,15 @@ When you edit a managed document elsewhere, Spook checks visible tabs
 on Home Assistant reload and update events. It also checks when a tab
 becomes visible, VS Code regains focus or the home reconnects.
 
+The status bar then says **Changed in Home Assistant · See What**, with
+**just now** when Spook heard about it right away. Select it to compare the new
+version with what the tab had before. Your own saves never show up there.
+
 Clean tabs reload automatically. If you have local edits, including a draft
-kept by Auto Save, select **Changed in Home Assistant** in the status bar to
-review a merge, or run **Spook: Resolve Changes…**. Use **Spook: Compare with
-Saved** first to see the full differences.
+kept by Auto Save, your text stays as it is. Once you have seen what changed,
+select **Changed in Home Assistant** in the status bar to review a merge, or
+run **Spook: Resolve Changes…**. Use **Spook: Compare with Saved** to see the
+full differences.
 
 Spook combines independent field edits. If both sides changed the same
 field, choose which value to keep. Ordered lists such as action sequences
@@ -1529,8 +1571,13 @@ choose **Review** to jump to the first field or **Save Anyway** to continue.
 The local draft is preserved in either case. An older integration may not
 provide enough schema information for this check.
 
-- Hover over **Save to Home Assistant** in the status bar of an edited draft
-  to check which home will receive the change.
+- The status bar of an edited draft says **Save to**, with the name of the home
+  that will receive the change. It keeps saying so until the home has it, also
+  after Auto Save. Hover over it for the address.
+- After a save, the status bar says so for ten seconds, like “Saved Hallway
+  lighting to My Home. It is on.” Spook reads whether an automation is on after
+  the save. If Home Assistant did not confirm that it loaded your change, the
+  message says that instead.
 - Press **⌘S** or **Ctrl+S** with the Spook YAML editor focused to validate,
   save and reload in Home Assistant. The toolbar and **Spook: Save to Home Assistant**
   do the same. A concurrent change blocks the save.
@@ -1538,7 +1585,8 @@ provide enough schema information for this check.
   in VS Code SecretStorage. Reopen through Spook to recover it.
 - **Spook: Compare with Saved** shows the current Home Assistant version beside your draft.
   Offline, it shows the version your draft started from.
-- **Spook: Reload from Home Assistant** asks before discarding your draft.
+- **Spook: Reload from Home Assistant** asks before discarding your edits.
+  Without edits, it reloads right away.
 
 The editor shows a YAML representation of the stored object. Comments and layout
 may change after reopening. Automations in hand-written packages are read-only.
@@ -1670,7 +1718,8 @@ draft. Spook checks the parsed values and comments again before applying
 the edit. Incomplete YAML, aliases and unsafe conversions are left alone.
 Comments are local to the draft because Home Assistant stores structured data.
 
-The Problems panel shows local syntax and structure checks as you type.
+The Problems panel shows local syntax and structure checks as you type, except
+for the line you are still writing.
 Home Assistant validates the configuration on save. These managed checks apply to Spook documents. For ordinary files, see
 [Navigate configuration files](#navigate-configuration-files).
 
@@ -1739,7 +1788,8 @@ Place the cursor in a template or select a Jinja expression and open
   while hidden. Hover over a list or mapping to preview its first five entries.
   Up to ten expressions can be watched per home.
 - Template watches disappear on disconnect unless you choose **Save
-  Template Watch…** on the row. This saves the name and expression in
+  Template Watch…** on the row. They continue by themselves after a dropped
+  connection. Saving stores the name and expression in
   VS Code secret storage for that home. Results stay in memory. Saved
   watches reopen paused. Choose **Resume Template Watch…** to review
   the expression before sending it again. **Remove from Watch** deletes
@@ -1789,6 +1839,10 @@ Behind an item of a list, such as an entity ID, Enter starts the next item.
 Press Enter again on the empty item to end the list. Turning off
 `spook.typing.newLines` stops this, and everything else that moves what you
 type to a new line.
+
+The first time Spook changes something you typed or pasted, the status bar says
+what it did and why, once for each kind of help. Undo once, and you have exactly
+what you typed. Spook then leaves that spot alone until you edit it.
 
 Press Ctrl+. (Cmd+. on macOS) on a value to write it in another way:
 
@@ -2162,9 +2216,12 @@ needs the card installed to render it.
 
 Select **Preview Dashboard Draft** in the editor toolbar to see the view
 under the cursor beside your YAML. Switch views in the preview or edit the
-draft to update the layout without saving it. The preview supports sections,
+draft to update the layout without saving it. When the YAML has an error,
+the preview keeps the last layout that worked and says so. The preview supports sections,
 stacks, grids, entity lists, tiles and common single-entity cards. When
 connected, Spook shows current readings for known entities in that view.
+If the connection drops, the readings stay with the time they are from.
+Signing out or changing homes removes them.
 The draft stays in VS Code. Actions are disabled, Markdown and templates
 appear as plain text, and unsupported cards show placeholders. Check the
 saved dashboard in Home Assistant for exact styling and visibility rules.
@@ -2601,10 +2658,9 @@ few seconds to become available.
 Live feedback starts automatically in managed drafts, remote configuration
 files and local files linked to the connected home. In a file such as
 `automations.yaml`, place your cursor inside an automation or script. Checks follow the cursor from one
-automation or script to another, including inside packages. During a brief
-project refresh, Spook hides stale marks and keeps unchanged checks listening.
-If a refresh takes more than two seconds, checks stop until the file is verified
-again. Conditions that need a trigger ID show **No live verdict**. Open a
+automation or script to another, including inside packages. While the project is
+read again, the marks stay and the checks keep listening. They stop when Spook
+can no longer verify the file. Conditions that need a trigger ID show **No live verdict**. Open a
 recorded run to see which trigger fired.
 
 For this file, Spook sends supported trigger and condition values and template
@@ -2614,7 +2670,13 @@ YAML values. Quote strings like `"on"` and times like `"12:00"` in files.
 A **File** mark describes what the file says, even before Home Assistant
 reloads it. **Draft** indicates unsaved changes.
 
+An edit leaves the marks it cannot touch as they are. The mark of the trigger or
+condition you edit goes at once, and comes back with the new answer.
+
 Checks follow the active file and stop when you unlink or disconnect.
+When the connection drops, the marks stay but step back: a grey mark in a dashed
+circle. Hover over it to see from what time it is. The marks become current again
+after reconnecting. Signing out or switching homes removes them.
 Choose **Spook: Stop Live Checks in File** to pause that file until you
 close it or choose **Spook: Start Live Checks in File**.
 
@@ -2638,12 +2700,13 @@ per minute. Sunrise and sunset can have a fixed offset. The clock follows
 your Home Assistant time zone.
 
 Automations and scripts show live state, numeric state, clock and sun checks in the gutter,
-including conditions inside choices, loops and parallel branches. A check
-means the condition passes, a cross means it fails. Each check evaluates its
+including conditions inside choices, loops and parallel branches. A green check
+means the condition passes, an orange circle with a cross means it does not. That
+is an answer, not an error. Red is for something broken. Each check evaluates its
 own condition independently of whether that branch runs.
 
-Hover over a condition’s YAML to see the rule, the latest available readings
-and whether the result reflects a draft. VS Code shows this hover over the text,
+Hover over a condition’s YAML to see the outcome first, then the rule, the latest
+available readings and whether the result reflects a draft. VS Code shows this hover over the text,
 including its indentation. Home Assistant evaluates the condition. A separate
 subscription follows just the entities used by visible checks, so the latest
 reading can change even when the verdict stays the same. Only supported
@@ -2673,6 +2736,7 @@ Open the home menu in the status bar and choose **Connection Details**
 to open a tab with your account, permissions, versions and available features.
 Expand a section to inspect request categories, subscriptions or editor access.
 **Test Connection** refreshes the same tab. Switching homes or disconnecting closes it.
+It stays open when the connection drops.
 **Reconnect** stays on that home.
 Use **Manage Saved Homes…** on desktop to rename a connection, sign out or
 forget a session. Signing out revokes the session in Home Assistant. Forgetting
@@ -2915,7 +2979,10 @@ would be active and how the event could affect it.
 
 The timeline runs locally without Copilot or a Home Assistant connection.
 It uses static durations, stops at unsupported steps and covers up to
-seven days. It never runs actions. Editing the source closes the timeline.
+seven days. It never runs actions. The timeline stays open while you edit and
+follows the automation, on the same step and with the same choice. While
+the YAML cannot be read, or when the automation is gone from the text, it
+keeps the last version that worked and says why.
 
 ### Optional editor tools
 
@@ -3063,8 +3130,9 @@ Review **Repairs and Logs** for problems after a reload.
 still finish what it was asked to do.
 
 **Spook: Restart Home Assistant…** asks for confirmation, then waits for
-the same home to return. It restarts Home Assistant only. If the connection
-drops before acknowledgement, check the result before trying again.
+the same home to return. It says the home is back once Home Assistant has
+finished starting, not before. It restarts Home Assistant only. If the
+connection drops before acknowledgement, check the result before trying again.
 
 ## Development
 

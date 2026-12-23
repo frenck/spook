@@ -1,6 +1,8 @@
 import { t } from "../../i18n.ts";
 import { editorError } from "../../protocol/client.ts";
+import { awayState, type Away } from "../../connection/away.ts";
 import { homeHost } from "../../connection/home.ts";
+import { resumable } from "../../connection/reconnect.ts";
 import type { Remote } from "../../connection/session.ts";
 import type { RestartOutcome } from "./reconnection.ts";
 import type { ReloadTarget } from "./reloads.ts";
@@ -133,7 +135,12 @@ export function restartConfirmation(
       t(
         "Home Assistant checks the saved configuration first and keeps running when it is not valid.",
       ),
-      t("VS Code reconnects when the home is back. {0}", unsavedNote(unsaved)),
+      [
+        resumable(remote.home)
+          ? t("VS Code reconnects when the home is back.")
+          : t("Connect again yourself when the home is back."),
+        unsavedNote(unsaved),
+      ].join(" "),
     ].join("\n\n"),
     action: t("Restart Home Assistant"),
   };
@@ -147,6 +154,17 @@ export function restartWaiting(remote: Remote, acknowledged: boolean) {
   return acknowledged
     ? t("Restart accepted. Waiting for {0} to come back…", remote.name)
     : t("Restart unconfirmed. Waiting for {0} to reconnect…", remote.name);
+}
+
+// The last part of a restart, as it really goes.
+export function restartReturning(
+  remote: Remote,
+  away: Away | undefined,
+  live: Remote | undefined,
+) {
+  if (live)
+    return live.starting ? t("{0} is starting", remote.name) : undefined;
+  return away ? awayState(away) : undefined;
 }
 
 // `acknowledged` is false when the connection dropped before Home Assistant
@@ -196,11 +214,27 @@ export function restartOutcome(
               home,
             ),
       };
+    case "still-starting":
+      return {
+        level: "warning",
+        message: t(
+          "{0} answers again, but it is still starting. Some integrations may be missing until it is done.",
+          home,
+        ),
+      };
     case "not-back":
       return {
         level: "warning",
         message: t(
-          "{0} has not come back yet. It may still be starting. Connect again from Spook when it is up, or check the host.",
+          "{0} has not come back yet. Spook keeps trying. Check the host if this takes too long.",
+          home,
+        ),
+      };
+    case "stopped-trying":
+      return {
+        level: "warning",
+        message: t(
+          "{0} is not connected. Connect again from Spook when it is back.",
           home,
         ),
       };

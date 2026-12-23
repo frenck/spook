@@ -6,6 +6,7 @@ import {
   type ExtensionContext,
   type WebviewPanel,
 } from "vscode";
+import { awayState, type Away } from "../away.ts";
 import { studioHome } from "../home.ts";
 import type { ConnectionHost, SavedSignOut } from "../controller.ts";
 import type { Remote } from "../session.ts";
@@ -23,16 +24,58 @@ export function registerConnectionDetails(
     | {
         panel: WebviewPanel;
         remote: Remote;
+        report?: Awaited<ReturnType<typeof connectionReport>>;
         signOut?: SavedSignOut;
       }
     | undefined;
+  let away: Away | undefined;
   let revision = 0;
-  function changed(remote?: Remote) {
-    if (active && active.remote !== remote) active.panel.dispose();
+
+  function changed(remote?: Remote, next?: Away) {
+    away = next;
+    if (!active || active.remote === remote) return;
+    if (away) return render();
+    if (remote?.home !== active.remote.home) return active.panel.dispose();
+    active.remote = remote;
+    void load();
   }
+
+  function render() {
+    if (!active?.report) return;
+    const { panel, remote, report, signOut } = active;
+    panel.webview.html = detailsPage(
+      remote,
+      // The rest of the report is about the home, and still true.
+      away
+        ? { ...report, latency: undefined, status: awayState(away) }
+        : report,
+      desktop,
+      context.extension.packageJSON.version,
+      // Signing out from here needs the session this page was made for.
+      !!signOut && !away,
+    );
+  }
+
+  async function load() {
+    const shown = active;
+    if (!shown) return;
+    const { remote } = shown;
+    const request = ++revision;
+    const report = await connectionReport(remote);
+    if (request !== revision || active !== shown || current() !== remote)
+      return;
+    shown.report = report;
+    shown.signOut =
+      desktop && remote.home !== studioHome
+        ? savedSignOut?.(remote)
+        : undefined;
+    render();
+  }
+
   async function show() {
     const remote = current();
-    changed(remote);
+    if (!remote && active && away) return active.panel.reveal();
+    if (active && active.remote !== remote) changed(remote);
     if (!remote) {
       const choice = await window.showInformationMessage(
         t("Disconnected from Home Assistant. You can still edit local YAML."),
@@ -41,82 +84,69 @@ export function registerConnectionDetails(
       if (choice && !current()) await commands.executeCommand("spook.connect");
       return;
     }
-    const panel =
-      active?.panel ??
-      window.createWebviewPanel(
-        "spook.connectionDetails",
-        t("Connection Details"),
-        window.activeTextEditor?.viewColumn ?? 1,
-        {
-          enableScripts: true,
-          localResourceRoots: [],
-          enableCommandUris: false,
-        },
-      );
-    if (active) panel.reveal();
-    else {
-      active = { panel, remote };
-      panel.onDidDispose(() => {
-        if (active?.panel === panel) active = undefined;
-      });
-      const actions = new Set([
-        "connect",
-        "openHome",
-        "reconnect",
-        "mcpStatus",
-      ]);
-      const displayed = () =>
-        active?.panel === panel && current() === remote && panel.visible;
-      panel.webview.onDidReceiveMessage(async (action: unknown) => {
-        if (typeof action !== "string" || !displayed()) return;
-        if (action === "disconnect") return disconnect(remote.home);
-        if (action === "signOut") {
-          try {
-            await active?.signOut?.(displayed);
-          } catch {
-            if (displayed())
-              void window.showErrorMessage(
-                t(
-                  "Could not sign out. Check your saved sign-in and try again.",
-                ),
-              );
-          }
-          return;
-        }
-        if (action === "test") return show();
-        if (action === "copy" && remote.client.activity) {
-          try {
-            const text = activityRows(remote.client.activity())
-              .map(({ label, description }) => `${label} · ${description}`)
-              .join("\n");
-            await env.clipboard.writeText(text);
-            if (active?.panel === panel)
-              void window.showInformationMessage(t("Session activity copied."));
-          } catch {
-            void window.showErrorMessage(
-              t("Could not copy session activity to the clipboard."),
-            );
-          }
-        } else if (actions.has(action))
-          await commands.executeCommand("spook." + action);
-      });
-    }
-    const request = ++revision;
-    const report = await connectionReport(remote);
-    if (request !== revision || active?.panel !== panel || current() !== remote)
-      return;
-    active.signOut =
-      desktop && remote.home !== studioHome
-        ? savedSignOut?.(remote)
-        : undefined;
-    panel.webview.html = detailsPage(
-      remote,
-      report,
-      desktop,
-      context.extension.packageJSON.version,
-      !!active.signOut,
-    );
+    if (active) active.panel.reveal();
+    else open(remote);
+    await load();
   }
+
+  function open(remote: Remote) {
+    const panel = window.createWebviewPanel(
+      "spook.connectionDetails",
+      t("Connection Details"),
+      window.activeTextEditor?.viewColumn ?? 1,
+      {
+        enableScripts: true,
+        localResourceRoots: [],
+        enableCommandUris: false,
+      },
+    );
+    const opened = { panel, remote };
+    active = opened;
+    panel.onDidDispose(() => {
+      if (active === opened) active = undefined;
+    });
+    const actions = new Set(["connect", "openHome", "reconnect", "mcpStatus"]);
+    const displayed = () =>
+      active === opened &&
+      panel.visible &&
+      (away ? away.home : current()?.home) === opened.remote.home &&
+      (!!away || current() === opened.remote);
+    panel.webview.onDidReceiveMessage(async (action: unknown) => {
+      if (typeof action !== "string" || !displayed()) return;
+      const { client, home } = opened.remote;
+      if (action === "disconnect") return disconnect(home);
+      if (action === "signOut") {
+        try {
+          await active?.signOut?.(displayed);
+        } catch {
+          if (displayed())
+            void window.showErrorMessage(
+              t("Could not sign out. Check your saved sign-in and try again."),
+            );
+        }
+        return;
+      }
+      if (action === "test") {
+        if (away) await commands.executeCommand("spook.tryAgain");
+        else await show();
+      } else if (action === "copy" && client.activity) {
+        try {
+          const text = activityRows(client.activity())
+            .map(({ label, description }) => `${label} · ${description}`)
+            .join("\n");
+          await env.clipboard.writeText(text);
+          if (active === opened)
+            void window.showInformationMessage(t("Session activity copied."));
+        } catch {
+          void window.showErrorMessage(
+            t("Could not copy session activity to the clipboard."),
+          );
+        }
+      } else if (actions.has(action))
+        await commands.executeCommand("spook." + action);
+    });
+  }
+
   context.subscriptions.push(
     { dispose: () => changed() },
     commands.registerCommand("spook.details", show),

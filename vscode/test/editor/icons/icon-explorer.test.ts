@@ -159,11 +159,8 @@ async function host() {
     warnings: mock.warnings,
     messages,
     receive,
-    connect(data: Partial<HomeData>) {
-      view.connect(
-        { home: "https://home.example/", name: "Home" } as Remote,
-        data as HomeData,
-      );
+    connect(data: Partial<HomeData>, home = "https://home.example/") {
+      view.connect({ home, name: "Home" } as Remote, data as HomeData);
     },
     link(data: Partial<HomeData>) {
       linked = data as HomeData;
@@ -299,6 +296,21 @@ const search = {
   request: 1,
 };
 const more = { type: "more", generation: 1, request: 1, offset: 64 };
+
+test("the same home that is back keeps the filters, another home does not", async () => {
+  const { receive, messages, connect } = await host();
+  const data = { iconCatalog: async () => [] };
+  connect(data);
+  await receive({ type: "ready" });
+  const home = () => (messages.at(-1) as unknown as { home: string }).home;
+  const first = home();
+  connect(data);
+  await receive({ type: "ready" });
+  assert.equal(home(), first);
+  connect(data, "https://other.example/");
+  await receive({ type: "ready" });
+  assert.notEqual(home(), first);
+});
 
 function model(data: Partial<HomeData>) {
   const messages: unknown[] = [];

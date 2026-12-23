@@ -103,7 +103,7 @@ test("show script calls once, preserve missing targets and keep hub dependencies
   assert.equal(groups.get("Depends on hubs")?.[0].target.id, hub);
   assert.deepEqual(notes, [
     "Some targets are unresolved.",
-    "Consumers unavailable.",
+    "Spook could not read what uses this.",
   ]);
 });
 
@@ -147,7 +147,7 @@ test("permission failures, invalid responses and cross-entity data never create 
       id: lamp,
     });
     assert.equal(groups.size, 0);
-    assert.deepEqual(notes, ["Consumers unavailable."]);
+    assert.deepEqual(notes, ["Spook could not read what uses this."]);
   }
   const { remote, calls } = fixture({});
   remote.client.result.capabilities = [];
@@ -259,4 +259,40 @@ test("use registry names for scopes and helper members and keep missing script I
     "Via area Entrance · Action",
   );
   assert.match(groups.get("Depends on hubs")![0].evidence, /2 devices/);
+});
+
+test("only a complete answer says that there is nothing", async () => {
+  const uses = { thing: { entity_id: lamp }, uses: {} };
+  const read = (impact: unknown) =>
+    readXray(fixture(impact).remote, { kind: "entity", id: lamp });
+  assert.equal((await read(uses)).coverage, "read");
+  const partial = await read({
+    ...uses,
+    not_read: { dashboards_not_loaded: ["rooms"] },
+  });
+  assert.equal(partial.coverage, "partial");
+  assert.deepEqual(partial.notes, [
+    "Not checked: 1 dashboard that did not load.",
+  ]);
+  assert.equal((await read(new Error("lost"))).coverage, "failed");
+});
+
+test("a device says it when its entities could not be read", async () => {
+  const { remote } = fixture({
+    thing: { entity_id: null, device_id: hub },
+    uses: {},
+  });
+  const { coverage, notes } = await readXray(
+    remote,
+    { kind: "device", id: hub },
+    {
+      targets: async () => {
+        throw new Error("lost");
+      },
+    } as unknown as HomeData,
+  );
+  assert.equal(coverage, "failed");
+  assert.deepEqual(notes, [
+    "Spook could not read which entities this device has.",
+  ]);
 });

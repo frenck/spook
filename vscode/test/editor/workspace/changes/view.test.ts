@@ -138,7 +138,7 @@ test("announce draft identities once and keep private recovery keys out of spoke
   });
   assert.equal(
     dashboard.item.accessibilityInformation.label,
-    "Hall, hall-overview, Saved locally, Dashboard, No local original",
+    "Hall, hall-overview, Kept as a draft, Dashboard, No local original",
   );
   const unnamed = await host({ name: undefined });
   assert.equal(

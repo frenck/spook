@@ -36,8 +36,8 @@
     },
     {
       "id": "entities-by-their-name",
-      "hash": "4e0076bb8fd3eeea",
-      "source": "a828aa71f06bcac4",
+      "hash": "ec24987e968e742b",
+      "source": "058ebdba18d3317f",
       "glossary": {
         "Enter": "Enter",
         "action": "ação",
@@ -73,8 +73,8 @@
     },
     {
       "id": "conditions-that-check-themselves",
-      "hash": "9668c47202609a53",
-      "source": "b65efb9ed653a6bc",
+      "hash": "3d36207051761f0b",
+      "source": "c55d24f9807b6ff4",
       "glossary": {
         "Enter": "Enter",
         "automation": "automação",
@@ -83,8 +83,8 @@
         "trigger": "gatilho",
         "trigger ID": "ID do gatilho"
       },
-      "model": "claude-opus-5-5 (manual)",
-      "date": "2026-12-21"
+      "model": "manual",
+      "date": "2026-12-23"
     },
     {
       "id": "templates-with-their-result",

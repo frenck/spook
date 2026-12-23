@@ -216,3 +216,12 @@ test("Dutch deletion warning lists three IDs and the remaining count", async (co
     /Mogelijke verwijzingen in opgeslagen YAML: automation.a1, automation.a2, automation.a3 en 1 meer\./,
   );
 });
+
+test("deletion never says no references when only part of the YAML was searched", async () => {
+  const ref = { kind: "script", id: "script.wake" } as const;
+  const whole = await deletionImpact(remote([]), ref, "wake");
+  assert.match(whole.detail, /^No literal references found/);
+  const part = await deletionImpact(remote([], true), ref, "wake");
+  assert.match(part.detail, /^Nothing found in the part/);
+  assert.doesNotMatch(part.detail, /No literal references/);
+});

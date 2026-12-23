@@ -9,12 +9,13 @@ import { instance } from "../configuration/blueprints/inputs.ts";
 import type { ResolveInput } from "../navigation/entities/navigation.ts";
 import type { DraftFiles } from "../workspace/draft-files.ts";
 import type { registerLinkedEditor } from "../configuration/linked-editor.ts";
+import { connectionLost } from "../explore/xray/connection-lost.ts";
 import { xrayReferences } from "../explore/xray/references.ts";
 import { sourceEntity } from "../explore/entity-at.ts";
 import type { HomeData } from "../home/home-data.ts";
 import { blueprintRoles } from "./blueprint-roles.ts";
 import type { impactLocations } from "./impact-locations.ts";
-import { pickReference } from "./reference-picker.ts";
+import { nothingFound, pickReference } from "./reference-picker.ts";
 import { recoveredFiles } from "./recovered.ts";
 import {
   commands,
@@ -51,7 +52,7 @@ function range(match: SearchMatch) {
 type Hit = SearchResults["hits"][number];
 
 function items(hits: Hit[]) {
-  const rows: (QuickPickItem & { hit?: Hit })[] = [];
+  const rows: (QuickPickItem & { hit?: Hit; again?: boolean })[] = [];
   let previous: SearchFile | undefined;
   for (const hit of hits) {
     const { file, match } = hit;
@@ -144,10 +145,7 @@ export function registerSearch(
     const [saved, recovered] = await Promise.all([
       Promise.all(
         terms.map((term) =>
-          savedFiles(remote, term, mode === "text").catch(() => ({
-            files: [],
-            truncated: true,
-          })),
+          savedFiles(remote, term, mode === "text").catch(() => undefined),
         ),
       ),
       recoveredFiles(remote.home, sources.files, valid).catch(() => undefined),
@@ -158,14 +156,15 @@ export function registerSearch(
       ((await home?.scripts().catch(() => undefined)) !== registry || !valid())
     )
       return;
+    const failed =
+      (verified && !registry) || saved.includes(undefined) || !recovered;
     // Without a recovery index we cannot tell which saved texts are obsolete.
-    return searchFiles(
+    const result = searchFiles(
       {
-        files: recovered ? saved.flatMap((result) => result.files) : [],
+        files: recovered ? saved.flatMap((result) => result?.files ?? []) : [],
         truncated:
-          (verified && !registry) ||
-          saved.some((result) => result.truncated) ||
-          !recovered ||
+          failed ||
+          saved.some((result) => result?.truncated) ||
           recovered.truncated,
       },
       [...(recovered?.files ?? []), ...openFiles(remote.home)],
@@ -174,6 +173,7 @@ export function registerSearch(
       500,
       action,
     );
+    return { ...result, failed };
   }
 
   async function search(remote: Remote, query: string, mode: SearchMode) {
@@ -183,28 +183,65 @@ export function registerSearch(
         title: t("Searching {0}", remote.name),
       },
       async () => {
-        return managed(remote, query, mode, () => current() === remote);
+        const result = await managed(
+          remote,
+          query,
+          mode,
+          () => current() === remote,
+        );
+        if (!result && !current()) connectionLost(remote);
+        return result;
       },
     );
   }
 
-  async function show(remote: Remote, query: string, result: SearchResults) {
+  // A typed query can be narrowed, a search for uses cannot. Again repeats the
+  // search when part of the home gave no answer.
+  async function show(
+    remote: Remote,
+    query: string,
+    result: SearchResults,
+    { typed, again }: { typed?: boolean; again?: () => Promise<void> } = {},
+  ) {
     if (current() !== remote) return;
     const { hits, truncated } = result;
+    const retry = result.failed ? again : undefined;
     if (!hits.length) {
+      if (retry) {
+        const choice = await window.showWarningMessage(
+          t("Spook could not read all saved YAML on {0}.", remote.name),
+          t("Try Again"),
+        );
+        if (choice && current() === remote) await retry();
+        return;
+      }
       void window.showInformationMessage(
-        truncated
-          ? t("No matches in the partial search. Narrow your query.")
-          : t("No matches in managed YAML on {0}.", remote.name),
+        !truncated
+          ? t("No matches in managed YAML on {0}.", remote.name)
+          : typed
+            ? t("No matches in the partial search. Narrow your query.")
+            : t("Nothing found in what Spook could read."),
       );
       return;
     }
-    const picked = await window.showQuickPick(items(hits), {
+    const rows: ReturnType<typeof items>[number][] = items(hits);
+    if (retry)
+      rows.unshift({
+        label: "$(refresh) " + t("Try Again"),
+        description: t(
+          "Spook could not read all saved YAML on {0}.",
+          remote.name,
+        ),
+        again: true,
+      });
+    const picked = await window.showQuickPick(rows, {
       title: `${remote.name} · ${query} · ${countText(hits.length, "{0} match", "{0} matches")}${truncated ? " · " + t("Partial results") : ""}`,
       placeHolder: t("Filter by line, document ID or dashboard path"),
       matchOnDescription: true,
     });
-    if (!picked?.hit || current() !== remote) return;
+    if (!picked || current() !== remote) return;
+    if (picked.again) return retry?.();
+    if (!picked.hit) return;
     await reveal(remote, picked.hit.file, range(picked.hit.match));
   }
 
@@ -239,10 +276,11 @@ export function registerSearch(
       );
   }
 
-  async function findUses(remote: Remote, ref: DocumentRef) {
+  async function findUses(remote: Remote, ref: DocumentRef): Promise<void> {
     const { query, mode } = documentQuery(ref);
     const result = await search(remote, query, mode);
-    if (result) await show(remote, query, result);
+    if (result)
+      await show(remote, query, result, { again: () => findUses(remote, ref) });
   }
 
   async function managedCursor(
@@ -366,7 +404,7 @@ export function registerSearch(
     await references(remote, id);
   }
 
-  async function references(remote: Remote, id: string) {
+  async function references(remote: Remote, id: string): Promise<void> {
     if (remote !== current()) return;
     const valid = () => current() === remote;
     const [{ result, roles }, linked, xray] = await window.withProgress(
@@ -383,25 +421,30 @@ export function registerSearch(
                 : undefined;
             return { result, roles };
           }),
-          sources.linked
-            .collectReferences(remote, id, true)
-            .catch(() => ({ hits: [], truncated: true, current: valid })),
-          xrayReferences(remote, id).catch(() => ({
+          sources.linked.collectReferences(remote, id, true).catch(() => ({
             hits: [],
             truncated: true,
+            failed: true,
+            current: valid,
           })),
+          xrayReferences(remote, id),
         ]),
     );
-    if (!valid() || !result) return;
+    if (!valid()) {
+      if (!current()) connectionLost(remote);
+      return;
+    }
+    if (!result) return;
     const pick = await pickReference(
       remote.name,
       id,
       result,
-      linked.current() ? linked : { hits: [], truncated: true },
+      linked.current() ? linked : { hits: [], truncated: true, failed: true },
       xray,
       roles,
     );
     if (!valid() || !pick) return;
+    if (pick.again) return references(remote, id);
     if (pick.managed)
       return reveal(remote, pick.managed.file, range(pick.managed.match));
     if (pick.xray) return sources.inspect(remote, pick.xray.id, pick.xray.kind);
@@ -455,8 +498,16 @@ export function registerSearch(
       })
     )?.trim();
     if (!query || current() !== remote) return;
+    await searchText(remote, query);
+  }
+
+  async function searchText(remote: Remote, query: string): Promise<void> {
     const result = await search(remote, query, "text");
-    if (result) await show(remote, query, result);
+    if (result)
+      await show(remote, query, result, {
+        typed: true,
+        again: () => searchText(remote, query),
+      });
   }
 
   function command(name: string, action: (node?: unknown) => Promise<void>) {
@@ -490,15 +541,11 @@ export function registerSearch(
         ? sources.linked.collectReferences(remote, id).catch(() => ({
             hits: [],
             truncated: true,
+            failed: true,
             current: () => true,
           }))
         : undefined,
-      browse
-        ? xrayReferences(remote, id).catch(() => ({
-            hits: [],
-            truncated: true,
-          }))
-        : undefined,
+      browse ? xrayReferences(remote, id) : undefined,
     ]);
     if (!result || !valid()) return;
     const mapped = await managedLocations(
@@ -510,13 +557,13 @@ export function registerSearch(
     );
     if (!mapped || !valid()) return;
     const { locations } = mapped;
-    let truncated = result.truncated || mapped.truncated;
-    if (linked) {
-      if (linked.current())
-        locations.push(...linked.hits.map((hit) => hit.location));
-      else truncated = true;
-      truncated ||= linked.truncated;
-    }
+    const linkedHits = linked?.current()
+      ? linked
+      : linked && { hits: [], truncated: true, failed: true };
+    if (linkedHits)
+      locations.push(...linkedHits.hits.map((hit) => hit.location));
+    let truncated =
+      result.truncated || mapped.truncated || !!linkedHits?.truncated;
     if (xray && valid()) {
       // Impact returns one location per hit. Fewer means its report cap
       // was reached.
@@ -526,7 +573,9 @@ export function registerSearch(
     }
     if (truncated)
       void window.showWarningMessage(
-        t("Only some matching Home Assistant references are shown."),
+        locations.length
+          ? t("Only some matching Home Assistant references are shown.")
+          : nothingFound(id, remote.name, result, linkedHits, xray).message,
       );
     return locations;
   }

@@ -18,6 +18,7 @@ import {
   type FileSystemProvider,
   type TextDocument,
 } from "vscode";
+import type { Away } from "../../connection/away.ts";
 import { homeBreadcrumb } from "../../connection/home.ts";
 import type { Remote } from "../../connection/session.ts";
 import { editorText } from "../workspace/editor-text.ts";
@@ -82,7 +83,7 @@ export function registerConfigurationFiles(
         home: string;
         root: Uri;
         paths: Set<string>;
-        update: (remote?: Remote) => void;
+        update: (remote?: Remote, away?: Away) => void;
       }
     | undefined;
   const subscriptions: ExtensionContext["subscriptions"] = [];
@@ -92,9 +93,9 @@ export function registerConfigurationFiles(
     for (const item of subscriptions.splice(0)) item.dispose();
   };
   context.subscriptions.push(new Disposable(dispose));
-  function update(remote?: Remote) {
+  function update(remote?: Remote, away?: Away) {
     if (remote && standalone && standalone.home !== remote.home) dispose();
-    else standalone?.update(remote);
+    else standalone?.update(remote, away);
   }
   function reported(path: string) {
     const remote = current();
@@ -164,6 +165,8 @@ function configurationProvider(
   const events = new EventEmitter<FileChangeEvent[]>();
   if (onFilesChanged) context.subscriptions.push(events.event(onFilesChanged));
   let connected: Remote | undefined;
+  // This home dropped. What it gave stays, until it is back or says goodbye.
+  let away: Away | undefined;
   let generation = 0;
   const initialTime = Date.now();
   let revision = initialTime;
@@ -258,6 +261,11 @@ function configurationProvider(
       );
   }
   async function session() {
+    // Never let a save wait for a home that may not come back.
+    if (away)
+      throw FileSystemError.Unavailable(
+        t("{0} is not connected. Try again when it is back.", away.name),
+      );
     await startup?.();
     const remote = connected;
     const expected = generation;
@@ -794,6 +802,13 @@ function configurationProvider(
         deny();
       saving.add(path);
       try {
+        if (away)
+          throw FileSystemError.Unavailable(
+            t(
+              "{0} is not connected, so this file is not saved. Your changes stay in the editor. Save again when it is back.",
+              away.name,
+            ),
+          );
         const { remote, expected } = await session();
         const { permissions, files, directories } = await paths();
         check(remote, expected);
@@ -836,10 +851,25 @@ function configurationProvider(
       return move(from, to);
     },
   };
-  function update(remote?: Remote) {
-    const changed = connected !== remote;
+  function update(remote?: Remote, lost?: Away) {
+    const known = away?.home ?? connected?.home;
+    if (lost && known === home) {
+      // The text on the screen stays as it is, so there is nothing to tell
+      // VS Code. Every read and save checks the connection itself.
+      connected = undefined;
+      away = lost;
+      generation++;
+      pending = undefined;
+      clearTimeout(tick);
+      showDestination();
+      return;
+    }
+
+    const returned = remote !== connected && remote?.home === known;
+    const changed = !returned && (!!away || connected !== remote);
     connected = remote;
-    if (changed) generation++;
+    away = undefined;
+    if (changed || returned) generation++;
     pending = undefined;
     for (const doc of workspace.textDocuments ?? [])
       if (owns(doc.uri)) restoreBase(relative(doc.uri), doc);
@@ -883,6 +913,12 @@ function configurationProvider(
         if (tabs.length)
           void window.tabGroups.close(tabs, true).then(undefined, () => {});
       }
+    }
+    // Files can have changed while the home was away. Reading them again
+    // updates clean editors in place, without closing them.
+    if (returned) {
+      showDestination();
+      schedule(0);
     }
     notify([
       { type: FileChangeType.Changed, uri: root },

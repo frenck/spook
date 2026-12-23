@@ -29,6 +29,7 @@ type Listener = (event: unknown) => void;
 export interface EditorClient {
   readonly homeassistant: string;
   readonly result: CompatibilitySuccess;
+  lastReceived?(): number;
   activity?(): ActivitySnapshot & {
     pending: number;
     subscriptions: number;
@@ -519,6 +520,7 @@ export async function connectEditor(
   return {
     homeassistant,
     result,
+    lastReceived: () => lastReceived,
     activity() {
       // Startup installs a listener early so events preceding the response
       // are delivered. It counts as pending until Home Assistant confirms it.

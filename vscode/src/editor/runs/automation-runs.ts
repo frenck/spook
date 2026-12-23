@@ -8,7 +8,10 @@ import {
   window,
   type ExtensionContext,
 } from "vscode";
+import { wasState, type Away } from "../../connection/away.ts";
 import { accessible } from "../accessibility.ts";
+import { sidebarVoice, tellAway } from "../away-notice.ts";
+import { takingItsTime } from "../taking-its-time.ts";
 import { mapping } from "../../protocol/values.ts";
 import type { Remote } from "../../connection/session.ts";
 import type { DocumentRef } from "../drafts/draft.ts";
@@ -41,11 +44,15 @@ const runIcons = new Map([
 async function treeItem(
   node: RunNode,
   resolveIcon: ReturnType<typeof documentIcons>,
+  away: Away | undefined,
 ) {
   if ("message" in node) return new TreeItem(node.message);
   if ("match" in node) {
     const { run } = node.match;
-    const item = new TreeItem(t(run.outcome));
+    // Every other outcome is recorded, so it stays true.
+    const running = run.outcome === "Running";
+    const outcome = wasState(t(run.outcome), running && !!away);
+    const item = new TreeItem(outcome);
     item.contextValue = "spook.recordedRun";
     const duration = runDuration(run);
     const timestamp = runTimestamp(run);
@@ -55,10 +62,9 @@ async function treeItem(
     const details = [
       node.file.label,
       node.file.label !== node.file.ref.id && node.file.ref.id,
-      t(run.outcome),
+      outcome,
       timestamp,
-      duration ??
-        (run.outcome === "Running" ? undefined : t("Duration unavailable")),
+      duration ?? (running ? undefined : t("Duration unavailable")),
       run.trigger ?? t("Trigger unavailable"),
     ].filter(Boolean);
     item.tooltip = details.join("\n");
@@ -83,11 +89,12 @@ async function treeItem(
   } else {
     item.id = node.ref.id;
     item.contextValue = "spook.runAutomation";
-    item.description = node.status;
+    const status = node.status && wasState(node.status, !!away);
+    item.description = status;
     item.tooltip = node.ref.id;
     item.accessibilityInformation = accessible(
       node.label,
-      node.status,
+      status,
       node.label !== node.ref.id && node.ref.id,
     );
     item.iconPath = await resolveIcon(node.icon, node.fallback);
@@ -122,6 +129,7 @@ export function registerAutomationRuns(
 ) {
   const change = new EventEmitter<RunNode[] | undefined>();
   let remote: Remote | undefined;
+  let away: Away | undefined;
   let filter: RunFilter = "All runs";
   let resolveIcon = documentIcons(undefined);
   let roots: RunNode[] = [];
@@ -137,13 +145,13 @@ export function registerAutomationRuns(
   let pollTimer: ReturnType<typeof setTimeout> | undefined;
 
   function available(node: RunNode) {
-    return view.visible && remote === current() && active.has(node);
+    return view.visible && (!!away || remote === current()) && active.has(node);
   }
 
   const view = window.createTreeView<RunNode>("spook.automationRuns", {
     treeDataProvider: {
       onDidChangeTreeData: change.event,
-      getTreeItem: (node) => treeItem(node, resolveIcon),
+      getTreeItem: (node) => treeItem(node, resolveIcon, away),
       async getChildren(node): Promise<RunNode[]> {
         if (!node) return roots;
         if (!available(node)) return [];
@@ -152,16 +160,24 @@ export function registerAutomationRuns(
         const branch = branches.get(node.ref.id);
         if (!branch || branch.hidden) return [];
         branch.expanded = true;
+        if (away)
+          return branch.rows.length
+            ? branch.rows
+            : [{ message: t("Not loaded before the connection was lost.") }];
         branch.loading ??= history(branch);
         return branch.loading;
       },
     },
   });
 
+  const voice = sidebarVoice(view, 3, () => roots.length > 0);
+
   async function history(branch: Branch) {
     if (polling.delete(branch)) armPoll();
     branch.dirty = false;
     const rows = await recentRuns(branch.file, filter);
+    // The answer got lost with the connection. What was here is still right.
+    if (away) return branch.rows;
     if (!available(branch.file)) return [];
     branch.loading = undefined;
     if (!branch.expanded || branch.hidden) {
@@ -181,6 +197,7 @@ export function registerAutomationRuns(
   // time. A branch rejoins the queue only after VS Code reads it again.
   function track(branch: Branch) {
     if (
+      !away &&
       branch.file.traceKey &&
       branch.expanded &&
       !branch.hidden &&
@@ -222,7 +239,13 @@ export function registerAutomationRuns(
   // VS Code can reuse cached children when a branch is reopened. Remember
   // missed runs without asking for traces until the branch is visible.
   function schedule(branch: Branch) {
-    if (!branch.dirty || !branch.expanded || branch.hidden || branch.loading)
+    if (
+      away ||
+      !branch.dirty ||
+      !branch.expanded ||
+      branch.hidden ||
+      branch.loading
+    )
       return;
     pending.add(branch);
     timer ??= setTimeout(() => {
@@ -316,14 +339,18 @@ export function registerAutomationRuns(
     };
   }
 
-  function reset() {
+  function rest() {
     clearTimeout(pollTimer);
     pollTimer = undefined;
     polling.clear();
     clearTimeout(timer);
     timer = undefined;
-    branches.clear();
     pending.clear();
+  }
+
+  function reset() {
+    rest();
+    branches.clear();
     roots = [];
     active = new WeakSet();
   }
@@ -331,10 +358,11 @@ export function registerAutomationRuns(
   async function refresh() {
     // A refresh, a hidden view or a reconnect invalidates outstanding requests
     // and command arguments, even if the new home has the same entity IDs.
+    if (away) return commands.executeCommand("spook.tryAgain");
     reset();
     const snapshot = active;
     const home = remote;
-    view.message = undefined;
+    voice.say();
     view.description =
       [home?.name, filter !== "All runs" && t(filter)]
         .filter(Boolean)
@@ -344,8 +372,8 @@ export function registerAutomationRuns(
       if (snapshot !== active || home !== current() || !view.visible) return;
       if (!rows) {
         absent.clear();
-        view.message = t("Could not load automations. Refresh to retry.");
-      } else if (!rows.length) view.message = t("No automations in this home.");
+        voice.say(t("Could not load automations. Refresh to retry."));
+      } else if (!rows.length) voice.say(t("No automations in this home."));
       else {
         roots = rows;
         for (const row of rows) {
@@ -368,6 +396,7 @@ export function registerAutomationRuns(
   }
 
   async function filterRuns() {
+    if (away) return tellAway(away);
     const home = remote;
     if (!home || home !== current()) return;
     const picked = await window.showQuickPick(
@@ -393,6 +422,7 @@ export function registerAutomationRuns(
   }
 
   function update() {
+    if (away) return;
     if (remote && remote === current() && view.visible)
       stopWatching ??= watch(remote);
     else {
@@ -404,8 +434,10 @@ export function registerAutomationRuns(
 
   async function select(node: RunNode, action: "edit" | "trace") {
     if (!remote || !available(node)) return;
+    if (away) return tellAway(away);
     try {
-      if (action === "trace" && "match" in node) await open(remote, node.match);
+      if (action === "trace" && "match" in node)
+        await takingItsTime(open(remote, node.match));
       if (action === "edit") {
         const file = "file" in node ? node.file : node;
         if ("ref" in file) await edit(remote, file.ref);
@@ -422,6 +454,7 @@ export function registerAutomationRuns(
 
   context.subscriptions.push(
     view,
+    voice,
     change,
     view.onDidChangeVisibility(update),
     view.onDidCollapseElement(({ element }) => expand(element, false)),
@@ -442,9 +475,23 @@ export function registerAutomationRuns(
       },
     },
   );
-  return (paths: HomeData["icons"]) => {
+  return (paths: HomeData["icons"], lost?: Away) => {
+    if (lost && remote?.home === lost.home) {
+      away = lost;
+      stopWatching?.();
+      stopWatching = undefined;
+      rest();
+      for (const branch of branches.values()) branch.loading = undefined;
+      change.fire(undefined);
+      return;
+    }
+
     const next = current();
-    if (next !== remote) {
+    away = undefined;
+    if (next && next.home === remote?.home) {
+      // The rows wait for the fresh ones to take over.
+      if (next !== remote) resolveIcon = documentIcons(paths);
+    } else if (next !== remote) {
       filter = "All runs";
       stopWatching?.();
       stopWatching = undefined;

@@ -10,6 +10,8 @@ import {
   type ManagedDocument,
 } from "../../../src/editor/drafts/draft.ts";
 
+import type { Landed } from "../../../src/editor/drafts/landing.ts";
+
 const stub =
   "data:text/javascript," +
   encodeURIComponent(`
@@ -36,7 +38,9 @@ function fixture(
   source?: string,
   beforeWrite?: (draft: Draft) => void,
   keepPrevious?: () => boolean,
+  remembered?: unknown,
 ) {
+  const landed: Landed[] = [];
   const home = "https://one.example:8123/private-proxy/";
   const ref = { kind, id: kind + ".hall" };
   const key = fresh ? "new:hall" : "hall";
@@ -106,7 +110,7 @@ function fixture(
       });
     },
   };
-  let remote: { home: string } | undefined = { home };
+  let remote: { home: string; name?: string } | undefined = { home };
   let attached: Draft | undefined = draft;
   workspace.applyEdit = async (edit: { text: string }) => {
     calls.push("edit");
@@ -148,6 +152,8 @@ function fixture(
         return { loaded: true, revision: "next" };
       },
     },
+    globalState: remembered ?? { get: () => undefined },
+    landed: (save: Landed) => landed.push(save),
     refreshExplorer: () => {},
     stopInspection: () => {},
     paint: () => {},
@@ -180,6 +186,9 @@ function fixture(
     persisted,
     text,
     data,
+    landed,
+    change: (before?: string) =>
+      edits.seeChange(doc as unknown as TextDocument, draft, before),
   };
 }
 
@@ -422,7 +431,9 @@ test("reload keeps the CRLF editor text as the clean baseline", async () => {
       revision: "new",
       config: { alias: "Hall" },
     });
-    window.showWarningMessage = () => "Reload";
+    // The editor already has the saved text, so there is nothing to lose.
+    window.showWarningMessage = () =>
+      before === saved ? assert.fail("nothing gets lost") : "Reload";
     if (before === saved) {
       // Saving a clean editor never writes through the file provider.
       f.doc.isDirty = false;
@@ -554,7 +565,7 @@ for (const confirmed of [true, false]) {
     window.showWarningMessage = (message: string) => {
       warnings.push(message);
     };
-    window.setStatusBarMessage = () => {};
+    const landed: Landed[] = [];
     const expected = {
       entity_id,
       key: item.key,
@@ -624,6 +635,7 @@ for (const confirmed of [true, false]) {
           return { revision: "r2", loaded: true };
         },
       },
+      landed: (save: Landed) => landed.push(save),
       refreshExplorer() {},
       adopted() {},
       paint() {},
@@ -637,6 +649,17 @@ for (const confirmed of [true, false]) {
     assert.equal(draft.pendingCategory, undefined);
     assert.equal(warnings.length, confirmed ? 0 : 1);
     if (!confirmed) assert.match(warnings[0], /category|folder/i);
+    // Without its category, the script itself is still in the home.
+    assert.deepEqual(landed, [
+      {
+        doc,
+        remote,
+        ref: { kind: "script", id: entity_id },
+        submitted: text,
+        loaded: true,
+        newer: false,
+      },
+    ]);
 
     // A real subsequent edit must use the assigned storage key and revision.
     draft.text = text.replace("Hall", "Lobby");
@@ -772,10 +795,11 @@ test("reload failure after a stored save says the version is unverified and keep
     revision: "new",
   });
   await f.save();
+  assert.equal(f.landed[0].loaded, false);
   assert.equal(warnings.length, 1);
   assert.match(
     warnings[0],
-    /^Saved script\.hall\. Home Assistant stored the change, but reload was not confirmed\. Spook cannot verify which version is running\. Simulated reload failure\./,
+    /^Saved script\.hall to one\.example:8123, but Home Assistant did not confirm that it loaded\. The version before it may still be running\. Simulated reload failure\./,
   );
 });
 
@@ -810,7 +834,6 @@ test("save, comparison and recovery show the host without its private proxy path
   const record = (message: string) => {
     messages.push(message);
   };
-  window.setStatusBarMessage = record;
   window.showWarningMessage = record;
   window.showInformationMessage = record;
   commands.executeCommand = (
@@ -835,7 +858,7 @@ test("save, comparison and recovery show the host without its private proxy path
   await f.compare();
   await f.reload();
   await f.restore();
-  assert.equal(messages.length, 5);
+  assert.equal(messages.length, 3);
   for (const message of messages) {
     assert.match(message, /one\.example:8123/);
     assert.doesNotMatch(message, /https:|private-proxy/);
@@ -949,13 +972,16 @@ test("cancelling the scene reload warning keeps new and existing scenes local", 
     window.showWarningMessage = (
       _: string,
       options: { modal: boolean; detail: string },
-      ...choices: string[]
+      ...choices: { title: string }[]
     ) => {
       calls.push("review");
       assert.equal(options.modal, true);
       assert.match(options.detail, /temporary scenes/i);
       assert.match(options.detail, /does not activate/i);
-      assert.deepEqual(choices, ["Save Scene"]);
+      assert.deepEqual(
+        choices.map((choice) => choice.title),
+        ["Save Scene", "Save and Don’t Ask Again"],
+      );
       return undefined;
     };
     await save();
@@ -975,7 +1001,7 @@ test("scene approval publishes once and cannot cross a reconnect", async () => {
     window.showWarningMessage = () => {
       calls.push("review");
       if (stale) reconnect();
-      return "Save Scene";
+      return { id: "save" };
     };
     if (stale) {
       await assert.rejects(save(), /changed during review/);
@@ -1014,4 +1040,181 @@ test("save and review stay distinct when both buttons translate identically", as
       ...(index === 0 ? ["reveal"] : ["publish", "persist"]),
     ]);
   }
+});
+
+const scene = 'name: Hall\nentities:\n  light.hall: "on"\n';
+
+test("the scene warning comes once per window", async () => {
+  const { save, calls, doc, draft, api } = fixture("scene", false, scene);
+  const published = () => calls.filter((call) => call === "publish").length;
+
+  // Cancelling is no answer, so the next save asks again.
+  window.showWarningMessage = () => undefined;
+  await save();
+  assert.equal(published(), 0);
+  window.showWarningMessage = () => ({ id: "save" });
+  await save();
+  assert.equal(published(), 1);
+
+  api.open = async () => ({
+    key: "hall",
+    revision: "next",
+    config: { alias: "Hall" },
+  });
+  draft.text = scene.replace("Hall", "Lobby");
+  doc.getText = () => draft.text;
+  window.showWarningMessage = () => assert.fail("asked twice in one window");
+  await save();
+  assert.equal(published(), 2);
+
+  let asked = false;
+  window.showWarningMessage = () => {
+    asked = true;
+  };
+  await fixture("scene", false, scene).save();
+  assert.ok(asked, "another window asks for itself");
+});
+
+test("the scene warning stays away after saying so", async () => {
+  const stored = new Map<string, unknown>();
+  const remembered = {
+    get: (key: string) => stored.get(key),
+    async update(key: string, value: unknown) {
+      stored.set(key, value);
+    },
+  };
+  const window1 = fixture(
+    "scene",
+    false,
+    scene,
+    undefined,
+    undefined,
+    remembered,
+  );
+  window.showWarningMessage = () => ({ id: "remember" });
+  await window1.save();
+  assert.ok(window1.calls.includes("publish"));
+
+  const window2 = fixture(
+    "scene",
+    false,
+    scene,
+    undefined,
+    undefined,
+    remembered,
+  );
+  window.showWarningMessage = () => assert.fail("asked again");
+  await window2.save();
+  assert.ok(window2.calls.includes("publish"));
+});
+
+test("reloading a tab without edits does not ask", async () => {
+  const f = fixture("script", false, "alias: Hall\nsequence: []\n");
+  f.draft.reset(
+    { key: "hall", revision: "old", ownership: "managed", config: {} },
+    f.text,
+  );
+  f.doc.isDirty = false;
+  let reads = 0;
+  f.api.open = async () => {
+    reads++;
+    return { key: "hall", revision: "new", config: { alias: "Lobby" } };
+  };
+  window.showWarningMessage = () => assert.fail("nothing gets lost");
+  await f.reload();
+  assert.equal(reads, 1);
+  assert.equal(f.doc.getText(), "alias: Lobby\n");
+  assert.equal(f.draft.revision, "new");
+});
+
+test("reloading what the tab already has keeps its comments and its undo", async () => {
+  const f = fixture(
+    "script",
+    false,
+    "# Mine\nalias: Changed\nsequence: []\n",
+    undefined,
+    () => true,
+  );
+  window.showWarningMessage = () => ({ id: "publish" });
+  await f.save();
+  f.api.open = async () => ({
+    key: "hall",
+    revision: "next",
+    config: { alias: "Changed" },
+  });
+  window.showWarningMessage = () => assert.fail("nothing gets lost");
+  await f.reload();
+  assert.equal(f.doc.getText(), f.text);
+  assert.equal(f.draft.hasPrevious, true);
+});
+
+test("a save tells what landed, and whether typing went on", async () => {
+  const f = fixture("script", false, "alias: Changed\nsequence: []\n");
+  await f.save();
+  assert.equal(f.landed.length, 1);
+  const { ref, submitted, loaded, newer } = f.landed[0];
+  assert.deepEqual(
+    { ref, submitted, loaded, newer },
+    { ref: f.draft.ref, submitted: f.text, loaded: true, newer: false },
+  );
+
+  const typing = fixture("script", false, "alias: Changed\nsequence: []\n");
+  const { save } = typing.api;
+  typing.api.save = async (...args) => {
+    typing.doc.getText = () => "alias: Newer\n";
+    return save(...args);
+  };
+  await typing.save();
+  assert.equal(typing.landed[0].newer, true);
+});
+
+test("a save without an answer never lands, and is not sent again", async () => {
+  const f = fixture("script", false, "alias: Changed\nsequence: []\n");
+  let writes = 0;
+  f.api.save = async () => {
+    writes++;
+    throw Object.assign(new Error("lost"), { code: "uncertain_save" });
+  };
+  await assert.rejects(f.save(), /lost/);
+  assert.equal(writes, 1);
+  assert.deepEqual(f.landed, []);
+  assert.equal(f.draft.unanswered, true);
+});
+
+test("See What compares with what the tab had before", async () => {
+  const shown: unknown[][] = [];
+  function open(f: ReturnType<typeof fixture>) {
+    f.files.originalComparison = ((_uri: unknown, text: string) =>
+      text) as unknown as typeof f.files.originalComparison;
+    commands.executeCommand = async (
+      _: string,
+      left: unknown,
+      right: unknown,
+    ) => {
+      const label = (uri: unknown) =>
+        uri === f.doc.uri ? "tab" : typeof uri === "string" ? uri : "saved";
+      shown.push([label(left), label(right)]);
+    };
+  }
+
+  // Without edits, the tab has the new version. That works offline too.
+  const clean = fixture();
+  open(clean);
+  clean.disconnect();
+  await clean.change("alias: Before\n");
+
+  const edited = fixture();
+  open(edited);
+  edited.draft.receive(
+    { key: "hall", revision: "new", ownership: "managed", config: {} },
+    edited.text,
+    true,
+  );
+  await edited.change("alias: Before\n");
+  await edited.change();
+  assert.deepEqual(shown, [
+    ["alias: Before\n", "tab"],
+    ["alias: Before\n", "saved"],
+    ["saved", "tab"],
+  ]);
 });

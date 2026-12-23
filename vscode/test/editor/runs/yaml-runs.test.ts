@@ -7,7 +7,7 @@ import type { Remote } from "../../../src/connection/session.ts";
 const api =
   "data:text/javascript," +
   encodeURIComponent(`
-  export const commands={registerCommand(){}},window={},TreeItemCollapsibleState={},Uri={};
+  export const commands={registerCommand(){}},window={},TreeItemCollapsibleState={},Uri={},ProgressLocation={};
   export class EventEmitter { event=l=>this.l=l; fire(v){this.l(v)} }
   export class TreeItem{constructor(label){this.label=label}}
   export class ThemeIcon{constructor(id){this.id=id}}

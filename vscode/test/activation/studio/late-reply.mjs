@@ -41,7 +41,7 @@ export async function checkLateReply(page, home, journal) {
     appendFileSync(journal, "release\n");
     await page
       .getByText(
-        /reload was not confirmed.*Simulated reload failure.*Review Previous Revision/,
+        /did not confirm that it loaded.*Simulated reload failure.*Review Previous Revision/,
       )
       .first()
       .waitFor();

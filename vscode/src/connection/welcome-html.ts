@@ -21,9 +21,9 @@ header{text-align:center}
 .mascot:before,.mascot:after{content:'✦';position:absolute;left:15%;top:20%;font-size:17px;color:var(--accent)}
 .mascot:after{left:80%;top:51%;font-size:12px}
 img{width:112px;height:112px;object-fit:contain;display:none}
-body:is(.vscode-dark,.vscode-high-contrast) .dark,body:is(.vscode-light,.vscode-high-contrast-light) .light{display:inline}
+body:is(.vscode-dark,.vscode-high-contrast:not(.vscode-high-contrast-light)) .dark,body:is(.vscode-light,.vscode-high-contrast-light) .light{display:inline}
 .mascot .still{display:none!important}
-@media(prefers-reduced-motion:reduce){.mascot .moving{display:none!important}body:is(.vscode-dark,.vscode-high-contrast) .dark.still,body:is(.vscode-light,.vscode-high-contrast-light) .light.still{display:inline!important}}
+@media(prefers-reduced-motion:reduce){.mascot .moving{display:none!important}body:is(.vscode-dark,.vscode-high-contrast:not(.vscode-high-contrast-light)) .dark.still,body:is(.vscode-light,.vscode-high-contrast-light) .light.still{display:inline!important}}
 h1,h2,h3,p{margin:0}
 h1{font-size:clamp(26px,5vw,36px);font-weight:600;letter-spacing:-.035em;line-height:1.2}
 header p{font-size:1.12em;margin:10px auto 22px;max-width:48ch}

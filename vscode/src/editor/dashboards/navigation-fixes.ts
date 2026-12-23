@@ -22,7 +22,9 @@ const titles = new Map([
 
 type ViewIssue = Diagnostic & { replacement?: string; original?: string };
 
-export function registerNavigationFixes(problems: DiagnosticCollection) {
+export function registerNavigationFixes(
+  problems: Pick<DiagnosticCollection, "get">,
+) {
   return languages.registerCodeActionsProvider(
     yamlSelector,
     {

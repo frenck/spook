@@ -16,7 +16,7 @@ function controls(page) {
     await command("Spook: Open Local Draft…");
     const saved = rows
       .filter({ hasText: "browser_smoke" })
-      .filter({ hasText: "Saved locally" });
+      .filter({ hasText: "Kept as a draft" });
     await saved.waitFor();
     return saved;
   }

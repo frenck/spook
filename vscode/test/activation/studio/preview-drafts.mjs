@@ -18,6 +18,10 @@ const drafts = [
   },
 ];
 
+// The rollback checks run this against an older build, with its own words.
+const staged = /Kept as a draft|Saved locally/;
+const unpublished = /Save to Test Home|Connect to save|Local draft/;
+
 function controls(page, workbench, home) {
   const { keyboard } = page;
   const rows = () =>
@@ -67,22 +71,19 @@ export async function stagePreviewDrafts(
       const tab = workbench.locator(".tab.active");
       await tab.and(workbench.locator(".dirty")).waitFor();
       await tab.and(workbench.locator(".tab:not(.dirty)")).waitFor();
-      await status("Local draft").waitFor();
+      await status(unpublished).waitFor();
       await unchanged();
     }
   }
   // VS Code's Save All stages both drafts locally. The Spook shortcut publishes.
   if (!autoSave) await command("Save All Files", "File");
   await workbench.locator(".tab.dirty").first().waitFor({ state: "hidden" });
-  await status("Local draft").waitFor();
+  await status(unpublished).waitFor();
   await command("Close All Editors", "View");
   await workbench.locator(".tab.active").first().waitFor({ state: "hidden" });
   await command("Open Local Draft…");
   for (const { id } of drafts)
-    await rows()
-      .filter({ hasText: id })
-      .filter({ hasText: "Saved locally" })
-      .waitFor();
+    await rows().filter({ hasText: id }).filter({ hasText: staged }).waitFor();
   await keyboard.press("Escape");
   await unchanged();
 }
@@ -116,14 +117,11 @@ async function openPreviewDrafts(
   await (await workbench.frameElement()).focus();
   for (const { kind, id, field, value } of drafts) {
     await command("Open Local Draft…");
-    await rows()
-      .filter({ hasText: id })
-      .filter({ hasText: "Saved locally" })
-      .click();
+    await rows().filter({ hasText: id }).filter({ hasText: staged }).click();
     const expected =
       (kind === "Dashboard" ? "- " : "") + field + ": " + value + suffix;
     await expect(line(expected)).toHaveText(expected, { timeout: 15000 });
-    await status("Local draft").waitFor();
+    await status(unpublished).waitFor();
     if (revise) {
       // Make the upgraded writer persist each draft before the older
       // extension reads it. Reopening old data alone misses format changes.
@@ -169,7 +167,7 @@ export async function recoverPreviewDrafts(page, workbench, home, suffix = "") {
     await line(field + ": " + value).click();
     await command("Save to Home Assistant");
     await expect.poll(() => home.read(kind), { timeout: 15000 }).toBe(value);
-    await status("Local draft").waitFor({ state: "hidden" });
+    await status(unpublished).waitFor({ state: "hidden" });
     if (kind === "Dashboard") {
       assert.equal(await home.read("Script"), "Original");
       assert.deepEqual(

@@ -3,6 +3,7 @@ import test from "node:test";
 import {
   executed,
   loadTyping,
+  memento,
   openEditor,
   settings,
   type Options as EditorOptions,
@@ -11,6 +12,12 @@ import {
 const { registerNewLines } = await loadTyping(
   () => import("../../../../src/editor/yaml/new-line/typing.ts"),
 );
+const { ownChanges } = await loadTyping(
+  () => import("../../../../src/editor/yaml/typing/own-changes.ts"),
+);
+
+const register = (recognized = true) =>
+  registerNewLines(async () => recognized, ownChanges(memento()));
 
 type Options = EditorOptions & { typed?: string; recognized?: boolean };
 
@@ -19,7 +26,7 @@ async function type(marked: string, options: Options = {}) {
   const { typed = "{}", recognized = true } = options;
   const editor = openEditor(
     marked.replaceAll("¦", ""),
-    () => registerNewLines(async () => recognized),
+    () => register(recognized),
     options,
   );
   await editor.typed(typed, marked.indexOf("¦"));
@@ -108,9 +115,7 @@ test("a comma behind a value makes it a list, with suggestions", async () => {
 });
 
 test("the space people type behind a comma is not doubled", async () => {
-  const editor = openEditor("to: home,", () =>
-    registerNewLines(async () => true),
-  );
+  const editor = openEditor("to: home,", register);
   await editor.typed(",", 8);
   const list = "to:\n  - home\n  - ";
   assert.equal(editor.text(), list);
@@ -146,7 +151,7 @@ for (const marked of [
 
 test("what people type behind | still ends up right", async () => {
   const start = async () => {
-    const editor = openEditor("a: |", () => registerNewLines(async () => true));
+    const editor = openEditor("a: |", register);
     await editor.typed("|", 3);
     return editor;
   };

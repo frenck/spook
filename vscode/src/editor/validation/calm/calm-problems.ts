@@ -1,0 +1,203 @@
+import {
+  languages,
+  window,
+  workspace,
+  type Diagnostic,
+  type TextDocument,
+  type Uri,
+} from "vscode";
+import { movedRange, sameRange, type Change } from "./moved-range.ts";
+import { writtenLines } from "./written-lines.ts";
+
+// How long nobody types before an unfinished line counts as finished.
+const pause = 2000;
+
+type Page = {
+  uri: Uri;
+  shown: Diagnostic[];
+  // The latest answer, while part of it waits for somebody to finish a line.
+  latest?: Diagnostic[];
+};
+
+const collections = new Set<{ finish(uri: Uri): void }>();
+
+// Somebody asked for a check. Everything Spook knows about this document shows
+// at once, also what the other checks still kept back.
+export function showEveryProblem(uri: Uri) {
+  for (const collection of collections) collection.finish(uri);
+}
+
+function same(a: Diagnostic, b: Diagnostic) {
+  return (
+    a === b ||
+    (a.message === b.message &&
+      a.severity === b.severity &&
+      sameRange(a.range, b.range))
+  );
+}
+
+// A diagnostic collection that leaves a line alone while somebody writes it.
+// Every check of Spook publishes through one, so Problems, the squiggle and
+// the message at the end of the line always tell the same.
+export function calmProblems(name: string) {
+  const collection = languages.createDiagnosticCollection(name);
+  const pages = new Map<string, Page>();
+  // An edit made these about text that is gone. A check that merges its older
+  // findings must not bring them back.
+  const outdated = new WeakSet<Diagnostic>();
+  let writing:
+    | { key: string; lines: number[]; timer: ReturnType<typeof setTimeout> }
+    | undefined;
+
+  function publish(page: Page, next: Diagnostic[]) {
+    page.shown = next;
+    collection.set(page.uri, next);
+  }
+
+  // What an unfinished line may have caused: a problem on it, or a YAML error
+  // further on, where the parser gave up.
+  function waits({ code, range }: Diagnostic, lines: number[]) {
+    return lines.some((line) =>
+      code === "yaml.syntax"
+        ? range.end.line >= line
+        : range.start.line <= line && range.end.line >= line,
+    );
+  }
+
+  function settle(page: Page) {
+    const { latest, shown } = page;
+    if (!latest) return;
+    if (writing?.key !== page.uri.toString()) {
+      page.latest = undefined;
+      publish(page, latest);
+      return;
+    }
+
+    const { lines } = writing;
+    const waiting = latest.filter(
+      (item) => waits(item, lines) && !shown.some((old) => same(old, item)),
+    );
+    const known = latest.filter((item) => !waiting.includes(item));
+    if (!waiting.length) page.latest = undefined;
+
+    // A file that cannot be read says nothing about the lines that did not
+    // change, so what was known about those stays.
+    if (waiting.some((item) => item.code === "yaml.syntax"))
+      known.push(
+        ...shown.filter((item) => !known.some((now) => same(now, item))),
+      );
+
+    // Every key somebody types ends up here, mostly with nothing new to say.
+    const unchanged =
+      known.length === shown.length &&
+      known.every((item, index) => item === shown[index]);
+    if (!unchanged) publish(page, known);
+  }
+
+  // The line is finished, so everything known about it may show.
+  function finish() {
+    if (!writing) return;
+    clearTimeout(writing.timer);
+    const page = pages.get(writing.key);
+    writing = undefined;
+    if (page) settle(page);
+  }
+
+  function move(page: Page, changes: readonly Change[]) {
+    let changed = false;
+    for (const item of new Set([...page.shown, ...(page.latest ?? [])])) {
+      const range = movedRange(item.range, changes);
+      if (range === item.range) continue;
+      changed = true;
+      if (range) item.range = range;
+      else outdated.add(item);
+    }
+    if (!changed) return;
+
+    const current = (item: Diagnostic) => !outdated.has(item);
+    page.latest = page.latest?.filter(current);
+    publish(page, page.shown.filter(current));
+  }
+
+  function edited(document: TextDocument, changes: readonly Change[]) {
+    const key = document.uri.toString();
+    const page = pages.get(key);
+    if (page) move(page, changes);
+
+    const editor = window.activeTextEditor;
+    if (editor?.document !== document) return;
+    if (writing && writing.key !== key) finish();
+    const lines = writtenLines(editor, changes, writing?.lines);
+    clearTimeout(writing?.timer);
+    writing = lines.length
+      ? { key, lines, timer: setTimeout(finish, pause) }
+      : undefined;
+
+    // Enter finishes one line and starts the next.
+    if (page) settle(page);
+  }
+
+  function left() {
+    const editor = window.activeTextEditor;
+    if (
+      writing &&
+      (editor?.document.uri.toString() !== writing.key ||
+        !editor.selections.some(({ active }) =>
+          writing?.lines.includes(active.line),
+        ))
+    )
+      finish();
+  }
+
+  function remove(uri: Uri) {
+    if (pages.delete(uri.toString())) collection.delete(uri);
+  }
+
+  const listeners = [
+    collection,
+    workspace.onDidChangeTextDocument(({ document, contentChanges }) => {
+      if (contentChanges.length) edited(document, contentChanges);
+    }),
+    window.onDidChangeTextEditorSelection(left),
+    window.onDidChangeActiveTextEditor(left),
+    workspace.onDidSaveTextDocument(({ uri }) => {
+      if (writing?.key === uri.toString()) finish();
+    }),
+    workspace.onDidCloseTextDocument(({ uri }) => remove(uri)),
+  ];
+  const problems = {
+    set(uri: Uri, items: readonly Diagnostic[]) {
+      const key = uri.toString();
+      const page = pages.get(key) ?? { uri, shown: [] };
+      pages.set(key, page);
+      page.latest = items.filter((item) => !outdated.has(item));
+      settle(page);
+    },
+    get: (uri: Uri): readonly Diagnostic[] =>
+      pages.get(uri.toString())?.shown ?? [],
+    delete: remove,
+    clear() {
+      if (!pages.size) return;
+      pages.clear();
+      collection.clear();
+    },
+    // Forget the documents nothing checks any more.
+    keep(documents: Iterable<TextDocument>) {
+      const kept = new Set([...documents].map(({ uri }) => uri.toString()));
+      for (const [key, { uri }] of pages) if (!kept.has(key)) remove(uri);
+    },
+    finish(uri: Uri) {
+      if (writing?.key === uri.toString()) finish();
+    },
+    dispose() {
+      clearTimeout(writing?.timer);
+      collections.delete(problems);
+      pages.clear();
+      for (const listener of listeners) listener.dispose();
+    },
+  };
+  collections.add(problems);
+  return problems;
+}
+
+export type CalmProblems = ReturnType<typeof calmProblems>;

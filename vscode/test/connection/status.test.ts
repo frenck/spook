@@ -15,17 +15,17 @@ const stub =
   export const firstMcpSetup=()=>()=>{},showAgentTools=()=>{};
   export const window={}, workspace={}, commands={}, env={}, StatusBarAlignment={}, QuickPickItemKind={Separator:-1};
   export const session={}, noop=()=>{};
-  export function connectionController(context,host,folder,status,display){
-    return { session, select:async()=>session.current, start:()=>{session.display=display;display(session.current)} };
+  export function connectionController(context,host,folder,display){
+    return { session, select:async()=>session.current, start:()=>{session.display=display;display(session.current)}, tryAgain:()=>session.tries++ };
   }
   export function registerMcp(){return {update:noop}}
-  export function registerDocuments(context,api){session.choose=api.choose;return {updateLiveHome:noop,hasDrafts:async()=>false}}
+  export function registerDocuments(context,api){session.choose=api.choose;return {updateLiveHome:(remote,away)=>session.live.push([remote,away]),hasDrafts:async()=>false}}
   export function recentDocuments(){return {list:()=>[],pins:()=>[]}}
   export function documentChoices(remote,kind){
     return {items:session.items.filter(item=>!kind||item.documentKind===kind),missing:[]};
   }
   export const sidebarWelcome=()=>({}),welcomePage=noop,accountGuard=(_,hasDrafts)=>{session.hasDrafts=hasDrafts}, registerWebHandoff=noop, registerWebSignIn=noop,
-    showAssistance=noop, showMcpStatus=noop, openHome=noop, openHomeTab=remote=>session.tabs.push(remote.home), pickWebHome=noop,
+    showAssistance=noop, showMcpStatus=noop, takingItsTime=work=>work, openHome=noop, openHomeTab=remote=>session.tabs.push(remote.home), pickWebHome=noop,
     registerWebSignOut=noop, newCommand=noop,workspaceLabel=name=>name,workspaceHome=()=>session.folder,
     chooseHomeWorkspace=noop;
   export function enterHomeWorkspace(){session.mounts++;return session.mounting}
@@ -41,6 +41,7 @@ const hooks = registerHooks({
           "./connection/menu.ts",
           "./connection/details/commands.ts",
           "./connection/home.ts",
+          "./connection/away.ts",
           "./editor/drafts/api.ts",
         ].includes(name))
     )
@@ -54,6 +55,8 @@ hooks.deregister();
 type Item = QuickPickItem & { command?: string };
 function start(home = "https://home.example/", desktop = true) {
   session.tabs = [];
+  session.live = [];
+  session.tries = 0;
   const requests: string[] = [];
   session.current = {
     home,
@@ -87,11 +90,16 @@ function start(home = "https://home.example/", desktop = true) {
   const executed: string[] = [];
   const signedOut: Remote[] = [];
   const explorer: unknown[] = [];
+  const contexts = new Map<unknown, unknown>();
   commands.registerCommand = (name: string, fn: () => Promise<void>) =>
     handlers.set(name, fn);
-  commands.executeCommand = (name: string, options?: unknown) => {
+  commands.executeCommand = (
+    name: string,
+    options?: unknown,
+    value?: unknown,
+  ) => {
     if (name === "spook.home.focus") return explorer.push(options);
-    if (name === "setContext") return;
+    if (name === "setContext") return void contexts.set(options, value);
     executed.push(name);
     return handlers.get(name)?.();
   };
@@ -114,6 +122,7 @@ function start(home = "https://home.example/", desktop = true) {
     signedOut,
     executed,
     explorer,
+    contexts,
     click: () => handlers.get(status.command)!(),
   };
 }
@@ -318,6 +327,75 @@ test("the account switch guard includes unsaved files only from the mounted home
     session.folder = undefined;
     workspace.textDocuments = [];
   }
+});
+
+test("the status bar says how the reconnecting goes, and trying again is one selection away", async () => {
+  const { status, contexts, click } = start();
+  const { current: remote } = session;
+  const context = (name: string) => contexts.get("spook." + name);
+  assert.ok(context("connected") && context("hasHome"));
+
+  const { home, name } = remote;
+  const since = new Date(2026, 11, 1, 21, 4).getTime();
+  session.current = undefined;
+  session.display(undefined, { home, name, since, state: "reconnecting" });
+  assert.equal(status.text, "$(debug-disconnect) Reconnecting to Lake house");
+  assert.match(status.tooltip, /This is how it was at .*9:04/);
+  assert.equal(context("connected"), false);
+  assert.equal(context("hasHome"), true);
+  assert.equal(context("reconnecting"), true);
+  assert.equal(context("notAnswering"), false);
+
+  session.display(undefined, { home, name, since, state: "unanswered" });
+  assert.equal(
+    status.text,
+    "$(debug-disconnect) Lake house is not answering. Try Again",
+  );
+  assert.equal(context("hasHome"), true);
+  assert.equal(context("notAnswering"), true);
+  await click();
+  assert.equal(session.tries, 1);
+  session.display(undefined, {
+    ...{ home, name, since, state: "unanswered" },
+    trying: true,
+  });
+  assert.match(status.text, /loading~spin.*Reconnecting to Lake house/);
+
+  session.current = { ...remote, starting: true };
+  session.display(session.current);
+  assert.equal(status.text, "$(remote) Lake house is starting");
+  session.current.starting = false;
+  session.display(session.current);
+  assert.equal(status.text, "$(remote) Lake house");
+  assert.equal(context("notAnswering"), false);
+});
+
+test("a goodbye takes the views away, also while the home is away", () => {
+  const { contexts } = start();
+  const { home, name } = session.current;
+  session.current = undefined;
+  session.display(undefined, { home, name, since: 0, state: "stopped" });
+  assert.equal(contexts.get("spook.hasHome"), true);
+  assert.equal(contexts.get("spook.reconnecting"), false);
+  session.display();
+  assert.equal(contexts.get("spook.hasHome"), false);
+  assert.equal(contexts.get("spook.notAnswering"), false);
+  assert.deepEqual(session.live.at(-1), [undefined, undefined]);
+});
+
+test("waiting for the first connection shows no views yet", () => {
+  start();
+  session.current = undefined;
+  const { contexts } = start();
+  session.current = undefined;
+  session.display();
+  session.display(undefined, {
+    home: "https://home.example/",
+    name: "home.example",
+    state: "reconnecting",
+  });
+  assert.equal(contexts.get("spook.hasHome"), false);
+  assert.equal(contexts.get("spook.reconnecting"), true);
 });
 
 test("a mounted configuration uses one connected indicator and restores the disconnected action", () => {

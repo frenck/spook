@@ -1,12 +1,22 @@
+import type { Away } from "../../connection/away.ts";
 import type { Remote } from "../../connection/session.ts";
 
 export type RestartOutcome =
-  "reconnected" | "other-home" | "never-stopped" | "not-back" | "cancelled";
+  | "reconnected"
+  | "still-starting"
+  | "other-home"
+  | "never-stopped"
+  | "not-back"
+  | "stopped-trying"
+  | "cancelled";
 
 export interface Waiting {
   // The connection that asked for the restart.
   original: Remote;
   current: () => Remote | undefined;
+  // How the reconnecting really goes.
+  away: () => Away | undefined;
+  waiting: (away: Away | undefined, live: Remote | undefined) => void;
   signal: AbortSignal;
   sleep: (ms: number, signal: AbortSignal) => Promise<void>;
   now: () => number;
@@ -17,13 +27,15 @@ export interface Waiting {
   returnTimeoutMs?: number;
 }
 
-// A restart is done when the same home answers on a new connection. The
-// reconnect itself belongs to the session: this only watches for it, so a
-// connection that quietly stayed open or a home that never returned are both
-// reported instead of assumed away.
+// A restart is done when the same home answers on a new connection, and has
+// finished starting. The reconnect itself belongs to the session: this only
+// watches for it, so a connection that quietly stayed open or a home that never
+// returned are both reported instead of assumed away.
 export async function waitForRestart({
   original,
   current,
+  away,
+  waiting,
   signal,
   sleep,
   now,
@@ -61,13 +73,15 @@ export async function waitForRestart({
   if (!dropped) return "never-stopped";
   if (dropped === "other-home") return dropped;
 
-  // Phase two: the same home answers on a new connection.
-  const returned = await until(
-    returnTimeoutMs,
-    (live) =>
-      elsewhere(live) ??
-      (live && live !== original ? "reconnected" : undefined),
-  );
+  // Phase two: the same home answers on a new connection, and is done starting.
+  const returned = await until(returnTimeoutMs, (live) => {
+    const lost = away();
+    waiting(lost, live);
+    if (!live)
+      return !lost || lost.state === "stopped" ? "stopped-trying" : undefined;
+    return elsewhere(live) ?? (live.starting ? undefined : "reconnected");
+  });
   if (signal.aborted) return "cancelled";
-  return returned ?? "not-back";
+  if (returned) return returned;
+  return current() ? "still-starting" : "not-back";
 }

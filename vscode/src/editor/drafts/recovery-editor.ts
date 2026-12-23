@@ -81,7 +81,7 @@ export function draftRecovery(
             ? t("Missing recovery copy")
             : entry.dirty
               ? t("Unsaved changes")
-              : t("Saved locally"),
+              : t("Kept as a draft"),
           entry.creationPending &&
             t(
               "Creation unconfirmed. Check Home Assistant before creating another copy.",
@@ -129,6 +129,8 @@ export function draftRecovery(
         },
         { title: t("Retry"), id: "retry" },
         forget,
+        // There is nothing to cancel. This only leaves the entry as it is.
+        { title: t("Close"), id: "close", isCloseAffordance: true },
       );
       if (choice?.id === "retry") return pick(home);
       if (choice?.id === "forget" && !(await files.forgetMissing(entry)))
@@ -230,7 +232,7 @@ export function draftRecovery(
     const text = original(draft);
     const version = doc.version;
     if (doc.getText() === text && !draft.snapshot) {
-      window.setStatusBarMessage(t("Spook: No local changes"), 2500);
+      window.setStatusBarMessage(t("There are no edits to revert."), 2500);
       return;
     }
     const action = await window.showWarningMessage(

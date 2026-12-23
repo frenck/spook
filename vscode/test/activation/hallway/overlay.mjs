@@ -32,7 +32,7 @@ export async function checkOverlay(page) {
     .hover();
   await hover
     .filter({ hasText: "Passed" })
-    .filter({ hasText: /Value\s+12\b/ })
+    .filter({ hasText: /Value\s+12(?!\d)/ })
     .first()
     .waitFor();
   await page.keyboard.press("Escape");

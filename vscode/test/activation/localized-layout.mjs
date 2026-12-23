@@ -138,6 +138,8 @@ try {
           title: "Hallway climate",
           subtitle: "sensor.hallway_temperature",
           notes: [],
+          coverage: "partial",
+          retry: true,
           back: true,
           inspect: true,
           groups: [

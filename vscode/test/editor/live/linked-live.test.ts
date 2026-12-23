@@ -38,10 +38,11 @@ const text = `- alias: Morning
 function fixture(t: TestContext) {
   t.mock.timers.enable({ apis: ["setTimeout"] });
   let lookups = 0;
+  let written = text;
   const doc = {
     version: 1,
     uri: { scheme: "file", path: "/config/automations.yaml" },
-    getText: () => text,
+    getText: () => written,
     offsetAt: (offset: number) => offset,
   };
   const editor = {
@@ -104,11 +105,6 @@ function fixture(t: TestContext) {
       events.push("clear");
       active = undefined;
     },
-    (document) => {
-      assert.equal(document, doc);
-      events.push("suspend");
-      active = undefined;
-    },
   );
   function select(alias: string) {
     editor.selection.active = text.indexOf(alias);
@@ -134,6 +130,10 @@ function fixture(t: TestContext) {
       live.autoStart();
       t.mock.timers.tick(250);
       await tick();
+    },
+    breakYaml() {
+      written = text + "broken: [";
+      doc.version++;
     },
     stop: () => handlers.get("spook.stopFileChecks")!(),
     async move(alias: string) {
@@ -188,7 +188,7 @@ test("selection follows just the active automation until stopped", async (t) => 
   assert.equal(h.active(), undefined);
 });
 
-test("disconnect clears checks and only the linked home resumes them", async (t) => {
+test("signing out clears checks and only the linked home resumes them", async (t) => {
   const h = fixture(t);
   await h.start();
   assert.equal(h.active(), 0);
@@ -221,13 +221,13 @@ test("a late section lookup cannot restart stopped checks", async (t) => {
   assert.ok(!h.shown.includes(text.indexOf("- alias: Evening")));
 });
 
-test("unrelated project refreshes hide marks once and resume the same subscriptions", async (t) => {
+test("unrelated project refreshes look again once and leave the marks alone", async (t) => {
   const h = fixture(t);
   await h.start();
   h.live.refresh();
   h.live.refresh();
-  assert.equal(h.active(), undefined);
-  assert.deepEqual(h.events, ["show", "suspend"]);
+  assert.equal(h.active(), 0);
+  assert.deepEqual(h.events, ["show"]);
   t.mock.timers.tick(249);
   await tick();
   assert.equal(h.lookups(), 1);
@@ -235,10 +235,7 @@ test("unrelated project refreshes hide marks once and resume the same subscripti
   await tick();
   assert.equal(h.lookups(), 2);
   assert.equal(h.active(), 0);
-  assert.deepEqual(h.events, ["show", "suspend", "show"]);
-  t.mock.timers.tick(2000);
-  assert.equal(h.active(), 0);
-  assert.deepEqual(h.events, ["show", "suspend", "show"]);
+  assert.deepEqual(h.events, ["show", "show"]);
 });
 
 test("leaving a section clears checks immediately before looking up its replacement", async (t) => {
@@ -254,23 +251,67 @@ test("leaving a section clears checks immediately before looking up its replacem
   assert.deepEqual(h.events, ["show", "clear", "show"]);
 });
 
-test("a stalled project lookup releases suspended subscriptions after two seconds", async (t) => {
+test("a slow project lookup keeps the marks until it knows better", async (t) => {
   const h = fixture(t);
   await h.start();
   const release = h.hold();
   h.live.refresh();
-  t.mock.timers.tick(1999);
+  t.mock.timers.tick(5000);
   await tick();
   assert.equal(h.lookups(), 2);
-  assert.deepEqual(h.events, ["show", "suspend"]);
-  t.mock.timers.tick(1);
-  await tick();
-  assert.deepEqual(h.events, ["show", "suspend", "clear"]);
+  assert.deepEqual(h.events, ["show"]);
+
   h.live.stop();
+  assert.deepEqual(h.events, ["show", "clear"]);
   release();
   await tick();
   assert.equal(h.active(), undefined);
   assert.deepEqual(h.shown, [0]);
+});
+
+test("a lost connection keeps the marks until the same section is back", async (t) => {
+  const h = fixture(t);
+  await h.start();
+  h.setHome();
+  h.live.lose();
+  t.mock.timers.tick(5000);
+  await tick();
+  assert.deepEqual(h.events, ["show"]);
+
+  h.setHome("home");
+  await h.start();
+  assert.deepEqual(h.events, ["show", "show"]);
+  assert.equal(h.active(), 0);
+});
+
+test("marks from before a lost connection go when their file is no longer linked", async (t) => {
+  const h = fixture(t);
+  await h.start();
+  h.setHome();
+  h.live.lose();
+  h.setHome("other");
+  await h.start();
+  assert.deepEqual(h.events, ["show", "clear"]);
+});
+
+test("stopping the checks takes away what a lost connection left behind", async (t) => {
+  const h = fixture(t);
+  await h.start();
+  h.setHome();
+  h.live.lose();
+  h.live.stop();
+  assert.deepEqual(h.events, ["show", "clear"]);
+});
+
+test("one broken line leaves the marks of a file alone", async (t) => {
+  const h = fixture(t);
+  await h.start();
+  h.breakYaml();
+  h.live.refresh();
+  t.mock.timers.tick(250);
+  await tick();
+  assert.equal(h.lookups(), 2);
+  assert.deepEqual(h.events, ["show"]);
 });
 
 test("remote YAML checks follow the cursor automatically and respect Stop", async (t) => {

@@ -108,21 +108,9 @@ export function registerLabelChange(
     if (!picked || !here()) return;
     const selected = picked.map((item) => item.value);
     const after = new Set(selected.map((label) => label.id));
-    const changes = choices.flatMap(({ value }) => {
-      if (before.has(value.id) === after.has(value.id)) return [];
-      return [
-        `${after.has(value.id) ? "Add" : "Remove"} ${displayName(value.name, value.id)} (${value.id})`,
-      ];
-    });
-    if (!changes.length) return;
+    if (choices.every(({ value: { id } }) => before.has(id) === after.has(id)))
+      return;
     const address = remote.home === studioHome ? host : remote.home;
-    const confirm = t("Change Labels");
-    const answer = await window.showWarningMessage(
-      t("Change labels for {0} on {1}?", id, remote.name),
-      { modal: true, detail: [address, ...changes].join("\n") },
-      confirm,
-    );
-    if (!answer || !here()) return;
     await applyLabels(remote, expected, selected, address);
     if (here())
       window.setStatusBarMessage(

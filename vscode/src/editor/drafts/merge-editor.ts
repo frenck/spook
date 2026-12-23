@@ -216,7 +216,7 @@ export function registerMerge(
       await window.showTextDocument(doc, { preview: false });
       window.setStatusBarMessage(
         draft.snapshot
-          ? t("Merged locally. Save to publish to Home Assistant.")
+          ? t("Merged into your draft. It is not in Home Assistant yet.")
           : t("Draft matches Home Assistant."),
         4000,
       );

@@ -4,6 +4,7 @@ import { displayName } from "../../../connection/home.ts";
 import type { Remote } from "../../../connection/session.ts";
 import { mapping } from "../../../protocol/values.ts";
 import type { HomeData } from "../../home/home-data.ts";
+import { notChecked, unreadParts } from "./unread.ts";
 
 export type Focus = { kind: "entity" | "device"; id: string };
 type Destination = Focus | { kind: "dashboard"; id: string };
@@ -256,7 +257,18 @@ function devices(
         add("Entities on this device", { kind: "entity", id }, t("Entity"));
 }
 
-export async function readXray(remote: Remote, focus: Focus, data?: HomeData) {
+// "read" is the only answer in which no relationships means there are none.
+export type Coverage = "read" | "partial" | "failed";
+
+export async function readXray(
+  remote: Remote,
+  focus: Focus,
+  data?: HomeData,
+): Promise<{
+  groups: Map<string, Relationship[]>;
+  notes: string[];
+  coverage: Coverage;
+}> {
   const groups = new Map<string, Relationship[]>();
   const notes: string[] = [];
   const { client } = remote;
@@ -264,7 +276,7 @@ export async function readXray(remote: Remote, focus: Focus, data?: HomeData) {
     !validLinkId(focus.kind, focus.id) ||
     !client.result.capabilities.includes("xray.browse")
   )
-    return { groups, notes: [t("X-ray is unavailable.")] };
+    return { groups, notes: [t("X-ray is unavailable.")], coverage: "failed" };
   const outgoing =
     focus.kind === "entity" && /^(automation|script)\./.test(focus.id);
   const [impact, reach, registry] = await Promise.all([
@@ -278,6 +290,15 @@ export async function readXray(remote: Remote, focus: Focus, data?: HomeData) {
       : undefined,
     data?.targets().catch(() => undefined),
   ]);
+  let coverage: Coverage = "read";
+  const partial = (note: string) => {
+    notes.push(note);
+    if (coverage === "read") coverage = "partial";
+  };
+  const failed = (note: string) => {
+    notes.push(note);
+    coverage = "failed";
+  };
   const seen = new Map<string, Relationship>();
   const add: Add = (
     group,
@@ -315,8 +336,8 @@ export async function readXray(remote: Remote, focus: Focus, data?: HomeData) {
     if (mapping(reach) && mapping(reach.place) && reach.place.id === focus.id) {
       dependencies(reach, registry, add);
       if (Array.isArray(reach.place.unsure) && reach.place.unsure.length)
-        notes.push(t("Some targets are unresolved."));
-    } else notes.push(t("Dependencies unavailable."));
+        partial(t("Some targets are unresolved."));
+    } else failed(t("Spook could not read what this uses."));
   }
   if (
     mapping(impact) &&
@@ -327,20 +348,11 @@ export async function readXray(remote: Remote, focus: Focus, data?: HomeData) {
   ) {
     consumers(impact.uses, focus, registry, add);
     devices(impact, focus, registry, add);
-    const unread = impact.not_read;
-    if (
-      mapping(unread) &&
-      ([
-        unread.unsure,
-        unread.dashboards_not_loaded,
-        unread.dashboards_drawn_by_home_assistant,
-      ].some((list) => Array.isArray(list) && list.length) ||
-        (mapping(unread.disabled) &&
-          Object.values(unread.disabled).some(
-            (n) => typeof n === "number" && n > 0,
-          )))
-    )
-      notes.push(t("Some consumers may be missing."));
-  } else notes.push(t("Consumers unavailable."));
-  return { groups, notes };
+    const unread = unreadParts(impact.not_read);
+    if (unread.length) partial(notChecked(unread));
+  } else failed(t("Spook could not read what uses this."));
+  // The entities of a device come from the registry, not from X-ray.
+  if (focus.kind === "device" && !registry)
+    failed(t("Spook could not read which entities this device has."));
+  return { groups, notes, coverage };
 }

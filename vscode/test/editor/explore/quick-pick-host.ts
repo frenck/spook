@@ -2,7 +2,7 @@ import { registerHooks } from "node:module";
 const api =
   "data:text/javascript," +
   encodeURIComponent(
-    "export class ThemeIcon { constructor(id){this.id=id;} } export const window = {}; export const env = {clipboard:{}}; export const QuickPickItemKind = {Separator:-1};",
+    "export class ThemeIcon { constructor(id){this.id=id;} } export const window = {}; export const commands = {}; export const env = {clipboard:{}}; export const QuickPickItemKind = {Separator:-1};",
   );
 export const { window, env } = await import(api);
 const hooks = registerHooks({

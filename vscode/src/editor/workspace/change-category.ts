@@ -204,6 +204,8 @@ export function registerCategoryChange(
       item ? displayName(item.name, item.id) : t("No category");
     const host = homeHost(remote.home);
     const address = remote.home === studioHome ? host : remote.home;
+    // A drop can miss its folder. A choice from the list needs no second one.
+    const dropped = destination !== undefined;
     if (destination === undefined) {
       const items = choices(categories, expected.current);
       if (!items.length) {
@@ -237,16 +239,17 @@ export function registerCategoryChange(
         ),
       );
     if (selected?.id === expected.current?.id) return;
-    const confirm = t(selected ? "Change Category" : "Remove Category");
-    const answer = await window.showWarningMessage(
-      t("Change the category of {0} on {1}?", id, remote.name),
-      {
-        modal: true,
-        detail: `${address}\n${nameOf(expected.current)} → ${nameOf(selected)}\n${t("Only the Home Assistant category will change.")}`,
-      },
-      confirm,
-    );
-    if (!answer || !here()) return;
+    if (dropped) {
+      const answer = await window.showWarningMessage(
+        t("Change the category of {0} on {1}?", id, remote.name),
+        {
+          modal: true,
+          detail: `${address}\n${nameOf(expected.current)} → ${nameOf(selected)}\n${t("Only the Home Assistant category will change.")}`,
+        },
+        t(selected ? "Change Category" : "Remove Category"),
+      );
+      if (!answer || !here()) return;
+    }
     await applyCategory(remote, expected, selected, address);
     if (here())
       window.setStatusBarMessage(

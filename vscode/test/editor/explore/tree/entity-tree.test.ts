@@ -181,6 +181,75 @@ test("reveal follows the floor, area and device path; switching homes invalidate
   assert.deepEqual(provider.getChildren(leaf), []);
 });
 
+test("a drop keeps the rows and what is open, marks the states as past and refreshes in place", async () => {
+  const h = host();
+  const remote = h.remote("first");
+  let requests = 0;
+  let current = states;
+  const data = {
+    ...h.data,
+    entities: async () => {
+      requests++;
+      return current;
+    },
+  };
+  h.tree.connect(remote, data);
+  h.visible(true);
+  await h.tree.load();
+  await h.tree.reveal("switch.one");
+  const leaf = h.revealed();
+  const row = h.provider.getTreeItem(leaf);
+  const roots = h.provider.getChildren();
+  assert.match(String(row.description), /^off/);
+  const asked = requests;
+
+  const { home, name } = remote;
+  const lost = { home, name, since: 0, state: "reconnecting" } as const;
+  h.tree.connect(undefined, undefined, lost);
+  assert.deepEqual(h.provider.getChildren(), roots);
+  const past = h.provider.getTreeItem(leaf);
+  assert.equal(past.id, row.id);
+  assert.match(String(past.description), /^Was off/);
+  assert.match(String(past.accessibilityInformation?.label), /Was off/);
+  assert.equal(h.tree.selected(leaf), "switch.one");
+  await h.tree.refresh(true);
+  assert.equal(requests, asked, "nothing is asked while it is away");
+
+  current = [{ id: "switch.one", state: "on" }, states[1]];
+  h.tree.connect({ ...remote }, data);
+  assert.deepEqual(h.provider.getChildren(), roots);
+  assert.match(
+    String(h.provider.getTreeItem(leaf).description),
+    /^Was off/,
+    "until the home answers, this is still the old state",
+  );
+  await h.tree.load();
+  await h.tree.reveal("switch.one");
+  const now = h.provider.getTreeItem(h.revealed());
+  assert.equal(now.id, row.id, "the same row, so it stays open and selected");
+  assert.match(String(now.description), /^on/);
+});
+
+test("a goodbye while the home is away empties the tree", async () => {
+  const h = host();
+  const remote = h.remote("first");
+  h.tree.connect(remote, h.data);
+  h.visible(true);
+  await h.tree.load();
+  const { home, name } = remote;
+  h.tree.connect(undefined, undefined, {
+    home,
+    name,
+    since: 0,
+    state: "stopped",
+  });
+  assert.ok(h.provider.getChildren().length);
+  h.tree.connect();
+  assert.deepEqual(h.provider.getChildren(), []);
+  assert.equal(h.tree.leaf("switch.one"), undefined);
+  assert.equal(h.view.description, undefined);
+});
+
 test("hidden views defer requests and a late response from another home cannot overwrite new rows", async () => {
   const h = host();
   let requests = 0;

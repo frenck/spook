@@ -3,14 +3,26 @@ import test from "node:test";
 import type { ResolveSource } from "../../../../src/editor/completion/source.ts";
 import {
   loadTyping,
+  memento,
   openEditor,
   settings,
   type Options,
 } from "../../yaml/typing-editor.ts";
 
-const { registerClosingTags } = await loadTyping(
+const { closesBlocks } = await loadTyping(
   () => import("../../../../src/editor/templates/writing/closing-typing.ts"),
 );
+const { registerAfterEnter } = await loadTyping(
+  () => import("../../../../src/editor/yaml/typing/after-enter.ts"),
+);
+const { ownChanges } = await loadTyping(
+  () => import("../../../../src/editor/yaml/typing/own-changes.ts"),
+);
+
+function register(resolve: ResolveSource) {
+  const own = ownChanges(memento());
+  registerAfterEnter(own, [closesBlocks(resolve, own)]);
+}
 
 const resolve: ResolveSource = async (doc) => ({
   text: doc.getText(),
@@ -26,7 +38,7 @@ async function enter(marked: string, options: Options = {}) {
   const typed = "\n" + /^ */.exec(line)![0];
   const editor = openEditor(
     marked.replace("¦", typed),
-    () => registerClosingTags(resolve),
+    () => register(resolve),
     options,
   );
   await editor.typed(typed, at);
@@ -81,7 +93,7 @@ test("the setting, Undo and a reverted file keep blocks open", async () => {
 
 test("a macro file closes its blocks too, also in the first column", async () => {
   const editor = openEditor("{% macro a(b) %}\n\n{{ a }}", () =>
-    registerClosingTags(async (doc) => ({
+    register(async (doc) => ({
       text: doc.getText(),
       start: 0,
       jinja: true,

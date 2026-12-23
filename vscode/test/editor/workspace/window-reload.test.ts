@@ -139,6 +139,7 @@ function setup() {
       paint() {},
       rejected: async () => {},
       compareOriginal: async () => {},
+      landed() {},
     });
     return { files, save };
   };

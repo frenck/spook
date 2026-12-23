@@ -27,10 +27,13 @@ const api =
       Object.assign(this, {range, message, severity});
     }
   }
-  export const published = new Map();
+  export const published = new Map(), history = [];
   export const languages = quiet({
     createDiagnosticCollection: (name) => ({
-      set: (uri, issues) => published.set(name, issues),
+      set(uri, issues) {
+        published.set(name, issues);
+        if (name === "spook") history.push(issues.length);
+      },
       delete() {}, clear() {}, dispose() {},
     }),
   });
@@ -39,7 +42,7 @@ const api =
   export const workspace = quiet({textDocuments: []});
   ${unused.map((name) => `export class ${name} {static from() {}}`).join("\n")}
 `);
-const { published, workspace } = await import(api);
+const { history, published, workspace } = await import(api);
 const hooks = registerHooks({
   resolve: (name, context, next) =>
     name === "vscode" ? { url: api, shortCircuit: true } : next(name, context),
@@ -105,6 +108,14 @@ test("with the check of names and fields off, values are not checked either", as
 
   assert.match((await messages()).join("\n"), /brightness_pct.*0.*100/);
   assert.ok(requests);
+
+  // Checking again asks the home again. What it said before stays meanwhile.
+  const [found] = history.splice(0).slice(-1);
+  assert.ok(found);
+  await messages();
+  assert.ok(history.length);
+  assert.ok(history.every((count: number) => count === found));
+
   requests = 0;
   enabled = false;
   assert.deepEqual(await messages(), []);

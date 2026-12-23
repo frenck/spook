@@ -36,8 +36,8 @@
     },
     {
       "id": "entities-by-their-name",
-      "hash": "9699fa86cc9c5acb",
-      "source": "a828aa71f06bcac4",
+      "hash": "84ed3868338cce3d",
+      "source": "058ebdba18d3317f",
       "glossary": {
         "Enter": "Entrée",
         "action": "action",
@@ -75,8 +75,8 @@
     },
     {
       "id": "conditions-that-check-themselves",
-      "hash": "56c7d961444a9d64",
-      "source": "b65efb9ed653a6bc",
+      "hash": "7023dd11bd699748",
+      "source": "c55d24f9807b6ff4",
       "glossary": {
         "Enter": "Entrée",
         "automation": "automatisation",
@@ -87,8 +87,8 @@
         "list": "liste",
         "number": "nombre"
       },
-      "model": "claude-opus-5-5 (manual)",
-      "date": "2026-12-21"
+      "model": "manual",
+      "date": "2026-12-23"
     },
     {
       "id": "templates-with-their-result",

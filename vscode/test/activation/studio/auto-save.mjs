@@ -26,12 +26,12 @@ export async function checkAutoSave(page, home) {
   }
   const status = (text) =>
     page.locator(".statusbar-item:visible").filter({ hasText: text }).first();
-  const local = status("Save to create automation");
+  const local = status("Save to Test Home");
   // Studio includes the tooltip in the status button's accessible name.
   const checkDestination = async () => {
     await local.waitFor();
     await expect(local).toHaveAccessibleName(
-      /Save to Home Assistant to create this automation on Studio Code Server\. Auto Save keeps the draft local\./,
+      /This draft is not in Test Home \(Studio Code Server\) yet\. Saving creates it there\. Auto Save only keeps the draft\./,
     );
   };
   const alias = "Auto Save local example";
@@ -44,7 +44,7 @@ export async function checkAutoSave(page, home) {
   const saved = rows
     .filter({ hasText: alias })
     .filter({ hasText: "New automation" })
-    .filter({ hasText: "Saved locally" });
+    .filter({ hasText: "Kept as a draft" });
 
   await command("New Automation…");
   await checkDestination();

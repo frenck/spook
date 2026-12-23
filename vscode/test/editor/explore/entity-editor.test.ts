@@ -19,18 +19,20 @@ const api =
   export const tree = {};
   export const searchHome = () => tree.search();
   export const entityTree = () => tree;
-  export const livePages = () => ({});
-  export const registerGraph = () => ({});
+  export const livePages = () => ({ changeHome: idle });
+  export const registerGraph = () => graph;
+  export const told = [], graph = {changeHome(remote, home){told.push(home ?? "nobody")}, async open(){}};
+  export const tellAway = async ({ name }) => { told.push(name) };
   function idle() {}
   export function registerWatch() { return { refreshLinks: idle, update: idle }; }
   export {
     idle as organizeHome, idle as firmwareNavigation, idle as devices,
     idle as browseXray, idle as sourceEntity, idle as registerEntityDrop, idle as registerEntityPaste, idle as registerPasteCommand,
     idle as pickEntity, idle as inspectEntity,
-    idle as pickDocumentEntity, idle as pickEntityUse
+    idle as pickDocumentEntity, idle as pickEntityUse, idle as connectionLost
   };
 `);
-const { commands, env, workspace, tree, window } = await import(api);
+const { commands, env, workspace, tree, told, window } = await import(api);
 const hooks = registerHooks({
   resolve(name, context, next) {
     return name === "vscode" ||
@@ -101,6 +103,59 @@ test("open device registry pages only for current selections on the same home", 
   current = undefined;
   await open(devices[0]);
   assert.equal(links.length, 2);
+});
+
+test("while the home is away, rows still copy and the rest says why it waits", async () => {
+  const calls = new Map<string, (row: unknown) => Promise<void>>();
+  commands.registerCommand = (
+    id: string,
+    run: (row: unknown) => Promise<void>,
+  ) => calls.set(id, run);
+  const copied: string[] = [];
+  env.clipboard = { writeText: async (id: string) => copied.push(id) };
+  window.setStatusBarMessage = () => {};
+  tree.selected = (row: unknown) => (row === "row" ? "light.hall" : undefined);
+  tree.connect = () => {};
+  tree.leaf = () => undefined;
+  const remote = { home: "https://home.test/", name: "Home" } as Remote;
+  let current: Remote | undefined = remote;
+  const entities = registerEntities(
+    { subscriptions: [] } as unknown as ExtensionContext,
+    () => current,
+    async () => undefined,
+    { data: () => undefined } as unknown as Parameters<
+      typeof registerEntities
+    >[3],
+  );
+  const copy = calls.get("spook.copyEntityId")!;
+  const graph = calls.get("spook.xrayGraph")!;
+  entities.connect(remote);
+  await graph("row");
+  told.length = 0;
+
+  current = undefined;
+  const { home, name } = remote;
+  entities.connect(undefined, undefined, {
+    home,
+    name,
+    since: 0,
+    state: "reconnecting",
+  });
+  await copy("row");
+  assert.deepEqual(copied, ["light.hall"]);
+  assert.deepEqual(told, [home], "the graph stays, and nothing complains");
+  await graph("row");
+  assert.deepEqual(told, [home, "Home"]);
+
+  current = { ...remote };
+  entities.connect(current);
+  assert.deepEqual(told, [home, "Home", home]);
+
+  current = undefined;
+  entities.connect();
+  assert.equal(told.at(-1), "nobody");
+  await copy("row");
+  assert.deepEqual(copied, ["light.hall"], "after a goodbye nothing is left");
 });
 
 function linked(kind: "automation" | "script", stale = false) {

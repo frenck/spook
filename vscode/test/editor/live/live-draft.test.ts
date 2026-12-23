@@ -52,19 +52,19 @@ test("duplicate conditions share a subscription and moving a line keeps its read
   live.dispose();
 });
 
-test("invalid YAML and disposal retire even subscriptions still opening", async () => {
+test("a broken line keeps what is known and disposal retires subscriptions still opening", async () => {
   const { live, calls } = fixture();
   live.update(text);
   calls[0].emit({ variables: {} });
   assert.equal(live.indicators[0].tone, "flash");
   live.update(text + "\nbroken: [");
-  await Promise.resolve();
-  assert.ok(calls.every((call) => call.stopped));
-  assert.deepEqual(live.indicators, []);
-  live.update(text);
+  assert.equal(calls.length, 2);
+  assert.equal(live.indicators.length, 2);
+
   live.dispose();
   await Promise.resolve();
   assert.ok(calls.every((call) => call.stopped));
+  assert.deepEqual(live.indicators, []);
 });
 
 test("condition errors stay distinct from a negative result", async () => {
@@ -321,7 +321,7 @@ test("linked replacements ignore late results and close pending subscriptions", 
   calls[2].emit({ result: false });
   calls[1].emit({ result: true });
   assert.equal(live.indicators[1].tone, "fail");
-  live.updateLinked({ ...section, text: "broken: [" });
+  live.updateLinked({ ...section, text: "actions: []" });
   calls[0].emit({ variables: {} });
   await Promise.resolve();
   assert.ok(calls.every((call) => call.stopped));
@@ -466,4 +466,123 @@ test("linked template results follow the file offset and stop when previews are 
   ]);
   live.dispose();
   assert.equal(calls[0].stopped, true);
+});
+
+// What VS Code hands over about one edit, with the document as it is after it.
+function edited(before: string, from: number, to: number, value: string) {
+  const at = (offset: number) => {
+    const lines = before.slice(0, offset).split("\n");
+    return { line: lines.length - 1, character: lines.at(-1)!.length };
+  };
+  const after = before.slice(0, from) + value + before.slice(to);
+  const lines = after.split("\n");
+  const doc = {
+    lineCount: lines.length,
+    lineAt: (line: number) => ({ text: lines[line] }),
+  };
+  const range = { start: at(from), end: at(to) };
+  const change = {
+    range,
+    rangeOffset: from,
+    rangeLength: to - from,
+    text: value,
+  };
+  return {
+    after,
+    edit: [doc, [change]] as unknown as Parameters<LiveDraft["move"]>,
+  };
+}
+
+test("an edit takes away only the mark of its own block, and a new answer brings it back", async () => {
+  const { live, calls } = fixture();
+  live.update(text);
+  await Promise.resolve();
+  calls[1].emit({ result: true });
+
+  const at = text.indexOf("20");
+  const { after, edit } = edited(text, at, at + 2, "30");
+  live.move(...edit);
+  assert.deepEqual(
+    live.indicators.map(({ kind }) => kind),
+    ["trigger"],
+  );
+
+  live.update(after);
+  assert.equal(calls[0].stopped, false);
+  assert.ok(calls[1].stopped);
+  assert.equal(live.indicators[1].pending, true);
+  calls[2].emit({ result: false });
+  assert.equal(live.indicators[1].tone, "fail");
+  live.dispose();
+});
+
+test("an unfinished line drops the block it is in, and nothing else", async () => {
+  const { live, calls } = fixture();
+  live.update(text);
+  await Promise.resolve();
+  calls[0].emit({ variables: {} });
+  calls[1].emit({ result: true });
+
+  const at = text.indexOf("20");
+  const { after, edit } = edited(text, at, at + 2, "[");
+  live.move(...edit);
+  live.update(after);
+  assert.deepEqual(
+    live.indicators.map(({ kind }) => kind),
+    ["trigger"],
+  );
+  assert.equal(calls[0].stopped, false);
+  assert.ok(calls[1].stopped);
+  live.dispose();
+});
+
+test("a lost connection dates the marks, and each waits for its own new answer", async (t) => {
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  const { live, calls } = fixture();
+  live.update(text);
+  await Promise.resolve();
+  calls[0].emit({ variables: {} });
+  calls[1].emit({ result: true });
+
+  const asOf = new Date();
+  live.lose(asOf);
+  assert.ok(calls.every((call) => call.stopped));
+  assert.deepEqual(
+    live.indicators.map((mark) => [mark.tone, mark.asOf]),
+    [
+      ["quiet", asOf],
+      ["pass", asOf],
+    ],
+  );
+
+  // An answer that was still on its way is not about now.
+  calls[1].emit({ result: false });
+  assert.equal(live.indicators[1].tone, "pass");
+
+  // A second drop does not make the marks any younger.
+  live.lose(new Date(asOf.getTime() + 60_000));
+  assert.equal(live.indicators[1].asOf, asOf);
+
+  const again: typeof calls = [];
+  live.resume({
+    async subscribe(_type, _fields, emit) {
+      const call = { emit, stopped: false };
+      again.push(call);
+      return () => {
+        call.stopped = true;
+      };
+    },
+  });
+  await Promise.resolve();
+  const [trigger, condition] = live.indicators;
+  assert.equal(trigger.asOf, undefined);
+  assert.match(trigger.text, /^Triggered at/);
+  assert.equal(condition.asOf, asOf);
+  assert.equal(condition.tone, "pass");
+
+  again[1].emit({ result: false });
+  assert.equal(live.indicators[1].asOf, undefined);
+  assert.equal(live.indicators[1].tone, "fail");
+  live.dispose();
+  assert.ok(again.every((call) => call.stopped));
 });

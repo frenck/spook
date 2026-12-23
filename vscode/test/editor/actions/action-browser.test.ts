@@ -396,6 +396,23 @@ test("connected catalog tree", async (t) => {
           );
         },
       );
+      const names = async () =>
+        (await provider.getChildren()).map(
+          (root: { scope: string }) => root.scope,
+        );
+      const scopes = await names();
+      const asked = requests.length;
+      browser.connect(undefined, undefined, {
+        home: "https://house.example/",
+        name: "House",
+        since: 0,
+        state: "reconnecting",
+      });
+      assert.deepEqual(await names(), scopes, "a drop keeps the catalog");
+      assert.equal(window.view.message, undefined);
+      await run("refreshActions");
+      assert.equal(requests.length, asked);
+
       // A refresh or reconnect retires the drag.
       browser.connect({} as Remote, home());
       assert.equal(await dropAt(), undefined);

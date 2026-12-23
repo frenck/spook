@@ -13,14 +13,18 @@ import {
   type DecorationOptions,
   type ExtensionContext,
   type TextDocument,
+  type TextEditor,
+  type TextEditorDecorationType,
   Uri,
 } from "vscode";
 import type { Remote } from "../../connection/session.ts";
 import type { Draft } from "../drafts/draft.ts";
+import type { Entity } from "../home/entities.ts";
 import { display } from "../explore/inspection/attributes.ts";
 import { cardMarkdown } from "../hover/hover-markdown.ts";
 import { LiveDraft } from "./live-draft.ts";
-import { liveFeedback, liveMarks } from "./live-marks.ts";
+import type { LineEnds } from "./line-ends.ts";
+import { liveFeedback, liveMarks, type LineMark } from "./live-marks.ts";
 
 const verdictSource = () =>
   t("Evaluated by Home Assistant. No actions are run.");
@@ -34,8 +38,9 @@ export function registerLiveEditor(
   context: ExtensionContext,
   lookup: (uri: Uri) => Draft | undefined,
   resolve: Parameters<typeof registerLinkedLive>[2],
+  ends: LineEnds,
 ) {
-  const conditionIcon = (name: "pass" | "fail") =>
+  const conditionIcon = (name: string) =>
     window.createTextEditorDecorationType({
       gutterIconPath: Uri.joinPath(
         context.extensionUri,
@@ -44,8 +49,14 @@ export function registerLiveEditor(
       ),
       gutterIconSize: "contain",
     });
-  const pass = conditionIcon("pass");
-  const fail = conditionIcon("fail");
+  // A condition that does not pass is an answer, not an error. Red stays for
+  // something broken. Without a connection, both step back into a dashed ring.
+  const icons = {
+    pass: conditionIcon("pass"),
+    fail: conditionIcon("not-passed"),
+    passEarlier: conditionIcon("pass-earlier"),
+    failEarlier: conditionIcon("not-passed-earlier"),
+  };
   const annotations = window.createTextEditorDecorationType({});
   const flash = window.createTextEditorDecorationType({
     isWholeLine: true,
@@ -61,11 +72,12 @@ export function registerLiveEditor(
   });
   type View = {
     live: LiveDraft;
-    paused?: boolean;
     timer?: ReturnType<typeof setTimeout>;
   };
   const views = new Map<TextDocument, View>();
   let remote: Remote | undefined;
+  // The home whose connection dropped, and the readings from that moment.
+  let away: { home: string; values: Entity[] } | undefined;
   const readings = conditionFeed(() => {
     for (const doc of views.keys()) paint(doc);
   });
@@ -97,13 +109,12 @@ export function registerLiveEditor(
     const doc = editor.document;
     const version = doc.version;
     const view = views.get(doc);
-    if (!view || view.timer || view.paused) {
+    if (!view) {
       void window.showInformationMessage(
         t("Live checks aren’t ready for this document."),
       );
       return;
     }
-    const values = readings.values();
     const rows = marksFor(doc, view)
       .lines.filter((mark) => mark.endLine < doc.lineCount)
       .sort((a, b) => a.line - b.line)
@@ -111,12 +122,17 @@ export function registerLiveEditor(
         // Keep the verdict and its evidence together when detail is hidden.
         label: [
           t("Line {0} · {1}", mark.line + 1, display(mark.description, 300)),
-          ...conditionValues(mark.condition, values).map(({ label, value }) =>
-            display(t("{0} currently reads {1}", label, value), 300),
+          ...evidence(mark).map(({ label, value }) =>
+            display(
+              mark.earlier
+                ? label + ": " + value
+                : t("{0} currently reads {1}", label, value),
+              300,
+            ),
           ),
         ].join(" · "),
         detail:
-          [mark.rule && display(mark.rule, 300), mark.icon && verdictSource()]
+          [mark.rule && display(mark.rule, 300), mark.icon && source(mark)]
             .filter(Boolean)
             .join(" ") || undefined,
         line: mark.line,
@@ -137,7 +153,6 @@ export function registerLiveEditor(
       window.activeTextEditor !== editor ||
       doc.isClosed ||
       doc.version !== version ||
-      view.paused ||
       views.get(doc) !== view
     )
       return;
@@ -149,10 +164,36 @@ export function registerLiveEditor(
     await commands.executeCommand("workbench.action.focusActiveEditorGroup");
   }
 
+  // What the condition looked at, now or when the connection dropped.
+  function evidence({ condition, earlier }: LineMark) {
+    const values = earlier ? away?.values : readings.values();
+    return conditionValues(condition, values ?? []);
+  }
+
+  const source = ({ earlier }: LineMark) =>
+    earlier ? t("No connection since {0}.", earlier) : verdictSource();
+
+  // The answer first, then why, then where it comes from.
+  function hoverFor(mark: LineMark) {
+    const { icon, earlier, description } = mark;
+    return cardMarkdown({
+      kind: icon ?? mark.kind,
+      title: icon && !earlier ? t("{0} now", description) : description,
+      description: mark.rule,
+      facts:
+        icon || earlier
+          ? [
+              ...(icon ? evidence(mark) : []),
+              { label: t("Live check"), value: source(mark) },
+            ]
+          : undefined,
+    });
+  }
+
   function marksFor(doc: TextDocument, view: View | undefined) {
     const draft = lookup(doc.uri);
     const local = doc.isDirty || !!draft?.snapshot;
-    return view && !view.timer && !view.paused
+    return view
       ? liveMarks(view.live.indicators, {
           feedback: feedback(),
           local,
@@ -165,14 +206,43 @@ export function registerLiveEditor(
       : { lines: [], templates: [] };
   }
 
+  // VS Code draws a whole kind of mark again when it gets one, also the same.
+  const drawn = new WeakMap<
+    TextEditor,
+    Map<TextEditorDecorationType, string>
+  >();
+  function draw(
+    editor: TextEditor,
+    kind: TextEditorDecorationType,
+    options: DecorationOptions[],
+  ) {
+    const known = drawn.get(editor) ?? new Map();
+    drawn.set(editor, known);
+    // A MarkdownString keeps its text out of JSON.
+    const next = JSON.stringify(options, (key, value) =>
+      key === "hoverMessage" ? value?.value : value,
+    );
+    if ((known.get(kind) ?? "[]") === next) return;
+    known.set(kind, next);
+    editor.setDecorations(kind, options);
+  }
+
   function paint(doc: TextDocument) {
     const marks = marksFor(doc, views.get(doc));
     const local = doc.isDirty || !!lookup(doc.uri)?.snapshot;
     const contrast = highContrast();
-    const conditions: Record<"pass" | "fail", DecorationOptions[]> = {
+    const conditions: Record<keyof typeof icons, DecorationOptions[]> = {
       pass: [],
       fail: [],
+      passEarlier: [],
+      failEarlier: [],
     };
+    const lines = marks.lines.filter((mark) => mark.endLine < doc.lineCount);
+    ends.claim(
+      doc,
+      "live",
+      lines.flatMap((mark) => (mark.label ? mark.line : [])),
+    );
     const labels: DecorationOptions[] = [];
     const highlights: DecorationOptions[] = [];
     for (const mark of marks.templates) {
@@ -182,31 +252,23 @@ export function registerLiveEditor(
           kind: "template",
           title: local ? t("Draft template") : t("Template result"),
           value: mark.value,
+          facts: mark.earlier
+            ? [
+                {
+                  label: t("Live check"),
+                  value: t("No connection since {0}.", mark.earlier),
+                },
+              ]
+            : undefined,
         }),
       });
     }
 
-    const values = readings.values();
-    for (const mark of marks.lines) {
-      if (mark.endLine >= doc.lineCount) continue;
-
+    for (const mark of lines) {
       const range = doc.lineAt(mark.line).range;
-      const hoverMessage = cardMarkdown({
-        kind: mark.icon ?? mark.kind,
-        title: mark.icon ? t("{0} now", mark.description) : mark.description,
-        description: mark.rule,
-        location: t("Line {0}", mark.line + 1),
-        facts: mark.icon
-          ? [
-              ...conditionValues(mark.condition, values),
-              {
-                label: t("Live check"),
-                value: verdictSource(),
-              },
-            ]
-          : undefined,
-      });
-      const after = mark.label
+      const hoverMessage = hoverFor(mark);
+      const speaks = mark.label && ends.free(doc, "live", mark.line);
+      const after = speaks
         ? {
             contentText: mark.label,
             margin: "0 0 0 2em",
@@ -220,7 +282,10 @@ export function registerLiveEditor(
           range: range.union(doc.lineAt(mark.endLine).range),
           hoverMessage,
         });
-        conditions[mark.icon].push({
+        const icon = mark.earlier
+          ? (`${mark.icon}Earlier` as const)
+          : mark.icon;
+        conditions[icon].push({
           range,
           renderOptions: after && { after },
         });
@@ -240,11 +305,11 @@ export function registerLiveEditor(
 
     for (const editor of window.visibleTextEditors) {
       if (editor.document !== doc) continue;
-      editor.setDecorations(pass, conditions.pass);
-      editor.setDecorations(fail, conditions.fail);
-      editor.setDecorations(annotations, labels);
-      editor.setDecorations(contrast ? contrastFlash : flash, highlights);
-      editor.setDecorations(contrast ? flash : contrastFlash, []);
+      for (const icon of Object.keys(icons) as (keyof typeof icons)[])
+        draw(editor, icons[icon], conditions[icon]);
+      draw(editor, annotations, labels);
+      draw(editor, contrast ? contrastFlash : flash, highlights);
+      draw(editor, contrast ? flash : contrastFlash, []);
     }
   }
 
@@ -273,17 +338,10 @@ export function registerLiveEditor(
         live: new LiveDraft(remote.client, () => paint(doc)),
       };
       views.set(doc, view);
-      view.paused = false;
       view.live.updateLinked(section);
       followConditions();
     },
     remove,
-    (doc) => {
-      const view = views.get(doc);
-      if (!view) return;
-      view.paused = true;
-      paint(doc);
-    },
   );
 
   function sync() {
@@ -292,7 +350,12 @@ export function registerLiveEditor(
     );
     for (const doc of views.keys()) if (!visible.has(doc)) detach(doc);
     // Off means no subscriptions at all, not just hidden marks.
-    if (!remote || feedback() === "off") {
+    const off = feedback() === "off";
+    if (away && !remote && !off) {
+      for (const doc of views.keys()) paint(doc);
+      return;
+    }
+    if (!remote || off) {
       for (const doc of views.keys()) detach(doc);
       files.stop();
       followConditions();
@@ -320,9 +383,48 @@ export function registerLiveEditor(
     followConditions();
   }
 
-  function changeHome(next?: Remote) {
+  // The connection dropped by itself. What was known stays in place, and no
+  // longer claims to be about now.
+  function lose() {
+    if (!remote) return;
+    // A second drop can come before the first new reading.
+    const values = readings.values();
+    away = {
+      home: remote.home,
+      values: values.length ? values : (away?.values ?? []),
+    };
+    const now = new Date();
+    for (const view of views.values()) {
+      clearTimeout(view.timer);
+      view.timer = undefined;
+      view.live.lose(now);
+    }
+    files.lose();
+    remote = undefined;
+    readings.follow(undefined, []);
+    sync();
+  }
+
+  // Back at the same home: every mark waits in place for its own new answer.
+  function resume(next: Remote) {
+    remote = next;
+    for (const [doc, { live }] of views) {
+      live.resume(next.client);
+      if (doc.uri.scheme === "spook") live.update(doc.getText());
+    }
+    sync();
+  }
+
+  function changeHome(next?: Remote, lost = false) {
+    if (!next && lost) return lose();
+    if (next && next.home === (remote?.home ?? away?.home)) {
+      lose();
+      return resume(next);
+    }
+
     for (const doc of views.keys()) detach(doc);
     files.stop();
+    away = undefined;
     readings.follow(undefined, []);
     remote = next;
     sync();
@@ -347,22 +449,27 @@ export function registerLiveEditor(
     }),
     workspace.onDidChangeTextDocument(({ document, contentChanges }) => {
       const view = views.get(document);
-      if (!view || document.uri.scheme !== "spook" || !contentChanges.length)
-        return;
+      if (!view || !contentChanges.length) return;
+      view.live.move(document, contentChanges);
+      paint(document);
+
+      // The file checks follow their project, which hears of this edit too.
+      if (!remote || document.uri.scheme !== "spook") return;
       clearTimeout(view.timer);
       view.timer = setTimeout(() => {
         view.timer = undefined;
         update(document, view.live);
       }, 250);
-      paint(document);
     }),
     { dispose: () => changeHome() },
-    pass,
-    fail,
+    ...Object.values(icons),
     annotations,
     flash,
     contrastFlash,
   );
+  ends.onDidChange("live", (doc) => {
+    if (views.has(doc)) paint(doc);
+  });
   return {
     changeHome,
     paint,

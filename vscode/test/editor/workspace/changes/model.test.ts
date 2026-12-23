@@ -57,7 +57,7 @@ test("prioritize unconfirmed creation and unsaved buffers before staged edits", 
   assert.match(b.description, /Unsaved.*Automation/);
   assert.match(b.detail, /automation.lights/);
   assert.match(b.detail, /No local original/);
-  assert.match(c.description, /Saved locally.*Dashboard/);
+  assert.match(c.description, /Kept as a draft.*Dashboard/);
   assert.doesNotMatch(c.detail, /original/);
 });
 
@@ -107,7 +107,7 @@ test("keep unsaved changes visible while creation remains unconfirmed", () => {
     item.description,
     "Creation unconfirmed · Unsaved changes · New script",
   );
-  assert.doesNotMatch(item.detail, /Saved locally|original/);
+  assert.doesNotMatch(item.detail, /Kept as a draft|original/);
 });
 
 test("prioritize unconfirmed creations, then changed and replaced originals before other drafts", () => {
@@ -130,7 +130,7 @@ test("prioritize unconfirmed creations, then changed and replaced originals befo
   );
   const [, b, c] = group.children;
   assert.equal(b.revisionState, "changed");
-  assert.match(b.description, /Changed in Home Assistant · Saved locally/);
+  assert.match(b.description, /Changed in Home Assistant · Kept as a draft/);
   assert.equal(c.revisionState, "replaced");
   assert.match(c.description, /Replaced in Home Assistant/);
   assert.match(c.detail, /different document/);

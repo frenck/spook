@@ -8,7 +8,9 @@ import {
   workspace,
   type ExtensionContext,
 } from "vscode";
+import { wasState, type Away } from "../../connection/away.ts";
 import type { Remote } from "../../connection/session.ts";
+import { sidebarVoice, tellAway } from "../away-notice.ts";
 import { focusedTreeItem } from "../focused-tree-item.ts";
 import { accessible } from "../accessibility.ts";
 import { templatePins } from "./storage.ts";
@@ -30,6 +32,8 @@ type Template = {
   saving?: boolean;
   paused?: boolean;
   result?: ReturnType<typeof watchResult>;
+  // This result is from before a lost connection.
+  past?: boolean;
   cancel?: () => void;
 };
 type Row = ReturnType<Entities["watchPins"]>[number] | Template;
@@ -45,6 +49,7 @@ export function registerWatch(
   const templates = new Set<Template>();
   const pins = templatePins(context.secrets);
   let active: Remote | undefined;
+  let away: Away | undefined;
   let loaded: Promise<void> | undefined;
   let loadFailed = false;
   function savedTemplates() {
@@ -68,7 +73,11 @@ export function registerWatch(
           const item = new TreeItem(row.name ?? display(row.template));
           item.description = row.paused
             ? t("Paused")
-            : (row.result?.description ?? t("Connecting…"));
+            : row.result
+              ? wasState(row.result.description, !!row.past)
+              : away
+                ? t("paused")
+                : t("Connecting…");
           item.tooltip = row.paused
             ? t("Resume to send this template to Home Assistant.")
             : row.result?.tooltip;
@@ -106,7 +115,7 @@ export function registerWatch(
           workspace.isTrusted && hasFolders(),
         );
         const id = tree.selected(row);
-        if (!id || !active || active !== current())
+        if (!id || !active || !reachable(active))
           return new TreeItem(t("Disconnected"));
         const domain = id.split(".")[0];
         item.contextValue =
@@ -118,12 +127,16 @@ export function registerWatch(
                 hasFolders()
               ? "spook.watchPin.yaml"
               : "spook.watchPin";
-        const status = tree.watched.status();
-        if (status !== "live") item.description = t(status);
+        const { states } = tree.watched;
+        let status = tree.watched.status();
+        // A watch that was added while the home is away has no state yet.
+        if (status === "past" && !states().has(id)) status = "paused";
+        const readable = status === "live" || status === "past";
+        if (!readable) item.description = t(status);
         const name =
           typeof item.label === "string" ? item.label : item.label?.label;
         item.accessibilityInformation = accessible(
-          status === "live"
+          readable
             ? item.accessibilityInformation?.label
             : accessible(name, name !== id && id, t(status)).label,
           item.command?.title,
@@ -134,20 +147,33 @@ export function registerWatch(
     },
   });
 
+  const voice = sidebarVoice(
+    view,
+    2,
+    () => templates.size > 0 || tree.watchPins().length > 0,
+  );
+
+  // Watches are kept here, so most changes do not need the home.
+  function reachable(remote: Remote) {
+    return !!away || remote === current();
+  }
+
   function redraw() {
     const status = tree.watched.ids().length
       ? tree.watched.status()
       : undefined;
-    view.description = [active?.name, status && t(status)]
+    view.description = [active?.name, status && status !== "past" && t(status)]
       .filter(Boolean)
       .join(" · ");
-    view.message = loadFailed
-      ? t("Saved template watches could not be read. Reconnect to try again.")
-      : active && !status && !templates.size
-        ? t(
-            "Right-click an automation or script and choose Add to Watch, or watch an entity or template from the editor.",
-          )
-        : undefined;
+    voice.say(
+      loadFailed
+        ? t("Saved template watches could not be read. Reconnect to try again.")
+        : active && !status && !templates.size
+          ? t(
+              "Right-click an automation or script and choose Add to Watch, or watch an entity or template from the editor.",
+            )
+          : undefined,
+    );
     changes.fire();
   }
 
@@ -155,6 +181,7 @@ export function registerWatch(
     const remote = active;
     if (
       row.paused ||
+      away ||
       !remote ||
       !view.visible ||
       !workspace.isTrusted ||
@@ -165,6 +192,7 @@ export function registerWatch(
     const cancel = () => {
       row.cancel = undefined;
       row.result = undefined;
+      row.past = false;
       stop?.();
     };
     row.cancel = cancel;
@@ -172,6 +200,7 @@ export function registerWatch(
     function receive(event: unknown) {
       if (!valid()) return;
       row.result = watchResult(event);
+      row.past = false;
       changes.fire();
     }
     void remote.client
@@ -216,7 +245,7 @@ export function registerWatch(
       "template" in row &&
       templates.has(row) &&
       !!active &&
-      current() === active &&
+      reachable(active) &&
       workspace.isTrusted
     );
   }
@@ -284,6 +313,7 @@ export function registerWatch(
 
   async function resume(row?: Row) {
     if (!eligible(row) || !row.paused || !active) return;
+    if (away) return tellAway(away);
     const choice = await window.showInformationMessage(
       t("Resume “{0}” on {1}?", row.name ?? "", display(active.name)),
       {
@@ -305,12 +335,14 @@ export function registerWatch(
     if (!eligible(row) || !row.name) return;
     row.paused = true;
     row.cancel?.();
+    row.result = undefined;
     redraw();
   }
 
   function visibility() {
     tree.watchVisible(view.visible);
-    if (view.visible && active && workspace.isTrusted) void restore(active);
+    if (view.visible && active && !away && workspace.isTrusted)
+      void restore(active);
     for (const row of templates) {
       if (view.visible) start(row);
       else row.cancel?.();
@@ -321,6 +353,7 @@ export function registerWatch(
   async function addTemplate(guard?: unknown) {
     const editor = window.activeTextEditor;
     const remote = active;
+    if (away) return tellAway(away);
     if (!remote || remote !== current() || !workspace.isTrusted) return;
     if (!editor || /(?:^|\/)secrets\.ya?ml$/i.test(editor.document.uri.path)) {
       void window.showInformationMessage(
@@ -414,7 +447,7 @@ export function registerWatch(
     const remote = active;
     if (
       !remote ||
-      current() !== remote ||
+      !reachable(remote) ||
       !workspace.isTrusted ||
       !row ||
       typeof row !== "object"
@@ -474,7 +507,7 @@ export function registerWatch(
 
   async function remove(row?: Row) {
     const remote = active;
-    if (!row || typeof row !== "object" || !remote || current() !== remote)
+    if (!row || typeof row !== "object" || !remote || !reachable(remote))
       return;
     if ("template" in row) {
       if (!eligible(row) || row.saving) return;
@@ -507,7 +540,7 @@ export function registerWatch(
   }
 
   function clear() {
-    active = undefined;
+    active = away = undefined;
     loaded = undefined;
     loadFailed = false;
     for (const row of templates) row.cancel?.();
@@ -521,6 +554,7 @@ export function registerWatch(
   context.subscriptions.push(
     workspace.onDidChangeWorkspaceFolders(refreshLinks),
     view,
+    voice,
     changes,
     tree.watchChanges(redraw),
     view.onDidChangeVisibility(visibility),
@@ -546,9 +580,27 @@ export function registerWatch(
   );
   return {
     refreshLinks,
-    update(remote?: Remote) {
-      if (active !== remote) clear();
+    update(remote?: Remote, lost?: Away) {
+      if (lost && active?.home === lost.home) {
+        away = lost;
+        for (const row of templates) {
+          // Its subscription ended with the connection.
+          row.cancel = undefined;
+          row.past = !!row.result;
+        }
+        redraw();
+        return;
+      }
+
+      if (active?.home !== remote?.home) clear();
+      else if (loadFailed) {
+        loaded = undefined;
+        loadFailed = false;
+      }
+      if (active !== remote)
+        for (const row of templates) row.cancel = undefined;
       active = remote;
+      away = undefined;
       visibility();
     },
   };

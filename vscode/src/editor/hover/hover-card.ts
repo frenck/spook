@@ -19,7 +19,7 @@ const symbols = {
   template: "symbol-snippet",
   variable: "symbol-variable",
   pass: "check",
-  fail: "close",
+  fail: "error",
 };
 
 export type HoverCard = {

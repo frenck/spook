@@ -1,9 +1,7 @@
 import type { Diagnostic, Uri, languages } from "vscode";
+import type { CalmProblems } from "../validation/calm/calm-problems.ts";
 
-type Host = Pick<
-  typeof languages,
-  "createDiagnosticCollection" | "getDiagnostics" | "onDidChangeDiagnostics"
->;
+type Host = Pick<typeof languages, "getDiagnostics" | "onDidChangeDiagnostics">;
 
 // Another YAML provider may show the original parser message.
 export const originalMessages = new WeakMap<Diagnostic, string>();
@@ -16,8 +14,10 @@ function signature(issue: Diagnostic, message = issue.message) {
 // YAML providers can report the same parser error over different end ranges.
 // Keep our original findings so removing the other provider restores them
 // without parsing again or requesting Home Assistant data.
-export function syntaxProblems(host: Host, name: string) {
-  const collection = host.createDiagnosticCollection(name);
+export function syntaxProblems(
+  host: Host,
+  collection: Pick<CalmProblems, "set" | "delete" | "clear" | "dispose">,
+) {
   const tracked = new Map<
     string,
     { all: Diagnostic[]; shown?: Diagnostic[] }

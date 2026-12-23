@@ -215,6 +215,8 @@ async function measure(page, root, traffic, lightCount, home) {
   await keyboard.press("Shift+Home");
   const validation = performance.now();
   await keyboard.insertText("      zaphot: true");
+  // A line somebody is still on gets no verdict yet.
+  await keyboard.press("ArrowUp");
   await page.waitForFunction(() => {
     const row = Array.from(
       document.querySelectorAll(".monaco-editor .view-line"),
@@ -230,6 +232,7 @@ async function measure(page, root, traffic, lightCount, home) {
   });
   results.validationMs = Math.round(performance.now() - validation);
   console.log("Validation", results.validationMs);
+  await keyboard.press("ArrowDown");
   await keyboard.press("ControlOrMeta+Shift+k");
   await line("zaphot").waitFor({ state: "hidden" });
   await error.waitFor({ state: "hidden" });

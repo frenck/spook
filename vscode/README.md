@@ -9,6 +9,8 @@ Already use YAML files? Link your configuration folder to edit the original file
 
 ![Spook showing a hallway automation, its live light level of 12 lx and the passing condition in VS Code](showcase/hallway.png)
 
+AI can write your automations. Spook shows whether they are right: in your home, next to the line, before you save. It works just as well when you write them yourself.
+
 ## Get started
 
 1. Open the Command Palette with **Ctrl+Shift+P** or **⇧⌘P** on macOS and run **Spook: Open by Name…**.
@@ -25,23 +27,14 @@ Follow a recorded run to the exact line where a condition passed or stopped the 
 
 - **Find entities by name.** Type a friendly name and let Spook fill in the entity ID.
 - **Follow a script call.** Jump from an automation to the script it runs and check the inputs it expects.
+- **See what a restart does.** Place the cursor in an automation and run **Spook: Simulate a Restart, Reload or Second Trigger…** to explore what happens halfway through a delay. Nothing runs.
 - **Edit a dashboard.** Get suggestions for cards and review fixes for misspelled fields and broken view links.
 
 ## Use Copilot with Home Assistant
 
-Open a Home Assistant automation in a trusted workspace and ask Copilot Chat “Could this leave the light on after sunrise?” No special agent or slash command is required. Spook offers editing instructions for Home Assistant YAML and Jinja templates. In VS Code 1.109 and newer, Copilot can also choose the **home-assistant** skill and guided workflows based on your question. These work without connecting to your home.
+Open a Home Assistant automation in a trusted workspace and ask Copilot Chat “Could this leave the light on after sunrise?” Spook gives Copilot editing instructions, guided workflows and tools to check a suggestion, and none of those need a connection to your home. When you ask it to propose a change, you review the diff before you apply it, but an agent you let change your home can also save there directly.
 
-Select YAML and choose **Spook: Ask Copilot…** or choose **Explain with Copilot…** on a failed trace step. Review the question and any context VS Code includes before you send it.
-
-Open a repair or log entry and choose **Fix with Copilot…** to put an editable draft directly in Chat. Review the excerpt and any attachments before sending. Refresh **Repairs and Logs** to check for changes.
-
-For a proposed edit, choose **Spook: Ask Copilot…** → **Propose a fix for review**. Select the range to replace first, or leave the selection empty for a whole document. When Copilot uses `#spookStageProposal`, choose **Review** to compare the diff and local findings before applying. For a code block in Chat, use **Spook: Review YAML Proposal from Clipboard…**. Remote configuration files are preview-only.
-
-To explore what happens if Home Assistant restarts during a delay, place the cursor in an automation and run **Spook: Simulate a Restart, Reload or Second Trigger…**. This works locally without Copilot.
-
-Editor tools are enabled by default in trusted workspaces. Spook requests confirmation through VS Code before sharing a summary. Turn off `spook.ai.editorTools` in User Settings to disable them. Try “Check this proposed change without editing the file” with `#spookValidateProposal`, or open a recorded run and ask “Where did this stop?” with `#spookTrace`.
-
-In sessions that support subagents, Copilot can ask **Home Assistant by Spook** for an independent review of a complex change or failure. You can also select the specialist directly in the agent picker. Run **Spook: AI Assistance…** to preview workflows such as `/spook-review`, check tool availability or set up live access through MCP. With a home connected, choose **Spook agent tools** to inspect what that home permits. MCP settings and Copilot tool selection can narrow the list further.
+[Read more about Copilot and Spook](https://spook.boo/vscode-copilot?utm_source=spook&utm_medium=referral&utm_campaign=spook_vscode)
 
 ## Prefer your own YAML files?
 

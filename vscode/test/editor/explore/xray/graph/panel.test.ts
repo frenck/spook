@@ -35,12 +35,14 @@ async function host(impact: (id: string) => unknown) {
   let receive!: (message: unknown) => unknown;
   let closed!: () => void;
   let disposed = false;
-  let current = true;
+  const messages: { connection: string; offline: boolean }[] = [];
   let created = 0;
   const webview = {
     html: "",
     cspSource: "vscode-resource:",
     asWebviewUri: (uri: string) => uri,
+    postMessage: (message: (typeof messages)[number]) =>
+      void messages.push(message),
     onDidReceiveMessage(handler: typeof receive) {
       receive = handler;
       return { dispose() {} };
@@ -71,6 +73,7 @@ async function host(impact: (id: string) => unknown) {
     extensionUri: "extension",
   } as unknown as ExtensionContext);
   const remote = {
+    home: "https://one.example/",
     client: {
       result: { capabilities: ["xray.browse"] },
       async request(type: string, fields: Record<string, string>) {
@@ -80,7 +83,14 @@ async function host(impact: (id: string) => unknown) {
       },
     },
   } as unknown as Remote;
+  let connected: Remote | undefined = remote;
   return {
+    messages,
+    last: () => messages.at(-1),
+    connect(address?: string, away?: string) {
+      connected = address ? { ...remote, home: address } : undefined;
+      graph.changeHome(connected, away);
+    },
     calls,
     inspected,
     dashboards,
@@ -89,7 +99,7 @@ async function host(impact: (id: string) => unknown) {
     created: () => created,
     disposed: () => disposed,
     disconnect() {
-      current = false;
+      connected = undefined;
     },
     clear: () => graph.clear(),
     open: (id: string, kind?: "entity" | "device") =>
@@ -97,11 +107,12 @@ async function host(impact: (id: string) => unknown) {
         kind,
         id,
         remote,
-        current: () => current,
-        inspect: async (target) => inspected.push(target),
-        source: async (owner, { kind, id }) =>
+        data: () => undefined,
+        current: (home) => connected === home,
+        inspect: async (_remote, target) => inspected.push(target),
+        source: async (_remote, owner, { kind, id }) =>
           sources.push([owner, { kind, id }]),
-        dashboard: async (target) => dashboards.push(target),
+        dashboard: async (_remote, target) => dashboards.push(target),
       }),
     send: (action: string, key?: string) => receive({ action, key }),
     key() {
@@ -177,7 +188,7 @@ test("a late response cannot overwrite a newer graph or expose request errors", 
   await setImmediate();
   await view.open("light.kitchen");
   const latest = view.webview.html;
-  assert.match(latest, /Consumers unavailable/);
+  assert.match(latest, /could not read what uses this/);
   assert.doesNotMatch(latest, /private details/);
   finish({ thing: { entity_id: lamp }, uses: {} });
   await first;
@@ -196,4 +207,99 @@ test("device roots only fetch impact and never inspect a device as an entity", a
   await view.send("inspect");
   assert.deepEqual(view.inspected, []);
   assert.doesNotMatch(view.webview.html, /data-action="inspect"/);
+});
+
+test("a lost connection keeps the graph with its time, and the same home resumes it", async (t) => {
+  t.mock.timers.enable({
+    apis: ["Date"],
+    now: Date.parse("2026-01-02T12:00Z"),
+  });
+  const home = "https://one.example/";
+  const view = await host((id) => ({
+    thing: { entity_id: id },
+    uses: { dashboard: [{ id: "home-main", entities: [id] }] },
+  }));
+  await view.open(lamp);
+  const key = view.key();
+  const page = view.webview.html;
+  await view.send("ready");
+  assert.deepEqual(view.last(), { connection: "", offline: false });
+
+  t.mock.timers.tick(3_600_000);
+  view.connect(undefined, home);
+  assert.equal(view.last()?.offline, true);
+  assert.match(
+    view.last()!.connection,
+    /^Disconnected\. This is how it was at .*00/,
+  );
+  await view.send("open", key);
+  assert.deepEqual(view.dashboards, []);
+  assert.equal(view.webview.html, page, "nothing moved");
+
+  view.connect(home);
+  assert.equal(view.last()?.offline, false);
+  assert.match(view.last()!.connection, /^This is how it was at/);
+  assert.equal(view.webview.html, page, "and nothing reads by itself");
+  assert.deepEqual(view.calls, [lamp]);
+  await view.send("open", key);
+  assert.deepEqual(view.dashboards, ["home-main"]);
+
+  await view.send("refresh");
+  assert.deepEqual(view.calls, [lamp, lamp]);
+  await view.send("ready");
+  assert.equal(view.last()?.connection, "");
+});
+
+test("a graph clears at once after signing out, also from a home that was offline", async () => {
+  const home = "https://one.example/";
+  for (const offline of [false, true]) {
+    const view = await host((id) => ({ thing: { entity_id: id }, uses: {} }));
+    await view.open(lamp);
+    if (offline) view.connect(undefined, home);
+    assert.ok(!view.disposed());
+    view.connect();
+    assert.ok(view.disposed());
+  }
+  const other = await host((id) => ({ thing: { entity_id: id }, uses: {} }));
+  await other.open(lamp);
+  other.connect("https://two.example/");
+  assert.ok(other.disposed());
+});
+
+test("a graph interrupted while reading says so and reads once back", async () => {
+  const home = "https://one.example/";
+  let fail = true;
+  const view = await host((id) => {
+    if (fail) {
+      view.connect(undefined, home);
+      throw new Error("disconnected");
+    }
+    return { thing: { entity_id: id }, uses: {} };
+  });
+  await view.open(lamp);
+  assert.doesNotMatch(view.webview.html, /No relationships|Reading/);
+  await view.send("ready");
+  assert.equal(view.last()?.connection, "Disconnected.");
+  fail = false;
+  view.connect(home);
+  await setImmediate();
+  assert.match(view.webview.html, /No relationships found/);
+});
+
+test("a failed refresh keeps the older answer and its time", async () => {
+  let fail = false;
+  const view = await host((id) => {
+    if (fail) throw new Error("busy");
+    return {
+      thing: { entity_id: id },
+      uses: { dashboard: [{ id: "home-main", entities: [id] }] },
+    };
+  });
+  await view.open(lamp);
+  fail = true;
+  await view.send("refresh");
+  assert.match(view.webview.html, /could not read what uses this/);
+  assert.match(view.webview.html, /This is how it was at/);
+  await view.send("open", view.key());
+  assert.deepEqual(view.dashboards, ["home-main"]);
 });

@@ -60,7 +60,7 @@ const api =
   "data:text/javascript," +
   encodeURIComponent(`
   export const extensions={getExtension:()=>undefined};
- export const QuickPickItemKind={Separator:-1},commands={},workspace={},window={},env={},Uri={joinPath:()=>"",parse:value=>value};
+ export const QuickPickItemKind={Separator:-1},commands={},workspace={},window={onDidChangeWindowState(){}},env={},Uri={joinPath:()=>"",parse:value=>value};
  export const FileType={File:1},ProgressLocation={},FileSystemError={},StatusBarAlignment={Left:1};
  export const registerMcp=()=>({update(){}}),newCommand=()=>{};
  export const registerDocuments=()=>({async hasDrafts(){return false},updateLiveHome(remote){window.current=remote}});

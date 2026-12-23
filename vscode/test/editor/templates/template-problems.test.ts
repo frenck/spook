@@ -14,12 +14,12 @@ const api =
   "data:text/javascript," +
   encodeURIComponent(`
 export const commands={registerCommand(id,callback){this[id]=callback}};
-export const window={onDidChangeVisibleTextEditors(){},setStatusBarMessage(){}, showErrorMessage(message){throw new Error(message)}};
+export const window={onDidChangeTextEditorSelection(){},onDidChangeActiveTextEditor(){},onDidChangeVisibleTextEditors(){},setStatusBarMessage(){}, showErrorMessage(message){throw new Error(message)}};
 export const languages={onDidChangeDiagnostics(fn){this.changed=fn},registerCodeActionsProvider(selector,provider){this.provider=provider}};
 export const workspace={
   isTrusted:true,getConfiguration:()=>({get:(_,fallback)=>fallback}),
   onDidOpenTextDocument(){},onDidCloseTextDocument(){},onDidChangeTextDocument(){},
-  onDidChangeConfiguration(){},onDidGrantWorkspaceTrust(){}
+  onDidSaveTextDocument(){},onDidChangeConfiguration(){},onDidGrantWorkspaceTrust(){}
 };
 export const CodeActionKind={QuickFix:"quickfix"},CodeActionTriggerKind={Automatic:2};
 export class CodeAction {constructor(title,kind){Object.assign(this,{title,kind})}}

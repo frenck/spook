@@ -1,4 +1,4 @@
-import { t } from "../../i18n.ts";
+import { locale, t } from "../../i18n.ts";
 import type { Indicator } from "./live-draft.ts";
 
 // How much live feedback the editor shows. `results` keeps marks that only say a
@@ -28,6 +28,8 @@ export type LineMark = {
   label?: string;
   color: "quiet" | "flash";
   highlight: boolean;
+  // From when this is, once the connection is gone.
+  earlier?: string;
   // Text equivalent of the mark, offered on hover where screen readers and
   // keyboard users (Show or Focus Hover) can reach it.
   description: string;
@@ -37,10 +39,40 @@ export type TemplateMark = {
   start: number;
   end: number;
   value: string;
+  earlier?: string;
 };
 
 export function liveFeedback(value: unknown): LiveFeedback {
   return value === "all" || value === "off" ? value : "results";
+}
+
+function moment(date?: Date) {
+  if (!date) return;
+  const today = date.toDateString() === new Date().toDateString();
+  return date.toLocaleString(locale, {
+    dateStyle: today ? undefined : "medium",
+    timeStyle: "short",
+  });
+}
+
+// What was true then, in words that do not claim it still is.
+function wording(indicator: Indicator, earlier?: string) {
+  const { tone, kind, text, description } = indicator;
+  if (!earlier) return { text, description };
+  if (tone === "pass" || tone === "fail") {
+    const past =
+      tone === "pass"
+        ? t("Condition passed at {0}", earlier)
+        : t("Condition did not pass at {0}", earlier);
+    return { text: past, description: past };
+  }
+  return indicator.pending
+    ? {
+        text: "",
+        description:
+          kind === "trigger" ? t("Not listening now") : t("No live verdict"),
+      }
+    : { text, description };
 }
 
 export function liveMarks(
@@ -52,12 +84,14 @@ export function liveMarks(
   if (options.feedback === "off") return { lines, templates };
 
   for (const indicator of indicators) {
-    const { line, endLine, templateRange, tone, text, kind } = indicator;
+    const { line, endLine, templateRange, tone, kind } = indicator;
+    const earlier = moment(indicator.asOf);
+    const { text, description: words } = wording(indicator, earlier);
     const quiet = options.feedback === "results" && indicator.pending;
     if (kind === "template") {
-      if (!templateRange || quiet) continue;
+      if (!templateRange || quiet || !text) continue;
       const [start, end] = templateRange;
-      templates.push({ start, end, value: text });
+      templates.push({ start, end, value: text, earlier });
       continue;
     }
 
@@ -66,7 +100,7 @@ export function liveMarks(
       : options.file
         ? t("File") + " · "
         : "";
-    const description = draft + indicator.description;
+    const description = draft + words;
     if (tone === "pass" || tone === "fail") {
       lines.push({
         line,
@@ -78,6 +112,7 @@ export function liveMarks(
         label: options.highContrast ? draft + text : undefined,
         color: "quiet",
         highlight: false,
+        earlier,
         description,
       });
       continue;
@@ -91,6 +126,7 @@ export function liveMarks(
       rule: indicator.rule,
       color: tone,
       highlight: tone === "flash" && options.reduceMotion === "off",
+      earlier,
       description,
     });
   }

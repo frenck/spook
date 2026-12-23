@@ -150,6 +150,33 @@ test("ignore old callbacks and release late subscriptions across homes and dispo
   assert.equal(list.status(), "paused");
 });
 
+test("a drop keeps the last states as past until the home sends fresh ones", async () => {
+  const { list, subscriptions, remote } = host();
+  await list.toggle(lamp);
+  list.visible(true);
+  subscriptions[0].send({ a: { [lamp]: { s: "on" } } });
+  list.lose();
+  assert.equal(list.status(), "past");
+  assert.equal(list.states().get(lamp)?.state, "on");
+  subscriptions[0].send({ c: { [lamp]: { "+": { s: "off" } } } });
+  assert.equal(list.states().get(lamp)?.state, "on");
+  assert.deepEqual(list.ids(), [lamp]);
+
+  list.connect(remote("house"));
+  assert.equal(subscriptions.length, 2);
+  assert.equal(list.status(), "past");
+  assert.equal(list.states().get(lamp)?.state, "on");
+  subscriptions[1].send({ a: { [lamp]: { s: "off" } } });
+  assert.equal(list.status(), "live");
+  assert.equal(list.states().get(lamp)?.state, "off");
+
+  list.lose();
+  list.connect(undefined);
+  assert.equal(list.states().size, 0);
+  assert.deepEqual(list.ids(), []);
+  list.dispose();
+});
+
 test("reject invalid IDs and overflow, never send an empty filter", async () => {
   const { list, subscriptions } = host();
   await assert.rejects(list.toggle("all"));

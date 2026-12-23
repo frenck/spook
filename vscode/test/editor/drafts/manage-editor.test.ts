@@ -178,3 +178,24 @@ test("rename prefills the saved name and refuses changes to the draft or connect
     assert.equal(draft.key, "hall");
   }
 });
+
+test("a failed reference check offers to check again before deleting", async () => {
+  const { run, calls } = fixture({ deleted: true, loaded: true });
+  const dialogs: { detail: string; titles: string[] }[] = [];
+  window.showWarningMessage = (
+    _message: string,
+    options: { detail: string },
+    ...buttons: { title: string; id: string }[]
+  ) => {
+    dialogs.push({
+      detail: options.detail,
+      titles: buttons.map(({ title }) => title),
+    });
+    return dialogs.length === 1 ? { id: "again" } : undefined;
+  };
+  await run();
+  assert.equal(dialogs.length, 2);
+  assert.match(dialogs[0].detail, /Could not check references/);
+  assert.deepEqual(dialogs[0].titles, ["Delete", "Check Again"]);
+  assert.deepEqual(calls, []);
+});

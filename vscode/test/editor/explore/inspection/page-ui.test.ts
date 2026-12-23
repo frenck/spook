@@ -31,6 +31,7 @@ test("refreshing device details restores Used in without moving keyboard focus",
       },
       { addEventListener() {} },
       {
+        addEventListener() {},
         getElementById: (id: string) => sections.get(id),
         querySelectorAll: (s: string) => (s === "[role=tab]" ? tabs : []),
       },

@@ -31,7 +31,7 @@ export class ThemeIcon { constructor(id){ this.id = id } static Folder = new The
 export class TreeItem {constructor(label,state){this.label=label;this.state=state}}
 export const TreeItemCollapsibleState={Collapsed:1,Expanded:2};
 `);
-const { window, handlers, context } = await import(api);
+const { window, workspace, handlers, context } = await import(api);
 const hooks = registerHooks({
   resolve(name, ctx, next) {
     return name === "vscode" || name === "../focused-tree-item.ts"
@@ -734,6 +734,116 @@ test("The home view pauses subscriptions while hidden and resumes on return", as
   assert.deepEqual(
     tree.getChildren().map((node: { label: string }) => node.label),
     ["Scripts", "Scenes"],
+  );
+});
+
+test("rows, filter and open folders survive a drop, and fresh rows take over when the home is back", async () => {
+  const { update, tree, opened } = explorer(((uri: string) =>
+    uri === "open"
+      ? {
+          home: "https://house.example/",
+          ref: { kind: "script", id: "hall" },
+        }
+      : undefined) as unknown as Parameters<typeof registerExplorer>[1]);
+  let starts = 0,
+    state = "on",
+    answer: Promise<void> | undefined;
+  const calls: string[] = [];
+  const remote = {
+    name: "House",
+    home: "https://house.example/",
+    client: {
+      result: { capabilities: ["editor.ownership", "script.open"] },
+      async request(type: string) {
+        calls.push(type);
+        await answer;
+        if (type === "get_states")
+          return [
+            { entity_id: "script.hall", state },
+            { entity_id: "script.attic", state },
+          ];
+        return ["hall", "attic"].map((id) => ({
+          entity_id: "script." + id,
+          name: id,
+          ownership: "managed",
+          labels: [],
+        }));
+      },
+      async subscribe() {
+        starts++;
+        return () => {};
+      },
+    },
+  } as unknown as Remote;
+  update(remote);
+  await setImmediate();
+  const [folder] = tree.getChildren();
+  const [first] = folder.children;
+  const before = await tree.getTreeItem(first);
+  const id = (await tree.getTreeItem(folder)).id;
+  const requests = calls.length;
+  const watchers = starts;
+
+  const { home, name } = remote;
+  const lost = { home, name, since: 0, state: "reconnecting" } as const;
+  update(undefined, undefined, lost);
+  assert.equal(tree.getChildren()[0], folder);
+  assert.equal(window.view.title, "House");
+  const past = await tree.getTreeItem(first);
+  assert.equal(past.id, before.id);
+  assert.match(past.tooltip, /Was /);
+  assert.match(past.accessibilityInformation.label, /Was /);
+
+  // An open file is right here. Anything else needs the home.
+  const told: string[] = [];
+  window.showInformationMessage = async (message: string) => {
+    told.push(message);
+  };
+  const shown: unknown[] = [];
+  window.showTextDocument = async (doc: unknown) => shown.push(doc);
+  const doc = { uri: "open" };
+  workspace.textDocuments = [doc];
+  const open = handlers.get("spook.openExplorerFile");
+  const [expected] = before.command.arguments;
+  await open(expected, { kind: "script", id: "hall" });
+  assert.deepEqual(shown, [doc]);
+  await open(expected, { kind: "script", id: "attic" });
+  assert.equal(told.length, 1);
+  assert.match(told[0], /House is not connected/);
+  assert.deepEqual(opened, []);
+  assert.equal(calls.length, requests, "nothing is asked while it is away");
+
+  // The rows from before stay until the fresh ones are in.
+  let finish!: () => void;
+  answer = new Promise((resolve) => (finish = resolve));
+  state = "unavailable";
+  update({ ...remote });
+  assert.equal(tree.getChildren()[0], folder);
+  finish();
+  await setImmediate();
+  assert.equal(starts, 2 * watchers);
+  const [fresh] = tree.getChildren();
+  assert.equal((await tree.getTreeItem(fresh)).id, id);
+  const now = await tree.getTreeItem(fresh.children[0]);
+  assert.equal(now.id, before.id);
+  assert.doesNotMatch(now.tooltip, /Was /);
+  update();
+});
+
+test("a goodbye while the home is away empties the view", async () => {
+  const { update, tree } = explorer();
+  const { remote } = scripts();
+  update(remote);
+  await setImmediate();
+  const { home, name } = remote;
+  update(undefined, undefined, { home, name, since: 0, state: "unanswered" });
+  assert.equal(window.view.title, "House");
+  update();
+  assert.equal(window.view.title, "Home");
+  assert.ok(
+    tree
+      .getChildren()
+      .every(({ children }: { children: unknown[] }) => !children.length),
   );
 });
 

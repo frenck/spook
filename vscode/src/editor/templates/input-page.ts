@@ -9,8 +9,9 @@ export function inputPage(home: string, template: string, pick: boolean) {
 main{max-width:760px;margin:2em auto} h1{font-size:1.55em} h2,label{font-size:1.1em;font-weight:600}
 pre,textarea{font:var(--vscode-editor-font-size) var(--vscode-editor-font-family);white-space:pre-wrap;overflow-wrap:anywhere;padding:12px;background:var(--vscode-textCodeBlock-background)}
 textarea{box-sizing:border-box;width:100%;margin:10px 0;resize:vertical;color:var(--vscode-input-foreground);background:var(--vscode-input-background);border:1px solid var(--vscode-input-border,transparent)}
-button{border:0;border-radius:4px;padding:7px 12px;color:var(--vscode-button-foreground);background:var(--vscode-button-background);cursor:pointer}
-button:hover{background:var(--vscode-button-hoverBackground)}button:disabled{opacity:.6}
+button{border:1px solid var(--vscode-contrastBorder,transparent);border-radius:4px;padding:7px 12px;color:var(--vscode-button-foreground);background:var(--vscode-button-background);cursor:pointer}
+button:hover{background:var(--vscode-button-hoverBackground)}button:disabled{opacity:.6;border-style:dashed}
+:focus-visible{outline:2px solid var(--vscode-focusBorder);outline-offset:2px}
 p{line-height:1.5;color:var(--vscode-descriptionForeground)}
 </style></head><body><main>
 <h1>${htmlText("Template inputs")} · ${escape(home)}</h1>

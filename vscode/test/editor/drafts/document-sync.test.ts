@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { registerHooks } from "node:module";
-import test from "node:test";
-import type { ExtensionContext } from "vscode";
+import test, { type TestContext } from "node:test";
+import type { ExtensionContext, TextDocument } from "vscode";
 import type { Remote } from "../../../src/connection/session.ts";
 import { Draft, type EditorAPI } from "../../../src/editor/drafts/draft.ts";
 
@@ -40,8 +40,13 @@ function connected(
     ["open", "save", "create"].map((action) => kind + "." + action),
   ),
 ) {
-  return { home, client: { result: { capabilities } } } as Remote;
+  return {
+    home,
+    name: "My Home",
+    client: { result: { capabilities } },
+  } as Remote;
 }
+const noChange = () => assert.fail("nobody asked what changed");
 
 test("menus know whether the draft in the editor has a previous revision", (t) => {
   const contexts: unknown[][] = [];
@@ -58,6 +63,7 @@ test("menus know whether the draft in the editor has a previous revision", (t) =
     () => draft as Draft,
     () => {},
     () => {},
+    noChange,
   );
   const shown = () => {
     sync.display();
@@ -88,6 +94,7 @@ test("a new draft offers creation only on its own home, even after a local save"
     () => draft,
     () => {},
     () => {},
+    noChange,
   );
   sync.changeHome({ home: "https://other.example/" } as Remote);
   assert.equal(status.command, "spook.connect");
@@ -97,7 +104,8 @@ test("a new draft offers creation only on its own home, even after a local save"
     document.isDirty = dirty;
     sync.display();
     assert.equal(status.visible, true);
-    assert.match(status.text, /Save to create automation/);
+    assert.equal(status.text, "$(cloud-upload) Save to My Home");
+    assert.match(status.tooltip, /not in My Home \(home\.example\) yet/);
     assert.equal(status.command, "spook.saveDocument");
   }
   sync.changeHome(connected(home, ["automation.open", "automation.save"]));
@@ -140,13 +148,14 @@ test("new drafts show the selected category before creation, even while disconne
     () => active,
     () => {},
     () => {},
+    noChange,
   );
   sync.changeHome();
-  assert.match(status.text, /Connect to create script · Hallway/);
+  assert.match(status.text, /Connect to save · Hallway/);
   assert.match(status.tooltip, /“Hallway”/);
   assert.doesNotMatch(status.tooltip, /internal-id/);
   sync.changeHome(connected(home));
-  assert.match(status.text, /Save to create script · Hallway/);
+  assert.match(status.text, /Save to My Home · Hallway/);
   assert.match(status.tooltip, /“Hallway”/);
   active = draft("Lighting around the kitchen island");
   sync.display();
@@ -158,7 +167,7 @@ test("new drafts show the selected category before creation, even while disconne
   assert.doesNotMatch(status.tooltip, /Lighting/);
   active = draft();
   sync.display();
-  assert.equal(status.text, "$(cloud-upload) Save to create script");
+  assert.equal(status.text, "$(cloud-upload) Save to My Home");
   assert.doesNotMatch(status.tooltip, /category/);
   window.activeTextEditor = undefined;
 });
@@ -183,6 +192,7 @@ test("dirty managed drafts offer publishing only on their own home", () => {
     (uri) => (uri === document.uri ? draft : undefined),
     () => {},
     () => {},
+    noChange,
   );
   for (const remote of [
     undefined,
@@ -191,18 +201,16 @@ test("dirty managed drafts offer publishing only on their own home", () => {
     sync.changeHome(remote);
     assert.equal(status.command, "spook.connect");
     assert.match(status.tooltip, /Connect to home\.example:8123/);
-    assert.match(status.tooltip, /Auto Save keeps your edits local/);
+    assert.match(status.tooltip, /not in Home Assistant yet/);
   }
   sync.changeHome(connected(home));
   assert.equal(status.visible, true);
-  assert.equal(status.text, "$(cloud-upload) Save to Home Assistant");
+  assert.equal(status.text, "$(cloud-upload) Save to My Home");
   assert.equal(
     status.accessibilityInformation.label,
-    "Save to Home Assistant publishes this script to home.example:8123. Auto Save keeps your edits local.",
+    "Save to My Home, Your edits are not in My Home (home.example:8123) yet. Auto Save only keeps them as a draft.",
   );
   assert.equal(status.command, "spook.saveDocument");
-  assert.match(status.tooltip, /publishes this script to home\.example:8123/);
-  assert.match(status.tooltip, /Auto Save keeps your edits local/);
   for (const capabilities of [["script.open"], ["script.save"]]) {
     sync.changeHome(connected(home, capabilities));
     assert.equal(status.command, undefined);
@@ -219,9 +227,10 @@ test("dirty managed drafts offer publishing only on their own home", () => {
   }
   sync.display();
   assert.equal(status.command, "spook.saveDocument");
+  // Until the home answers, the edits are not there.
   draft.busy = true;
   sync.display();
-  assert.equal(status.visible, false);
+  assert.equal(status.text, "$(cloud-upload) Save to My Home");
   draft.busy = false;
   window.activeTextEditor = { document: { ...document, uri: {} } };
   sync.display();
@@ -265,6 +274,7 @@ test("only current access failures offer recovery, preserving local edits", asyn
     () => draft,
     () => assert.fail("local text was overwritten"),
     () => stopped++,
+    noChange,
     () => updates++,
   );
   function read() {
@@ -337,6 +347,7 @@ test("offer the saved dashboard only while clean and connected to its own home",
     () => draft,
     () => {},
     () => {},
+    noChange,
   );
   function hidden() {
     assert.equal(status.visible, false);
@@ -355,12 +366,12 @@ test("offer the saved dashboard only while clean and connected to its own home",
   document.isDirty = true;
   workspace.change({ document, contentChanges: [{}] });
   assert.equal(status.command, "spook.saveDocument");
-  assert.match(status.tooltip, /publishes this dashboard/);
   draft.text = "views: [{title: Lounge}]\n";
   document.isDirty = false;
   workspace.save(document);
-  assert.equal(status.text, "$(edit) Local draft");
-  assert.equal(status.command, "spook.compareDocument");
+  // Auto Save made it a draft. It is still not in the home.
+  assert.equal(status.text, "$(cloud-upload) Save to My Home");
+  assert.equal(status.command, "spook.saveDocument");
   const saved = {
     ...item,
     revision: "v2",
@@ -424,6 +435,7 @@ test("incoming changes retire the matching undo snapshot even when the YAML is i
     () => draft,
     () => assert.fail("no text change"),
     () => {},
+    noChange,
     undefined,
     (_uri, _draft, saved) => retired.push(saved),
   );
@@ -432,4 +444,189 @@ test("incoming changes retire the matching undo snapshot even when the YAML is i
   await new Promise<void>((resolve) => setImmediate(resolve));
   assert.deepEqual(retired, [snapshot]);
   assert.equal(draft.recovery, undefined);
+});
+
+// A document that is open here, and a home where somebody else saves it.
+function shared(t: TestContext) {
+  t.mock.timers.enable({ apis: ["setTimeout", "Date"] });
+  const home = "https://home.example/";
+  const saved = {
+    key: "movie",
+    revision: "v1",
+    ownership: "managed" as const,
+    config: { name: "Movie night" },
+  };
+  const draft = new Draft(
+    home,
+    { kind: "scene", id: "scene.movie" },
+    { ...saved },
+  );
+  const document = {
+    uri: {},
+    isDirty: false,
+    isClosed: false,
+    text: draft.text,
+    getText() {
+      return this.text;
+    },
+  };
+  window.activeTextEditor = { document };
+  window.visibleTextEditors = [window.activeTextEditor];
+  t.after(() => {
+    window.activeTextEditor = undefined;
+    window.visibleTextEditors = [];
+  });
+  const compared: (string | undefined)[] = [];
+  const sync = documentSync(
+    { subscriptions: [] } as unknown as ExtensionContext,
+    { open: async () => ({ ...saved }) } as unknown as EditorAPI,
+    () => draft,
+    () => {
+      // VS Code reads the new text of an editor without edits.
+      document.text = draft.fileText;
+      workspace.change({ document, contentChanges: [{}] });
+    },
+    () => {},
+    async (_doc, _draft, before) => {
+      compared.push(before);
+    },
+  );
+  const remote = connected(home, ["scene.open", "scene.save"]);
+  async function check() {
+    t.mock.timers.tick(250);
+    await new Promise<void>((resolve) => setImmediate(resolve));
+  }
+  async function store(name: string, revision: string) {
+    saved.config = { name };
+    saved.revision = revision;
+    sync.refresh("scene_reloaded", {});
+    await check();
+  }
+  function type(text: string) {
+    document.text = text;
+    document.isDirty = true;
+    workspace.change({ document, contentChanges: [{}] });
+  }
+  const look = async () => {
+    await sync.seeChange(document as unknown as TextDocument, draft);
+    sync.display();
+  };
+  sync.changeHome(remote);
+  return { sync, draft, document, saved, compared, check, store, type, look };
+}
+
+test("a tab without edits says that somebody else changed it, until somebody looks", async (t) => {
+  const { sync, draft, document, compared, check, store, look } = shared(t);
+  await check();
+  assert.equal(status.visible, false);
+
+  await store("Film night", "v2");
+  assert.equal(document.text, "name: Film night\n");
+  assert.equal(draft.revision, "v2");
+  assert.equal(
+    status.text,
+    "$(compare-changes) Changed in Home Assistant just now · See What",
+  );
+  assert.equal(status.command, "spook.seeChange");
+  assert.match(status.accessibilityInformation.label, /just now, See What/);
+
+  t.mock.timers.tick(60_000);
+  assert.equal(
+    status.text,
+    "$(compare-changes) Changed in Home Assistant · See What",
+  );
+
+  // Both changes show, because nobody saw the first one.
+  await store("Quiz night", "v3");
+  assert.match(status.text, /just now/);
+  sync.changeHome();
+  assert.match(status.text, /See What/);
+
+  await look();
+  assert.deepEqual(compared, ["name: Movie night\n"]);
+  assert.equal(status.visible, false);
+});
+
+test("a change that is only found later is not called just now", async (t) => {
+  const { sync, saved, check } = shared(t);
+  await check();
+  saved.config = { name: "Film night" };
+  saved.revision = "v2";
+  sync.refresh();
+  await check();
+  assert.equal(
+    status.text,
+    "$(compare-changes) Changed in Home Assistant · See What",
+  );
+});
+
+test("a tab with edits first shows what changed, and then helps to resolve it", async (t) => {
+  const { draft, document, compared, check, store, type, look } = shared(t);
+  await check();
+  type("name: Mine\n");
+  assert.equal(status.command, "spook.saveDocument");
+
+  await store("Film night", "v2");
+  assert.ok(draft.conflict);
+  assert.equal(document.text, "name: Mine\n");
+  assert.match(status.text, /just now · See What/);
+  assert.match(status.tooltip, /Your edits are still here/);
+
+  await look();
+  assert.deepEqual(compared, ["name: Movie night\n"]);
+  assert.equal(status.text, "$(compare-changes) Changed in Home Assistant");
+  assert.equal(status.command, "spook.resolveChanges");
+
+  // Hearing about the same version again is not news.
+  await store("Film night", "v2");
+  assert.equal(status.command, "spook.resolveChanges");
+});
+
+test("your own save is never news, not even when its answer got lost", async (t) => {
+  const { sync, draft, document, saved, check, store, type } = shared(t);
+  await check();
+  type("name: Mine\n");
+  draft.text = document.text;
+  document.isDirty = false;
+  let lost = false;
+  const api = {
+    open: async () => ({ ...saved }),
+    async save(...args: unknown[]) {
+      saved.config = args[4] as typeof saved.config;
+      saved.revision += "+";
+      if (lost)
+        throw Object.assign(new Error("lost"), { code: "uncertain_save" });
+      return { revision: saved.revision, loaded: true, load_error: null };
+    },
+  } as unknown as EditorAPI;
+  await draft.publish(api, document.text);
+  await store("Mine", saved.revision);
+  assert.equal(status.visible, false);
+
+  lost = true;
+  type("name: Again\n");
+  draft.text = document.text;
+  document.isDirty = false;
+  await assert.rejects(draft.publish(api, document.text), /lost/);
+  sync.refresh("scene_reloaded", {});
+  await check();
+  assert.ok(draft.conflict);
+  assert.equal(status.text, "$(compare-changes) Changed in Home Assistant");
+  assert.equal(status.command, "spook.resolveChanges");
+});
+
+test("a change after your own save is compared with that save", async (t) => {
+  const { draft, document, saved, compared, check, store, type, look } =
+    shared(t);
+  await check();
+  await store("Film night", "v2");
+  type("name: Mine\n");
+  saved.config = { name: "Mine" };
+  saved.revision = "v3";
+  draft.reset(saved);
+  document.isDirty = false;
+
+  await store("Quiz night", "v4");
+  await look();
+  assert.deepEqual(compared, ["name: Mine\n"]);
 });

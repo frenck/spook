@@ -314,7 +314,8 @@ test("trusted folders retain formatting and link management without a connection
 test("disconnected homes hide remote checks and Explorer actions", () => {
   expectPalette("spook.validateOpen", "spook.connected");
   expectPalette("spook.filterExplorer", "spook.connected");
-  expectPalette("spook.disconnect", "spook.connected || spook.reconnecting");
+  expectPalette("spook.disconnect", "spook.hasHome || spook.reconnecting");
+  expectPalette("spook.tryAgain", "spook.notAnswering");
 });
 
 test("Home Assistant owns editing and Spook owns diagnostics, leaving Explorer for files", () => {
@@ -344,6 +345,29 @@ test("Home Assistant owns editing and Spook owns diagnostics, leaving Explorer f
   assert.doesNotMatch(JSON.stringify(menus), /spook\.homeMirror/);
 });
 
+test("the views stay while the home is away, and only a goodbye takes them away", () => {
+  const { views, viewsWelcome } = manifest.contributes;
+  const all = [...views.spookHomeAssistant, ...views.spook];
+  assert.deepEqual(
+    all.filter((view) => view.when === "spook.hasHome").map(({ id }) => id),
+    [
+      "spook.home",
+      "spook.documentOutline",
+      "spook.automationRuns",
+      "spook.watch",
+      "spook.actions",
+      "spook.icons",
+    ],
+  );
+  assert.ok(all.every((view) => !view.when.includes("spook.connected")));
+
+  const again = viewsWelcome.find(
+    (item) => item.when === "spook.notAnswering",
+  )!;
+  assert.match(english(again.contents), /command:spook\.tryAgain/);
+  assert.match(english(again.contents), /command:spook\.disconnect/);
+});
+
 test("the disconnected Home Assistant sidebar exposes Connect on first open", () => {
   const { views, viewsWelcome } = manifest.contributes;
   const panel = views.spookHomeAssistant.find(
@@ -356,7 +380,7 @@ test("the disconnected Home Assistant sidebar exposes Connect on first open", ()
     viewsWelcome.some(
       (item) =>
         item.view === panel.id &&
-        item.when.includes("!spook.connected") &&
+        item.when.includes("!spook.hasHome") &&
         english(item.contents).includes("(command:spook.connect)"),
     ),
   );

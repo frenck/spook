@@ -39,7 +39,7 @@ export async function checkRestart(run, browser, home, journal) {
       await page.keyboard.press("End");
       await page.keyboard.insertText(" pending permission");
       await line(edited).waitFor();
-      await status("Local draft").waitFor();
+      await status("Save to Test Home").waitFor();
       writeFileSync(journal, "deny\n", { flag: "wx" });
       try {
         await page.keyboard.press("ControlOrMeta+s");
@@ -62,7 +62,8 @@ export async function checkRestart(run, browser, home, journal) {
             timeout: 60000,
           })
           .toBe(2);
-        await status("Test Home").waitFor();
+        // While it is away, the status bar names the home as well.
+        await status(/^\s*Test Home\s*$/).waitFor();
         await line(edited).waitFor();
         assert.equal(await home.read("Automation"), original);
         console.log(
@@ -84,7 +85,7 @@ export async function checkRestart(run, browser, home, journal) {
         await command("Open Local Draft…");
         await rows
           .filter({ hasText: "browser_smoke" })
-          .filter({ hasText: "Saved locally" })
+          .filter({ hasText: "Kept as a draft" })
           .first()
           .waitFor();
         await page.keyboard.press("Escape");
@@ -155,7 +156,7 @@ export async function checkRestart(run, browser, home, journal) {
       await command("Open Local Draft…");
       await rows.filter({ hasText: "browser_smoke" }).first().click();
       await line(edited).waitFor();
-      await status(/Changed in Home Assistant|Local draft/).waitFor();
+      await status(/Changed in Home Assistant|Save to Test Home/).waitFor();
       await line(edited).click();
       await page
         .locator(".editor-actions:visible [aria-label^='Compare with Saved']")

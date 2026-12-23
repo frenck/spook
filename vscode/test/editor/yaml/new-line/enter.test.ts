@@ -3,14 +3,27 @@ import test from "node:test";
 import { nextLine } from "../../../../src/editor/yaml/new-line/enter.ts";
 import {
   loadTyping,
+  memento,
   openEditor,
   settings,
   type Options as EditorOptions,
 } from "../typing-editor.ts";
 
-const { registerEnter } = await loadTyping(
+const { registerDashes, startsLines } = await loadTyping(
   () => import("../../../../src/editor/yaml/new-line/enter-typing.ts"),
 );
+const { registerAfterEnter } = await loadTyping(
+  () => import("../../../../src/editor/yaml/typing/after-enter.ts"),
+);
+const { ownChanges } = await loadTyping(
+  () => import("../../../../src/editor/yaml/typing/own-changes.ts"),
+);
+
+function registerEnter(recognized: () => Promise<boolean>) {
+  const own = ownChanges(memento());
+  registerAfterEnter(own, [startsLines(recognized, own)]);
+  registerDashes(recognized, own);
+}
 
 type Options = EditorOptions & { recognized?: boolean };
 

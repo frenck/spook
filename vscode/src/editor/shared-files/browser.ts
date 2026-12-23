@@ -7,6 +7,7 @@ import {
   type ExtensionContext,
 } from "vscode";
 import { homeHost } from "../../connection/home.ts";
+import type { Away } from "../../connection/away.ts";
 import type { Remote } from "../../connection/session.ts";
 import { fileChoices } from "./model.ts";
 import { listShared } from "./protocol.ts";
@@ -89,8 +90,8 @@ export function registerSharedBrowser(
       if (state.focused) timer = setTimeout(files.refresh, 300);
     }),
   );
-  return (remote?: Remote) => {
+  return (remote?: Remote, away?: Away) => {
     cancelRefresh();
-    files.update(remote);
+    files.update(remote, away);
   };
 }

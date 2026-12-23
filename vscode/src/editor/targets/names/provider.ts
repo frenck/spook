@@ -6,14 +6,16 @@ import {
   workspace,
 } from "vscode";
 import { yamlSelector } from "../../completion/source.ts";
+import type { LineEnds } from "../../live/line-ends.ts";
 import type { registerTargetProblems } from "../target-problems.ts";
 import { nameHints } from "./hints.ts";
 
 type Resolve = ReturnType<typeof registerTargetProblems>["resolve"];
 
 // A device ID is a row of random letters. Show whose it is next to it.
-export function registerTargetNames(resolve: Resolve) {
+export function registerTargetNames(resolve: Resolve, ends: LineEnds) {
   const changed = new EventEmitter<void>();
+  ends.onDidChange("name", () => changed.fire());
   const provider = languages.registerInlayHintsProvider(yamlSelector, {
     onDidChangeInlayHints: changed.event,
     async provideInlayHints(doc, range, token) {
@@ -34,9 +36,14 @@ export function registerTargetNames(resolve: Resolve) {
       const visible = source.refs.filter(
         ({ start, end }) => end >= from && start <= to,
       );
-      return nameHints(doc.getText(), visible, registry).map(
+      return nameHints(doc.getText(), visible, registry).flatMap(
         ({ end, name }) => {
-          const hint = new InlayHint(doc.positionAt(end), name);
+          const position = doc.positionAt(end);
+          const line = doc.lineAt(position.line);
+          const last = !line.text.slice(position.character).trim();
+          if (last && !ends.free(doc, "name", position.line)) return [];
+
+          const hint = new InlayHint(position, name);
           hint.paddingLeft = true;
           return hint;
         },

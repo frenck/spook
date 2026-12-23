@@ -214,14 +214,14 @@ function missingRecovery(
     assert.equal(item.label, "New script");
     if (calls.filter((value) => value === "read").length === 1) {
       assert.match(item.detail!, /Missing recovery copy/);
-      assert.doesNotMatch(item.detail!, /Saved locally/);
-    } else assert.match(item.detail!, /Saved locally/);
+      assert.doesNotMatch(item.detail!, /Kept as a draft/);
+    } else assert.match(item.detail!, /Kept as a draft/);
     return item;
   };
   window.showWarningMessage = (
     message: string,
     options?: { modal: boolean; detail: string },
-    ...actions: { title: string }[]
+    ...actions: { title: string; isCloseAffordance?: boolean }[]
   ) => {
     if (!options) {
       calls.push(message);
@@ -230,8 +230,10 @@ function missingRecovery(
     assert.ok(options.modal);
     assert.deepEqual(
       actions.map((a) => a.title),
-      ["Retry", "Forget Recovery Entry"],
+      ["Retry", "Forget Recovery Entry", "Close"],
     );
+    // VS Code adds Cancel itself, unless one of the buttons closes the dialog.
+    assert.equal(actions.at(-1)!.isCloseAffordance, true);
     assert.match(message, /New script.*one\.example/);
     assert.doesNotMatch(message + options.detail, /private|opaque/);
     assert.match(options.detail, /unconfirmed/);
@@ -250,10 +252,13 @@ test("retry a missing recovery entry in the same home and open the restored copy
 });
 
 test("only explicit confirmation forgets a missing recovery entry", async () => {
-  for (const choice of [undefined, "Forget Recovery Entry"]) {
+  for (const choice of [undefined, "Close", "Forget Recovery Entry"]) {
     const h = missingRecovery([choice]);
     await h.pick();
-    assert.deepEqual(h.calls, choice ? ["read", "forget"] : ["read"]);
+    assert.deepEqual(
+      h.calls,
+      choice === "Forget Recovery Entry" ? ["read", "forget"] : ["read"],
+    );
   }
 });
 

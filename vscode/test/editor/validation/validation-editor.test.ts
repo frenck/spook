@@ -139,6 +139,11 @@ function fixture(oldSyntax = true) {
       workspace.close = handler;
     },
     onDidChangeConfiguration() {},
+    onDidSaveTextDocument() {},
+  });
+  Object.assign(window, {
+    onDidChangeTextEditorSelection() {},
+    onDidChangeActiveTextEditor() {},
   });
   let batch!: () => Promise<void>;
   commands.registerCommand = (_name: string, run: typeof batch) => {

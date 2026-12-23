@@ -1,11 +1,14 @@
 // A document and editor that change like VS Code's do, for code that reacts to
 // typing. Load the code under test with loadTyping, which supplies the API.
+import assert from "node:assert/strict";
 import { registerHooks } from "node:module";
+import type { Memento } from "vscode";
 
 const stub =
   "data:text/javascript," +
   encodeURIComponent(`
-  export const executed = [], settings = new Map(), window = {}, listeners = [];
+  export const executed = [], settings = new Map(), listeners = [], said = [];
+  export const window = {setStatusBarMessage: (text) => said.push(text)};
   export class Position {
     constructor(line, character) {this.line = line; this.character = character}
     isEqual(other) {
@@ -27,14 +30,28 @@ const stub =
   export const TextDocumentChangeReason = {Undo: 1, Redo: 2};
   export const commands = {executeCommand: async (id) => {executed.push(id)}};
   export const workspace = {
-    onDidChangeTextDocument: (listener) => listeners.push(listener),
+    onDidChangeTextDocument(listener) {
+      listeners.push(listener);
+      return {dispose() {}};
+    },
     getConfiguration: (section) => ({
       get: (key, fallback) => settings.get(section + "." + key) ?? fallback,
     }),
   };
 `);
 const vscode = await import(stub);
-export const { executed, settings } = vscode;
+export const { executed, said, settings } = vscode;
+
+// What Spook said before, like VS Code remembers it for all windows.
+export function memento() {
+  const values = new Map<string, unknown>();
+  return {
+    get: (key: string, fallback?: unknown) => values.get(key) ?? fallback,
+    async update(key: string, value: unknown) {
+      values.set(key, value);
+    },
+  } as Pick<Memento, "get" | "update">;
+}
 
 export async function loadTyping<T>(load: () => Promise<T>) {
   const hooks = registerHooks({
@@ -64,6 +81,24 @@ export function openEditor(
   { reason, cursors = 1, saved = false, refuse }: Options = {},
 ) {
   let text = initial;
+  // The text before each step of undo, and whether the last one can grow.
+  const steps: string[] = [];
+  let open = false;
+  function step(before: string, { stopBefore = false, stopAfter = false }) {
+    if (!open || stopBefore) steps.push(before);
+    open = !stopAfter;
+  }
+  type Stops = { undoStopBefore?: boolean; undoStopAfter?: boolean };
+  const stops = ({ undoStopBefore, undoStopAfter }: Stops = {}) => ({
+    stopBefore: undoStopBefore ?? true,
+    stopAfter: undoStopAfter ?? true,
+  });
+  const report = (event: object) =>
+    Promise.all(
+      vscode.listeners.map((listener: (event: object) => unknown) =>
+        listener({ document, ...event }),
+      ),
+    );
   const positionAt = (at: number) => {
     const lines = text.slice(0, at).split("\n");
     return new vscode.Position(lines.length - 1, lines.at(-1)!.length);
@@ -115,8 +150,11 @@ export function openEditor(
     document,
     selection,
     selections: Array(cursors).fill(selection),
-    async edit(change: (edit: object) => void) {
+    async edit(change: (edit: object) => void, options?: Stops) {
+      // It never happens before everyone heard about the edit it answers.
+      await Promise.resolve();
       if (refused()) return false;
+      const before = text;
       // Every range refers to the text before the edit.
       const edits: [Record<string, Position>, string][] = [];
       change({
@@ -129,21 +167,27 @@ export function openEditor(
       edits.sort(([a], [b]) => offsetAt(b.start) - offsetAt(a.start));
       const contentChanges = edits.map((edit) => reported(...edit));
       for (const [range, value] of edits) replace(range, value);
-      void vscode.listeners[0]({ document, contentChanges });
+      if (edits.length) step(before, stops(options));
+      void report({ contentChanges });
       return true;
     },
     // The text shows where the cursor ends up with ¦.
     async insertSnippet(
       { value }: { value: string },
       range: Record<string, Position>,
+      options?: Stops,
     ) {
       if (refused()) return false;
+      const contentChanges = [reported(range, value)];
+      const before = text;
       replace(range, value);
+      step(before, stops(options));
+      void report({ contentChanges });
       return true;
     },
   };
   vscode.listeners.length = 0;
-  executed.length = 0;
+  executed.length = said.length = 0;
   register();
 
   return {
@@ -153,24 +197,49 @@ export function openEditor(
     replace(from: number, to: number, value: string) {
       const range = new vscode.Range(positionAt(from), positionAt(to));
       const contentChanges = [reported(range, value)];
+      const before = text;
       replace(range, value);
-      void vscode.listeners[0]({ document, contentChanges });
+      step(before, {});
+      void report({ contentChanges });
+    },
+    async undo() {
+      const before = text;
+      const after = steps.pop();
+      assert.ok(after !== undefined, "There is nothing to undo");
+      open = false;
+
+      // VS Code reports only the part that differs.
+      let start = 0;
+      while (start < after.length && before[start] === after[start]) start++;
+      let same = 0;
+      while (
+        same < Math.min(before.length, after.length) - start &&
+        before.at(-1 - same) === after.at(-1 - same)
+      )
+        same++;
+      const range = new vscode.Range(
+        positionAt(start),
+        positionAt(before.length - same),
+      );
+      const value = after.slice(start, after.length - same);
+      const contentChanges = [reported(range, value)];
+      replace(range, value);
+      await report({ contentChanges, reason: 1 });
     },
     // Report what was typed at this offset. It is in the text already, unless
     // insert puts it there first.
     async typed(value: string, offset: number, insert = false) {
       const start = positionAt(offset);
+      const contentChanges = [reported(new vscode.Range(start, start), value)];
       if (insert) replace({ start, end: start }, value);
       const lines = value.split("\n");
+      const before = text.slice(0, offset) + text.slice(offset + value.length);
+      step(before, { stopBefore: lines.length > 1 });
       selection.active = new vscode.Position(
         start.line + lines.length - 1,
         lines.length > 1 ? lines.at(-1)!.length : start.character,
       );
-      await vscode.listeners[0]({
-        document,
-        reason,
-        contentChanges: [reported(new vscode.Range(start, start), value)],
-      });
+      await report({ reason, contentChanges });
     },
   };
 }

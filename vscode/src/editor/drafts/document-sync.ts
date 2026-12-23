@@ -14,6 +14,22 @@ import { accessible } from "../accessibility.ts";
 import { canCreate } from "./create.ts";
 import type { Draft, EditorAPI, Snapshot } from "./draft.ts";
 import { accessIssue, affectsDraft } from "./incoming.ts";
+import { shorten } from "./shorten.ts";
+
+// A change that somebody else saved in a document that is open here.
+type News = {
+  revision: string;
+  // What this tab had before, kept in memory only until somebody looked.
+  before?: string;
+  // The document took the change by itself, without edits in the way.
+  reloaded: boolean;
+  // Only known when Home Assistant told us at the time.
+  at?: number;
+  seen: boolean;
+};
+
+const recent = 60_000;
+const nameLimit = 24;
 
 export function documentSync(
   context: ExtensionContext,
@@ -21,6 +37,11 @@ export function documentSync(
   lookup: (uri: Uri) => Draft | undefined,
   changed: (uri: Uri) => void,
   stopInspection: (doc: TextDocument) => void,
+  showChange: (
+    doc: TextDocument,
+    draft: Draft,
+    before: string | undefined,
+  ) => Promise<void>,
   conflictChanged?: () => void,
   retirePrevious?: (uri: Uri, draft: Draft, saved?: Snapshot) => void,
 ) {
@@ -33,6 +54,8 @@ export function documentSync(
     89,
   );
   status.name = t("Spook draft changes");
+  const news = new WeakMap<Draft, News>();
+  let expiry: ReturnType<typeof setTimeout> | undefined;
 
   function showSave(draft: Draft, home: Remote, host: string) {
     // Recovered drafts can outlive a change in the home's capabilities.
@@ -54,21 +77,52 @@ export function documentSync(
       status.command = undefined;
       return;
     }
-    status.text = draft.isNew
-      ? "$(cloud-upload) " + t("Save to create {0}", t(draft.kind))
-      : "$(cloud-upload) " + t("Save to Home Assistant");
+    const name = displayName(home.name, host);
+    status.text =
+      "$(cloud-upload) " + t("Save to {0}", shorten(name, nameLimit));
     status.tooltip = draft.isNew
       ? t(
-          "Save to Home Assistant to create this {0} on {1}. Auto Save keeps the draft local.",
-          t(draft.kind),
+          "This draft is not in {0} ({1}) yet. Saving creates it there. Auto Save only keeps the draft.",
+          name,
           host,
         )
       : t(
-          "Save to Home Assistant publishes this {0} to {1}. Auto Save keeps your edits local.",
-          t(draft.kind),
+          "Your edits are not in {0} ({1}) yet. Auto Save only keeps them as a draft.",
+          name,
           host,
         );
     status.command = "spook.saveDocument";
+  }
+
+  function showConnect(host: string) {
+    status.text = "$(plug) " + t("Connect to save");
+    status.tooltip = t(
+      "Connect to {0} to save. Your edits are not in Home Assistant yet. Auto Save only keeps them as a draft.",
+      host,
+    );
+    status.command = "spook.connect";
+  }
+
+  function showNews(draft: Draft, item: News) {
+    const age = item.at === undefined ? recent : Date.now() - item.at;
+    const now = age < recent;
+    if (now) expiry = setTimeout(display, recent - age);
+
+    status.text =
+      "$(compare-changes) " +
+      (now
+        ? t("Changed in Home Assistant just now")
+        : t("Changed in Home Assistant")) +
+      " · " +
+      t("See What");
+    status.tooltip = draft.conflict
+      ? t(
+          "It was saved outside this tab. Your edits are still here. Select to see what changed.",
+        )
+      : t(
+          "It was saved outside this tab, which already shows the new version. Select to see what changed.",
+        );
+    status.command = "spook.seeChange";
   }
 
   // Menus only offer the previous revision when there is one to go back to.
@@ -83,9 +137,27 @@ export function documentSync(
     );
   }
 
+  function unseenNews(draft: Draft, dirty: boolean) {
+    const item = news.get(draft);
+    if (!item || item.seen) return;
+    if (draft.conflict) return draft.home === remote?.home ? item : undefined;
+
+    const untouched = !dirty && !draft.snapshot;
+    return item.reloaded && untouched && draft.revision === item.revision
+      ? item
+      : undefined;
+  }
+
+  function heard(draft: Draft, change: Omit<News, "seen">) {
+    if (news.get(draft)?.revision !== change.revision)
+      news.set(draft, { ...change, seen: false });
+  }
+
   function display() {
+    clearTimeout(expiry);
     const doc = window.activeTextEditor?.document;
     const draft = doc && !doc.isClosed ? lookup(doc.uri) : undefined;
+    const unseen = draft && unseenNews(draft, !!doc?.isDirty);
     showPrevious(!!draft?.hasPrevious);
     if (draft?.isNew) {
       const host = homeHost(draft.home);
@@ -97,23 +169,12 @@ export function documentSync(
           t(draft.kind),
         );
         status.command = undefined;
-      } else if (draft.home !== remote?.home) {
-        status.text = "$(plug) " + t("Connect to create {0}", t(draft.kind));
-        status.tooltip = t(
-          "Connect to {0} to save this new {1} to Home Assistant.",
-          host,
-          t(draft.kind),
-        );
-        status.command = "spook.connect";
-      } else {
-        showSave(draft, remote, host);
-      }
+      } else if (draft.home === remote?.home) showSave(draft, remote, host);
+      else showConnect(host);
+
       const category = displayName(draft.pendingCategory?.name, "");
       if (category && draft.revision !== "creating") {
-        const chars = Array.from(category);
-        status.text +=
-          " · " +
-          (chars.length > 24 ? chars.slice(0, 23).join("") + "…" : category);
+        status.text += " · " + shorten(category, nameLimit);
         status.tooltip += " " + t("The selected category is “{0}”.", category);
       }
     } else if (draft?.accessIssue && draft.home === remote?.home) {
@@ -130,35 +191,19 @@ export function documentSync(
           "Select to duplicate your YAML as a new local draft. Save the copy to create it in Home Assistant.",
         );
       status.command = "spook.duplicateDocument";
+    } else if (draft && unseen) {
+      showNews(draft, unseen);
     } else if (draft && draft.home === remote?.home && draft.conflict) {
       status.text = "$(compare-changes) " + t("Changed in Home Assistant");
       status.tooltip = t(
         "Your edits are still local. Review and merge the changes.",
       );
       status.command = "spook.resolveChanges";
-    } else if (draft && doc?.isDirty && !draft.busy) {
+    } else if (draft && (doc?.isDirty || draft.snapshot)) {
+      // Auto Save only moves the edits to a draft. Nothing is in the home yet.
       const host = homeHost(draft.home);
-      if (draft.home === remote?.home) {
-        showSave(draft, remote, host);
-      } else {
-        status.text = "$(plug) " + t("Connect to save");
-        status.tooltip = t(
-          "Connect to {0} to save this {1} to Home Assistant. Auto Save keeps your edits local.",
-          host,
-          t(draft.kind),
-        );
-        status.command = "spook.connect";
-      }
-    } else if (draft?.snapshot && !doc?.isDirty) {
-      status.text = "$(edit) " + t("Local draft");
-      status.tooltip = t(
-        "Saved locally only. Review changes before saving to {0}",
-        homeHost(draft.home),
-      );
-      status.command =
-        draft.original === undefined
-          ? "spook.localDrafts"
-          : "spook.compareDocument";
+      if (draft.home === remote?.home) showSave(draft, remote, host);
+      else showConnect(host);
     } else if (
       draft?.kind === "dashboard" &&
       draft.home === remote?.home &&
@@ -179,8 +224,7 @@ export function documentSync(
     }
     // Keyboard focus should announce where a save goes, even without hover.
     status.accessibilityInformation = accessible(
-      status.command !== "spook.saveDocument" &&
-        status.text.replace(/^\$\([a-z-]+\) /, ""),
+      status.text.replace(/^\$\([a-z-]+\) /, ""),
       typeof status.tooltip === "string" && status.tooltip,
     );
     status.show();
@@ -234,9 +278,23 @@ export function documentSync(
         const previous = draft.accessIssue ?? draft.conflict;
         if ("saved" in result) {
           if (result.saved.revision !== revision) stopInspection(doc);
-          const recovery = draft.recovery;
-          if (draft.receive(result.saved, doc.getText(), doc.isDirty))
-            changed(doc.uri);
+          const { recovery } = draft;
+          // Nobody looked at the last change yet? Then show both of them.
+          const before =
+            unseenNews(draft, doc.isDirty)?.before ?? draft.original;
+          const reloaded = draft.receive(
+            result.saved,
+            doc.getText(),
+            doc.isDirty,
+          );
+          if ((reloaded || draft.conflict) && !draft.unanswered)
+            heard(draft, {
+              revision: result.saved.revision,
+              before,
+              reloaded,
+              at: type ? Date.now() : undefined,
+            });
+          if (reloaded) changed(doc.uri);
           if (recovery?.previous && !draft.recovery)
             retirePrevious?.(doc.uri, draft, recovery);
         } else if (result.issue) {
@@ -293,9 +351,19 @@ export function documentSync(
     {
       dispose: () => {
         remote = undefined;
+        clearTimeout(expiry);
         for (const doc of queued.keys()) cancel(doc);
       },
     },
   );
-  return { changeHome, refresh, display };
+  // Shows what changed, and then stops telling about it.
+  async function seeChange(doc: TextDocument, draft: Draft) {
+    const item = unseenNews(draft, doc.isDirty);
+    if (!item) return;
+    await showChange(doc, draft, item.before);
+    item.seen = true;
+    item.before = undefined;
+  }
+
+  return { changeHome, refresh, display, seeChange };
 }

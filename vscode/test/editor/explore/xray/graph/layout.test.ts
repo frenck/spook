@@ -20,6 +20,8 @@ const model: GraphModel = {
   back: false,
   inspect: true,
   notes: [],
+  coverage: "read",
+  retry: false,
   groups: [{ label: "Uses", rows: [lamp] }],
 };
 
@@ -62,13 +64,16 @@ test("show notes even when no relationships were returned", () => {
     {
       ...model,
       inspect: false,
-      notes: ["Consumers unavailable."],
+      notes: ["Spook could not read what uses this."],
+      coverage: "failed",
+      retry: true,
       groups: [{ label: "Used by", rows: [] }],
     },
     "abc",
   );
-  assert.match(html, /Consumers unavailable\./);
-  assert.match(html, /No relationships found\./);
+  assert.match(html, /could not read what uses this\./);
+  assert.doesNotMatch(html, /No relationships found/);
+  assert.match(html, /data-action="refresh">Try Again/);
   assert.doesNotMatch(html, /data-action="(?:back|inspect)"|<input|<section>/);
 });
 
@@ -108,4 +113,12 @@ test("treat Home Assistant text as data and allow only nonced styles and script"
     assert.ok(html.includes(`${tag}-src 'nonce-abc'`));
     assert.ok(html.includes(`<${tag} nonce="abc">`));
   }
+});
+
+test("an empty graph is only empty after a complete answer", () => {
+  const empty = (coverage: GraphModel["coverage"]) =>
+    graphHtml({ ...model, coverage, groups: [] }, "abc");
+  assert.match(empty("read"), /No relationships found\./);
+  assert.doesNotMatch(empty("partial"), /No relationships found/);
+  assert.match(empty("partial"), /Nothing found in what Spook could read\./);
 });

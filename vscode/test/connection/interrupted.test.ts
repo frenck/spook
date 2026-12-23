@@ -1,7 +1,9 @@
 import assert from "node:assert/strict";
 import { registerHooks } from "node:module";
 import test, { type TestContext } from "node:test";
-import type { ExtensionContext, StatusBarItem } from "vscode";
+import type { ExtensionContext } from "vscode";
+import type { Away } from "../../src/connection/away.ts";
+import type { Remote } from "../../src/connection/session.ts";
 import type { ConnectionHost } from "../../src/connection/controller.ts";
 
 const api =
@@ -9,7 +11,7 @@ const api =
   encodeURIComponent(`
   export const commands = { registerCommand(name, fn) { commands[name] = fn; }, executeCommand() {} };
   export const env = {}, window = {}, workspace = {};
-  export const FileType = { File: 1 };
+  export const FileType = { File: 1 }, ProgressLocation = { Window: 10 };
   export const Uri = { parse: value => value, joinPath: (uri, name) => ({ path: name }) };
 `);
 const { workspace, window, commands } = await import(api);
@@ -47,6 +49,12 @@ function host(
   window.showErrorMessage = async (m: string) => void messages.push(m);
   const sockets: any[] = [];
   const tokens: string[] = [];
+  // Everything the rest of the extension is told, in order.
+  const shown: { remote?: Remote; away?: Away }[] = [];
+  let focus!: (state: { focused: boolean }) => void;
+  window.onDidChangeWindowState = (listener: typeof focus) => {
+    focus = listener;
+  };
   const socket = () => {
     const s: any = {
       close() {
@@ -102,11 +110,18 @@ function host(
       ...overrides,
     },
     undefined,
-    { show() {} } as StatusBarItem,
-    () => {},
+    (remote, away) => shown.push({ remote, away }),
   );
   controller.start();
-  return { controller, sockets, tokens, messages };
+  return {
+    controller,
+    sockets,
+    tokens,
+    messages,
+    shown,
+    states: () => shown.map(({ away }) => away?.state),
+    focus: () => focus({ focused: true }),
+  };
 }
 
 test("control: Escape on a picker opened before the drop resumes the home", async (t) => {
@@ -196,6 +211,36 @@ test("a sign-in that cannot be remembered stays connected, as the warning says",
     home,
     `disconnected after: ${h.messages}`,
   );
+});
+
+test("a pasted token cannot reconnect by itself, and that is no goodbye", async (t) => {
+  const h = host(t, { refresh: async () => undefined }); // nothing was saved
+  await h.controller.select({ home });
+  h.sockets[0].onclose();
+  await flush();
+  t.mock.timers.tick(1000);
+  await flush();
+  assert.equal(h.states().at(-1), "stopped");
+  assert.equal(h.sockets.length, 1);
+
+  // Trying again asks for a token, like the first time.
+  await h.controller.tryAgain();
+  assert.equal(h.controller.session.current?.home, home);
+  assert.equal(h.sockets.length, 2);
+});
+
+test("a saved sign-in that is gone after a drop is a goodbye", async (t) => {
+  const watch = async () => ({ dispose() {} });
+  const h = host(t, {
+    signIn: async () => ({ token: "token", watch }),
+    refresh: async () => undefined,
+  });
+  await h.controller.select({ home });
+  h.sockets[0].onclose();
+  await flush();
+  t.mock.timers.tick(1000);
+  await flush();
+  assert.deepEqual(h.shown.at(-1), { remote: undefined, away: undefined });
 });
 
 test("Retry Connection after the access token expired signs in with a fresh one", async (t) => {
@@ -309,4 +354,205 @@ test("signing out leaves an open home picker alone and lets debuggers detach", a
   await choosing;
   await flush();
   assert.equal(controller.session.current?.home, other);
+});
+
+const seconds = async (t: TestContext, count: number) => {
+  for (let i = 0; i < count; i++) {
+    t.mock.timers.tick(1000);
+    await flush();
+  }
+};
+
+// A home that can be switched off. While it is, no sign-in gets an answer.
+function switchable(t: TestContext, respond?: Parameters<typeof host>[2]) {
+  let up = true;
+  let refused = false;
+  const running = host(
+    t,
+    {
+      refresh: async () => {
+        if (refused)
+          throw Object.assign(new Error("refused"), { code: "auth_invalid" });
+        if (up) return "token";
+        throw Object.assign(new Error(), { code: "disconnected" });
+      },
+    },
+    respond,
+  );
+  return {
+    ...running,
+    drop() {
+      up = false;
+      running.sockets.at(-1).onclose();
+    },
+    up() {
+      up = true;
+    },
+    refuse() {
+      refused = true;
+    },
+  };
+}
+
+test("a home that is away for hours is found again, without a notification", async (t) => {
+  const { controller, drop, up, shown, states, messages } = switchable(t);
+  await controller.select({ home });
+  await seconds(t, 100);
+  drop();
+  assert.deepEqual(states(), [undefined, "reconnecting"]);
+  const { away } = shown[1];
+  assert.equal(away?.home, home);
+  assert.ok(away?.since !== undefined && away.since <= Date.now());
+
+  await seconds(t, 59);
+  assert.deepEqual(states(), [undefined, "reconnecting"]);
+  await seconds(t, 7200);
+  assert.deepEqual(states(), [undefined, "reconnecting", "unanswered"]);
+
+  up();
+  await seconds(t, 61);
+  assert.equal(controller.session.current?.home, home);
+  assert.equal(shown.at(-1)?.remote, controller.session.current);
+  assert.deepEqual(messages, []);
+});
+
+test("the window getting the focus finds a home that is back at once", async (t) => {
+  const { controller, drop, up, focus } = switchable(t);
+  await controller.select({ home });
+  drop();
+  await seconds(t, 602);
+  up();
+  // Let the last try rest first.
+  await seconds(t, 3);
+  const connected = () => controller.session.current?.home;
+  assert.equal(connected(), undefined);
+  focus();
+  await flush();
+  assert.equal(connected(), home);
+});
+
+test("Try Again says that it is trying, and goes back to not answering", async (t) => {
+  const { controller, drop, shown } = switchable(t);
+  await controller.select({ home });
+  drop();
+  await seconds(t, 200);
+  const before = shown.length;
+  await commands["spook.tryAgain"]();
+  assert.deepEqual(
+    shown.slice(before).map(({ away }) => [away?.state, !!away?.trying]),
+    [
+      ["unanswered", true],
+      ["unanswered", false],
+    ],
+  );
+});
+
+test("a home that drops right after every connection is not stormed", async (t) => {
+  const { controller, sockets } = host(t);
+  await controller.select({ home });
+  let known = 0;
+  for (let i = 0; i < 600; i++) {
+    if (sockets.length > known && controller.session.current) {
+      known = sockets.length;
+      sockets.at(-1).onclose();
+    }
+    await seconds(t, 1);
+  }
+  assert.ok(sockets.length < 17, "connections: " + sockets.length);
+  assert.ok(sockets.length > 10, "connections: " + sockets.length);
+});
+
+test("signing out while the home is away says goodbye and stops trying", async (t) => {
+  const { controller, sockets, drop, up, shown } = switchable(t);
+  await controller.select({ home });
+  drop();
+  await seconds(t, 5);
+  await controller.disconnect(home);
+  assert.deepEqual(shown.at(-1), { remote: undefined, away: undefined });
+
+  const last = shown.length;
+  up();
+  await seconds(t, 200);
+  assert.equal(sockets.length, 1);
+  assert.equal(shown.length, last);
+});
+
+test("a sign-in that is refused after a drop is a goodbye", async (t) => {
+  const { controller, sockets, drop, refuse, shown, messages } = switchable(t);
+  await controller.select({ home });
+  drop();
+  refuse();
+  await seconds(t, 5);
+  assert.deepEqual(shown.at(-1), { remote: undefined, away: undefined });
+  assert.equal(messages.length, 1);
+
+  const last = shown.length;
+  await seconds(t, 200);
+  assert.equal(shown.length, last);
+  assert.equal(sockets.length, 1);
+});
+
+test("a version that does not fit any more stops the retry, and keeps what is on screen", async (t) => {
+  let old = false;
+  const { controller, sockets, drop, up, states, messages } = switchable(
+    t,
+    (m) =>
+      old && m.type === "spook/editor/compatibility"
+        ? {
+            type: "result",
+            success: true,
+            result: {
+              ...contract,
+              protocol: null,
+              version: "1.2.3",
+              reason: "client_too_old",
+              capabilities: [],
+            },
+          }
+        : undefined,
+  );
+  await controller.select({ home });
+  drop();
+  old = true;
+  up();
+  await seconds(t, 200);
+  assert.equal(states().at(-1), "stopped");
+  assert.equal(sockets.length, 2);
+  assert.equal(messages.length, 1);
+});
+
+test("a home on plain HTTP asks before it connects again, so nothing is tried", async (t) => {
+  const { controller, sockets, shown } = host(t);
+  await controller.select({ home: "http://192.168.1.2:8123/" });
+  sockets[0].onclose();
+  await seconds(t, 200);
+  assert.equal(sockets.length, 1);
+  assert.equal(shown.at(-1)?.away?.state, "stopped");
+});
+
+test("a home that is still starting says so until it is done", async (t) => {
+  let state = "RUNNING";
+  const { controller, drop, up, shown } = switchable(t, (m) =>
+    m.type === "get_config"
+      ? { type: "result", success: true, result: { state } }
+      : undefined,
+  );
+  const first = await controller.select({ home });
+  assert.equal(first?.starting, false);
+  drop();
+  state = "STARTING";
+  up();
+  await seconds(t, 1);
+  const remote = controller.session.current;
+  assert.equal(remote?.starting, true);
+
+  await seconds(t, 30);
+  assert.equal(remote?.starting, true);
+  const before = shown.length;
+  state = "RUNNING";
+  await seconds(t, 3);
+  assert.equal(remote?.starting, false);
+  assert.deepEqual(shown.slice(before), [{ remote, away: undefined }]);
+  await seconds(t, 30);
+  assert.equal(shown.length, before + 1);
 });

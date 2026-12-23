@@ -131,17 +131,17 @@ function* liveRows(
 export function observers(
   text: string,
   explain?: (location: SourceLines, reason: string) => void,
+  // Text that cannot be read is not the same as text with nothing to observe.
+  unreadable?: () => void,
 ): Observer[] {
   const lines = new LineCounter();
   const doc = parseDocument(text, { lineCounter: lines, stringKeys: true });
   const root = doc.contents;
-  if (
-    doc.errors.length ||
-    doc.warnings.length ||
-    !isMap(root) ||
-    root.has("use_blueprint")
-  )
+  if (doc.errors.length || doc.warnings.length) {
+    unreadable?.();
     return [];
+  }
+  if (!isMap(root) || root.has("use_blueprint")) return [];
   const result: Observer[] = [];
   const line = (offset: number) => lines.linePos(offset).line - 1;
   // YAML ranges are half-open and may include the final newline.

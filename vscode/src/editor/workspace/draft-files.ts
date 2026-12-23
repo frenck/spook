@@ -791,7 +791,7 @@ export function registerFiles(
         if (draft?.snapshot) {
           return {
             badge: "M",
-            tooltip: t("Local changes pending on {0}", homeHost(draft.home)),
+            tooltip: t("Not saved to {0} yet", homeHost(draft.home)),
           };
         }
         return;

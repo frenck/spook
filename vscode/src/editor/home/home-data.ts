@@ -239,15 +239,14 @@ export function watchHome(
   if (onChange) {
     for (const type of [
       "automation_reloaded",
+      "scene_reloaded",
       "lovelace_updated",
       "panels_updated",
     ])
       subscriptions.push(
         watch(
           type,
-          type === "automation_reloaded"
-            ? undefined
-            : data.dashboard.invalidate,
+          type.endsWith("_reloaded") ? undefined : data.dashboard.invalidate,
         ),
       );
   }

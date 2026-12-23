@@ -87,6 +87,14 @@ test("match Home Assistant changes to the right document", () => {
   assert.ok(affectsDraft("service_registered", event("light"), draft));
   assert.equal(affectsDraft("service_removed", event("renamed"), draft), false);
   assert.equal(affectsDraft("automation_reloaded", {}, draft), false);
+  assert.equal(affectsDraft("scene_reloaded", {}, draft), false);
+  assert.ok(
+    affectsDraft(
+      "scene_reloaded",
+      {},
+      new Draft(draft.home, { kind: "scene", id: "scene.hall" }, item),
+    ),
+  );
   const dashboard = new Draft(
     draft.home,
     { kind: "dashboard", id: "my-home" },

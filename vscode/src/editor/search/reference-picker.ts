@@ -5,7 +5,8 @@ import {
   type QuickPickItem,
   type Location,
 } from "vscode";
-import type { xrayReferences } from "../explore/xray/references.ts";
+import type { XrayReferences } from "../explore/xray/references.ts";
+import { notChecked } from "../explore/xray/unread.ts";
 import type { SearchResults, SearchFile } from "./home-search.ts";
 import { referenceRoles } from "./reference-roles.ts";
 
@@ -16,12 +17,56 @@ type LinkedHit = {
   role?: string;
   valid?: (text: string) => Promise<boolean>;
 };
-type Impact = Awaited<ReturnType<typeof xrayReferences>>;
+type Linked = { hits: LinkedHit[]; truncated: boolean; failed?: boolean };
 type Choice = QuickPickItem & {
   managed?: SearchResults["hits"][number];
   linked?: LinkedHit;
-  xray?: Impact["hits"][number];
+  xray?: XrayReferences["hits"][number];
+  again?: boolean;
 };
+
+// No references, nothing readable and an unanswered question are three
+// different answers. Only the first says that nothing uses it.
+export function nothingFound(
+  id: string,
+  home: string,
+  managed: SearchResults,
+  linked?: Linked,
+  xray?: XrayReferences,
+) {
+  const sources = [
+    { ...linked, name: t("linked files") },
+    { ...managed, name: t("managed YAML") },
+    { ...xray, name: "X-ray" },
+  ];
+  const failed = sources.filter((source) => source.failed);
+  if (failed.length)
+    return {
+      failed: true,
+      message: t(
+        "Spook could not read everything that can use {0} on {1}. Not read: {2}.",
+        id,
+        home,
+        failed.map(({ name }) => name).join(", "),
+      ),
+    };
+
+  const partial = sources
+    .filter((source) => source.truncated)
+    .flatMap((source) =>
+      source.name === "X-ray" && xray?.unread?.length
+        ? xray.unread
+        : [source.name],
+    );
+  return {
+    failed: false,
+    message: partial.length
+      ? t("Nothing found for {0} in what Spook could read.", id) +
+        " " +
+        notChecked(partial)
+      : t("No references found for {0} on {1}.", id, home),
+  };
+}
 
 function roleLookup(
   file: SearchFile,
@@ -44,10 +89,10 @@ export async function pickReference(
   home: string,
   id: string,
   managed: SearchResults,
-  linked: { hits: LinkedHit[]; truncated: boolean },
-  xray: Impact,
+  linked: Linked,
+  xray: XrayReferences,
   inputs?: ReadonlyMap<SearchFile, ReadonlySet<number>>,
-) {
+): Promise<Choice | undefined> {
   const rows: Choice[] = [];
   function group(label: string, items: Choice[]) {
     if (items.length)
@@ -127,13 +172,24 @@ export async function pickReference(
   const partial = incomplete.length
     ? t("Partial results") + " · " + incomplete.join(", ")
     : "";
+  const nothing = nothingFound(id, home, managed, linked, xray);
   if (!rows.length) {
-    void window.showInformationMessage(
-      t("No references found for {0} on {1}.", id, home) +
-        (partial ? " " + partial : ""),
+    if (!nothing.failed) {
+      void window.showInformationMessage(nothing.message);
+      return;
+    }
+    const choice = await window.showWarningMessage(
+      nothing.message,
+      t("Try Again"),
     );
-    return;
+    return choice ? { label: choice, again: true } : undefined;
   }
+  if (nothing.failed)
+    rows.unshift({
+      label: "$(refresh) " + t("Try Again"),
+      description: nothing.message,
+      again: true,
+    });
   return window.showQuickPick(rows, {
     title: [id, home, partial].filter(Boolean).join(" · "),
     placeHolder: t("Filter by name, file, role or target"),

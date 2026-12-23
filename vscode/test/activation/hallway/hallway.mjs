@@ -59,7 +59,7 @@ export async function checkHallway(page, home) {
     await hallway.stored(10);
     await page
       .locator(".statusbar-item")
-      .filter({ hasText: "Local draft" })
+      .filter({ hasText: "Save to Test Home" })
       .waitFor({ state: "hidden" });
     // Each observed motion must land in a distinct displayed second.
     await delay(1050);

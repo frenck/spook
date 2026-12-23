@@ -10,11 +10,13 @@ body {padding: 20px; overflow-wrap:anywhere; color:var(--vscode-editor-foregroun
 h1 {font-size:1.55em;margin:0} h2 {font-size:1.1em;margin:0}
 header,nav,.row {display:flex;align-items:center;gap:12px;flex-wrap:wrap}
 header,.row {justify-content:space-between}
+#note:not(:empty) {padding:.7em 1em;border:1px solid var(--vscode-inputValidation-warningBorder,var(--vscode-contrastBorder,currentColor));background:var(--vscode-inputValidation-warningBackground,transparent)}
 small,p,.unsupported {color:var(--vscode-descriptionForeground)}
 p {line-height:1.45}
 nav {border-bottom:1px solid var(--vscode-panel-border);margin:18px 0;gap:0}
-button {border:none;border-bottom:3px solid transparent;padding:10px 14px;background:none;color:inherit;cursor:pointer}
-button[aria-pressed=true] {border-color:var(--vscode-focusBorder);font-weight:bold}
+button {font:inherit;border:1px solid var(--vscode-contrastBorder,transparent);border-bottom:3px solid var(--vscode-contrastBorder,transparent);padding:10px 14px;background:none;color:inherit;cursor:pointer}
+button[aria-pressed=true] {border-bottom-color:var(--vscode-focusBorder);font-weight:bold}
+button:focus-visible {outline:2px solid var(--vscode-focusBorder);outline-offset:-2px}
 button:hover {background:var(--vscode-list-hoverBackground)}
 main {columns:300px;column-gap:14px}
 section {min-width:0;display:grid;align-content:start;gap:12px;border:1px solid var(--vscode-panel-border);border-radius:14px;background:var(--vscode-sideBar-background);padding:16px}
@@ -32,9 +34,11 @@ ${Array.from({ length: 12 }, (_, i) => ".cols" + (i + 1) + "{grid-template-colum
 </style></head>
 <body><header><h1>${htmlText("Dashboard preview")}</h1><small id="status" role="status"></small></header>
 <p>${htmlText("Read-only layout preview. Markdown and templates appear as text. Actions, visibility rules, themes and custom cards do not run.")}</p>
+<p id="note" role="status"></p>
 <nav aria-label="${htmlText("Views")}"></nav><main></main>
 <script nonce="${nonce}">
-const api=acquireVsCodeApi(), main=document.querySelector("main"), nav=document.querySelector("nav"), statusLine=document.querySelector("#status");
+const api=acquireVsCodeApi(), main=document.querySelector("main"), nav=document.querySelector("nav"), statusLine=document.querySelector("#status"), note=document.querySelector("#note");
+let shown=false;
 const rows=[];
 function add(parent,tag,text){
   const node=document.createElement(tag);
@@ -61,27 +65,34 @@ function draw(parent,card){
   if(card.text)add(el,"div",card.text);
   for(const child of card.children||[])draw(el,child);
 }
+window.addEventListener("scroll",()=>{if(shown)api.setState({scroll:window.scrollY})});
 window.addEventListener("message",({data})=>{
-  const model=data.model||data.navigation;
+  const model=data.model||data.navigation, scroll=window.scrollY;
+  const restoreFocus=model&&nav.contains(document.activeElement);
+  updateText(note,data.note||"");
   if(model){
     document.querySelector("h1").textContent=model.title;
-    const restoreFocus=nav.contains(document.activeElement);
     nav.replaceChildren();main.replaceChildren();rows.length=0;
     model.tabs.forEach((title,i)=>{
       const button=add(nav,"button",title);
       button.setAttribute("aria-pressed",String(i===model.index));
       button.onclick=()=>api.postMessage(i);
     });
-    if(restoreFocus)nav.children[model.index]?.focus({preventScroll:true});
   }
   if(data.error){
     if(!data.navigation)nav.replaceChildren();
     main.textContent=data.error;rows.length=0;statusLine.textContent="";
+    if(restoreFocus)nav.children[model.index]?.focus({preventScroll:true});
     return;
   }
   if(data.model){
     if(!model.cards.length)main.textContent=${scriptValue(t("No cards to preview in this view."))};
     for(const card of model.cards)draw(main,card);
+    // Focus and scroll only once the cards are back: an empty page has no
+    // room to stay where somebody was. A hidden page starts over.
+    if(restoreFocus)nav.children[model.index]?.focus({preventScroll:true});
+    window.scrollTo(0,shown?scroll:api.getState()?.scroll??0);
+    shown=true;
   }
   updateText(statusLine,data.status);
   const states=new Map(data.values);

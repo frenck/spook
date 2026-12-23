@@ -146,17 +146,14 @@ test("known registry errors keep their message and are never retried", async () 
   }
 });
 
-test("Explorer reassignment confirms the exact home, document and both categories", async () => {
+test("a category chosen from the list is not asked about again", async () => {
   const { run, remote, calls, statuses, confirmations } = fixture();
   await run({ ref, remote, traceKey: "42" });
   assert.deepEqual(calls, [
     ["spook/editor/category_options", { entity_id: "automation.hall" }],
     ["spook/editor/change_category", { ...expected, category: selected }],
   ]);
-  assert.match(
-    confirmations[0],
-    /automation.hall on My home.*https:\/\/example.test\/ha\/\nNight → Day/,
-  );
+  assert.deepEqual(confirmations, []);
   assert.equal(statuses.length, 1);
 });
 
@@ -169,7 +166,7 @@ test("remove a category from the active draft without sending YAML", async () =>
     "spook/editor/change_category",
     { ...expected, category: null },
   ]);
-  assert.match(confirmations[0], /Night → No category/);
+  assert.deepEqual(confirmations, []);
 });
 
 test("no write after cancellation, a home switch, or a stale reference", async () => {
@@ -182,11 +179,11 @@ test("no write after cancellation, a home switch, or a stale reference", async (
     "no categories",
   ]) {
     const { run, remote, draft, calls, disconnect, responses } = fixture();
-    if (reason === "cancel") window.showWarningMessage = () => undefined;
+    if (reason === "cancel") window.showQuickPick = () => undefined;
     if (reason === "switch")
-      window.showWarningMessage = () => {
+      window.showQuickPick = (items: unknown[]) => {
         disconnect();
-        return "Change Category";
+        return items[0];
       };
     if (reason === "stale") draft.revision = "old";
     if (reason === "different document")
@@ -230,6 +227,10 @@ test("folder moves skip the picker but still confirm the live assignment and hom
       ["spook/editor/category_options", { entity_id: expected.entity_id }],
       ["spook/editor/change_category", { ...expected, category: destination }],
     ]);
+    assert.match(
+      confirmations[0],
+      /automation.hall on My home.*https:\/\/example.test\/ha\/\n/,
+    );
     assert.ok(
       confirmations[0].includes(
         "Night → " + (destination?.name ?? "No category"),
@@ -394,7 +395,7 @@ test("a category with a joined emoji does not block changing categories", async 
   const cook = { id: "cook", name: "\u{1f9d1}\u200d\u{1f373} Cook\u202e" };
   f.responses.options = { ...expected, categories: [current, cook] };
   f.responses.change = { entity_id: expected.entity_id, category: cook };
-  await f.run();
+  await f.move(f.file, cook);
   assert.deepEqual(f.errors, []);
   assert.equal(f.calls.length, 2);
   // Formatting characters could disguise what is confirmed.
@@ -418,4 +419,17 @@ test("the cleaned name of the home view still finds the saved folder", async () 
     await assignCreatedCategory(remote, ref, created, shown, () => true),
     false,
   );
+});
+
+test("a drop that is cancelled, or outlived its connection, changes nothing", async () => {
+  for (const reason of ["cancel", "switch"]) {
+    const { move, file, calls, disconnect } = fixture();
+    window.showWarningMessage = () => {
+      if (reason === "cancel") return;
+      disconnect();
+      return "Change Category";
+    };
+    await move(file, selected);
+    assert.equal(calls.length, 1, reason);
+  }
 });

@@ -36,8 +36,8 @@
     },
     {
       "id": "entities-by-their-name",
-      "hash": "35bbd37d48172a35",
-      "source": "a828aa71f06bcac4",
+      "hash": "361e09537d0946c3",
+      "source": "058ebdba18d3317f",
       "glossary": {
         "Enter": "Invio",
         "action": "azione",
@@ -75,8 +75,8 @@
     },
     {
       "id": "conditions-that-check-themselves",
-      "hash": "545fbf088ea5b523",
-      "source": "b65efb9ed653a6bc",
+      "hash": "072670e589728d31",
+      "source": "c55d24f9807b6ff4",
       "glossary": {
         "Enter": "Invio",
         "automation": "automazione",
@@ -87,8 +87,8 @@
         "list": "lista",
         "number": "numero"
       },
-      "model": "claude-opus-5-5 (manual)",
-      "date": "2026-12-21"
+      "model": "manual",
+      "date": "2026-12-23"
     },
     {
       "id": "templates-with-their-result",

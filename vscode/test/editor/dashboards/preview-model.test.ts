@@ -94,3 +94,14 @@ test("the preview bounds tabs, generated section stacks and badge groups", () =>
     /300 cards/,
   );
 });
+
+test("the chosen view keeps its name when views move, and its place when it is renamed", () => {
+  const views = (...names: string[]) =>
+    "views:\n" + names.map((name) => `  - title: ${name}\n`).join("");
+  const at = (text: string) => previewModel(text, 0, 1, "Kitchen").index;
+  assert.equal(at(views("Hall", "Kitchen", "Attic")), 1);
+  assert.equal(at(views("New", "Hall", "Kitchen", "Attic")), 2);
+  assert.equal(at(views("Hall", "Kitche", "Attic")), 1);
+  assert.equal(at(views("Kitchen", "Kitchen")), 1);
+  assert.equal(at(views("Hall")), 0);
+});

@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { setImmediate as tick } from "node:timers/promises";
+import { saysGoodbye } from "../../src/connection/away.ts";
 import { Session, type Remote } from "../../src/connection/session.ts";
 import {
   sessionWatch,
@@ -134,10 +135,11 @@ test("disposing a watch ignores a pending read reporting sign-out", async () => 
 test("external sign-out retires the connected session without automatic reconnection", async () => {
   const { watcher, change, state, listeners } = fixture();
   const changes: (Remote | undefined)[] = [];
-  const session = new Session(
-    (next) => changes.push(next),
-    () => assert.fail("unexpected reconnect"),
-  );
+  const session = new Session((next, lost) => {
+    // A removed login is a goodbye, so nothing connects again.
+    assert.ok(!lost || saysGoodbye(lost.reason));
+    changes.push(next);
+  });
   const connected = await session.switchTo(
     async (closed) =>
       ({

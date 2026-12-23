@@ -62,7 +62,7 @@ export async function checkIntegrationRestart(
   ]) {
     await home.restart(zip);
     if (version === priorVersion) {
-      // Two rapid restarts can exhaust the bounded automatic retry budget.
+      // After two rapid restarts, the automatic retry waits longer each time.
       // Exercise the explicit reconnect path after rolling back.
       await runCommand(page, "Spook: Reconnect to Home Assistant");
     }
@@ -74,9 +74,10 @@ export async function checkIntegrationRestart(
         { timeout: 60000 },
       )
       .toBe(version);
+    // While it is away, the status bar names the home as well.
     await page
       .locator(".statusbar-item:visible")
-      .filter({ hasText: "Test Home" })
+      .filter({ hasText: /^\s*Test Home\s*$/ })
       .first()
       .waitFor();
     await dirty.waitFor();

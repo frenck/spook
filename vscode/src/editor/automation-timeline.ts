@@ -1,13 +1,21 @@
 import * as vscode from "vscode";
+import type { Remote } from "../connection/session.ts";
 import { t } from "../i18n.ts";
-import { maxScenarioSeconds, scenarioModel } from "./copilot-behavior.ts";
+import {
+  maxScenarioSeconds,
+  readAutomations,
+  rowScenario,
+  type ScenarioEvent,
+  type ScenarioModel,
+} from "./copilot-behavior.ts";
 import { flowContext } from "./configuration/package-scope.ts";
 import type { ConfigurationSource } from "./configuration/workspace.ts";
 import type { Draft } from "./drafts/draft.ts";
+import { followAutomation, sameMoment } from "./automation-timeline-follow.ts";
 import { timelinePage, timelineView } from "./automation-timeline-page.ts";
 
 type Editor = {
-  current(): unknown;
+  current(): Remote | undefined;
   lookup(uri: vscode.Uri): Draft | undefined;
   source(doc: vscode.TextDocument): Promise<ConfigurationSource | undefined>;
 };
@@ -17,10 +25,12 @@ export function registerAutomationTimeline(
   editor: Editor,
 ) {
   let panel: vscode.WebviewPanel | undefined;
+  let panelHome: string | undefined;
   async function open() {
     const active = vscode.window.activeTextEditor;
     if (!active || !vscode.workspace.isTrusted) return;
-    const { document: doc, selection } = active;
+    const { selection } = active;
+    let doc = active.document;
     const { uri, version } = doc;
     if (
       doc.isClosed ||
@@ -50,12 +60,13 @@ export function registerAutomationTimeline(
       !selection.isEqual(active.selection)
     )
       return;
-    const model = scenarioModel(
-      doc.getText(),
-      doc.offsetAt(selection.active),
-      source ? flowContext(source) : draft?.kind,
+    const domain = source ? flowContext(source) : draft?.kind;
+    const offset = doc.offsetAt(selection.active);
+    const first = readAutomations(doc.getText(), domain)?.find(
+      ({ start, end }) => offset >= start && offset <= end,
     );
-    if (model.status !== "ok") {
+    const opened = first && rowScenario(first.row);
+    if (opened?.status !== "ok") {
       void vscode.window.showInformationMessage(
         t(
           "Choose an automation with one enabled trigger, a static duration and explicit actions.",
@@ -63,6 +74,7 @@ export function registerAutomationTimeline(
       );
       return;
     }
+
     panel?.dispose();
     const view = vscode.window.createWebviewPanel(
       "spook.automationTimeline",
@@ -71,36 +83,86 @@ export function registerAutomationTimeline(
       { enableScripts: true, localResourceRoots: [] },
     );
     panel = view;
-    const subscriptions: vscode.Disposable[] = [];
-    function verify() {
-      if (view !== panel) return false;
-      if (current()) return true;
-      view.dispose();
-      void vscode.window.showInformationMessage(
-        t("The source changed. Open the timeline again."),
-      );
-      return false;
+    panelHome =
+      draft?.home ??
+      (uri.scheme === "spook-config" ? editor.current()?.home : undefined);
+    const automation = followAutomation(first!, !source);
+    let model: ScenarioModel = opened;
+    let note = "";
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    // Keep the moment as it was chosen, with the automation it was chosen in.
+    // Half a number typed in a delay then moves nothing for good.
+    let choice: { event: ScenarioEvent; at?: number; model: ScenarioModel } = {
+      event: "restart",
+      model,
+    };
+
+    function show() {
+      const { event, at } = choice;
+      const moment =
+        at === undefined
+          ? undefined
+          : sameMoment(choice.model, model, event === "retrigger", at);
+      void view.webview.postMessage({
+        ...timelineView(model, event, moment),
+        asked: at,
+        note,
+      });
     }
-    view.onDidDispose(() => {
-      if (panel === view) panel = undefined;
-      subscriptions.splice(0).forEach((subscription) => subscription.dispose());
-    });
-    subscriptions.push(
+
+    function follow() {
+      const rows = readAutomations(doc.getText(), domain);
+      const row = rows && automation.find(rows);
+      const next = row && rowScenario(row);
+      if (next?.status === "ok") {
+        model = next;
+        note = "";
+      } else if (!rows)
+        note = t(
+          "The YAML cannot be read right now. This is the last version that worked.",
+        );
+      else if (!row)
+        note = t(
+          "This automation is no longer in the text. This is the last version that worked.",
+        );
+      else
+        note = t(
+          "This automation cannot be simulated the way it is now. This is the last version that worked.",
+        );
+      show();
+    }
+
+    function followSoon() {
+      clearTimeout(timer);
+      timer = setTimeout(follow, 250);
+    }
+
+    const sameFile = (other: vscode.TextDocument) =>
+      other.uri.toString() === uri.toString();
+    const subscriptions: vscode.Disposable[] = [
       vscode.workspace.onDidChangeTextDocument((change) => {
-        if (change.document === doc) verify();
+        if (!sameFile(change.document) || !change.contentChanges.length) return;
+        automation.moved(change.contentChanges);
+        followSoon();
+      }),
+      // Changing the language of a file closes and opens it as well.
+      vscode.workspace.onDidOpenTextDocument((reopened) => {
+        if (!sameFile(reopened)) return;
+        doc = reopened;
+        followSoon();
       }),
       vscode.workspace.onDidCloseTextDocument((closed) => {
-        if (closed === doc) verify();
+        if (!sameFile(closed)) return;
+        clearTimeout(timer);
+        note = t("The file is closed. This is the last version that worked.");
+        show();
       }),
-      view.onDidChangeViewState(verify),
       view.webview.onDidReceiveMessage((input: unknown) => {
-        if (
-          !verify() ||
-          !input ||
-          typeof input !== "object" ||
-          !("event" in input)
-        )
+        if (input === "ready") {
+          show();
           return;
+        }
+        if (!input || typeof input !== "object" || !("event" in input)) return;
         const { event } = input;
         if (event !== "restart" && event !== "reload" && event !== "retrigger")
           return;
@@ -113,10 +175,16 @@ export function registerAutomationTimeline(
             at > maxScenarioSeconds)
         )
           return;
-        void view.webview.postMessage(timelineView(model, event, at));
+        choice = { event, at, model };
+        show();
       }),
-    );
-    view.webview.html = timelinePage(model);
+    ];
+    view.onDidDispose(() => {
+      if (panel === view) panel = undefined;
+      clearTimeout(timer);
+      subscriptions.splice(0).forEach((subscription) => subscription.dispose());
+    });
+    view.webview.html = timelinePage();
   }
   context.subscriptions.push(
     {
@@ -126,4 +194,10 @@ export function registerAutomationTimeline(
     },
     vscode.commands.registerCommand("spook.automationTimeline", open),
   );
+
+  // Nothing of a home stays on screen after somebody signs out of it. The
+  // timeline of a file on this computer holds nothing of a home.
+  return function changeHome(home?: string) {
+    if (panelHome && panelHome !== home) panel?.dispose();
+  };
 }

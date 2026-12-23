@@ -92,7 +92,7 @@ function child(entry: LocalDraft, revisionState?: RevisionState) {
   const reference = caption(ref.id);
   const label = caption(entry.name) ?? reference ?? kind;
   const identifier = !fresh && reference !== label ? reference : undefined;
-  const status = dirty ? t("Unsaved changes") : t("Saved locally");
+  const status = dirty ? t("Unsaved changes") : t("Kept as a draft");
   const revision = revisionState && revisions[revisionState];
   const description = [
     creationPending && t("Creation unconfirmed"),
@@ -110,7 +110,7 @@ function child(entry: LocalDraft, revisionState?: RevisionState) {
     identifier,
     dirty
       ? t("This editor has unsaved changes.")
-      : t("This draft is saved locally in VS Code."),
+      : t("VS Code keeps this draft. It is not in Home Assistant yet."),
     !fresh &&
       entry.hasOriginal === false &&
       t("No local original is available for comparison."),

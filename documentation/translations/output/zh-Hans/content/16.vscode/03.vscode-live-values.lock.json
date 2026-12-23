@@ -36,8 +36,8 @@
     },
     {
       "id": "entities-by-their-name",
-      "hash": "320cf84c5a88523b",
-      "source": "a828aa71f06bcac4",
+      "hash": "b1cffe1584b8befb",
+      "source": "058ebdba18d3317f",
       "glossary": {
         "Enter": "Enter",
         "action": "动作",
@@ -74,8 +74,8 @@
     },
     {
       "id": "conditions-that-check-themselves",
-      "hash": "76e14ab209dd8a3a",
-      "source": "b65efb9ed653a6bc",
+      "hash": "d7f19d5bf3dd8d06",
+      "source": "c55d24f9807b6ff4",
       "glossary": {
         "Enter": "Enter",
         "automation": "自动化",
@@ -85,8 +85,8 @@
         "trigger ID": "触发条件标识符",
         "list": "列表"
       },
-      "model": "claude-opus-5-5 (manual)",
-      "date": "2026-12-21"
+      "model": "manual",
+      "date": "2026-12-23"
     },
     {
       "id": "templates-with-their-result",

@@ -23,9 +23,10 @@ test("dashboard live packets write only changed labels, values and status", () =
   let receive!: (event: { data: unknown }) => void;
   const source = previewPage().match(/<script[^>]*>([\s\S]*?)<\/script>/)![1];
   runInNewContext(source, {
-    acquireVsCodeApi: () => ({ postMessage() {} }),
+    acquireVsCodeApi: () => ({ postMessage() {}, getState() {} }),
     document: { querySelector: element, createElement: element },
     window: {
+      scrollTo() {},
       addEventListener(_: string, handler: typeof receive) {
         receive = handler;
       },
@@ -86,6 +87,7 @@ test("oversized views keep the other tabs available even on first load", async (
     {
       acquireVsCodeApi: () => ({
         postMessage: (data: unknown) => messages.push(data),
+        getState() {},
       }),
       document: {
         querySelector: (tag: string) =>
@@ -93,6 +95,7 @@ test("oversized views keep the other tabs available even on first load", async (
         createElement: () => ({ setAttribute() {} }),
       },
       window: {
+        scrollTo() {},
         addEventListener(_: string, handler: typeof receive) {
           receive = handler;
         },
@@ -120,4 +123,60 @@ test("oversized views keep the other tabs available even on first load", async (
   assert.match(main.textContent, /No cards/);
   receive({ data: { error: "YAML error" } });
   assert.equal(buttons.length, 0);
+});
+
+test("a new layout keeps focus and scroll, also in a page that was hidden", () => {
+  const steps: string[] = [];
+  const state = { scroll: 240 };
+  const page = { scrollY: 0 };
+  const nav = {
+    contains: () => true,
+    replaceChildren() {},
+    append() {},
+    children: [{ focus: () => steps.push("focus") }],
+  };
+  const main = { replaceChildren() {}, append: () => steps.push("card") };
+  let receive!: (event: { data: unknown }) => void;
+  runInNewContext(
+    previewPage().match(/<script[^>]*>([\s\S]*?)<\/script>/)![1],
+    {
+      acquireVsCodeApi: () => ({
+        postMessage() {},
+        getState: () => state,
+        setState() {},
+      }),
+      document: {
+        querySelector: (tag: string) =>
+          tag === "nav" ? nav : tag === "main" ? main : {},
+        createElement: () => ({
+          setAttribute() {},
+          append() {},
+          classList: { add() {} },
+        }),
+      },
+      window: Object.assign(page, {
+        scrollTo: (_: number, y: number) => steps.push("scroll " + y),
+        addEventListener(name: string, handler: typeof receive) {
+          if (name === "message") receive = handler;
+        },
+      }),
+    },
+  );
+  const data = {
+    model: { tabs: ["One"], index: 0, cards: [{ kind: "row", title: "A" }] },
+    values: [],
+    note: "",
+    status: "",
+  };
+  receive({ data });
+  page.scrollY = 80;
+  receive({ data });
+  assert.deepEqual(steps, [
+    "card",
+    "focus",
+    "scroll 240",
+    "card",
+    "focus",
+    "scroll 80",
+  ]);
 });

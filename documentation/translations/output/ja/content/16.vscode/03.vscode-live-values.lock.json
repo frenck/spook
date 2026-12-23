@@ -36,8 +36,8 @@
     },
     {
       "id": "entities-by-their-name",
-      "hash": "03b6b04782dd33c0",
-      "source": "a828aa71f06bcac4",
+      "hash": "7602ba006a56e74d",
+      "source": "058ebdba18d3317f",
       "glossary": {
         "Enter": "Enter",
         "action": "アクション",
@@ -74,8 +74,8 @@
     },
     {
       "id": "conditions-that-check-themselves",
-      "hash": "0c7bffbf24c37c26",
-      "source": "b65efb9ed653a6bc",
+      "hash": "c6899fca85bf7bd9",
+      "source": "c55d24f9807b6ff4",
       "glossary": {
         "Enter": "Enter",
         "automation": "オートメーション",
@@ -85,8 +85,8 @@
         "trigger ID": "トリガー ID",
         "list": "リスト"
       },
-      "model": "claude-opus-5-5 (manual)",
-      "date": "2026-12-21"
+      "model": "manual",
+      "date": "2026-12-23"
     },
     {
       "id": "templates-with-their-result",

@@ -30,6 +30,22 @@ const { hoverContents, cardMarkdown } =
   await import("../../../src/editor/hover/hover-markdown.ts");
 hooks.deregister();
 
+test("a hover answers first, then says why, and ends with the details", () => {
+  const { value } = cardMarkdown({
+    kind: "fail",
+    title: "Condition does not pass now",
+    value: "night",
+    description: "Mode must be day.",
+    id: "input_select.mode",
+    facts: [{ label: "Live check", value: "Evaluated by Home Assistant" }],
+  });
+  const [first, ...rest] = value.split("\n").filter(Boolean);
+  assert.match(first, /Condition does not pass now\*\*.*night/);
+  assert.match(rest[0], /^Mode must be day\./);
+  assert.match(rest[1], /^input_select\.mode/);
+  assert.match(rest.at(-1)!, /Live check/);
+});
+
 test("entity hovers isolate the inspection command from home-supplied content", () => {
   function card(attributes: object, disabled = false) {
     const [entity] = entityCatalog([

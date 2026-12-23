@@ -13,6 +13,7 @@ import {
   type TextEditor,
 } from "vscode";
 import { compact } from "../../hover/hover-card.ts";
+import type { LineEnds } from "../../live/line-ends.ts";
 
 function messages(doc: TextDocument, errorsOnly: boolean): DecorationOptions[] {
   const lines = new Map<
@@ -74,10 +75,9 @@ function errorLensMessages(doc: TextDocument) {
   );
 }
 
-export function registerInlineDiagnostics(): Disposable {
+export function registerInlineDiagnostics(ends: LineEnds): Disposable {
   const decoration = window.createTextEditorDecorationType({});
-  const painted = new WeakSet<TextEditor>();
-  const pending = new Set<string>();
+  const painted = new WeakMap<TextEditor, string>();
 
   function refresh(changed?: Set<string>) {
     const installed = !!extensions.getExtension("usernamehw.errorlens");
@@ -91,16 +91,26 @@ export function registerInlineDiagnostics(): Disposable {
         const shown = workspace
           .getConfiguration("spook.checks", doc)
           .get<string>("besideLine", "all");
-        const enabled =
-          shown !== "off" && (!installed || !errorLensMessages(doc));
-        marks =
-          enabled && !doc.isClosed && !pending.has(key)
-            ? messages(doc, shown === "errors")
+        const errorLens = installed && errorLensMessages(doc);
+        const found =
+          (shown !== "off" || errorLens) && !doc.isClosed
+            ? messages(doc, shown === "errors" && !errorLens)
             : [];
+
+        // Error Lens writes behind the same lines, so they are taken either way.
+        ends.claim(
+          doc,
+          "problem",
+          found.map(({ range }) => range.start.line),
+        );
+        marks = errorLens ? [] : found;
         cache.set(doc, marks);
       }
-      if (marks.length) painted.add(editor);
-      else if (!painted.delete(editor)) continue;
+
+      // Drawing the same messages again makes them blink.
+      const next = JSON.stringify(marks);
+      if ((painted.get(editor) ?? "[]") === next) continue;
+      painted.set(editor, next);
       editor.setDecorations(decoration, marks);
     }
   }
@@ -109,9 +119,7 @@ export function registerInlineDiagnostics(): Disposable {
   return Disposable.from(
     decoration,
     languages.onDidChangeDiagnostics(({ uris }) => {
-      const changed = new Set(uris.map((uri) => uri.toString()));
-      for (const key of changed) pending.delete(key);
-      refresh(changed);
+      refresh(new Set(uris.map((uri) => uri.toString())));
     }),
     window.onDidChangeVisibleTextEditors(() => refresh()),
     extensions.onDidChange(() => refresh()),
@@ -124,16 +132,10 @@ export function registerInlineDiagnostics(): Disposable {
         refresh();
     }),
     workspace.onDidChangeTextDocument(({ document, contentChanges }) => {
-      // Diagnostics belong to the previous text until the provider updates.
       if (!contentChanges.length) return;
-      const key = document.uri.toString();
-      pending.add(key);
-      for (const editor of window.visibleTextEditors)
-        if (editor.document === document && painted.delete(editor))
-          editor.setDecorations(decoration, []);
-    }),
-    workspace.onDidCloseTextDocument((doc) => {
-      pending.delete(doc.uri.toString());
+      // The checks hear of this edit too, and first take away or move what it
+      // touched. Their own event only follows a moment later.
+      queueMicrotask(() => refresh(new Set([document.uri.toString()])));
     }),
   );
 }

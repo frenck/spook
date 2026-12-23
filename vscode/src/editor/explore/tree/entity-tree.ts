@@ -1,4 +1,5 @@
 import { countText, locale, t } from "../../../i18n.ts";
+import { sidebarVoice } from "../../away-notice.ts";
 import { focusedTreeItem } from "../../focused-tree-item.ts";
 import { entityIcon } from "../entity-icon.ts";
 import { accessible } from "../../accessibility.ts";
@@ -10,6 +11,7 @@ import {
   window,
   type ExtensionContext,
 } from "vscode";
+import { wasState, type Away } from "../../../connection/away.ts";
 import type { Remote } from "../../../connection/session.ts";
 import type { DomainTitles } from "../../home/domain-names.ts";
 import type { HomeData } from "../../home/home-data.ts";
@@ -182,7 +184,11 @@ export function entityTree(
   let watchRegistry: Awaited<ReturnType<HomeData["targets"]>>;
   let watchRequest: ReturnType<HomeData["targets"]> | undefined;
   let tree = hierarchy([]);
+  // While the home is away, this is still the connection that filled the rows.
   let active: Remote | undefined;
+  let away: Away | undefined;
+  // The states are from before a lost connection, until fresh ones are in.
+  let past = false;
   let data: HomeData | undefined;
   let generation = 0;
   let timer: ReturnType<typeof setTimeout> | undefined;
@@ -285,7 +291,12 @@ export function entityTree(
     )
       row.contextValue += ".yaml";
     const state =
-      pins.get(entry.id) === node ? watchReading(entry) : reading(entry);
+      pins.get(entry.id) === node
+        ? wasState(
+            watchReading(entry),
+            !!entry.entity && watched.status() === "past",
+          )
+        : wasState(reading(entry), past && !!entry.entity && !entry.disabled);
     row.description = entry.hidden ? t("{0} · Hidden", state) : state;
     row.accessibilityInformation = accessible(
       name,
@@ -313,11 +324,13 @@ export function entityTree(
       entry.entity &&
       entry.entity.state !== "unavailable"
     ) {
-      return entityIcon(data, entry).then((name) =>
-        valid(node)
-          ? withIcon(node, row, name, fallback)
-          : new TreeItem(t("Disconnected")),
-      );
+      return entityIcon(data, entry)
+        .catch(() => undefined)
+        .then((name) =>
+          valid(node)
+            ? withIcon(node, row, name, fallback)
+            : new TreeItem(t("Disconnected")),
+        );
     }
     return withIcon(node, row, entry.entity?.icon, fallback);
   }
@@ -351,6 +364,8 @@ export function entityTree(
       },
     },
   });
+
+  const voice = sidebarVoice(view, 1, () => tree.roots.length > 0);
 
   // Refresh only watched rows during a burst of state changes. A full
   // refresh would disturb expansion, selection and drag operations.
@@ -478,6 +493,7 @@ export function entityTree(
   function load(explicit: boolean) {
     const source = data;
     if (!source) return;
+    if (away) return Promise.resolve(catalog);
     if (pending) {
       // Commands such as Find Entity may need the catalog even if Home closes.
       pending.explicit ||= explicit;
@@ -496,6 +512,7 @@ export function entityTree(
           return;
         }
         if (
+          past ||
           previous !== states ||
           previousRegistry !== registry ||
           !sameTitles(previousTitles, titles)
@@ -504,20 +521,23 @@ export function entityTree(
           watchRequest = undefined;
           previousRegistry = registry;
           previous = states;
+          past = false;
           catalog = inventory(registry, states, titles);
           regroup();
           if (registry?.complete) onCatalog?.(catalog);
           if (watchVisible && pins.size) watchChanges.fire();
         }
         previousTitles = titles;
-        view.message = !registry?.complete
-          ? t("Entity registry information is incomplete.")
-          : undefined;
+        voice.say(
+          registry?.complete
+            ? undefined
+            : t("Entity registry information is incomplete."),
+        );
         return catalog;
       })
       .catch((error) => {
         if (request === pending?.result && view.visible)
-          view.message = t("Could not load entities. Refresh to try again.");
+          voice.say(t("Could not load entities. Refresh to try again."));
         throw error;
       })
       .finally(() => {
@@ -528,7 +548,7 @@ export function entityTree(
   }
 
   async function refresh(explicit = false) {
-    if ((!view.visible && !explicit) || !data) return;
+    if ((!view.visible && !explicit) || !data || away) return;
     // The request reports failures to the view. Explicit callers still reject.
     await load(explicit)?.catch(() => undefined);
   }
@@ -538,6 +558,7 @@ export function entityTree(
   }
   context.subscriptions.push(
     view,
+    voice,
     changes,
     watched,
     watchChanges,
@@ -546,7 +567,7 @@ export function entityTree(
       dispose() {
         clearTimeout(timer);
         data = undefined;
-        active = undefined;
+        active = away = undefined;
         pending = undefined;
         watchRequest = undefined;
         watchRegistry = undefined;
@@ -651,23 +672,44 @@ export function entityTree(
     clicked(expected: number, id: string) {
       return generation === expected ? leaf(id) : undefined;
     },
-    connect(remote?: Remote, source?: HomeData) {
+    connect(remote?: Remote, source?: HomeData, lost?: Away) {
+      if (lost && active?.home === lost.home) {
+        away = lost;
+        past = true;
+        pending = undefined;
+        watchRequest = undefined;
+        watched.lose();
+        // Only the text of the states changes. The rows stay where they are.
+        changes.fire(undefined);
+        watchChanges.fire();
+        return;
+      }
       if (remote === active) return;
+      const returned = !!remote && remote.home === active?.home;
+      away = undefined;
       active = remote;
       data = source;
       resolveIcon = documentIcons(source?.icons);
-      generation++;
-      catalog = undefined;
       watchRequest = undefined;
       watchRegistry = undefined;
       previousRegistry = undefined;
       previousTitles = undefined;
       previous = undefined;
       pending = undefined;
+      if (returned) {
+        // The rows wait for the fresh ones to take over.
+        past = true;
+        watched.connect(remote);
+        void refresh();
+        return;
+      }
+      past = false;
+      generation++;
+      catalog = undefined;
       tree = hierarchy([]);
       pins.clear();
       view.description = remote?.name;
-      view.message = undefined;
+      voice.say();
       watched.connect(remote);
       changes.fire(undefined);
       visibility();

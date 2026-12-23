@@ -26,6 +26,7 @@ import { legacyKey, type SyntaxFix } from "./modern-syntax.ts";
 import { registerValidateOpen } from "./validate-open.ts";
 import { diagnostics as localProblems } from "../yaml/diagnostics.ts";
 import { validateDraft } from "./validation.ts";
+import { calmProblems, showEveryProblem } from "./calm/calm-problems.ts";
 
 const severity = {
   error: DiagnosticSeverity.Error,
@@ -165,7 +166,7 @@ export function registerValidation(
   current: () => Remote | undefined,
   homeData?: (doc: TextDocument) => HomeData | undefined,
 ) {
-  const diagnostics = languages.createDiagnosticCollection("spook.validation");
+  const diagnostics = calmProblems("spook.validation");
   const pending = new Map<TextDocument, ReturnType<typeof setTimeout>>();
   const requests = new WeakMap<TextDocument, object>();
   const suggestions = new WeakMap<TextDocument, SyntaxFix[]>();
@@ -215,12 +216,15 @@ export function registerValidation(
     }
   }
 
-  function clear(doc: TextDocument) {
+  function cancel(doc: TextDocument) {
     clearTimeout(pending.get(doc));
     pending.delete(doc);
     requests.delete(doc);
     callers.delete(doc);
     suggestions.delete(doc);
+  }
+  function clear(doc: TextDocument) {
+    cancel(doc);
     diagnostics.delete(doc.uri);
   }
 
@@ -233,12 +237,14 @@ export function registerValidation(
     const remote = current();
     if (!remote || remote.home !== draft.home)
       throw new Error(t("Connect to the home that owns this draft first."));
-    clear(doc);
+    cancel(doc);
     if (
       reason === "edit" &&
       (!workspace.isTrusted || possibleCredential(doc.getText()))
-    )
+    ) {
+      diagnostics.delete(doc.uri);
       return;
+    }
     const version = doc.version;
     const token = {};
     requests.set(doc, token);
@@ -311,6 +317,7 @@ export function registerValidation(
       }
       diagnostics.set(doc.uri, published);
       if (draft.kind === "dashboard") suggestions.set(doc, fixes);
+      if (reason !== "edit") showEveryProblem(doc.uri);
       if (reason === "edit" || reason === "batch")
         return { count: issues.length, truncated };
       const first =
@@ -341,11 +348,17 @@ export function registerValidation(
         window.setStatusBarMessage("Spook: " + message, 5000);
       }
     } catch (error) {
-      if (reason === "rejected") throw error;
-      if (!active() || reason === "edit") return;
+      if (!active()) {
+        if (reason === "rejected") throw error;
+        return;
+      }
       // The local YAML provider already publishes syntax errors in Problems.
+      // They say nothing about the findings on the other lines.
       const local = localProblems(doc.getText(), draft.kind);
-      if (!local.length) throw error;
+      if (!local.length) diagnostics.delete(doc.uri);
+      if (reason === "edit") return;
+      showEveryProblem(doc.uri);
+      if (reason === "rejected" || !local.length) throw error;
       if (reason === "manual") {
         const editor = window.activeTextEditor;
         if (editor?.document === doc) {
@@ -363,7 +376,7 @@ export function registerValidation(
   }
 
   function schedule(doc: TextDocument) {
-    clear(doc);
+    cancel(doc);
     const draft = lookup(doc.uri);
     const remote = current();
     if (
@@ -374,7 +387,7 @@ export function registerValidation(
       !remote.client.result.capabilities.includes("editor.validate") ||
       !workspace.getConfiguration("spook.checks").get("askHome", true)
     )
-      return;
+      return clear(doc);
     pending.set(
       doc,
       setTimeout(() => {

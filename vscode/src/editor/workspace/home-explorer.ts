@@ -1,4 +1,6 @@
 import { t } from "../../i18n.ts";
+import { wasState, type Away } from "../../connection/away.ts";
+import { sidebarVoice, tellAway } from "../away-notice.ts";
 import { focusedTreeItem } from "../focused-tree-item.ts";
 import { display } from "../explore/inspection/attributes.ts";
 import { groupByLabel } from "./labels/groups.ts";
@@ -66,6 +68,7 @@ async function treeItem(
   pinned: boolean,
   shortcut: boolean,
   byLabel: boolean,
+  away: Away | undefined,
 ) {
   if ("children" in node) {
     const item = new TreeItem(
@@ -133,6 +136,7 @@ async function treeItem(
     };
     return item;
   }
+  const status = node.status && wasState(node.status, !!away);
   item.id =
     (shortcut
       ? "pinned/"
@@ -150,14 +154,14 @@ async function treeItem(
   if (node.generated) item.contextValue = "spook.generatedDashboard";
   item.description = node.generated
     ? t("Generated ↗")
-    : node.ref.kind === "dashboard" && node.status
-      ? node.status
+    : node.ref.kind === "dashboard" && status
+      ? status
       : node.filename;
   item.accessibilityInformation = {
     label: [
       node.label,
       t(node.ref.kind),
-      node.status,
+      status,
       shortcut ? t("Pinned shortcut") : pinned && t("Pinned"),
       !node.generated && node.filename,
       node.labels?.length && t("Labels") + " · " + node.labels.join(", "),
@@ -165,7 +169,7 @@ async function treeItem(
       .filter(Boolean)
       .join(", "),
   };
-  item.tooltip = [node.label, node.ref.id, node.status, node.labels?.join(", ")]
+  item.tooltip = [node.label, node.ref.id, status, node.labels?.join(", ")]
     .filter(Boolean)
     .join(" · ");
   item.iconPath = await resolveIcon(node.icon, node.fallback);
@@ -193,7 +197,9 @@ export function registerExplorer(
   ) => Promise<void>,
 ) {
   const change = new EventEmitter<Node[] | undefined>();
+  // While the home is away, this is still the connection that filled the rows.
   let current: Remote | undefined;
+  let away: Away | undefined;
   let paths: HomeData["icons"];
   let resolveIcon = documentIcons(undefined);
   let generation = 0;
@@ -220,13 +226,13 @@ export function registerExplorer(
       onDidChangeTreeData: change.event,
       getChildren(node) {
         if (!node) return [...(pinned ? [pinned] : []), ...roots];
-        if (node.remote !== current || !("children" in node)) return [];
+        if (!belongs(node) || !("children" in node)) return [];
         return node.kind === "category" || node.kind === "pinned"
           ? node.children
           : [...node.categories, ...node.children];
       },
       getParent(node) {
-        if (node.remote !== current) return;
+        if (!belongs(node)) return;
         if ("ref" in node) {
           if (pinned?.children.includes(node)) return pinned;
           const root = roots.find((folder) => folder.kind === node.ref.kind);
@@ -241,7 +247,7 @@ export function registerExplorer(
         return;
       },
       async getTreeItem(node) {
-        if (node.remote !== current) return new TreeItem(node.label);
+        if (!belongs(node)) return new TreeItem(node.label);
         const expected = generation;
         const shortcut = "ref" in node && !!pinned?.children.includes(node);
         const item = await treeItem(
@@ -252,18 +258,25 @@ export function registerExplorer(
           shortcut || ("ref" in node && originals.has(node.ref)),
           shortcut,
           byLabel,
+          away,
         );
         return expected === generation ? item : new TreeItem(node.label);
       },
     },
   };
 
+  // Rows stay usable while a new connection to the same home loads fresh ones.
+  function belongs(node: Node) {
+    return !!current && node.remote.home === current.home;
+  }
+
   const view = window.createTreeView("spook.home", options);
+  const voice = sidebarVoice(view, 0, () => roots.length > 0);
   function focusDocuments() {
     return commands.executeCommand("spook.home.focus");
   }
   function message(value: string | undefined) {
-    view.message = value;
+    voice.say(value);
   }
 
   function revealActive() {
@@ -353,7 +366,7 @@ export function registerExplorer(
     clearTimeout(timer);
     const remote = current;
     const pending = ++revision;
-    if (!remote || !view.visible) return;
+    if (!remote || away || !view.visible) return;
     pendingStates = new Map();
     try {
       categories ??= loadCategories(remote);
@@ -429,35 +442,53 @@ export function registerExplorer(
     };
   }
 
-  function update(remote?: Remote, icons?: HomeData["icons"]) {
+  function stop() {
+    stopWatching?.();
+    stopWatching = undefined;
+    categories = undefined;
+    pendingStates = undefined;
+    clearTimeout(timer);
+    revision++;
+  }
+
+  function update(remote?: Remote, icons?: HomeData["icons"], lost?: Away) {
+    if (lost && current?.home === lost.home) {
+      away = lost;
+      stop();
+      // Only the text of the states changes. The rows stay where they are.
+      change.fire(undefined);
+      return;
+    }
+
+    const returned = !!remote && remote.home === current?.home;
+    away = undefined;
     if (paths !== icons) {
       paths = icons;
       resolveIcon = documentIcons(paths);
     }
     if (remote !== current || !view.visible) {
-      stopWatching?.();
-      stopWatching = undefined;
-      categories = undefined;
-      pendingStates = undefined;
-      clearTimeout(timer);
-      revision++;
-      generation++;
-      cached = [];
-
-      const query = remote?.home === current?.home ? filter : "";
-      if (current?.home !== remote?.home && byLabel) {
-        byLabel = false;
-        void commands.executeCommand("setContext", "spook.labelGroups", false);
-      }
+      stop();
+      if (!returned) byLabelOff();
       current = remote;
       view.title = display(remote?.name ?? "") || t("Home");
-      message(undefined);
-      redraw(query);
+      // After a reconnect, the rows wait for the fresh ones to take over.
+      if (!returned || !view.visible) {
+        generation++;
+        cached = [];
+        message(undefined);
+        redraw(returned ? filter : "");
+      }
     }
     if (remote && view.visible) {
       stopWatching ??= watch(remote);
       void refresh();
     }
+  }
+
+  function byLabelOff() {
+    if (!byLabel) return;
+    byLabel = false;
+    void commands.executeCommand("setContext", "spook.labelGroups", false);
   }
 
   function contains(file: ExplorerFile) {
@@ -472,6 +503,20 @@ export function registerExplorer(
             ),
         ))
     );
+  }
+
+  // An open file is right here. Anything else has to come from the home.
+  async function openWhileAway(home: string, ref: DocumentRef, away: Away) {
+    const doc = workspace.textDocuments.find((open) => {
+      const draft = lookup(open.uri);
+      return (
+        draft?.home === home &&
+        draft.ref.kind === ref.kind &&
+        draft.ref.id === ref.id
+      );
+    });
+    if (doc) await window.showTextDocument(doc, { preview: false });
+    else await tellAway(away);
   }
 
   registerFilePins(
@@ -494,15 +539,18 @@ export function registerExplorer(
 
   context.subscriptions.push(
     view,
+    voice,
     change,
     window.onDidChangeActiveTextEditor(revealActive),
     view.onDidChangeVisibility(() => {
-      if (current && view.visible !== !!stopWatching) update(current, paths);
+      if (current && !away && view.visible !== !!stopWatching)
+        update(current, paths);
     }),
     commands.registerCommand(
       "spook.openExplorerFile",
       async (expected: number, ref: DocumentRef) => {
         if (expected !== generation || !current) return;
+        if (away) return openWhileAway(current.home, ref, away);
         try {
           if (
             ref.kind === "dashboard" &&
@@ -650,6 +698,7 @@ export function registerExplorer(
     }),
     commands.registerCommand("spook.clearExplorerFilter", () => redraw("")),
     commands.registerCommand("spook.refreshExplorer", () => {
+      if (away) return commands.executeCommand("spook.tryAgain");
       categories = undefined;
       return refresh();
     }),

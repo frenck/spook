@@ -28,14 +28,14 @@ export async function checkEditors(page, home) {
     await page.keyboard.insertText(" from Studio");
     const original = initial + " from Studio";
     await line(original).waitFor();
-    await status("Local draft").waitFor();
+    await status("Save to Test Home").waitFor();
     assert.equal(await home.read("Automation"), initial);
     await editor.locator("manual-automation-editor").waitFor();
     await page.keyboard.press("ControlOrMeta+s");
     await expect
       .poll(() => home.read("Automation"), { timeout: 15000 })
       .toBe(original);
-    await status("Local draft").waitFor({ state: "hidden" });
+    await status("Save to Test Home").waitFor({ state: "hidden" });
 
     await command("Review Previous Revision");
     const diff = page
@@ -65,7 +65,7 @@ export async function checkEditors(page, home) {
     await command("Close Editor", "View: ");
     await diff.waitFor({ state: "hidden" });
     await expect(line(/^description:/)).toHaveText("description: " + original);
-    await status("Local draft").waitFor({ state: "hidden" });
+    await status("Save to Test Home").waitFor({ state: "hidden" });
     assert.equal(await home.read("Automation"), original);
     console.log(
       "Dismissed the previous revision after a successful save without restoring it",
@@ -74,12 +74,12 @@ export async function checkEditors(page, home) {
     await command("Review Previous Revision");
     await diff.waitFor();
     await restore.click();
-    await status("Local draft").waitFor();
+    await status("Save to Test Home").waitFor();
     await expect(line(/^description:/)).toHaveText("description: " + initial);
     assert.equal(await home.read("Automation"), original);
     await command("Reload from Home Assistant");
     await page.getByRole("button", { name: "Reload", exact: true }).click();
-    await status("Local draft").waitFor({ state: "hidden" });
+    await status("Save to Test Home").waitFor({ state: "hidden" });
     await line(original).waitFor();
     assert.equal(await home.read("Automation"), original);
     console.log(
@@ -94,7 +94,7 @@ export async function checkEditors(page, home) {
     await page.keyboard.insertText(" local edit");
     const local = line(original + " local edit");
     await local.waitFor();
-    await status("Local draft").waitFor();
+    await status("Save to Test Home").waitFor();
     assert.equal(await home.read("Automation"), original);
 
     const remote = "From Home Assistant";

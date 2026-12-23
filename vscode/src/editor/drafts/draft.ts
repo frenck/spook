@@ -130,6 +130,8 @@ export class Draft {
   private successfulPrevious: Revision | undefined;
   accessIssue?: "replaced" | "inaccessible";
   private incoming?: { base: string; next?: Snapshot };
+  // The answer to a save got lost, so a newer revision can be that same save.
+  unanswered = false;
   busy = false;
   constructor(
     home: string,
@@ -286,6 +288,7 @@ export class Draft {
   reset(item: ManagedDocument, text = render(item.config)) {
     this.accessIssue = undefined;
     this.incoming = undefined;
+    this.unanswered = false;
     this.forgetSuccessfulRevision();
     if (item.revision !== this.revision) this.reloadPrevious = undefined;
     this.baseline = this.text = text;
@@ -365,9 +368,11 @@ export class Draft {
         this.forgetSuccessfulRevision();
         this.incoming = { base: current.revision };
       }
+      this.unanswered = mapping(error) && error.code === "uncertain_save";
       throw error;
     }
     this.incoming = undefined;
+    this.unanswered = false;
     const changed = result.revision !== current.revision;
     if (changed) {
       this.reloadPrevious = !result.loaded ? previous : undefined;

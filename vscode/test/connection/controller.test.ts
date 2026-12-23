@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { registerHooks } from "node:module";
 import test from "node:test";
 import { useDutch } from "../dutch.ts";
-import type { ExtensionContext, StatusBarItem, Uri } from "vscode";
+import type { ExtensionContext, Uri } from "vscode";
 import { editorAPI } from "../../src/editor/drafts/api.ts";
 import { SetupRequired } from "../../src/protocol/setup.ts";
 import { studioHome } from "../../src/connection/home.ts";
@@ -13,8 +13,8 @@ const api =
   "data:text/javascript," +
   encodeURIComponent(`
   export const commands = { registerCommand() {}, executeCommand() {} };
-  export const env = {}, window = {}, workspace = {};
-  export const FileType = { File: 1 };
+  export const env = {}, window = { onDidChangeWindowState() {} }, workspace = {};
+  export const FileType = { File: 1 }, ProgressLocation = { Window: 10 };
   export const Uri = {
     parse: value => value,
     joinPath: (uri, name) => ({ ...uri, path: uri.path + "/" + name })
@@ -95,7 +95,6 @@ function start({
       },
     },
     mounted ? { home: mounted, root: {} as Uri } : undefined,
-    { show() {} } as StatusBarItem,
     () => {},
   );
   controller.start();

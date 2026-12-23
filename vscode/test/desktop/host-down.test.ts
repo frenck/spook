@@ -11,8 +11,9 @@ for (const code of [
 ])
   test(`${code} keeps automatic reconnection going`, async (t) => {
     let attempts = 0;
+    const retry = new Reconnect(async () => {});
     t.mock.method(globalThis, "fetch", async () => {
-      attempts++;
+      if (++attempts === 20) retry.cancel();
       throw new TypeError("fetch failed", {
         cause: Object.assign(new Error(code), { code }),
       });
@@ -24,9 +25,9 @@ for (const code of [
         refreshToken: "r",
       }),
     };
-    await new Reconnect(async () => {}).run(false, async (signal) => {
+    await retry.run(false, async (signal) => {
       await refreshSaved(homes, "https://one.example/", signal);
       return undefined;
     });
-    assert.equal(attempts, 6, `attempts: ${attempts}`);
+    assert.equal(attempts, 20, `attempts: ${attempts}`);
   });

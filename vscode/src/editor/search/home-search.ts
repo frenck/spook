@@ -28,7 +28,10 @@ export type SearchFile = {
   text: string;
 };
 export type SearchMode = "text" | "reference" | "dashboard";
-export type SearchResults = ReturnType<typeof searchFiles>;
+// Failed: part of the home gave no answer at all, so asking again can help.
+export type SearchResults = ReturnType<typeof searchFiles> & {
+  failed?: boolean;
+};
 
 export async function savedFiles(
   remote: Remote,
@@ -215,13 +218,15 @@ export async function deletionImpact(
           .filter(Boolean)
           .join(" "),
       )
-    : t("No literal references found in the saved YAML checked.");
+    : result.truncated
+      ? t("Nothing found in the part of the saved YAML that Spook could read.")
+      : t("No literal references found in the saved YAML checked.");
   return {
     query,
     result,
     detail:
       detail +
-      (result.truncated ? t(" Results are partial.") : "") +
+      (result.truncated && ids.length ? t(" Results are partial.") : "") +
       t(" Dynamic references and unmanaged files may be missed."),
   };
 }

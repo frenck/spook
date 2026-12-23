@@ -106,7 +106,7 @@ function host(text = "{{ states('light.hall') }}", start = 0) {
     type: string;
     fields: unknown;
   }[] = [];
-  let active: Remote;
+  let active: Remote | undefined;
   const source = { text, start, current: () => true, data: {} as HomeData };
   workspace.isTrusted = true;
   workspace.onDidChangeWorkspaceFolders = () => ({ dispose() {} });
@@ -157,6 +157,18 @@ function host(text = "{{ states('light.hall') }}", start = 0) {
     watch,
     source,
     connect,
+    drop() {
+      const { home, name } = active!;
+      const away = { home, name, since: 0, state: "reconnecting" } as const;
+      active = undefined;
+      tree.connect(undefined, undefined, away);
+      watch.update(undefined, away);
+    },
+    disconnect() {
+      active = undefined;
+      tree.connect();
+      watch.update();
+    },
     async reconnect(home: string) {
       // Lookup hashes the home asynchronously before reading SecretStorage.
       const read = new Promise<void>((resolve) => {
@@ -699,6 +711,51 @@ test("Watch reorders entity rows without replacing their live subscription", asy
   assert.deepEqual(h.provider.getChildren(), []);
 });
 
+test("watches stay while the home is away, say what was, and go on when it is back", async () => {
+  const h = host();
+  await h.tree.watched.add("light.hall");
+  await h.tree.watched.add("light.porch");
+  h.visible(true);
+  h.feeds[0].send({ a: { "light.hall": { s: "on" } } });
+  await h.handlers["spook.watchTemplate"]();
+  h.feeds[1].send({ result: "warm" });
+  const described = () =>
+    Promise.all(
+      h.provider
+        .getChildren()
+        .map(async (row) => (await h.provider.getTreeItem(row)).description),
+    );
+  const [hall, , template] = await described();
+  assert.match(String(template), /warm/);
+
+  h.drop();
+  const past = await described();
+  assert.equal(past[0], "Was " + hall);
+  assert.equal(past[2], "Was " + template);
+  assert.equal(h.feeds.length, 2);
+
+  // Removing one is about this list, not about the home.
+  await h.handlers["spook.removeWatch"](h.provider.getChildren()[1]);
+  assert.deepEqual(h.tree.watched.ids(), ["light.hall"]);
+
+  h.connect("house");
+  assert.equal(h.feeds.length, 4);
+  assert.deepEqual(await described(), ["Was " + hall, "Was " + template]);
+  for (const { type, send } of h.feeds.slice(2))
+    send(
+      type === "render_template"
+        ? { result: "cold" }
+        : { a: { "light.hall": { s: "off" } } },
+    );
+  const [off, fresh] = await described();
+  assert.match(String(fresh), /^(?!Was).*cold/);
+  assert.doesNotMatch(String(off), /Was/);
+
+  h.drop();
+  h.disconnect();
+  assert.deepEqual(h.provider.getChildren(), []);
+});
+
 test("saved templates keep their order and pause state without sending another render", async () => {
   const h = host("{{ 1 }}");
   h.visible(true);
@@ -723,6 +780,7 @@ test("saved templates keep their order and pause state without sending another r
   assert.equal(h.feeds.length, 3);
   assert.equal(h.feeds[1].stopped, false);
   assert.equal(h.storage.size, 0);
+  await h.reconnect("apartment");
   await h.reconnect("house");
   const items = await Promise.all(
     h.provider.getChildren().map((row) => h.provider.getTreeItem(row)),

@@ -87,3 +87,12 @@ export function countText(
   numbers ??= new Intl.NumberFormat(locale);
   return t(pluralKey(count, one, other), numbers.format(count), ...args);
 }
+
+// Say from what moment something is. Only another day needs its date.
+export function momentText(at: number, now = Date.now()) {
+  const day = (time: number) => new Date(time).toDateString();
+  return new Intl.DateTimeFormat(locale, {
+    timeStyle: "short",
+    ...(day(at) !== day(now) && { dateStyle: "medium" }),
+  }).format(at);
+}

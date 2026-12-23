@@ -3,10 +3,15 @@ import { QuickPickItemKind, window, type QuickPickItem } from "vscode";
 import { validLinkId } from "../../../connection/entity-link.ts";
 import type { Remote } from "../../../connection/session.ts";
 import type { HomeData } from "../../home/home-data.ts";
-import { readXray, type Focus, type Relationship } from "./relationships.ts";
+import {
+  readXray,
+  type Coverage,
+  type Focus,
+  type Relationship,
+} from "./relationships.ts";
 
 type Choice = QuickPickItem & {
-  action?: "back" | "inspect" | "explain";
+  action?: "back" | "inspect" | "explain" | "again";
   link?: Relationship;
 };
 const icons = {
@@ -22,6 +27,7 @@ export async function browseXray(
   data?: HomeData,
   openDashboard?: (id: string) => Promise<unknown>,
   explain?: (summary: string[]) => Promise<void>,
+  interrupted?: () => void,
 ): Promise<string | undefined> {
   if (!validLinkId("entity", id) || !current()) return;
   if (!remote.client.result.capabilities.includes("xray.browse")) {
@@ -35,8 +41,11 @@ export async function browseXray(
   ];
   while (current()) {
     const focus = path[path.length - 1];
-    const { groups, notes } = await readXray(remote, focus, data);
-    if (!current()) return;
+    const { groups, notes, coverage } = await readXray(remote, focus, data);
+    if (!current()) {
+      interrupted?.();
+      return;
+    }
     const items: Choice[] = [];
     const previous = path.at(-2);
     if (previous)
@@ -55,6 +64,12 @@ export async function browseXray(
       items.push({
         label: "$(sparkle) " + t("Explain with Copilot…"),
         action: "explain",
+      });
+    if (coverage !== "read")
+      items.push({
+        label: "$(refresh) " + t("Try Again"),
+        description: notes.map((note) => t(note)).join(" "),
+        action: "again",
       });
     for (const [label, links] of groups) {
       items.push({ label: t(label), kind: QuickPickItemKind.Separator });
@@ -75,11 +90,7 @@ export async function browseXray(
     }
     const selected = await window.showQuickPick(items, {
       title: "X-ray · " + focus.label,
-      placeHolder:
-        notes.map((note) => t(note)).join(" ") ||
-        (groups.size
-          ? t("Follow a relationship or search by name, ID or role")
-          : t("No relationships found")),
+      placeHolder: placeholder(coverage, notes, groups.size > 0),
       matchOnDescription: true,
     });
     if (!selected || !current()) return;
@@ -101,6 +112,7 @@ export async function browseXray(
       return;
     }
     if (selected.action === "inspect") return focus.id;
+    if (selected.action === "again") continue;
     if (selected.action === "back") {
       path.pop();
       continue;
@@ -122,4 +134,12 @@ export async function browseXray(
     path.push({ ...target, label: selected.link.name });
   }
   return;
+}
+
+function placeholder(coverage: Coverage, notes: string[], found: boolean) {
+  if (coverage === "failed") return notes.map((note) => t(note)).join(" ");
+  if (found) return t("Follow a relationship or search by name, ID or role");
+  return coverage === "partial"
+    ? t("Nothing found in what Spook could read.")
+    : t("No relationships found");
 }

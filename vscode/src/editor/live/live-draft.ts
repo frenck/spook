@@ -4,6 +4,7 @@ import { scheduleTriggerRule } from "./schedule-trigger.ts";
 import { stateTriggerRule } from "./trigger-config.ts";
 import { conditionRule } from "./condition-rule.ts";
 import type { EditorClient } from "../../protocol/client.ts";
+import { movedBlock } from "./moved-lines.ts";
 import { observers, type Observer, type SourceLines } from "./observers.ts";
 
 type Section = {
@@ -24,13 +25,23 @@ type Reading = {
 };
 
 export type Indicator = SourceLines &
-  Reading & { kind: Observer["kind"]; condition?: unknown; rule?: string };
+  Reading & {
+    kind: Observer["kind"];
+    condition?: unknown;
+    rule?: string;
+    // The connection is gone. This is how it was at that moment.
+    asOf?: Date;
+  };
+type EditedDocument = [
+  Parameters<typeof movedBlock>[0],
+  Parameters<typeof movedBlock>[2],
+];
 type Watch = {
-  kind: Observer["kind"];
-  condition?: unknown;
+  observer: Observer;
   rule?: string;
   locations: SourceLines[];
   reading: Reading;
+  asOf?: Date;
   stop?: () => void;
   flash?: ReturnType<typeof setTimeout>;
 };
@@ -114,7 +125,7 @@ function reading(kind: Observer["kind"], event: unknown): Reading {
 export class LiveDraft {
   private notes: Indicator[] = [];
   private readonly watches = new Map<string, Watch>();
-  private readonly client: Pick<EditorClient, "subscribe">;
+  private client?: Pick<EditorClient, "subscribe">;
   private readonly changed: () => void;
 
   constructor(client: Pick<EditorClient, "subscribe">, changed: () => void) {
@@ -148,18 +159,27 @@ export class LiveDraft {
       { observer: Observer; locations: SourceLines[] }
     >();
     const notes: Indicator[] = [];
-    const observations = observers(section.text, (location, rule) => {
-      if (notes.length < 24)
-        notes.push({
-          ...location,
-          kind: "condition",
-          tone: "quiet",
-          text: "",
-          description: t("No live verdict"),
-          pending: true,
-          rule,
-        });
-    });
+    let readable = true;
+    const observations = observers(
+      section.text,
+      (location, rule) => {
+        if (notes.length < 24)
+          notes.push({
+            ...location,
+            kind: "condition",
+            tone: "quiet",
+            text: "",
+            description: t("No live verdict"),
+            pending: true,
+            rule,
+          });
+      },
+      () => {
+        readable = false;
+      },
+    );
+    // One unfinished line says nothing about the blocks that did not change.
+    if (!readable) return this.dropUnseen();
     // A gutter icon or whole-line hover cannot identify a single member
     // of an inline YAML list. Template hovers have precise scalar ranges.
     const blocks = [...notes, ...observations.filter((o) => !o.templateRange)];
@@ -203,35 +223,82 @@ export class LiveDraft {
     return [
       ...this.notes,
       ...Array.from(this.watches.values()).flatMap(
-        ({ kind, locations, reading, rule, condition }) =>
+        ({ observer, locations, reading, rule, asOf }) =>
           locations.map((location) => ({
             ...location,
             ...reading,
-            kind,
+            kind: observer.kind,
             rule,
-            condition,
+            condition: observer.fields.condition,
+            asOf,
           })),
       ),
     ];
   }
 
+  // Marks follow the text. The ones of a block somebody edits go at once, as
+  // they are about text that is gone.
+  move(...edit: EditedDocument) {
+    const [doc, changes] = edit;
+    function follow<T extends SourceLines>(blocks: T[]) {
+      return blocks.flatMap((block) => {
+        const place = movedBlock(doc, block, changes);
+        return place ? { ...block, ...place } : [];
+      });
+    }
+    this.notes = follow(this.notes);
+    for (const watch of this.watches.values())
+      watch.locations = follow(watch.locations);
+  }
+
+  // The connection is gone. The marks stay, and say from when they are.
+  lose(asOf: Date) {
+    this.client = undefined;
+    for (const watch of this.watches.values()) {
+      clearTimeout(watch.flash);
+      watch.stop?.();
+      watch.stop = undefined;
+      if (watch.reading.tone === "flash") watch.reading.tone = "quiet";
+      watch.asOf ??= asOf;
+    }
+  }
+
+  // Each mark keeps its place and look until its own new answer arrives.
+  resume(client: Pick<EditorClient, "subscribe">) {
+    this.client = client;
+    for (const [key, watch] of this.watches) this.subscribe(key, watch);
+  }
+
+  private dropUnseen() {
+    for (const [key, { locations }] of this.watches)
+      if (!locations.length) this.remove(key);
+    this.changed();
+  }
+
   private start(key: string, observer: Observer, locations: SourceLines[]) {
-    const initial = pending(observer.kind, false);
     const watch: Watch = {
-      kind: observer.kind,
+      observer,
       locations,
-      condition: observer.fields.condition,
       rule:
         conditionRule(observer.fields.condition) ??
         scheduleRule(observer.fields.condition) ??
         stateTriggerRule(observer.fields.trigger) ??
         scheduleTriggerRule(observer.fields.trigger),
-      reading: initial,
+      reading: pending(observer.kind, false),
     };
     this.watches.set(key, watch);
-    const current = () => this.watches.get(key) === watch;
+    this.subscribe(key, watch);
+  }
+
+  private subscribe(key: string, watch: Watch) {
+    const { client } = this;
+    if (!client) return;
+    const { observer, reading: initial } = watch;
+    const current = () =>
+      this.watches.get(key) === watch && this.client === client;
     const event = (value: unknown) => {
       if (!current()) return;
+      watch.asOf = undefined;
       watch.reading = reading(observer.kind, value);
       clearTimeout(watch.flash);
       if (watch.reading.tone === "flash") {
@@ -243,17 +310,22 @@ export class LiveDraft {
       }
       this.changed();
     };
-    void this.client.subscribe(observer.type, observer.fields, event).then(
+    void client.subscribe(observer.type, observer.fields, event).then(
       (stop) => {
         if (!current()) {
           stop();
           return;
         }
         watch.stop = stop;
-        if (watch.reading === initial) {
-          watch.reading = pending(observer.kind, true);
-          this.changed();
-        }
+        // A trigger is listened to again, and may stay silent for days. When
+        // it last fired is still true.
+        const listening = observer.kind === "trigger" && !!watch.asOf;
+        const waiting = watch.reading === initial && !!initial.pending;
+        if (!listening && !waiting) return;
+
+        watch.asOf = undefined;
+        if (waiting) watch.reading = pending(observer.kind, true);
+        this.changed();
       },
       () => event(null),
     );

@@ -39,7 +39,7 @@ export async function checkUnrelated(page) {
   assert.equal(
     await page
       .locator(".statusbar-item:visible")
-      .filter({ hasText: /Test Home|Spook: Reconnecting/ })
+      .filter({ hasText: /Test Home|Reconnecting to/ })
       .count(),
     0,
   );

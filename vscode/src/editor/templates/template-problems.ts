@@ -18,7 +18,11 @@ import {
 import type { Remote } from "../../connection/session.ts";
 import { yamlSelector } from "../completion/source.ts";
 import { checkSections } from "../configuration/check-sections.ts";
-import type { Section } from "../configuration/sections.ts";
+import { configurationYaml, type Section } from "../configuration/sections.ts";
+import {
+  calmProblems,
+  showEveryProblem,
+} from "../validation/calm/calm-problems.ts";
 import type { Draft } from "../drafts/draft.ts";
 import { validatedStateEdit } from "./state-edit.ts";
 import { checkTemplates } from "./template-check.ts";
@@ -37,7 +41,7 @@ export function registerTemplateChecks(
   lookup: (uri: Uri) => Draft | undefined,
   resolve?: (doc: TextDocument) => Promise<LinkedSource | undefined>,
 ) {
-  const issues = languages.createDiagnosticCollection("spook-templates");
+  const issues = calmProblems("spook-templates");
   const reconcile = new Map<string, () => void>();
   const pending = new Map<TextDocument, ReturnType<typeof setTimeout>>();
   type Finding = Awaited<ReturnType<typeof checkTemplates>>[number];
@@ -66,6 +70,7 @@ export function registerTemplateChecks(
       !home ||
       (draft ? draft.home !== home.home : !file(doc))
     ) {
+      issues.delete(doc.uri);
       if (explicit)
         void window.showWarningMessage(
           t("Connect to the home that owns this draft to check templates."),
@@ -79,6 +84,9 @@ export function registerTemplateChecks(
         );
       return;
     }
+    // The server cannot read an unfinished line either. What it said about the
+    // other lines stays.
+    if (!explicit && configurationYaml(doc).errors.length) return;
     const version = doc.version;
     const epoch = generation;
     const request = {};
@@ -97,12 +105,14 @@ export function registerTemplateChecks(
       let scopes: Scope[];
       if (draft) {
         const text = doc.getText();
-        if (!explicit && possibleCredential(text)) return;
+        if (!explicit && possibleCredential(text))
+          return issues.delete(doc.uri);
         scopes = [{ kind: draft.kind, text, start: 0 }];
       } else {
         source = await resolve?.(doc);
         if (!latest()) return;
         if (!source) {
+          issues.delete(doc.uri);
           if (explicit)
             void window.showWarningMessage(
               t("Connect to the linked home to check templates."),
@@ -198,6 +208,7 @@ export function registerTemplateChecks(
         reconcile.set(key, publish);
         publish();
       } else issues.set(doc.uri, items);
+      if (explicit) showEveryProblem(doc.uri);
       if (explicit && scopes.length > limit)
         void window.showWarningMessage(
           t("Spook checked only the first 24 sections containing templates."),
@@ -214,6 +225,8 @@ export function registerTemplateChecks(
           4000,
         );
     } catch (error) {
+      // An answer about an earlier text cannot stand in for this one.
+      if (latest() && !fixes.has(doc)) issues.delete(doc.uri);
       if (latest() && explicit)
         void window.showErrorMessage(
           error instanceof Error
@@ -227,6 +240,7 @@ export function registerTemplateChecks(
     clearTimeout(pending.get(doc));
     pending.delete(doc);
   }
+  // Says whether a check is coming.
   function schedule(doc: TextDocument) {
     cancel(doc);
     if (
@@ -235,7 +249,7 @@ export function registerTemplateChecks(
       (file(doc) && !visible(doc)) ||
       !workspace.getConfiguration("spook.checks").get("askHome", true)
     )
-      return;
+      return false;
     pending.set(
       doc,
       setTimeout(() => {
@@ -243,6 +257,7 @@ export function registerTemplateChecks(
         void check(doc, false);
       }, 750),
     );
+    return true;
   }
   function reset() {
     generation++;
@@ -256,12 +271,20 @@ export function registerTemplateChecks(
     for (const doc of workspace.textDocuments)
       if (lookup(doc.uri) || file(doc)) schedule(doc);
   }
-  function forget(doc: TextDocument) {
+  function outdate(doc: TextDocument) {
     cancel(doc);
     requests.delete(doc);
     reconcile.delete(doc.uri.toString());
     fixes.delete(doc);
+  }
+  function forget(doc: TextDocument) {
+    outdate(doc);
     issues.delete(doc.uri);
+  }
+  // Without a new check, nothing would ever correct the old findings.
+  function recheck(doc: TextDocument) {
+    outdate(doc);
+    if (!schedule(doc)) issues.delete(doc.uri);
   }
   function refreshFiles() {
     if (!resolve) return;
@@ -269,8 +292,8 @@ export function registerTemplateChecks(
       if (!file(doc)) continue;
       const previous = fixes.get(doc);
       if (previous?.current()) continue;
-      if (previous) forget(doc);
-      schedule(doc);
+      if (previous) recheck(doc);
+      else schedule(doc);
     }
   }
   if (resolve)
@@ -357,8 +380,7 @@ export function registerTemplateChecks(
     workspace.onDidChangeTextDocument(({ document, contentChanges }) => {
       if (!contentChanges.length || (!lookup(document.uri) && !file(document)))
         return;
-      forget(document);
-      schedule(document);
+      recheck(document);
     }),
     workspace.onDidCloseTextDocument((doc) => {
       if (doc.uri.scheme === "spook" || file(doc)) forget(doc);

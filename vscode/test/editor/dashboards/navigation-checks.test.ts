@@ -15,7 +15,7 @@ const stub =
  export class CodeAction {}
  export const CodeActionTriggerKind = {Invoke:1,Automatic:2};
  export const CodeActionKind = {QuickFix:"quickfix"}, FileType={}, DiagnosticSeverity={Warning:1};
- export const issues=new Map();
+ export const issues=Object.assign(new Map(),{dispose(){}});
  const disposable={dispose(){}};
  export const languages={
    createDiagnosticCollection:()=>issues,
@@ -26,9 +26,12 @@ const stub =
    getWorkspaceFolder:()=>({uri:{scheme:"file"}}),
    onDidChangeTextDocument(fn){this.change=fn;return disposable},
    onDidOpenTextDocument(fn){this.open=fn;return disposable},
+   onDidSaveTextDocument:()=>disposable,
    onDidCloseTextDocument(fn){this.close=fn;return disposable}
  };
  export const window={
+   onDidChangeTextEditorSelection:()=>disposable,
+   onDidChangeActiveTextEditor:()=>disposable,
    onDidChangeVisibleTextEditors(fn){this.visible=fn;return disposable}
  };
 `);
@@ -48,7 +51,12 @@ const entry =
   "views: [{cards: [{type: area, area: hall, navigation_path: /rooms/hal}]}]";
 function document(id: string, text: string, scheme = "spook") {
   return {
-    uri: { scheme, path: "/" + id + ".yaml" },
+    uri: {
+      scheme,
+      path: "/" + id + ".yaml",
+      toString: () => scheme + ":/" + id + ".yaml",
+    },
+    version: 1,
     text,
     getText() {
       return this.text;
@@ -97,11 +105,14 @@ test("a hidden managed dashboard can change, become unavailable or close without
   t.mock.timers.tick(500);
   assert.equal(issues.get(doc.uri)[0].replacement, "/rooms/hall");
   other.text = "views: [{path: hal}]";
+  other.version++;
   workspace.change({ document: other, contentChanges: [{}] });
-  assert.equal(issues.size, 0);
+  // The warning only goes once the new answer is there.
+  assert.equal(issues.get(doc.uri).length, 1);
   t.mock.timers.tick(500);
   assert.deepEqual(issues.get(doc.uri), []);
   other.text = "views: [{path: hall}]";
+  other.version++;
   workspace.change({ document: other, contentChanges: [{}] });
   t.mock.timers.tick(500);
   assert.equal(issues.get(doc.uri).length, 1);
@@ -152,7 +163,7 @@ test("a superseded linked project read cannot overwrite current diagnostics or r
   await Promise.resolve();
   assert.equal(issues.get(doc.uri)[0].replacement, "/rooms/hall");
   refresh();
-  assert.equal(issues.size, 0);
+  assert.equal(issues.get(doc.uri).length, 1);
   t.mock.timers.tick(500);
   refresh();
   t.mock.timers.tick(500);
@@ -165,6 +176,7 @@ test("a superseded linked project read cannot overwrite current diagnostics or r
   t.mock.timers.tick(500);
   window.visibleTextEditors = [];
   window.visible([]);
+  t.mock.timers.tick(500);
   hidden.resolve(source("hall"));
   await Promise.resolve();
   assert.equal(issues.size, 0);

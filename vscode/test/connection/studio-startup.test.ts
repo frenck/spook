@@ -101,7 +101,7 @@ test("Studio Code Server auto-connect retries an unloaded Spook during reload", 
   const { remote, waits, sockets } = await startup(t, "reloading");
   assert.equal(remote?.home, studioHome);
   assert.equal(remote?.name, "Kitchen");
-  assert.deepEqual(waits, [2000]);
+  assert.deepEqual(waits, [1000]);
   assert.equal(sockets.length, 2);
   assert.ok(sockets[0].closed);
   assert.deepEqual(sockets[0].sent.slice(2), [

@@ -1,4 +1,5 @@
 import { t } from "../../i18n.ts";
+import type { Away } from "../../connection/away.ts";
 import type { Remote } from "../../connection/session.ts";
 import {
   checkCancelled,
@@ -15,6 +16,7 @@ import {
   reloadStarted,
   restartConfirmation,
   restartOutcome,
+  restartReturning,
   restartStarted,
   restartWaiting,
   type Confirmation,
@@ -96,6 +98,7 @@ export function createOperations(
   current: () => Remote | undefined,
   ui: Interaction,
   clock: Clock = realClock,
+  away: () => Away | undefined = () => undefined,
 ) {
   // Run an operation against the home that is selected right now, and turn
   // whatever goes wrong into one message.
@@ -209,6 +212,11 @@ export function createOperations(
           const outcome = await waitForRestart({
             original: remote,
             current,
+            away,
+            waiting(lost, live) {
+              const message = restartReturning(remote, lost, live);
+              if (message) update(message);
+            },
             signal,
             ...clock,
           });

@@ -3,6 +3,7 @@ import { validLinkId } from "../../../connection/entity-link.ts";
 import { displayName } from "../../../connection/home.ts";
 import type { Remote } from "../../../connection/session.ts";
 import { mapping } from "../../../protocol/values.ts";
+import { unreadParts } from "./unread.ts";
 
 type Hit = {
   name: string;
@@ -20,23 +21,6 @@ const roles = {
   shows: "Display",
 };
 
-function incomplete(unread: unknown) {
-  // Unresolved templates can occur anywhere in the home. They don't
-  // establish a relationship to the requested entity.
-  return (
-    mapping(unread) &&
-    ([
-      unread.unsure,
-      unread.dashboards_not_loaded,
-      unread.dashboards_drawn_by_home_assistant,
-    ].some((list) => Array.isArray(list) && list.length > 0) ||
-      (mapping(unread.disabled) &&
-        Object.values(unread.disabled).some(
-          (n) => typeof n === "number" && n > 0,
-        )))
-  );
-}
-
 function routes(through: unknown) {
   const paths = new Set<string>();
   if (Array.isArray(through))
@@ -52,10 +36,19 @@ function routes(through: unknown) {
   return [...paths];
 }
 
+export type XrayReferences = {
+  hits: Hit[];
+  truncated: boolean;
+  // The question itself got no answer. Asking again can help.
+  failed?: boolean;
+  // What Home Assistant says it did not read, in words.
+  unread?: string[];
+};
+
 export async function xrayReferences(
   remote: Remote,
   id: string,
-): Promise<{ hits: Hit[]; truncated: boolean }> {
+): Promise<XrayReferences> {
   const hits: Hit[] = [];
   if (
     !validLinkId("entity", id) ||
@@ -71,8 +64,9 @@ export async function xrayReferences(
     impact.thing.entity_id !== id ||
     !mapping(impact.uses)
   )
-    return { hits, truncated: true };
+    return { hits, truncated: true, failed: true };
 
+  const unread = unreadParts(impact.not_read);
   const seen = new Set<string>();
   for (const group of [
     "automation",
@@ -115,7 +109,7 @@ export async function xrayReferences(
           continue;
         const key = kind + "/" + target;
         if (seen.has(key)) continue;
-        if (hits.length >= 500) return { hits, truncated: true };
+        if (hits.length >= 500) return { hits, truncated: true, unread };
         seen.add(key);
         hits.push({
           name: ids.length === 1 ? displayName(row.name, target) : target,
@@ -128,5 +122,5 @@ export async function xrayReferences(
       }
     }
   }
-  return { hits, truncated: incomplete(impact.not_read) };
+  return { hits, truncated: unread.length > 0, unread };
 }

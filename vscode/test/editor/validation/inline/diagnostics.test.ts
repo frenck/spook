@@ -1,6 +1,8 @@
 import assert from "node:assert/strict";
 import { registerHooks } from "node:module";
 import test from "node:test";
+import type { TextDocument } from "vscode";
+import { lineEnds } from "../../../../src/editor/live/line-ends.ts";
 
 const api =
   "data:text/javascript," +
@@ -47,7 +49,9 @@ function editor(scheme = "file") {
   return {
     document,
     marks: [] as Mark[],
+    draws: 0,
     setDecorations(_: unknown, marks: Mark[]) {
+      this.draws++;
       this.marks = marks;
     },
   };
@@ -130,7 +134,7 @@ test("show one compact end-of-line message, preferring errors then the first col
     issue(2, "Server error", 0, "Home Assistant"),
     issue(3, "Stale", 0),
   ];
-  const registration = registerInlineDiagnostics();
+  const registration = registerInlineDiagnostics(lineEnds());
   assert.equal(first.marks.length, 2);
   const [error, warning] = first.marks;
   assert.deepEqual(error.range.start, { line: 0, character: 10 });
@@ -152,7 +156,7 @@ test("show one compact end-of-line message, preferring errors then the first col
 test("messages step back for Error Lens at runtime, and off hides them", () => {
   const { first, state, fire, listeners } = host();
   state.installed = true;
-  const registration = registerInlineDiagnostics();
+  const registration = registerInlineDiagnostics(lineEnds());
   assert.equal(first.marks.length, 0);
   state.installed = false;
   fire("extensions");
@@ -176,7 +180,7 @@ test("inline messages come back only where Error Lens messages are disabled", ()
   const managed = editor("spook");
   window.visibleTextEditors.push(managed);
   state.installed = true;
-  const registration = registerInlineDiagnostics();
+  const registration = registerInlineDiagnostics(lineEnds());
   for (const setting of ["enabled", "messageEnabled"]) {
     const config = {
       affectsConfiguration: (key: string) => key === "errorLens." + setting,
@@ -192,23 +196,32 @@ test("inline messages come back only where Error Lens messages are disabled", ()
   registration.dispose();
 });
 
-test("edits clear both splits until fresh diagnostics arrive and unrelated events leave them alone", () => {
+test("edits leave both splits alone until a check says something else", async () => {
   const { first, state, fire } = host();
-  const registration = registerInlineDiagnostics();
+  const registration = registerInlineDiagnostics(lineEnds());
   const split = editor();
   split.document = first.document;
   window.visibleTextEditors.push(split);
   fire("visible");
-  assert.equal(state.reads, 2);
   assert.equal(split.marks.length, 1);
+
   const document = first.document;
-  fire("edit", { document, contentChanges: [] });
-  assert.equal(first.marks.length, 1);
+  const { draws } = first;
   fire("edit", { document, contentChanges: [{}] });
+  await Promise.resolve();
   fire("visible");
+  fire("diagnostics", { uris: [document.uri] });
   fire("diagnostics", { uris: [editor("other").document.uri] });
+  assert.equal(first.draws, draws);
+  assert.equal(first.marks.length, 1);
+
+  // The checks took away what the edit touched, before their event arrives.
+  state.issues = [];
+  fire("edit", { document, contentChanges: [{}] });
+  await Promise.resolve();
   assert.equal(first.marks.length, 0);
   assert.equal(split.marks.length, 0);
+
   state.issues = [issue(2, "Updated")];
   fire("diagnostics", { uris: [document.uri] });
   assert.equal(first.marks[0].range.start.line, 2);
@@ -231,7 +244,7 @@ test("errors-only filters inline messages and refreshes existing splits", () => 
     issue(1, "Broken template", 0, "Spook templates"),
     issue(2, "Info", 2),
   ];
-  const registration = registerInlineDiagnostics();
+  const registration = registerInlineDiagnostics(lineEnds());
   assert.equal(first.marks.length, 2);
   state.shown = "errors";
   fire("configuration", besideLine);
@@ -245,5 +258,25 @@ test("errors-only filters inline messages and refreshes existing splits", () => 
   fire("configuration", besideLine);
   assert.equal(first.marks.length, 2);
   assert.equal(state.issues.length, 3);
+  registration.dispose();
+});
+
+test("lines with a message are taken, also when Error Lens writes it", () => {
+  const { first, state, fire } = host();
+  const ends = lineEnds();
+  const registration = registerInlineDiagnostics(ends);
+  const doc = first.document as unknown as TextDocument;
+  assert.equal(ends.free(doc, "live", 0), false);
+  assert.equal(ends.free(doc, "live", 1), true);
+
+  state.installed = true;
+  fire("extensions");
+  assert.equal(first.marks.length, 0);
+  assert.equal(ends.free(doc, "live", 0), false);
+
+  state.installed = false;
+  state.shown = "off";
+  fire("configuration", besideLine);
+  assert.equal(ends.free(doc, "live", 0), true);
   registration.dispose();
 });

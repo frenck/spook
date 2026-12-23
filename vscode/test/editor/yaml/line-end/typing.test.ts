@@ -3,13 +3,20 @@ import test from "node:test";
 import type { ResolveSource } from "../../../../src/editor/completion/source.ts";
 import {
   loadTyping,
+  memento,
   openEditor,
   settings,
   type Options,
 } from "../typing-editor.ts";
 
-const { registerLineEnds } = await loadTyping(
+const { finishesLines } = await loadTyping(
   () => import("../../../../src/editor/yaml/line-end/typing.ts"),
+);
+const { registerAfterEnter } = await loadTyping(
+  () => import("../../../../src/editor/yaml/typing/after-enter.ts"),
+);
+const { ownChanges } = await loadTyping(
+  () => import("../../../../src/editor/yaml/typing/own-changes.ts"),
 );
 
 const resolve: ResolveSource = async (doc) => ({
@@ -19,15 +26,16 @@ const resolve: ResolveSource = async (doc) => ({
   current: () => true,
 });
 
+function register() {
+  const own = ownChanges(memento());
+  registerAfterEnter(own, [finishesLines(resolve, own).help]);
+}
+
 const row = "triggers:\n  - trigger: state\n    ";
 const enter = "\n    ";
 
 async function finish(line: string, options: Options = {}) {
-  const editor = openEditor(
-    row + line + enter,
-    () => registerLineEnds(resolve),
-    options,
-  );
+  const editor = openEditor(row + line + enter, register, options);
   await editor.typed(enter, (row + line).length);
   return editor.text().slice(row.length);
 }
@@ -58,7 +66,7 @@ test("a file that was reverted stays as it was saved", async () => {
 
 test("splitting a line leaves both halves alone", async () => {
   const text = row + "to: on" + enter + "off";
-  const editor = openEditor(text, () => registerLineEnds(resolve));
+  const editor = openEditor(text, register);
   await editor.typed(enter, (row + "to: on").length);
   assert.equal(editor.text(), text);
 });
@@ -82,7 +90,7 @@ test("one setting turns off both, and adding float is off until turned on", asyn
 
 test("an attribute typed later gives a state its type back", async () => {
   const line = row + "to: 5" + enter;
-  const editor = openEditor(line, () => registerLineEnds(resolve));
+  const editor = openEditor(line, register);
   await editor.typed(enter, line.length - enter.length);
   assert.equal(editor.text(), row + 'to: "5"' + enter);
   const rest = "attribute: brightness";
@@ -93,7 +101,7 @@ test("an attribute typed later gives a state its type back", async () => {
 
 test("quotes that someone typed stay, also when Spook quoted the same value", async () => {
   const first = row + "to: 5" + enter;
-  const editor = openEditor(first, () => registerLineEnds(resolve));
+  const editor = openEditor(first, register);
   await editor.typed(enter, first.length - enter.length);
   const second = '\n  - trigger: state\n    to: "5"' + enter;
   await editor.typed(second, editor.text().length, true);

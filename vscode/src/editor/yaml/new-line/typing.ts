@@ -9,6 +9,7 @@ import {
   type TextDocumentChangeEvent,
   type TextEditorEdit,
 } from "vscode";
+import type { Help, OwnChanges } from "../typing/own-changes.ts";
 import {
   commaMove,
   listMove,
@@ -24,6 +25,7 @@ type Rule = {
   before: RegExp;
   after: RegExp;
   move: (text: string, start: number) => Move | undefined;
+  help: Help;
 };
 
 const rules: Rule[] = [
@@ -32,18 +34,21 @@ const rules: Rule[] = [
     before: /\{[{%#]$/,
     after: /^\}*\s*$/,
     move: templateMove,
+    help: "template",
   },
   {
     typed: /^[- ]$/,
     before: /(?<=: +)- ?$/,
     after: /^\s*$/,
     move: listMove,
+    help: "list",
   },
   {
     typed: /^[|>]$/,
     before: /(?<=: +|^ *(?:- +)+)[|>]$/,
     after: /^\s*$/,
     move: textMove,
+    help: "text",
   },
   {
     typed: /^,$/,
@@ -51,6 +56,7 @@ const rules: Rule[] = [
       /(?<=^ *(?:- +)*(?:\w+: +)?)(?:"[^"]*"|'[^']*'|-?\w[\w.-]*(?: [\w.-]+)*),$/,
     after: /^\s*$/,
     move: commaMove,
+    help: "comma",
   },
 ];
 
@@ -140,6 +146,7 @@ function corrects(event: TextDocumentChangeEvent, started?: Started) {
 // behind a key.
 export function registerNewLines(
   recognized: (doc: TextDocument) => Promise<boolean>,
+  own: OwnChanges,
 ) {
   let expected: Expected | undefined;
   let started: Started | undefined;
@@ -159,10 +166,7 @@ export function registerNewLines(
     if (repeated) {
       const { at } = repeated;
       const space = new Range(at, at.translate(0, 1));
-      await editor.edit((edit) => edit.delete(space), {
-        undoStopBefore: false,
-        undoStopAfter: false,
-      });
+      await editor.edit((edit) => edit.delete(space));
       return;
     }
 
@@ -170,9 +174,8 @@ export function registerNewLines(
     const before = started;
     started = undefined;
     if (correction) {
-      const options = { undoStopBefore: false, undoStopAfter: false };
       const { text } = event.contentChanges[0];
-      if ((await editor.edit(correction, options)) && /^[-+]$/.test(text))
+      if ((await editor.edit(correction)) && /^[-+]$/.test(text))
         started = { ...before!, sign: text };
       return;
     }
@@ -198,20 +201,17 @@ export function registerNewLines(
         return;
       const text = doc.getText();
       const move = rule.move(text, start);
-      if (!move) return;
-      const range = new Range(
-        doc.positionAt(move.start),
-        doc.positionAt(move.end),
-      );
-      if (!(await editor.edit((edit) => edit.replace(range, move.text))))
-        continue;
+      if (!move || own.undone(doc, move)) return;
+      const from = doc.positionAt(move.start);
+      const change = { help: rule.help, edits: [move] };
+      if (!(await own.apply(editor, [change]))) continue;
 
       if (rule.move === textMove) {
         const [sign, indent] = move.text.split("\n");
-        const { line } = range.start;
+        const { line, character } = from;
         started = {
           doc,
-          header: new Position(line, range.start.character + sign.length),
+          header: new Position(line, character + sign.length),
           at: new Position(line + 1, indent.length),
           sign: sign.slice(1) || undefined,
         };
@@ -220,7 +220,7 @@ export function registerNewLines(
       const comma = rule.move === commaMove;
       if (comma) {
         const added = move.text.split("\n");
-        const line = range.start.line + added.length - 1;
+        const line = from.line + added.length - 1;
         expected = { doc, at: new Position(line, added.at(-1)!.length) };
       }
 

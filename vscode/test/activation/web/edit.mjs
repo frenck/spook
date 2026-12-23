@@ -668,7 +668,7 @@ await workbench(testHome, async ({ home, page, command, status, picker }) => {
       const row = page
         .locator(".monaco-list-row:visible")
         .filter({ hasText: "Browser smoke" })
-        .filter({ hasText: /Unsaved changes|Saved locally/ })
+        .filter({ hasText: /Unsaved changes|Kept as a draft/ })
         .first();
       await command("Check Local Drafts Against Home Assistant");
       await row
@@ -1000,7 +1000,7 @@ await workbench(testHome, async ({ home, page, command, status, picker }) => {
     .filter({ hasText: "No longer editable" })
     .first()
     .click();
-  await status("Save to create automation");
+  await status("Save to Test Home");
   await lines.filter({ hasText: "Browser smoke copy" }).first().waitFor();
   await lines.filter({ hasText: "initial_state: false" }).first().waitFor();
   await edit.waitFor();

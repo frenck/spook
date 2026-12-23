@@ -6,7 +6,6 @@ import { gestureProblems } from "./gestures/problems.ts";
 import {
   Diagnostic,
   DiagnosticSeverity,
-  languages,
   Range,
   window,
   workspace,
@@ -17,7 +16,9 @@ import {
   folderOf,
   type configurationProjects,
 } from "../configuration/workspace.ts";
+import { configurationYaml } from "../configuration/sections.ts";
 import type { DraftFiles } from "../workspace/draft-files.ts";
+import { calmProblems } from "../validation/calm/calm-problems.ts";
 import { openDashboards } from "./dashboard-navigation.ts";
 import { registerNavigationFixes } from "./navigation-fixes.ts";
 import { navigationProblems } from "./navigation-problems.ts";
@@ -29,18 +30,18 @@ export function registerNavigationChecks(
   projects: ReturnType<typeof configurationProjects>,
   lookup: DraftFiles["lookup"],
 ) {
-  const navigation = languages.createDiagnosticCollection(
-    "spook.dashboardNavigation",
-  );
+  const navigation = calmProblems("spook.dashboardNavigation");
   let timer: ReturnType<typeof setTimeout> | undefined;
   let revision = 0;
   async function checkNavigation(doc: TextDocument, request: number) {
     const draft = lookup(doc.uri);
-    if (draft && (draft.kind !== "dashboard" || draft.accessIssue)) return;
+    if (draft && (draft.kind !== "dashboard" || draft.accessIssue))
+      return navigation.delete(doc.uri);
     const source = draft ? undefined : await projects.get(doc);
     if (request !== revision || doc.isClosed || (source && !source.current()))
       return;
-    if (source && source.data.area(source.path) !== "dashboard") return;
+    if (source && source.data.area(source.path) !== "dashboard")
+      return navigation.delete(doc.uri);
     const id =
       draft?.ref.id ??
       source?.data
@@ -49,7 +50,10 @@ export function registerNavigationChecks(
           (row) => row.file === source.path && row.start === 0 && row.end === 0,
         )
         ?.path.slice(1);
-    if (!draft && !source) return;
+    if (!draft && !source) return navigation.delete(doc.uri);
+
+    // Nothing can be said about the cards while a line is unfinished.
+    if (configurationYaml(doc).errors.length) return;
     const open = draft && openDashboards(draft.home, lookup);
     const text = doc.getText();
     const layout = referenceSource(text);
@@ -85,11 +89,12 @@ export function registerNavigationChecks(
   function refresh() {
     const request = ++revision;
     clearTimeout(timer);
-    navigation.clear();
     timer = setTimeout(() => {
-      for (const doc of new Set(
+      const visible = new Set(
         window.visibleTextEditors.map((editor) => editor.document),
-      ))
+      );
+      navigation.keep(visible);
+      for (const doc of visible)
         if (folderOf(doc.uri) || lookup(doc.uri)?.kind === "dashboard")
           void checkNavigation(doc, request);
     }, 300);

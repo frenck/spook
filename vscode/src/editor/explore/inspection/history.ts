@@ -142,9 +142,9 @@ export function liveHistory() {
     }
     dirtyChart = true;
   }
-  function plot(hours: number, unit?: string) {
+  // A chart from before a lost connection ends where the updates ended.
+  function plot(hours: number, unit?: string, now = Date.now()) {
     if (!chart || !dirtyChart) return;
-    const now = Date.now();
     dirtyChart = false;
     const start = Math.max(
       now - hours * 3600000,
@@ -163,6 +163,9 @@ export function liveHistory() {
   return {
     capture,
     plot,
+    get loaded() {
+      return !!chart;
+    },
     begin(entity: Entity | undefined) {
       chart = undefined;
       capture(entity);

@@ -55,6 +55,7 @@ test("Used in keeps one safe navigation target per saved document with literal e
   ]);
   const result = await usedIn(home, id, false);
   assert.equal(result.truncated, true);
+  assert.equal(result.mentions, 1, "the script names it in a text");
   assert.deepEqual(
     result.items.map((item) => item.label),
     ["Hall lights", "Home", "Lights out"],

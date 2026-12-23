@@ -16,7 +16,7 @@ import { firstSave } from "./first-save.ts";
 import { roundTripGuard } from "../roundtrip/guard.ts";
 import type { HomeData } from "../home/home-data.ts";
 import { schemasFor, fieldProblems } from "../validation/input-problems.ts";
-import { homeHost } from "../../connection/home.ts";
+import { displayName, homeHost } from "../../connection/home.ts";
 import type { Remote } from "../../connection/session.ts";
 import { accessIssue } from "./incoming.ts";
 import {
@@ -25,6 +25,7 @@ import {
   type EditorAPI,
   type ManagedDocument,
 } from "./draft.ts";
+import type { Landed } from "./landing.ts";
 import type { DraftFiles } from "../workspace/draft-files.ts";
 
 type Options = {
@@ -50,7 +51,22 @@ type Options = {
   beforeWrite?: (draft: Draft) => void;
   compareOriginal: (doc: TextDocument, draft: Draft) => Promise<void>;
   rejected: (doc: TextDocument, draft: Draft) => Promise<unknown>;
+  landed: (save: Landed) => void;
 };
+
+const sceneReloadKey = "spook.scenes.reloadAcknowledged";
+
+// Typing can go on while Home Assistant saves what was there before.
+function editedSince(
+  draft: Draft | undefined,
+  doc: TextDocument | undefined,
+  submitted: string,
+) {
+  return (
+    (!!draft && draft.text !== submitted) ||
+    (!!doc && !doc.isClosed && doc.getText() !== submitted)
+  );
+}
 
 export function draftEdits({
   globalState,
@@ -66,8 +82,11 @@ export function draftEdits({
   rejected,
   beforeWrite,
   compareOriginal,
+  landed,
 }: Options) {
   const { persist, comparison, lookup } = files;
+  // The same warning before every scene is one that nobody reads.
+  let sceneReloadKnown = false;
   const roundTrip = roundTripGuard({
     globalState,
     async ask(review) {
@@ -76,7 +95,7 @@ export function draftEdits({
         { modal: true, detail: review.detail },
         { title: t("Save"), id: "publish" as const },
         {
-          title: t("Save and Remember These Changes"),
+          title: t("Save and Don’t Ask Again About These"),
           id: "remember" as const,
         },
       );
@@ -160,31 +179,77 @@ export function draftEdits({
     );
   }
 
+  // For a change that was saved outside this tab. A tab with edits still shows
+  // the version from before it, so that one is compared with what is saved now.
+  async function seeChange(
+    doc: TextDocument,
+    draft: Draft,
+    before: string | undefined,
+  ) {
+    const name = `${draft.ref.id} · ${homeHost(draft.home)}`;
+    if (!draft.conflict) {
+      if (before === undefined) return;
+      await commands.executeCommand(
+        "vscode.diff",
+        files.originalComparison(doc.uri, before),
+        doc.uri,
+        `${name} · Before ↔ Saved`,
+      );
+      return;
+    }
+
+    const check = readGuard(doc, draft);
+    const saved = await draft.remote(api);
+    check();
+    // Without the version it started from, the draft itself has to do.
+    const known = before !== undefined;
+    const now = comparison(doc.uri, saved);
+    await commands.executeCommand(
+      "vscode.diff",
+      known ? files.originalComparison(doc.uri, before) : now,
+      known ? now : doc.uri,
+      `${name} · ${known ? "Before ↔ Saved" : "Saved ↔ Draft"}`,
+    );
+  }
+
   async function reload(doc: TextDocument, draft: Draft) {
     const check = readGuard(doc, draft);
     const item = await draft.remote(api);
     check();
-    const choice = await window.showWarningMessage(
-      t(
-        "Replace the draft of {0} with the saved {1} from {2}?",
-        draft.ref.id,
-        t(draft.kind),
-        homeHost(draft.home),
-      ),
-      { modal: true, detail: t("Local changes will be discarded.") },
-      t("Reload"),
-    );
-    if (!choice) return;
-    check();
-    const latest = await draft.remote(api);
-    check();
-    if (latest.revision !== item.revision)
-      throw new Error(t("Home Assistant changed again. Reload cancelled."));
     const before = doc.getText();
     const saved = render(item.config);
     const text = before.includes("\r\n")
       ? saved.replace(/\r?\n/g, "\r\n")
       : saved;
+
+    const edited = doc.isDirty || !!draft.snapshot;
+
+    // A save drops comments and formatting that Home Assistant does not keep.
+    // The tab still has them, so leave it alone when there is nothing new.
+    if (!edited && item.revision === draft.revision) {
+      window.setStatusBarMessage(t("Draft matches Home Assistant."), 4000);
+      return;
+    }
+    // Only edits can get lost. Without them, reloading just reloads.
+    if (edited && before !== text) {
+      const choice = await window.showWarningMessage(
+        t(
+          "Replace the draft of {0} with the saved {1} from {2}?",
+          draft.ref.id,
+          t(draft.kind),
+          homeHost(draft.home),
+        ),
+        { modal: true, detail: t("Local changes will be discarded.") },
+        t("Reload"),
+      );
+      if (!choice) return;
+      check();
+      const latest = await draft.remote(api);
+      check();
+      if (latest.revision !== item.revision)
+        throw new Error(t("Home Assistant changed again. Reload cancelled."));
+    }
+
     let version = doc.version;
     if (before !== text) {
       const edit = new WorkspaceEdit();
@@ -197,8 +262,11 @@ export function draftEdits({
         throw new Error(t("Could not replace the draft."));
       version++;
       check(version);
+      // The saved text is in the editor already, so nothing was cancelled.
       if (doc.getText() !== text)
-        throw new Error(t("The draft changed. Reload cancelled."));
+        throw new Error(
+          t("The draft changed while it reloaded. Review it before saving."),
+        );
     }
     stopInspection(doc);
     draft.reset(item, text);
@@ -279,6 +347,31 @@ export function draftEdits({
     );
   }
 
+  // Asked once per window, because every scene that is saved does the same.
+  async function confirmSceneReload(remote: Remote) {
+    if (sceneReloadKnown || globalState.get<boolean>(sceneReloadKey))
+      return true;
+
+    const choice = await window.showWarningMessage(
+      t("Save this scene to {0}?", remote.name),
+      {
+        modal: true,
+        detail: t(
+          "Home Assistant reloads scenes after saving. This clears temporary scenes created with scene.create. Saving does not activate the scene.",
+        ),
+      },
+      { title: t("Save Scene"), id: "save" },
+      { title: t("Save and Don’t Ask Again"), id: "remember" },
+    );
+    if (!choice) return false;
+
+    sceneReloadKnown = true;
+    // Failing to remember only means asking again in the next window.
+    if (choice.id === "remember")
+      void globalState.update(sceneReloadKey, true).then(undefined, () => {});
+    return true;
+  }
+
   async function save(doc: TextDocument, draft: Draft, expected?: string) {
     if (expected !== undefined && expected !== doc.getText())
       throw new Error(
@@ -305,7 +398,7 @@ export function draftEdits({
         t("The draft changed. Save again to publish the latest edit."),
       );
     if (!draft.snapshot) {
-      window.setStatusBarMessage(t("Spook: No local changes"), 2500);
+      window.setStatusBarMessage(t("There are no edits to save."), 2500);
       return;
     }
     const submitted = doc.getText();
@@ -374,17 +467,7 @@ export function draftEdits({
     if (!(await roundTrip.confirm(draft, submitted))) return;
     if (draft.kind === "scene" && remote?.home === draft.home) {
       check();
-      const choice = await window.showWarningMessage(
-        t("Save this scene to {0}?", remote.name),
-        {
-          modal: true,
-          detail: t(
-            "Home Assistant reloads scenes after saving. This clears temporary scenes created with scene.create. Saving does not activate the scene.",
-          ),
-        },
-        t("Save Scene"),
-      );
-      if (!choice) return;
+      if (!(await confirmSceneReload(remote))) return;
     }
     check();
     if (draft.isNew) {
@@ -415,7 +498,15 @@ export function draftEdits({
       refreshExplorer(draft.kind === "script" && current() === remote);
       adopted();
       if (!doc.isClosed) paint(doc);
-      if (folder && !assigned) {
+      landed({
+        doc,
+        remote,
+        ref: created.ref,
+        submitted,
+        loaded: true,
+        newer: editedSince(lookup(doc.uri), doc, submitted),
+      });
+      if (folder && !assigned)
         void window.showWarningMessage(
           t(
             "Created {0} on {1}, but couldn't confirm its category “{2}”. Refresh the home view and use Change Category if needed.",
@@ -424,20 +515,6 @@ export function draftEdits({
             folder.name,
           ),
         );
-        return;
-      }
-      window.setStatusBarMessage(
-        "$(check) " +
-          (folder
-            ? t(
-                "Created {0} in {1} on {2}",
-                created.ref.id,
-                folder.name,
-                remote.name,
-              )
-            : t("Created {0} on {1}", created.ref.id, remote.name)),
-        4000,
-      );
       return;
     }
     const tracking = files.trackSave(doc.uri, draft);
@@ -526,22 +603,28 @@ export function draftEdits({
             : "";
         void window.showWarningMessage(
           t(
-            "Saved {0}. Home Assistant stored the change, but reload was not confirmed. Spook cannot verify which version is running.",
+            "Saved {0} to {1}, but Home Assistant did not confirm that it loaded. The version before it may still be running.",
             draft.ref.id,
+            displayName(remote?.name, homeHost(draft.home)),
           ) +
             " " +
             (result.load_error ?? "") +
             guidance,
         );
-      } else
-        window.setStatusBarMessage(
-          `$(check) ${t("Saved {0} on {1}", draft.ref.id, homeHost(draft.home))}${draft.text !== submitted || (!closed && doc.getText() !== submitted) ? " · " + t("Newer edits remain local") : ""}`,
-          4000,
-        );
+      }
+      if (remote)
+        landed({
+          doc,
+          remote,
+          ref: draft.ref,
+          submitted,
+          loaded: result.loaded,
+          newer: editedSince(draft, closed ? undefined : doc, submitted),
+        });
     } finally {
       tracking.dispose();
     }
   }
 
-  return { compare, reload, save, restorePrevious };
+  return { compare, reload, save, restorePrevious, seeChange };
 }

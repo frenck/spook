@@ -14,6 +14,8 @@ export type Remote = {
   repairRequest?: RepairRequest;
   mcpServer?: boolean;
   supervisor?: boolean;
+  // Home Assistant accepts connections before all its integrations run.
+  starting?: boolean;
   detachDebuggers?: Set<() => Promise<void>>;
 };
 
@@ -68,7 +70,10 @@ export async function connectSocket(
   signal?.addEventListener("abort", client.close, { once: true });
   try {
     signal?.throwIfAborted();
-    const config = await client.request<{ components?: unknown }>("get_config");
+    const config = await client.request<{
+      components?: unknown;
+      state?: unknown;
+    }>("get_config");
     const mcpServer =
       Array.isArray(config?.components) &&
       config.components.includes("mcp_server");
@@ -80,6 +85,7 @@ export async function connectSocket(
       name: remoteName(config, home),
       mcpServer,
       supervisor,
+      starting: isStarting(config),
     };
   } catch (error) {
     client.close();
@@ -112,6 +118,9 @@ async function closeRemote(remote: Remote) {
 type Subscription = { dispose(): void };
 export type SessionWatch = (remote: Remote) => Promise<Subscription>;
 
+// A connection that ended by itself, and why.
+export type Lost = { remote: Remote; reason: string };
+type Changed = (remote?: Remote, lost?: Lost) => void;
 type Open = (closed: (reason?: string) => void) => Promise<Remote>;
 type Guard = (candidate: Remote, current: () => boolean) => Promise<void>;
 
@@ -121,18 +130,11 @@ export class Session {
   current?: Remote;
   private generation = 0;
   private subscription?: Subscription;
-  private readonly changed: (remote?: Remote) => void;
-
-  private readonly dropped?: (home: string) => void;
+  private readonly changed: Changed;
   private readonly guard?: Guard;
 
-  constructor(
-    changed: (remote?: Remote) => void,
-    dropped?: (home: string) => void,
-    guard?: Guard,
-  ) {
+  constructor(changed: Changed, guard?: Guard) {
     this.guard = guard;
-    this.dropped = dropped;
     this.changed = changed;
   }
 
@@ -153,16 +155,14 @@ export class Session {
     const current = () =>
       !signal?.aborted && !failure && generation === this.generation;
     let remote: Remote | undefined;
-    remote = await open((reason) => {
-      failure = editorError(reason ?? "disconnected");
+    remote = await open((reason = "disconnected") => {
+      failure = editorError(reason);
       interrupt?.(failure);
       if (!remote || this.current !== remote) return;
       this.subscription?.dispose();
       this.subscription = undefined;
       this.current = undefined;
-      this.changed();
-      if (reason === "disconnected" || reason === "timeout")
-        this.dropped?.(remote.home);
+      this.changed(undefined, { remote, reason });
     });
     let subscription: Subscription | undefined;
     const abort = () => interrupt?.(editorError("disconnected"));
@@ -214,6 +214,10 @@ export class Session {
     this.changed();
     if (previous) await closeRemote(previous);
   }
+}
+
+export function isStarting(config: { state?: unknown } | undefined) {
+  return config?.state === "NOT_RUNNING" || config?.state === "STARTING";
 }
 
 function remoteName(config: unknown, home: string) {

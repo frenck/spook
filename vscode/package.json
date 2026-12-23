@@ -1228,6 +1228,12 @@
         "category": "Spook"
       },
       {
+        "command": "spook.tryAgain",
+        "title": "%command.spook.tryAgain%",
+        "category": "Spook",
+        "icon": "$(debug-restart)"
+      },
+      {
         "command": "spook.manageHomes",
         "title": "%command.spook.manageHomes%",
         "category": "Spook"
@@ -1443,7 +1449,7 @@
         },
         {
           "command": "spook.disconnect",
-          "when": "spook.connected || spook.reconnecting"
+          "when": "spook.hasHome || spook.reconnecting"
         },
         {
           "command": "spook.details",
@@ -1963,7 +1969,11 @@
         },
         {
           "command": "spook.reconnect",
-          "when": "spook.canReconnect || spook.connected || spook.reconnecting"
+          "when": "spook.canReconnect || spook.hasHome || spook.reconnecting"
+        },
+        {
+          "command": "spook.tryAgain",
+          "when": "spook.notAnswering"
         },
         {
           "command": "spook.manageHomes",
@@ -2369,6 +2379,11 @@
         }
       ],
       "view/title": [
+        {
+          "command": "spook.tryAgain",
+          "when": "view =~ /^spook\\.(home|entities|watch|automationRuns|diagnostics)$/ && spook.notAnswering",
+          "group": "navigation@0"
+        },
         {
           "command": "spook.openHomeTerminal",
           "when": "view == spook.home && !isWeb && isWorkspaceTrusted && spook.connected",
@@ -3275,7 +3290,7 @@
         {
           "id": "spook.home",
           "name": "%view.spook.home%",
-          "when": "spook.connected",
+          "when": "spook.hasHome",
           "visibility": "visible",
           "contextualTitle": "Home Assistant"
         },
@@ -3289,7 +3304,7 @@
         {
           "id": "spook.documentOutline",
           "name": "%view.spook.documentOutline%",
-          "when": "spook.connected",
+          "when": "spook.hasHome",
           "visibility": "collapsed",
           "contextualTitle": "Home Assistant"
         },
@@ -3312,28 +3327,28 @@
         {
           "id": "spook.automationRuns",
           "name": "%view.spook.automationRuns%",
-          "when": "spook.connected",
+          "when": "spook.hasHome",
           "visibility": "collapsed",
           "contextualTitle": "Spook"
         },
         {
           "id": "spook.watch",
           "name": "%view.spook.watch%",
-          "when": "spook.connected",
+          "when": "spook.hasHome",
           "visibility": "collapsed",
           "contextualTitle": "Spook"
         },
         {
           "id": "spook.actions",
           "name": "%view.spook.actions%",
-          "when": "spook.connected",
+          "when": "spook.hasHome",
           "visibility": "collapsed",
           "contextualTitle": "Spook"
         },
         {
           "id": "spook.icons",
           "name": "%view.spook.icons%",
-          "when": "spook.connected",
+          "when": "spook.hasHome",
           "visibility": "collapsed",
           "contextualTitle": "Spook",
           "type": "webview"
@@ -3358,17 +3373,22 @@
       {
         "view": "spook.entities",
         "contents": "%welcome.home%",
-        "when": "!spook.connected && !spook.reconnecting"
+        "when": "!spook.hasHome && !spook.reconnecting"
       },
       {
         "view": "spook.entities",
         "contents": "%welcome.reconnect%",
-        "when": "spook.reconnecting"
+        "when": "spook.reconnecting && !spook.notAnswering"
+      },
+      {
+        "view": "spook.entities",
+        "contents": "%welcome.notAnswering%",
+        "when": "spook.notAnswering"
       },
       {
         "view": "spook.diagnostics",
         "contents": "%welcome.diagnostics%",
-        "when": "!spook.connected && !spook.reconnecting"
+        "when": "!spook.hasHome && !spook.reconnecting"
       }
     ],
     "languageModelTools": [

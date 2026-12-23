@@ -15,12 +15,12 @@ export const languages={
   registerCodeActionsProvider(){}, registerHoverProvider(){},
   onDidChangeDiagnostics(fn){this.changed=fn},
 };
-export const window={onDidChangeWindowState(){},onDidChangeVisibleTextEditors(){}};
+export const window={onDidChangeTextEditorSelection(){},onDidChangeActiveTextEditor(){},onDidChangeWindowState(){},onDidChangeVisibleTextEditors(){}};
 export const workspace={
   isTrusted:true,
   getConfiguration:()=>({get:(_,fallback)=>fallback}),
   getWorkspaceFolder:()=>({uri:{scheme:"file"}}),
-  onDidChangeConfiguration(){},onDidOpenTextDocument(){},onDidChangeTextDocument(){},
+  onDidSaveTextDocument(){},onDidChangeConfiguration(){},onDidOpenTextDocument(){},onDidChangeTextDocument(){},
   onDidCloseTextDocument(fn){this.close=fn}
 };
 export const DiagnosticSeverity={Warning:1}, CodeActionKind={QuickFix:"quickfix"},CodeActionTriggerKind={Automatic:2};

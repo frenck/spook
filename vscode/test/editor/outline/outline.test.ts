@@ -1055,6 +1055,35 @@ test("diagnostics refresh clickable problems in the current linked section witho
   assert.ok(h.find("Check One"));
 });
 
+test("the outline of a document stays while its home is away", async (t) => {
+  const h = host(t);
+  const doc = document("/config/arrival.yaml");
+  h.managed(doc);
+  h.activate(doc);
+  await h.ready();
+  const labels = h.roots().map(({ label }) => label);
+  // Something without an outline is active now, like the terminal.
+  window.activeTextEditor = undefined;
+  h.emit("editor", undefined);
+  await h.ready();
+
+  const { home } = h.remote;
+  h.disconnect();
+  h.refresh({ home, name: "Home", since: 0, state: "reconnecting" });
+  assert.deepEqual(
+    h.roots().map(({ label }) => label),
+    labels,
+  );
+  await h.settle();
+  assert.deepEqual(
+    h.roots().map(({ label }) => label),
+    labels,
+  );
+
+  h.refresh();
+  assert.deepEqual(h.roots(), []);
+});
+
 function live(h: ReturnType<typeof host>) {
   const subscriptions: {
     ids: string[];

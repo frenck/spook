@@ -16,6 +16,7 @@ import {
 } from "vscode";
 import { readableKey } from "../home/domain-names.ts";
 import { documentIcons } from "../workspace/icons/document-icons.ts";
+import type { Away } from "../../connection/away.ts";
 import type { Remote } from "../../connection/session.ts";
 import type { ResolveSource } from "../completion/source.ts";
 import type { HomeData } from "../home/home-data.ts";
@@ -80,6 +81,8 @@ export function registerActionBrowser(
   const changes = new EventEmitter<void>();
   let generation = 0;
   let home: HomeData | undefined;
+  let address: string | undefined;
+  let away: Away | undefined;
   let filter = "";
   let timer: ReturnType<typeof setTimeout> | undefined;
   let resolveIcon = documentIcons(undefined);
@@ -351,6 +354,7 @@ export function registerActionBrowser(
     }),
     commands.registerCommand("spook.clearActionFilter", () => redraw("")),
     commands.registerCommand("spook.refreshActions", () => {
+      if (away) return commands.executeCommand("spook.tryAgain");
       home?.invalidateActions();
       refreshDiagnostics?.();
       redraw(filter);
@@ -404,14 +408,20 @@ export function registerActionBrowser(
     },
   );
   return {
-    connect(remote?: Remote, data?: HomeData) {
+    connect(remote?: Remote, data?: HomeData, lost?: Away) {
+      away = lost;
+      // The catalog stays as it was while the home is away.
+      if (lost && home) return;
+
+      const returned = !!remote && remote.home === address;
+      address = remote?.home;
       home = remote && data;
       drop.reset();
       resolveIcon = documentIcons(home?.icons);
       view.message = home
         ? undefined
         : t("Connect to Home Assistant to browse the catalog.");
-      redraw("");
+      redraw(returned ? filter : "");
     },
     refresh: () => redraw(filter, 250),
   };

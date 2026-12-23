@@ -87,7 +87,8 @@ header {
 h1, h2 { margin: 0; font-size: 1.25em; font-weight: 600; }
 code, .detail { display: block; color: var(--muted); margin-top: .25rem; }
 code { font: .94em var(--vscode-editor-font-family); }
-.notes, strong { color: var(--vscode-editorWarning-foreground); }
+[aria-disabled=true] { color: var(--vscode-disabledForeground); border-style: dashed; cursor: default; }
+.notes, #connection, strong { color: var(--vscode-editorWarning-foreground); }
 section { margin-left: .75rem; border-left: 1px solid var(--line); padding-top: 1rem; }
 h2 { display: flex; align-items: center; gap: .5rem; font-size: 1.05em; }
 h2::before { content: ""; flex: 0 0 1rem; border-top: 1px solid var(--line); }
@@ -119,6 +120,7 @@ li::before { content: ""; position: absolute; left: 2rem; top: 0; height: .8rem;
 .node:disabled { cursor: default; }
 .node:enabled:hover { background: var(--vscode-list-hoverBackground); color: var(--vscode-list-hoverForeground); }
 .kind { display: block; text-transform: uppercase; letter-spacing: .07em; font-size: .82em; color: var(--accent); margin-bottom: .3rem; }
+.retry { color: var(--vscode-button-secondaryForeground); background: var(--vscode-button-secondaryBackground); }
 .source { color: var(--accent); align-self: start; margin: 0 .2rem .2rem; }
 @media (max-width: 400px) {
   body { padding-inline: .5rem; }
@@ -132,14 +134,32 @@ const script = () => `
   const vscode = acquireVsCodeApi();
   document.addEventListener("click", event => {
     const button = event.target.closest("button[data-action]");
-    if (!button) return;
+    if (!button || button.getAttribute("aria-disabled") === "true") return;
     const { action, key } = button.dataset;
     vscode.postMessage(key === undefined ? { action } : { action, key });
   });
 
+  // Buttons that need the home stay in place without it, and keep the focus.
+  window.addEventListener("message", ({ data }) => {
+    document.querySelector("#connection").textContent = data.connection;
+    for (const button of document.querySelectorAll("button[data-action]"))
+      button.setAttribute("aria-disabled", String(data.offline));
+  });
+
+  // Every answer is a new page. Bring back the filter and scroll of the same
+  // subject.
+  const subject = document.body.dataset.subject;
+  const saved = vscode.getState();
   const search = document.querySelector("input");
-  if (!search) return;
-  const status = document.querySelector("[role=status]");
+  const remember = () =>
+    vscode.setState({ subject, query: search?.value ?? "", scroll: window.scrollY });
+  function restore() {
+    if (saved?.subject === subject) window.scrollTo(0, saved.scroll);
+    window.addEventListener("scroll", remember);
+    vscode.postMessage({ action: "ready" });
+  }
+  if (!search) return restore();
+  const status = document.querySelector("#matches");
   const branches = Array.from(document.querySelectorAll("section"), section => ({
     section,
     label: section.querySelector("h2 span").textContent.toLowerCase(),
@@ -148,7 +168,7 @@ const script = () => `
       text: item.querySelector(".node").textContent.toLowerCase(),
     })),
   }));
-  search.addEventListener("input", () => {
+  function filter() {
     const query = search.value.trim().toLowerCase();
     let matches = 0;
     for (const { section, label, cards } of branches) {
@@ -162,7 +182,16 @@ const script = () => `
       matches += count;
     }
     status.textContent = !query ? "" : matches === 1 ? ${scriptValue(t("1 match"))} : matches ? ${scriptValue(t("{0} matches", "{0}"))}.replace("{0}", matches) : ${scriptValue(t("No matching relationships."))};
+  }
+  search.addEventListener("input", () => {
+    filter();
+    remember();
   });
+  if (saved?.subject === subject && saved.query) {
+    search.value = saved.query;
+    filter();
+  }
+  restore();
 
   document.addEventListener("keydown", event => {
     if (event.altKey || event.ctrlKey || event.metaKey || event.isComposing) return;
@@ -181,6 +210,14 @@ const script = () => `
 })();
 `;
 
+// Nothing there, nothing readable and no answer are three different things.
+function nothing(coverage: GraphModel["coverage"]) {
+  if (coverage === "failed") return "";
+  return coverage === "partial"
+    ? htmlText("Nothing found in what Spook could read.")
+    : htmlText("No relationships found.");
+}
+
 export function graphHtml(model: GraphModel, nonce: string): string {
   const token = escape(nonce);
   const groups = model.groups.filter((group) => group.rows.length);
@@ -193,7 +230,7 @@ export function graphHtml(model: GraphModel, nonce: string): string {
   <title>X-ray · ${escape(model.title)}</title>
   <style nonce="${token}">${styles}</style>
 </head>
-<body>
+<body data-subject="${escape(model.subtitle)}">
   <nav aria-label="X-ray">
     ${model.back ? `<button data-action="back">← ${htmlText("Back")}</button>` : ""}
     <button data-action="refresh">${htmlText("Refresh")}</button>
@@ -205,8 +242,10 @@ export function graphHtml(model: GraphModel, nonce: string): string {
       <h1>${escape(model.title)}</h1>
       ${model.subtitle ? `<code>${escape(model.subtitle)}</code>` : ""}
     </header>
+    <p id="connection" role="status"></p>
     ${model.notes.length ? `<p class="notes">${model.notes.map(escape).join(" ")}</p>` : ""}
-    <div role="status">${groups.length ? "" : htmlText("No relationships found.")}</div>
+    ${model.retry ? `<button class="retry" data-action="refresh">${htmlText("Try Again")}</button>` : ""}
+    <div id="matches" role="status">${groups.length ? "" : nothing(model.coverage)}</div>
     ${groups.map(branch).join("")}
   </main>
   <script nonce="${token}">${script()}</script>

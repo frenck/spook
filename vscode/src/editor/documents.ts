@@ -32,7 +32,10 @@ import { registerReplacement } from "./targets/refactor/command.ts";
 import { registerCategoryChange } from "./workspace/change-category.ts";
 import { registerDashboardReview } from "./dashboards/editing/review.ts";
 import { registerDashboardEditing } from "./dashboards/editing/editor.ts";
+import type { Away } from "../connection/away.ts";
 import type { ConnectionHost } from "../connection/controller.ts";
+import { tellSidebar } from "./away-notice.ts";
+import { takingItsTime } from "./taking-its-time.ts";
 import { registerConfigurationFiles } from "./shared-files/configuration.ts";
 import { registerSharedBrowser } from "./shared-files/browser.ts";
 import { registerDashboardNavigation } from "./dashboards/navigation.ts";
@@ -90,6 +93,7 @@ import {
   type EditorAPI,
 } from "./drafts/draft.ts";
 import { documentManagement } from "./drafts/manage-editor.ts";
+import { saveLanding } from "./drafts/landing.ts";
 import { registerMerge } from "./drafts/merge-editor.ts";
 import { draftDeparture } from "./drafts/departure.ts";
 import { draftRecovery } from "./drafts/recovery-editor.ts";
@@ -97,6 +101,7 @@ import { draftEdits } from "./drafts/save-editor.ts";
 import { homeData, watchHome, type HomeData } from "./home/home-data.ts";
 import { registerInspection } from "./inspection/inspect-editor.ts";
 import { registerLiveEditor } from "./live/live-editor.ts";
+import { lineEnds } from "./live/line-ends.ts";
 import { registerDefinitions } from "./navigation/definitions.ts";
 import { registerEntityInvestigation } from "./runs/entity-investigation.ts";
 import { registerRunTimeline } from "./runs/timeline.ts";
@@ -113,7 +118,7 @@ import { registerRowEditing } from "./automations/rows/editor.ts";
 import { registerCardFirst } from "./dashboards/card-first/provider.ts";
 import { registerCardWrapping } from "./dashboards/editing/wrap-editor.ts";
 import { registerScriptInputs } from "./scripts/inputs/editor.ts";
-import { registerClosingTags } from "./templates/writing/closing-typing.ts";
+import { closesBlocks } from "./templates/writing/closing-typing.ts";
 import { registerNormalConditions } from "./templates/writing/condition-action.ts";
 import { registerNamedTemplates } from "./templates/writing/named-completion.ts";
 import { registerTargetNames } from "./targets/names/provider.ts";
@@ -129,8 +134,10 @@ import {
 } from "./workspace/document-commands.ts";
 import { registerFiles } from "./workspace/draft-files.ts";
 import { registerExplorer } from "./workspace/home-explorer.ts";
-import { registerLineEnds } from "./yaml/line-end/typing.ts";
-import { registerEnter } from "./yaml/new-line/enter-typing.ts";
+import { finishesLines } from "./yaml/line-end/typing.ts";
+import { registerAfterEnter } from "./yaml/typing/after-enter.ts";
+import { ownChanges } from "./yaml/typing/own-changes.ts";
+import { registerDashes, startsLines } from "./yaml/new-line/enter-typing.ts";
 import { registerAnchorEditing } from "./yaml/anchors/editor.ts";
 import { isJinjaFile } from "./templates/source.ts";
 import { registerTemplateHelp } from "./templates/template-help.ts";
@@ -154,6 +161,7 @@ export function registerDocuments(
   welcomeVisible?: (visible: boolean, source?: string) => void,
 ) {
   let connected: Remote | undefined;
+  let away: Away | undefined;
   let data: HomeData | undefined;
   let editorData: HomeData | undefined;
   let scriptVersion = 0;
@@ -183,7 +191,7 @@ export function registerDocuments(
   const refreshNavigation = registerNavigationChecks(context, projects, lookup);
   function refreshConfiguration() {
     refreshNavigation();
-    refreshOutline();
+    refreshOutline(away);
     targets.refreshConfiguration();
     names.refresh();
     yaml.refreshConfiguration();
@@ -205,7 +213,7 @@ export function registerDocuments(
     },
     connectLinked,
   );
-  registerAutomationTimeline(context, {
+  const updateTimeline = registerAutomationTimeline(context, {
     current,
     lookup,
     source: projects.get,
@@ -243,7 +251,8 @@ export function registerDocuments(
     dataFor,
     linked.resolve,
   );
-  const names = registerTargetNames(targets.resolve);
+  const ends = lineEnds();
+  const names = registerTargetNames(targets.resolve, ends);
   registerRecipes(context, async (doc, forId) => {
     const draft = lookup(doc.uri);
     const source = draft ? undefined : await projects.get(doc);
@@ -281,8 +290,8 @@ export function registerDocuments(
   );
 
   function refreshExplorer() {
-    updateTree(connected, data?.icons);
-    updateRuns(data?.icons);
+    updateTree(connected, data?.icons, away);
+    updateRuns(data?.icons, away);
     mounted.update(connected);
   }
 
@@ -319,7 +328,7 @@ export function registerDocuments(
       };
     },
   );
-  const live = registerLiveEditor(context, lookup, linked.resolve);
+  const live = registerLiveEditor(context, lookup, linked.resolve, ends);
   const fileValidation = registerFileValidation(
     context,
     current,
@@ -334,6 +343,7 @@ export function registerDocuments(
     lookup,
     changed,
     inspection.changed,
+    (doc, draft, before) => seeChange(doc, draft, before),
     () => {
       drafts.refresh();
       refreshNavigation();
@@ -381,7 +391,7 @@ export function registerDocuments(
     isJinjaFile(doc.uri.path)
       ? linked.template(doc)
       : resolveSource(doc, offset);
-  const clearDashboardPreview = registerDashboardPreview(
+  const updateDashboardPreview = registerDashboardPreview(
     context,
     current,
     resolveSource,
@@ -469,13 +479,13 @@ export function registerDocuments(
   const configurationEditor = registerConfiguration(context, projects, {
     onChange: () => {
       live.refreshFiles();
-      fileValidation.refresh();
       yaml.refreshFileTemplates();
       refreshConfiguration();
     },
     onRefresh: async () => {
       await linked.refreshStatus();
       updateTemplateTopic();
+      await fileValidation.refresh();
     },
     onConfigurationCreated: linked.configurationCreated,
     live: linked.resolve,
@@ -538,7 +548,7 @@ export function registerDocuments(
     reveal = true,
   ) {
     if (!remote || connected !== remote || !valid()) return;
-    const item = await api.open(remote.home, ref);
+    const item = await takingItsTime(api.open(remote.home, ref));
     if (connected !== remote || !valid()) return;
     if (expectedKey !== undefined && item.key !== expectedKey)
       throw new Error(t("The saved item changed."));
@@ -613,7 +623,9 @@ export function registerDocuments(
     );
   const revisions = previousRevisions(lookup, sync.display);
   context.subscriptions.push(revisions);
-  const { save, compare, reload, restorePrevious } = draftEdits({
+  const landing = saveLanding(context, current, lookup);
+  const { save, compare, reload, restorePrevious, seeChange } = draftEdits({
+    landed: landing.show,
     keepPrevious: revisions.keepPrevious,
     dataFor,
     globalState: context.globalState,
@@ -741,16 +753,22 @@ export function registerDocuments(
     },
     (visible) => welcomeVisible?.(visible, "spook"),
   );
-  registerOperations(context, current, diagnostics.showLogs, async (doc) => {
-    const folder = folderOf(doc.uri);
-    if (!folder || !linked.linked(folder)) return;
-    const source = await projects.get(doc);
-    if (source)
-      return {
-        ...source,
-        current: () => source.current() && linked.linked(source.folder),
-      };
-  });
+  registerOperations(
+    context,
+    current,
+    diagnostics.showLogs,
+    async (doc) => {
+      const folder = folderOf(doc.uri);
+      if (!folder || !linked.linked(folder)) return;
+      const source = await projects.get(doc);
+      if (source)
+        return {
+          ...source,
+          current: () => source.current() && linked.linked(source.folder),
+        };
+    },
+    () => away,
+  );
   registerDashboardNavigation(context, resolveSource);
   registerLabelChange(context, current, lookup);
   registerFolderEdits(
@@ -898,9 +916,13 @@ export function registerDocuments(
       ? !!lookup(doc.uri)
       : doc.languageId === "spook-yaml" || !!(await projects.get(doc));
 
+  // First, so it knows of every edit before the helpers below look at one.
+  const own = ownChanges(context.globalState);
+  const lines = finishesLines(resolveTemplate, own);
+
   activeDraftChanged();
   context.subscriptions.push(
-    registerInlineDiagnostics(),
+    registerInlineDiagnostics(ends),
     registerTemplateSnippets(resolveTemplate),
     window.onDidChangeActiveTextEditor(activeDraftChanged),
     window.onDidChangeTextEditorSelection(({ textEditor }) => {
@@ -919,19 +941,24 @@ export function registerDocuments(
     navigation,
     registerActionCompletion(lookup, resolveSource, navigation),
     registerRequiredInputs(resolveSource),
-    registerNewLines(recognized),
-    registerEnter(recognized),
+    own,
+    registerNewLines(recognized, own),
+    lines,
+    registerAfterEnter(own, [
+      startsLines(recognized, own),
+      lines.help,
+      closesBlocks(resolveTemplate, own),
+    ]),
+    registerDashes(recognized, own),
     registerRewrites(recognized),
     registerAnchorEditing(recognized),
     registerEntityFirst(resolveSource),
     registerCardFirst(resolveSource),
     registerTemplateHelp(resolveTemplate),
     registerNamedTemplates(resolveTemplate),
-    registerLineEnds(resolveTemplate),
-    registerClosingTags(resolveTemplate),
     registerTemplateBlocks(resolveTemplate),
     registerTemplateComments(recognized),
-    registerYamlPaste(resolveSource),
+    registerYamlPaste(resolveSource, own),
     registerStepWrapping(resolveSource, lookup, files.openNew),
     registerRowEditing(resolveSource),
     registerTriggerBranches(resolveSource),
@@ -997,19 +1024,47 @@ export function registerDocuments(
     command("copyDashboardLink", dashboard("copy"), yamlDashboard("copy")),
     command("duplicateDocument", duplicate),
     command("compareDocument", compare),
+    command("seeChange", sync.seeChange),
     command("resolveChanges", resolveChanges),
     command("validateDraft", validation.manual, fileValidation.manual),
     writeCommand("saveDocument", save),
     command("reloadDocument", reload),
     writeCommand("restorePrevious", restorePrevious),
   );
-  function updateLiveHome(remote?: Remote) {
-    if (connected !== remote) {
-      clearDashboardPreview();
+  // Integrations add what they have one by one while a home starts. What was
+  // read before the end of that is likely incomplete.
+  function homeStarted(remote: Remote) {
+    data?.invalidateTargets();
+    data?.invalidateActions();
+    data?.dashboard.invalidate();
+    refreshExplorer();
+    actions.refresh();
+    diagnostics.update(remote);
+    entities.registryChanged();
+    validation.refreshScriptNotes();
+    yaml.refreshActions();
+    targets.update();
+    names.refresh();
+  }
+
+  function updateLiveHome(remote?: Remote, lost?: Away) {
+    tellSidebar(lost);
+    // Only the retry moved on. Everything on screen stepped back already.
+    if (lost && lost.home === away?.home) {
+      away = lost;
+      return;
+    }
+    if (remote && remote === connected) return homeStarted(remote);
+
+    const previous = (connected ?? away)?.home;
+    const next = (remote ?? lost)?.home;
+    away = lost;
+    if (previous !== next) {
       revisions.clear();
       clearTemplates();
       summary.clear();
       impact.clear();
+      clearBlueprintPreview();
     }
     clearPreviews();
     stopWatching?.();
@@ -1027,19 +1082,24 @@ export function registerDocuments(
         ? draftCatalog(data, remote.home, () => workspace.textDocuments, lookup)
         : undefined;
     refreshExplorer();
-    actions.connect(remote, data);
-    icons.connect(remote, data);
+    actions.connect(remote, data, lost);
+    // The icons are the same with or without a connection.
+    if (!lost) void icons.connect(remote, data);
     updateHandoff?.(remote);
-    updateSharedFiles(remote);
-    updateConfigurationFiles(remote);
-    clearBlueprintPreview();
-    diagnostics.update(remote);
-    entities.connect(remote, data);
+    updateSharedFiles(remote, lost);
+    updateConfigurationFiles(remote, lost);
+    diagnostics.update(remote, lost);
+    entities.connect(remote, data, lost);
+    // A home that dropped out keeps its panels. Signing out or choosing another
+    // home clears them at once.
+    updateTimeline(next);
+    updateDashboardPreview(next);
     linked.changeHome(data);
     recheckFiles?.();
     competing.refresh();
-    refreshOutline();
+    refreshOutline(lost);
     sync.changeHome(remote);
+    landing.refresh();
     validation.refresh();
     fileValidation.reset();
     targets.update();
@@ -1060,6 +1120,7 @@ export function registerDocuments(
         if (
           [
             "automation_reloaded",
+            "scene_reloaded",
             "lovelace_updated",
             "panels_updated",
             "service_registered",
@@ -1069,7 +1130,7 @@ export function registerDocuments(
           drafts.incoming();
         sync.refresh(type, event);
       });
-    live.changeHome(remote);
+    live.changeHome(remote, !!lost);
     yaml.changeHome(remote);
   }
   return {

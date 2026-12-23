@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import type { ExtensionContext, WorkspaceFolder } from "vscode";
+import manifest from "../../../package.json" with { type: "json" };
 import { studioHome } from "../../../src/connection/home.ts";
 import type { Remote } from "../../../src/connection/session.ts";
 import type { ConfigurationSource } from "../../../src/editor/configuration/workspace.ts";
@@ -145,6 +146,34 @@ test("link a selected remote folder without an active file and choose another ho
   assert.equal(h.state.get(key(second)), cabin.home);
   assert.equal(h.state.has(key(first)), false);
   assert.equal(h.binding.matches(h.source(second)), true);
+});
+
+test("linking tells what is sent, when, and which settings turn it off", async () => {
+  const h = host();
+  window.activeTextEditor = { document: first };
+  let detail = "";
+  window.showInformationMessage = async (
+    _message: string,
+    options: { detail: string },
+  ) => {
+    ({ detail } = options);
+  };
+  await h.run("spook.linkConfiguration");
+  assert.match(detail, /sends the automation, script or template/);
+  assert.match(detail, /when you open or change it, also before you save/);
+  assert.doesNotMatch(detail, /optional/i);
+  // The settings it names exist, and are on until somebody turns them off.
+  const settings = Object.assign(
+    {},
+    ...[manifest.contributes.configuration]
+      .flat()
+      .map(({ properties }) => properties),
+  );
+  for (const setting of ["spook.checks.askHome", "spook.live.feedback"]) {
+    assert.ok(detail.includes(setting));
+    assert.ok(![false, "off"].includes(settings[setting].default), setting);
+  }
+  assert.equal(h.state.size, 0);
 });
 
 test("Studio folder links show the app name and retain the exact internal home", async () => {

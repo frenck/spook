@@ -15,6 +15,7 @@ import { aliasAnalysis } from "../yaml/anchors/aliases.ts";
 import { anchorProblems, anchors } from "../yaml/anchors/index.ts";
 import { hasYamlExtension } from "../yaml/anchors/navigation.ts";
 import { syntaxProblems } from "../yaml/syntax-problems.ts";
+import { calmProblems } from "../validation/calm/calm-problems.ts";
 import {
   includeDiagnostics,
   includeSummary,
@@ -133,7 +134,7 @@ export function registerConfiguration(
   const live = options.live ?? (async () => undefined);
   const providers = fileProviders(projects, live, options.current);
   let connection = 0;
-  const problems = syntaxProblems(languages, "spook.includes");
+  const problems = syntaxProblems(languages, calmProblems("spook.includes"));
   const selector = { pattern: "**/*.{yaml,yml}" };
   const buffers = configurationBuffers((uri) => changed(uri, true));
   const watchers = configurationWatchers(
@@ -177,7 +178,10 @@ export function registerConfiguration(
       revisions.get(doc) === revision;
     if (!current()) return;
     providers.update(doc, source);
-    if (!source) return release(doc);
+    if (!source) {
+      problems.delete(doc.uri);
+      return release(doc);
+    }
     const links: Hover[] = [];
     const diagnostics = source.links.flatMap((link) =>
       link.problem
@@ -402,10 +406,7 @@ export function registerConfiguration(
 
   function refreshFolder(folder: WorkspaceFolder) {
     for (const doc of workspace.textDocuments)
-      if (folderOf(doc.uri) === folder) {
-        notes.delete(doc);
-        problems.delete(doc.uri);
-      }
+      if (folderOf(doc.uri) === folder) notes.delete(doc);
     refresh();
   }
 

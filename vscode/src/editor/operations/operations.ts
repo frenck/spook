@@ -9,8 +9,9 @@ import {
   type TextDocument,
   type QuickPickItem,
 } from "vscode";
+import type { Away } from "../../connection/away.ts";
 import type { Remote } from "../../connection/session.ts";
-import { createOperations, type Interaction } from "./flow.ts";
+import { createOperations, realClock, type Interaction } from "./flow.ts";
 import { homeLabel, type Notice } from "./messages.ts";
 import { reloadDomains } from "./reload-context.ts";
 import type { ConfigurationSource } from "../configuration/workspace.ts";
@@ -114,6 +115,7 @@ export function registerOperations(
   current: () => Remote | undefined,
   showDiagnostics?: (remote: Remote) => Promise<void>,
   source?: LinkedSource,
+  away?: () => Away | undefined,
 ) {
   const { checkServerConfig, reloadHome, restartHome } = createOperations(
     current,
@@ -149,6 +151,8 @@ export function registerOperations(
         }
       },
     },
+    realClock,
+    away,
   );
 
   context.subscriptions.push(
