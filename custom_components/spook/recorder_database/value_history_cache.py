@@ -154,7 +154,7 @@ class ValueHistoryEntry:  # pylint: disable=too-many-instance-attributes
         """Read the numbers again, in the background.
 
         A read for the same windows already going on is enough, unless it
-        comes back short. One for windows that are gone makes way.
+        comes back short or empty. One for windows that are gone makes way.
         """
         expected = self.expected_windows(dt_util.utcnow())
         if expected.empty:
@@ -182,6 +182,9 @@ class ValueHistoryEntry:  # pylint: disable=too-many-instance-attributes
                     self.hass, self.entity_id, windows
                 )
             except HistoryNotKnownError as err:
+                # Nothing there yet can be a read that came too early as well.
+                if self.read_again:
+                    continue
                 LOGGER.debug(
                     "Could not read the value history of %s: %s", self.entity_id, err
                 )

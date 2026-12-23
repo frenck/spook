@@ -45,6 +45,8 @@ from tests.recorder_database.conftest import (
 )
 
 if TYPE_CHECKING:
+    from datetime import datetime
+
     from freezegun.api import FrozenDateTimeFactory
 
     from homeassistant.core import HomeAssistant
@@ -196,8 +198,16 @@ async def test_read_again_when_the_recorder_has_new_statistics(
     release()
 
 
+@pytest.mark.parametrize(
+    "end",
+    [
+        pytest.param(LAST_BLOCK + timedelta(minutes=10), id="short"),
+        # The first 5 minutes of today: without them there is nothing at all.
+        pytest.param(local(date(2026, 6, 18)) + timedelta(minutes=5), id="empty"),
+    ],
+)
 async def test_statistics_that_come_in_during_a_read(
-    hass: HomeAssistant, freezer: FrozenDateTimeFactory
+    hass: HomeAssistant, freezer: FrozenDateTimeFactory, end: datetime
 ) -> None:
     """Test a read that missed the new statistics by a moment is done again.
 
@@ -205,17 +215,31 @@ async def test_statistics_that_come_in_during_a_read(
     the recorder says so. Nothing else would read again for 5 minutes.
     """
     entry, release = await async_use_value_history(hass, TEMPERATURE, TODAY, None)
-    now = LAST_BLOCK + timedelta(minutes=10, seconds=3)
+    assert await async_setup_component(hass, "sensor", {})
+    freezer.move_to(end - timedelta(minutes=4))
+    hass.states.async_set(
+        TEMPERATURE,
+        "19",
+        {
+            "device_class": "temperature",
+            "state_class": "measurement",
+            "unit_of_measurement": "°C",
+        },
+    )
+    await async_wait_recording_done(hass)
+
+    now = end + timedelta(seconds=3)
     freezer.move_to(now)
     asked = asyncio.Event()
     arrives = asyncio.Event()
     original = value_history_cache.async_read_values
 
     async def _slow(*args: Any) -> Any:
-        answer = await original(*args)
-        asked.set()
-        await arrives.wait()
-        return answer
+        try:
+            return await original(*args)
+        finally:
+            asked.set()
+            await arrives.wait()
 
     with patch.object(value_history_cache, "async_read_values", _slow):
         with pytest.raises(HistoryNotKnownError):
@@ -228,7 +252,7 @@ async def test_statistics_that_come_in_during_a_read(
         arrives.set()
         await hass.async_block_till_done(wait_background_tasks=True)
 
-    assert entry.async_answer(now).now.end == LAST_BLOCK + timedelta(minutes=10)
+    assert entry.async_answer(now).now.end == end
     release()
 
 
