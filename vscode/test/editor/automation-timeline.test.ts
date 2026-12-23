@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { runInNewContext } from "node:vm";
+import { pageScript } from "./page-script.ts";
 import {
   automationScenario,
   readAutomations,
@@ -238,23 +239,20 @@ test("the timeline page keeps its choice and does not repeat what it said", () =
   };
   const messages: unknown[] = [];
   let receive!: (event: { data: unknown }) => void;
-  runInNewContext(
-    timelinePage().match(/<script[^>]*>([\s\S]*?)<\/script>/)![1],
-    {
-      acquireVsCodeApi: () => ({
-        postMessage: (data: unknown) => messages.push(data),
-        getState() {},
-        setState() {},
-      }),
-      document: { querySelector: node, createElement: () => node("new") },
-      scrollTo() {},
-      window: {
-        addEventListener(name: string, handler: typeof receive) {
-          if (name === "message") receive = handler;
-        },
+  runInNewContext(pageScript(timelinePage()), {
+    acquireVsCodeApi: () => ({
+      postMessage: (data: unknown) => messages.push(data),
+      getState() {},
+      setState() {},
+    }),
+    document: { querySelector: node, createElement: () => node("new") },
+    scrollTo() {},
+    window: {
+      addEventListener(name: string, handler: typeof receive) {
+        if (name === "message") receive = handler;
       },
     },
-  );
+  });
   assert.deepEqual(messages, ["ready"]);
 
   const model = compile();

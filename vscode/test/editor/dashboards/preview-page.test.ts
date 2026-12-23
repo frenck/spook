@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { runInNewContext } from "node:vm";
+import { pageScript } from "../page-script.ts";
 import { previewPage } from "../../../src/editor/dashboards/preview-page.ts";
 
 test("dashboard live packets write only changed labels, values and status", () => {
@@ -21,7 +22,7 @@ test("dashboard live packets write only changed labels, values and status", () =
     };
   }
   let receive!: (event: { data: unknown }) => void;
-  const source = previewPage().match(/<script[^>]*>([\s\S]*?)<\/script>/)![1];
+  const source = pageScript(previewPage());
   runInNewContext(source, {
     acquireVsCodeApi: () => ({ postMessage() {}, getState() {} }),
     document: { querySelector: element, createElement: element },
@@ -82,26 +83,23 @@ test("oversized views keep the other tabs available even on first load", async (
   const main = { textContent: "", replaceChildren() {} };
   const messages: unknown[] = [];
   let receive!: (event: { data: unknown }) => void;
-  runInNewContext(
-    previewPage().match(/<script[^>]*>([\s\S]*?)<\/script>/)![1],
-    {
-      acquireVsCodeApi: () => ({
-        postMessage: (data: unknown) => messages.push(data),
-        getState() {},
-      }),
-      document: {
-        querySelector: (tag: string) =>
-          tag === "nav" ? nav : tag === "main" ? main : {},
-        createElement: () => ({ setAttribute() {} }),
-      },
-      window: {
-        scrollTo() {},
-        addEventListener(_: string, handler: typeof receive) {
-          receive = handler;
-        },
+  runInNewContext(pageScript(previewPage()), {
+    acquireVsCodeApi: () => ({
+      postMessage: (data: unknown) => messages.push(data),
+      getState() {},
+    }),
+    document: {
+      querySelector: (tag: string) =>
+        tag === "nav" ? nav : tag === "main" ? main : {},
+      createElement: () => ({ setAttribute() {} }),
+    },
+    window: {
+      scrollTo() {},
+      addEventListener(_: string, handler: typeof receive) {
+        receive = handler;
       },
     },
-  );
+  });
   assert.throws(
     () => previewModel(text, 0),
     (error) => {
@@ -137,31 +135,28 @@ test("a new layout keeps focus and scroll, also in a page that was hidden", () =
   };
   const main = { replaceChildren() {}, append: () => steps.push("card") };
   let receive!: (event: { data: unknown }) => void;
-  runInNewContext(
-    previewPage().match(/<script[^>]*>([\s\S]*?)<\/script>/)![1],
-    {
-      acquireVsCodeApi: () => ({
-        postMessage() {},
-        getState: () => state,
-        setState() {},
-      }),
-      document: {
-        querySelector: (tag: string) =>
-          tag === "nav" ? nav : tag === "main" ? main : {},
-        createElement: () => ({
-          setAttribute() {},
-          append() {},
-          classList: { add() {} },
-        }),
-      },
-      window: Object.assign(page, {
-        scrollTo: (_: number, y: number) => steps.push("scroll " + y),
-        addEventListener(name: string, handler: typeof receive) {
-          if (name === "message") receive = handler;
-        },
+  runInNewContext(pageScript(previewPage()), {
+    acquireVsCodeApi: () => ({
+      postMessage() {},
+      getState: () => state,
+      setState() {},
+    }),
+    document: {
+      querySelector: (tag: string) =>
+        tag === "nav" ? nav : tag === "main" ? main : {},
+      createElement: () => ({
+        setAttribute() {},
+        append() {},
+        classList: { add() {} },
       }),
     },
-  );
+    window: Object.assign(page, {
+      scrollTo: (_: number, y: number) => steps.push("scroll " + y),
+      addEventListener(name: string, handler: typeof receive) {
+        if (name === "message") receive = handler;
+      },
+    }),
+  });
   const data = {
     model: { tabs: ["One"], index: 0, cards: [{ kind: "row", title: "A" }] },
     values: [],
