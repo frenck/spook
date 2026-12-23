@@ -50,7 +50,10 @@ test("a sign-in ends on a page that loads and runs nothing", async (t) => {
   assert.match(body, /You can close this tab/);
   assert.match(body, /<svg/);
   assert.match(body, /prefers-color-scheme:dark/);
-  assert.doesNotMatch(body, /<script|<link|<img|\bsrc=|\bhref=|url\(|\son\w+=/);
+  assert.doesNotMatch(
+    body,
+    /<script|<link|<img|\bsrc=|\bhref=|url\(|\son\w+=/i,
+  );
   // VS Code still has to fetch the tokens, so nothing is connected yet.
   assert.doesNotMatch(body, /connected|private-code/i);
 });
@@ -76,5 +79,5 @@ test("the page speaks the language of VS Code", (t) => {
   initializeTranslations("fr", {
     t: () => `"><script>injected</script>`,
   } as unknown as typeof l10n);
-  assert.doesNotMatch(callbackPage("denied").html, /<script>/);
+  assert.doesNotMatch(callbackPage("denied").html, /<script/i);
 });

@@ -30,6 +30,7 @@ import { execFileSync } from "node:child_process";
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { setTimeout as sleep } from "node:timers/promises";
 import { pathToFileURL } from "node:url";
 
 /* eslint-disable @typescript-eslint/no-explicit-any -- CodeMirror is
@@ -69,12 +70,23 @@ interface Check {
 
 const sources = new Map<string, Promise<string>>();
 
+/** GitHub turns a runner away when it is busy, which is over in a moment. */
+async function patientFetch(url: string): Promise<Response> {
+  for (const seconds of [5, 15, 45]) {
+    const response = await fetch(url);
+    if (response.status !== 429) return response;
+
+    await sleep(seconds * 1000);
+  }
+  return fetch(url);
+}
+
 /** A file of a repository of Home Assistant, fetched once. */
 function githubFile(repository: string, ref: string, path: string) {
   const url = `https://raw.githubusercontent.com/home-assistant/${repository}/${ref}/${path}`;
   let source = sources.get(url);
   if (!source) {
-    source = fetch(url).then((response) => {
+    source = patientFetch(url).then((response) => {
       if (!response.ok) {
         throw new Error(`${path}: ${response.status} from GitHub`);
       }

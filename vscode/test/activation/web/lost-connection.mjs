@@ -100,9 +100,15 @@ await workbench(start, async ({ home, page, command, status, picker }) => {
   const opened = await tabs();
   assert.equal(opened.length, 10, opened.join(", "));
 
-  // Something somebody was in the middle of.
-  const alias = line.filter({ hasText: /^alias:/ }).first();
-  await alias.click();
+  // Not with the mouse: a line can be wider than its half of the window.
+  const focusEditor = () => command("View: Focus Active Editor Group", "");
+
+  // Something somebody was in the middle of, on the first line.
+  await line
+    .filter({ hasText: /^alias:/ })
+    .first()
+    .waitFor();
+  await focusEditor();
   await page.keyboard.press("End");
   await page.keyboard.insertText(" tonight");
   const edited = line.filter({ hasText: "tonight" }).first();
@@ -135,7 +141,7 @@ await workbench(start, async ({ home, page, command, status, picker }) => {
   const focus = await focused();
   const notices = page.locator(".notification-toast");
   await command("Notifications: Clear All Notifications", "");
-  await edited.click();
+  await focusEditor();
 
   for (let drop = 1; drop <= drops; drop++) {
     home.pull();
