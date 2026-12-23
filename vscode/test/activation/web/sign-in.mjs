@@ -60,11 +60,9 @@ await workbench(testHome, async ({ home, page, command, status, picker }) => {
         .filter({ hasText: notice })
         .first();
       await toast.waitFor();
-      await toast.hover();
-      await toast
-        .locator(".codicon-notifications-clear, .codicon-close")
-        .first()
-        .click();
+      // Its close button only shows under the mouse, and a notice that is still
+      // sliding in moves away from it.
+      await command("Notifications: Clear All Notifications", "");
       await toast.waitFor({ state: "hidden" });
     } finally {
       home.allow();
