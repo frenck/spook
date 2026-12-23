@@ -163,7 +163,9 @@ async function checkWorkspace(scheme, host) {
   check(
     !languages
       .getDiagnostics(doc.uri)
-      .some((item) => item.code === "roundtrip.comment"),
+      .some((item) =>
+        ["roundtrip.comment", "roundtrip.note"].includes(item.code),
+      ),
     "File-backed comment flagged as lost",
   );
   const before = doc.getText();

@@ -705,7 +705,11 @@ await workbench(testHome, async ({ home, page, command, status, picker }) => {
         .filter({ hasText: "Keep Draft" })
         .first()
         .click();
-      await status("Apply to Draft");
+      await page
+        .locator(".editor-actions:visible")
+        .getByRole("button", { name: "Save Both Changes" })
+        .first()
+        .waitFor();
       await command("Apply to Draft");
       await page
         .locator(".monaco-diff-editor:visible")
@@ -822,6 +826,29 @@ await workbench(testHome, async ({ home, page, command, status, picker }) => {
       console.log(
         "Compared a stale dashboard draft without overwriting a sibling edit",
       );
+    }
+    if (kind === "Script") {
+      await replaceEnd("Updated", "Updated twice");
+      await home.changeMode(kind, "queued");
+      await page.keyboard.press("ControlOrMeta+s");
+      const both = page
+        .locator(".editor-actions:visible")
+        .getByRole("button", { name: "Save Both Changes" })
+        .first();
+      await both.waitFor();
+      // Seeing them together saves nothing yet.
+      assert.equal(await home.read(kind), "Updated");
+      await both.click();
+      for (
+        let i = 0;
+        i < 60 && (await home.read(kind)) !== "Updated twice";
+        i++
+      )
+        await delay(200);
+      assert.equal(await home.read(kind), "Updated twice");
+      assert.equal(await home.readMode(kind), "queued");
+      await line.filter({ hasText: "mode: queued" }).first().waitFor();
+      console.log("Saved both changes to a script after reviewing them");
     }
     if (kind === "Automation") {
       await command("Pin in Home");

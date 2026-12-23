@@ -2,7 +2,7 @@ import { isMap, isScalar, isSeq, type YAMLMap } from "yaml";
 import { rowLines, rowsAtIndent, type Rows } from "../../yaml/selected-rows.ts";
 import type { Reshaped } from "./plan.ts";
 
-const settings = ["alias", "enabled", "continue_on_error"];
+const settings = ["alias", "note", "enabled", "continue_on_error"];
 
 function pair(row: YAMLMap, name: string) {
   return row.items.find(({ key }) => isScalar(key) && key.value === name);

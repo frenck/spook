@@ -42,8 +42,8 @@
     },
     {
       "id": "checks-while-you-type",
-      "hash": "5ae92b6392b62d15",
-      "source": "03882ea52264f2a9",
+      "hash": "69b5df4177d1ba13",
+      "source": "e17f87e2d57d861c",
       "glossary": {
         "action": "アクション",
         "automation": "オートメーション",
@@ -112,8 +112,8 @@
     },
     {
       "id": "drafts-and-dashboards",
-      "hash": "890280f2663517d1",
-      "source": "cf7a27580c12f4d7",
+      "hash": "92bde17814711601",
+      "source": "832cdcda6ad8d22c",
       "glossary": {
         "dashboard": "ダッシュボード"
       },

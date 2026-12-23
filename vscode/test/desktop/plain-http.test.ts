@@ -11,10 +11,10 @@ const stub =
   encodeURIComponent(`
   export const commands = { registerCommand(name, run) { commands[name] = run; } };
   export const env = {}, window = {}, workspace = {}, shared = {};
-  export const ProgressLocation = {}, QuickPickItemKind = {}, Uri = { parse: value => value };
+  export const ProgressLocation = {}, QuickPickItemKind = {}, UIKind = { Desktop: 1, Web: 2 }, Uri = { parse: value => value, joinPath: () => ({ fsPath: "/nowhere" }) };
   export const register = (context, host) => {
     shared.host = host;
-    return { disconnect() {}, depart: (home, action, leave) => leave() };
+    return { disconnect() {}, async forgetVersions(home) { (shared.forgotten ??= []).push(home); }, depart: (home, action, leave) => leave() };
   };
   export const registerTerminal = {}, desktopSocket = {}, registerHandoff = {}, desktopMcp = {},
     clearHomePins = async () => {}, connectionUI = {}, CancellationTokenSource = {};

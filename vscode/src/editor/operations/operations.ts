@@ -16,6 +16,7 @@ import { homeLabel, type Notice } from "./messages.ts";
 import { reloadDomains } from "./reload-context.ts";
 import type { ConfigurationSource } from "../configuration/workspace.ts";
 import { groupReloads, type ReloadTarget } from "./reloads.ts";
+import { savedReload, type HomeFiles } from "./saved-reload.ts";
 
 type ReloadItem = QuickPickItem & {
   target?: ReloadTarget;
@@ -116,11 +117,19 @@ export function registerOperations(
   showDiagnostics?: (remote: Remote) => Promise<void>,
   source?: LinkedSource,
   away?: () => Away | undefined,
+  home: HomeFiles = { folder: () => undefined, project: async () => undefined },
 ) {
-  const { checkServerConfig, reloadHome, restartHome } = createOperations(
+  const saved = savedReload(context, current, home, {
+    reload: (services) => operations.reloadServices(services),
+    choose: () => operations.reloadHome(),
+    restart: () => operations.restartHome(),
+  });
+  const operations = createOperations(
     current,
     {
       ...interaction,
+      reloading: saved.reloading,
+      restarting: saved.restarting,
       async pickReload(remote, targets) {
         const context = await suggestion(source).catch(() => undefined);
         if (remote !== current()) return;
@@ -156,8 +165,12 @@ export function registerOperations(
   );
 
   context.subscriptions.push(
-    commands.registerCommand("spook.checkServerConfig", checkServerConfig),
-    commands.registerCommand("spook.reloadHome", reloadHome),
-    commands.registerCommand("spook.restartHome", restartHome),
+    commands.registerCommand(
+      "spook.checkServerConfig",
+      operations.checkServerConfig,
+    ),
+    commands.registerCommand("spook.reloadHome", operations.reloadHome),
+    commands.registerCommand("spook.restartHome", operations.restartHome),
   );
+  return saved;
 }

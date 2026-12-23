@@ -53,12 +53,16 @@
     },
     {
       "id": "drafts-and-saving",
-      "hash": "861dcb1838aba30d",
-      "source": "68e45767f614b3a0",
+      "hash": "6aa453bb702e0719",
+      "source": "434335f6e3c45f46",
       "glossary": {
         "File": "File",
         "Save": "Salva",
-        "scene": "scena"
+        "action": "azione",
+        "condition": "condizione",
+        "scene": "scena",
+        "trigger": "attivazione",
+        "list": "lista"
       },
       "model": "manual",
       "date": "2026-12-23"
@@ -83,8 +87,8 @@
     },
     {
       "id": "new-duplicate-rename-delete",
-      "hash": "5bd37efeb1e7c563",
-      "source": "6840a68f977b5ca8",
+      "hash": "65ae7c237c55863c",
+      "source": "440ade836c233d29",
       "glossary": {
         "Automations": "Automazioni",
         "Scripts": "Script",
@@ -108,10 +112,13 @@
     },
     {
       "id": "drafts-that-survive",
-      "hash": "470a01cccb39eb2f",
-      "source": "424aabb5d87d1801",
+      "hash": "a0f0227ed31ba1a7",
+      "source": "cc46d5adbf4170b3",
       "glossary": {
         "automation": "automazione",
+        "dashboard": "plancia",
+        "scene": "scena",
+        "script": "script",
         "sidebar": "barra laterale",
         "list": "lista",
         "number": "numero"

@@ -126,6 +126,7 @@ async def test_compatibility(
             "debug.scope",
             "target.registry",
             "icons.catalog",
+            "editor.notes",
             "editor.handoff",
             "editor.web_handoff",
             "editor.search_scenes",

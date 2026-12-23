@@ -22,6 +22,7 @@ export class Disposable {}
 export class Range {}
 export class Selection {}
 export class WorkspaceEdit {}
+export class TabInputText {}
 export class EventEmitter {fire(){}}
 export class Uri {
   static from(fields){return Object.assign(new Uri(),fields)}
@@ -42,10 +43,10 @@ export const workspace={
     const provider=()=>this.provider;
     const clean=text;
     const doc={uri,languageId:"spook-yaml",version:1,isClosed:false,isDirty,getText:()=>text,
-      type:(next)=>{text=next;doc.version++;doc.isDirty=true;this.typed({document:doc})},
-      dirty:()=>{doc.isDirty=true;this.typed({document:doc})},
+      type:(next)=>{text=next;doc.version++;doc.isDirty=true;this.typed({document:doc,contentChanges:[{}]})},
+      dirty:()=>{doc.isDirty=true;this.typed({document:doc,contentChanges:[]})},
       // Revert File reads the file while the document is still unsaved.
-      revert:async()=>{text=new TextDecoder().decode(await provider().readFile(uri));doc.isDirty=false;this.typed({document:doc})},
+      revert:async()=>{text=new TextDecoder().decode(await provider().readFile(uri));doc.isDirty=false;this.typed({document:doc,contentChanges:[{}]})},
       async save(){
         // FileService.validateWriteFile: a newer file of the same size passes.
         const stat=await provider().stat(uri);
@@ -56,7 +57,7 @@ export const workspace={
       // it is still writing a newer one.
       undoDuringSave:async()=>{
         const saving=provider().writeFile(uri,new TextEncoder().encode(text),{create:true,overwrite:true});
-        text=clean;doc.version++;doc.isDirty=false;this.typed({document:doc});
+        text=clean;doc.version++;doc.isDirty=false;this.typed({document:doc,contentChanges:[{}]});
         await saving;
         this.saved(doc)}};
     this.textDocuments.push(doc);
@@ -140,6 +141,11 @@ function setup() {
       rejected: async () => {},
       compareOriginal: async () => {},
       landed() {},
+      keepVersion() {},
+      putBack: { review: async () => {} },
+      combine: async () => false,
+      unanswered: async () => undefined,
+      kept() {},
     });
     return { files, save };
   };
@@ -433,3 +439,92 @@ for (const gone of [false, true])
       assert.equal(files.lookup(uri)?.key, "43");
     },
   );
+
+const monday = Date.parse("2026-12-07T09:00:00");
+const hour = 3_600_000;
+
+async function editTimes(files: ReturnType<ReturnType<typeof setup>["start"]>) {
+  const { found } = await files.files.localChanges(new Map());
+  return found.map(({ edited }) => edited);
+}
+
+test("only typing changes when a draft was edited", async (t) => {
+  t.mock.timers.enable({ apis: ["Date"], now: monday });
+  const house = setup();
+  const first = house.start();
+  const uri: Uri = await first.files.attach(home, ref, house.saved());
+  const doc = await workspace.openTextDocument(uri);
+  await settle();
+  doc.type(render(house.saved().config).replace("Hall", "My edit"));
+  assert.deepEqual(await editTimes(first), [monday]);
+
+  // Auto Save keeps the draft an hour later, and once more without an edit.
+  t.mock.timers.setTime(monday + hour);
+  assert.ok(await doc.save());
+  await settle();
+  assert.deepEqual(await editTimes(first), [monday]);
+  doc.dirty();
+  assert.ok(await doc.save());
+  await settle();
+  assert.deepEqual(await editTimes(first), [monday]);
+
+  // Another window, or this one after a reload, reads the same draft.
+  t.mock.timers.setTime(monday + 2 * hour);
+  const second = house.start();
+  assert.deepEqual(await editTimes(second), [monday]);
+  const [entry] = (await second.files.localChanges()).found;
+  const reopened = await second.files.reopenLocal(entry);
+  await settle();
+  assert.deepEqual(await editTimes(second), [monday]);
+
+  (reopened as unknown as typeof doc).type("alias: Another edit\n");
+  assert.deepEqual(await editTimes(second), [monday + 2 * hour]);
+});
+
+test("typing that comes back after a window reload keeps its time", async (t) => {
+  t.mock.timers.enable({ apis: ["Date"], now: monday });
+  const house = setup();
+  const { uri, backup } = await typedThenReloaded(house);
+  await settle();
+
+  t.mock.timers.setTime(monday + 24 * hour);
+  const second = house.start();
+  const doc = workspace.document(uri, backup, true);
+  await settle();
+  assert.deepEqual(await editTimes(second), [monday]);
+  assert.ok(await doc.save());
+  assert.deepEqual(await editTimes(second), [monday]);
+});
+
+test("typing that comes back without a time has no time", async (t) => {
+  t.mock.timers.enable({ apis: ["Date"], now: monday });
+  const house = setup();
+  const { uri, backup } = await typedThenReloaded(house);
+  await settle();
+  for (const [key, value] of house.state)
+    if (value && typeof value === "object" && "edited" in value) {
+      const { edited: _, ...rest } = value;
+      house.state.set(key, rest);
+    }
+
+  const second = house.start();
+  const doc = workspace.document(uri, backup, true);
+  await settle();
+  assert.deepEqual(await editTimes(second), [undefined]);
+  assert.ok(await doc.save());
+  assert.deepEqual(await editTimes(second), [undefined]);
+});
+
+test("a new version from Home Assistant is not an edit", async (t) => {
+  t.mock.timers.enable({ apis: ["Date"], now: monday });
+  const house = setup();
+  const { files } = house.start();
+  const uri: Uri = await files.attach(home, ref, house.saved());
+  const doc = await workspace.openTextDocument(uri);
+  await settle();
+  const draft = files.lookup(uri)!;
+  house.remoteEdit({ alias: "Changed elsewhere", triggers: [] });
+  assert.ok(draft.receive(house.saved(), doc.getText(), false));
+  await doc.revert();
+  assert.equal(files.lastEdited(doc, draft), undefined);
+});

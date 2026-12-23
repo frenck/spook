@@ -20,6 +20,8 @@ export function accountGuard(
   active: (home: string) => boolean,
   confirm: (home: string, name: string, legacy: boolean) => Promise<boolean>,
   switched?: (home: string) => void,
+  // Whoever signed in, also when this workspace keeps another account.
+  signedIn?: (home: string, account: string) => void,
 ) {
   let pending = Promise.resolve();
   return async function check(
@@ -41,6 +43,8 @@ export function accountGuard(
       throw editorError("invalid_response");
     const key = "spook.account." + (await fingerprint(home));
     const id = await fingerprint(home, user.id);
+    if (!current()) return;
+    signedIn?.(home, id);
     // Serialize the check and binding across overlapping reconnect attempts.
     const change = pending.then(async () => {
       if (!current()) return;

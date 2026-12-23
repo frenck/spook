@@ -55,9 +55,9 @@ export async function checkLateReply(page, home, journal) {
     const diffLines = page.locator(".monaco-diff-editor .view-line:visible");
     await diffLines.filter({ hasText: submitted }).first().waitFor();
     await diffLines.filter({ hasText: original }).first().waitFor();
-    // Restore Locally is an optional notification action. Dismiss it.
+    // Put Back as Draft is an optional notification action. Dismiss it.
     const restore = page.getByRole("button", {
-      name: "Restore Locally",
+      name: "Put Back as Draft",
       exact: true,
     });
     await restore.waitFor();

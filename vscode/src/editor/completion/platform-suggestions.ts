@@ -1,6 +1,7 @@
 import { t } from "../../i18n.ts";
 import { deviceOptions } from "./platform-device.ts";
 import { inputCard, inputValue, operationCard } from "../hover/input-cards.ts";
+import { noteHelp } from "../hover/structure-hover.ts";
 import { triggerOptions } from "../automations/trigger-groups.ts";
 import { targetItems } from "../targets/target-suggestions.ts";
 import { mapping } from "../../protocol/values.ts";
@@ -8,6 +9,7 @@ import {
   inputSuggestions,
   selectorKind,
   selectorOptions,
+  type Field,
 } from "./action-fields.ts";
 import {
   fieldItem,
@@ -30,6 +32,12 @@ function fields(meta: Metadata) {
       if (/^[a-z_][a-z0-9_]*$/.test(name) && mapping(field))
         values.set(name, field);
   return values;
+}
+
+// Home Assistant has no words of its own for this key.
+function described(field: Field): Field {
+  if (field.id !== "note" || field.description) return field;
+  return { ...field, description: noteHelp() };
 }
 
 function platformItem(id: string, meta: Metadata, scope: string): Suggestion {
@@ -160,7 +168,7 @@ export async function platformSuggestions(
     const common = await data.platforms.base(scope);
     const outer = new Map(items.map((id) => [id, {}]));
     return inputSuggestions(outer, existing, common, discriminators(scope)).map(
-      fieldItem,
+      (field) => fieldItem(described(field)),
       mappingItem,
     );
   }
@@ -223,7 +231,7 @@ export async function platformSuggestions(
       (scope === "condition" && platform === "trigger" && field.id === "id")
     )
       field.suggestValues = true;
-    const item = fieldItem(field);
+    const item = fieldItem(section ? field : described(field));
     if (hover === field.id)
       item.card = inputCard(
         scope,

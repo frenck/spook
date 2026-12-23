@@ -330,6 +330,16 @@ const slots: Partial<Record<Section, Fields>> = {
   },
 };
 
+const note: Help = [
+  "Note in the YAML",
+  "Say why this is here. Home Assistant keeps the note with this item, and does nothing with it while running.",
+  blocks,
+];
+
+export function noteHelp() {
+  return t(note[1]);
+}
+
 export const fieldKeys = Object.keys(slots.field!);
 export function fieldHelp(key: string) {
   const description = lookup(slots.field, key)?.[1];
@@ -408,6 +418,11 @@ function help(
       "Give this part of the run a recognizable name in the editor and traces.",
       blocks,
     ];
+  if (
+    ["step", "trigger", "condition", "branch"].includes(slot) &&
+    key === "note"
+  )
+    return note;
   if (["step", "trigger", "condition"].includes(slot) && key === "enabled")
     return [
       "Enabled",

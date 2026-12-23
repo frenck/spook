@@ -23,12 +23,14 @@ export type Landed = {
   loaded: boolean;
   // Typing can go on while Home Assistant saves.
   newer: boolean;
+  // The answer got lost, so Spook looked in the home instead.
+  checked?: "connected" | "reconnected";
 };
 
 // Long enough to read twice, short enough not to be in the way.
 const shown = 10_000;
 
-function savedName(ref: DocumentRef, submitted: string) {
+export function savedName(ref: DocumentRef, submitted: string) {
   const config = parseDraft(submitted, ref.kind);
   const name =
     ref.kind === "dashboard"
@@ -71,6 +73,12 @@ export function saveLanding(
     stop = undefined;
   }
 
+  function proof({ checked }: Landed) {
+    if (checked === "reconnected")
+      return t("Spook checked it after the connection came back.");
+    if (checked) return t("Spook checked it in Home Assistant.");
+  }
+
   function outcome({ remote, ref, loaded, newer }: Landed) {
     if (!loaded) return t("Home Assistant did not confirm that it loaded.");
     if (newer) return t("Newer edits are not saved yet.");
@@ -94,9 +102,9 @@ export function saveLanding(
   function display() {
     if (!landed) return;
     const { doc, remote, name, home, loaded, newer } = landed;
-    const extra = outcome(landed);
+    const extra = [proof(landed), outcome(landed)];
     const sentence = (name: string, home: string) =>
-      [t("Saved {0} to {1}.", name, home), extra].filter(Boolean).join(" ");
+      [t("Saved {0} to {1}.", name, home), ...extra].filter(Boolean).join(" ");
 
     status.text =
       (loaded ? "$(check) " : "$(warning) ") +
@@ -182,5 +190,5 @@ export function saveLanding(
     window.onDidChangeActiveTextEditor(display),
     { dispose: clear },
   );
-  return { show, refresh: display, saysOff };
+  return { show, clear, refresh: display, saysOff };
 }

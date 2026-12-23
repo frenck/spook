@@ -3,6 +3,8 @@ import { registerHooks } from "node:module";
 import test from "node:test";
 import type { TextDocument } from "vscode";
 import type { Draft } from "../../../src/editor/drafts/draft.ts";
+import type { VersionKeeper } from "../../../src/editor/drafts/history/keeper.ts";
+import type { Removal } from "../../../src/editor/drafts/manage-editor.ts";
 
 const stub =
   "data:text/javascript," +
@@ -22,7 +24,7 @@ const { previousRevisions } =
   await import("../../../src/editor/drafts/previous.ts");
 hooks.deregister();
 
-function fixture() {
+function fixture(lasting = false) {
   const uri = () => ({
     scheme: "spook",
     toString: () => "spook://home/hall.yaml",
@@ -34,24 +36,35 @@ function fixture() {
   let enabled = false;
   let forgotten = 0;
   let changes = 0;
+  const recalled: unknown[] = [];
   const draft = {
+    home: "https://house.example/",
+    ref: { kind: "script", id: "script.hall" },
+    key: "hall",
+    revision: "now",
+    hasPrevious: false,
     forgetSuccessfulRevision() {
       forgotten++;
     },
-  } as unknown as Draft;
+    recallPrevious(previous: unknown) {
+      recalled.push(previous);
+      return true;
+    },
+  };
+  const calls: string[] = [];
+  let previous: { text: string; revision: string } | undefined;
+  const keeper = {
+    enabled: () => enabled,
+    lasting,
+    saved: async () => void calls.push("saved"),
+    deleted: async () => void calls.push("deleted"),
+    previous: async () => previous,
+    drop: async () => void calls.push("drop"),
+    leave: (home?: string) => void calls.push("leave " + home),
+  } as unknown as VersionKeeper;
   let change: ((event: unknown) => void) | undefined;
   let tabs: ((event: unknown) => void) | undefined;
   workspace.textDocuments = [doc];
-  workspace.getConfiguration = (scope: string) => {
-    assert.equal(scope, "spook");
-    return {
-      get(key: string, fallback: boolean) {
-        assert.equal(key, "drafts.undoSave");
-        assert.equal(fallback, true);
-        return enabled;
-      },
-    };
-  };
   workspace.onDidChangeConfiguration = (listener: typeof change) => {
     change = listener;
     return {
@@ -72,12 +85,22 @@ function fixture() {
     },
   };
   const history = previousRevisions(
-    (target) => (target.toString() === doc.uri.toString() ? draft : undefined),
+    (target) =>
+      target.toString() === doc.uri.toString()
+        ? (draft as unknown as Draft)
+        : undefined,
     () => changes++,
+    keeper,
   );
   return {
     history,
     doc,
+    draft,
+    calls,
+    recalled,
+    remember(version: typeof previous) {
+      previous = version;
+    },
     forgotten: () => forgotten,
     changes: () => changes,
     enable(value: boolean) {
@@ -128,4 +151,79 @@ test("disabling history and disconnecting clear revisions in open tabs", () => {
   history.dispose();
   assertDisposed();
   assert.equal(forgotten(), 3);
+});
+
+const save = { text: "alias: Hall\n", revision: "now", config: {} };
+const item = {
+  home: "https://house.example/",
+  ref: { kind: "script", id: "script.hall" },
+  key: "hall",
+} as const;
+
+test("in memory, versions go together with the last tab of their item", () => {
+  const { history, doc, enable, close, calls } = fixture();
+  enable(true);
+  history.saved(doc, item, save);
+  assert.deepEqual(calls, ["saved"]);
+  close(0);
+  assert.deepEqual(calls, ["saved"]);
+  close(1);
+  assert.deepEqual(calls, ["saved", "drop"]);
+
+  // Without a tab there is nobody to keep it for.
+  history.saved(doc, item, save);
+  assert.deepEqual(calls, ["saved", "drop"]);
+  history.dispose();
+});
+
+test("on disk, versions stay after the tab closed", () => {
+  const { history, doc, draft, enable, close, calls } = fixture(true);
+  enable(true);
+  history.saved(doc, item, save);
+  close(0);
+  close(1);
+  history.saved(doc, item, save);
+  history.deleted({
+    doc,
+    draft,
+    name: "Hall",
+    text: save.text,
+  } as unknown as Removal);
+  assert.deepEqual(calls, ["saved", "saved", "deleted"]);
+  history.dispose();
+});
+
+test("a tab that opens again gets the version before its last save back", async () => {
+  const { history, doc, draft, enable, remember, recalled, changes } =
+    fixture(true);
+  const previous = { text: "alias: Old\n", revision: "before" };
+  remember(previous);
+  await history.recall(doc);
+  assert.deepEqual(recalled, []);
+
+  enable(true);
+  await history.recall(undefined);
+  draft.hasPrevious = true;
+  await history.recall(doc);
+  assert.deepEqual(recalled, []);
+
+  draft.hasPrevious = false;
+  const before = changes();
+  await history.recall(doc);
+  assert.deepEqual(recalled, [previous]);
+  assert.equal(changes(), before + 1);
+
+  // Turned off while the version was read.
+  const late = history.recall(doc);
+  enable(false);
+  await late;
+  assert.equal(recalled.length, 1);
+  history.dispose();
+});
+
+test("letting go of a home tells the history which one", () => {
+  const { history, calls } = fixture();
+  history.clear("https://house.example/");
+  assert.deepEqual(calls, ["leave https://house.example/"]);
+  history.dispose();
 });

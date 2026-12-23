@@ -52,6 +52,7 @@ function start({
   pick?: () => Promise<{ home: string } | undefined>;
 } = {}) {
   const calls: string[] = [];
+  const ended: string[] = [];
   let grant: () => void;
   workspace.isTrusted = trusted;
   workspace.onDidGrantWorkspaceTrust = (listener: () => void) => {
@@ -96,11 +97,14 @@ function start({
     },
     mounted ? { home: mounted, root: {} as Uri } : undefined,
     () => {},
+    undefined,
+    (home) => void ended.push(home),
   );
   controller.start();
   return {
     ...controller,
     calls,
+    ended,
     trust() {
       workspace.isTrusted = true;
       grant();
@@ -685,4 +689,56 @@ test("a silent socket reconnects without replaying an in-flight save", async (t)
   t.mock.timers.tick(120_000);
   assert.equal(sent.at(-1), "get_config");
   assert.equal(sockets.length, 2);
+});
+
+for (const [reason, revoked] of [
+  ["auth_invalid", true],
+  ["unauthorized", true],
+  ["disconnected", false],
+  ["timeout", false],
+  ["server_too_old", false],
+  [undefined, false],
+] as const) {
+  test(`a connection lost to ${reason} ${revoked ? "ends" : "keeps"} the sign-in`, async () => {
+    let close!: (reason?: string) => void;
+    const controller = start({
+      saved: studioHome,
+      async studio(_version, _contract, closed) {
+        close = closed;
+        return { home: studioHome, client: { close() {} } } as Remote;
+      },
+    });
+    await controller.startup();
+    assert.deepEqual(controller.ended, []);
+    close(reason);
+    assert.deepEqual(controller.ended, revoked ? [studioHome] : []);
+    controller.dispose();
+  });
+}
+
+test("a home that refuses the saved sign-in ends it, one that is away does not", async () => {
+  window.showWarningMessage = async () => undefined;
+  for (const [code, revoked] of [
+    ["auth_invalid", true],
+    ["client_too_old", false],
+  ] as const) {
+    const controller = start({
+      saved: studioHome,
+      async studio() {
+        throw Object.assign(new Error("private"), { code });
+      },
+    });
+    await controller.startup();
+    assert.deepEqual(controller.ended, revoked ? [studioHome] : []);
+  }
+
+  const controller = start({
+    saved: studioHome,
+    async studio() {
+      return { home: studioHome, client: { close() {} } } as Remote;
+    },
+  });
+  await controller.startup();
+  controller.disconnect();
+  assert.deepEqual(controller.ended, []);
 });

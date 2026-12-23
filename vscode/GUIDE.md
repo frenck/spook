@@ -1398,22 +1398,54 @@ Use the diff icon to compare with the saved version, or right-click to discard
 changes after confirmation. A draft marked **Creation unconfirmed** may
 already exist on the home. Check there before creating another copy.
 
-Choose **Check Local Drafts Against Home Assistant** in the view header to
-check the connected home, including closed drafts. The check reads stored
-versions without sending draft text. **Original unchanged** means your
+Each draft says when you last edited it, like **3 weeks ago**, with the newest
+first. Hover over it for the date and time. Opening or comparing a draft does
+not count as an edit. A draft from before Spook kept the time says nothing
+about its age. Spook never removes a draft because it is old.
+
+While you are connected, Spook compares the drafts you can see with your home
+once, by itself. The hover says when it last asked. Choose **Check Local Drafts
+Against Home Assistant** in the view header to ask again, including for closed
+drafts. The check reads stored versions without sending draft text. **Original unchanged** means your
 starting version is still current. **Changed in Home Assistant** lets you
 compare or resolve changes. **Replaced in Home Assistant** means another
 document has taken the same ID. **No longer editable** means Home Assistant
-cannot open the original for editing. In either case, click the warning in
+cannot open the original for editing. In either case, select the warning in
 the status bar or choose **Duplicate as New Draft** in Local Drafts. The
 copy belongs to the original home and stays local until you explicitly save
 it there. You can make the copy while offline.
 
+You can save without a connection. The status bar then says
+**Kept as a draft**, with the name of the home that is not connected. The
+**Save to Home Assistant** button also offers **Connect**. Nothing is sent
+when the home is back. Save again when you are ready.
+
+When you reopen a draft that is more than a week old, the status bar says so
+once, and whether the item changed in your home since. Select it to compare the
+draft with the saved version.
+
 If the connection drops during a save, Home Assistant may already have
-stored your changes. Spook keeps your draft and never retries automatically.
-After reconnecting, choose **Compare with Saved** in the warning. If both
-versions match, **Reload from Home Assistant** clears the local copy. If
-you’ve made more edits, review the differences before resolving them.
+stored your changes. The status bar says **Save unconfirmed**. Spook keeps
+your draft, and reads the item once when the same home is back:
+
+- Your changes are there: the draft counts as saved, and Spook says how it
+  knows. That does not tell whether Home Assistant loaded them. Edits you made
+  since stay a draft.
+- The version from before is still there: Spook says that it was not saved.
+  Select **Save to**, with the name of your home, to save it. Spook never does
+  that by itself.
+- Something else is there: choose **Resolve Changes…** or
+  **Compare with Saved**.
+- Spook could not read it: choose **Compare with Saved** before you save again.
+
+This also works when you closed the tab. After reloading the window, Spook
+only knows the draft. If the home has the same content, it is no longer a
+draft. Otherwise it stays one.
+
+A new dashboard is looked up at the address you gave it. A new automation,
+script or scene gets its ID from Home Assistant, and a lost answer takes that
+with it. It stays **Creation unconfirmed**. Check Home Assistant before you
+create another copy.
 
 Use **Spook: Open Local Draft…** or **Local Drafts** in the
 Home Assistant sidebar to find unpublished work in this workspace, even after
@@ -1424,7 +1456,9 @@ If homes share a hostname and port, the list numbers them to match the
 Local Drafts view. These numbers reflect the current list and can change
 when you remove drafts.
 
-In Studio Code Server, reopen the same app, VS Code profile and folder.
+In Studio Code Server, these drafts are kept in this browser. Save them before
+you reinstall or update the app. **Local Drafts** says the same while there are
+drafts. To find them again, reopen the same app, VS Code profile and folder.
 [Supervisor stores the app’s Ingress path](https://github.com/home-assistant/supervisor/blob/main/supervisor/apps/app.py)
 separately from [browser sessions](https://github.com/home-assistant/supervisor/blob/main/supervisor/ingress.py).
 After signing in again, open Studio through the same Home Assistant
@@ -1452,16 +1486,40 @@ editor. It never writes to Home Assistant. Older recovery copies without
 an original still support **Compare with Saved** and **Reload from Home Assistant**
 when connected.
 
-You can undo a successful save. Spook keeps one previous configuration
-per open managed draft in memory. It contains the values stored in Home
-Assistant and may include sensitive data. Closing the last draft tab,
-disconnecting or turning off `spook.drafts.undoSave` clears this history.
-Close any open comparison tabs separately.
+You can undo a successful save. Run **Spook: Undo Last Save…**, or select
+the message about your save in the status bar, to compare the saved
+configuration with its predecessor. Choose **Put Back as Draft** to bring it
+back as a draft. Spook rechecks the saved revision first. Review the
+result, then save separately to publish it. On the desktop this also works
+after you closed the tab and opened it again.
 
-Run **Spook: Undo Last Save…**, or select the message about your save
-in the status bar, to compare the saved configuration with its predecessor. Choose **Restore Locally** to bring it back as a
-draft. Spook rechecks the saved revision before restoring. Review the
-result, then save separately to publish it.
+**Spook: Earlier Versions…** goes further back. It is in the menu of an item in
+the sidebar, in the menu of the editor and in the Command Palette. The list
+starts with the newest version. It says when it was saved, and what changed
+when Spook knows that. Select a version to compare it with what Home Assistant
+has now, and choose **Put Back as Draft** to continue with it. Nothing changes in
+your home until you save. Spook asks before it replaces edits in your draft.
+
+- **What is kept:** what you save, what was there before your first save, and
+  what Spook found when something else had changed the item. This is for
+  automations, scripts, scenes and dashboards that Home Assistant stores, not
+  for files. It can include sensitive data.
+- **Where:** on the desktop in encrypted files on this computer only. They are
+  not in Settings Sync. In a browser, in Studio Code Server and in a remote
+  window, versions are only in memory.
+- **How long:** the last 100 versions of each item, up to 64 MB in total and
+  16 MB for one item. The oldest go first. In memory, versions go when you
+  close the last tab of the item or disconnect.
+- **How to get rid of it:** sign out of the home, forget it, or turn off
+  `spook.drafts.undoSave`. A sign-in that Home Assistant ended, or another
+  account at the same address, deletes them as well. Disconnecting keeps the
+  versions on the desktop.
+
+Without a connection the list still works. Spook then compares with your draft,
+or only shows the version when no draft is open. Run the command without
+an open item to choose from everything that has versions, deleted items
+included. A version of a deleted item opens as a new draft.
+Close any open comparison tabs separately.
 
 If Home Assistant stores a change but reloading fails, the same command
 works independently of this setting. Spook keeps the previous revision in
@@ -1473,20 +1531,31 @@ Home Assistant saves the parsed values and can change the formatting. A
 hash inside quoted text or a block of template text stays part of the value.
 These warnings do not apply to ordinary YAML files.
 
+Home Assistant does keep a `note` with each trigger, condition, action and
+option of a choose. A comment that clearly belongs to one of those gets a quiet
+**Home Assistant won’t keep this** instead of a warning, once your cursor leaves
+it. Use the lightbulb or the hover and choose **Keep as Note** to move the text
+into the note. A note that is there already gets another line. A comment at the
+top of the file can become the description, when there is none yet. Undo once to
+get the comment back, and Spook leaves that spot alone. YAML that was switched
+off with a `#` stays a comment.
+
 Paste YAML with anchors in a managed draft, and the **Quick Fix** on an anchor or
 alias writes all of them out. The result means the same, and survives the save.
 
 Before saving to a managed object, Spook warns about new comments, anchors
-and YAML directives Home Assistant will discard. You can acknowledge those
-specific changes for this object. Auto Save keeps the draft locally without
-asking.
+and YAML directives Home Assistant will discard. It says which comments can stay
+as a note or description, and **Keep as Notes and Save** moves those first. You
+can acknowledge the specific changes for this object instead. Auto Save keeps
+the draft locally without asking.
 
 ## Inline diagnostics
 
 A problem you are just making waits. Spook says nothing about the line you are
 typing on until you leave it, or stop typing for two seconds. A problem that was
 there already stays where it is. Saving, or running a check yourself, shows
-everything at once.
+everything at once. What is said about a comment you are writing waits until
+you leave it, also when you pause or save.
 
 Spook shows one message beside each affected line. Errors take priority over
 warnings. Open **Problems** for the full list. Spook leaves inline messages
@@ -1530,14 +1599,22 @@ select **Changed in Home Assistant** in the status bar to review a merge, or
 run **Spook: Resolve Changes…**. Use **Spook: Compare with Saved** to see the
 full differences.
 
-Spook combines independent field edits. If both sides changed the same
-field, choose which value to keep. Ordered lists such as action sequences
-stay together. Older drafts without an original version require choosing
-a whole document.
+Spook combines edits to different things, like a new name on one side and a
+changed action on the other. If you save such a draft, Spook does not save it
+yet. It opens **Saved ↔ Proposed draft**: what the home has now, next to the
+two together.
 
-Review **Saved ↔ Proposed draft** and choose **Apply to Draft** to update
-the local YAML. Closing the preview cancels the merge. Save separately to
-publish. If either version changes during review, start again from the draft.
+Select **Save Both Changes** in the title of that tab, or run it from the
+Command Palette. Spook reads the home once more, puts the result in your draft
+and saves it. If the home changed again, nothing is saved and you see the new
+combination. **Apply to Draft**, in the menu of the same title, only updates
+your draft. Closing the tab changes nothing.
+
+If both sides changed the same thing, choose which value to keep. You then get
+the same tab with the same button. A list is one thing: triggers, conditions,
+actions and the views of a dashboard are never mixed. Spook also asks when two
+edits could affect each other, like a changed trigger and an action that uses
+it. Older drafts without an original version require choosing a whole document.
 
 ## Create and duplicate
 
@@ -1577,6 +1654,12 @@ asking. **Review References** cancels deletion and opens the matches.
 Dynamic references and unmanaged files can be missed. Save or reload pending
 edits before either operation. A newer revision in Home Assistant blocks
 the operation.
+
+After deleting, choose **Keep as Draft** in the message to open the deleted YAML as
+a new draft. VS Code moves the message to the bell in the status bar after a
+few seconds, where it stays until you answer or close it. A new item can get
+another ID, and what used the old one does not find it by itself. On the
+desktop, **Spook: Earlier Versions…** has the deleted version too.
 
 ## Editing
 
@@ -1712,12 +1795,12 @@ same order there.
 | `spook.checks.namesAndFields`          | On        | Hide warnings about names, fields, targets and values.                            |
 | `spook.checks.oldSyntax`               | On        | Hide legacy key warnings while keeping quick fixes.                               |
 | `spook.checks.deviceTriggers`          | On        | Hide device trigger warnings independently.                                       |
-| `spook.cleanup.managedComments`        | On        | Hide comment warnings during editing. Save review still checks for lost comments. |
+| `spook.cleanup.managedComments`        | On        | Hide the messages about comments. **Keep as Note** and the review on saving stay. |
 | `spook.checks.besideLine`              | `all`     | Show only errors beside the line, or nothing.                                     |
 | `spook.yaml.autoSelectLanguage`        | On        | Choose Home Assistant YAML when opening recognized local files.                   |
 | `spook.yaml.format`                    | `all`     | Format only the YAML, or leave files to another formatter.                        |
 | `spook.debug.enabled`                  | On        | Turn off live debugging.                                                          |
-| `spook.drafts.undoSave`                | On        | Do not remember what was there before a save.                                     |
+| `spook.drafts.undoSave`                | On        | Do not keep earlier versions, and delete those that are there.                    |
 | `spook.ai.editorTools`                 | On        | Keep AI tools away from editor summaries and proposals.                           |
 | `spook.mcp.enabled`                    | On        | Do not offer the MCP server of your home.                                         |
 | `spook.reviews.enabled`                | On        | Skip the invitation to write a review.                                            |
@@ -1761,7 +1844,12 @@ corrections to misspelled options from the connected home's schema.
 Hover over an entity for its name, current value and last change. Spook
 uses the home's icon when available and includes location and numeric
 limits when known. Action, trigger and condition hovers use the connected
-home's descriptions and required fields.
+home's descriptions and required fields. When you are an administrator, notes
+somebody kept in Spook about an entity, device, area, floor or label follow
+below, with who wrote them and when. The hover shows the newest two and says how
+many more there are. Hover over the `alias:` at the top of an automation or
+script for the notes about the whole of it. These notes live in Spook. A `note:`
+in your YAML is part of the automation or script itself.
 
 ## YAML tools
 
@@ -2796,7 +2884,8 @@ Use **Manage Saved Homes…** on desktop to rename a connection, sign out or
 forget a session. Signing out revokes the session in Home Assistant. Forgetting
 removes it from this device only. Other desktop windows using that saved
 sign-in disconnect when VS Code reports its removal or replacement. Stored
-drafts stay in their workspaces.
+drafts stay in their workspaces. Both delete the earlier versions of the items
+of that home from this computer.
 
 Before sign-out or forgetting a home, Spook checks for unpublished drafts
 for that home in this workspace, including closed tabs. **Review Drafts**
@@ -3213,8 +3302,22 @@ home, even if you are editing just one package. Reload uses files already
 on the server. It does not upload local edits. Check the home and scope in
 the confirmation before continuing.
 Review **Repairs and Logs** for problems after a reload.
-**Cancel** stops waiting for a check, reload or restart. Home Assistant may
-still finish what it was asked to do.
+**Cancel** stops waiting for a check or restart. Home Assistant may still
+finish what it was asked to do.
+
+Saving a YAML file does not make Home Assistant read it. After a save on the
+home itself, through **Open Remote Configuration…** or in the `/config` folder
+of Studio Code Server, the status bar says that Home Assistant has not read it
+yet, with the reload it needs. Select it, and Spook asks for confirmation as
+usual. Some parts only load when Home Assistant starts, so then it offers a
+restart. When Spook cannot tell which of the two, it opens the list of reloads.
+A file with a YAML error gets no reload, only the way to the error. Dashboard
+files and files that nothing includes need neither, so Spook says nothing.
+Several saves share one message. It goes away once Home Assistant read the
+files, or when you run **Spook: Dismiss Reload Message**.
+
+Spook stays silent for other folders on your computer, linked or not. It cannot
+tell whether such a folder is the one your home uses or a separate checkout.
 
 **Spook: Restart Home Assistant…** asks for confirmation, then waits for
 the same home to return. It says the home is back once Home Assistant has

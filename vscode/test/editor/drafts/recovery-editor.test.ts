@@ -345,3 +345,32 @@ test("original comparison and revert show only the home host", async () => {
     "Restore the original text from one.example. Home Assistant will not be changed.",
   ]);
 });
+
+test("the picker says when a draft was edited, and only when that is known", async () => {
+  const now = Date.now();
+  const entry = {
+    home: "https://one.example/",
+    ref: { kind: "script", id: "script.hall" },
+    dirty: false,
+    name: "Hall",
+  };
+  const files = {
+    lookup: () => undefined,
+    localChanges: async () => ({
+      unreadable: 0,
+      found: [
+        { ...entry, id: "a", key: "a", edited: now - 22 * 86_400_000 },
+        { ...entry, id: "b", key: "b" },
+      ],
+    }),
+  } as unknown as DraftFiles;
+  let details: (string | undefined)[] = [];
+  window.showQuickPick = (items: QuickPickItem[]) => {
+    details = items.map((item) => item.detail);
+  };
+  await draftRecovery(files, () => {}).pick();
+  assert.deepEqual(details, [
+    "script · script.hall · Kept as a draft · 3 weeks ago",
+    "script · script.hall · Kept as a draft",
+  ]);
+});

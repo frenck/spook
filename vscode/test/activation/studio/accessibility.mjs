@@ -167,8 +167,7 @@ export async function checkAccessibleChecks(page) {
   await runCommand(page, "Home Assistant: Focus on Local Drafts View");
   await picker.waitFor({ state: "hidden" });
   const draft = page.getByRole("treeitem", {
-    name: "Hallway lighting, automation.hallway_lighting, Unsaved changes, Automation",
-    exact: true,
+    name: /^Hallway lighting, automation\.hallway_lighting, .*Unsaved changes, Automation/,
   });
   await draft.waitFor();
   await page

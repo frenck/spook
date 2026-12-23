@@ -6,6 +6,7 @@ import {
   type TextDocument,
   type Uri,
 } from "vscode";
+import { noteCode } from "../../roundtrip/losses.ts";
 import { movedRange, sameRange, type Change } from "./moved-range.ts";
 import { writtenLines } from "./written-lines.ts";
 
@@ -18,6 +19,10 @@ type Page = {
   // The latest answer, while part of it waits for somebody to finish a line.
   latest?: Diagnostic[];
 };
+
+// What a comment loses is only worth saying once somebody is done with it. A
+// moment without typing, or a save on the way, does not tell that.
+const untilLeft = new Set<Diagnostic["code"]>([noteCode]);
 
 const collections = new Set<{ finish(uri: Uri): void }>();
 
@@ -46,7 +51,12 @@ export function calmProblems(name: string) {
   // findings must not bring them back.
   const outdated = new WeakSet<Diagnostic>();
   let writing:
-    | { key: string; lines: number[]; timer: ReturnType<typeof setTimeout> }
+    | {
+        key: string;
+        lines: number[];
+        timer: ReturnType<typeof setTimeout>;
+        paused?: boolean;
+      }
     | undefined;
 
   function publish(page: Page, next: Diagnostic[]) {
@@ -57,6 +67,7 @@ export function calmProblems(name: string) {
   // What an unfinished line may have caused: a problem on it, or a YAML error
   // further on, where the parser gave up.
   function waits({ code, range }: Diagnostic, lines: number[]) {
+    if (writing?.paused && !untilLeft.has(code)) return false;
     return lines.some((line) =>
       code === "yaml.syntax"
         ? range.end.line >= line
@@ -94,6 +105,15 @@ export function calmProblems(name: string) {
     if (!unchanged) publish(page, known);
   }
 
+  // Nobody types for a moment. The cursor is still on the line.
+  function rest() {
+    if (!writing) return;
+    clearTimeout(writing.timer);
+    writing.paused = true;
+    const page = pages.get(writing.key);
+    if (page) settle(page);
+  }
+
   // The line is finished, so everything known about it may show.
   function finish() {
     if (!writing) return;
@@ -127,10 +147,11 @@ export function calmProblems(name: string) {
     const editor = window.activeTextEditor;
     if (editor?.document !== document) return;
     if (writing && writing.key !== key) finish();
-    const lines = writtenLines(editor, changes, writing?.lines);
+    const previous = writing?.paused ? undefined : writing?.lines;
+    const lines = writtenLines(editor, changes, previous);
     clearTimeout(writing?.timer);
     writing = lines.length
-      ? { key, lines, timer: setTimeout(finish, pause) }
+      ? { key, lines, timer: setTimeout(rest, pause) }
       : undefined;
 
     // Enter finishes one line and starts the next.
@@ -161,7 +182,7 @@ export function calmProblems(name: string) {
     window.onDidChangeTextEditorSelection(left),
     window.onDidChangeActiveTextEditor(left),
     workspace.onDidSaveTextDocument(({ uri }) => {
-      if (writing?.key === uri.toString()) finish();
+      if (writing?.key === uri.toString()) rest();
     }),
     workspace.onDidCloseTextDocument(({ uri }) => remove(uri)),
   ];

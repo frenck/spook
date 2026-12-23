@@ -11,6 +11,8 @@ from custom_components.spook.writing import config_writing
 
 from tests.ectoplasms.spook.websocket.editor.requests import (
     CHECK,
+    NOTED_CONDITION,
+    NOTED_STEPS,
     OPEN_AUTOMATION,
     SAVE_AUTOMATION,
     ask,
@@ -50,6 +52,35 @@ async def test_round_trip(
         "revision": saved["revision"],
     }
     assert (await ask(client, save))["error"]["code"] == "conflict"
+
+
+async def test_notes_survive_a_save(
+    hass: HomeAssistant, hass_ws_client: WebSocketGenerator
+) -> None:
+    """A note on any part of an automation is there again when it is reopened."""
+    client = await hass_ws_client(hass)
+    await ask(client, CHECK)
+    opened = (await ask(client, OPEN_AUTOMATION))["result"]
+    noted = {
+        **opened["config"],
+        "triggers": [
+            {"note": "The hall only.", "trigger": "state", "entity_id": "light.hall"},
+            {"note": "# Not a comment: a note", "trigger": "event", "event_type": "x"},
+        ],
+        "conditions": [NOTED_CONDITION],
+        "actions": NOTED_STEPS,
+    }
+
+    saved = (
+        await ask(
+            client,
+            {**SAVE_AUTOMATION, "config": noted, "revision": opened["revision"]},
+        )
+    )["result"]
+    assert saved["loaded"]
+    assert saved["load_error"] is None
+
+    assert (await ask(client, OPEN_AUTOMATION))["result"]["config"] == noted
 
 
 async def test_errors(hass: HomeAssistant, hass_ws_client: WebSocketGenerator) -> None:

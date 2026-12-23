@@ -124,7 +124,7 @@ export function conditionRewrite(
   const template = row.get("value_template", true);
   if (!isScalar(template) || template.tag || template.anchor) return;
   if (typeof template.value !== "string") return;
-  const known = ["condition", "value_template", "alias", "enabled"];
+  const known = ["condition", "value_template", "alias", "note", "enabled"];
   if (
     row.items.some(
       ({ key }) => !isScalar(key) || !known.includes(key.value as string),
@@ -137,7 +137,7 @@ export function conditionRewrite(
   const conditions = normalConditions(template.value);
   if (!conditions) return;
   const settings: Condition = {};
-  for (const key of ["alias", "enabled"])
+  for (const key of ["alias", "note", "enabled"])
     if (row.has(key)) settings[key] = row.get(key);
 
   const [first, ...others] = conditions;

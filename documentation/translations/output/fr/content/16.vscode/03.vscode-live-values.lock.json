@@ -62,16 +62,20 @@
     },
     {
       "id": "hover-for-the-answer",
-      "hash": "b3b8bbf469afe607",
-      "source": "4a3c52a2d86b3988",
+      "hash": "3cf618ef683b7159",
+      "source": "e2c04b50872b00bd",
       "glossary": {
         "action": "action",
+        "area": "pièce",
+        "automation": "automatisation",
+        "device": "appareil",
         "entity": "entité",
         "entity ID": "ID d'entité",
+        "script": "script",
         "state": "état"
       },
-      "model": "claude-opus-5-5 (manual)",
-      "date": "2026-12-21"
+      "model": "manual",
+      "date": "2026-12-23"
     },
     {
       "id": "conditions-that-check-themselves",

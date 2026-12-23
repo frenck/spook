@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { registerHooks } from "node:module";
 import test from "node:test";
 import type { TextDocument } from "vscode";
+import type { Removal } from "../../../src/editor/drafts/manage-editor.ts";
 import type { Remote } from "../../../src/connection/session.ts";
 import { Draft, type EditorAPI } from "../../../src/editor/drafts/draft.ts";
 
@@ -23,6 +24,7 @@ const hooks = registerHooks({
 });
 const { documentManagement } =
   await import("../../../src/editor/drafts/manage-editor.ts");
+const { deletedItems } = await import("../../../src/editor/drafts/deleted.ts");
 hooks.deregister();
 
 const home = "https://one.example/";
@@ -44,6 +46,7 @@ function fixture(
   const doc = { getText: () => draft.text, version: 1 } as TextDocument;
   const calls: unknown[] = [];
   const warnings: string[] = [];
+  const removals: Removal[] = [];
   const remote = {
     home,
     client: {
@@ -73,9 +76,10 @@ function fixture(
       calls.push([address, target]);
       if (failUnpin) throw Error("Storage unavailable");
     },
+    (removal) => void removals.push(removal),
     beforeWrite,
   );
-  return { run: () => remove(doc, draft), calls, warnings, draft };
+  return { run: () => remove(doc, draft), calls, warnings, draft, removals };
 }
 
 test("confirmed deletion clears only the deleted document pin even if reloading failed", async () => {
@@ -165,6 +169,7 @@ test("rename prefills the saved name and refuses changes to the draft or connect
       async () => assert.fail("Unexpected save"),
       async () => assert.fail("Unexpected review"),
       async () => assert.fail("Unexpected pin change"),
+      () => assert.fail("Unexpected deletion"),
     );
     const run = rename(doc as TextDocument, draft);
     if (change === "cancel") await run;
@@ -199,3 +204,82 @@ test("a failed reference check offers to check again before deleting", async () 
   assert.deepEqual(dialogs[0].titles, ["Delete", "Check Again"]);
   assert.deepEqual(calls, []);
 });
+
+test("a deleted item is handed over with its text, whether or not it reloaded", async () => {
+  for (const loaded of [true, false]) {
+    const { run, removals, draft } = fixture({ deleted: true, loaded });
+    await run();
+    assert.equal(removals.length, 1);
+    const [{ name, text, loaded: confirmed }] = removals;
+    assert.equal(name, "Hall");
+    assert.equal(text, draft.text);
+    assert.equal(confirmed, loaded);
+  }
+  for (const item of [
+    fixture({ deleted: false }),
+    fixture({ deleted: true }, false),
+  ]) {
+    await item.run().catch(() => undefined);
+    assert.deepEqual(item.removals, []);
+  }
+});
+
+const settled = () => new Promise((done) => setImmediate(done));
+
+for (const kind of ["automation", "script", "scene", "dashboard"] as const)
+  test(`Keep as Draft opens the deleted ${kind} as a new draft`, async () => {
+    const opened: unknown[] = [];
+    const shown: unknown[] = [];
+    const messages: string[] = [];
+    let answer: ((choice?: string) => void) | undefined;
+    window.setStatusBarMessage = () => assert.fail("Said twice");
+    window.showInformationMessage = (message: string, ...actions: string[]) => {
+      messages.push(message);
+      assert.deepEqual(actions, ["Keep as Draft"]);
+      return new Promise((resolve) => (answer = resolve));
+    };
+    window.showWarningMessage = window.showInformationMessage;
+    window.showErrorMessage = (message: string) => void messages.push(message);
+    window.showTextDocument = async (doc: unknown) => void shown.push(doc);
+
+    let visit = 0;
+    const { offer } = deletedItems(
+      async (...args) => {
+        opened.push(args);
+        return "document" as never;
+      },
+      () => {
+        const from = visit;
+        return () => from === visit;
+      },
+    );
+    const removal = {
+      remote: { home, name: "Beach house" },
+      draft: { kind },
+      name: "Hall",
+      text: "alias: Hall # mine\n",
+      loaded: true,
+    } as unknown as Removal;
+
+    offer(removal);
+    assert.match(messages[0], /Deleted Hall from Beach house\./);
+    assert.match(messages[0], /another ID/);
+    answer!("Keep as Draft");
+    await settled();
+    assert.deepEqual(opened, [[home, kind, "alias: Hall # mine\n", "Hall"]]);
+    assert.deepEqual(shown, ["document"]);
+
+    offer({ ...removal, loaded: false });
+    assert.match(messages[1], /could not confirm.*new draft/);
+    answer!();
+    await settled();
+    assert.equal(opened.length, 1);
+
+    // Signing out takes the text along, however long the message stays.
+    offer(removal);
+    visit++;
+    answer!("Keep as Draft");
+    await settled();
+    assert.equal(opened.length, 1);
+    assert.match(messages.at(-1)!, /let go of Beach house/);
+  });

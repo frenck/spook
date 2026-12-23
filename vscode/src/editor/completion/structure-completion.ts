@@ -9,7 +9,7 @@ import {
 import type { DocumentKind } from "../drafts/draft.ts";
 import type { HomeData } from "../home/home-data.ts";
 import { structurePosition } from "./structure-position.ts";
-import { fieldHelp, fieldKeys } from "../hover/structure-hover.ts";
+import { fieldHelp, fieldKeys, noteHelp } from "../hover/structure-hover.ts";
 import { selectorHelp } from "../configuration/blueprints/selector-help.ts";
 import { selectorCard } from "../configuration/blueprints/selector-items.ts";
 import { offersValues } from "../configuration/blueprints/selector-values.ts";
@@ -71,6 +71,7 @@ export async function structureItems(
       item.keepWhitespace = true;
       item.insertText = new SnippetString(snippet);
       if (field) item.detail = fieldHelp(key);
+      if (key === "note" && !selector) item.documentation = noteHelp();
       const option = help.find((entry) => entry.name === key);
       if (option) {
         item.detail = option.required

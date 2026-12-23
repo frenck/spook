@@ -19,6 +19,16 @@ import {
   savedName,
 } from "./manage.ts";
 
+export type Removal = {
+  remote: Remote;
+  doc: TextDocument;
+  draft: Draft;
+  name: string;
+  text: string;
+  // Whether Home Assistant confirmed that it stopped using the item.
+  loaded: boolean;
+};
+
 export function documentManagement(
   api: EditorAPI,
   current: () => Remote | undefined,
@@ -29,6 +39,8 @@ export function documentManagement(
     result: SearchResults,
   ) => Promise<void>,
   unpin: (home: string, ref: DocumentRef) => Promise<void>,
+  // Hears what was deleted, so it can come back as a draft.
+  deleted: (removal: Removal) => void,
   beforeWrite?: (draft: Draft) => void,
 ) {
   async function prepare(
@@ -136,6 +148,7 @@ export function documentManagement(
     if (confirmed?.id !== "delete") return;
     check();
     const ref = { ...draft.ref };
+    const { text } = draft;
     beforeWrite?.(draft);
     const result = await deleteDocument(remote, draft);
     if (result?.deleted !== true)
@@ -153,15 +166,7 @@ export function documentManagement(
         t("Deleted {0}, but could not remove its local pin.", ref.id),
       );
     }
-    if (!result.loaded)
-      void window.showWarningMessage(
-        t(
-          "Deleted {0}, but Home Assistant could not confirm the runtime change. Check its logs.",
-          ref.id,
-        ),
-      );
-    else
-      window.setStatusBarMessage("$(check) " + t("Deleted {0}", ref.id), 3500);
+    deleted({ remote, doc, draft, name, text, loaded: result.loaded });
     if (doc.isClosed) return;
     if (doc.version !== version || doc.isDirty || draft.snapshot) {
       void window.showWarningMessage(

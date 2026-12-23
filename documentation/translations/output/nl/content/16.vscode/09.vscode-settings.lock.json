@@ -40,8 +40,8 @@
     },
     {
       "id": "checks-while-you-type",
-      "hash": "00ab31b25bec0d05",
-      "source": "03882ea52264f2a9",
+      "hash": "80b2a843aa11c7c7",
+      "source": "e17f87e2d57d861c",
       "glossary": {
         "action": "actie",
         "automation": "automatisering",
@@ -109,8 +109,8 @@
     },
     {
       "id": "drafts-and-dashboards",
-      "hash": "6f83b84b0ca49b72",
-      "source": "cf7a27580c12f4d7",
+      "hash": "8e3667fc5fdc2078",
+      "source": "832cdcda6ad8d22c",
       "glossary": {
         "dashboard": "dashboard"
       },

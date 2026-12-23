@@ -364,6 +364,19 @@ test("successful save history requires a changed revision and expires on reset o
   }
 });
 
+test("the history can give the previous version back, for the same save only", () => {
+  const previous = { text: "alias: Before\n", revision: "0" };
+  const draft = new Draft(home, entity, stored);
+  assert.equal(draft.recallPrevious(previous, "B"), false);
+  assert.equal(draft.hasPrevious, false);
+  assert.equal(draft.recallPrevious(previous, "A"), true);
+  assert.equal(draft.hasPrevious, true);
+  assert.equal(draft.recallPrevious({ ...previous, text: "" }, "A"), false);
+  // It says nothing about edits, so there is nothing to recover.
+  assert.equal(draft.recovery, undefined);
+  assert.equal(draft.snapshot, undefined);
+});
+
 test("review a partial save without replaying it or overwriting newer edits", async () => {
   const draft = new Draft(home, entity, stored);
   draft.text = proposed;

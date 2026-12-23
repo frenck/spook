@@ -9,7 +9,7 @@ import {
   WorkspaceEdit,
   type TextDocument,
 } from "vscode";
-import { draftHomeLabels } from "../workspace/changes/model.ts";
+import { draftHomeLabels, editedText } from "../workspace/changes/model.ts";
 import type { DraftFiles } from "../workspace/draft-files.ts";
 import { displayName, homeHost } from "../../connection/home.ts";
 import { parseDraft, type Draft } from "./draft.ts";
@@ -83,6 +83,7 @@ export function draftRecovery(
             : entry.dirty
               ? t("Unsaved changes")
               : t("Kept as a draft"),
+          editedText(entry),
           entry.creationPending &&
             t(
               "Creation unconfirmed. Check Home Assistant before creating another copy.",

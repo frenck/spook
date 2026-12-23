@@ -28,14 +28,29 @@ import {
   commands,
   env,
   ProgressLocation,
+  UIKind,
   Uri,
   window,
   workspace,
   type ExtensionContext,
 } from "vscode";
+import { memoryVersions } from "./editor/drafts/history/memory-store.ts";
+import { beside, versionFiles } from "./desktop/version-files.ts";
 import { register } from "./extension.ts";
 import { clearHomePins } from "./editor/workspace/clear-pins.ts";
 import { authorize, refresh, refreshSaved, revoke } from "./desktop/oauth.ts";
+
+// Only a window that runs on this computer writes versions down.
+function keptVersions(context: ExtensionContext, inStudio: boolean) {
+  const memory = memoryVersions();
+  if (inStudio || env.uiKind === UIKind.Web) return memory;
+
+  const files = versionFiles(
+    Uri.joinPath(context.globalStorageUri, "history").fsPath,
+    context.secrets,
+  );
+  return env.remoteName === undefined ? files : beside(memory, files);
+}
 
 export function activate(context: ExtensionContext) {
   const inStudio = studioHost(process.env);
@@ -79,6 +94,8 @@ export function activate(context: ExtensionContext) {
         };
       }
       if (!(await homes.forget(home, saved.refreshToken))) return;
+      // Home Assistant ended this sign-in, so it ends here as well.
+      await forgetVersions(home);
     }
     signal?.throwIfAborted();
     notice?.hide();
@@ -152,8 +169,9 @@ export function activate(context: ExtensionContext) {
       entries.unshift({ home: studioHome, name: "Studio Code Server" });
     return entries;
   }
-  const { disconnect, depart } = register(context, {
+  const { disconnect, depart, forgetVersions } = register(context, {
     desktop: true,
+    versions: keptVersions(context, inStudio),
     savedSignOut(remote) {
       return signOutForRemote(deps, remote);
     },
@@ -197,6 +215,7 @@ export function activate(context: ExtensionContext) {
     disconnect,
     depart,
     clearPins: (home: string) => clearHomePins(context, home),
+    forgetVersions,
   };
   context.subscriptions.push(
     commands.registerCommand("spook.signOut", () => signOutHome(deps)),

@@ -1,4 +1,4 @@
-import { compareText, t } from "../../i18n.ts";
+import { compareText, listText, t } from "../../i18n.ts";
 // What a home can reload, read from the services it advertises right now.
 // Nothing here is a fixed menu: a reload that the home does not offer (an
 // integration that is not installed, an older Home Assistant) is not listed.
@@ -155,6 +155,21 @@ for (const [domain, label] of Object.entries(helpers))
     },
   });
 
+export function serviceOf({ domain, service }: ReloadTarget) {
+  return `${domain}.${service}` as const;
+}
+
+// Several reloads that somebody confirms at once.
+export function together(targets: ReloadTarget[]): ReloadTarget {
+  if (targets.length === 1) return targets[0];
+  return {
+    ...targets[0],
+    label: listText(targets.map(({ label }) => label)),
+    scope: targets.map(({ scope }) => scope).join(" "),
+    broad: targets.some(({ broad }) => broad),
+  };
+}
+
 export const reloadAll: ReloadTarget = {
   domain: "homeassistant",
   service: "reload_all",
@@ -233,7 +248,7 @@ export function reloadTargets(services: unknown): ReloadTarget[] {
   );
 }
 
-function reloadFor(domain: string) {
+export function reloadFor(domain: string): `${string}.${string}` {
   switch (domain) {
     case "themes":
       return "frontend.reload_themes";
@@ -243,7 +258,7 @@ function reloadFor(domain: string) {
     case "customize_glob":
       return "homeassistant.reload_core_config";
     default:
-      return domain + ".reload";
+      return `${domain}.reload`;
   }
 }
 
@@ -252,7 +267,7 @@ export function groupReloads(
   targets: ReloadTarget[],
   domains: readonly string[],
 ): { label: string; targets: ReloadTarget[]; suggested: boolean }[] {
-  const relevant = new Set(domains.map(reloadFor));
+  const relevant = new Set<string>(domains.map(reloadFor));
   const first = "For this YAML";
   const groups = new Map<string, ReloadTarget[]>(
     [first, ...reloadGroups].map((label) => [label, []]),

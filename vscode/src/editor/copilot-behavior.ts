@@ -109,14 +109,24 @@ function explicit(row: YAMLMap) {
 
 // Only the signature comparison stays local. Never emit field names from the
 // input, IDs, numeric thresholds, action payloads or template expressions.
-function signature(value: unknown): unknown {
+// What a note of a trigger, condition or step says changes nothing it does.
+function signature(value: unknown, rows: Set<YAMLMap>): unknown {
   if (isScalar(value))
     return ["scalar", typeof value.value, String(value.value)];
-  if (isSeq(value)) return ["list", value.items.map(signature)];
+  if (isSeq(value))
+    return ["list", value.items.map((item) => signature(item, rows))];
   if (isMap(value))
     return [
       "map",
-      value.items.map(({ key, value }) => [signature(key), signature(value)]),
+      value.items
+        .filter(
+          ({ key }) =>
+            !(rows.has(value) && isScalar(key) && key.value === "note"),
+        )
+        .map(({ key, value }) => [
+          signature(key, rows),
+          signature(value, rows),
+        ]),
     ];
   return null;
 }
@@ -132,18 +142,22 @@ function facts(row: YAMLMap) {
     variables: [] as unknown[],
     limits: [] as unknown[],
   };
+  const slots = [...automationSlots(row, "automation")];
+  const rows = new Set(slots.map(([, map]) => map));
   for (const key of ["trigger", "condition", "action"] as const) {
     const value = field(row, key);
     if (value)
-      groups[`${key}s`] = (isSeq(value) ? value.items : [value]).map(signature);
+      groups[`${key}s`] = (isSeq(value) ? value.items : [value]).map((item) =>
+        signature(item, rows),
+      );
   }
   const collect = (group: unknown[], map: YAMLMap, keys: string[]) => {
     for (const key of keys)
-      if (map.has(key)) group.push([key, signature(map.get(key, true))]);
+      if (map.has(key)) group.push([key, signature(map.get(key, true), rows)]);
   };
   collect(groups.variables, row, ["variables", "trigger_variables"]);
   collect(groups.limits, row, ["max", "initial_state"]);
-  for (const [scope, map] of automationSlots(row, "automation")) {
+  for (const [scope, map] of slots) {
     if (scope === "trigger" || scope === "condition") {
       collect(groups.thresholds, map, ["above", "below"]);
       collect(groups.timing, map, ["for"]);

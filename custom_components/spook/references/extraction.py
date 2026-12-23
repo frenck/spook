@@ -949,9 +949,9 @@ def _walk_attribute_references(
         _walk_attribute_references(value, found, followed)
 
 
-# Keys whose text Home Assistant shows but never renders. A description with
-# an example template in it is documentation, not a lookup.
-_NEVER_RENDERED_KEYS = frozenset({"alias", "description", "fields"})
+# Keys whose text Home Assistant shows but never renders. A description or a
+# note with an example template in it is documentation, not a lookup.
+_NEVER_RENDERED_KEYS = frozenset({"alias", "description", "fields", "note"})
 
 
 @per_configuration

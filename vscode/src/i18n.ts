@@ -14,7 +14,7 @@ export function initializeTranslations(language: string, api: typeof l10n) {
   pluralRules = undefined;
   numbers = undefined;
   textOrder = nameOrder = undefined;
-  ago = undefined;
+  ago = agoInFull = undefined;
 }
 
 // Modules can be loaded before the extension host supplies its display language.
@@ -89,6 +89,10 @@ export function countText(
   return t(pluralKey(count, one, other), numbers.format(count), ...args);
 }
 
+export function listText(items: string[]) {
+  return new Intl.ListFormat(locale).format(items);
+}
+
 // Say from what moment something is. Only another day needs its date.
 export function momentText(at: number, now = Date.now()) {
   const day = (time: number) => new Date(time).toDateString();
@@ -101,19 +105,44 @@ export function momentText(at: number, now = Date.now()) {
 const agoSteps = [
   ["year", 365 * 1440],
   ["month", 30 * 1440],
+  ["week", 7 * 1440],
   ["day", 1440],
   ["hour", 60],
   ["minute", 1],
 ] as const;
 let ago: Intl.RelativeTimeFormat | undefined;
+let agoInFull: Intl.RelativeTimeFormat | undefined;
+
+function agoStep(at: number, now: number, weeks: boolean) {
+  const minutes = Math.floor((now - at) / 60_000);
+  const step = agoSteps.find(
+    ([unit, size]) => minutes >= size && (weeks || unit !== "week"),
+  );
+  return step && ([-Math.floor(minutes / step[1]), step[0]] as const);
+}
+
+// The day as well, also when it is today.
+export function dateTimeText(at: number) {
+  return new Intl.DateTimeFormat(locale, {
+    dateStyle: "medium",
+    timeStyle: "short",
+  }).format(at);
+}
 
 // Say how long ago something was. This is true for a minute at most.
 export function agoText(at: number, now = Date.now()) {
-  const minutes = Math.floor((now - at) / 60_000);
-  const step = agoSteps.find(([, size]) => minutes >= size);
+  const step = agoStep(at, now, false);
   if (!step) return t("Just now");
 
-  const [unit, size] = step;
   ago ??= new Intl.RelativeTimeFormat(locale, { style: "short" });
-  return ago.format(-Math.floor(minutes / size), unit);
+  return ago.format(...step);
+}
+
+// The same for what can wait for weeks, and without short forms.
+export function longAgoText(at: number, now = Date.now()) {
+  const step = agoStep(at, now, true);
+  if (!step) return t("Just now");
+
+  agoInFull ??= new Intl.RelativeTimeFormat(locale);
+  return agoInFull.format(...step);
 }

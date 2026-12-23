@@ -1,10 +1,12 @@
 import type { Memento } from "vscode";
 import { identity, parseDraft, type Draft } from "../drafts/draft.ts";
+import { noteOffers, type NoteOffer } from "./notes.ts";
 import { reviewRoundTrip, summarize, type RoundTripReview } from "./review.ts";
 
 // "publish" goes ahead once, "remember" goes ahead and stops asking about these
-// exact losses for this object. Anything else cancels the publish.
-export type RoundTripChoice = "publish" | "remember" | undefined;
+// exact losses for this object. "notes" first moves the comments that have a
+// place to go. Anything else cancels the publish.
+export type RoundTripChoice = "publish" | "remember" | "notes" | undefined;
 
 type Options = {
   globalState: Pick<Memento, "get" | "update">;
@@ -16,7 +18,8 @@ const KEY = "spook.roundTrip.acknowledged";
 const OBJECTS = 200;
 const PER_OBJECT = 500;
 
-// Call before draft.publish. Resolves true when the publish may proceed.
+// Call before draft.publish. Resolves true when the publish may proceed, and
+// with the comments to keep as notes when those have to move first.
 export function roundTripGuard({ globalState, ask }: Options) {
   let writes = Promise.resolve();
 
@@ -33,7 +36,11 @@ export function roundTripGuard({ globalState, ask }: Options) {
     );
   }
 
-  async function confirm(draft: Draft, submitted: string) {
+  async function confirm(
+    draft: Draft,
+    submitted: string,
+    offerNotes = true,
+  ): Promise<boolean | NoteOffer[]> {
     // Invalid YAML is publish's to report, with its own message.
     try {
       parseDraft(submitted, draft.kind);
@@ -55,10 +62,15 @@ export function roundTripGuard({ globalState, ask }: Options) {
     const fresh = review.losses.filter(
       (_, index) => !acknowledged.has(hashes[index]),
     );
-    const remaining = summarize(fresh, draft.kind);
+    const remaining = summarize(
+      fresh,
+      draft.kind,
+      offerNotes ? noteOffers(submitted, draft.kind) : [],
+    );
     if (!remaining) return true;
 
     const choice = await ask(remaining, draft);
+    if (choice === "notes") return remaining.notes;
     if (choice === "remember")
       await remember(object, [...acknowledged, ...hashes]);
 

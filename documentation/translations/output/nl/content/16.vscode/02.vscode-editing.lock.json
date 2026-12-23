@@ -52,12 +52,15 @@
     },
     {
       "id": "drafts-and-saving",
-      "hash": "73b89b380879b0ff",
-      "source": "68e45767f614b3a0",
+      "hash": "76b15b11e1a5990f",
+      "source": "434335f6e3c45f46",
       "glossary": {
         "File": "File",
         "Save": "Save",
-        "scene": "scène"
+        "action": "actie",
+        "condition": "voorwaarde",
+        "scene": "scène",
+        "trigger": "trigger"
       },
       "model": "manual",
       "date": "2026-12-23"
@@ -81,8 +84,8 @@
     },
     {
       "id": "new-duplicate-rename-delete",
-      "hash": "2e0d17c7f04c9a00",
-      "source": "6840a68f977b5ca8",
+      "hash": "954989999ceba254",
+      "source": "440ade836c233d29",
       "glossary": {
         "Automations": "Automatiseringen",
         "Scripts": "Scripts",
@@ -106,10 +109,13 @@
     },
     {
       "id": "drafts-that-survive",
-      "hash": "3c4efd01b2e0f8e0",
-      "source": "424aabb5d87d1801",
+      "hash": "acb98926409c600b",
+      "source": "cc46d5adbf4170b3",
       "glossary": {
         "automation": "automatisering",
+        "dashboard": "dashboard",
+        "scene": "scène",
+        "script": "script",
         "sidebar": "zijbalk"
       },
       "model": "manual",

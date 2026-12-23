@@ -51,7 +51,7 @@ export function duration(node: unknown) {
 // Rebuild the subscription from allowlisted fields. No YAML aliases,
 // template expressions or unrelated action data reach Home Assistant.
 export function validKeys(row: YAMLMap, allowed: string[]): boolean {
-  const keys = new Set(["alias", "enabled", ...allowed]);
+  const keys = new Set(["alias", "note", "enabled", ...allowed]);
   if (
     row.tag ||
     row.anchor ||

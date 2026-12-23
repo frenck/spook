@@ -15,7 +15,7 @@ const stub =
   export const firstMcpSetup=()=>()=>{},showAgentTools=()=>{};
   export const version="1.130.0",Uri={},studioSaveStatus=()=>{},noneFound=(kind,home)=>["none",kind,home].join(" ");
   export const window={createOutputChannel:()=>({info(){},warn(){},dispose(){}})}, workspace={}, commands={}, env={}, StatusBarAlignment={}, QuickPickItemKind={Separator:-1};
-  export const session={}, noop=()=>{};
+  export const session={}, noop=()=>{}, memoryVersions=noop, versionKeeper=()=>({dispose(){}});
   export function connectionController(context,host,folder,display){
     return { session, select:async(home,options)=>{session.again=options?.again;return session.current}, start:()=>{session.display=display;display(session.current)}, tryAgain:()=>session.tries++ };
   }

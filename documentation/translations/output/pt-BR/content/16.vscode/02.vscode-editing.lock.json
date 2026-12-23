@@ -52,12 +52,15 @@
     },
     {
       "id": "drafts-and-saving",
-      "hash": "ed689e25fc0a18b4",
-      "source": "68e45767f614b3a0",
+      "hash": "78681ca1d85c64e0",
+      "source": "434335f6e3c45f46",
       "glossary": {
         "File": "Arquivo",
         "Save": "Salvar",
-        "scene": "cena"
+        "action": "ação",
+        "condition": "condição",
+        "scene": "cena",
+        "trigger": "gatilho"
       },
       "model": "manual",
       "date": "2026-12-23"
@@ -81,8 +84,8 @@
     },
     {
       "id": "new-duplicate-rename-delete",
-      "hash": "02428151284a1e52",
-      "source": "6840a68f977b5ca8",
+      "hash": "666814e84cf24b82",
+      "source": "440ade836c233d29",
       "glossary": {
         "Automations": "Automações",
         "Scripts": "Scripts",
@@ -106,10 +109,13 @@
     },
     {
       "id": "drafts-that-survive",
-      "hash": "6f5e940466fa21e5",
-      "source": "424aabb5d87d1801",
+      "hash": "3a3173fdaf55549b",
+      "source": "cc46d5adbf4170b3",
       "glossary": {
         "automation": "automação",
+        "dashboard": "dashboard",
+        "scene": "cena",
+        "script": "script",
         "sidebar": "barra lateral"
       },
       "model": "manual",

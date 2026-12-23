@@ -7,9 +7,19 @@ import { fakeRemote } from "./fixtures.ts";
 const stub =
   "data:text/javascript," +
   encodeURIComponent(`
-  export const commands = {}, workspace = { textDocuments: [] };
+  const listen = () => ({ dispose() {} });
+  export const commands = {}, workspace = {
+    textDocuments: [],
+    onDidOpenTextDocument: listen,
+    onDidChangeTextDocument: listen,
+    onWillSaveTextDocument: listen,
+    onDidSaveTextDocument: listen,
+  };
+  export const StatusBarAlignment = {}, TextDocumentSaveReason = {};
+  export const Uri = {}, MarkdownString = class {}, Range = class {};
   export const ProgressLocation = {}, QuickPickItemKind = {};
   export const window = {
+    createStatusBarItem: () => ({ show() {}, hide() {} }),
     withProgress: (_, run) => run({}, {onCancellationRequested() {}}),
   };
 `);

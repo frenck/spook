@@ -62,16 +62,20 @@
     },
     {
       "id": "hover-for-the-answer",
-      "hash": "ce88e39aaeb1d36d",
-      "source": "4a3c52a2d86b3988",
+      "hash": "a71eb8a6f7c1f17d",
+      "source": "e2c04b50872b00bd",
       "glossary": {
         "action": "azione",
+        "area": "area",
+        "automation": "automazione",
+        "device": "dispositivo",
         "entity": "entità",
         "entity ID": "ID entità",
+        "script": "script",
         "state": "stato"
       },
-      "model": "claude-opus-5-5 (manual)",
-      "date": "2026-12-21"
+      "model": "manual",
+      "date": "2026-12-23"
     },
     {
       "id": "conditions-that-check-themselves",

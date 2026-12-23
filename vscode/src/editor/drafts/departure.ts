@@ -44,6 +44,9 @@ async function confirm(
         "This removes the saved sign-in from this device. The session stays valid in Home Assistant until you revoke it in your profile.",
       ),
     );
+  lines.push(
+    t("Earlier versions of its items on this device are deleted as well."),
+  );
   const proceed = {
     title: forget ? t("Forget") : t("Sign Out"),
     id: "leave" as const,

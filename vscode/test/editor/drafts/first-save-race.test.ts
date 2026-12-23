@@ -19,6 +19,7 @@ export class Disposable {}
 export class Range {}
 export class Selection {}
 export class WorkspaceEdit {}
+export class TabInputText {}
 export class EventEmitter {fire(){}}
 export class Uri {
   static from(fields){return Object.assign(new Uri(),fields)}
@@ -37,7 +38,7 @@ export const workspace={
   document(uri,text,isDirty){
     const provider=()=>this.provider;
     const doc={uri,languageId:"spook-yaml",version:1,isClosed:false,isDirty,getText:()=>text,
-      type:(next)=>{text=next;doc.version++;doc.isDirty=true;this.typed({document:doc})},
+      type:(next)=>{text=next;doc.version++;doc.isDirty=true;this.typed({document:doc,contentChanges:[{}]})},
       async save(){
         // FileService.validateWriteFile: a newer file of the same size passes.
         const stat=await provider().stat(uri);
@@ -122,6 +123,11 @@ function setup() {
       rejected: async () => {},
       compareOriginal: async () => {},
       landed() {},
+      keepVersion() {},
+      putBack: { review: async () => {} },
+      combine: async () => false,
+      unanswered: async () => undefined,
+      kept() {},
     });
     return { files, save };
   };

@@ -90,10 +90,11 @@
     },
     {
       "id": "check-reload-restart",
-      "hash": "6c112fbb52ab6344",
-      "source": "ce114050780d58c0",
+      "hash": "73ccba88993b8c08",
+      "source": "0fe27ca5c01ef111",
       "glossary": {
         "automation": "automação",
+        "dashboard": "dashboard",
         "restart": "reiniciar",
         "script": "script"
       },

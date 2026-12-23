@@ -3,7 +3,6 @@ import { homeHost } from "../../connection/home.ts";
 import {
   commands,
   Range,
-  StatusBarAlignment,
   TabInputTextDiff,
   window,
   workspace,
@@ -13,7 +12,7 @@ import {
   type Uri,
 } from "vscode";
 import type { Remote } from "../../connection/session.ts";
-import { accessible } from "../accessibility.ts";
+import { reportError } from "../workspace/document-commands.ts";
 import {
   parseDraft,
   render,
@@ -21,7 +20,7 @@ import {
   type EditorAPI,
   type ManagedDocument,
 } from "./draft.ts";
-import { planMerge } from "./merge-plan.ts";
+import { planMerge, sameContent } from "./merge-plan.ts";
 import { mergeYaml } from "./merge-yaml.ts";
 
 type Source = {
@@ -101,6 +100,12 @@ async function propose(
   return mergeYaml(text, draft.kind, plan.resolve(choices));
 }
 
+type Publish = {
+  // Asks about comments and such that Home Assistant does not keep.
+  confirm: (draft: Draft, text: string) => Promise<boolean>;
+  save: (doc: TextDocument, draft: Draft, text: string) => Promise<void>;
+};
+
 export function registerMerge(
   context: ExtensionContext,
   api: EditorAPI,
@@ -109,28 +114,9 @@ export function registerMerge(
   comparison: (uri: Uri, item: ManagedDocument) => Uri,
   persist: (uri: Uri, draft: Draft) => Promise<void>,
   changed: (doc: TextDocument) => void,
+  publish: Publish,
 ) {
   const reviews = new Map<string, Review>();
-  const status = window.createStatusBarItem(
-    "spook.merge",
-    StatusBarAlignment.Left,
-    90,
-  );
-  status.text = "$(check) " + t("Apply to Draft");
-  status.tooltip = t(
-    "Update the local draft. Save separately to publish to Home Assistant.",
-  );
-  status.accessibilityInformation = accessible(
-    t("Apply to Draft"),
-    status.tooltip,
-  );
-  status.command = "spook.applyMerge";
-  function display() {
-    const uri = window.activeTextEditor?.document.uri;
-    const review = uri && reviews.get(uri.toString());
-    if (review && valid(review)) status.show();
-    else status.hide();
-  }
 
   function valid(
     review: Source,
@@ -150,90 +136,118 @@ export function registerMerge(
     );
   }
 
-  function check(review: Source, version = review.version) {
-    if (!valid(review, version))
-      throw new Error(
-        t("The draft or connection changed. Resolve changes again."),
-      );
+  function outdated() {
+    return new Error(
+      t("The draft or connection changed. Resolve changes again."),
+    );
   }
 
-  async function apply(uri = window.activeTextEditor?.document.uri) {
-    if (!uri) return;
+  function check(review: Source, version = review.version) {
+    if (!valid(review, version)) throw outdated();
+  }
+
+  async function closeReview(key: string) {
+    reviews.delete(key);
+    const tab = window.tabGroups.all
+      .flatMap((group) => group.tabs)
+      .find(
+        (tab) =>
+          tab.input instanceof TabInputTextDiff &&
+          tab.input.modified.toString() === key,
+      );
+    if (tab) await window.tabGroups.close(tab);
+  }
+
+  async function apply(key: string, review: Review, saving: boolean) {
+    const { draft, doc, saved, text } = review;
+    check(review);
+    // What the draft has now is what gets lost, so ask before it is replaced.
+    if (saving && !(await publish.confirm(draft, doc.getText()))) return;
+    check(review);
+    const latest = await draft.remote(api);
+    check(review);
+    if (reviews.get(key) !== review) return;
+    if (latest.revision !== saved.revision) {
+      await closeReview(key);
+      void window.showWarningMessage(
+        t("Home Assistant changed again, so nothing was saved."),
+      );
+      await resolve(doc, draft);
+      return;
+    }
+
+    let version = review.version;
+    if (doc.getText() !== text) {
+      const edit = new WorkspaceEdit();
+      edit.replace(
+        doc.uri,
+        new Range(doc.positionAt(0), doc.positionAt(doc.getText().length)),
+        text,
+      );
+      if (
+        !(await workspace.applyEdit(edit)) ||
+        doc.isClosed ||
+        doc.getText() !== text
+      )
+        throw new Error(
+          t("Could not apply the merge. Check the draft before saving."),
+        );
+      version++;
+    }
+    check(review, version);
+    if (reviews.get(key) !== review) return;
+    if (sameContent(parseDraft(text, draft.kind), saved.config))
+      draft.reset(saved, text);
+    else draft.rebase(saved, text);
+    reviews.delete(key);
+    changed(doc);
+    await persist(doc.uri, draft);
+    if (!valid(review, version, saved.revision)) return;
+    await closeReview(key);
+    if (!valid(review, version, saved.revision)) return;
+    await window.showTextDocument(doc, { preview: false });
+    if (saving && draft.snapshot) {
+      if (!valid(review, version, saved.revision)) throw outdated();
+      await publish.save(doc, draft, text);
+      return;
+    }
+    window.setStatusBarMessage(
+      draft.snapshot
+        ? t("Merged into your draft. It is not in Home Assistant yet.")
+        : t("Draft matches Home Assistant."),
+      4000,
+    );
+  }
+
+  const applying = (saving: boolean) => async (target?: Uri) => {
+    const uri = target ?? window.activeTextEditor?.document.uri;
+    if (uri?.scheme !== "spook-merge") return;
     const key = uri.toString();
     const review = reviews.get(key);
-    if (!review) return;
-    const { draft, doc, saved, text } = review;
-    if (draft.busy) return;
-    draft.busy = true;
+    if (review?.draft.busy) return;
     try {
-      check(review);
-      const latest = await draft.remote(api);
-      check(review);
-      if (reviews.get(key) !== review) return;
-      if (latest.revision !== saved.revision) {
-        reviews.delete(key);
-        throw new Error(
-          t(
-            "Home Assistant changed again. Resolve changes again from the draft.",
-          ),
-        );
+      // A tab from before a window reload has nothing left to apply.
+      if (!review) throw outdated();
+      review.draft.busy = true;
+      try {
+        await apply(key, review, saving);
+      } finally {
+        review.draft.busy = false;
+        if (!valid(review)) reviews.delete(key);
       }
-      let version = review.version;
-      if (doc.getText() !== text) {
-        const edit = new WorkspaceEdit();
-        edit.replace(
-          doc.uri,
-          new Range(doc.positionAt(0), doc.positionAt(doc.getText().length)),
-          text,
-        );
-        if (
-          !(await workspace.applyEdit(edit)) ||
-          doc.isClosed ||
-          doc.getText() !== text
-        )
-          throw new Error(
-            t("Could not apply the merge. Check the draft before saving."),
-          );
-        version++;
-      }
-      check(review, version);
-      if (reviews.get(key) !== review) return;
-      draft.rebase(saved, text);
-      reviews.delete(key);
-      display();
-      changed(doc);
-      await persist(doc.uri, draft);
-      if (!valid(review, version, saved.revision)) return;
-      const tab = window.tabGroups.all
-        .flatMap((group) => group.tabs)
-        .find(
-          (tab) =>
-            tab.input instanceof TabInputTextDiff &&
-            tab.input.modified.toString() === key,
-        );
-      if (tab) await window.tabGroups.close(tab);
-      if (!valid(review, version, saved.revision)) return;
-      await window.showTextDocument(doc, { preview: false });
-      window.setStatusBarMessage(
-        draft.snapshot
-          ? t("Merged into your draft. It is not in Home Assistant yet.")
-          : t("Draft matches Home Assistant."),
-        4000,
-      );
     } catch (error) {
-      if (reviews.get(key) === review && !valid(review)) reviews.delete(key);
-      display();
-      void window.showErrorMessage(
-        error instanceof Error ? error.message : t("Could not merge changes."),
+      await reportError(
+        error,
+        review?.doc,
+        saving ? "saveDocument" : undefined,
       );
-    } finally {
-      draft.busy = false;
     }
-  }
+  };
 
+  // The buttons are in the title of the difference, next to what they save.
   context.subscriptions.push(
-    status,
-    commands.registerCommand("spook.applyMerge", apply),
+    commands.registerCommand("spook.applyMerge", applying(false)),
+    commands.registerCommand("spook.saveMerge", applying(true)),
     workspace.registerTextDocumentContentProvider("spook-merge", {
       provideTextDocumentContent(uri) {
         const review = reviews.get(uri.toString());
@@ -243,30 +257,50 @@ export function registerMerge(
     workspace.onDidCloseTextDocument((doc) =>
       reviews.delete(doc.uri.toString()),
     ),
-    window.onDidChangeActiveTextEditor(display),
   );
 
-  return async function resolve(doc: TextDocument, draft: Draft) {
+  async function read(doc: TextDocument, draft: Draft) {
     const remote = current();
     if (!remote || remote.home !== draft.home)
       throw new Error(t("Connect to the draft’s home first."));
-    const version = doc.version;
-    const revision = draft.revision;
-    const source = { doc, draft, remote, version, revision, ref: draft.ref };
+    const source: Source = {
+      doc,
+      draft,
+      remote,
+      version: doc.version,
+      revision: draft.revision,
+      ref: draft.ref,
+    };
     check(source);
-    const local = doc.getText();
     const saved = await draft.remote(api);
     check(source);
-    if (saved.revision === revision) {
+    return { source, saved };
+  }
+
+  // Both sides can end up with the same. Then there is nothing left to save.
+  async function matches({ doc, draft }: Source, saved: ManagedDocument) {
+    const text = doc.getText();
+    if (!sameContent(parseDraft(text, draft.kind), saved.config)) return false;
+    draft.reset(saved, text);
+    changed(doc);
+    await persist(doc.uri, draft);
+    window.setStatusBarMessage(t("Draft matches Home Assistant."), 4000);
+    return true;
+  }
+
+  async function resolve(doc: TextDocument, draft: Draft) {
+    const { source, saved } = await read(doc, draft);
+    if (saved.revision === source.revision) {
       window.setStatusBarMessage(
         t("No incoming changes from Home Assistant."),
         3000,
       );
       return;
     }
+    if (await matches(source, saved)) return;
     const proposed = await propose(
       draft,
-      local,
+      doc.getText(),
       saved,
       () => check(source),
       async () => {
@@ -278,8 +312,46 @@ export function registerMerge(
         );
       },
     );
-    if (typeof proposed !== "string") return;
-    const text = local.includes("\r\n")
+    if (typeof proposed === "string") await review(source, saved, proposed);
+  }
+
+  // For a save that found another version in the home. Says whether it could
+  // take care of that without a question.
+  async function combine(doc: TextDocument, draft: Draft) {
+    // Somebody who went on in another tab should not be pulled out of it.
+    if (
+      draft.original === undefined ||
+      window.activeTextEditor?.document !== doc
+    )
+      return false;
+    const { source, saved } = await read(doc, draft);
+    if (saved.revision === source.revision) return false;
+    if (await matches(source, saved)) return true;
+
+    const text = doc.getText();
+    const plan = planMerge(
+      parseDraft(draft.original, draft.kind),
+      parseDraft(text, draft.kind),
+      saved.config,
+    );
+    if (plan.conflicts.length) return false;
+    await review(source, saved, mergeYaml(text, draft.kind, plan.resolve([])));
+    void window.showInformationMessage(
+      t(
+        "Home Assistant has changes that are not in your draft, so nothing was saved yet. They fit together with yours. Review both, then select {0}.",
+        t("Save Both Changes"),
+      ),
+    );
+    return true;
+  }
+
+  async function review(
+    source: Source,
+    saved: ManagedDocument,
+    proposed: string,
+  ) {
+    const { doc, draft } = source;
+    const text = doc.getText().includes("\r\n")
       ? proposed.replace(/\r?\n/g, "\r\n")
       : proposed;
     const review = { ...source, saved, text };
@@ -302,8 +374,9 @@ export function registerMerge(
       check(review);
     } catch (error) {
       reviews.delete(uri.toString());
-      display();
       throw error;
     }
-  };
+  }
+
+  return { resolve, combine };
 }

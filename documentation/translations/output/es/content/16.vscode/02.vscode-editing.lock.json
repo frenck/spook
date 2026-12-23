@@ -53,12 +53,16 @@
     },
     {
       "id": "drafts-and-saving",
-      "hash": "3f49e15500f9f034",
-      "source": "68e45767f614b3a0",
+      "hash": "8dca639562b4dca6",
+      "source": "434335f6e3c45f46",
       "glossary": {
         "File": "Archivo",
         "Save": "Guardar",
-        "scene": "escena"
+        "action": "acción",
+        "condition": "condición",
+        "scene": "escena",
+        "trigger": "disparador",
+        "list": "lista"
       },
       "model": "manual",
       "date": "2026-12-23"
@@ -83,8 +87,8 @@
     },
     {
       "id": "new-duplicate-rename-delete",
-      "hash": "98bb3f56fec7e5e8",
-      "source": "6840a68f977b5ca8",
+      "hash": "6e54d4d6bcaa9a13",
+      "source": "440ade836c233d29",
       "glossary": {
         "Automations": "Automatizaciones",
         "Scripts": "Scripts",
@@ -108,10 +112,13 @@
     },
     {
       "id": "drafts-that-survive",
-      "hash": "1d23a4565ed3294c",
-      "source": "424aabb5d87d1801",
+      "hash": "a0a25c54863fd62b",
+      "source": "cc46d5adbf4170b3",
       "glossary": {
         "automation": "automatización",
+        "dashboard": "panel de control",
+        "scene": "escena",
+        "script": "script",
         "sidebar": "panel lateral",
         "list": "lista",
         "number": "número"

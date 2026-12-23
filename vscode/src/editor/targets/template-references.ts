@@ -18,6 +18,18 @@ const helpers = new Set([
   "config_entry_id",
 ]);
 
+// Home Assistant never renders the note of a step, trigger or condition. A note
+// in the data of an action is a value like any other.
+export function isNote(path: readonly unknown[]) {
+  const keys = path.flatMap((node) =>
+    isPair(node) && isScalar(node.key) ? [String(node.key.value)] : [],
+  );
+  return (
+    keys.at(-1) === "note" &&
+    !keys.some((key) => /(?:^|_)data(?:_template)?$|variables$/.test(key))
+  );
+}
+
 export function templateEntityReferences(
   text: string,
   domain?: "automation" | "script",
@@ -61,7 +73,8 @@ export function templateEntityReferences(
         domain &&
         isPair(parent) &&
         isScalar(parent.key) &&
-        ["alias", "description"].includes(String(parent.key.value))
+        (["alias", "description"].includes(String(parent.key.value)) ||
+          isNote(path))
       )
         return;
       const scope =

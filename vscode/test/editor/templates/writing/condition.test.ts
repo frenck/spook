@@ -75,3 +75,18 @@ test("a template that says more stays a template", () => {
     undefined,
   );
 });
+
+test("a note stays with the condition", () => {
+  assert.equal(
+    rewrite(
+      list("{{ is_state('light.a', 'on') }}", "    note: Only when lit\n"),
+    ),
+    `conditions:
+  - note: Only when lit
+    condition: state
+    entity_id: light.a
+    state: "on"
+actions: []
+`,
+  );
+});

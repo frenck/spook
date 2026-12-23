@@ -23,6 +23,7 @@ const allowed = new Set([
   "target",
   "data",
   "alias",
+  "note",
   "enabled",
   "continue_on_error",
 ]);

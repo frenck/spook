@@ -368,7 +368,10 @@ test("dynamic or multi-script targets cannot bind variables to one script", asyn
 });
 
 test("script callers overlap four reads, preserve order and stop on cancellation", async () => {
-  const callers = Array.from({ length: 10 }, (_, i) => `scripts/call_${i}.yaml`);
+  const callers = Array.from(
+    { length: 10 },
+    (_, i) => `scripts/call_${i}.yaml`,
+  );
   const { data } = await fixture("script: !include_dir_named scripts", {
     [path]: welcome,
     ...Object.fromEntries(callers.map((file) => [file, files[other]])),

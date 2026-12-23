@@ -113,11 +113,67 @@ PLATFORM_SCHEMA = {"type": "spook/editor/platform_schema", "kind": "trigger"}
 ACTION_SCHEMA = {"type": "spook/editor/action_schema", "action": "test.hall"}
 FUNCTIONS = {"type": "spook/editor/template_functions"}
 ICONS = {"type": "spook/editor/mdi_paths", "names": ["lamp"]}
+NOTES = {
+    "type": "spook/editor/notes",
+    "things": [{"kind": "entity", "id": "light.hall"}],
+}
 SAVE_DASHBOARD = {
     **SAVE_AUTOMATION,
     "type": "spook/editor/save_dashboard",
     "key": "dash-home",
 }
+
+# A step of every shape Home Assistant takes, each with a note of its own.
+# That is what the editor turns a comment into, so all of them must come
+# back from a save the way they went in.
+NOTED_CONDITION = {
+    "note": "Only when it matters\nand somebody is home.",
+    "condition": "state",
+    "entity_id": "light.hall",
+    "state": "on",
+}
+NOTED_STEPS = [
+    {
+        "note": "Reads like a template: {{ states('light.hall') }}",
+        "action": "light.turn_on",
+        "target": {"entity_id": "light.hall"},
+    },
+    {"note": "Give it a moment.", "delay": {"seconds": 1}},
+    {"note": "Until it is there.", "wait_template": "{{ true }}"},
+    {
+        "note": "Until it changes.",
+        "wait_for_trigger": [
+            {"note": "The lamp.", "trigger": "state", "entity_id": "light.hall"}
+        ],
+    },
+    {
+        "note": "A few times over.",
+        "repeat": {"count": 2, "sequence": [{"note": "Slowly.", "delay": 1}]},
+    },
+    {
+        "note": "Day or night.",
+        "if": [NOTED_CONDITION],
+        "then": [{"note": "Day.", "event": "day"}],
+        "else": [{"note": "Night.", "event": "night"}],
+    },
+    {
+        "note": "One of these.",
+        "choose": [
+            {
+                "note": "The usual one.",
+                "conditions": [NOTED_CONDITION],
+                "sequence": [{"note": "Say so.", "event": "chosen"}],
+            }
+        ],
+    },
+    {"note": "All at once.", "parallel": [{"note": "First.", "event": "first"}]},
+    {"note": "In a row.", "sequence": [{"note": "Second.", "event": "second"}]},
+    {"note": "Kept for later.", "variables": {"level": 1}},
+    {**NOTED_CONDITION, "note": "Checked halfway."},
+    {"note": "Either will do.", "or": [NOTED_CONDITION]},
+    {"note": "The evening.", "scene": "scene.evening"},
+    {"note": "Nothing left to do.", "stop": "Done"},
+]
 
 
 async def ask(client: MockHAClientWebSocket, command: dict[str, Any]) -> dict[str, Any]:

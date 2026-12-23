@@ -57,8 +57,8 @@
     },
     {
       "id": "next-time",
-      "hash": "d6f0de1f8ec5de0e",
-      "source": "f1cfd4e75683ed4d",
+      "hash": "17e83ed515c1ab02",
+      "source": "9e685c8f6108ec25",
       "glossary": {
         "restart": "riavviare",
         "sidebar": "barra laterale"
@@ -68,9 +68,14 @@
     },
     {
       "id": "in-studio-code-server",
-      "hash": "cadae73a340ea250",
-      "source": "69d55d1c98c6288c",
-      "glossary": {},
+      "hash": "05bb2d7078154691",
+      "source": "3daa692bfbc83382",
+      "glossary": {
+        "automation": "automazione",
+        "dashboard": "plancia",
+        "scene": "scena",
+        "script": "script"
+      },
       "model": "manual",
       "date": "2026-12-23"
     },

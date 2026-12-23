@@ -280,3 +280,40 @@ test("lines with a message are taken, also when Error Lens writes it", () => {
   assert.equal(ends.free(doc, "live", 0), true);
   registration.dispose();
 });
+
+test("a comment that can become a note gets a quiet word behind its last line", () => {
+  const { first, state, fire } = host();
+  const ends = lineEnds();
+  const note = {
+    ...issue(0, "Home Assistant won’t keep this comment", 2),
+    code: "roundtrip.note",
+  };
+  Object.assign(note.range, { end: { line: 1, character: 8 } });
+  state.issues = [note];
+  registerInlineDiagnostics(ends);
+  const [mark, ...others] = first.marks;
+  assert.equal(others.length, 0);
+  assert.equal(mark.range.start.line, 1);
+  assert.equal(
+    mark.renderOptions.after.contentText,
+    "Home Assistant won’t keep this",
+  );
+  assert.equal(mark.renderOptions.after.color.id, "descriptionForeground");
+  const doc = first.document as unknown as TextDocument;
+  assert.equal(ends.free(doc, "live", 1), false);
+
+  // A real problem on that line speaks first.
+  state.issues = [note, issue(1, "Unknown field")];
+  fire("visible");
+  assert.deepEqual(
+    first.marks.map(({ renderOptions }) => renderOptions.after.contentText),
+    ["Warning · Unknown field"],
+  );
+
+  state.issues = [note];
+  for (const shown of ["errors", "off"]) {
+    state.shown = shown;
+    fire("configuration", besideLine);
+    assert.deepEqual(first.marks, []);
+  }
+});

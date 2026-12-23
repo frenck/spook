@@ -20,20 +20,35 @@ import { namedEntities, type Named } from "./named.ts";
 export type Spoken = { query: string; slot: TargetSlot };
 
 // Other keys that can start a step. Someone typing one is not naming a lamp.
-const keys = [...stepKeys, "alias", "enabled", "continue_on_error", "data"];
+const keys = [
+  ...stepKeys,
+  "alias",
+  "note",
+  "enabled",
+  "continue_on_error",
+  "data",
+];
 
 // The same for the rows of the other lists.
 export const rowKeys: Record<"trigger" | "condition", string[]> = {
   trigger: [
     ...triggerKeys,
     "alias",
+    "note",
     "enabled",
     "entity_id",
     "id",
     "to",
     "from",
   ],
-  condition: [...conditionKeys, "alias", "enabled", "entity_id", "state"],
+  condition: [
+    ...conditionKeys,
+    "alias",
+    "note",
+    "enabled",
+    "entity_id",
+    "state",
+  ],
 };
 
 // A colon makes a key, except in the middle of a time.

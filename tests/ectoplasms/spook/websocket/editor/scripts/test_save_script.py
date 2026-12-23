@@ -11,6 +11,7 @@ from custom_components.spook.writing import config_writing
 
 from tests.ectoplasms.spook.websocket.editor.requests import (
     CHECK,
+    NOTED_STEPS,
     OPEN_SCRIPT,
     SAVE_SCRIPT,
     ask,
@@ -55,6 +56,26 @@ async def test_script_round_trip(
     }
     assert (await ask(client, other))["result"] == sibling
     assert (await ask(client, save))["error"]["code"] == "conflict"
+
+
+async def test_notes_survive_a_save(
+    hass: HomeAssistant, hass_ws_client: WebSocketGenerator
+) -> None:
+    """A note on any step of a script is there again when it is reopened."""
+    client = await hass_ws_client(hass)
+    await ask(client, CHECK)
+    opened = (await ask(client, OPEN_SCRIPT))["result"]
+    noted = {**opened["config"], "sequence": NOTED_STEPS}
+
+    saved = (
+        await ask(
+            client, {**SAVE_SCRIPT, "config": noted, "revision": opened["revision"]}
+        )
+    )["result"]
+    assert saved["loaded"]
+    assert saved["load_error"] is None
+
+    assert (await ask(client, OPEN_SCRIPT))["result"]["config"] == noted
 
 
 @pytest.mark.parametrize(

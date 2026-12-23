@@ -209,3 +209,33 @@ test("a finding about text that is gone cannot come back with an older list", (t
   h.problems.set(uri, [old]);
   assert.deepEqual(h.messages(), []);
 });
+
+test("what a comment loses waits until the cursor leaves it, not for a pause or a save", (t) => {
+  const h = host(t);
+  h.cursor(2);
+  h.type(2, 4, "x");
+  h.problems.set(uri, [
+    problem("Kept as a note", 2, 2, 8, "roundtrip.note"),
+    problem("Unknown field", 2, 10, 12),
+  ]);
+  assert.deepEqual(h.messages(), []);
+  h.fire("save", { uri });
+  assert.deepEqual(h.messages(), ["Unknown field"]);
+  t.mock.timers.tick(5000);
+  assert.deepEqual(h.messages(), ["Unknown field"]);
+
+  // A later answer about the same line waits just the same.
+  h.problems.set(uri, [problem("Still a note", 2, 2, 8, "roundtrip.note")]);
+  assert.deepEqual(h.messages(), []);
+  h.cursor(3);
+  assert.deepEqual(h.messages(), ["Still a note"]);
+});
+
+test("an explicit check shows a comment that can become a note too", (t) => {
+  const h = host(t);
+  h.cursor(2);
+  h.type(2, 4, "x");
+  h.problems.set(uri, [problem("A note", 2, 2, 8, "roundtrip.note")]);
+  showEveryProblem(uri);
+  assert.deepEqual(h.messages(), ["A note"]);
+});

@@ -16,6 +16,7 @@ import { registerNavigationChecks } from "./dashboards/navigation-checks.ts";
 import { registerViewRename } from "./dashboards/editing/rename-editor.ts";
 import { draftRoutes } from "./dashboards/dashboard-navigation.ts";
 import { registerDraftLinks } from "./dashboards/route-references.ts";
+import { oldDraftNotice } from "./workspace/changes/old-draft.ts";
 import { registerLocalDrafts } from "./workspace/changes/view.ts";
 import {
   entityNavigation,
@@ -44,6 +45,7 @@ import type { recentDocuments } from "./workspace/recent.ts";
 import { registerActionBrowser } from "./actions/action-browser.ts";
 import { registerAutomationRuns } from "./runs/automation-runs.ts";
 import { registerIconExplorer } from "./icons/icon-explorer.ts";
+import { folderOfHome } from "./operations/home-folder.ts";
 import { registerOperations } from "./operations/operations.ts";
 import { openReportedLocation } from "./configuration/reported-location.ts";
 import { registerDiagnostics } from "./diagnostics/diagnostics.ts";
@@ -53,9 +55,11 @@ import { registerEntities } from "./explore/entity-editor.ts";
 import { inspectAttributes } from "./explore/inspection/inspector.ts";
 import { attributeTarget } from "./hover/attribute-link.ts";
 import { registerDocumentation } from "./hover/hover-markdown.ts";
+import { registerNoteHover } from "./hover/note-hover.ts";
 import {
   commands,
   env,
+  UIKind,
   window,
   workspace,
   type ExtensionContext,
@@ -95,10 +99,16 @@ import {
   type EditorAPI,
 } from "./drafts/draft.ts";
 import { documentManagement } from "./drafts/manage-editor.ts";
-import { saveLanding } from "./drafts/landing.ts";
+import { saveLanding, type Landed } from "./drafts/landing.ts";
+import { lostSaves } from "./drafts/lost-save.ts";
 import { registerMerge } from "./drafts/merge-editor.ts";
+import { offlineSaves } from "./drafts/offline.ts";
 import { draftDeparture } from "./drafts/departure.ts";
 import { draftRecovery } from "./drafts/recovery-editor.ts";
+import { deletedItems } from "./drafts/deleted.ts";
+import { earlierVersions } from "./drafts/history/earlier-versions.ts";
+import type { VersionKeeper } from "./drafts/history/keeper.ts";
+import { puttingBack } from "./drafts/history/put-back.ts";
 import { draftEdits } from "./drafts/save-editor.ts";
 import { homeData, watchHome, type HomeData } from "./home/home-data.ts";
 import { registerInspection } from "./inspection/inspect-editor.ts";
@@ -162,8 +172,10 @@ export function registerDocuments(
   startup: (() => Promise<unknown>) | undefined,
   connectLinked: (home: string) => Promise<Remote | undefined>,
   recent: ReturnType<typeof recentDocuments>,
+  keeper: VersionKeeper,
   handoff?: ConnectionHost["registerHandoff"],
   welcomeVisible?: (visible: boolean, source?: string) => void,
+  inStudio = false,
 ) {
   let connected: Remote | undefined;
   let away: Away | undefined;
@@ -172,6 +184,13 @@ export function registerDocuments(
   let scriptVersion = 0;
   let stopWatching: (() => void) | undefined;
   const current = () => connected;
+  // Signing out, another account or another home starts a new visit. What a
+  // message still holds from the one before is not to be used any more.
+  let visit = 0;
+  function sameVisit() {
+    const from = visit;
+    return () => from === visit;
+  }
   const files = registerFiles(context, api, startup, current);
   const {
     attach,
@@ -260,6 +279,8 @@ export function registerDocuments(
     dataFor,
     linked.resolve,
   );
+  // Before the other hovers: what comes first here goes below them.
+  context.subscriptions.push(registerNoteHover(targets.resolve, lookup));
   const ends = lineEnds();
   const names = registerTargetNames(targets.resolve, ends);
   registerRecipes(context, async (doc, forId) => {
@@ -346,7 +367,11 @@ export function registerDocuments(
   );
   const validation = registerValidation(context, lookup, current, dataFor);
   const inspection = registerInspection(context, api, current);
-  const drafts = registerLocalDrafts(context, files, current, api);
+  const drafts = registerLocalDrafts(context, files, current, api, {
+    away: () => away,
+    keptInBrowser: inStudio && env.uiKind === UIKind.Web,
+  });
+  const oldDraft = oldDraftNotice(context, files, current);
   const sync = documentSync(
     context,
     api,
@@ -356,11 +381,14 @@ export function registerDocuments(
     (doc, draft, before) => seeChange(doc, draft, before),
     () => {
       drafts.refresh();
+      oldDraft.refresh();
       refreshNavigation();
     },
     files.retirePrevious,
+    (draft) => unanswered.unconfirmed(draft),
+    (doc, draft) => persist(doc.uri, draft),
   );
-  const resolveChanges = registerMerge(
+  const merge = registerMerge(
     context,
     api,
     current,
@@ -368,6 +396,11 @@ export function registerDocuments(
     comparison,
     persist,
     inspection.changed,
+    {
+      confirm: (draft, text) => confirmLosses(draft, text),
+      save: (doc, draft, text) =>
+        writing(draft.home, () => save(doc, draft, text, text)),
+    },
   );
 
   function dataFor(doc: TextDocument) {
@@ -645,11 +678,33 @@ export function registerDocuments(
   const recovery = draftRecovery(files, inspection.changed);
   const { depart, writing } = draftDeparture(files, recovery.pick);
   const writeCommand = (name: string, action: Parameters<typeof command>[1]) =>
-    command(name, (doc, draft) =>
-      writing(draft.home, () => action(doc, draft)),
+    command(name, (doc, draft, named) =>
+      writing(draft.home, () => action(doc, draft, named)),
     );
-  const revisions = previousRevisions(lookup, sync.display);
-  context.subscriptions.push(revisions);
+  const revisions = previousRevisions(lookup, sync.display, keeper);
+  const deleted = deletedItems(files.openNew, sameVisit);
+  const putBack = puttingBack({
+    api,
+    files,
+    stopInspection: inspection.changed,
+    changed: sync.display,
+    sameVisit,
+  });
+  context.subscriptions.push(
+    revisions,
+    earlierVersions({
+      api,
+      files,
+      current,
+      away: () => away,
+      keeper,
+      openDraft: (remote, ref, key) =>
+        openReference(remote, ref, key, undefined, false),
+      putBack,
+      deleted,
+      sameVisit,
+    }),
+  );
   const landing = saveLanding(context, current, lookup, () =>
     automationSwitch.display(),
   );
@@ -659,34 +714,59 @@ export function registerDocuments(
     lookup,
     landing.saysOff,
   );
-  const { save, compare, reload, restorePrevious, seeChange } = draftEdits({
-    landed(save) {
-      tour.published();
-      landing.show(save);
-    },
-    keepPrevious: revisions.keepPrevious,
-    dataFor,
-    globalState: context.globalState,
+  function landed(save: Landed) {
+    tour.published();
+    landing.show(save);
+  }
+  const unanswered = lostSaves({
     api,
     files,
     current,
-    refreshExplorer(scriptChanged) {
-      refreshTimeline();
-      if (scriptChanged) {
-        data?.invalidateActions();
-        validation.refreshScriptNotes();
-        yaml.refreshActions();
-        actions.refresh();
-      }
-      refreshExplorer();
+    away: () => away,
+    landed,
+    keepPrevious: revisions.keepPrevious,
+    keepVersion: revisions.saved,
+    settled() {
+      activeDraftChanged();
+      sync.refresh();
     },
-    adopted: activeDraftChanged,
-    stopInspection: inspection.changed,
-    paint: live.paint,
-    rejected: validation.rejected,
-    beforeWrite: competing.beforeWrite,
-    compareOriginal: recovery.compareOriginal,
   });
+  const offline = offlineSaves(current, () => away, connectLinked);
+  const { save, compare, reload, restorePrevious, seeChange, confirmLosses } =
+    draftEdits({
+      landed,
+      combine: merge.combine,
+      unanswered(save) {
+        // An earlier save that did arrive says nothing about this one.
+        landing.clear();
+        return unanswered.sent(save);
+      },
+      kept: offline.kept,
+      keepPrevious: revisions.keepPrevious,
+      keepVersion: revisions.saved,
+      putBack,
+      dataFor,
+      globalState: context.globalState,
+      api,
+      files,
+      current,
+      refreshExplorer(scriptChanged) {
+        refreshTimeline();
+        if (scriptChanged) {
+          data?.invalidateActions();
+          validation.refreshScriptNotes();
+          yaml.refreshActions();
+          actions.refresh();
+        }
+        refreshExplorer();
+      },
+      adopted: activeDraftChanged,
+      stopInspection: inspection.changed,
+      paint: live.paint,
+      rejected: validation.rejected,
+      beforeWrite: competing.beforeWrite,
+      compareOriginal: recovery.compareOriginal,
+    });
   const navigation = draftRoutes(files);
   const inputEntity: ResolveInput = async (doc, position, source, valid) => {
     if (doc.uri.scheme === "spook") {
@@ -737,6 +817,10 @@ export function registerDocuments(
     save,
     search.show,
     (home, ref) => recent.setPinned(home, ref, false),
+    (removal) => {
+      revisions.deleted(removal);
+      deleted.offer(removal);
+    },
     competing.beforeWrite,
   );
   const duplicate = registerCreation(context, current, select, files.openNew, {
@@ -791,7 +875,7 @@ export function registerDocuments(
     },
     (visible) => welcomeVisible?.(visible, "spook"),
   );
-  registerOperations(
+  const operations = registerOperations(
     context,
     current,
     diagnostics.showLogs,
@@ -806,6 +890,10 @@ export function registerDocuments(
         };
     },
     () => away,
+    {
+      folder: (uri) => folderOfHome(uri, connected, linked.linked, inStudio),
+      project: projects.forFolder,
+    },
   );
   registerDashboardNavigation(context, resolveSource);
   registerLabelChange(context, current, lookup);
@@ -918,6 +1006,7 @@ export function registerDocuments(
     updateTemplateTopic();
     const doc = window.activeTextEditor?.document;
     const draft = doc && lookup(doc.uri);
+    void revisions.recall(doc);
     void commands.executeCommand(
       "setContext",
       "spook.draftKind",
@@ -1065,9 +1154,12 @@ export function registerDocuments(
     command("duplicateDocument", duplicate),
     command("compareDocument", compare),
     command("seeChange", sync.seeChange),
-    command("resolveChanges", resolveChanges),
+    command("resolveChanges", merge.resolve),
     command("validateDraft", validation.manual, fileValidation.manual),
-    writeCommand("saveDocument", save),
+    writeCommand("saveDocument", async (doc, draft, named) => {
+      await save(doc, draft);
+      if (named) void offline.offer(draft);
+    }),
     command("reloadDocument", reload),
     writeCommand("restorePrevious", restorePrevious),
   );
@@ -1085,6 +1177,8 @@ export function registerDocuments(
     yaml.refreshActions();
     targets.update();
     names.refresh();
+    unanswered.changeHome(remote);
+    drafts.refresh();
   }
 
   function updateLiveHome(remote?: Remote, lost?: Away) {
@@ -1100,11 +1194,13 @@ export function registerDocuments(
     const next = (remote ?? lost)?.home;
     away = lost;
     if (previous !== next) {
-      revisions.clear();
+      visit++;
+      revisions.clear(previous);
       clearTemplates();
       summary.clear();
       impact.clear();
       clearBlueprintPreview();
+      unanswered.clear();
     }
     clearPreviews();
     stopWatching?.();
@@ -1114,6 +1210,8 @@ export function registerDocuments(
     refreshDebugger();
     refreshTimeline();
     drafts.refresh();
+    oldDraft.refresh();
+    operations.changeHome(remote, lost);
     data =
       remote &&
       homeData(remote.client, remote.client.result.capabilities, env.language);
@@ -1139,6 +1237,7 @@ export function registerDocuments(
     competing.refresh();
     refreshOutline(lost);
     sync.changeHome(remote);
+    void revisions.recall(window.activeTextEditor?.document);
     landing.refresh();
     automationSwitch.refresh();
     validation.refresh();
@@ -1153,27 +1252,19 @@ export function registerDocuments(
         if (type === "service_registered" || type === "service_removed") {
           yaml.refreshActions();
           actions.refresh();
+          operations.servicesChanged();
         }
         if (type.endsWith("_registry_updated")) entities.registryChanged();
         if (type === "entity_registry_updated") yaml.refreshVisible();
         targets.update(type, event);
         if (type.endsWith("_registry_updated")) names.refresh();
-        if (
-          [
-            "automation_reloaded",
-            "scene_reloaded",
-            "lovelace_updated",
-            "panels_updated",
-            "service_registered",
-            "service_removed",
-          ].includes(type)
-        )
-          drafts.incoming();
+        drafts.incoming(type, event);
         sync.refresh(type, event);
       });
     live.changeHome(remote, !!lost);
     practice.homeChanged();
     yaml.changeHome(remote);
+    unanswered.changeHome(remote);
   }
   return {
     updateLiveHome,

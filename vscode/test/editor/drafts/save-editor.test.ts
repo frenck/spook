@@ -11,13 +11,23 @@ import {
 } from "../../../src/editor/drafts/draft.ts";
 
 import type { Landed } from "../../../src/editor/drafts/landing.ts";
+import type { Saved } from "../../../src/editor/drafts/history/keeper.ts";
+import type { HistoryItem } from "../../../src/editor/drafts/history/versions.ts";
+import type {
+  LostSave,
+  SaveOutcome,
+} from "../../../src/editor/drafts/lost-save.ts";
 
 const stub =
   "data:text/javascript," +
   encodeURIComponent(`
   export const commands={},window={},workspace={};
-  export class Range {}
-  export class WorkspaceEdit {replace(uri,range,text){this.text=text}}
+  export class TabInputText {}
+  export class Range {constructor(start,end){this.start=start;this.end=end}}
+  export class WorkspaceEdit {
+    edits=[];
+    replace(uri,range,text){this.text=text;this.edits.push({range,text})}
+  }
   export class Selection {constructor(start,end){this.start=start;this.end=end}}
 `);
 const { commands, window, workspace } = await import(stub);
@@ -30,6 +40,8 @@ const hooks = registerHooks({
 });
 const { draftEdits } =
   await import("../../../src/editor/drafts/save-editor.ts");
+const { puttingBack } =
+  await import("../../../src/editor/drafts/history/put-back.ts");
 hooks.deregister();
 
 function fixture(
@@ -41,6 +53,7 @@ function fixture(
   remembered?: unknown,
 ) {
   const landed: Landed[] = [];
+  const lost: LostSave[] = [];
   const home = "https://one.example:8123/private-proxy/";
   const ref = { kind, id: kind + ".hall" };
   const key = fresh ? "new:hall" : "hall";
@@ -66,6 +79,7 @@ function fixture(
       line: text.slice(0, offset).split("\n").length - 1,
       offset,
     }),
+    lineAt: (line: number) => ({ text: text.split("\n")[line] }),
     async save() {
       calls.push("stage");
       this.isDirty = false;
@@ -112,10 +126,21 @@ function fixture(
   };
   let remote: { home: string; name?: string } | undefined = { home };
   let attached: Draft | undefined = draft;
-  workspace.applyEdit = async (edit: { text: string }) => {
+  let signedIn = true;
+  const kept: { item: HistoryItem; save: Saved }[] = [];
+  type Edit = {
+    range: { start?: { offset: number }; end: { offset: number } };
+    text: string;
+  };
+  workspace.applyEdit = async ({ edits }: { edits: Edit[] }) => {
     calls.push("edit");
-    text = edit.text;
+    for (const { range, text: written } of [...edits].reverse())
+      text =
+        text.slice(0, range.start!.offset) +
+        written +
+        text.slice(range.end.offset);
     doc.version++;
+    doc.isDirty = true;
     return true;
   };
   commands.executeCommand = async () => {
@@ -154,6 +179,16 @@ function fixture(
     },
     globalState: remembered ?? { get: () => undefined },
     landed: (save: Landed) => landed.push(save),
+    combine: async () => {
+      calls.push("combine");
+      return false;
+    },
+    unanswered: async (save: LostSave): Promise<SaveOutcome | undefined> => {
+      calls.push("lost");
+      lost.push(save);
+      return undefined;
+    },
+    kept: () => calls.push("kept"),
     refreshExplorer: () => {},
     stopInspection: () => {},
     paint: () => {},
@@ -161,12 +196,25 @@ function fixture(
       calls.push("original");
     },
   };
-  const edits = draftEdits(
-    options as unknown as Parameters<typeof draftEdits>[0],
-  );
+  const edits = draftEdits({
+    ...options,
+    keepVersion: (_doc: unknown, item: HistoryItem, save: Saved) =>
+      void kept.push({ item, save }),
+    putBack: puttingBack({
+      api: options.api,
+      files: options.files,
+      stopInspection: options.stopInspection,
+      changed: () => {},
+      sameVisit: () => () => signedIn,
+    } as unknown as Parameters<typeof puttingBack>[0]),
+  } as unknown as Parameters<typeof draftEdits>[0]);
   return {
     save: () => edits.save(doc as unknown as TextDocument, draft),
-    restore: () => edits.restorePrevious(doc as unknown as TextDocument, draft),
+    // The message stays after the command is done, so wait for its answer.
+    restore: async () => {
+      await edits.restorePrevious(doc as unknown as TextDocument, draft);
+      await new Promise((done) => setImmediate(done));
+    },
     reload: () => edits.reload(doc as unknown as TextDocument, draft),
     compare: () => edits.compare(doc as unknown as TextDocument, draft),
     reconnect: () => {
@@ -178,7 +226,13 @@ function fixture(
     detach: () => {
       attached = undefined;
     },
+    signOut: () => {
+      signedIn = false;
+    },
+    kept,
     api: options.api,
+    options,
+    lost,
     files: options.files,
     doc,
     draft,
@@ -566,6 +620,7 @@ for (const confirmed of [true, false]) {
       warnings.push(message);
     };
     const landed: Landed[] = [];
+    const kept: { item: HistoryItem; save: Saved }[] = [];
     const expected = {
       entity_id,
       key: item.key,
@@ -636,6 +691,8 @@ for (const confirmed of [true, false]) {
         },
       },
       landed: (save: Landed) => landed.push(save),
+      keepVersion: (_doc: unknown, item: HistoryItem, save: Saved) =>
+        void kept.push({ item, save }),
       refreshExplorer() {},
       adopted() {},
       paint() {},
@@ -658,6 +715,14 @@ for (const confirmed of [true, false]) {
         submitted: text,
         loaded: true,
         newer: false,
+      },
+    ]);
+
+    // A new item has nothing before it, and goes by the ID it got.
+    assert.deepEqual(kept, [
+      {
+        item: { home, ref: { kind: "script", id: entity_id }, key: item.key },
+        save: { text, revision: item.revision, config: item.config },
       },
     ]);
 
@@ -893,7 +958,7 @@ test("an opted-in publish keeps the previous revision in memory and restores loc
     revision: "next",
     config: { alias: "Changed", sequence: [] },
   });
-  window.showInformationMessage = async () => "Restore Locally";
+  window.showInformationMessage = async () => "Put Back as Draft";
   await f.restore();
   assert.deepEqual(f.calls, [
     "stage",
@@ -910,8 +975,10 @@ test("an opted-in publish keeps the previous revision in memory and restores loc
   assert.equal(f.draft.recovery?.previous, undefined);
 });
 
-test("a newer saved revision during review cancels the local restore", async () => {
+test("a newer saved revision during review cancels putting it back", async () => {
   const f = changedScript(() => true);
+  const errors: string[] = [];
+  window.showErrorMessage = (message: string) => void errors.push(message);
   await f.save();
   let revision = "next";
   f.api.open = async () => ({
@@ -921,9 +988,10 @@ test("a newer saved revision during review cancels the local restore", async () 
   });
   window.showInformationMessage = async () => {
     revision = "newer";
-    return "Restore Locally";
+    return "Put Back as Draft";
   };
-  await assert.rejects(f.restore(), /changed/);
+  await f.restore();
+  assert.match(errors.join(), /changed in Home Assistant again/);
   assert.deepEqual(f.calls, [
     "stage",
     "publish",
@@ -945,13 +1013,18 @@ test("successful saves skip previous revisions by default and when disabled", as
   }
 });
 
-test("restoring a prior revision preserves line endings and stops on a session change", async () => {
-  for (const when of ["edit", "save", "none"]) {
+test("putting the previous revision back keeps line endings and stops when the draft goes", async () => {
+  for (const when of ["answer", "edit", "save", "none"]) {
+    const errors: string[] = [];
+    window.showErrorMessage = (message: string) => void errors.push(message);
     const f = fixture("script", false, "alias: New\r\nsequence: []\r\n");
     f.data.supportsSchemas = false;
     f.api.save = async () => ({ loaded: false, revision: "next" });
     window.showWarningMessage = async () => undefined;
-    window.showInformationMessage = async () => "Restore Locally";
+    window.showInformationMessage = async () => {
+      if (when === "answer") f.signOut();
+      return "Put Back as Draft";
+    };
     await f.save();
     f.api.open = async () => ({
       key: "hall",
@@ -962,21 +1035,23 @@ test("restoring a prior revision preserves line endings and stops on a session c
     const apply = workspace.applyEdit;
     workspace.applyEdit = async (edit: unknown) => {
       const result = await apply(edit);
-      if (when === "edit") f.reconnect();
+      if (when === "edit") f.signOut();
       return result;
     };
     const stage = f.doc.save.bind(f.doc);
     f.doc.save = async () => {
-      const result = await stage();
-      if (when === "save") f.reconnect();
-      return result;
+      if (when === "save") throw new Error("The save changed");
+      return stage();
     };
+    await f.restore();
     if (when === "none") {
-      await f.restore();
+      assert.deepEqual(errors, []);
       assert.equal(f.draft.text, "alias: Hall\r\n");
-    } else await assert.rejects(f.restore(), /changed/);
-    assert.equal(f.calls.includes("stage"), when !== "edit");
+    } else assert.match(errors.join(), /changed/);
+    assert.equal(f.calls.includes("edit"), when !== "answer");
+    assert.equal(f.calls.includes("stage"), when === "none");
     assert.equal(f.draft.revision, "next");
+    assert.equal(f.draft.busy, false);
   }
 });
 
@@ -1032,7 +1107,9 @@ test("scene approval publishes once and cannot cross a reconnect", async () => {
   }
 });
 
-test("save and review stay distinct when both buttons translate identically", async () => {
+test("save and review stay distinct when both buttons translate identically", async (context) => {
+  // This also puts English back for the tests below.
+  useDutch(context);
   const { initializeTranslations } = await import("../../../src/i18n.ts");
   initializeTranslations("nl", {
     t: (key: string) =>
@@ -1235,4 +1312,208 @@ test("See What compares with what the tab had before", async () => {
     ["alias: Before\n", "saved"],
     ["saved", "tab"],
   ]);
+});
+
+test("a save hands the text, and what was there before it, to the history", async () => {
+  const f = changedScript(() => true);
+  f.api.open = async () => ({
+    key: "hall",
+    revision: "old",
+    config: { alias: "Hall" },
+  });
+  await f.save();
+  assert.equal(f.kept.length, 1);
+  const [{ item, save }] = f.kept;
+  assert.deepEqual(item, {
+    home: f.draft.home,
+    ref: { kind: "script", id: "script.hall" },
+    key: "hall",
+  });
+  assert.equal(save.text, f.text);
+  assert.equal(save.revision, "next");
+  assert.deepEqual(save.config, { alias: "Changed", sequence: [] });
+  assert.equal(save.before?.revision, "old");
+  assert.deepEqual(save.before?.config, { alias: "Hall" });
+});
+
+test("a save that Home Assistant did not take is not in the history", async () => {
+  const f = changedScript(() => true);
+  f.api.save = async () => {
+    throw new Error("No room");
+  };
+  await f.save().catch(() => undefined);
+  assert.deepEqual(f.kept, []);
+});
+
+test("saving without a connection keeps the draft, without a question or an error", async () => {
+  for (const fresh of [false, true]) {
+    for (const source of [undefined, "alias: [\n"]) {
+      const f = fixture("automation", fresh, source);
+      window.showWarningMessage = () => assert.fail("Nobody can answer this");
+      f.disconnect();
+      await f.save();
+      assert.deepEqual(f.calls, ["stage", "kept"]);
+      assert.equal(f.draft.snapshot?.text, f.text);
+      assert.equal(f.draft.revision, fresh ? "" : "old");
+    }
+  }
+});
+
+test("without edits there is nothing to keep, connected or not", async () => {
+  const f = fixture();
+  const said: string[] = [];
+  f.draft.settle("old", f.text);
+  window.setStatusBarMessage = (message: string) => said.push(message);
+  f.disconnect();
+  await f.save();
+  assert.deepEqual(f.calls, ["stage"]);
+  assert.deepEqual(said, ["There are no edits to save."]);
+});
+
+function rejecting(code: string, kind: DocumentRef["kind"] = "dashboard") {
+  const f = fixture(kind);
+  f.api.save = async () => {
+    throw Object.assign(new Error(code), { code });
+  };
+  return f;
+}
+
+test("a save that finds another version offers both together, or fails as before", async () => {
+  const shown = rejecting("conflict");
+  shown.options.combine = async () => true;
+  // The options are read once, so this needs its own editor.
+  const save = draftEdits(
+    shown.options as unknown as Parameters<typeof draftEdits>[0],
+  ).save;
+  await save(shown.doc as unknown as TextDocument, shown.draft);
+  assert.deepEqual(shown.landed, []);
+  assert.ok(shown.draft.snapshot);
+
+  const asked = rejecting("conflict");
+  await assert.rejects(asked.save(), { code: "conflict" });
+  assert.deepEqual(asked.calls, ["stage", "combine"]);
+});
+
+test("a save without an answer is never sent again, and is looked up instead", async () => {
+  const f = rejecting("uncertain_save");
+  await assert.rejects(f.save(), { code: "uncertain_save" });
+  assert.deepEqual(f.calls, ["stage", "lost"]);
+  assert.equal(f.lost[0].submitted, f.text);
+  assert.deepEqual(f.lost[0].config, { views: [] });
+  assert.equal(f.draft.unanswered, true);
+  assert.deepEqual(f.landed, []);
+
+  for (const outcome of [
+    "saved",
+    "unsaved",
+    "unreadable",
+    "changed",
+  ] as const) {
+    const known = rejecting("uncertain_save");
+    known.options.unanswered = async () => outcome;
+    const { save } = draftEdits(
+      known.options as unknown as Parameters<typeof draftEdits>[0],
+    );
+    const saving = save(known.doc as unknown as TextDocument, known.draft);
+    if (outcome === "changed")
+      await assert.rejects(saving, { code: "conflict" });
+    else await saving;
+    assert.equal(known.calls.includes("combine"), outcome === "changed");
+  }
+});
+
+const commented = `alias: Hall
+sequence:
+  # Only the lamp
+  - action: light.turn_on
+    data:
+      brightnes: 123
+  # entity_id: light.old
+  - delay: 5
+`;
+
+type Asked = { message: string; detail: string; titles: string[] };
+
+function answers(...picks: string[]) {
+  const asked: Asked[] = [];
+  window.showWarningMessage = (
+    message: string,
+    { detail }: { detail: string },
+    ...choices: { title: string }[]
+  ) => {
+    asked.push({ message, detail, titles: choices.map(({ title }) => title) });
+    return choices.find(({ title }) => title === picks[asked.length - 1]);
+  };
+  return asked;
+}
+
+test("a save can keep comments as notes first, and asks everything once", async () => {
+  const { save, doc, calls, landed } = fixture("script", false, commented);
+  const asked = answers("Save Anyway", "Keep as Notes and Save");
+  await save();
+
+  assert.equal(asked.length, 2);
+  assert.deepEqual(asked[1].titles, [
+    "Keep as Notes and Save",
+    "Save",
+    "Save and Don’t Ask Again About These",
+  ]);
+  assert.match(asked[1].detail, /1 comment can stay.*\nLine 3: # Only/);
+  assert.match(asked[1].detail, /Lost either way: 1 comment\nLine 7: # entity/);
+
+  const text = doc.getText();
+  assert.match(text, /- action: light\.turn_on\n {4}note: Only the lamp\n/);
+  assert.match(text, /# entity_id: light\.old/);
+  // The draft has the notes before anything goes to Home Assistant.
+  assert.deepEqual(
+    calls.filter((call) => call !== "light.turn_on"),
+    ["stage", "edit", "stage", "publish", "persist"],
+  );
+  assert.equal(landed[0].submitted, text);
+});
+
+test("typing while the notes are put in place asks again", async () => {
+  const { save, doc, calls } = fixture("script", false, commented);
+  const asked = answers("Save Anyway", "Keep as Notes and Save");
+  const { applyEdit } = workspace;
+  workspace.applyEdit = async (edit: unknown) => {
+    await applyEdit(edit);
+    return applyEdit({
+      edits: [
+        {
+          range: { start: { offset: 0 }, end: { offset: 0 } },
+          text: "# More\n",
+        },
+      ],
+    });
+  };
+  await save();
+  assert.equal(asked.length, 3);
+  assert.match(doc.getText(), /^# More\n/);
+  assert.ok(!calls.includes("publish"));
+});
+
+test("an editor that refuses the notes saves nothing", async () => {
+  const { save, doc, calls } = fixture("script", false, commented);
+  answers("Save Anyway", "Keep as Notes and Save");
+  workspace.applyEdit = async () => false;
+  await assert.rejects(save(), /Nothing was saved/);
+  assert.equal(doc.getText(), commented);
+  assert.ok(!calls.includes("publish"));
+});
+
+test("without a comment that can stay, the question is as it was", async () => {
+  const { save, calls } = fixture(
+    "script",
+    false,
+    "alias: Hall\nsequence:\n  # entity_id: light.old\n  - delay: 5\n",
+  );
+  const asked = answers("Save");
+  await save();
+  assert.deepEqual(asked[0].titles, [
+    "Save",
+    "Save and Don’t Ask Again About These",
+  ]);
+  assert.match(asked[0].detail, /^Line 3: # entity_id/);
+  assert.ok(calls.includes("publish"));
 });

@@ -94,3 +94,16 @@ sequence:
     ["light.yes"],
   );
 });
+
+test("a note is never rendered, and one in the data of an action is", () => {
+  const text = `actions:
+  - action: notify.phone
+    note: "{{ states('light.no') }}"
+    data:
+      note: "{{ states('light.yes') }}"
+`;
+  assert.deepEqual(
+    templateEntityReferences(text, "automation").map(({ id }) => id),
+    ["light.yes"],
+  );
+});

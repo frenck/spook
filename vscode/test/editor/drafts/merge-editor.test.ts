@@ -8,7 +8,8 @@ import { Draft, type EditorAPI } from "../../../src/editor/drafts/draft.ts";
 const stub =
   "data:text/javascript," +
   encodeURIComponent(`
-export const commands={}, window={}, workspace={},StatusBarAlignment={};
+export const commands={}, window={}, workspace={};
+export class Uri{}
 export class TabInputTextDiff{}
 export class Range{}
 export class WorkspaceEdit{replace(uri,range,text){this.text=text}}
@@ -25,10 +26,15 @@ const { registerMerge } =
   await import("../../../src/editor/drafts/merge-editor.ts");
 hooks.deregister();
 
-function fixture(base?: string) {
+type Config = { [key: string]: unknown };
+
+function fixture(
+  base?: string,
+  text = "alias: Draft\n",
+  config: Config = { alias: "Saved" },
+) {
   const home = "https://one.example/";
   let remote = { home } as Remote;
-  let text = "alias: Draft\n";
   const draft = new Draft(
     home,
     { kind: "script", id: "script.one" },
@@ -36,11 +42,11 @@ function fixture(base?: string) {
   );
   let attached: Draft | undefined = draft;
   const calls: string[] = [];
+  const published: { text: string; revision: string; busy: boolean }[] = [];
+  const confirmed: string[] = [];
+  const uri = { scheme: "spook-merge", toString: () => "review" };
   const doc = {
-    uri: {
-      toString: () => "draft",
-      with: () => ({ toString: () => "review" }),
-    },
+    uri: { scheme: "spook", toString: () => "draft", with: () => uri },
     version: 1,
     isClosed: false,
     positionAt: (offset: number) => offset,
@@ -51,7 +57,7 @@ function fixture(base?: string) {
       calls.push("read");
       return {
         key: "one",
-        config: { alias: "Saved" },
+        config,
         revision: "new",
         ownership: "managed" as const,
       };
@@ -63,27 +69,13 @@ function fixture(base?: string) {
       return undefined;
     },
   } satisfies EditorAPI;
-  commands.registerCommand = (_: string, apply: unknown) => {
-    commands.apply = apply;
+  commands.registerCommand = (name: string, run: unknown) => {
+    commands[name] = run;
   };
   commands.executeCommand = async () => {
     calls.push("diff");
   };
-  let visible = false;
-  window.activeTextEditor = undefined;
-  const status = {
-    accessibilityInformation: { label: "" },
-    show() {
-      visible = true;
-    },
-    hide() {
-      visible = false;
-    },
-  };
-  window.createStatusBarItem = () => status;
-  window.onDidChangeActiveTextEditor = (listener: () => void) => {
-    window.activate = listener;
-  };
+  window.activeTextEditor = { document: doc };
   window.tabGroups = { all: [] };
   window.showQuickPick = async (items: unknown[]) => {
     calls.push("prompt");
@@ -92,8 +84,16 @@ function fixture(base?: string) {
   window.showTextDocument = async () => {
     calls.push("show");
   };
-  window.showErrorMessage = () => {
+  const messages: string[] = [];
+  window.showErrorMessage = (message: string) => {
     calls.push("error");
+    messages.push(message);
+  };
+  window.showWarningMessage = window.showInformationMessage = async (
+    message: string,
+  ) => {
+    calls.push("message");
+    messages.push(message);
   };
   window.setStatusBarMessage = () => {
     calls.push("status");
@@ -113,7 +113,7 @@ function fixture(base?: string) {
   ) => {
     workspace.provider = provider;
   };
-  const resolve = registerMerge(
+  const merge = registerMerge(
     { subscriptions: [] } as unknown as ExtensionContext,
     api,
     () => remote,
@@ -125,17 +125,23 @@ function fixture(base?: string) {
     () => {
       calls.push("changed");
     },
-  );
-  const uri = { toString: () => "review" };
-  return {
-    resolve: () => resolve(doc as unknown as TextDocument, draft),
-    apply: () => commands.apply(uri),
-    close: () => workspace.close({ uri }),
-    focusPreview: () => {
-      window.activeTextEditor = { document: { uri } };
-      window.activate();
-      return visible;
+    {
+      async confirm(_draft, text) {
+        confirmed.push(text);
+        return !window.declines;
+      },
+      async save(_doc, { revision, busy }, text) {
+        calls.push("save");
+        published.push({ text, revision, busy });
+      },
     },
+  );
+  return {
+    resolve: () => merge.resolve(doc as unknown as TextDocument, draft),
+    combine: () => merge.combine(doc as unknown as TextDocument, draft),
+    apply: () => commands["spook.applyMerge"](uri),
+    save: () => commands["spook.saveMerge"](uri),
+    close: () => workspace.close({ uri }),
     preview: () => workspace.provider.provideTextDocumentContent(uri),
     reconnect: () => {
       remote = { home } as Remote;
@@ -145,20 +151,150 @@ function fixture(base?: string) {
     },
     doc,
     draft,
-    status,
     calls,
+    messages,
+    published,
+    confirmed,
+    text: () => text,
     api,
   };
 }
 
-test("the merge action announces that publishing requires a separate save", async () => {
-  const f = fixture();
-  await f.resolve();
-  assert.equal(f.focusPreview(), true);
+const both = {
+  base: "alias: Hall\nmode: single\nsequence:\n  - delay: 1\n",
+  draft: "alias: Hallway # mine\nmode: single\nsequence:\n  - delay: 1\n",
+  saved: { alias: "Hall", mode: "single", sequence: [{ delay: 2 }] },
+  result: "alias: Hallway # mine\nmode: single\nsequence:\n  - delay: 2\n",
+};
+const changedBoth = () => fixture(both.base, both.draft, both.saved);
+
+test("different changes on both sides are shown together, without a question", async () => {
+  const f = changedBoth();
+  assert.equal(await f.combine(), true);
+  assert.deepEqual(f.calls, ["read", "show", "diff", "message"]);
+  assert.equal(f.preview(), both.result);
+  assert.match(f.messages[0], /nothing was saved yet.*Save Both Changes/);
+  // Closing it changes nothing.
+  f.close();
+  assert.equal(f.text(), both.draft);
+  assert.equal(f.draft.revision, "old");
+  assert.deepEqual(f.published, []);
+});
+
+test("Save Both Changes puts the reviewed text in the draft and saves that", async () => {
+  const f = changedBoth();
+  await f.combine();
+  await f.save();
+  assert.deepEqual(f.published, [
+    { text: both.result, revision: "new", busy: true },
+  ]);
+  // What gets lost is asked about what somebody wrote, not about the result.
+  assert.deepEqual(f.confirmed, [both.draft]);
+  assert.equal(f.text(), both.result);
+  assert.equal(f.draft.busy, false);
+  assert.equal(f.preview(), undefined);
+});
+
+test("Apply to Draft does not save, and keeps the rest of the edits a draft", async () => {
+  const f = changedBoth();
+  await f.combine();
+  await f.apply();
+  assert.deepEqual(f.published, []);
+  assert.deepEqual(f.confirmed, []);
+  assert.equal(f.text(), both.result);
+  assert.equal(f.draft.revision, "new");
+  assert.equal(f.draft.snapshot?.text, both.result);
+});
+
+test("saying no to what gets lost changes nothing and keeps the review", async () => {
+  const f = changedBoth();
+  await f.combine();
+  const calls = f.calls.length;
+  window.declines = true;
+  await f.save();
+  window.declines = false;
+  assert.deepEqual(f.calls.slice(calls), []);
+  assert.equal(f.preview(), both.result);
+  assert.equal(f.text(), both.draft);
+});
+
+test("a home that changed once more is shown again, and nothing is saved", async () => {
+  const f = changedBoth();
+  await f.combine();
+  const open = f.api.open;
+  f.api.open = async () => ({
+    ...(await open()),
+    revision: "newer",
+    config: { ...both.saved, mode: "restart" },
+  });
+  await f.save();
+  assert.deepEqual(f.published, []);
+  assert.equal(f.text(), both.draft);
+  assert.equal(f.draft.revision, "old");
+  assert.match(f.messages.at(-1)!, /changed again, so nothing was saved/);
   assert.equal(
-    f.status.accessibilityInformation.label,
-    "Apply to Draft, Update the local draft. Save separately to publish to Home Assistant.",
+    f.preview(),
+    both.result.replace("mode: single", "mode: restart"),
   );
+
+  await f.save();
+  assert.deepEqual(
+    f.published.map(({ revision }) => revision),
+    ["newer"],
+  );
+});
+
+test("a save leaves the questions to somebody who changed the same thing", async () => {
+  const f = fixture(both.base, both.draft, { ...both.saved, alias: "Attic" });
+  assert.equal(await f.combine(), false);
+  assert.deepEqual(f.calls, ["read"]);
+  window.showQuickPick = async (items: unknown[]) => items[0];
+  await f.resolve();
+  assert.equal(f.preview(), both.result);
+  await f.save();
+  assert.equal(f.published[0].text, both.result);
+});
+
+test("combining needs the version from before, and does not take over another tab", async () => {
+  const unknown = fixture(undefined, both.draft, both.saved);
+  assert.equal(await unknown.combine(), false);
+  const elsewhere = changedBoth();
+  window.activeTextEditor = { document: {} };
+  assert.equal(await elsewhere.combine(), false);
+  assert.deepEqual([...unknown.calls, ...elsewhere.calls], []);
+});
+
+test("the same edits on both sides leave nothing to review or save", async () => {
+  for (const action of ["combine", "resolve"] as const) {
+    const f = fixture(both.base, both.draft, {
+      alias: "Hallway",
+      mode: "single",
+      sequence: [{ delay: 1 }],
+    });
+    await f[action]();
+    assert.equal(f.draft.snapshot, undefined);
+    assert.equal(f.draft.revision, "new");
+    assert.equal(f.text(), both.draft);
+    assert.ok(f.calls.includes("persist") && !f.calls.includes("diff"));
+  }
+});
+
+test("a result that the home has already is not written", async () => {
+  const f = fixture(both.base, both.draft, {
+    ...both.saved,
+    alias: "Hallway",
+  });
+  await f.combine();
+  await f.save();
+  assert.deepEqual(f.published, []);
+  assert.equal(f.draft.snapshot, undefined);
+  assert.equal(f.draft.revision, "new");
+});
+
+test("a review from before a window reload says that it is over", async () => {
+  const f = changedBoth();
+  await f.save();
+  assert.match(f.messages[0], /Resolve changes again/);
 });
 
 test("a stale read cannot enter a merge proposal or announce no changes", async () => {
@@ -261,8 +397,7 @@ test("reject a newer saved revision before applying the proposed text", async ()
   const open = f.api.open;
   f.api.open = async () => ({ ...(await open()), revision: "another" });
   await f.apply();
-  assert.ok(f.calls.includes("error"));
-  assert.equal(f.preview(), undefined);
+  assert.ok(f.calls.includes("message"));
   assert.ok(!f.calls.includes("edit"));
   assert.equal(f.draft.revision, "old");
 });
@@ -280,9 +415,8 @@ test("do not serve a proposed document after a reconnect", async () => {
 test("an inaccessible draft invalidates a pending review even at the same revision", async () => {
   const f = fixture();
   await f.resolve();
-  assert.equal(f.focusPreview(), true);
+  assert.equal(f.preview(), "alias: Saved\n");
   f.draft.markUnavailable("inaccessible");
-  assert.equal(f.focusPreview(), false);
   assert.equal(f.preview(), undefined);
   await f.apply();
   assert.deepEqual(f.calls, ["read", "prompt", "show", "diff", "error"]);

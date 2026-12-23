@@ -23,7 +23,7 @@ import {
   type Operation,
 } from "./messages.ts";
 import { waitForRestart } from "./reconnection.ts";
-import type { ReloadTarget } from "./reloads.ts";
+import { serviceOf, together, type ReloadTarget } from "./reloads.ts";
 import {
   checkConfiguration,
   reload,
@@ -51,6 +51,12 @@ export interface Interaction {
     options?: { cancellable: boolean },
   ): Promise<T>;
   notify(notice: Notice, diagnosticsFor?: Remote): void;
+  // Called when a reload starts. The answer says whether Home Assistant read
+  // the files, or may have done so before the connection dropped.
+  reloading?(target: ReloadTarget): (read: boolean) => void;
+  // Called when a restart was asked for. Without an answer, only a connection
+  // that drops says that it happens.
+  restarting?(accepted: boolean): void;
 }
 
 export interface Clock {
@@ -153,6 +159,44 @@ export function createOperations(
     });
   }
 
+  // An answer that got lost counts as a reload that happened, so nobody is
+  // offered the same one again because of it.
+  async function run(remote: Remote, target: ReloadTarget) {
+    const finished = ui.reloading?.(target);
+    try {
+      await reload(remote, target);
+      finished?.(true);
+    } catch (error) {
+      finished?.(answerLost(error));
+      throw error;
+    }
+  }
+
+  // The reloads for files that somebody saved, after one confirmation.
+  function reloadServices(services: string[]) {
+    return operate("reload", async (remote) => {
+      const offered = await reloadsOffered(remote);
+      sameHome(remote);
+      const targets = offered.filter((target) =>
+        services.includes(serviceOf(target)),
+      );
+      if (targets.length < services.length)
+        throw Object.assign(new Error(), { code: "not_found" });
+
+      const all = together(targets);
+      if (!(await confirmed(remote, reloadConfirmation(remote, all)))) return;
+
+      await ui.progress(
+        reloadStarted(remote, all),
+        async () => {
+          for (const target of targets) await run(remote, target);
+        },
+        { cancellable: false },
+      );
+      ui.notify(reloadDone(remote, all));
+    });
+  }
+
   function reloadHome() {
     return operate("reload", async (remote) => {
       const targets = await reloadsOffered(remote);
@@ -182,7 +226,7 @@ export function createOperations(
         reloadStarted(remote, target),
         async () => {
           checkChoice();
-          await reload(remote, target);
+          await run(remote, target);
         },
         { cancellable: false },
       );
@@ -201,12 +245,15 @@ export function createOperations(
           sameHome(remote);
           let acknowledged = true;
           try {
-            if (!(await answered(signal, restart(remote))))
+            const accepted = await answered(signal, restart(remote));
+            ui.restarting?.(accepted);
+            if (!accepted)
               return { outcome: "cancelled" as const, acknowledged: false };
           } catch (error) {
             // Anything else means Home Assistant refused and kept running.
             if (!answerLost(error)) throw error;
             acknowledged = false;
+            ui.restarting?.(false);
           }
 
           update(restartWaiting(remote, acknowledged));
@@ -228,5 +275,5 @@ export function createOperations(
     });
   }
 
-  return { checkServerConfig, reloadHome, restartHome };
+  return { checkServerConfig, reloadHome, reloadServices, restartHome };
 }

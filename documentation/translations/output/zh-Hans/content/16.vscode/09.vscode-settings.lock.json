@@ -42,8 +42,8 @@
     },
     {
       "id": "checks-while-you-type",
-      "hash": "09bda9892578be84",
-      "source": "03882ea52264f2a9",
+      "hash": "ead5fe507e568b8c",
+      "source": "e17f87e2d57d861c",
       "glossary": {
         "action": "动作",
         "automation": "自动化",
@@ -112,8 +112,8 @@
     },
     {
       "id": "drafts-and-dashboards",
-      "hash": "f5a04b94b162dc12",
-      "source": "cf7a27580c12f4d7",
+      "hash": "7a76f260b234f0ea",
+      "source": "832cdcda6ad8d22c",
       "glossary": {
         "dashboard": "仪表盘"
       },

@@ -1,7 +1,12 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { render } from "../../../src/editor/drafts/draft.ts";
-import { reviewRoundTrip } from "../../../src/editor/roundtrip/review.ts";
+import { findLosses } from "../../../src/editor/roundtrip/losses.ts";
+import { noteOffers } from "../../../src/editor/roundtrip/notes.ts";
+import {
+  reviewRoundTrip,
+  summarize,
+} from "../../../src/editor/roundtrip/review.ts";
 
 const kind = "automation";
 
@@ -66,4 +71,34 @@ test("shorten a long comment in the detail", () => {
   });
   assert.ok(review);
   assert.match(review.detail, /^Line 1: # x{57}…$/m);
+});
+
+test("say which comments can stay and which are lost", () => {
+  const text = `alias: Hall
+actions:
+  # First
+  # Second
+  - delay: 5 # Third
+  - &wait
+    delay: 6
+  # delay: 7
+`;
+  const losses = findLosses(text);
+  const review = summarize(losses, kind, noteOffers(text, kind));
+  assert.equal(
+    review?.detail,
+    [
+      "3 comments can stay, as notes or a description:",
+      "Line 3: # First",
+      "Line 4: # Second",
+      "Line 5: # Third",
+      "",
+      "Lost either way: 1 comment and 1 anchor",
+      "Line 6: &wait",
+      "Line 8: # delay: 7",
+      "",
+      "They stay in this editor until it is reopened. Values are saved unchanged.",
+    ].join("\n"),
+  );
+  assert.equal(review?.notes.length, 2);
 });

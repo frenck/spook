@@ -32,7 +32,9 @@ import { documentFilename } from "./explorer-model.ts";
 import { editorText } from "./editor-text.ts";
 import { recoveryStore } from "../drafts/recovery-store.ts";
 import {
+  longAgo,
   restoreDraft,
+  validTime,
   type LocalDraft,
   type TabAddress,
 } from "../drafts/restore.ts";
@@ -40,6 +42,8 @@ import {
 // Keep several full reference searches available to Peek without retaining
 // every detached URI for the lifetime of the extension host.
 const referenceLimit = 2048;
+// How far behind the stored time of an edit may be while somebody types.
+const editTimeStep = 60_000;
 const encode = new TextEncoder();
 const decode = new TextDecoder("utf-8", { fatal: true });
 
@@ -91,6 +95,11 @@ export function registerFiles(
     return { uri: uri.toString(), home, ref, key };
   }
   function persist(uri: Uri, draft: Draft) {
+    // An action can give the draft the text that is in the editor by now.
+    const doc = openDocument(uri.toString());
+    const at = doc && typed.get(doc);
+    if (at !== undefined && doc?.getText() === draft.text) draft.edited = at;
+
     decorations.fire(uri);
     // Typing can go on while Home Assistant saves and gives a new revision.
     const typing = unsavedDocument(uri.toString());
@@ -296,15 +305,23 @@ export function registerFiles(
     awaitDocument(key, id);
   }
 
-  function unsavedDocument(key: string) {
+  function openDocument(key: string) {
     return (workspace.textDocuments ?? []).find(
-      (doc) => doc.isDirty && !doc.isClosed && doc.uri.toString() === key,
+      (doc) => !doc.isClosed && doc.uri.toString() === key,
     );
+  }
+
+  function unsavedDocument(key: string) {
+    const doc = openDocument(key);
+    return doc?.isDirty ? doc : undefined;
   }
 
   // Documents that showed the text of their draft. Any other unsaved text was
   // brought back by VS Code after a window reload, without reading the file.
   const settled = new WeakSet<TextDocument>();
+  // When somebody last typed in a document. Opening it, saving it, or getting
+  // a new version from Home Assistant is not an edit.
+  const typed = new WeakMap<TextDocument, number>();
   // Drafts of such text, until VS Code saves it. A read gives the saved version.
   const recovered = new Map<Draft, ManagedDocument | undefined>();
   // What VS Code last wrote. Any other text in a draft came from an action.
@@ -346,6 +363,9 @@ export function registerFiles(
     const draft = new Draft(home, ref, { key: address.key, snapshot });
     if (!staged) recovered.set(draft, undefined);
     settled.add(doc);
+    // Somebody may have typed on while this was read.
+    if (!typed.has(doc) && validTime(address.edited))
+      typed.set(doc, address.edited);
     paths.set(id, uri);
     // VS Code compares this time with its backup. Saving checks for changes in
     // Home Assistant itself, so never claim that this file is newer.
@@ -442,7 +462,12 @@ export function registerFiles(
       const item = file(uri);
       claim(uri.toString());
       recovered.delete(item.draft);
-      item.draft.text = decode.decode(content);
+      const text = decode.decode(content);
+      if (text !== item.draft.text) {
+        const doc = openDocument(uri.toString());
+        item.draft.edited = doc ? typed.get(doc) : Date.now();
+      }
+      item.draft.text = text;
       item.draft.editorChanged(item.draft.text, true);
       written.set(item.draft, item.draft.text);
       await persist(uri, item.draft);
@@ -492,6 +517,7 @@ export function registerFiles(
               draft,
               dirty: doc.isDirty,
               text: cache && doc.isDirty ? doc.getText() : undefined,
+              edited: lastEdited(doc, draft),
             },
           ]
         : [];
@@ -592,7 +618,7 @@ export function registerFiles(
     const uri = detachedUri("new-" + id, home, ref);
     const draft = new Draft(home, ref, {
       key,
-      snapshot: { revision: "", text, pendingCategory },
+      snapshot: { revision: "", text, pendingCategory, edited: Date.now() },
     });
     await persist(uri, draft);
     paths.set(id, uri);
@@ -618,6 +644,7 @@ export function registerFiles(
       revision: item.revision,
       text: latest.text,
       base: submitted,
+      edited: latest.edited,
     });
     paths.delete(old);
     if (open?.draft === latest) {
@@ -676,7 +703,8 @@ export function registerFiles(
       retirePrevious(uri, draft, saved);
       files.set(key, { draft, mtime: Date.now() });
       awaitDocument(key, id);
-      if (saved && saved.text !== saved.base)
+      // For one from long ago, the status bar says how old it is.
+      if (saved && saved.text !== saved.base && !longAgo(saved.edited))
         void window.showInformationMessage(
           t(
             "Recovered a local draft of {0}. Compare with Home Assistant before saving.",
@@ -726,28 +754,46 @@ export function registerFiles(
     if (settled.has(doc)) void rememberBase(uri, draft);
   }
 
-  // Only the first edit after a new revision writes to storage.
+  function lastEdited(doc: TextDocument, draft: Draft) {
+    return doc.isDirty ? typed.get(doc) : draft.edited;
+  }
+
+  // Writes to storage at the first edit after a new revision, and after that
+  // once in a while, so a window reload also brings back when it was edited.
   function rememberBase(uri: Uri, draft: Draft) {
     const { revision, key } = draft;
     // A new document can have taken this filename. The address is its own now.
     const listed = mounted.listed(uri);
     if (listed && listed.key !== key) return;
     const stored = storage.tab(tabKey(uri));
-    if (stored?.key === key && stored.revision === revision) return;
+    const known = stored?.key === key && stored.revision === revision;
+    const doc = unsavedDocument(uri.toString());
+    const edited = doc && typed.get(doc);
+    const recent =
+      edited === undefined ||
+      (validTime(stored?.edited) &&
+        Math.abs(edited - stored.edited) < editTimeStep);
+    if (known && recent) return;
     return storage.remember(tabKey(uri), {
       ...tabAddress(uri, draft),
       revision,
+      ...(edited !== undefined && { edited }),
     });
   }
 
-  function edited(doc: TextDocument) {
+  function edited(doc: TextDocument, contentChanged: boolean) {
     const { uri } = doc;
     if (uri.scheme !== "spook") return;
     const draft = files.get(uri.toString())?.draft;
+    // The first key can arrive before VS Code calls the document unsaved.
+    if (contentChanged) typed.set(doc, Date.now());
     if (!doc.isDirty) {
       if (!draft) return;
       reverted(doc, draft);
-      if (shows(doc, draft.fileText)) settled.add(doc);
+      if (shows(doc, draft.fileText)) {
+        settled.add(doc);
+        typed.delete(doc);
+      }
     } else if (draft && settled.has(doc)) void rememberBase(uri, draft);
     else void recover(doc).catch(() => undefined);
   }
@@ -764,6 +810,7 @@ export function registerFiles(
     if (shows(doc, draft.fileText)) return;
 
     draft.text = doc.getText();
+    draft.edited = Date.now();
     written.set(draft, draft.text);
     void persist(uri, draft).catch(() =>
       window.showWarningMessage(t("Could not update the local draft list.")),
@@ -802,7 +849,9 @@ export function registerFiles(
       provideTextDocumentContent: (uri) => comparisons.get(uri.toString()),
     }),
     workspace.onDidOpenTextDocument(opened),
-    workspace.onDidChangeTextDocument(({ document }) => edited(document)),
+    workspace.onDidChangeTextDocument(({ document, contentChanges }) =>
+      edited(document, contentChanges.length > 0),
+    ),
     workspace.onDidSaveTextDocument(saved),
     workspace.onDidCloseTextDocument((doc) => {
       // Changing language mode reopens the same, still-live document.
@@ -825,6 +874,7 @@ export function registerFiles(
     discard,
     hasDrafts,
     localChanges,
+    lastEdited,
     forgetMissing,
     copies: storage.copies,
     dashboardCopies: storage.dashboardCopies,

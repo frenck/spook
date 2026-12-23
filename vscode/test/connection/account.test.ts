@@ -22,6 +22,7 @@ function fixture(during?: (step: "confirm" | "write") => void) {
       during?.("write");
     },
   } as Pick<Memento, "get" | "update">;
+  const signedIn: string[][] = [];
   const settings = {
     drafts: false,
     active: false,
@@ -38,6 +39,8 @@ function fixture(during?: (step: "confirm" | "write") => void) {
         during?.("confirm");
         return settings.accept;
       },
+      undefined,
+      (address, account) => void signedIn.push([address, account]),
     );
   function check(id: string, address = home, admin = true) {
     const remote = {
@@ -53,7 +56,7 @@ function fixture(during?: (step: "confirm" | "write") => void) {
     // Reconstruct the guard to exercise persisted bindings after reload.
     return guard()(remote, () => settings.current);
   }
-  return { check, settings, writes, prompts };
+  return { check, settings, writes, prompts, signedIn };
 }
 
 test("bind a new workspace without prompting and recognize the same account after reload", async () => {
@@ -173,4 +176,24 @@ test("a draft created while confirming an account change blocks the switch", asy
   h.settings.accept = true;
   await assert.rejects(h.check(other), { code: "account_changed" });
   await h.check(first);
+});
+
+test("the history hears who signed in, also when the workspace keeps another account", async () => {
+  const { check, settings, signedIn } = fixture();
+  await check(first);
+  await assert.rejects(check(other), { code: "account_cancelled" });
+  assert.deepEqual(
+    signedIn.map(([address]) => address),
+    [home, home],
+  );
+  const [[, before], [, after]] = signedIn;
+  assert.notEqual(before, after);
+  assert.ok(!before.includes(first));
+
+  // A reply that comes too late says nothing about this connection.
+  settings.current = false;
+  await check(first);
+  settings.current = true;
+  await assert.rejects(check(first, home, false), { code: "unauthorized" });
+  assert.equal(signedIn.length, 2);
 });

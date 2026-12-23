@@ -7,6 +7,7 @@ import {
   recoveryBatchSize,
   type TabAddress,
   type LocalDraft,
+  type OpenDraft,
 } from "./restore.ts";
 
 type Storage = {
@@ -349,7 +350,7 @@ export function recoveryStore({ workspaceState: state, secrets }: Storage) {
   }
 
   async function list(
-    open: { draft: Draft; dirty: boolean; text?: string }[],
+    open: OpenDraft[],
     cache?: Map<string, LocalDraft | null>,
     home?: string,
     missing?: LocalDraft[],

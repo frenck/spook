@@ -38,6 +38,8 @@ export type ConnectionDeps = {
   // Closes the live connection, if any, to a home that is no longer remembered.
   disconnect(home: string): void;
   clearPins(home: string): Promise<void>;
+  // Says it by itself when it could not.
+  forgetVersions(home: string): Promise<void>;
 };
 
 export function homeLabel(entry: Home) {
@@ -102,6 +104,7 @@ async function removeHome(deps: ConnectionDeps, saved: Home & Session) {
   // Revoking ends the connection, which starts reconnecting. Stop that too.
   // This leaves a connection to any other address alone.
   deps.disconnect(home);
+  await deps.forgetVersions(home);
   try {
     await deps.clearPins(home);
   } catch {

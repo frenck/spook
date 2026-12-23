@@ -253,3 +253,14 @@ test("non-automation drafts and unsupported modes never produce simulated outcom
     );
   }
 });
+
+test("a note changes nothing an automation does", () => {
+  const noted = yaml
+    .replace("    above:", "    note: Dark\n    above:")
+    .replace("  - delay:", "  - note: Wait\n    delay:");
+  assert.deepEqual(reviewed(yaml, noted), []);
+
+  const message = (text: string) =>
+    yaml.replace("target: {entity_id: light.private}", `data: {note: ${text}}`);
+  assert.notDeepEqual(reviewed(message("One"), message("Two")), []);
+});

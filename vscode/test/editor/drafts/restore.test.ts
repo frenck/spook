@@ -358,3 +358,36 @@ test("offline scene recovery keeps the original and rejects a script with the sa
     /does not match/,
   );
 });
+
+test("the time of an edit is only kept when it is a time", () => {
+  const read = (edited: unknown) =>
+    readSnapshot(JSON.stringify({ text: "alias: Hall", revision: "A", edited }))
+      ?.edited;
+  assert.equal(read(1_766_000_000_000), 1_766_000_000_000);
+  for (const edited of [undefined, null, 0, -1, "yesterday", {}])
+    assert.equal(read(edited), undefined);
+});
+
+test("drafts are listed by home, and the newest edit first", async () => {
+  const saved: Record<string, number | undefined> = {
+    a: 1_000,
+    b: 3_000,
+    c: undefined,
+    d: 2_000,
+  };
+  const ids = new Map<string, string>();
+  const addresses = Object.keys(saved).map((key) => ({
+    ...address,
+    ref: { kind: "script" as const, id: "script." + key },
+    key,
+  }));
+  for (const { home, ref, key } of addresses)
+    ids.set(await identity(home, ref.kind, key), key);
+  const { found } = await localDrafts(addresses, [], async (id) =>
+    JSON.stringify({ text: "", revision: "A", edited: saved[ids.get(id)!] }),
+  );
+  assert.deepEqual(
+    found.map(({ key }) => key),
+    ["b", "d", "a", "c"],
+  );
+});

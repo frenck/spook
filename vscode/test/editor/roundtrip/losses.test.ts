@@ -146,3 +146,12 @@ test("hiding comment diagnostics preserves anchor and directive spans and save r
     ["directive", "comment", "anchor", "comment"],
   );
 });
+
+test("a comment that is spoken for gets no second warning", () => {
+  const text = "# One\nalias: Hall # Two\n";
+  const [first] = managedLossWarnings(text);
+  assert.deepEqual(
+    managedLossWarnings(text, true, [first]).map(({ start }) => start),
+    [text.indexOf("# Two")],
+  );
+});

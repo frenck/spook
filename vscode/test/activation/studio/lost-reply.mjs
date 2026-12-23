@@ -74,46 +74,26 @@ export async function checkLostReply(page, home, journal, kind) {
   try {
     await page.keyboard.press("ControlOrMeta+s");
     await page
-      .getByText(/Home Assistant may have saved your changes/)
+      .getByText(/your changes may be saved already/)
       .first()
       .waitFor();
     await status("Test Home").waitFor();
-    await status("Changed in Home Assistant").waitFor();
+    // Spook looks it up by itself, and says how it knows.
+    await status("Spook checked it after the connection came back.").waitFor();
+    await status("Save to Test Home").waitFor({ state: "hidden" });
     assert.equal(await home.read(kind), submitted);
     assert.match(
       events().join(" "),
       /^read( read)* save dropped read( read)*$/,
     );
-    const compare = page
-      .locator(".notification-list-item")
-      .getByRole("button", { name: "Compare with Saved", exact: true });
-    if (!(await compare.isVisible()))
-      await command("Notifications: Show Notifications");
-    await compare.click();
-    // The lost save changed the home, so there are two versions to compare with.
-    await page
-      .locator(".quick-input-widget .monaco-list-row")
-      .filter({ hasText: "What Home Assistant has now." })
-      .click();
-    const diff = page
-      .locator(".tab.active")
-      .filter({ hasText: "Saved ↔ Draft" });
-    await diff.waitFor();
-    await command("View: Close Editor");
-    await diff.waitFor({ state: "hidden" });
     await line(submitted).click();
     await page.keyboard.press("End");
     await page.keyboard.insertText(" newer local edit");
     const newer = line("newer local edit");
     await newer.waitFor();
-    const before = events().length;
-    await page.keyboard.press("ControlOrMeta+s");
-    await page
-      .getByRole("button", { name: "Resolve Changes…", exact: true })
-      .first()
-      .waitFor();
-    assert.deepEqual([...new Set(events().slice(before))], ["read"]);
-    await newer.waitFor();
+    // The next edit starts from what was saved, so there is no conflict.
+    await status("Save to Test Home").waitFor();
+    assert.equal(events().filter((event) => event === "save").length, 1);
     assert.equal(await home.read(kind), submitted);
     await command("Spook: Reload from Home Assistant");
     await page.getByRole("button", { name: "Reload", exact: true }).click();
@@ -121,7 +101,7 @@ export async function checkLostReply(page, home, journal, kind) {
     await line(submitted).waitFor();
     console.log(
       kind +
-        " reconnected after a lost save reply and read back before retry without a duplicate write",
+        " reconnected after a lost save reply and found it saved without a second write",
     );
   } finally {
     rmSync(journal, { force: true });

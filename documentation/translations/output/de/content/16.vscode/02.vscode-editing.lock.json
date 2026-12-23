@@ -52,12 +52,15 @@
     },
     {
       "id": "drafts-and-saving",
-      "hash": "7b790b9ee4115a3b",
-      "source": "68e45767f614b3a0",
+      "hash": "7067781b3c9084e8",
+      "source": "434335f6e3c45f46",
       "glossary": {
         "File": "Datei",
         "Save": "Speichern",
-        "scene": "Szene"
+        "action": "Aktion",
+        "condition": "Bedingung",
+        "scene": "Szene",
+        "trigger": "Auslöser"
       },
       "model": "manual",
       "date": "2026-12-23"
@@ -81,8 +84,8 @@
     },
     {
       "id": "new-duplicate-rename-delete",
-      "hash": "98b886b691781a9d",
-      "source": "6840a68f977b5ca8",
+      "hash": "5626bcbfb23dbe76",
+      "source": "440ade836c233d29",
       "glossary": {
         "Automations": "Automatisierungen",
         "Scripts": "Skripte",
@@ -106,10 +109,13 @@
     },
     {
       "id": "drafts-that-survive",
-      "hash": "a9985716664202c5",
-      "source": "424aabb5d87d1801",
+      "hash": "980b48e562090246",
+      "source": "cc46d5adbf4170b3",
       "glossary": {
         "automation": "Automation",
+        "dashboard": "Dashboard",
+        "scene": "Szene",
+        "script": "Skript",
         "sidebar": "Seitenleiste"
       },
       "model": "manual",

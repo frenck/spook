@@ -37,6 +37,19 @@ function* losses(text: string) {
   }
 }
 
+export type ManagedComment = {
+  start: number;
+  end: number;
+  line: number;
+  text: string;
+};
+
+export function* managedComments(text: string): Generator<ManagedComment> {
+  for (const { kind, start, line, text: spelled } of losses(text))
+    if (kind === "comment")
+      yield { start, end: start + spelled.length, line, text: spelled };
+}
+
 export function findLosses(text: string): Loss[] {
   return Array.from(losses(text), ({ kind, line, text }) => ({
     kind,
@@ -45,6 +58,9 @@ export function findLosses(text: string): Loss[] {
     fingerprint: kind + ":" + normalize(kind, text),
   }));
 }
+
+// A comment that can move to a place Home Assistant does keep.
+export const noteCode = "roundtrip.note";
 
 const warnings: Record<LossKind, string> = {
   comment: t(
@@ -56,10 +72,18 @@ const warnings: Record<LossKind, string> = {
 
 // The comment preference applies only to diagnostics. Save review still
 // checks every loss through findLosses, including newly added comments.
-export function managedLossWarnings(text: string, showComments = true) {
+export function managedLossWarnings(
+  text: string,
+  showComments = true,
+  elsewhere: { start: number; end: number }[] = [],
+) {
   const result = [];
   for (const { kind, start, text: token } of losses(text)) {
-    if (!showComments && kind === "comment") continue;
+    if (kind === "comment") {
+      if (!showComments) continue;
+      if (elsewhere.some((part) => start >= part.start && start < part.end))
+        continue;
+    }
     result.push({
       start,
       end: start + token.length,

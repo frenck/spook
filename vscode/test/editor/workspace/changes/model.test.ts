@@ -1,4 +1,5 @@
 import { useDutch } from "../../../dutch.ts";
+import type { RevisionState } from "../../../../src/editor/workspace/changes/revisions.ts";
 import assert from "node:assert/strict";
 import test from "node:test";
 import { studioHome } from "../../../../src/connection/home.ts";
@@ -16,6 +17,13 @@ function draft(fields: Partial<LocalDraft> = {}): LocalDraft {
   };
 }
 
+const now = Date.parse("2026-12-23T12:00:00");
+const day = 86_400_000;
+
+function answered(id: string, state: RevisionState, at = now) {
+  return new Map([[id, { state, at }]]);
+}
+
 test("group by exact home and put the active home first without changing the input", () => {
   const studio = draft({ home: studioHome });
   const first = draft();
@@ -31,7 +39,7 @@ test("group by exact home and put the active home first without changing the inp
   assert.deepEqual(draftGroups([]), []);
 });
 
-test("prioritize unconfirmed creation and unsaved buffers before staged edits", () => {
+test("say how far each draft is", () => {
   const pending = draft({
     key: "new:opaque",
     creationPending: true,
@@ -47,10 +55,10 @@ test("prioritize unconfirmed creation and unsaved buffers before staged edits", 
     name: "All lights",
   });
   const [group] = draftGroups([staged, dirty, pending]);
-  const [a, b, c] = group.children;
+  const [c, a, b] = group.children;
   assert.deepEqual(
     group.children.map((item) => item.label),
-    ["Blueprint name", "Porch lights", "All lights"],
+    ["All lights", "Blueprint name", "Porch lights"],
   );
   assert.match(a.description, /^Creation unconfirmed.*New script/);
   assert.match(a.detail, /Check Home Assistant/);
@@ -110,30 +118,76 @@ test("keep unsaved changes visible while creation remains unconfirmed", () => {
   assert.doesNotMatch(item.detail, /Kept as a draft|original/);
 });
 
-test("prioritize unconfirmed creations, then changed and replaced originals before other drafts", () => {
-  const pending = draft({
-    id: "pending",
-    key: "new:night",
-    creationPending: true,
-  });
-  const local = draft({ id: "local", dirty: true, name: "A" });
-  const changed = draft({ id: "changed", conflict: true, name: "B" });
-  const replaced = draft({ id: "replaced", name: "C" });
+test("the newest edit comes first, and a draft without a time comes last", () => {
+  const found = [
+    draft({ id: "unknown", name: "A", conflict: true }),
+    draft({ id: "month", name: "B", edited: now - 40 * day }),
+    draft({ id: "today", name: "C", edited: now - 60_000 }),
+    draft({ id: "weeks", name: "D", edited: now - 22 * day, dirty: true }),
+    draft({ id: "other", name: "Other unknown" }),
+  ];
   const [group] = draftGroups(
-    [local, replaced, changed, pending],
-    local.home,
-    new Map([["replaced", "replaced"]]),
+    found,
+    found[0].home,
+    answered("month", "replaced"),
+    false,
+    now,
   );
   assert.deepEqual(
-    group.children.map((row) => row.entry.id),
-    ["pending", "changed", "replaced", "local"],
+    group.children.map(({ entry, description }) => [entry.id, description]),
+    [
+      ["today", "1 minute ago · Kept as a draft · Automation"],
+      ["weeks", "3 weeks ago · Unsaved changes · Automation"],
+      [
+        "month",
+        "1 month ago · Replaced in Home Assistant · Kept as a draft · Automation",
+      ],
+      ["unknown", "Changed in Home Assistant · Kept as a draft · Automation"],
+      ["other", "Kept as a draft · Automation"],
+    ],
   );
-  const [, b, c] = group.children;
-  assert.equal(b.revisionState, "changed");
-  assert.match(b.description, /Changed in Home Assistant · Kept as a draft/);
-  assert.equal(c.revisionState, "replaced");
-  assert.match(c.description, /Replaced in Home Assistant/);
-  assert.match(c.detail, /different item/);
+});
+
+test("the hover keeps the edit, the original and the question to the home apart", () => {
+  const entry = draft({ name: "Porch", edited: now - 21 * day });
+  const answers = answered(entry.id, "current", now - 3_600_000);
+  const [row] = draftGroups([entry], entry.home, answers, false, now)[0]
+    .children;
+  const lines = row.detail.replaceAll("\u202f", " ").split("\n");
+  assert.ok(lines.includes("Last edited: Dec 2, 2026, 12:00 PM"));
+  assert.ok(
+    lines.includes(
+      "Home Assistant still has the version this draft started from. Your edits are local.",
+    ),
+  );
+  assert.ok(lines.includes("Spook last asked the home at 11:00 AM."));
+  assert.match(row.spoken, /^Last edited: 3 weeks ago · Original unchanged/);
+});
+
+test("an unknown time stays unknown, and so does one that is still to come", () => {
+  for (const edited of [undefined, now + 3_600_000]) {
+    const entry = draft({ name: "Porch", edited });
+    const [row] = draftGroups([entry], entry.home, undefined, false, now)[0]
+      .children;
+    assert.equal(row.description, "Kept as a draft · Automation");
+    assert.doesNotMatch(row.detail, /Last edited|asked/);
+  }
+});
+
+test("an answer from before a lost connection is not how it is now", () => {
+  const entry = draft({ name: "Porch", conflict: true });
+  const answers = answered(entry.id, "current", now - 3_600_000);
+  const other = draft({ id: "other", home: "https://attic.local/" });
+  const groups = draftGroups([other, entry], entry.home, answers, true, now);
+  assert.equal(groups[0].home, entry.home, "The home keeps its place");
+  const [row] = groups[0].children;
+  assert.equal(row.revisionState, undefined);
+  assert.equal(row.description, "Kept as a draft · Automation");
+  assert.match(
+    row.detail,
+    /last asked the home at 11:00\sAM\. The answer was: Original unchanged\./,
+  );
+  assert.doesNotMatch(row.detail, /still has the version/);
 });
 
 test("explicit checks replace stale conflict hints without claiming local edits are saved remotely", () => {
@@ -145,7 +199,7 @@ test("explicit checks replace stale conflict hints without claiming local edits 
   const [current] = draftGroups(
     [entry],
     entry.home,
-    new Map([[entry.id, "current"]]),
+    answered(entry.id, "current"),
   )[0].children;
   assert.equal(current.revisionState, "current");
   assert.match(current.description, /Original unchanged · Unsaved changes/);
@@ -154,7 +208,7 @@ test("explicit checks replace stale conflict hints without claiming local edits 
   const [unknown] = draftGroups(
     [entry],
     entry.home,
-    new Map([[entry.id, "unavailable"]]),
+    answered(entry.id, "unavailable"),
   )[0].children;
   assert.equal(unknown.revisionState, "unavailable");
   assert.match(unknown.description, /Check unavailable/);
@@ -168,7 +222,7 @@ test("hide revision state for inactive homes, disconnected drafts and new creati
     [undefined, entry],
     [entry.home, draft({ key: "new:example" })],
   ] as const) {
-    const [row] = draftGroups([item], home, new Map([[item.id, "replaced"]]))[0]
+    const [row] = draftGroups([item], home, answered(item.id, "replaced"))[0]
       .children;
     assert.equal(row.revisionState, undefined);
     assert.doesNotMatch(row.description, /Changed|Replaced/);
@@ -195,7 +249,7 @@ test("only the connected home shows access issues and explicit checks take prece
     const [checked] = draftGroups(
       [entry],
       entry.home,
-      new Map([[entry.id, state]]),
+      answered(entry.id, state),
     )[0].children;
     assert.equal(checked.revisionState, state);
   }

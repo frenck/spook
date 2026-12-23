@@ -59,50 +59,57 @@ test("a dirty linked file offers review without retrying the original command", 
   }
 });
 
-test("an unconfirmed save offers comparison of the original tab without retrying", async () => {
-  for (const mode of ["compare", "dismiss", "closed"]) {
-    const doc = { uri: { scheme: "spook" }, isClosed: false };
-    const draft = { busy: false };
-    const events: string[] = [];
-    let run!: () => Promise<void>;
-    commands.registerCommand = (_name: string, handler: typeof run) => {
-      run = handler;
-    };
-    window.activeTextEditor = { document: doc };
-    window.showWarningMessage = (message: string, ...choices: string[]) => {
-      assert.match(message, /may have saved/);
-      assert.deepEqual(choices, [{ title: "Compare with Saved" }]);
-      assert.equal(draft.busy, false);
-      events.push("warning");
-      if (mode === "closed") doc.isClosed = true;
-      if (mode !== "dismiss") return choices[0];
-    };
-    window.showTextDocument = (target: unknown) => assert.equal(target, doc);
-    commands.executeCommand = (command: string, uri: unknown) => {
-      assert.equal(uri, doc.uri);
-      events.push(command);
-    };
-    const { command } = documentCommands(
-      { file: () => ({ draft }) } as unknown as Parameters<
-        typeof documentCommands
-      >[0],
-      () => undefined,
-      async () => undefined,
-      () => {},
-      () => false,
-    );
-    command("saveDocument", async () => {
-      events.push("save");
-      throw Object.assign(new Error("lost reply"), { code: "uncertain_save" });
-    });
-    await run();
-    assert.deepEqual(
-      events,
-      mode === "compare"
-        ? ["save", "warning", "spook.compareDocument"]
-        : ["save", "warning"],
-    );
-  }
+test("an unconfirmed save says that it is not certain, and that Spook will look", async () => {
+  const doc = { uri: { scheme: "spook" }, isClosed: false };
+  const draft = { busy: false };
+  const events: string[] = [];
+  let run!: () => Promise<void>;
+  commands.registerCommand = (_name: string, handler: typeof run) => {
+    run = handler;
+  };
+  window.activeTextEditor = { document: doc };
+  window.showWarningMessage = (message: string, ...choices: unknown[]) => {
+    assert.match(message, /may be saved already.*checks it when the home is/);
+    assert.deepEqual(choices, []);
+    events.push("warning");
+  };
+  const { command } = documentCommands(
+    { file: () => ({ draft }) } as unknown as Parameters<
+      typeof documentCommands
+    >[0],
+    () => undefined,
+    async () => undefined,
+    () => {},
+    () => false,
+  );
+  command("saveDocument", async () => {
+    events.push("save");
+    throw Object.assign(new Error("lost reply"), { code: "uncertain_save" });
+  });
+  await run();
+  assert.deepEqual(events, ["save", "warning"]);
+  assert.equal(draft.busy, false);
+});
+
+test("a command knows whether a button or a shortcut asked for it", async () => {
+  const uri = Object.assign(new Uri(), { scheme: "spook" });
+  window.activeTextEditor = { document: { uri, isClosed: false } };
+  const named: boolean[] = [];
+  const { onDraft } = documentCommands(
+    { file: () => ({ draft: { busy: false } }) } as unknown as Parameters<
+      typeof documentCommands
+    >[0],
+    () => undefined,
+    async () => undefined,
+    () => {},
+    () => false,
+  );
+  const run = onDraft("saveDocument", async (_doc, _draft, button) => {
+    named.push(button);
+  });
+  await run();
+  await run(uri);
+  assert.deepEqual(named, [false, true]);
 });
 
 test("denied saves explain that the draft remains open without retrying", async () => {

@@ -24,6 +24,7 @@ import { actionCatalog, knownActions } from "./action-catalog.ts";
 import { targetRegistry } from "../targets/target-registry.ts";
 import { configEntries } from "./config-entries.ts";
 import { entityCatalog } from "./entities.ts";
+import { noteReader } from "./thing-notes.ts";
 
 export function homeData(
   client: Pick<EditorClient, "request"> &
@@ -191,6 +192,10 @@ export function homeData(
       return documentation(id, typeof name === "string" && !!name.trim());
     },
     entities: async () => (await entities()).list,
+    // What people wrote down in Spook about an entity, a device or a place.
+    notesOn: capabilities.includes("editor.notes")
+      ? noteReader(client)
+      : undefined,
     async inventory() {
       if (!supportsTargets) return;
       const [registry, states] = await Promise.all([targets(), entities()]);

@@ -6,11 +6,16 @@ import type { DocumentRef, Draft } from "../drafts/draft.ts";
 import type { DraftFiles } from "./draft-files.ts";
 import type { ExplorerFile } from "./explorer-model.ts";
 
-type Action = (doc: TextDocument, draft: Draft) => Promise<void>;
+// A button or a menu names what it works on. A shortcut and the palette do not.
+type Action = (
+  doc: TextDocument,
+  draft: Draft,
+  named: boolean,
+) => Promise<void>;
 type Open = () => Promise<void>;
 type Target = Uri | ExplorerFile | undefined;
 
-async function reportError(
+export async function reportError(
   error: unknown,
   doc?: TextDocument,
   command?: string,
@@ -51,27 +56,14 @@ async function reportError(
     }
     return;
   }
-  if (
-    error instanceof Error &&
-    "code" in error &&
-    (error.code === "conflict" ||
-      (command === "saveDocument" && error.code === "uncertain_save"))
-  ) {
+  if (error instanceof Error && "code" in error && error.code === "conflict") {
     if (doc?.uri.scheme !== "spook" || doc.isClosed) return;
     const compare = { title: t("Compare with Saved") };
-    const choice =
-      error.code === "uncertain_save"
-        ? await window.showWarningMessage(
-            t(
-              "Home Assistant may have saved your changes. Your draft is still here. Once connected, compare the two before saving again.",
-            ),
-            compare,
-          )
-        : await window.showWarningMessage(
-            error.message,
-            { title: t("Resolve Changes…") },
-            compare,
-          );
+    const choice = await window.showWarningMessage(
+      error.message,
+      { title: t("Resolve Changes…") },
+      compare,
+    );
     if (choice && !doc.isClosed) {
       await window.showTextDocument(doc);
       await commands.executeCommand(
@@ -79,6 +71,19 @@ async function reportError(
         doc.uri,
       );
     }
+    return;
+  }
+  if (
+    command === "saveDocument" &&
+    error instanceof Error &&
+    "code" in error &&
+    error.code === "uncertain_save"
+  ) {
+    void window.showWarningMessage(
+      t(
+        "Home Assistant did not answer, so your changes may be saved already. Your draft is still here. Spook checks it when the home is back.",
+      ),
+    );
     return;
   }
   showFailure(error, t("Could not edit this draft."));
@@ -134,7 +139,7 @@ export function documentCommands(
           );
         draft.busy = true;
         try {
-          await action(doc, draft);
+          await action(doc, draft, !!target);
         } finally {
           draft.busy = false;
           display();

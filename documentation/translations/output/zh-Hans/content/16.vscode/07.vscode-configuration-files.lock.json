@@ -92,10 +92,11 @@
     },
     {
       "id": "check-reload-restart",
-      "hash": "fadf78426ebda562",
-      "source": "ce114050780d58c0",
+      "hash": "f0ea549aa074cc57",
+      "source": "0fe27ca5c01ef111",
       "glossary": {
         "automation": "自动化",
+        "dashboard": "仪表盘",
         "restart": "重启",
         "script": "脚本",
         "list": "列表"

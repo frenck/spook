@@ -401,3 +401,75 @@ test("an answer that fails after cancelling is not reported on top of it", async
   assert.equal(seen.notices.length, 1);
   assert.match(seen.notices[0].message, /^Stopped waiting/);
 });
+
+// Two reloads for saved files, and what the message about them is told.
+async function reloadSaved(
+  answer: (service: string) => unknown,
+  names = ["automation.reload", "script.reload"],
+) {
+  const { remote, calls } = fakeRemote(({ type, fields }) =>
+    type === "get_services" ? services : answer(String(fields?.domain)),
+  );
+  const { ui, seen } = person({ confirm: true });
+  const read: [string, boolean][] = [];
+  ui.reloading = (target) => (done) => read.push([target.domain, done]);
+  await createOperations(() => remote, ui, instantClock).reloadServices(names);
+  return { calls: serviceCalls(calls), seen, read };
+}
+
+test("saved files reload after one confirmation that names each reload", async () => {
+  const { calls, seen, read } = await reloadSaved(() => ({}));
+  assert.deepEqual(calls, ["automation.reload", "script.reload"]);
+  assert.equal(seen.confirmations.length, 1);
+  assert.match(
+    seen.confirmations[0].message,
+    /automations and scripts on Home/i,
+  );
+  assert.equal(seen.notices.length, 1);
+  assert.deepEqual(read, [
+    ["automation", true],
+    ["script", true],
+  ]);
+});
+
+test("a lost answer never leads to the same reload again", async () => {
+  for (const code of ["disconnected", "timeout"]) {
+    const { calls, read } = await reloadSaved(() => {
+      throw codedError(code);
+    });
+    assert.deepEqual(calls, ["automation.reload"]);
+    assert.deepEqual(read, [["automation", true]]);
+  }
+
+  const refused = await reloadSaved(() => {
+    throw codedError("unauthorized");
+  });
+  assert.deepEqual(refused.read, [["automation", false]]);
+});
+
+test("a reload for a saved file that is gone changes nothing", async () => {
+  const { calls, seen } = await reloadSaved(
+    () => ({}),
+    ["automation.reload", "knx.reload"],
+  );
+  assert.deepEqual(calls, []);
+  assert.match(seen.notices[0].message, /no longer offers/);
+});
+
+test("only an accepted restart is told as one", async () => {
+  for (const [code, expected] of [
+    [undefined, [true]],
+    ["disconnected", [false]],
+    ["error", []],
+  ] as const) {
+    const { remote } = fakeRemote(() => {
+      if (code) throw codedError(code);
+      return {};
+    });
+    const { ui } = person({ confirm: true });
+    const told: boolean[] = [];
+    ui.restarting = (accepted) => told.push(accepted);
+    await createOperations(() => remote, ui, instantClock).restartHome();
+    assert.deepEqual(told, expected);
+  }
+});

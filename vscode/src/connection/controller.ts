@@ -19,7 +19,7 @@ import {
   worthAnotherTry,
   type ConnectionProbe,
 } from "./diagnosis.ts";
-import { saysGoodbye, type Away } from "./away.ts";
+import { endsSignIn, saysGoodbye, type Away } from "./away.ts";
 import {
   allowPlainHTTP,
   connectLinkedHome,
@@ -37,6 +37,7 @@ import {
 } from "./session.ts";
 import { homeHost, homeURL, studioHome, type Home } from "./home.ts";
 import { recognizeConfiguration } from "../editor/configuration/link-offer.ts";
+import type { VersionStore } from "../editor/drafts/history/versions.ts";
 import type { HomeWorkspace } from "../editor/workspace/home-workspace.ts";
 import { takingItsTime } from "../editor/taking-its-time.ts";
 
@@ -77,6 +78,8 @@ export type ConnectionHost = {
   discoverHomes?(found: (home: Home) => void, finished: () => void): () => void;
   refresh(home: string, signal: AbortSignal): Promise<Access | undefined>;
   studio?: StudioConnection;
+  // Where earlier versions are kept. Without it, only in memory.
+  versions?: VersionStore;
   probe?: ConnectionProbe;
 };
 
@@ -100,6 +103,8 @@ export function connectionController(
   folder: HomeWorkspace | undefined,
   display: Display,
   guard?: ConstructorParameters<typeof Session>[1],
+  // Home Assistant revoked or refused a sign-in, so nobody signed out here.
+  signInEnded: (home: string) => void = () => {},
 ) {
   const { desktop, pick, studio } = host;
   const signIn: ConnectionHost["signIn"] = (
@@ -128,6 +133,7 @@ export function connectionController(
     }
     if (disposed) return;
     if (lost) note("lost", { reason: lost.reason });
+    if (lost && endsSignIn(lost.reason)) signInEnded(lost.remote.home);
     // Publish the reconnect target before the old debugger finishes detaching.
     if (remote && interactive && !interactive.signal.aborted)
       rememberHome(remote.home);
@@ -359,6 +365,8 @@ export function connectionController(
           },
           async stopped(error, signal) {
             ended = { error };
+            if (error && "code" in error && endsSignIn(error.code))
+              signInEnded(home);
             if (error && worthTelling(error)) await report(error, signal);
           },
         },
@@ -563,6 +571,13 @@ export function connectionController(
           error.code === "account_cancelled")
       )
         return;
+      if (
+        attempt &&
+        error instanceof Error &&
+        "code" in error &&
+        endsSignIn(error.code)
+      )
+        signInEnded(attempt.home);
       const message =
         attempt && noAnswer(error)
           ? t(

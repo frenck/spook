@@ -92,10 +92,11 @@
     },
     {
       "id": "check-reload-restart",
-      "hash": "c1950bb83af380c4",
-      "source": "ce114050780d58c0",
+      "hash": "f8cf6219dfccf7e0",
+      "source": "0fe27ca5c01ef111",
       "glossary": {
         "automation": "automazione",
+        "dashboard": "plancia",
         "restart": "riavviare",
         "script": "script",
         "list": "lista"

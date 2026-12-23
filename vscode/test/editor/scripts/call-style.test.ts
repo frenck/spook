@@ -142,3 +142,8 @@ test("an empty last input never pulls the rest of the step in", () => {
     { action: "script.original", data: { title: null }, enabled: false },
   ]);
 });
+
+test("a note stays with the step", () => {
+  const text = "sequence:\n  - action: script.original\n    note: Say hello\n";
+  assert.equal(parse(apply(text)).sequence[0].note, "Say hello");
+});

@@ -721,10 +721,14 @@
         "icon": "$(git-merge)"
       },
       {
+        "command": "spook.saveMerge",
+        "title": "%command.spook.saveMerge%",
+        "category": "Spook"
+      },
+      {
         "command": "spook.applyMerge",
         "title": "%command.spook.applyMerge%",
-        "category": "Spook",
-        "icon": "$(check)"
+        "category": "Spook"
       },
       {
         "command": "spook.searchHome",
@@ -914,6 +918,11 @@
         "title": "%command.spook.reloadHome%",
         "category": "Spook",
         "icon": "$(refresh)"
+      },
+      {
+        "command": "spook.dismissReload",
+        "title": "%command.spook.dismissReload%",
+        "category": "Spook"
       },
       {
         "command": "spook.restartHome",
@@ -1267,6 +1276,11 @@
       {
         "command": "spook.restorePrevious",
         "title": "%command.spook.restorePrevious%",
+        "category": "Spook"
+      },
+      {
+        "command": "spook.earlierVersions",
+        "title": "%command.spook.earlierVersions%",
         "category": "Spook"
       },
       {
@@ -1651,6 +1665,10 @@
           "when": "!spook.newDraft && (resourceScheme == spook)"
         },
         {
+          "command": "spook.saveMerge",
+          "when": "resourceScheme == spook-merge"
+        },
+        {
           "command": "spook.applyMerge",
           "when": "resourceScheme == spook-merge"
         },
@@ -1781,6 +1799,10 @@
         {
           "command": "spook.reloadHome",
           "when": "spook.connected"
+        },
+        {
+          "command": "spook.dismissReload",
+          "when": "spook.reloadWaiting"
         },
         {
           "command": "spook.restartHome",
@@ -2023,6 +2045,10 @@
           "when": "resourceScheme == spook && spook.connected && spook.previousRevision"
         },
         {
+          "command": "spook.earlierVersions",
+          "when": "spook.hasHome || (!spook.newDraft && (resourceScheme == spook))"
+        },
+        {
           "command": "spook.mcpStatus",
           "when": "spook.connected"
         },
@@ -2260,9 +2286,14 @@
           "group": "1_spook"
         },
         {
-          "command": "spook.applyMerge",
+          "command": "spook.saveMerge",
           "when": "resourceScheme == spook-merge",
           "group": "navigation@1"
+        },
+        {
+          "command": "spook.applyMerge",
+          "when": "resourceScheme == spook-merge",
+          "group": "1_spook"
         },
         {
           "command": "spook.validateOpen",
@@ -2272,6 +2303,11 @@
         {
           "command": "spook.restorePrevious",
           "when": "resourceScheme == spook && spook.connected && spook.previousRevision",
+          "group": "1_spook"
+        },
+        {
+          "command": "spook.earlierVersions",
+          "when": "!spook.newDraft && (resourceScheme == spook)",
           "group": "1_spook"
         },
         {
@@ -2729,6 +2765,11 @@
           "command": "spook.renameExplorerDocument",
           "when": "view == spook.home && viewItem =~ /^spook\\.(document|dashboardDocument|sceneDocument)(\\.pinned)?(\\.(on|off))?$/ && isWorkspaceTrusted && spook.connected",
           "group": "2_manage@2"
+        },
+        {
+          "command": "spook.earlierVersions",
+          "when": "view == spook.home && viewItem =~ /^spook\\.(document|dashboardDocument|sceneDocument)(\\.pinned)?(\\.(on|off))?$/",
+          "group": "2_manage@3"
         },
         {
           "command": "spook.deleteDocument",

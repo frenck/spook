@@ -8,6 +8,8 @@ import {
   scriptInputProblems,
 } from "../scripts/input-check.ts";
 import { managedLossWarnings } from "../roundtrip/losses.ts";
+import { noteProblems } from "../roundtrip/keep-notes.ts";
+import { registerNotes } from "../roundtrip/note-provider.ts";
 import { callProblems } from "../templates/calls/problems.ts";
 import { originalMessages, syntaxProblems } from "./syntax-problems.ts";
 import { calmProblems } from "../validation/calm/calm-problems.ts";
@@ -135,13 +137,17 @@ export function registerYamlEditor(
         );
     if (draft.kind !== "dashboard" && draft.kind !== "scene")
       local.push(...configurationSyntaxIssues(doc, draft.kind));
+    const comments = workspace
+      .getConfiguration("spook.cleanup", doc.uri)
+      .get("managedComments", true);
+    const notes = comments ? noteProblems(doc, draft.kind) : [];
     local.push(
-      ...managedLossWarnings(
-        text,
-        workspace
-          .getConfiguration("spook.cleanup", doc.uri)
-          .get("managedComments", true),
-      ).map((issue) => diagnostic(issue, DiagnosticSeverity.Warning)),
+      ...notes
+        .filter(({ leftAlone }) => !leftAlone)
+        .map((issue) => diagnostic(issue, DiagnosticSeverity.Information)),
+      ...managedLossWarnings(text, comments, notes).map((issue) =>
+        diagnostic(issue, DiagnosticSeverity.Warning),
+      ),
     );
     const data = dataFor(doc);
     if (!data) answers.delete(doc);
@@ -303,6 +309,7 @@ export function registerYamlEditor(
     registerOutline(lookup),
     registerSelection(),
     registerInputFixes(resolve),
+    registerNotes(lookup),
     registerTargetPicker(resolve),
     registerScriptCalls(resolve),
     registerFormatting(lookup, () => connected, projects),

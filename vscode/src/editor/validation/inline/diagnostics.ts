@@ -14,6 +14,7 @@ import {
 } from "vscode";
 import { compact } from "../../hover/hover-card.ts";
 import type { LineEnds } from "../../live/line-ends.ts";
+import { noteCode } from "../../roundtrip/losses.ts";
 
 function messages(doc: TextDocument, errorsOnly: boolean): DecorationOptions[] {
   const lines = new Map<
@@ -28,12 +29,15 @@ function messages(doc: TextDocument, errorsOnly: boolean): DecorationOptions[] {
       !(source === "Home Assistant" && doc.uri.scheme === "spook")
     )
       continue;
+    // No problem, but worth a quiet word: the comment is gone after a save.
+    const note = diagnostic.code === noteCode;
     if (
       severity !== DiagnosticSeverity.Error &&
-      (errorsOnly || severity !== DiagnosticSeverity.Warning)
+      (errorsOnly || (severity !== DiagnosticSeverity.Warning && !note))
     )
       continue;
-    const { line, character } = range.start;
+    const { character } = range.start;
+    const { line } = note ? range.end : range.start;
     if (line < 0 || line >= doc.lineCount) continue;
     const previous = lines.get(line);
     if (
@@ -42,24 +46,27 @@ function messages(doc: TextDocument, errorsOnly: boolean): DecorationOptions[] {
         (previous.severity === severity && previous.column <= character))
     )
       continue;
-    const text = compact(message.replace(/\p{Cf}/gu, ""), 120);
+    const text = note
+      ? t("Home Assistant won’t keep this")
+      : compact(message.replace(/\p{Cf}/gu, ""), 120);
     if (text) lines.set(line, { severity, column: character, text });
   }
 
   return Array.from(lines, ([line, { severity, text }]) => {
     const end = doc.lineAt(line).range.end;
-    const error = severity === DiagnosticSeverity.Error;
+    const [color, contentText] =
+      severity === DiagnosticSeverity.Error
+        ? ["editorError.foreground", t("Error · {0}", text)]
+        : severity === DiagnosticSeverity.Warning
+          ? ["editorWarning.foreground", t("Warning · {0}", text)]
+          : ["descriptionForeground", text];
     return {
       range: new Range(end, end),
       renderOptions: {
         after: {
           margin: "0 0 0 2em",
-          color: new ThemeColor(
-            error ? "editorError.foreground" : "editorWarning.foreground",
-          ),
-          contentText: error
-            ? t("Error · {0}", text)
-            : t("Warning · {0}", text),
+          color: new ThemeColor(color),
+          contentText,
         },
       },
     };

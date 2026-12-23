@@ -206,3 +206,14 @@ test("without one sensor to wait for, it is a matter of time", () => {
   const scene = light("scene.a¦").replace("light.turn", "scene.turn");
   assert.equal(apply("later", motion + "actions:\n" + scene), undefined);
 });
+
+test("a note stays with the block it is about", () => {
+  const block = `actions:
+  - note: Only at night
+    if: "{{ a }}"
+    then:
+      - delay: 1
+`;
+  const result = apply("choose", block.replace("if:", "i¦f:"));
+  assert.equal(parse(result!).actions[0].note, "Only at night");
+});

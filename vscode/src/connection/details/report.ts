@@ -163,7 +163,7 @@ const features = {
     "target.registry",
   ],
   Icons: ["icons.catalog", "mdi.paths"],
-  Investigation: ["entity.runs", "linked.runs", "xray.browse"],
+  Investigation: ["entity.runs", "linked.runs", "xray.browse", "editor.notes"],
 };
 
 const names: Record<string, string> = {
@@ -191,6 +191,7 @@ const names: Record<string, string> = {
   "entity.runs": "entity runs",
   "linked.runs": "linked runs",
   "xray.browse": "X-Ray",
+  "editor.notes": "read Spook notes",
 };
 
 export function featureGroups(

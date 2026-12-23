@@ -246,6 +246,28 @@ test("the previous revision is only offered when there is one", () => {
   }
 });
 
+test("earlier versions are in the menus, but never on the toolbar", () => {
+  const saved = draft("/Home/automations/hall.yaml");
+  assert.ok(offers("editor/title", "earlierVersions", saved));
+  assert.ok(offers("commandPalette", "earlierVersions", saved));
+  assert.ok(!toolbar(saved).includes("earlierVersions"));
+
+  const fresh = { ...saved, "spook.newDraft": true };
+  assert.ok(!offers("editor/title", "earlierVersions", fresh));
+  // A deleted item has no editor, so the palette has it with any home.
+  assert.ok(
+    offers("commandPalette", "earlierVersions", { "spook.hasHome": true }),
+  );
+
+  const sidebar = menus["view/item/context"].filter(
+    (item) => item.command === "spook.earlierVersions",
+  );
+  assert.equal(sidebar.length, 1);
+  assert.doesNotMatch(sidebar[0].group, /^inline/);
+  // The list also works without a connection.
+  assert.doesNotMatch(sidebar[0].when, /connected/);
+});
+
 function expectPalette(command: string, when: string, enablement?: string) {
   const entry = manifest.contributes.commands.find(
     (item) => item.command === command,
@@ -524,6 +546,20 @@ test("the toolbar of a draft holds only what people reach for all day", () => {
     "compareDocument",
     "saveDocument",
   ]);
+});
+
+test("a review of both changes has one button, in words, next to the difference", () => {
+  const review = { resourceScheme: "spook-merge" };
+  assert.deepEqual(toolbar(review), ["saveMerge"]);
+  const command = manifest.contributes.commands.find(
+    (item) => item.command === "spook.saveMerge",
+  )!;
+  // VS Code shows the title of a button that has no icon.
+  assert.ok(!("icon" in command));
+  assert.equal(english(command.title), "Save Both Changes");
+  assert.ok(offers("editor/title", "applyMerge", review));
+  for (const name of ["saveMerge", "applyMerge"])
+    assert.ok(offers("commandPalette", name, review), name);
 });
 
 test("what left the toolbar is still in its menu, the right-click menu or the palette", () => {

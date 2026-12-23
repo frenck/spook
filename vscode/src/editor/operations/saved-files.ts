@@ -1,0 +1,102 @@
+import { changedParts, type Parts, type Way } from "./saved-parts.ts";
+
+type SavedFile = {
+  // What Home Assistant read, as far as somebody can tell from here: the file
+  // before the first save that it was not told about. Not there when nobody saw
+  // that version, or when it had an error.
+  read: Parts | undefined;
+  saved: Parts;
+  broken: boolean;
+};
+
+// Without the version from before, there is no telling what is left after a
+// reload of a part. Somebody who chose one from the list knows what it was for.
+function readAll(saved: Parts, covers: (way: Way) => boolean) {
+  return (
+    covers("unknown") || [...saved.values()].every(({ way }) => covers(way))
+  );
+}
+
+// The saved files that Home Assistant did not read yet. Going back to what it
+// did read is not something to tell it about.
+export function savedFiles() {
+  const files = new Map<string, SavedFile>();
+
+  function forgetRead() {
+    for (const [key, { read, saved, broken }] of files)
+      if (!broken && !changedParts(read, saved).size) files.delete(key);
+  }
+
+  return {
+    // Without parts, the file has an error, and nothing in it can be read.
+    save(key: string, before: Parts | undefined, after: Parts | undefined) {
+      const known = files.get(key);
+      const read = known ? known.read : before;
+      files.set(key, {
+        read,
+        saved: after ?? known?.saved ?? read ?? new Map(),
+        broken: !after,
+      });
+      forgetRead();
+    },
+
+    // A reload reads the files as they are when it starts. Edits that somebody
+    // saves while it runs may be too late for it. An error in one of them stops
+    // Home Assistant from reading the rest.
+    reading(covers: (way: Way) => boolean) {
+      if ([...files.values()].some(({ broken }) => broken)) return () => {};
+      const start = new Map(
+        Array.from(files, ([key, { saved }]) => [key, saved]),
+      );
+      return () => {
+        for (const [key, saved] of start) {
+          const file = files.get(key);
+          if (!file) continue;
+          if (!file.read && !readAll(saved, covers)) continue;
+          const read = new Map(file.read);
+          for (const [part, { way }] of read)
+            if (covers(way) && !saved.has(part)) read.delete(part);
+          for (const [part, content] of saved)
+            if (!file.read || covers(content.way)) read.set(part, content);
+          file.read = read;
+        }
+        forgetRead();
+      };
+    },
+
+    ways() {
+      const ways = new Set<Way>();
+      for (const { read, saved, broken } of files.values())
+        if (!broken) for (const way of changedParts(read, saved)) ways.add(way);
+      return ways;
+    },
+
+    keys: () => [...files.keys()],
+    broken: () => [...files].find(([, { broken }]) => broken)?.[0],
+    clear: () => files.clear(),
+  };
+}
+
+export type Need =
+  | { kind: "reload"; services: string[] }
+  // Spook does not know which of the two, so somebody has to choose.
+  | { kind: "either" }
+  | { kind: "restart" };
+
+// What it takes to have everything read. A restart reads it all, so nothing
+// else matters next to it. The home has no reload for what only starts with it.
+export function needed(
+  ways: ReadonlySet<Way>,
+  offered: ReadonlySet<string> | undefined,
+): Need | undefined {
+  if (!ways.size) return;
+  if (ways.has("restart")) return { kind: "restart" };
+  if (!offered) return { kind: "either" };
+
+  const services = [...ways].filter((way) => way !== "unknown");
+  if (services.some((service) => !offered.has(service)))
+    return { kind: "restart" };
+  return ways.has("unknown")
+    ? { kind: "either" }
+    : { kind: "reload", services };
+}

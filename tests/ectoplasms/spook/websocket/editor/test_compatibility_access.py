@@ -38,6 +38,7 @@ from tests.ectoplasms.spook.websocket.editor.requests import (
     ACTION_SCHEMA,
     FUNCTIONS,
     ICONS,
+    NOTES,
     SAVE_DASHBOARD,
     ask,
 )
@@ -105,6 +106,7 @@ if TYPE_CHECKING:
         {"type": "spook/editor/esphome_nodes"},
         {"type": "spook/editor/debug_scope", "domain": "script", "item_id": "hall"},
         TARGET_REGISTRY,
+        NOTES,
     ],
 )
 async def test_access(

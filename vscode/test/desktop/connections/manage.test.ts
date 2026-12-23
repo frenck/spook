@@ -41,6 +41,7 @@ async function setup(
   const revoked: string[] = [];
   const disconnected: string[] = [];
   const cleared: string[] = [];
+  const versions: string[] = [];
   const deps: ConnectionDeps = {
     homes,
     ui: {
@@ -68,8 +69,18 @@ async function setup(
     },
     disconnect: (home) => void disconnected.push(home),
     clearPins: async (home) => void cleared.push(home),
+    forgetVersions: async (home) => void versions.push(home),
   };
-  return { deps, homes, values, log, revoked, disconnected, cleared };
+  return {
+    deps,
+    homes,
+    values,
+    log,
+    revoked,
+    disconnected,
+    cleared,
+    versions,
+  };
 }
 
 test("label homes by name, else host", () => {
@@ -98,13 +109,15 @@ test("cancelled rename changes nothing", async () => {
 });
 
 test("sign out revokes, disconnects and forgets", async () => {
-  const { deps, homes, values, revoked, disconnected, cleared } = await setup({
-    action: "signOut",
-  });
+  const { deps, homes, values, revoked, disconnected, cleared, versions } =
+    await setup({
+      action: "signOut",
+    });
   await manageHomes(deps);
   assert.deepEqual(revoked, [address + " secret-token"]);
   assert.deepEqual(disconnected, [address]);
   assert.deepEqual(cleared, [address]);
+  assert.deepEqual(versions, [address]);
   assert.equal(await homes.get(address), undefined);
   assert.equal(values.get("spook.draft.one"), "{}");
 });
@@ -127,12 +140,13 @@ test("declining plain HTTP keeps the session", async () => {
 });
 
 test("forget never revokes and keeps drafts", async () => {
-  const { deps, homes, values, revoked, disconnected, log, cleared } =
+  const { deps, homes, values, revoked, disconnected, log, cleared, versions } =
     await setup({
       action: "forget",
       forget: true,
     });
   await manageHomes(deps);
+  assert.deepEqual(versions, [address]);
   assert.deepEqual(revoked, []);
   assert.deepEqual(disconnected, [address]);
   assert.deepEqual(cleared, [address]);
@@ -143,8 +157,11 @@ test("forget never revokes and keeps drafts", async () => {
 });
 
 test("forget needs confirmation", async () => {
-  const { deps, homes, disconnected, cleared } = await setup({ forget: false });
+  const { deps, homes, disconnected, cleared, versions } = await setup({
+    forget: false,
+  });
   await forgetHome(deps);
+  assert.deepEqual(versions, []);
   assert.ok(await homes.get(address));
   assert.deepEqual(disconnected, []);
   assert.deepEqual(cleared, []);

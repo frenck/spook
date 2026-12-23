@@ -173,9 +173,15 @@ function documents(url, token) {
         return (await dashboard(url, token)).views[0].title;
       return (await config(kind)).description;
     },
+    async readMode(kind) {
+      return (await config(kind)).mode;
+    },
     async changeDescription(kind, description) {
       const updated = { ...(await config(kind)), description };
       await write(kind, updated);
+    },
+    async changeMode(kind, mode) {
+      await write(kind, { ...(await config(kind)), mode });
     },
     async withSiblingEdit(kind, id, save) {
       const original = await config(kind, { id });

@@ -155,6 +155,7 @@ export const capabilityNames = [
   "editor.find",
   "editor.handoff",
   "editor.inspect",
+  "editor.notes",
   "editor.ownership",
   "editor.preview_card",
   "editor.reveal",

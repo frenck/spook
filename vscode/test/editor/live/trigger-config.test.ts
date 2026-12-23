@@ -131,3 +131,10 @@ test("reject ambiguous, indirect or dynamic trigger subscriptions", () => {
   ])
     assert.equal(config("trigger: state\nentity_id: " + id), undefined, id);
 });
+
+test("a note does not keep a trigger from being followed", () => {
+  assert.deepEqual(
+    config("trigger: state\nnote: Only the hall\nentity_id: light.hall"),
+    { trigger: "state", entity_id: "light.hall" },
+  );
+});

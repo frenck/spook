@@ -22,6 +22,8 @@ export type TabAddress = {
   // What unsaved typing in this tab started from. VS Code brings back the
   // typing after a window reload, and never reads the file again.
   revision?: string;
+  // About when somebody last typed here, for the same reason.
+  edited?: number;
 };
 
 export async function restoreDraft(
@@ -65,7 +67,13 @@ export type LocalDraft = Pick<TabAddress, "home" | "ref" | "key"> & {
   conflict?: boolean;
   accessIssue?: Draft["accessIssue"];
   revision?: string;
+  // Unknown when nobody kept it. That is not the same as today.
+  edited?: number;
 };
+
+export function validTime(value: unknown): value is number {
+  return typeof value === "number" && Number.isFinite(value) && value > 0;
+}
 
 export function readSnapshot(raw: string | undefined): Snapshot | undefined {
   if (raw === undefined) return;
@@ -95,11 +103,22 @@ export function readSnapshot(raw: string | undefined): Snapshot | undefined {
         base: value.base,
         ...(value.previous && { previous: value.previous }),
         ...(pendingCategory && { pendingCategory }),
+        ...(validTime(value.edited) && { edited: value.edited }),
       };
   } catch {
     // Parse errors may include fragments of the private YAML.
   }
   throw new Error(t("The local recovery copy could not be read."));
+}
+
+// Long enough to have forgotten what a draft was about.
+export function longAgo(edited: number | undefined, now = Date.now()) {
+  return edited !== undefined && now - edited >= 7 * 86_400_000;
+}
+
+// Newest first. A draft without a time comes last, because nobody knows.
+export function newestFirst(a: LocalDraft, b: LocalDraft) {
+  return (b.edited ?? 0) - (a.edited ?? 0);
 }
 
 export const recoveryBatchSize = 8;
@@ -124,9 +143,16 @@ function openTitle(draft: Draft, text: string) {
   return name;
 }
 
+export type OpenDraft = {
+  draft: Draft;
+  dirty: boolean;
+  text?: string;
+  edited?: number;
+};
+
 export async function localDrafts(
   addresses: TabAddress[],
-  open: { draft: Draft; dirty: boolean; text?: string }[],
+  open: OpenDraft[],
   read: (id: string) => Promise<string | undefined>,
   cache?: Map<string, LocalDraft | null>,
 ) {
@@ -134,7 +160,7 @@ export async function localDrafts(
   const seen = new Set<string>();
   let unreadable = 0;
   // A live buffer wins over its last staged version, even after undo or save.
-  for (const { draft, dirty, text } of open) {
+  for (const { draft, dirty, text, edited } of open) {
     const { home, ref, key } = draft;
     const id = await identity(home, ref.kind, key);
     seen.add(id);
@@ -146,6 +172,7 @@ export async function localDrafts(
         ref,
         key,
         dirty,
+        ...(edited !== undefined && { edited }),
         ...(cache && {
           name: openTitle(draft, text ?? draft.text),
           hasOriginal: draft.original !== undefined,
@@ -184,6 +211,9 @@ export async function localDrafts(
               ref,
               key,
               dirty: false,
+              ...(snapshot.edited !== undefined && {
+                edited: snapshot.edited,
+              }),
               ...(cache && {
                 name: draftTitle(snapshot.text, ref.kind),
                 hasOriginal: snapshot.base !== undefined,
@@ -202,7 +232,10 @@ export async function localDrafts(
     );
   }
   found.sort(
-    (a, b) => compareText(a.home, b.home) || compareText(a.ref.id, b.ref.id),
+    (a, b) =>
+      compareText(a.home, b.home) ||
+      newestFirst(a, b) ||
+      compareText(a.ref.id, b.ref.id),
   );
   return { found, unreadable };
 }

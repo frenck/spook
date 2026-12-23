@@ -53,12 +53,16 @@
     },
     {
       "id": "drafts-and-saving",
-      "hash": "8739c1eb473ff5f8",
-      "source": "68e45767f614b3a0",
+      "hash": "7cedeb4efbed797d",
+      "source": "434335f6e3c45f46",
       "glossary": {
         "File": "Fichier",
         "Save": "Enregistrer",
-        "scene": "scène"
+        "action": "action",
+        "condition": "condition",
+        "scene": "scène",
+        "trigger": "déclencheur",
+        "list": "liste"
       },
       "model": "manual",
       "date": "2026-12-23"
@@ -83,8 +87,8 @@
     },
     {
       "id": "new-duplicate-rename-delete",
-      "hash": "c5eb3e0a4384fef3",
-      "source": "6840a68f977b5ca8",
+      "hash": "1a847e561cd54f80",
+      "source": "440ade836c233d29",
       "glossary": {
         "Automations": "Automatisations",
         "Scripts": "Scripts",
@@ -108,10 +112,13 @@
     },
     {
       "id": "drafts-that-survive",
-      "hash": "63a45e5db6bbd8df",
-      "source": "424aabb5d87d1801",
+      "hash": "664b36d740b523ba",
+      "source": "cc46d5adbf4170b3",
       "glossary": {
         "automation": "automatisation",
+        "dashboard": "tableau de bord",
+        "scene": "scène",
+        "script": "script",
         "sidebar": "barre latérale",
         "list": "liste",
         "number": "nombre"

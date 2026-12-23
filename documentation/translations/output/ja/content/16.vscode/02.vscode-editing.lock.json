@@ -53,12 +53,16 @@
     },
     {
       "id": "drafts-and-saving",
-      "hash": "3244eab4d52d9b09",
-      "source": "68e45767f614b3a0",
+      "hash": "7a5d9a8efe9ef0ef",
+      "source": "434335f6e3c45f46",
       "glossary": {
         "File": "ファイル",
         "Save": "保存",
-        "scene": "シーン"
+        "action": "アクション",
+        "condition": "条件",
+        "scene": "シーン",
+        "trigger": "トリガー",
+        "list": "リスト"
       },
       "model": "manual",
       "date": "2026-12-23"
@@ -82,8 +86,8 @@
     },
     {
       "id": "new-duplicate-rename-delete",
-      "hash": "334037abeb2e7c2a",
-      "source": "6840a68f977b5ca8",
+      "hash": "7ef6a235e6a29e23",
+      "source": "440ade836c233d29",
       "glossary": {
         "Automations": "オートメーション",
         "Scripts": "スクリプト",
@@ -107,10 +111,13 @@
     },
     {
       "id": "drafts-that-survive",
-      "hash": "9aae35b816cd0772",
-      "source": "424aabb5d87d1801",
+      "hash": "51c2d19fafb01123",
+      "source": "cc46d5adbf4170b3",
       "glossary": {
         "automation": "オートメーション",
+        "dashboard": "ダッシュボード",
+        "scene": "シーン",
+        "script": "スクリプト",
         "sidebar": "サイドバー",
         "list": "リスト"
       },

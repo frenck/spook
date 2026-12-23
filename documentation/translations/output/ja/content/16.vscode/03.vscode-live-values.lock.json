@@ -61,16 +61,20 @@
     },
     {
       "id": "hover-for-the-answer",
-      "hash": "861f5c0b0ee2d03c",
-      "source": "4a3c52a2d86b3988",
+      "hash": "170cfc5054bcb667",
+      "source": "e2c04b50872b00bd",
       "glossary": {
         "action": "アクション",
+        "area": "エリア",
+        "automation": "オートメーション",
+        "device": "デバイス",
         "entity": "エンティティ",
         "entity ID": "エンティティ ID",
+        "script": "スクリプト",
         "state": "状態"
       },
-      "model": "claude-opus-5-5 (manual)",
-      "date": "2026-12-21"
+      "model": "manual",
+      "date": "2026-12-23"
     },
     {
       "id": "conditions-that-check-themselves",

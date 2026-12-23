@@ -10,7 +10,11 @@ export function accessIssue(
     return "inaccessible";
 }
 
-export function affectsDraft(type: string, event: unknown, draft: Draft) {
+export function affectsDraft(
+  type: string,
+  event: unknown,
+  draft: Pick<Draft, "kind" | "ref" | "key">,
+) {
   const data = (event as { data?: Record<string, unknown> })?.data;
   switch (type) {
     case "entity_registry_updated":

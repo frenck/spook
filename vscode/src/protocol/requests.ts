@@ -41,6 +41,7 @@ export const optionalReads = new Set([
   "spook/editor/icons",
   "spook/editor/linked_runs",
   "spook/editor/mdi_paths",
+  "spook/editor/notes",
   "spook/editor/platform_schema",
   "spook/editor/browser",
   "spook/editor/point",

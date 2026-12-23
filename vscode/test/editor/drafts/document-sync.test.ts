@@ -12,7 +12,7 @@ const stub =
   export const commands={executeCommand(){}};
   export const status={show(){this.visible=true},hide(){this.visible=false}};
   export const window={
-    createStatusBarItem:()=>status,visibleTextEditors:[],
+    createStatusBarItem:()=>status,visibleTextEditors:[],setStatusBarMessage(){},
     onDidChangeActiveTextEditor(){},onDidChangeVisibleTextEditors(){},onDidChangeWindowState(){},
   };
   export const workspace={
@@ -295,7 +295,11 @@ test("only current access failures offer recovery, preserving local edits", asyn
   await settle();
   assert.equal(stopped, 0);
   assert.equal(status.command, "spook.saveDocument");
-  draft.receive({ ...item, revision: "v2" }, document.getText(), true);
+  draft.receive(
+    { ...item, revision: "v2", config: { alias: "Attic" } },
+    document.getText(),
+    true,
+  );
   assert.ok(draft.conflict);
   sync.display();
   assert.equal(status.command, "spook.resolveChanges");
@@ -611,11 +615,16 @@ test("your own save is never news, not even when its answer got lost", async (t)
   draft.text = document.text;
   document.isDirty = false;
   await assert.rejects(draft.publish(api, document.text), /lost/);
+  sync.display();
+  assert.equal(status.text, "$(warning) Save unconfirmed");
+  assert.doesNotMatch(status.tooltip, /not in/);
   sync.refresh("scene_reloaded", {});
   await check();
-  assert.ok(draft.conflict);
-  assert.equal(status.text, "$(compare-changes) Changed in Home Assistant");
-  assert.equal(status.command, "spook.resolveChanges");
+  assert.equal(draft.conflict, false);
+  assert.equal(draft.unanswered, false);
+  assert.equal(draft.snapshot, undefined);
+  assert.equal(draft.revision, saved.revision);
+  assert.equal(status.visible, false);
 });
 
 test("a change after your own save is compared with that save", async (t) => {
@@ -632,4 +641,83 @@ test("a change after your own save is compared with that save", async (t) => {
   await store("Quiz night", "v4");
   await look();
   assert.deepEqual(compared, ["name: Mine\n"]);
+});
+
+// After a window reload, only the draft and its revision are left of a save.
+test("edits that the home has already are no longer a draft", async (t) => {
+  const { draft, document, saved, check, store, type } = shared(t);
+  const settled: Draft[] = [];
+  const sync = documentSync(
+    { subscriptions: [] } as unknown as ExtensionContext,
+    { open: async () => ({ ...saved }) } as unknown as EditorAPI,
+    () => draft,
+    () => assert.fail("the text is fine as it is"),
+    () => {},
+    noChange,
+    undefined,
+    undefined,
+    () => false,
+    async (_doc, item) => void settled.push(item),
+  );
+  await check();
+  type("# Mine\nname: Film night\n");
+  draft.text = document.text;
+  document.isDirty = false;
+  await store("Something else", "v2");
+  assert.ok(draft.conflict);
+
+  sync.changeHome(connected(draft.home, ["scene.open", "scene.save"]));
+  saved.config = { name: "Film night" };
+  saved.revision = "v3";
+  await check();
+  assert.equal(draft.conflict, false);
+  assert.equal(draft.snapshot, undefined);
+  assert.equal(draft.revision, "v3");
+  assert.equal(draft.text, document.text);
+  assert.deepEqual(settled, [draft]);
+  assert.equal(status.visible, false);
+});
+
+test("a lost save is looked up once, before anything calls it a change", async (t) => {
+  const { draft, document, check, type } = shared(t);
+  await check();
+  type("name: Mine\n");
+  draft.text = document.text;
+  document.isDirty = false;
+  let lost = true;
+  let reads = 0;
+  const sync = documentSync(
+    { subscriptions: [] } as unknown as ExtensionContext,
+    {
+      open: async () => {
+        reads++;
+        return {
+          key: "movie",
+          revision: "v2",
+          ownership: "managed",
+          config: { name: "Theirs" },
+        };
+      },
+    } as unknown as EditorAPI,
+    () => draft,
+    () => {},
+    () => {},
+    noChange,
+    undefined,
+    undefined,
+    () => lost,
+  );
+  sync.display();
+  assert.equal(status.text, "$(warning) Save unconfirmed");
+  assert.equal(status.command, "spook.connect");
+  sync.changeHome(connected(draft.home, ["scene.open", "scene.save"]));
+  await check();
+  assert.equal(reads, 0);
+  assert.equal(status.command, undefined);
+
+  lost = false;
+  sync.refresh();
+  await check();
+  assert.equal(reads, 1);
+  assert.match(status.text, /Changed in Home Assistant/);
 });

@@ -122,3 +122,14 @@ test("do not follow aliases from action data or variables into step slots", () =
     "Label",
   );
 });
+
+test("a note says that Home Assistant keeps it and does nothing with it", () => {
+  for (const text of [
+    "actions:\n  - delay: 5\n    |note: Wait",
+    "triggers:\n  - trigger: state\n    |note: Wait",
+    "conditions:\n  - condition: state\n    |note: Wait",
+    "actions:\n  - choose:\n      - |note: Wait\n        conditions: []",
+  ])
+    assert.match(hover(text)!.description!, /keeps the note.*does nothing/);
+  assert.equal(hover("|note: Nowhere"), undefined);
+});

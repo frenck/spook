@@ -53,12 +53,16 @@
     },
     {
       "id": "drafts-and-saving",
-      "hash": "9181ca73ddb2ec35",
-      "source": "68e45767f614b3a0",
+      "hash": "6d209e73b6734efc",
+      "source": "434335f6e3c45f46",
       "glossary": {
         "File": "文件",
         "Save": "保存",
-        "scene": "场景"
+        "action": "动作",
+        "condition": "条件",
+        "scene": "场景",
+        "trigger": "触发条件",
+        "list": "列表"
       },
       "model": "manual",
       "date": "2026-12-23"
@@ -82,8 +86,8 @@
     },
     {
       "id": "new-duplicate-rename-delete",
-      "hash": "172ba721d095fa5b",
-      "source": "6840a68f977b5ca8",
+      "hash": "3d2fc48dca9e146d",
+      "source": "440ade836c233d29",
       "glossary": {
         "Automations": "自动化",
         "Scripts": "脚本",
@@ -107,10 +111,13 @@
     },
     {
       "id": "drafts-that-survive",
-      "hash": "c5626137311b5821",
-      "source": "424aabb5d87d1801",
+      "hash": "23f6b05cdf9585aa",
+      "source": "cc46d5adbf4170b3",
       "glossary": {
         "automation": "自动化",
+        "dashboard": "仪表盘",
+        "scene": "场景",
+        "script": "脚本",
         "sidebar": "侧边栏",
         "list": "列表"
       },

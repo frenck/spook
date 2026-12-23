@@ -45,6 +45,9 @@ export function documentSync(
   ) => Promise<void>,
   conflictChanged?: () => void,
   retirePrevious?: (uri: Uri, draft: Draft, saved?: Snapshot) => void,
+  // A lost save has its own look at the home, and that one comes first.
+  unconfirmed: (draft: Draft) => boolean = () => false,
+  settled?: (doc: TextDocument, draft: Draft) => Promise<void>,
 ) {
   let remote: Remote | undefined;
   const queued = new Map<TextDocument, ReturnType<typeof setTimeout>>();
@@ -101,6 +104,28 @@ export function documentSync(
       host,
     );
     status.command = "spook.connect";
+  }
+
+  // Saying that the edits are not in the home yet would be a guess.
+  function showUnconfirmed(draft: Draft) {
+    const name =
+      draft.home === remote?.home
+        ? displayName(remote.name, homeHost(draft.home))
+        : homeHost(draft.home);
+    status.text = "$(warning) " + t("Save unconfirmed");
+    if (!unconfirmed(draft)) {
+      status.tooltip = t(
+        "Spook could not check if {0} has your edits. Select to compare the two.",
+        name,
+      );
+      status.command = "spook.compareDocument";
+      return;
+    }
+    status.tooltip = t(
+      "The answer to your save got lost, so {0} may have your edits already. Spook checks it when the home is back.",
+      name,
+    );
+    status.command = remote ? undefined : "spook.connect";
   }
 
   function showNews(draft: Draft, item: News) {
@@ -199,6 +224,8 @@ export function documentSync(
         "Your edits are still local. Review and merge the changes.",
       );
       status.command = "spook.resolveChanges";
+    } else if (draft && (draft.unanswered || unconfirmed(draft))) {
+      showUnconfirmed(draft);
     } else if (draft && (doc?.isDirty || draft.snapshot)) {
       // Auto Save only moves the edits to a draft. Nothing is in the home yet.
       const host = homeHost(draft.home);
@@ -244,6 +271,7 @@ export function documentSync(
       !draft ||
       draft.isNew ||
       draft.home !== home.home ||
+      unconfirmed(draft) ||
       (type && !affectsDraft(type, event, draft))
     )
       return;
@@ -278,7 +306,7 @@ export function documentSync(
         const previous = draft.accessIssue ?? draft.conflict;
         if ("saved" in result) {
           if (result.saved.revision !== revision) stopInspection(doc);
-          const { recovery } = draft;
+          const { recovery, snapshot } = draft;
           // Nobody looked at the last change yet? Then show both of them.
           const before =
             unseenNews(draft, doc.isDirty)?.before ?? draft.original;
@@ -295,6 +323,20 @@ export function documentSync(
               at: type ? Date.now() : undefined,
             });
           if (reloaded) changed(doc.uri);
+          // The home has these edits already, from a save without an answer
+          // or from somebody who made the same ones.
+          if (snapshot && !draft.snapshot) {
+            if (!doc.isDirty)
+              window.setStatusBarMessage(
+                t("Draft matches Home Assistant."),
+                4000,
+              );
+            void settled?.(doc, draft).catch(() =>
+              window.showWarningMessage(
+                t("Could not update the local draft list."),
+              ),
+            );
+          }
           if (recovery?.previous && !draft.recovery)
             retirePrevious?.(doc.uri, draft, recovery);
         } else if (result.issue) {

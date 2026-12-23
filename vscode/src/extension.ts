@@ -50,9 +50,26 @@ import {
 import { registerDocuments } from "./editor/documents.ts";
 import { takingItsTime } from "./editor/taking-its-time.ts";
 import type { DocumentKind } from "./editor/drafts/draft.ts";
+import { versionKeeper } from "./editor/drafts/history/keeper.ts";
+import { memoryVersions } from "./editor/drafts/history/memory-store.ts";
 import { editorAPI } from "./editor/drafts/api.ts";
 
 export function register(context: ExtensionContext, host: ConnectionHost) {
+  const keeper = versionKeeper(host.versions ?? memoryVersions());
+  context.subscriptions.push(keeper);
+  // Every way a sign-in ends comes through here, whoever ended it.
+  async function forgetVersions(home: string) {
+    try {
+      await keeper.forget(home);
+    } catch {
+      void window.showWarningMessage(
+        t(
+          "Could not delete the earlier versions of {0} from this device.",
+          homeHost(home),
+        ),
+      );
+    }
+  }
   const folder =
     workspaceHome(context, "spook-config") ?? workspaceHome(context);
   const recent = recentDocuments(context);
@@ -124,7 +141,9 @@ export function register(context: ExtensionContext, host: ConnectionHost) {
         );
       },
       (home) => forget(home),
+      keeper.signedIn,
     ),
+    (home) => void forgetVersions(home),
   );
   const welcome = welcomePage(context, host, connect);
   const terminal = host.registerTerminal?.(
@@ -461,11 +480,13 @@ export function register(context: ExtensionContext, host: ConnectionHost) {
       startup,
       linked,
       recent,
+      keeper,
       host.registerHandoff,
       sidebarWelcome(context, disconnected, welcome.show).visible,
+      host.inStudio,
     );
   start();
-  return { disconnect, depart };
+  return { disconnect, depart, forgetVersions };
 }
 
 export function activate(context: ExtensionContext) {

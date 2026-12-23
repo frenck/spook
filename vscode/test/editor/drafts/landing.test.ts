@@ -189,3 +189,18 @@ test("long names leave room for the outcome", (t) => {
   assert.match(status.text, /… to My Home\. It is ready to run\.$/);
   assert.ok(status.text.length < 100);
 });
+
+test("a save that Spook looked up says so, next to what it does not know", (t) => {
+  const { save, subscriptions } = fixture(t);
+  save("automation", { checked: "reconnected", loaded: false });
+  assert.equal(
+    status.text,
+    "$(warning) Saved Hallway lighting to My Home. Spook checked it after the connection came back. Home Assistant did not confirm that it loaded.",
+  );
+  assert.deepEqual(subscriptions, []);
+  save("dashboard", { checked: "connected" });
+  assert.match(
+    status.text,
+    /checked it in Home Assistant\. It is ready to view/,
+  );
+});

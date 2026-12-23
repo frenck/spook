@@ -73,6 +73,7 @@ ACTION_SCHEMA: Final = "spook/editor/action_schema"
 TEMPLATE_FUNCTIONS: Final = "spook/editor/template_functions"
 ICONS: Final = "spook/editor/icons"
 MDI_PATHS: Final = "spook/editor/mdi_paths"
+NOTES: Final = "spook/editor/notes"
 _SESSION: Final = object()
 
 
@@ -154,6 +155,7 @@ def negotiate(
             (DEBUG_SCOPE, "debug.scope"),
             (TARGET_REGISTRY, "target.registry"),
             (ICONS, "icons.catalog"),
+            (NOTES, "editor.notes"),
         )
         if command in commands
     ]

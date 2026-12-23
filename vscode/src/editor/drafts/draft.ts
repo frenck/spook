@@ -2,6 +2,7 @@ import { t } from "../../i18n.ts";
 import { LineCounter, parseDocument } from "yaml";
 import { mapping } from "../../protocol/values.ts";
 import { yamlText } from "../yaml/write.ts";
+import { sameContent } from "./merge-plan.ts";
 
 export type DocumentKind = "automation" | "script" | "dashboard" | "scene";
 
@@ -111,6 +112,9 @@ export type Snapshot = Revision & {
   base?: string;
   previous?: Revision;
   pendingCategory?: PendingCategory;
+  // When somebody last changed the text. Not there when nobody knows: that is
+  // never the same as today.
+  edited?: number;
 };
 
 // Staging changes the local text. Publishing or accepting a remote change
@@ -125,6 +129,7 @@ export class Draft {
   ref: DocumentRef;
   revision: string;
   text: string;
+  edited?: number;
   private baseline: string | undefined;
   private reloadPrevious: Revision | undefined;
   private successfulPrevious: Revision | undefined;
@@ -145,6 +150,7 @@ export class Draft {
     if ("snapshot" in item) {
       this.revision = item.snapshot.revision;
       this.text = item.snapshot.text;
+      this.edited = item.snapshot.edited;
       this.baseline = item.snapshot.base;
       this.reloadPrevious = item.snapshot.previous;
       const category = item.snapshot.pendingCategory;
@@ -169,6 +175,7 @@ export class Draft {
     this.baseline =
       recovered?.base ?? (this.revision === item.revision ? saved : undefined);
     this.text = recovered?.text ?? saved;
+    this.edited = recovered?.edited;
   }
 
   get isNew() {
@@ -191,6 +198,14 @@ export class Draft {
     this.successfulPrevious = undefined;
   }
 
+  // The history of saves can still have it after the tab was closed.
+  recallPrevious({ text, revision }: Revision, current: string) {
+    if (this.hasPrevious || this.incoming || this.accessIssue) return false;
+    if (this.revision !== current) return false;
+    this.successfulPrevious = { text, revision };
+    return true;
+  }
+
   get recovery() {
     if (this.reloadPrevious)
       return {
@@ -198,6 +213,7 @@ export class Draft {
         revision: this.revision,
         base: this.baseline,
         previous: this.reloadPrevious,
+        ...(this.edited !== undefined && { edited: this.edited }),
       };
     const snapshot = this.snapshot;
     return snapshot && { ...snapshot, base: this.baseline };
@@ -222,16 +238,40 @@ export class Draft {
     if (item.revision === this.revision) return false;
     this.reloadPrevious = undefined;
     this.forgetSuccessfulRevision();
-    this.incoming = { base: this.revision };
-    if (dirty || this.snapshot || text !== this.text) return false;
-    const rendered = render(item.config);
-    if (rendered === text) {
-      this.revision = item.revision;
-      this.incoming = undefined;
+    // The answer to a save can get lost, and two people can do the same.
+    if (this.holds(item.config)) {
+      this.settle(item.revision);
       return false;
     }
-    this.incoming.next = { text: rendered, revision: item.revision };
+    this.incoming = { base: this.revision };
+    if (dirty || this.snapshot || text !== this.text) return false;
+    this.incoming.next = {
+      text: render(item.config),
+      revision: item.revision,
+    };
     return true;
+  }
+
+  // Home Assistant writes YAML in its own way, so compare what it means.
+  holds(config: ManagedDocument["config"]) {
+    try {
+      return sameContent(parseDraft(this.text, this.kind), config);
+    } catch {
+      return false;
+    }
+  }
+
+  // The home has this text. Anything typed after it stays a draft.
+  settle(revision: string, submitted = this.text) {
+    if (revision !== this.revision) {
+      this.reloadPrevious = undefined;
+      this.forgetSuccessfulRevision();
+    }
+    this.accessIssue = undefined;
+    this.incoming = undefined;
+    this.unanswered = false;
+    this.revision = revision;
+    this.baseline = submitted;
   }
 
   editorChanged(text: string, dirty: boolean) {
@@ -253,6 +293,7 @@ export class Draft {
           ...(this.pendingCategory && {
             pendingCategory: this.pendingCategory,
           }),
+          ...(this.edited !== undefined && { edited: this.edited }),
         };
   }
 
@@ -324,6 +365,15 @@ export class Draft {
     return { previous, saved };
   }
 
+  changedSince() {
+    return Object.assign(
+      new Error(
+        t("The saved {0} changed. Your draft is still here.", t(this.kind)),
+      ),
+      { code: "conflict" },
+    );
+  }
+
   async publish(
     api: EditorAPI,
     submitted: string,
@@ -340,12 +390,7 @@ export class Draft {
     this.accessIssue = undefined;
     if (current.revision !== this.revision) {
       this.incoming = { base: this.revision };
-      throw Object.assign(
-        new Error(
-          t("The saved {0} changed. Your draft is still here.", t(this.kind)),
-        ),
-        { code: "conflict" },
-      );
+      throw this.changedSince();
     }
     // Capture what was actually stored, even for an older draft without a base.
     const previous = {

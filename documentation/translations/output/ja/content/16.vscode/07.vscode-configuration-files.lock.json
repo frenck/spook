@@ -92,10 +92,11 @@
     },
     {
       "id": "check-reload-restart",
-      "hash": "56f3655cdd312396",
-      "source": "ce114050780d58c0",
+      "hash": "9f689f11fd428b12",
+      "source": "0fe27ca5c01ef111",
       "glossary": {
         "automation": "オートメーション",
+        "dashboard": "ダッシュボード",
         "restart": "再起動",
         "script": "スクリプト",
         "list": "リスト"

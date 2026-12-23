@@ -27,6 +27,12 @@ export function saysGoodbye(reason: unknown) {
   return typeof reason === "string" && goodbyes.has(reason);
 }
 
+// The home itself no longer takes the sign-in. Closing a connection does not
+// end it, and another account is told apart by who it is.
+export function endsSignIn(reason: unknown) {
+  return reason === "unauthorized" || reason === "auth_invalid";
+}
+
 export function awayState({ name, state }: Away) {
   switch (state) {
     case "reconnecting":

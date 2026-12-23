@@ -15,8 +15,15 @@ test("reuse local checks across sibling edits but respect domain and version cha
   const doc = { version: 1, getText: () => text };
   const initial = sectionProblems(doc, "script");
   assert.deepEqual(
-    initial.map(({ start, end, warning }) => [text.slice(start, end), !!warning]),
-    [["slidre", false], ["minute", false], ['""', true]],
+    initial.map(({ start, end, warning }) => [
+      text.slice(start, end),
+      !!warning,
+    ]),
+    [
+      ["slidre", false],
+      ["minute", false],
+      ['""', true],
+    ],
   );
   assert.equal(sectionProblems(doc, "script"), initial);
   assert.deepEqual(sectionProblems(doc, "template"), []);

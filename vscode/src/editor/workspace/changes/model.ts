@@ -1,7 +1,14 @@
-import { compareText, t } from "../../../i18n.ts";
+import {
+  compareText,
+  dateTimeText,
+  longAgoText,
+  momentText,
+  t,
+} from "../../../i18n.ts";
 import { displayName, homeHost } from "../../../connection/home.ts";
+import type { Answer } from "./answers.ts";
 import { blockedOriginal, type RevisionState } from "./revisions.ts";
-import type { LocalDraft } from "../../drafts/restore.ts";
+import { newestFirst, type LocalDraft } from "../../drafts/restore.ts";
 
 function homeLabel(home: string) {
   try {
@@ -73,7 +80,34 @@ const revisions = {
   ],
 };
 
-function child(entry: LocalDraft, revisionState?: RevisionState) {
+// A clock that was wrong once can leave a time that is still to come.
+const clockDifference = 60_000;
+
+// Nothing for a draft without a time. Unknown is not the same as today.
+export function editedText({ edited }: LocalDraft, now = Date.now()) {
+  if (edited === undefined || edited > now + clockDifference) return;
+  return longAgoText(edited, now);
+}
+
+// Says from when the answer is. While the home is away, that is all there is
+// to say: what it answered before is not how it is now.
+function askedText({ state, at }: Answer, away: boolean, now: number) {
+  const time = momentText(at, now);
+  return away
+    ? t(
+        "Spook last asked the home at {0}. The answer was: {1}.",
+        time,
+        t(revisions[state][0]),
+      )
+    : t("Spook last asked the home at {0}.", time);
+}
+
+function child(
+  entry: LocalDraft,
+  now: number,
+  revisionState?: RevisionState,
+  asked?: string,
+) {
   const { ref, creationPending, dirty } = entry;
   const fresh = entry.key.startsWith("new:");
   const kind = t((fresh ? newKinds : kinds)[ref.kind]);
@@ -94,20 +128,25 @@ function child(entry: LocalDraft, revisionState?: RevisionState) {
   const identifier = !fresh && reference !== label ? reference : undefined;
   const status = dirty ? t("Unsaved changes") : t("Kept as a draft");
   const revision = revisionState && revisions[revisionState];
-  const description = [
-    creationPending && t("Creation unconfirmed"),
-    revision && t(revision[0]),
-    status,
-    label !== kind && kind,
-  ]
-    .filter(Boolean)
-    .join(" · ");
+  const age = editedText(entry, now);
+  const summary = (age?: string) =>
+    [
+      creationPending && t("Creation unconfirmed"),
+      age,
+      revision && t(revision[0]),
+      status,
+      label !== kind && kind,
+    ]
+      .filter(Boolean)
+      .join(" · ");
   const detail = [
     creationPending && t("Check Home Assistant before creating another copy."),
     revision?.[1],
     blockedOriginal(revisionState) &&
       t("Duplicate this draft to keep your edits in a new item."),
+    asked,
     identifier,
+    age && t("Last edited: {0}", dateTimeText(entry.edited!)),
     dirty
       ? t("This editor has unsaved changes.")
       : t("VS Code keeps this draft. It is not in Home Assistant yet."),
@@ -121,31 +160,36 @@ function child(entry: LocalDraft, revisionState?: RevisionState) {
     entry,
     label,
     identifier,
-    description,
+    description: summary(age),
+    // Read aloud, how long ago needs to say what was so long ago.
+    spoken: summary(age && t("Last edited: {0}", age)),
+    asked,
     detail,
     ...(revisionState && { revisionState }),
   };
 }
 
-function conflict(state?: RevisionState) {
-  return state === "changed" || blockedOriginal(state);
-}
-
 export function draftGroups(
   found: LocalDraft[],
   activeHome?: string,
-  checked?: ReadonlyMap<string, RevisionState>,
+  answers?: ReadonlyMap<string, Answer>,
+  // The connection dropped. The home keeps its place, but not its claims.
+  away = false,
+  now = Date.now(),
 ) {
   const groups = new Map<string, ReturnType<typeof child>[]>();
   for (const entry of found) {
     const children = groups.get(entry.home) ?? [];
+    const active = entry.home === activeHome && !entry.key.startsWith("new:");
+    const answer = active ? answers?.get(entry.id) : undefined;
     const state =
-      entry.home === activeHome && !entry.key.startsWith("new:")
-        ? (checked?.get(entry.id) ??
+      active && !away
+        ? (answer?.state ??
           entry.accessIssue ??
           (entry.conflict ? "changed" : undefined))
         : undefined;
-    children.push(child(entry, state));
+    const asked = answer && askedText(answer, away, now);
+    children.push(child(entry, now, state, asked));
     groups.set(entry.home, children);
   }
   const labels = draftHomeLabels(found);
@@ -154,11 +198,7 @@ export function draftGroups(
       const label = labels.get(home)!;
       children.sort(
         (a, b) =>
-          Number(!!b.entry.creationPending) -
-            Number(!!a.entry.creationPending) ||
-          Number(conflict(b.revisionState)) -
-            Number(conflict(a.revisionState)) ||
-          Number(b.entry.dirty) - Number(a.entry.dirty) ||
+          newestFirst(a.entry, b.entry) ||
           compareText(a.label, b.label) ||
           compareText(a.entry.id, b.entry.id),
       );

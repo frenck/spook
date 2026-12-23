@@ -48,7 +48,9 @@ function home() {
         if (!args?.platform)
           return {
             platforms: ["state", "numeric_state"],
-            base: { properties: { alias: {}, enabled: {}, platform: {} } },
+            base: {
+              properties: { alias: {}, note: {}, enabled: {}, platform: {} },
+            },
           } as T;
         if (args.platform === "state")
           return {
@@ -109,8 +111,14 @@ test("dotted triggers and nested conditions use their own options and target fil
     "target",
     "options",
     "alias",
+    "note",
     "enabled",
   ]);
+  const items = await suggestions(data, cursor(trigger + "|"), "");
+  assert.match(
+    items.find(({ label }) => label === "note")!.description!,
+    /keeps the note/,
+  );
   assert.deepEqual(await labels(trigger + "target:\n      entity_id: |"), [
     "light.hall",
   ]);

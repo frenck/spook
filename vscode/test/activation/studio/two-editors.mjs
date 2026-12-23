@@ -56,7 +56,7 @@ export async function checkEditors(page, home) {
       })
       .toEqual(["description: " + initial, "description: " + original].sort());
     const restore = page.getByRole("button", {
-      name: "Restore Locally",
+      name: "Put Back as Draft",
       exact: true,
     });
     await restore.waitFor();

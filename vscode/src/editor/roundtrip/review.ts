@@ -1,5 +1,6 @@
 import { countText, locale, t } from "../../i18n.ts";
 import type { DocumentKind } from "../drafts/draft.ts";
+import type { NoteOffer } from "./notes.ts";
 import { findLosses, newLosses, type Loss, type LossKind } from "./losses.ts";
 
 export type RoundTripReview = {
@@ -8,6 +9,8 @@ export type RoundTripReview = {
   message: string;
   // The lines involved, for the detail of a modal prompt.
   detail: string;
+  // The comments that can move to a place Home Assistant does keep.
+  notes: NoteOffer[];
 };
 
 const NAMES: Record<LossKind, [string, string]> = {
@@ -41,17 +44,25 @@ export function reviewRoundTrip(
 export function summarize(
   losses: Loss[],
   kind: DocumentKind,
+  offers: NoteOffer[] = [],
 ): RoundTripReview | undefined {
   if (!losses.length) return undefined;
 
+  const comments = new Set(
+    losses.filter(({ kind }) => kind === "comment").map(({ line }) => line),
+  );
+  const notes = offers.filter((offer) =>
+    offer.comments.some(({ line }) => comments.has(line)),
+  );
   return {
     losses,
+    notes,
     message: t(
       "Home Assistant stores this {0} without {1}.",
       t(kind),
       count(losses),
     ),
-    detail: describe(losses),
+    detail: describe(losses, notes),
   };
 }
 
@@ -67,20 +78,44 @@ function count(losses: Loss[]) {
   return new Intl.ListFormat(locale, { style: "long" }).format(parts);
 }
 
-function describe(losses: Loss[]) {
-  const lines = losses
-    .slice(0, LISTED)
-    .map((loss) => t("Line {0}: {1}", loss.line + 1, shorten(loss.text)));
-  if (losses.length > LISTED)
-    lines.push(t("… and {0} more", losses.length - LISTED));
+function describe(losses: Loss[], notes: NoteOffer[]) {
+  const moving = new Set(
+    notes.flatMap(({ comments }) => comments.map(({ line }) => line)),
+  );
+  const keepable = losses.filter(
+    ({ kind, line }) => kind === "comment" && moving.has(line),
+  );
+  const lost = losses.filter((loss) => !keepable.includes(loss));
 
+  const lines: string[] = [];
+  if (keepable.length)
+    lines.push(
+      countText(
+        keepable.length,
+        "{0} comment can stay, as a note or description:",
+        "{0} comments can stay, as notes or a description:",
+      ),
+      ...listed(keepable),
+    );
+  if (keepable.length && lost.length)
+    lines.push("", t("Lost either way: {0}", count(lost)));
   lines.push(
+    ...listed(lost),
     "",
     t(
       "They stay in this editor until it is reopened. Values are saved unchanged.",
     ),
   );
   return lines.join("\n");
+}
+
+function listed(losses: Loss[]) {
+  const lines = losses
+    .slice(0, LISTED)
+    .map((loss) => t("Line {0}: {1}", loss.line + 1, shorten(loss.text)));
+  if (losses.length > LISTED)
+    lines.push(t("… and {0} more", losses.length - LISTED));
+  return lines;
 }
 
 function shorten(text: string) {

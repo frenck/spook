@@ -8,7 +8,7 @@ const api =
   "data:text/javascript," +
   encodeURIComponent(`
  export const commands={},window={},workspace={};
- export class EventEmitter{fire(){}}
+ export class EventEmitter{fire(){this.fired=(this.fired??0)+1}}
  export class ThemeIcon{}
  export class TreeItem{constructor(label){this.label=label}}
  export const TreeItemCollapsibleState={Expanded:2};
@@ -25,7 +25,12 @@ const { registerLocalDrafts } =
   await import("../../../../src/editor/workspace/changes/view.ts");
 hooks.deregister();
 
-async function host(overrides: Partial<LocalDraft> = {}, checkError?: string) {
+async function host(
+  overrides: Partial<LocalDraft> = {},
+  checkError?: string,
+  // A home that is still starting is not asked about the drafts by itself.
+  { starting = true, keptInBrowser = false } = {},
+) {
   const handlers = new Map();
   const calls: unknown[] = [];
   commands.registerCommand = (name: string, fn: unknown) =>
@@ -56,6 +61,12 @@ async function host(overrides: Partial<LocalDraft> = {}, checkError?: string) {
     onDidChangeVisibility(fn: unknown) {
       this.visibility = fn;
     },
+    onDidCollapseElement(fn: unknown) {
+      this.collapse = fn;
+    },
+    onDidExpandElement(fn: unknown) {
+      this.expand = fn;
+    },
   };
   window.createTreeView = (_: string, config: any) => {
     view.provider = config.treeDataProvider;
@@ -72,9 +83,19 @@ async function host(overrides: Partial<LocalDraft> = {}, checkError?: string) {
     workspace.onDidCloseTextDocument =
     workspace.onDidSaveTextDocument =
       () => {};
-  const remote = { home: entry.home } as any;
-  window.withProgress = (_: unknown, run: () => unknown) => run();
-  registerLocalDrafts(
+  window.onDidChangeWindowState = (fn: unknown) => (view.focus = fn);
+  const house = {
+    remote: { home: entry.home, starting } as any,
+    away: undefined as any,
+    revision: "two",
+    asked: 0,
+    progress: 0,
+  };
+  window.withProgress = (_: unknown, run: () => unknown) => {
+    house.progress++;
+    return run();
+  };
+  const drafts = registerLocalDrafts(
     { subscriptions: [] } as any,
     {
       onDraftChange: () => {},
@@ -89,18 +110,20 @@ async function host(overrides: Partial<LocalDraft> = {}, checkError?: string) {
       }),
       reopenLocal: async () => doc,
     } as any,
-    () => remote,
+    () => house.remote,
     {
       open: async () => {
+        house.asked++;
         if (checkError) throw Object.assign(new Error(), { code: checkError });
         return {
           ownership: "managed",
           config: {},
           key: entry.key,
-          revision: "two",
+          revision: house.revision,
         };
       },
     },
+    { away: () => house.away, keptInBrowser },
   );
   await tick();
   assert.deepEqual(view.badge, {
@@ -115,10 +138,18 @@ async function host(overrides: Partial<LocalDraft> = {}, checkError?: string) {
   const root = view.provider.getChildren()[0];
   const row = view.provider.getChildren(root)[0];
   const item = view.provider.getTreeItem(row);
+  function shown() {
+    const [group] = view.provider.getChildren();
+    const [row] = view.provider.getChildren(group);
+    return view.provider.getTreeItem(row);
+  }
   return {
     row,
     item,
     view,
+    house,
+    drafts,
+    shown,
     calls,
     state,
     command: (name: string, ...args: unknown[]) =>
@@ -249,9 +280,9 @@ test("an explicit check refreshes the list without opening or writing, and resol
     view.provider.getTreeItem(root).accessibilityInformation.label,
     "kitchen.example, Connected, 1 local draft",
   );
-  assert.equal(
+  assert.match(
     item.accessibilityInformation.label,
-    "Greeting, script.greet, Changed in Home Assistant, Unsaved changes, Script",
+    /^Greeting, script.greet, Changed in Home Assistant, Unsaved changes, Script, Spook last asked the home at /,
   );
   await command("compareLocalDraft", row);
   await command("resolveLocalDraft", row);
@@ -307,4 +338,123 @@ test("an explicit revision check never prevents duplicating an existing draft", 
     await command("duplicateLocalDraft", row);
     assert.deepEqual(calls, [["spook.duplicateDocument", "spook://test"]]);
   }
+});
+
+test("rows somebody can see are asked about once, without progress or focus", async () => {
+  const { view, house, shown, calls, command, drafts } = await host(
+    {},
+    undefined,
+    { starting: false },
+  );
+  await tick();
+  assert.equal(house.asked, 1);
+  assert.equal(house.progress, 0);
+  assert.deepEqual(calls, []);
+  assert.match(shown().description, /^Changed in Home Assistant/);
+
+  // Looking again, or reading the drafts again, is not a reason to ask again.
+  view.visibility({ visible: true });
+  await command("refreshLocalChanges");
+  view.focus({ focused: true });
+  await tick();
+  assert.equal(house.asked, 1);
+
+  // Another item changing says nothing about this one.
+  drafts.incoming("automation_reloaded", {});
+  drafts.incoming("service_registered", {
+    data: { domain: "script", service: "other" },
+  });
+  await new Promise((done) => setTimeout(done, 250));
+  assert.equal(house.asked, 1);
+
+  house.revision = "one";
+  drafts.incoming("service_registered", {
+    data: { domain: "script", service: "private-key" },
+  });
+  await new Promise((done) => setTimeout(done, 250));
+  assert.equal(house.asked, 2);
+  assert.match(shown().description, /^Original unchanged/);
+});
+
+test("nobody is asked about drafts that nobody can see", async () => {
+  const { view, house, command, drafts } = await host();
+  assert.equal(house.asked, 0, "The home is still starting");
+  const [group] = view.provider.getChildren();
+  view.collapse({ element: group });
+  house.remote.starting = false;
+  drafts.refresh();
+  await tick();
+  assert.equal(house.asked, 0);
+
+  view.visible = false;
+  view.expand({ element: group });
+  await command("refreshLocalChanges");
+  await tick();
+  assert.equal(house.asked, 0);
+
+  view.visible = true;
+  view.visibility({ visible: true });
+  await tick();
+  assert.equal(house.asked, 1);
+});
+
+test("a home that does not answer leaves the rows as they were", async () => {
+  const { house, shown, command } = await host({}, "timeout", {
+    starting: false,
+  });
+  await tick();
+  assert.equal(house.asked, 1);
+  assert.equal(shown().description, "Unsaved changes · Script");
+
+  // Somebody who asks does get to hear that it did not work.
+  await command("checkDraftRevisions");
+  await tick();
+  assert.match(shown().description, /^Check unavailable/);
+});
+
+test("answers survive a lost connection with their time, and go with the home", async () => {
+  const { house, shown, drafts } = await host({}, undefined, {
+    starting: false,
+  });
+  await tick();
+  const { remote } = house;
+  house.remote = undefined;
+  house.away = { home: remote.home, name: "Kitchen", state: "reconnecting" };
+  drafts.refresh();
+  await tick();
+  assert.equal(shown().description, "Unsaved changes · Script");
+  assert.match(shown().tooltip, /The answer was: Changed in Home Assistant\./);
+
+  // The same home is asked once more after it came back.
+  house.remote = { ...remote };
+  house.away = undefined;
+  house.revision = "one";
+  drafts.refresh();
+  await tick();
+  await tick();
+  assert.equal(house.asked, 2);
+  assert.match(shown().description, /^Original unchanged/);
+
+  house.remote = undefined;
+  drafts.refresh();
+  await tick();
+  assert.doesNotMatch(shown().tooltip, /last asked/);
+});
+
+test("say that drafts live in this browser only when that is true and there are any", async () => {
+  const kept = await host({}, undefined, {
+    starting: true,
+    keptInBrowser: true,
+  });
+  assert.equal(
+    kept.view.message,
+    "These drafts are kept in this browser. Save them before you reinstall or update the app.",
+  );
+  kept.state.found = [];
+  await kept.command("refreshLocalChanges");
+  await tick();
+  assert.equal(kept.view.message, "No local drafts in this workspace.");
+
+  const elsewhere = await host();
+  assert.equal(elsewhere.view.message, undefined);
 });

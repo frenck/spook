@@ -6,7 +6,7 @@ import { isAlias, isMap, isNode, isScalar, parseDocument } from "yaml";
 import { readTags, referenceTags } from "../configuration/tags.ts";
 import type { Project } from "../configuration/project.ts";
 
-const containers = new Set([
+export const containers = new Set([
   "root",
   "package",
   "packages",

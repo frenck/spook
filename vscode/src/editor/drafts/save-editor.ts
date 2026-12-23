@@ -14,18 +14,27 @@ import { dashboardDetails } from "../dashboards/dashboard-details.ts";
 import { assignCreatedCategory } from "../workspace/change-category.ts";
 import { firstSave } from "./first-save.ts";
 import { roundTripGuard } from "../roundtrip/guard.ts";
+import { keepNotes } from "../roundtrip/keep-notes.ts";
+import { applied, keepAsNotes } from "../roundtrip/notes.ts";
 import type { HomeData } from "../home/home-data.ts";
 import { schemasFor, fieldProblems } from "../validation/input-problems.ts";
 import { displayName, homeHost } from "../../connection/home.ts";
 import type { Remote } from "../../connection/session.ts";
 import { accessIssue } from "./incoming.ts";
 import {
+  parseDraft,
   render,
   type Draft,
   type EditorAPI,
   type ManagedDocument,
 } from "./draft.ts";
+import type { Saved } from "./history/keeper.ts";
+import type { PutBack } from "./history/put-back.ts";
+import type { HistoryItem } from "./history/versions.ts";
 import type { Landed } from "./landing.ts";
+import { historyItem } from "./previous.ts";
+import { editedSince } from "./edited-since.ts";
+import type { LostSave, SaveOutcome } from "./lost-save.ts";
 import { stage } from "./stage.ts";
 import type { DraftFiles } from "../workspace/draft-files.ts";
 
@@ -44,6 +53,9 @@ type Options = {
   >;
   current: () => Remote | undefined;
   keepPrevious?: (doc: TextDocument) => boolean;
+  // Adds a save to the history. Nothing here waits for it.
+  keepVersion: (doc: TextDocument, item: HistoryItem, save: Saved) => void;
+  putBack: PutBack;
   dataFor?: (doc: TextDocument) => HomeData | undefined;
   stopInspection: (doc: TextDocument) => void;
   refreshExplorer: (scriptChanged?: boolean) => void;
@@ -53,21 +65,19 @@ type Options = {
   compareOriginal: (doc: TextDocument, draft: Draft) => Promise<void>;
   rejected: (doc: TextDocument, draft: Draft) => Promise<unknown>;
   landed: (save: Landed) => void;
+  // Shows what both sides changed as one, when that needs no question.
+  combine: (doc: TextDocument, draft: Draft) => Promise<boolean>;
+  // Looks in the home when a save got no answer, or waits until it is back.
+  unanswered: (save: LostSave) => Promise<SaveOutcome | undefined>;
+  // Somebody saved without a connection. The draft is all there is to keep.
+  kept: (draft: Draft) => void;
 };
 
-const sceneReloadKey = "spook.scenes.reloadAcknowledged";
-
-// Typing can go on while Home Assistant saves what was there before.
-function editedSince(
-  draft: Draft | undefined,
-  doc: TextDocument | undefined,
-  submitted: string,
-) {
-  return (
-    (!!draft && draft.text !== submitted) ||
-    (!!doc && !doc.isClosed && doc.getText() !== submitted)
-  );
+function hasCode(error: unknown, code: string) {
+  return error instanceof Error && "code" in error && error.code === code;
 }
+
+const sceneReloadKey = "spook.scenes.reloadAcknowledged";
 
 export function draftEdits({
   globalState,
@@ -76,6 +86,8 @@ export function draftEdits({
   current,
   dataFor,
   keepPrevious,
+  keepVersion,
+  putBack,
   stopInspection,
   refreshExplorer,
   adopted,
@@ -84,6 +96,9 @@ export function draftEdits({
   beforeWrite,
   compareOriginal,
   landed,
+  combine,
+  unanswered,
+  kept,
 }: Options) {
   const { persist, comparison, lookup } = files;
   // The same warning before every scene is one that nobody reads.
@@ -94,6 +109,9 @@ export function draftEdits({
       const choice = await window.showWarningMessage(
         review.message,
         { modal: true, detail: review.detail },
+        ...(review.notes.length
+          ? [{ title: t("Keep as Notes and Save"), id: "notes" as const }]
+          : []),
         { title: t("Save"), id: "publish" as const },
         {
           title: t("Save and Don’t Ask Again About These"),
@@ -278,7 +296,6 @@ export function draftEdits({
   }
 
   async function restorePrevious(doc: TextDocument, draft: Draft) {
-    const version = doc.version;
     const attached = readGuard(doc, draft);
     function check() {
       attached();
@@ -292,60 +309,14 @@ export function draftEdits({
     check();
     await window.showTextDocument(doc, { preview: false });
     check();
-    await commands.executeCommand(
-      "vscode.diff",
-      comparison(doc.uri, saved),
-      files.originalComparison(doc.uri, previous.text),
-      `${draft.ref.id} · ${homeHost(draft.home)} · Saved ↔ Previous`,
-      { preview: false },
-    );
-    check();
-    const choice = await window.showInformationMessage(
-      t(
-        "Restore the previous revision of {0} from {1} locally? Home Assistant will stay unchanged.",
-        draft.ref.id,
-        homeHost(draft.home),
-      ),
-      t("Restore Locally"),
-    );
-    if (!choice) return;
-    check();
-    const reviewed = await draft.reviewPrevious(api);
-    check();
-    if (
-      reviewed.previous !== previous ||
-      reviewed.saved.revision !== saved.revision
-    )
-      throw new Error(t("The document changed. Restore cancelled."));
-    const before = doc.getText();
-    const restored = before.includes("\r\n")
-      ? previous.text.replace(/\r?\n/g, "\r\n")
-      : previous.text;
-    const edit = new WorkspaceEdit();
-    edit.replace(
-      doc.uri,
-      new Range(doc.positionAt(0), doc.positionAt(before.length)),
-      restored,
-    );
-    if (!(await workspace.applyEdit(edit)))
-      throw new Error(t("Could not restore the previous revision."));
-    attached(version + 1);
-    stopInspection(doc);
-    if (doc.getText() !== restored || !(await stage(doc)))
-      throw new Error(
-        t("Review the draft. The local restore could not be confirmed."),
-      );
-    attached(version + 1);
-    if (doc.isDirty || doc.getText() !== restored || draft.text !== restored)
-      throw new Error(
-        t("Review the draft. The local restore could not be confirmed."),
-      );
-    await window.showTextDocument(doc, { preview: false });
-    attached(version + 1);
-    window.setStatusBarMessage(
-      t("Spook: Restored locally. Review before saving to Home Assistant."),
-      6000,
-    );
+    await putBack.review({
+      uri: doc.uri,
+      item: historyItem(draft),
+      text: previous.text,
+      name: "Previous",
+      saved,
+      open: async () => doc,
+    });
   }
 
   // Asked once per window, because every scene that is saved does the same.
@@ -373,7 +344,19 @@ export function draftEdits({
     return true;
   }
 
-  async function save(doc: TextDocument, draft: Draft, expected?: string) {
+  // Both of these found another version in the home than the draft started from.
+  async function conflicting(doc: TextDocument, draft: Draft, error: unknown) {
+    if (!(await combine(doc, draft))) throw error;
+  }
+
+  // Text that was reviewed and then only had its comments moved needs no
+  // second round of the same questions.
+  async function save(
+    doc: TextDocument,
+    draft: Draft,
+    expected?: string,
+    reviewed?: string,
+  ) {
     if (expected !== undefined && expected !== doc.getText())
       throw new Error(
         t(
@@ -402,6 +385,8 @@ export function draftEdits({
       window.setStatusBarMessage(t("There are no edits to save."), 2500);
       return;
     }
+    if (remote?.home !== draft.home) return kept(draft);
+
     const submitted = doc.getText();
     const version = doc.version;
     const data = dataFor?.(doc);
@@ -425,8 +410,8 @@ export function draftEdits({
         );
     }
     if (
+      submitted !== reviewed &&
       draft.kind !== "scene" &&
-      remote?.home === draft.home &&
       (data?.supportsSchemas || data?.supportsPlatforms)
     ) {
       const fields = await fieldProblems(
@@ -465,26 +450,65 @@ export function draftEdits({
         if (choice.id !== "save") return;
       }
     }
-    if (!(await roundTrip.confirm(draft, submitted))) return;
-    if (draft.kind === "scene" && remote?.home === draft.home) {
+    const answer =
+      submitted === reviewed || (await roundTrip.confirm(draft, submitted));
+    if (!answer) return;
+    if (answer !== true) {
+      check();
+      const moved = applied(submitted, keepAsNotes(submitted, answer));
+      if (!(await keepNotes(doc, answer)))
+        throw new Error(
+          t("Could not keep the comments as notes. Nothing was saved."),
+        );
+      return save(doc, draft, undefined, moved);
+    }
+    if (draft.kind === "scene") {
       check();
       if (!(await confirmSceneReload(remote))) return;
     }
     check();
     if (draft.isNew) {
-      if (!remote)
-        throw new Error(t("Reconnect to Home Assistant to create this draft."));
-      const created = await firstSave(
-        draft,
-        remote,
-        submitted,
-        valid,
-        () => persist(doc.uri, draft),
-        () => dashboardDetails(remote, draft.ref.id, valid),
-        beforeWrite,
-        () => files.creationRejected(doc.uri, draft),
-      );
+      let path: string | undefined;
+      let created;
+      try {
+        created = await firstSave(
+          draft,
+          remote,
+          submitted,
+          valid,
+          () => persist(doc.uri, draft),
+          async () => {
+            const details = await dashboardDetails(remote, draft.ref.id, valid);
+            path = details?.path;
+            return details;
+          },
+          beforeWrite,
+          () => files.creationRejected(doc.uri, draft),
+        );
+      } catch (error) {
+        if (!hasCode(error, "uncertain_create") || path === undefined)
+          throw error;
+        const config = parseDraft(submitted, draft.kind);
+        const outcome = await unanswered({
+          doc,
+          draft,
+          remote,
+          submitted,
+          config,
+          path,
+        });
+        if (!outcome) throw error;
+        refreshExplorer();
+        adopted();
+        return;
+      }
       if (!created) return;
+      const { ref, item } = created;
+      keepVersion(
+        doc,
+        { home: draft.home, ref, key: item.key },
+        { text: submitted, revision: item.revision, config: item.config },
+      );
       await files.adopt(doc.uri, draft, submitted, created.ref, created.item);
       const folder = draft.pendingCategory;
       const assigned =
@@ -519,6 +543,7 @@ export function draftEdits({
       return;
     }
     const tracking = files.trackSave(doc.uri, draft);
+    let sent = undefined as Pick<Saved, "config" | "before"> | undefined;
     try {
       let result;
       try {
@@ -536,6 +561,7 @@ export function draftEdits({
                 submitted,
               );
             beforeWrite?.(draft);
+            sent = { config, before: saved };
           },
           () =>
             !!retain &&
@@ -545,13 +571,29 @@ export function draftEdits({
             !!keepPrevious?.(doc),
         );
       } catch (error) {
+        if (hasCode(error, "conflict")) return conflicting(doc, draft, error);
+        if (hasCode(error, "uncertain_save") && sent) {
+          const outcome = await unanswered({
+            doc,
+            draft,
+            remote,
+            submitted,
+            ...sent,
+          });
+          if (!outcome) throw error;
+          refreshExplorer(draft.kind === "script" && current() === remote);
+          if (outcome === "saved" && !doc.isClosed) {
+            stopInspection(doc);
+            paint(doc);
+          }
+          if (outcome === "changed")
+            await conflicting(doc, draft, draft.changedSince());
+          return;
+        }
         // Only a definitive rejection warrants a read-only follow-up. Never retry
         // the write or diagnose a newer buffer as the rejected draft.
         if (!(
-          error instanceof Error &&
-          "code" in error &&
-          error.code === "invalid_config" &&
-          remote &&
+          hasCode(error, "invalid_config") &&
           remote === current() &&
           remote.client.result.capabilities.includes("editor.validate") &&
           !doc.isClosed &&
@@ -566,6 +608,12 @@ export function draftEdits({
         }
         return;
       }
+      if (sent)
+        keepVersion(doc, historyItem(draft), {
+          ...sent,
+          text: submitted,
+          revision: result.revision,
+        });
       refreshExplorer(draft.kind === "script" && current() === remote);
       stopInspection(doc);
       const closed = doc.isClosed || lookup(doc.uri) !== draft;
@@ -600,26 +648,34 @@ export function draftEdits({
           t(
             "Saved {0} to {1}, but Home Assistant did not confirm that it loaded. The version before it may still be running.",
             draft.ref.id,
-            displayName(remote?.name, homeHost(draft.home)),
+            displayName(remote.name, homeHost(draft.home)),
           ) +
             " " +
             (result.load_error ?? "") +
             guidance,
         );
       }
-      if (remote)
-        landed({
-          doc,
-          remote,
-          ref: draft.ref,
-          submitted,
-          loaded: result.loaded,
-          newer: editedSince(draft, closed ? undefined : doc, submitted),
-        });
+      landed({
+        doc,
+        remote,
+        ref: draft.ref,
+        submitted,
+        loaded: result.loaded,
+        newer: editedSince(draft, closed ? undefined : doc, submitted),
+      });
     } finally {
       tracking.dispose();
     }
   }
 
-  return { compare, reload, save, restorePrevious, seeChange };
+  return {
+    compare,
+    reload,
+    save,
+    restorePrevious,
+    seeChange,
+    // Without the notes: a merge already wrote the text that it saves.
+    confirmLosses: async (draft: Draft, text: string) =>
+      (await roundTrip.confirm(draft, text, false)) === true,
+  };
 }

@@ -109,3 +109,34 @@ test("a comment already published is not asked about again", async () => {
   );
   assert.equal(asked.length, 0);
 });
+
+test("comments to keep as notes come back, without the ones that cannot", async () => {
+  const { guard, asked } = fixture(["notes", "remember", "notes"]);
+  const text = commented.replace(
+    "actions:\n",
+    "# mode: single\nactions:\n  # Bright\n",
+  );
+  const chosen = await guard.confirm(draft(), text);
+  assert.ok(Array.isArray(chosen));
+  assert.deepEqual(
+    chosen.map(({ place }) => place.key),
+    ["description", "note"],
+  );
+  assert.deepEqual(asked[0].notes, chosen);
+
+  // What somebody no longer wants to hear about is not moved either.
+  await guard.confirm(draft(), text);
+  const later = text.replace("  # Bright", "  # Brighter");
+  const rest = await guard.confirm(draft(), later);
+  assert.ok(Array.isArray(rest));
+  assert.deepEqual(
+    rest.map(({ comments }) => comments[0].text),
+    ["# Brighter"],
+  );
+});
+
+test("a merge that is already written has no room for notes", async () => {
+  const { guard, asked } = fixture(["publish"]);
+  assert.equal(await guard.confirm(draft(), commented, false), true);
+  assert.deepEqual(asked[0].notes, []);
+});

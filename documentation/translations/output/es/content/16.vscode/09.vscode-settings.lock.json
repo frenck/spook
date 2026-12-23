@@ -42,8 +42,8 @@
     },
     {
       "id": "checks-while-you-type",
-      "hash": "3c76c27c7586733a",
-      "source": "03882ea52264f2a9",
+      "hash": "f0ed3510d1fc0cbd",
+      "source": "e17f87e2d57d861c",
       "glossary": {
         "action": "acción",
         "automation": "automatización",
@@ -113,8 +113,8 @@
     },
     {
       "id": "drafts-and-dashboards",
-      "hash": "e07ec3db40013310",
-      "source": "cf7a27580c12f4d7",
+      "hash": "6589ff2cb08d7b7e",
+      "source": "832cdcda6ad8d22c",
       "glossary": {
         "dashboard": "panel de control"
       },

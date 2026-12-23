@@ -83,6 +83,7 @@ test("review and cancel keep the session, while confirming leaves once", async (
     assert.equal(h.messages.length, 1);
     assert.match(h.messages[0], /2 unpublished drafts/);
     assert.match(h.messages[0], /One editor has unsaved/);
+    assert.match(h.messages[0], /Earlier versions .* are deleted as well/);
     assert.doesNotMatch(h.messages[0], /private/);
   }
 });
