@@ -1,4 +1,4 @@
-import { openFile, runCommand } from "../palette.mjs";
+import { moveTo, openFile, runCommand } from "../palette.mjs";
 
 function palette(page) {
   const picker = page.locator(".quick-input-widget");
@@ -236,7 +236,7 @@ export async function checkLive(page) {
   await command("Stop Live Checks in File");
   await listening(null);
 
-  await page.keyboard.press("ControlOrMeta+End");
+  await moveTo(page, "end");
   // Keep the cursor outside the entity so the hover must use its own ID.
   await lines
     .filter({ hasText: "extra_light" })

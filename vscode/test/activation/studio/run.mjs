@@ -24,6 +24,7 @@ import {
   checkBlueprintInputs,
 } from "./blueprint-inputs.mjs";
 import { installSentences, checkSentences } from "./sentences.mjs";
+import { checkRevert } from "./revert.mjs";
 import { checkScriptSelector } from "./script-selector.mjs";
 import { checkUpgrade } from "../adoption/upgrade.mjs";
 import { checkUnrelated } from "./unrelated.mjs";
@@ -329,6 +330,7 @@ lovelace:
       .getByRole("button", { name: "Keep Offline", exact: true })
       .click();
     await checkCatalog(page);
+    await checkRevert(page);
     await checkSentences(page);
     await checkBlueprintInputs(page);
     await checkScriptSelector(page);

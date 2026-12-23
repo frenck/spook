@@ -70,9 +70,10 @@ test("what was typed meanwhile ends up inside the block", async () => {
   );
 });
 
-test("the setting and Undo keep blocks open", async () => {
+test("the setting, Undo and a reverted file keep blocks open", async () => {
   const text = "x: >\n  {% if a %}¦\n";
   assert.ok(!(await enter(text, { reason: 1 })).includes("endif"));
+  assert.ok(!(await enter(text, { saved: true })).includes("endif"));
   settings.set("spook.templates.closeBlocks", false);
   assert.ok(!(await enter(text)).includes("endif"));
   settings.clear();

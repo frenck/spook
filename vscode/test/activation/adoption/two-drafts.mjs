@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { appendFileSync } from "node:fs";
 import { join } from "node:path";
-import { runCommand } from "../palette.mjs";
+import { moveTo, runCommand } from "../palette.mjs";
 
 export function installDraftPair(config) {
   appendFileSync(
@@ -103,7 +103,7 @@ export async function checkDraftPair(page, home) {
   await page.keyboard.press("Shift+End");
   await page.keyboard.insertText("light_color:");
   await line("light_color:").waitFor();
-  await page.keyboard.press("ControlOrMeta+Home");
+  await moveTo(page, "start");
   await edit("caller", "roomN");
   await page.keyboard.press("Control+Space");
   await suggestion("roomName").click();
@@ -122,7 +122,7 @@ export async function checkDraftPair(page, home) {
       .filter({ hasText: /Ln 3, Col 3\b/ })
       .first()
       .waitFor();
-    await page.keyboard.press("ControlOrMeta+Home");
+    await moveTo(page, "start");
     await tab("caller").click();
     await tab("caller").and(page.locator(".active.dirty")).waitFor();
   }

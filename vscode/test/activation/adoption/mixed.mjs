@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { expect } from "playwright/test";
 import { mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { openFile, revertFile, runCommand } from "../palette.mjs";
+import { moveTo, openFile, revertFile, runCommand } from "../palette.mjs";
 
 // Only the package file belongs to Home Assistant. The others use the same
 // YAML language, so Spook must leave them alone in the editor menu.
@@ -95,7 +95,7 @@ export async function checkMixed(page, project, home) {
   await open("porch.yaml", "packages/porch.yaml:1");
   await page.locator(".tab.active").filter({ hasText: "porch.yaml" }).waitFor();
   await toolbar.first().waitFor();
-  await page.keyboard.press("ControlOrMeta+Home");
+  await moveTo(page, "start");
   await lines.filter({ hasText: "input_boolean:" }).first().click();
   await page.keyboard.press("End");
   await page.keyboard.press("ArrowLeft");
@@ -300,7 +300,7 @@ export async function checkMixed(page, project, home) {
     // Repeat the package's secret completion in an unsaved line. A word
     // suggestion or the final empty message confirms the widget settled.
     await lines.first().click();
-    await page.keyboard.press("ControlOrMeta+End");
+    await moveTo(page, "end");
     await page.keyboard.insertText(
       "# porch_example\nx-example: !secret porch_",
     );

@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { setTimeout as delay } from "node:timers/promises";
 import { chooseFix, reviewFix } from "../review.mjs";
 import { watchScript } from "./script-home.mjs";
-import { runCommand } from "../palette.mjs";
+import { moveTo, runCommand } from "../palette.mjs";
 
 export async function checkMovieNight(page, home) {
   const monitor = await watchScript(home);
@@ -181,7 +181,7 @@ export async function checkMovieNight(page, home) {
     // Light actions have no response. Correct the draft before publishing
     // and verify the full saved object below, including the original data.
     await target("light.hallway").click();
-    await page.keyboard.press("ControlOrMeta+Home");
+    await moveTo(page, "start");
     await page.keyboard.press("ArrowDown");
     await page.keyboard.press("ArrowDown");
     await page.keyboard.press("End");

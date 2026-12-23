@@ -110,6 +110,23 @@ test("not for undo, several cursors, other files or indenting by hand", async ()
   settings.delete("editor.autoIndent");
 });
 
+test("a file that was reverted stays as it was saved", async () => {
+  const saved = true;
+  assert.equal(await enter("a:\n  - b¦", { saved }), "a:\n  - b\n  ");
+  assert.equal(await enter("a: |¦", { saved }), "a: |\n");
+});
+
+test("the first Enter in a saved file counts as typing", async () => {
+  // VS Code reports the unsaved change right after the Enter itself.
+  const editor = openEditor("a: |", () => registerEnter(async () => true), {
+    saved: true,
+  });
+  const typed = editor.typed("\n", 4, true);
+  editor.document.isDirty = true;
+  await typed;
+  assert.equal(editor.text(), "a: |\n  ");
+});
+
 for (const [before, after] of [
   // Below the key of a row, where VS Code stops below its dash.
   ["- action: light.turn_on¦\n", "- action: light.turn_on\n  \n"],

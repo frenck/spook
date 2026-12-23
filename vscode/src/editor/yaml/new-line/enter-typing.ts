@@ -8,7 +8,7 @@ import {
   type TextDocumentChangeEvent,
   type TextEditorEdit,
 } from "vscode";
-import { finishedLine } from "../line-end/typing.ts";
+import { finishedLine, hasUnsavedText } from "../line-end/typing.ts";
 import { dashColumn, nextLine } from "./enter.ts";
 
 // The line where someone just typed a dash, and nothing else.
@@ -122,7 +122,7 @@ export function registerEnter(
         .get<string>("autoIndent", "full") === "none"
     )
       return;
-    if (!(await recognized(doc))) return;
+    if (!(await hasUnsavedText(doc)) || !(await recognized(doc))) return;
     const continues = workspace
       .getConfiguration("spook.yaml", doc.uri)
       .get("continueLists", true);

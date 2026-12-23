@@ -1,6 +1,6 @@
 import { Range, SnippetString, window, workspace } from "vscode";
 import type { ResolveSource } from "../../completion/source.ts";
-import { finishedLine } from "../../yaml/line-end/typing.ts";
+import { finishedLine, hasUnsavedText } from "../../yaml/line-end/typing.ts";
 import { closingTag, startsBlock } from "./closing.ts";
 
 // Enter behind {% if … %} writes the {% endif %} as well, with the cursor in
@@ -18,6 +18,7 @@ export function registerClosingTags(resolve: ResolveSource) {
         .get("closeBlocks", true)
     )
       return;
+    if (!(await hasUnsavedText(doc))) return;
 
     // Someone typing on makes the edit out of date. Look again when it does.
     for (let attempt = 0; attempt < 10; attempt++) {

@@ -124,6 +124,17 @@ export async function openFile(
   });
 }
 
+// Move the cursor to the start or the end of the file. The keys that do that are
+// different on a Mac, and Control or Command with Home or End does nothing there.
+export async function moveTo(page, place) {
+  const mac = process.platform === "darwin";
+  const keys = {
+    start: mac ? "Meta+ArrowUp" : "Control+Home",
+    end: mac ? "Meta+ArrowDown" : "Control+End",
+  };
+  await page.keyboard.press(keys[place]);
+}
+
 // Discard the changes in the active file. An edit that is still settling can
 // make it dirty again. Reverting a clean file does nothing, so repeat it.
 export async function revertFile(page, file) {

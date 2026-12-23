@@ -36,6 +36,14 @@ export function finishedLine({
   return line;
 }
 
+// Reverting a file, or reading it again after it changed on disk, can look like
+// Enter at the end of it. Only typing leaves something to save. VS Code can tell
+// that a moment later than the change.
+export async function hasUnsavedText(doc: TextDocument) {
+  if (!doc.isDirty) await new Promise((resolve) => setTimeout(resolve));
+  return doc.isDirty;
+}
+
 // Write what Home Assistant expects once a line is done. Doing it any earlier
 // would get in the way of someone still typing.
 export function registerLineEnds(resolve: ResolveSource) {
@@ -57,6 +65,7 @@ export function registerLineEnds(resolve: ResolveSource) {
     const compare =
       comparesNumber(text) && settings.get("templates.compareNumbers", true);
     if (!quote && !convert && !compare) return;
+    if (!(await hasUnsavedText(doc))) return;
 
     const known = remembered.get(doc) ?? new Set<string>();
     remembered.set(doc, known);

@@ -52,6 +52,8 @@ export type Position = { line: number; character: number };
 export type Options = {
   reason?: number;
   cursors?: number;
+  // The text is the same as in the file, like after a revert.
+  saved?: boolean;
   // Refuse the first edit, because this was typed in the meantime.
   refuse?: (text: string) => string;
 };
@@ -59,7 +61,7 @@ export type Options = {
 export function openEditor(
   initial: string,
   register: () => unknown,
-  { reason, cursors = 1, refuse }: Options = {},
+  { reason, cursors = 1, saved = false, refuse }: Options = {},
 ) {
   let text = initial;
   const positionAt = (at: number) => {
@@ -74,6 +76,7 @@ export function openEditor(
   const document = {
     uri: { path: "/config/scripts.yaml" },
     version: 1,
+    isDirty: !saved,
     getText: () => text,
     lineAt(line: number) {
       const content = text.split("\n")[line];

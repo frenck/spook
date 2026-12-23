@@ -51,6 +51,11 @@ test("undo, redo and several cursors change nothing", async () => {
     assert.equal(await finish("to: on", options), "to: on" + enter);
 });
 
+test("a file that was reverted stays as it was saved", async () => {
+  for (const line of ["to: on", "for: 5m"])
+    assert.equal(await finish(line, { saved: true }), line + enter);
+});
+
 test("splitting a line leaves both halves alone", async () => {
   const text = row + "to: on" + enter + "off";
   const editor = openEditor(text, () => registerLineEnds(resolve));

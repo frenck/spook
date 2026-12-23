@@ -1,5 +1,5 @@
 import { linkFolder } from "./live.mjs";
-import { openFile, runCommand } from "../palette.mjs";
+import { moveTo, openFile, runCommand } from "../palette.mjs";
 
 export async function openLinkedFolder(page) {
   await page
@@ -27,7 +27,7 @@ export async function checkLinkedReferences(page) {
     .first();
   // Quick Open may still be restoring the cursor when the tab appears.
   for (let attempt = 0; ; attempt++) {
-    await page.keyboard.press("ControlOrMeta+End");
+    await moveTo(page, "end");
     await target.click();
     await page.keyboard.press("End");
     for (const _ of 'allway, "{{ extra_light }}"]')

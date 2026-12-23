@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { expect } from "playwright/test";
-import { openFile, revertFile } from "../palette.mjs";
+import { moveTo, openFile, revertFile } from "../palette.mjs";
 
 export async function checkCompeting(page, home) {
   const tabs = page.locator(".tab");
@@ -27,7 +27,7 @@ export async function checkCompeting(page, home) {
     .filter({ hasText: "automations.yaml" })
     .first()
     .waitFor();
-  await page.keyboard.press("ControlOrMeta+Home");
+  await moveTo(page, "start");
   await line("Morning check").click();
   await page.keyboard.press("End");
   await page.keyboard.insertText(" # " + marker);
