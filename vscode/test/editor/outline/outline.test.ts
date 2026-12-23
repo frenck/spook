@@ -511,6 +511,27 @@ test("a row drawn just before a refresh of the same text still works", async (t)
   assert.equal(h.shown[0].doc, doc);
 });
 
+test("a row works while the outline waits to be read again", async (t) => {
+  const h = host(t);
+  const doc = document("/config/arrival.yaml");
+  h.managed(doc);
+  let fresh = true;
+  const read = h.sources.get(doc)!;
+  h.sources.set(doc, (known, offset) => {
+    const source = read(known, offset)!;
+    return { ...source, current: () => fresh && source.current() };
+  });
+  h.activate(doc);
+  await h.ready();
+
+  // Another file of the configuration changed. This text is still the same.
+  fresh = false;
+  await h.click(h.find("light.hall")!);
+
+  assert.equal(h.shown.length, 1);
+  assert.equal(h.shown[0].doc, doc);
+});
+
 test("a row whose ID now stands for another place does nothing", async (t) => {
   const h = host(t);
   const doc = document("/config/arrival.yaml");

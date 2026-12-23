@@ -417,11 +417,16 @@ export function registerOutline(
 
     // Offsets belong to the text they were read from. Never guess after an edit.
     const { doc } = shown;
-    if (!currentView(shown) || doc.version !== shown.version) {
+    if (doc.isClosed || doc.version !== shown.version) {
       void update(true);
       return;
     }
     if (!place) {
+      // A run comes from the home, so it needs more than the same text.
+      if (!currentView(shown)) {
+        void update(true);
+        return;
+      }
       const run = history?.rows?.find((row) => row.id === id);
       if (
         !run ||
