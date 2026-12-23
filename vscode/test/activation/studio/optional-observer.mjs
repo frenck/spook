@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { readFileSync, rmSync, writeFileSync } from "node:fs";
 import { setTimeout as delay } from "node:timers/promises";
+import { runCommand } from "../palette.mjs";
 
 export async function checkOptionalObserver(page, home, journal, open) {
   // Keep the lost-save and permission-change simulations disarmed.
@@ -24,9 +25,7 @@ export async function checkOptionalObserver(page, home, journal, open) {
     });
     const picker = page.locator(".quick-input-widget");
     const rows = picker.locator(".monaco-list-row:visible");
-    await page.keyboard.press("F1");
-    await picker.locator("input").first().fill(">Spook: Show Live Checks");
-    await rows.filter({ hasText: "Show Live Checks" }).first().click();
+    await runCommand(page, "Spook: Show Live Checks");
     await rows.filter({ hasText: "Condition unavailable" }).waitFor();
     await rows
       .filter({ hasText: /Trigger listening for changes|Trigger fired at/ })

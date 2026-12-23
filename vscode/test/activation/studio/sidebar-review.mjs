@@ -1,31 +1,7 @@
 import { arrowDownTo, menuAction } from "../keyboard.mjs";
 import { connect } from "../debug/socket.mjs";
 import { expect } from "playwright/test";
-
-async function command(page, name) {
-  const picker = page.locator(".quick-input-widget");
-  // A refresh of the References view can reclaim focus as the palette opens.
-  // Retry only before dispatching the command.
-  for (let attempt = 0; ; attempt++) {
-    await page.keyboard.press("F1");
-    try {
-      await picker
-        .locator("input")
-        .first()
-        .fill(">" + name, { timeout: 2000 });
-      await picker
-        .locator(".monaco-list-row.focused:visible")
-        .filter({ hasText: name })
-        .first()
-        .waitFor({ timeout: 2000 });
-      break;
-    } catch (error) {
-      if (error.name !== "TimeoutError" || attempt === 2) throw error;
-      await page.keyboard.press("Escape");
-    }
-  }
-  await page.keyboard.press("Enter");
-}
+import { runCommand } from "../palette.mjs";
 
 export async function checkWelcome(page) {
   const ghost = page.locator('.activitybar [aria-label^="Spook"]').first();
@@ -68,19 +44,19 @@ export async function checkOrganize(page, home) {
     await button.click();
     await button.waitFor({ state: "hidden" });
   }
-  await command(page, "Home Assistant: Focus on Devices and Entities View");
+  await runCommand(page, "Home Assistant: Focus on Devices and Entities View");
   await page
     .getByRole("treeitem", { name: /Unassigned/ })
     .first()
     .waitFor();
-  await command(page, "Spook: New Floor");
+  await runCommand(page, "Spook: New Floor");
   await enter("Name", "Demo basement");
   await enter("Floor level", "-1");
   await create();
   const floor = page.getByRole("treeitem", { name: /Demo basement/ }).first();
   await floor.waitFor();
   console.log("Created a basement");
-  await command(page, "Spook: New Area");
+  await runCommand(page, "Spook: New Area");
   await enter("Name", "Demo room");
   await pick("Demo basement");
   await create();
@@ -141,7 +117,10 @@ export async function checkOrganize(page, home) {
       )
       .toBe("demo_room");
     console.log("Verified the light moved in Home Assistant");
-    await command(page, "Home Assistant: Focus on Devices and Entities View");
+    await runCommand(
+      page,
+      "Home Assistant: Focus on Devices and Entities View",
+    );
     await page.keyboard.press("Home");
     const room = tree.getByRole("treeitem", {
       name: /^Test lounge,.*1 entity/,
@@ -242,7 +221,7 @@ async function checkDocumentRename(page, home) {
     ["Browser smoke", "Test rename"],
     ["Test rename", "Browser smoke"],
   ]) {
-    await command(page, "Home Assistant: Focus on Home View");
+    await runCommand(page, "Home Assistant: Focus on Home View");
     await folder.waitFor();
     if ((await folder.getAttribute("aria-expanded")) === "false")
       await folder.locator(".monaco-tl-twistie").click();

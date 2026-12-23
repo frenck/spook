@@ -6,6 +6,7 @@ import { assistant } from "../web/home/assistant.mjs";
 import { install } from "../studio/install.mjs";
 import { server } from "../studio/server.mjs";
 import { checkFormatters } from "./formatters.mjs";
+import { findCommand, runCommand } from "../palette.mjs";
 
 async function checkDraft(page, redhat) {
   await page
@@ -17,15 +18,7 @@ async function checkDraft(page, redhat) {
   const picker = page.locator(".quick-input-widget");
   const rows = picker.locator(".monaco-list-row:visible");
   async function command(name) {
-    await page.keyboard.press("F1");
-    await picker
-      .locator("input")
-      .first()
-      .fill(">" + name);
-    await rows
-      .filter({ hasText: name.split(": ").at(-1) })
-      .first()
-      .click();
+    await runCommand(page, name);
   }
   await command("Spook: Open Automation");
   await rows.filter({ hasText: "Browser smoke" }).first().click();
@@ -36,9 +29,7 @@ async function checkDraft(page, redhat) {
   await original.click();
   // Check ordinary formatting availability without changing the configured
   // formatter or asking another extension to rewrite the managed draft.
-  await page.keyboard.press("F1");
-  await picker.locator("input").first().fill(">Format Document");
-  await rows.getByText("Format Document", { exact: true }).first().waitFor();
+  await findCommand(page, "Format Document");
   await page.keyboard.press("Escape");
   await original.click();
   await command("Copy Line Down");

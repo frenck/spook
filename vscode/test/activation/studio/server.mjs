@@ -3,6 +3,7 @@ import { join, resolve } from "node:path";
 import { existsSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { setTimeout as delay } from "node:timers/promises";
 import { availablePort } from "../web/home/assistant.mjs";
+import { captureFailure } from "../failure.mjs";
 import { ingress } from "./ingress.mjs";
 import { mixedSecret } from "../adoption/mixed.mjs";
 import { spawn } from "node:child_process";
@@ -219,6 +220,9 @@ export async function server({
         version,
       );
     }
+  } catch (error) {
+    await captureFailure(page, "studio");
+    throw error;
   } finally {
     try {
       await Promise.all([page?.close(), proxy?.close()]);

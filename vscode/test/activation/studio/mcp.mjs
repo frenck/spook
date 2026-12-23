@@ -11,6 +11,7 @@ import { chromium } from "playwright";
 import { WebSocketServer } from "ws";
 import { install } from "./install.mjs";
 import { server } from "./server.mjs";
+import { runCommand } from "../palette.mjs";
 
 // Simulate the connected home's availability snapshots. There is no MCP
 // implementation here and no sign-in, approval or tool execution.
@@ -101,14 +102,7 @@ async function checkStatus(page, expected) {
     .filter({ hasText: "Test Home" })
     .first()
     .waitFor();
-  const picker = page.locator(".quick-input-widget");
-  await page.keyboard.press("F1");
-  await picker.locator("input").first().fill(">Spook: Copilot and MCP");
-  await picker
-    .locator(".monaco-list-row:visible")
-    .filter({ hasText: "Copilot and MCP" })
-    .first()
-    .click();
+  await runCommand(page, "Spook: Copilot and MCP");
   const message = await page
     .locator(".notification-list-item-message:visible")
     .filter({ hasText: "Test Home · " })

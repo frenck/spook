@@ -1,17 +1,11 @@
+import { runCommand } from "../palette.mjs";
+
 export async function checkEntityRuns(page) {
   const picker = page.locator(".quick-input-widget");
   const rows = picker.locator(".monaco-list-row:visible");
   const lines = page.locator(".monaco-editor .view-line:visible");
   async function command(name) {
-    await page.keyboard.press("F1");
-    await picker
-      .locator("input")
-      .first()
-      .fill(">" + name);
-    await rows
-      .filter({ hasText: name.split(": ")[1] })
-      .first()
-      .click();
+    await runCommand(page, name);
   }
 
   // Put the caret inside the explicit target, even when YAML tokenization
@@ -72,19 +66,13 @@ export async function checkRepeatVisits(page, home) {
   if (!reply.ok)
     throw new Error("Failed to record repeat script: " + reply.status);
   const picker = page.locator(".quick-input-widget");
-  const input = picker.locator("input").first();
   const rows = picker.locator(".monaco-list-row:visible");
   const step = page
     .locator(".statusbar-item:visible")
     .filter({ hasText: /Finished.*\d+\/\d+.*Action reached/ });
   let previous;
   for (const visit of [1, 2]) {
-    await page.keyboard.press("F1");
-    await input.fill(">Spook: Find Recorded Runs for Entity");
-    await rows
-      .filter({ hasText: "Find Recorded Runs for Entity" })
-      .first()
-      .click();
+    await runCommand(page, "Spook: Find Recorded Runs for Entity");
     await rows.filter({ hasText: "input_boolean.sleep_mode" }).first().click();
     await rows
       .filter({ hasText: "script.visit_example" })
@@ -101,9 +89,7 @@ export async function checkRepeatVisits(page, home) {
     if (current === previous)
       throw new Error("Both repeat visits opened the same step");
     previous = current;
-    await page.keyboard.press("F1");
-    await input.fill(">View: Close Editor");
-    await rows.filter({ hasText: "Close Editor" }).first().click();
+    await runCommand(page, "View: Close Editor");
     await step.waitFor({ state: "hidden" });
   }
   console.log("Opened distinct recorded visits to the same repeated action");

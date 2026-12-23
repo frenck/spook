@@ -1,5 +1,6 @@
 import { appendFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
+import { openFile, runCommand } from "../palette.mjs";
 
 // The offline rename changes the second view in the Studio workspace.
 // Keep Lounge at the same path on the disposable home.
@@ -40,11 +41,7 @@ export async function checkLinkedDashboard(page, home) {
 async function copyLink(page, home, prompt) {
   const picker = page.locator(".quick-input-widget");
   const input = picker.locator("input").first();
-  const rows = picker.locator(".monaco-list-row:visible");
-  await page.keyboard.press("ControlOrMeta+p");
-  await input.fill("rooms.yaml");
-  await rows.first().filter({ hasText: "rooms.yaml" }).waitFor();
-  await page.keyboard.press("Enter");
+  await openFile(page, "rooms.yaml");
   await page.locator(".tab.active").filter({ hasText: "rooms.yaml" }).waitFor();
   await page
     .locator(".monaco-editor .view-line:visible")
@@ -59,22 +56,8 @@ async function copyLink(page, home, prompt) {
     origin: new URL(page.url()).origin,
   });
   try {
-    const name = "Copy YAML Dashboard Link";
-    const command = rows.filter({ hasText: name }).first();
-    // The palette can open before the linked dashboard context is ready.
-    for (let attempt = 0; ; attempt++) {
-      await page.keyboard.press("F1");
-      await input.fill(">Spook: " + name);
-      try {
-        await command.waitFor({ timeout: 750 });
-        break;
-      } catch (error) {
-        if (attempt === 5 || error.name !== "TimeoutError") throw error;
-        await page.keyboard.press("Escape");
-      }
-    }
     await page.evaluate(() => navigator.clipboard.writeText(""));
-    await command.click();
+    await runCommand(page, "Spook: Copy YAML Dashboard Link");
     if (prompt) {
       await picker
         .getByText(/Enter the Home Assistant address/)

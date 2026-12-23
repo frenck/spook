@@ -188,3 +188,12 @@ jobs:
             echo "The panel was built into more than one script."
             exit 1
           fi
+
+      - name: 📸 Keep what was on screen when a check failed
+        if: failure()
+        uses: actions/upload-artifact@v7.0.2
+        with:
+          name: editor-test-failures
+          path: vscode/test-failures/
+          if-no-files-found: ignore
+          retention-days: 7

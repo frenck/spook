@@ -1,5 +1,6 @@
 import { readFileSync } from "node:fs";
 import { expect } from "playwright/test";
+import { runCommand } from "../palette.mjs";
 
 export async function checkPair(
   page,
@@ -18,9 +19,7 @@ export async function checkPair(
 
   const picker = workbench.locator(".quick-input-widget");
   const rows = picker.locator(".monaco-list-row:visible");
-  await page.keyboard.press("F1");
-  await picker.locator("input").first().fill(">Spook: Open Automation");
-  await rows.filter({ hasText: "Open Automation" }).first().click();
+  await runCommand(page, "Spook: Open Automation", { workbench });
   await rows.filter({ hasText: "Browser smoke" }).first().click();
 
   const description = workbench
@@ -65,17 +64,7 @@ export async function checkIntegrationRestart(
     if (version === priorVersion) {
       // Two rapid restarts can exhaust the bounded automatic retry budget.
       // Exercise the explicit reconnect path after rolling back.
-      await page.keyboard.press("F1");
-      const picker = page.locator(".quick-input-widget");
-      await picker
-        .locator("input")
-        .first()
-        .fill(">Spook: Reconnect to Home Assistant");
-      await picker
-        .locator(".monaco-list-row:visible")
-        .filter({ hasText: "Reconnect to Home Assistant" })
-        .first()
-        .click();
+      await runCommand(page, "Spook: Reconnect to Home Assistant");
     }
     await expect
       .poll(

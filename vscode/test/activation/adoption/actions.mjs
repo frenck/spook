@@ -1,19 +1,9 @@
 import assert from "node:assert/strict";
 import { expect } from "playwright/test";
+import { openFile } from "../palette.mjs";
 
 export async function checkIntegration(page, home, { remove = true } = {}) {
-  const picker = page.locator(".quick-input-widget");
-  // Right after a reload, the file search can come back empty and stay so.
-  await expect(async () => {
-    await page.keyboard.press("Escape");
-    await page.keyboard.press("ControlOrMeta+p");
-    await picker.locator("input").first().fill("prism.yaml");
-    await picker
-      .locator(".monaco-list-row:visible")
-      .filter({ hasText: "prism.yaml" })
-      .first()
-      .click({ timeout: 5000 });
-  }).toPass({ timeout: 30000 });
+  await openFile(page, "prism.yaml");
   const lines = page.locator(".monaco-editor .view-line:visible");
   const rows = page.locator(".suggest-widget .monaco-list-row:visible");
   async function suggest(text, back = 0) {

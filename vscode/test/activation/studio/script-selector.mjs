@@ -1,12 +1,7 @@
+import { openFile } from "../palette.mjs";
+
 export async function checkScriptSelector(page) {
-  const picker = page.locator(".quick-input-widget");
-  await page.keyboard.press("ControlOrMeta+p");
-  await picker.locator("input").first().fill("welcome.yaml");
-  await picker
-    .locator(".monaco-list-row:visible")
-    .filter({ hasText: "welcome.yaml" })
-    .first()
-    .click();
+  await openFile(page, "welcome.yaml");
 
   const lines = page.locator(".monaco-editor .view-line:visible");
   const box = lines.filter({ hasText: "mode: box" });

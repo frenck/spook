@@ -2,6 +2,7 @@ import { mkdirSync, renameSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { reviewFix } from "../review.mjs";
 import { installBlueprint } from "../hallway/blueprint-home.mjs";
+import { openFile, revertFile } from "../palette.mjs";
 
 const instance = "motion-instance.yaml";
 const definition = "motion-source.yaml";
@@ -37,30 +38,13 @@ export function installBlueprintInputs(project) {
 }
 
 export async function checkBlueprintInputs(page) {
-  const picker = page.locator(".quick-input-widget");
   const lines = page.locator(".monaco-editor .view-line:visible");
   const sensor = lines.filter({ hasText: "motion_sensor:" });
   async function open(name) {
-    await page.keyboard.press("ControlOrMeta+p");
-    await picker.locator("input").first().fill(name);
-    await picker
-      .locator(".monaco-list-row:visible")
-      .filter({ hasText: name })
-      .first()
-      .click();
+    await openFile(page, name);
   }
   async function revert() {
-    await page.keyboard.press("F1");
-    await picker.locator("input").first().fill(">File: Revert File");
-    await picker
-      .locator(".monaco-list-row:visible")
-      .filter({ hasText: "Revert File" })
-      .first()
-      .click();
-    await page
-      .locator(".tab.active:not(.dirty)")
-      .filter({ hasText: definition })
-      .waitFor();
+    await revertFile(page, definition);
   }
 
   // Write a whole filter by choosing names. A new line asks for suggestions.

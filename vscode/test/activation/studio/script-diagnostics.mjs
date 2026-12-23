@@ -1,28 +1,15 @@
 import { reviewFix } from "../review.mjs";
+import { openFile, revertFile } from "../palette.mjs";
 
 export async function checkScriptDiagnostics(page) {
-  const picker = page.locator(".quick-input-widget");
   const lines = page.locator(".monaco-editor .view-line:visible");
-  async function pick(shortcut, query, label) {
-    await page.keyboard.press(shortcut);
-    await picker.locator("input").first().fill(query);
-    await picker
-      .locator(".monaco-list-row:visible")
-      .filter({ hasText: label })
-      .first()
-      .click();
-  }
   async function revert(file, added) {
-    await pick("F1", ">File: Revert File", "Revert File");
+    await revertFile(page, file);
     await added.waitFor({ state: "hidden" });
-    await page
-      .locator(".tab.active:not(.dirty)")
-      .filter({ hasText: file })
-      .waitFor();
     await page.keyboard.press("ControlOrMeta+w");
   }
 
-  await pick("ControlOrMeta+p", "welcome.yaml", "welcome.yaml");
+  await openFile(page, "welcome.yaml");
   await lines.filter({ hasText: "name: Greeting style" }).click();
   await page.keyboard.press("End");
   await page.keyboard.press("Enter");
@@ -33,7 +20,7 @@ export async function checkScriptDiagnostics(page) {
   const dirty = page.locator(".tab.dirty").filter({ hasText: "welcome.yaml" });
   await dirty.waitFor();
 
-  await pick("ControlOrMeta+p", "arrival.yaml", "arrival.yaml");
+  await openFile(page, "arrival.yaml");
   await lines.filter({ hasText: "action: script.welcome" }).click();
   await page.keyboard.press("End");
   await page.keyboard.press("ArrowLeft");

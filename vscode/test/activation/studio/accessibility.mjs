@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { expect } from "playwright/test";
 import { menuAction } from "../keyboard.mjs";
+import { runCommand } from "../palette.mjs";
 
 // Exercise the accessibility tree and keyboard path. No platform speech
 // synthesizer is involved in this headless profile.
@@ -15,8 +16,7 @@ export async function checkAccessibleChecks(page) {
     await keyboard.press("Enter");
   }
   async function command(name) {
-    await keyboard.press("F1");
-    await pick(">Spook: " + name, name);
+    await runCommand(page, "Spook: " + name);
   }
   async function waitForActiveOption(option) {
     await page.waitForFunction(
@@ -164,11 +164,7 @@ export async function checkAccessibleChecks(page) {
   await save.waitFor();
   const tab = page.locator(".tab.active");
   await tab.and(page.locator(".dirty")).waitFor();
-  await keyboard.press("F1");
-  await pick(
-    ">Home Assistant: Focus on Local Drafts View",
-    "Focus on Local Drafts View",
-  );
+  await runCommand(page, "Home Assistant: Focus on Local Drafts View");
   await picker.waitFor({ state: "hidden" });
   const draft = page.getByRole("treeitem", {
     name: "Hallway lighting, automation.hallway_lighting, Unsaved changes, Automation",

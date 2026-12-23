@@ -1,6 +1,7 @@
 import manifest from "../../package.json" with { type: "json" };
 
 import messages from "../../package.nls.json" with { type: "json" };
+import { runCommand } from "./palette.mjs";
 
 export async function menuAction(page, name) {
   const { keyboard } = page;
@@ -41,8 +42,6 @@ export async function arrowDownTo(page, row, limit) {
 // A visible pane may still leave keyboard focus in the previous view.
 export async function focusSidebarViews(page) {
   const picker = page.locator(".quick-input-widget");
-  const input = picker.locator("input").first();
-  const first = picker.locator(".monaco-list-row:visible").first();
   const header = page.locator(".sidebar .pane:focus-within .pane-header");
   for (const [container, views] of Object.entries(manifest.contributes.views)) {
     const category = manifest.contributes.viewsContainers.activitybar.find(
@@ -54,10 +53,7 @@ export async function focusSidebarViews(page) {
       // Loading an empty view can replace its tree with a welcome message.
       for (let attempt = 0; ; attempt++) {
         try {
-          await page.keyboard.press("F1");
-          await input.fill(">" + title);
-          await first.filter({ hasText: title }).waitFor({ timeout: 2000 });
-          await page.keyboard.press("Enter");
+          await runCommand(page, title);
           await picker.waitFor({ state: "hidden" });
           if (type === "webview") {
             // VS Code positions the webview iframe outside its sidebar pane.

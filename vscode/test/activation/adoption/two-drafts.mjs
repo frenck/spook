@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { appendFileSync } from "node:fs";
 import { join } from "node:path";
+import { runCommand } from "../palette.mjs";
 
 export function installDraftPair(config) {
   appendFileSync(
@@ -71,13 +72,7 @@ export async function checkDraftPair(page, home) {
   const tab = (name) =>
     page.locator(".tab").filter({ hasText: "porch_" + name + ".yaml" });
   async function command(category, name) {
-    await page.keyboard.press("F1");
-    await picker
-      .locator("input")
-      .first()
-      .fill(">" + category + ": " + name);
-    await rows.first().filter({ hasText: name }).waitFor();
-    await page.keyboard.press("Enter");
+    await runCommand(page, category + ": " + name);
     if (!name.startsWith("Open ")) await picker.waitFor({ state: "hidden" });
   }
   async function edit(name, text) {

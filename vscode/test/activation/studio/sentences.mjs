@@ -1,5 +1,6 @@
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
+import { openFile } from "../palette.mjs";
 
 export function installSentences(project) {
   const language = join(project, "custom_sentences", "en");
@@ -29,17 +30,10 @@ intents:
 }
 
 export async function checkSentences(page) {
-  const picker = page.locator(".quick-input-widget");
   const lines = page.locator(".monaco-editor .view-line:visible");
   const phrase = (name) =>
     lines.filter({ hasText: `- "<switch_on> {${name}}"` }).first();
-  await page.keyboard.press("ControlOrMeta+p");
-  await picker.locator("input").first().fill("hall-phrases.yaml");
-  await picker
-    .locator(".monaco-list-row:visible")
-    .filter({ hasText: "hall-phrases.yaml" })
-    .first()
-    .click();
+  await openFile(page, "hall-phrases.yaml");
   await phrase("hal").click();
   await page.keyboard.press("End");
   await page.keyboard.press("ArrowLeft");

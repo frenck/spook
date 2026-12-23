@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
+import { openFile } from "../palette.mjs";
 
 export async function checkGit(root, browser, run) {
   const folder = mkdtempSync(join(root, "spook-git-"));
@@ -48,14 +49,7 @@ export async function checkGitWorkspace(folder, browser, run) {
         .getByRole("button", { name: "Keep Offline", exact: true })
         .click();
       const { keyboard } = page;
-      const picker = page.locator(".quick-input-widget");
-      await keyboard.press("ControlOrMeta+p");
-      await picker.locator("input").first().fill("configuration.yaml");
-      await picker
-        .locator(".monaco-list-row:visible")
-        .filter({ hasText: "configuration.yaml" })
-        .first()
-        .click();
+      await openFile(page, "configuration.yaml");
       const lines = page.locator(".monaco-editor .view-line:visible");
       await lines.filter({ hasText: "!include routines.yaml" }).click();
       await keyboard.press("End");

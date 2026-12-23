@@ -1,6 +1,7 @@
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { renameEntity } from "../web/home/categories.mjs";
+import { openFile } from "../palette.mjs";
 
 const filename = "rename_check.yaml";
 const original = "script.trace_example";
@@ -38,13 +39,7 @@ export async function restoreRename(home) {
 export async function checkRename(page) {
   const { keyboard } = page;
   const picker = page.locator(".quick-input-widget");
-  await keyboard.press("ControlOrMeta+p");
-  await picker.locator("input").first().fill(filename);
-  await picker
-    .locator(".monaco-list-row.focused:visible")
-    .filter({ hasText: filename })
-    .waitFor();
-  await keyboard.press("Enter");
+  await openFile(page, filename);
   const clean = page
     .locator(".tab.active:not(.dirty)")
     .filter({ hasText: filename });

@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { readFileSync, rmSync, writeFileSync } from "node:fs";
+import { runCommand } from "../palette.mjs";
 
 export async function checkLostReply(page, home, journal, kind) {
   const events = () =>
@@ -13,16 +14,7 @@ export async function checkLostReply(page, home, journal, kind) {
       .first();
   const picker = page.locator(".quick-input-widget");
   async function command(name) {
-    await page.keyboard.press("F1");
-    await picker
-      .locator("input")
-      .first()
-      .fill(">" + name);
-    await picker
-      .locator(".monaco-list-row:visible")
-      .filter({ hasText: name.split(": ")[1] })
-      .first()
-      .click();
+    await runCommand(page, name);
   }
   await command("Notifications: Clear All Notifications");
   await page

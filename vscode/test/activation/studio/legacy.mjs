@@ -5,6 +5,7 @@ import { join } from "node:path";
 import { assistant } from "../web/home/assistant.mjs";
 import { checkPair } from "./pair.mjs";
 import { server } from "./server.mjs";
+import { openFile, runCommand } from "../palette.mjs";
 
 // The last pre-editor release has no spook/editor handshake or matching VSIX.
 // Check its published digest before extracting or loading the integration.
@@ -41,14 +42,7 @@ export async function checkLegacyUpgrade(options, zip) {
         await warning.first().waitFor();
         assert.equal(existsSync(join(root, "negotiated.jsonl")), false);
         assert.equal(await home.read("Automation"), "Original");
-        const picker = page.locator(".quick-input-widget");
-        await page.keyboard.press("ControlOrMeta+p");
-        await picker.locator("input").first().fill("configuration.yaml");
-        await picker
-          .locator(".monaco-list-row:visible")
-          .filter({ hasText: "configuration.yaml" })
-          .first()
-          .click();
+        await openFile(page, "configuration.yaml");
         const lines = page.locator(".monaco-editor .view-line:visible");
         await lines.filter({ hasText: "name: Test Home" }).first().click();
         await page.keyboard.press("End");
@@ -60,16 +54,7 @@ export async function checkLegacyUpgrade(options, zip) {
         await page.locator(".tab.active.dirty").waitFor();
         await home.restart("dist/spook.zip");
         // The original toast can disappear while Home Assistant restarts.
-        await page.keyboard.press("F1");
-        await picker
-          .locator("input")
-          .first()
-          .fill(">Notifications: Show Notifications");
-        await picker
-          .locator(".monaco-list-row:visible")
-          .filter({ hasText: "Show Notifications" })
-          .first()
-          .click();
+        await runCommand(page, "Notifications: Show Notifications");
         await page
           .getByRole("button", { name: "Retry Connection", exact: true })
           .first()

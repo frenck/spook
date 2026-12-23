@@ -1,5 +1,7 @@
 import { arrowDownTo, focusSidebarViews, menuAction } from "../keyboard.mjs";
 import assert from "node:assert/strict";
+import { expect } from "playwright/test";
+import { runCommand } from "../palette.mjs";
 
 // The command palette takes the focus away from the view, and VS Code then hides
 // the commands for the focused view. Shortcuts run them with the view focused.
@@ -20,20 +22,16 @@ export async function checkLayout(page) {
     .filter({ hasText: /^(?:Spook: )?Watch/ });
   const watch = header.and(page.locator(".pane:focus-within .pane-header"));
 
-  async function pick(name, command = false, timeout) {
-    if (command) await keyboard.press("F1");
-    await picker
-      .locator("input")
-      .first()
-      .fill((command ? ">" : "") + name);
-    await rows.first().filter({ hasText: name }).waitFor({ timeout });
+  async function pick(name) {
+    await picker.locator("input").first().fill(name);
+    await rows.first().filter({ hasText: name }).waitFor();
     await keyboard.press("Enter");
   }
 
   // The command category and the pane title follow the containing view.
   async function focus(container) {
     for (let attempt = 0; ; attempt++) {
-      await pick(container + ": Focus on Watch View", true);
+      await runCommand(page, container + ": Focus on Watch View");
       await picker.waitFor({ state: "hidden" });
       await sidebarTitle.filter({ hasText: container }).waitFor();
       // The empty Watch tree can lose focus when replaced by its welcome
@@ -49,7 +47,7 @@ export async function checkLayout(page) {
 
   // The disposable profile starts with no watched entities. Let Studio
   // replace the loading tree before requesting a focus-dependent action.
-  await pick("Spook: Focus on Watch View", true);
+  await runCommand(page, "Spook: Focus on Watch View");
   const welcome = page
     .locator(".sidebar .message:visible")
     .filter({ hasText: "Right-click an automation or script" });
@@ -85,7 +83,7 @@ export async function checkLayout(page) {
 
   await keyboard.press("ControlOrMeta+Shift+e");
   await sidebarTitle.filter({ hasText: "Explorer" }).waitFor();
-  await pick("Home Assistant: Focus on Devices and Entities View", true);
+  await runCommand(page, "Home Assistant: Focus on Devices and Entities View");
   await sidebarTitle.filter({ hasText: "Home Assistant" }).waitFor();
   await page
     .locator(".sidebar .pane-header:visible")
@@ -93,19 +91,19 @@ export async function checkLayout(page) {
     .waitFor();
   // Opening the palette can clear focusedView, particularly when an empty
   // tree switches to its welcome message. Wait for the pane before invoking.
-  await pick("Spook: Refresh Entities", true);
+  await runCommand(page, "Spook: Refresh Entities");
   await picker.waitFor({ state: "hidden" });
-  await pick("Home Assistant: Focus on Local Drafts View", true);
+  await runCommand(page, "Home Assistant: Focus on Local Drafts View");
   await page
     .locator(".sidebar .pane-header:visible")
     .filter({ hasText: /^Local Drafts/ })
     .waitFor();
   await picker.waitFor({ state: "hidden" });
-  await pick("Spook: Refresh Local Drafts", true);
+  await runCommand(page, "Spook: Refresh Local Drafts");
   await picker.waitFor({ state: "hidden" });
 
   // Focusing Home by command must move keyboard focus into its pane, not only show it.
-  await pick("Home Assistant: Focus on Devices and Entities View", true);
+  await runCommand(page, "Home Assistant: Focus on Devices and Entities View");
   await picker.waitFor({ state: "hidden" });
   await page
     .locator(".sidebar .pane:focus-within .pane-header")
@@ -118,7 +116,7 @@ export async function checkLayout(page) {
     "Watch stayed hidden across sidebar changes until explicitly focused by keyboard",
   );
 
-  await pick("Home Assistant: Focus on Devices and Entities View", true);
+  await runCommand(page, "Home Assistant: Focus on Devices and Entities View");
   await picker.waitFor({ state: "hidden" });
   const home = page.getByRole("tree", {
     name: "Devices and Entities",
@@ -126,8 +124,15 @@ export async function checkLayout(page) {
   });
   const unassigned = home.getByRole("treeitem", { name: /^Unassigned,/ });
   await unassigned.waitFor();
-  await keyboard.press("End");
-  await unassigned.and(page.locator(".focused")).waitFor();
+  // The tree ignores keys until the focus from the command reaches it. Start at
+  // the top: an earlier check can leave this folder open, with rows below it.
+  const chosen = unassigned.and(page.locator(".focused"));
+  await expect(async () => {
+    await keyboard.press("Home");
+    for (let step = 0; step < 10 && !(await chosen.count()); step++)
+      await keyboard.press("ArrowDown");
+    await chosen.waitFor({ timeout: 1000 });
+  }).toPass({ timeout: 20000 });
   await keyboard.press("ArrowRight");
   await unassigned.and(page.locator('[aria-expanded="true"]')).waitFor();
 

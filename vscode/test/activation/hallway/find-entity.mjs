@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { runCommand } from "../palette.mjs";
 
 const entity = "input_number.hallway_lux";
 
@@ -33,13 +34,7 @@ export async function checkFindEntity(page, home) {
     // which closes the picker. Start over then.
     const timeout = attempt === 2 ? undefined : 5000;
     try {
-      await page.keyboard.press("F1");
-      await input.fill(">Spook: Find Entity…", { timeout });
-      await rows
-        .and(page.locator(".focused"))
-        .filter({ hasText: "Find Entity…" })
-        .waitFor({ timeout });
-      await page.keyboard.press("Enter");
+      await runCommand(page, "Spook: Find Entity…");
       await title.waitFor({ timeout });
       break;
     } catch (error) {
@@ -86,9 +81,7 @@ export async function checkFindEntity(page, home) {
   console.log(
     "Watched hallway illuminance change in Find Entity and opened its inspector",
   );
-  await page.keyboard.press("F1");
-  await input.fill(">Spook: Search Home Assistant…");
-  await rows.filter({ hasText: "Search Home Assistant…" }).first().click();
+  await runCommand(page, "Spook: Search Home Assistant…");
   await picker
     .getByText("Search Home Assistant · Test Home", { exact: true })
     .waitFor();

@@ -1,5 +1,6 @@
 import { writeFileSync } from "node:fs";
 import { join } from "node:path";
+import { openFile } from "../palette.mjs";
 
 const caller = "automation_caller.yaml";
 const destination = "automation_destination.yaml";
@@ -26,18 +27,11 @@ export function installAutomationDefinition(project) {
 }
 
 export async function checkAutomationDefinition(page) {
-  const picker = page.locator(".quick-input-widget");
   const lines = page.locator(".monaco-editor .view-line:visible");
   const tab = (name) =>
     page.locator(".tab.active:not(.dirty)").filter({ hasText: name });
 
-  await page.keyboard.press("ControlOrMeta+p");
-  await picker.locator("input").first().fill(caller);
-  await picker
-    .locator(".monaco-list-row:visible")
-    .filter({ hasText: caller })
-    .first()
-    .click();
+  await openFile(page, caller);
   await tab(caller).waitFor();
   await lines
     .filter({ hasText: "entity_id: automation.browser_smoke" })

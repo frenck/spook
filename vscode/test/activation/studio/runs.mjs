@@ -1,3 +1,5 @@
+import { runCommand } from "../palette.mjs";
+
 // The disposable script checks two false conditions and sets a variable. Seed
 // a recording outside the editor so browsing never has to execute a script.
 export async function checkRuns(page, home) {
@@ -19,12 +21,7 @@ export async function checkRuns(page, home) {
   const picker = page.locator(".quick-input-widget");
   const rows = picker.locator(".monaco-list-row:visible");
   async function command(name) {
-    await page.keyboard.press("F1");
-    await picker
-      .locator("input")
-      .first()
-      .fill(">Spook: " + name);
-    await rows.filter({ hasText: name }).first().click();
+    await runCommand(page, "Spook: " + name);
   }
   await command("Open Script");
   await rows.filter({ hasText: "Trace example" }).first().click();
@@ -103,14 +100,7 @@ export async function checkRuns(page, home) {
 }
 
 async function checkTimeline(page) {
-  const picker = page.locator(".quick-input-widget");
-  await page.keyboard.press("F1");
-  await picker.locator("input").first().fill(">Focus on Timeline View");
-  await picker
-    .locator(".monaco-list-row:visible")
-    .filter({ hasText: "Focus on Timeline View" })
-    .first()
-    .click();
+  await runCommand(page, "Focus on Timeline View");
   await page
     .locator(".sidebar .monaco-list-row:visible")
     .filter({ hasText: "Finished" })

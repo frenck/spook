@@ -1,27 +1,12 @@
+import { openFile, runCommand } from "../palette.mjs";
+
 function palette(page) {
   const picker = page.locator(".quick-input-widget");
   const input = picker.locator("input").first();
   const rows = picker.locator(".monaco-list-row:visible");
 
   async function command(name) {
-    // The palette snapshots context keys. Linking and moving the cursor can
-    // both change which commands are available after the palette opens.
-    const row = rows.filter({ hasText: name }).first();
-    for (let attempt = 0; ; attempt++) {
-      await page.keyboard.press("F1");
-      await input.fill(">Spook: " + name);
-      if (
-        attempt === 5 ||
-        (await row.waitFor({ timeout: 750 }).then(
-          () => true,
-          () => false,
-        ))
-      ) {
-        await row.click();
-        return;
-      }
-      await page.keyboard.press("Escape");
-    }
+    await runCommand(page, "Spook: " + name);
   }
 
   return { picker, input, rows, command };
@@ -46,9 +31,7 @@ export async function linkFolder(page) {
 export async function checkLive(page) {
   await linkFolder(page);
   const { picker, input, rows, command } = palette(page);
-  await page.keyboard.press("ControlOrMeta+p");
-  await input.fill("arrival.yaml");
-  await rows.filter({ hasText: "arrival.yaml" }).first().click();
+  await openFile(page, "arrival.yaml");
   const views = page.locator(".monaco-editor .view-line:visible");
   await views.filter({ hasText: "sensor.test_temperature" }).first().click();
   await page.keyboard.press("End");
@@ -112,9 +95,7 @@ export async function checkLive(page) {
   await saved.waitFor({ state: "hidden" });
   console.log("Saved, paused, resumed and removed a named template watch");
 
-  await page.keyboard.press("ControlOrMeta+p");
-  await input.fill("expand_lights.yaml");
-  await rows.filter({ hasText: "expand_lights.yaml" }).first().click();
+  await openFile(page, "expand_lights.yaml");
   const lamps = views.filter({ hasText: "lamps:" }).first();
   await lamps.click();
   await page.keyboard.press("End");
@@ -204,9 +185,7 @@ export async function checkLive(page) {
   console.log(
     "Opened a live helper from Watch at its linked package definition",
   );
-  await page.keyboard.press("ControlOrMeta+p");
-  await input.fill("automations.yaml");
-  await rows.filter({ hasText: "automations.yaml" }).first().click();
+  await openFile(page, "automations.yaml");
 
   const lines = page.locator(".monaco-editor .view-line:visible");
   const morning = lines.filter({ hasText: "Morning check" }).first();

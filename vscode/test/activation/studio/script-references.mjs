@@ -1,10 +1,7 @@
+import { openFile, runCommand } from "../palette.mjs";
+
 export async function checkScriptReferences(page) {
-  const picker = page.locator(".quick-input-widget");
-  const input = picker.locator("input").first();
-  const choices = picker.locator(".monaco-list-row:visible");
-  await page.keyboard.press("ControlOrMeta+p");
-  await input.fill("welcome.yaml");
-  await choices.filter({ hasText: "welcome.yaml" }).first().click();
+  await openFile(page, "welcome.yaml");
 
   const tab = page
     .locator(".tab.active:not(.dirty)")
@@ -16,9 +13,7 @@ export async function checkScriptReferences(page) {
     .click();
   await page.keyboard.press("Home");
   await page.keyboard.press("ArrowRight");
-  await page.keyboard.press("F1");
-  await input.fill(">Peek References");
-  await choices.filter({ hasText: "Peek References" }).first().click();
+  await runCommand(page, "Peek References");
 
   const peek = page.locator(".peekview-widget:visible");
   const rows = peek.locator(".monaco-list-row:visible");

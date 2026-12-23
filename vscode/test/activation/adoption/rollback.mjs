@@ -1,19 +1,12 @@
 import assert from "node:assert/strict";
 import { expect } from "playwright/test";
+import { runCommand } from "../palette.mjs";
 
 function controls(page) {
   const picker = page.locator(".quick-input-widget");
   const rows = picker.locator(".monaco-list-row:visible");
   async function command(name) {
-    await page.keyboard.press("F1");
-    await picker
-      .locator("input")
-      .first()
-      .fill(">" + name);
-    await rows
-      .filter({ hasText: name.split(": ")[1] })
-      .first()
-      .click();
+    await runCommand(page, name);
   }
   const tab = page.locator(".tab").filter({ hasText: "browser_smoke.yaml" });
   const description = page
@@ -39,7 +32,7 @@ export async function stageRollbackDraft(page, home) {
   await tab.and(page.locator(".active.dirty")).waitFor();
   await expect(description).toHaveText("description: " + edited);
   // Invoke VS Code's file command explicitly. Spook's save shortcut publishes.
-  await command("File: Save All");
+  await command("File: Save All Files");
   await tab.and(page.locator(".active:not(.dirty)")).waitFor();
   await command("View: Close Editor");
   await tab.waitFor({ state: "hidden" });

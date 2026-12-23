@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { expect } from "playwright/test";
 import { openHomeEditor } from "../home-editor.mjs";
 import { changeHomeDescription } from "../home-description.mjs";
+import { runCommand } from "../palette.mjs";
 
 export async function checkEditors(page, home) {
   const id = "1234567890123";
@@ -13,16 +14,7 @@ export async function checkEditors(page, home) {
       page.locator(".statusbar-item").filter({ hasText }).first();
     const picker = page.locator(".quick-input-widget");
     async function command(name, prefix = "Spook: ") {
-      await page.keyboard.press("F1");
-      await picker
-        .locator("input")
-        .first()
-        .fill(">" + prefix + name);
-      await picker
-        .locator(".monaco-list-row:visible")
-        .filter({ hasText: name })
-        .first()
-        .click();
+      await runCommand(page, prefix + name);
     }
     await command("Open Automation");
     await picker
@@ -111,7 +103,10 @@ export async function checkEditors(page, home) {
     await editor.locator("manual-automation-editor").waitFor();
     await local.click();
     await page.keyboard.press("ControlOrMeta+s");
+    // The editor toolbar has a button with the same name. Only the one in the
+    // notification means the save has ended.
     await page
+      .locator(".notification-list-item")
       .getByRole("button", { name: "Compare with Saved", exact: true })
       .waitFor();
     await local.waitFor();

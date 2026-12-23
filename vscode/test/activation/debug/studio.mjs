@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { setTimeout as delay } from "node:timers/promises";
 import { connect } from "./socket.mjs";
+import { runCommand } from "../palette.mjs";
 
 async function until(check) {
   const limit = Date.now() + 10000;
@@ -16,12 +17,7 @@ export async function checkDebugger(page, home) {
   const list = () => observer.request("trace/debug/breakpoint/list");
   const rows = page.locator(".quick-input-widget .monaco-list-row:visible");
   async function command(name) {
-    await page.keyboard.press("F1");
-    await page
-      .locator(".quick-input-widget input")
-      .first()
-      .fill(">" + name);
-    await rows.filter({ hasText: name }).first().click();
+    await runCommand(page, name);
   }
   try {
     await command("Spook: Open Script");
@@ -70,7 +66,7 @@ export async function checkDebugger(page, home) {
       .locator('.debug-toolbar [aria-label*="Continue"]')
       .first()
       .waitFor();
-    await command("Debug: Focus on Variables View");
+    await command("Run and Debug: Focus on Variables View");
     const current = page
       .getByRole("treeitem", { name: /Current variables/ })
       .first();

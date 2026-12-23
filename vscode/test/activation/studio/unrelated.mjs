@@ -1,18 +1,9 @@
 import assert from "node:assert/strict";
+import { runCommand } from "../palette.mjs";
 
 export async function checkUnrelated(page) {
-  const picker = page.locator(".quick-input-widget");
   async function command(name) {
-    await page.keyboard.press("F1");
-    await picker
-      .locator("input")
-      .first()
-      .fill(">" + name);
-    await picker
-      .locator(".monaco-list-row:visible")
-      .filter({ hasText: name.split(": ")[1] })
-      .first()
-      .click();
+    await runCommand(page, name);
   }
   // Studio shows the workbench before it has loaded the installed extensions.
   // A command list that is already open never gets their commands.

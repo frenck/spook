@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { verifyBlueprint } from "./blueprint-home.mjs";
+import { runCommand } from "../palette.mjs";
 
 export async function checkBlueprint(page, home) {
   const picker = page.locator(".quick-input-widget");
@@ -14,12 +15,7 @@ export async function checkBlueprint(page, home) {
     .filter({ hasText: "Copy entity ID" })
     .filter({ hasText: "input_boolean.hallway_motion" });
   async function command(name, category = "Spook") {
-    await page.keyboard.press("F1");
-    await picker
-      .locator("input")
-      .first()
-      .fill(">" + category + ": " + name);
-    await rows.filter({ hasText: name }).first().click();
+    await runCommand(page, category + ": " + name);
   }
   async function choose() {
     await rows.filter({ hasText: "Porch motion" }).first().click();

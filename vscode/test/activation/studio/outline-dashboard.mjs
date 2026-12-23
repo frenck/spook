@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
+import { openFile, runCommand } from "../palette.mjs";
 
 const filename = "outline-cards.yaml";
 
@@ -38,18 +39,11 @@ export function installDashboardOutline(project) {
 export async function checkDashboardOutline(page) {
   const { keyboard } = page;
   const picker = page.locator(".quick-input-widget");
-  async function pick(query, label) {
-    await picker.locator("input").first().fill(query);
-    await picker
-      .locator(".monaco-list-row:visible")
-      .first()
-      .filter({ hasText: label })
-      .waitFor();
-    await keyboard.press("Enter");
+  async function showOutline() {
+    await runCommand(page, "Spook: Show Document Outline");
     await picker.waitFor({ state: "hidden" });
   }
-  await keyboard.press("ControlOrMeta+p");
-  await pick(filename, filename);
+  await openFile(page, filename);
   const tab = page.locator(".tab.active").filter({ hasText: filename });
   await tab.waitFor();
 
@@ -64,15 +58,13 @@ export async function checkDashboardOutline(page) {
     [1, 5],
     [2, 8],
   ]) {
-    await keyboard.press("F1");
-    await pick(">Spook: Show Document Outline", "Show Document Outline");
+    await showOutline();
     await card(1).waitFor();
     await card(2).waitFor();
     // Initial population replaces the welcome message and can move focus.
     const focused = tree.and(page.locator(":focus"));
     if (!(await focused.count())) {
-      await keyboard.press("F1");
-      await pick(">Spook: Show Document Outline", "Show Document Outline");
+      await showOutline();
     }
     await focused.waitFor();
     await keyboard.press("Home");

@@ -1,13 +1,12 @@
+import { runCommand } from "../palette.mjs";
+
 function commands(page, workbench = page) {
   const picker = workbench.locator(".quick-input-widget");
   const input = picker.locator("input").first();
   const rows = picker.locator(".monaco-list-row:visible");
 
   async function browse(name, title) {
-    await page.keyboard.press("F1");
-    await input.fill(">Spook: " + name);
-    await rows.filter({ hasText: name }).first().waitFor();
-    await page.keyboard.press("Enter");
+    await runCommand(page, "Spook: " + name, { workbench });
     await picker.filter({ hasText: title }).waitFor();
   }
 
@@ -70,11 +69,7 @@ export async function checkBrowse(page) {
 }
 
 export async function checkDetails(page) {
-  const { input, rows } = commands(page);
-  await page.keyboard.press("F1");
-  await input.fill(">Spook: Connection Details");
-  await rows.filter({ hasText: "Connection Details" }).first().waitFor();
-  await page.keyboard.press("Enter");
+  await runCommand(page, "Spook: Connection Details");
   const content = page
     .frameLocator("iframe.webview:visible")
     .frameLocator("iframe#active-frame");

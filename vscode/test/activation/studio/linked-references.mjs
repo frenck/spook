@@ -1,4 +1,5 @@
 import { linkFolder } from "./live.mjs";
+import { openFile, runCommand } from "../palette.mjs";
 
 export async function openLinkedFolder(page) {
   await page
@@ -11,14 +12,7 @@ export async function openLinkedFolder(page) {
 
 export async function checkLinkedReferences(page) {
   await checkCustomization(page);
-  const picker = page.locator(".quick-input-widget");
-  await page.keyboard.press("ControlOrMeta+p");
-  await picker.locator("input").first().fill("automations.yaml");
-  await picker
-    .locator(".monaco-list-row:visible")
-    .filter({ hasText: "automations.yaml" })
-    .first()
-    .click();
+  await openFile(page, "automations.yaml");
   const tab = page
     .locator(".tab.active:not(.dirty)")
     .filter({ hasText: "automations.yaml" });
@@ -59,16 +53,7 @@ export async function checkLinkedReferences(page) {
   await page.keyboard.press("Escape");
 
   async function references(name) {
-    await page.keyboard.press("F1");
-    await picker
-      .locator("input")
-      .first()
-      .fill(">References: " + name);
-    await picker
-      .locator(".monaco-list-row:visible")
-      .filter({ hasText: name })
-      .first()
-      .click();
+    await runCommand(page, "References: " + name);
   }
   await references("Find All References");
   const sidebar = page.locator(".sidebar:visible");
@@ -88,24 +73,12 @@ export async function checkLinkedReferences(page) {
 }
 
 async function checkCustomization(page) {
-  const picker = page.locator(".quick-input-widget");
-  await page.keyboard.press("ControlOrMeta+p");
-  await picker.locator("input").first().fill("customizations.yaml");
-  await picker
-    .locator(".monaco-list-row:visible")
-    .filter({ hasText: "customizations.yaml" })
-    .first()
-    .click();
+  await openFile(page, "customizations.yaml");
   const lines = page.locator(".monaco-editor .view-line:visible");
   await lines.filter({ hasText: "mdi:lamp" }).first().click();
   await page.keyboard.press("End");
   await page.keyboard.press("ArrowLeft");
-  await page.keyboard.press("F1");
-  await picker.locator("input").first().fill(">Spook: Open Icons in Editor");
-  await picker
-    .locator(".monaco-list-row.focused:visible")
-    .filter({ hasText: "Open Icons in Editor" })
-    .click();
+  await runCommand(page, "Spook: Open Icons in Editor");
   const icons = page
     .frameLocator("iframe.webview:visible")
     .frameLocator("#active-frame");

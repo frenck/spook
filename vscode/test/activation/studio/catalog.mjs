@@ -1,6 +1,7 @@
 import { readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { chooseFix, reviewFix } from "../review.mjs";
+import { openFile } from "../palette.mjs";
 
 const file = "offline-catalog.yaml";
 
@@ -18,17 +19,7 @@ export function installCatalog(project) {
 
 async function openCatalog(page, expected) {
   const { keyboard } = page;
-  const picker = page.locator(".quick-input-widget");
-  await keyboard.press("ControlOrMeta+p");
-  await picker
-    .locator("input")
-    .first()
-    .fill("packages/" + file);
-  await picker
-    .locator(".monaco-list-row:visible")
-    .filter({ hasText: file })
-    .first()
-    .click();
+  await openFile(page, file, { path: "packages/" + file });
 
   const tab = page.locator(".tab.active:visible").filter({ hasText: file });
   const lines = page.locator(".monaco-editor .view-line:visible");

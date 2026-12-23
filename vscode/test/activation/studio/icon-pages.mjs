@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { runCommand } from "../palette.mjs";
 
 export async function checkIconPages(page) {
   const { keyboard } = page;
@@ -7,14 +8,8 @@ export async function checkIconPages(page) {
     .filter({ hasText: "Test Home" })
     .first()
     .waitFor();
-  await keyboard.press("F1");
   const picker = page.locator(".quick-input-widget");
-  await picker.locator("input").first().fill(">Spook: Search Icons");
-  await picker
-    .locator(".monaco-list-row.focused:visible")
-    .filter({ hasText: "Search Icons" })
-    .waitFor();
-  await keyboard.press("Enter");
+  await runCommand(page, "Spook: Search Icons");
   await picker.waitFor({ state: "hidden" });
   const gallery = page
     .frameLocator("iframe.webview")
@@ -51,12 +46,7 @@ export async function checkIconPages(page) {
   await full
     .getByRole("option", { name: "mdi:lightbulb", exact: true })
     .waitFor();
-  await keyboard.press("F1");
-  await picker.locator("input").first().fill(">Spook: Open Icons in Editor");
-  await picker
-    .locator(".monaco-list-row.focused:visible")
-    .filter({ hasText: "Open Icons in Editor" })
-    .click();
+  await runCommand(page, "Spook: Open Icons in Editor");
   await picker.waitFor({ state: "hidden" });
   await query.and(full.locator(":focus")).waitFor();
   assert.equal(await query.inputValue(), "mdi:lightbulb");

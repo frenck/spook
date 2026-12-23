@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { setTimeout as delay } from "node:timers/promises";
 import { chooseFix, reviewFix } from "../review.mjs";
 import { watchScript } from "./script-home.mjs";
+import { runCommand } from "../palette.mjs";
 
 export async function checkMovieNight(page, home) {
   const monitor = await watchScript(home);
@@ -22,12 +23,7 @@ export async function checkMovieNight(page, home) {
     return response.json();
   }
   async function command(name, category = "Spook") {
-    await page.keyboard.press("F1");
-    await picker
-      .locator("input")
-      .first()
-      .fill(">" + category + ": " + name);
-    await rows.filter({ hasText: name }).first().click();
+    await runCommand(page, category + ": " + name);
   }
   async function open(id) {
     await command("Open Script");

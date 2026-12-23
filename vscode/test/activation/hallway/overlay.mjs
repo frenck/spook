@@ -1,4 +1,5 @@
 import { checkCondition } from "./hallway-marks.mjs";
+import { runCommand } from "../palette.mjs";
 
 // The current draft and the finished run have the same YAML. The light
 // level changed from 12 to 30 lx, so their condition decisions must differ.
@@ -6,15 +7,7 @@ export async function checkOverlay(page) {
   const picker = page.locator(".quick-input-widget");
   const rows = picker.locator(".monaco-list-row:visible");
   async function command(name) {
-    await page.keyboard.press("F1");
-    await picker
-      .locator("input")
-      .first()
-      .fill(">" + name);
-    await rows
-      .filter({ hasText: name.split(": ")[1] })
-      .first()
-      .click();
+    await runCommand(page, name);
   }
   const conditions = page
     .locator(".monaco-editor .view-line:visible")

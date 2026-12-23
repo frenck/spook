@@ -15,11 +15,6 @@ export async function openHomeEditor(browser, home, id) {
     await password.press("Enter");
     await page.waitForURL((url) => url.origin + url.pathname === editor);
     await page.locator("ha-automation-editor").waitFor();
-    // Confirm the disposable server’s initial loopback HTTP configuration.
-    await page
-      .locator("dialog-http-pending-config ha-button")
-      .filter({ hasText: "Confirm" })
-      .click();
     return page;
   } catch (error) {
     await context.close();

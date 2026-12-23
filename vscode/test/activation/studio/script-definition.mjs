@@ -1,5 +1,6 @@
 import { appendFileSync } from "node:fs";
 import { join } from "node:path";
+import { runCommand } from "../palette.mjs";
 
 export function installFileScript(config) {
   // The key is also declared in the linked project's packages/porch.yaml.
@@ -19,9 +20,7 @@ export async function checkFileScript(page) {
   const picker = page.locator(".quick-input-widget");
   const input = picker.locator("input").first();
   const rows = picker.locator(".monaco-list-row:visible");
-  await page.keyboard.press("F1");
-  await input.fill(">Spook: Find Entity");
-  await rows.filter({ hasText: "Find Entity…" }).first().click();
+  await runCommand(page, "Spook: Find Entity");
   await picker.getByText("Find entity · Test Home", { exact: true }).waitFor();
   await input.fill("script.porch_wait");
   const row = rows.filter({ hasText: "script.porch_wait" }).first();

@@ -710,6 +710,8 @@ await workbench(testHome, async ({ home, page, command, status, picker }) => {
       assert.equal(await home.read(kind), "Updated");
     }
     if (kind === "Dashboard") {
+      // Only an editor with the focus saves to the home.
+      await line.filter({ hasText: "title: Updated" }).first().click();
       await save();
       await status("View Saved Dashboard");
     } else {

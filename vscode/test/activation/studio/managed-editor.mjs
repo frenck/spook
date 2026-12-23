@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { runCommand } from "../palette.mjs";
 
 // Browser smoke is focused, clean and saved after checkCompeting.
 export async function checkManagedEditor(page, home) {
@@ -18,14 +19,7 @@ export async function checkManagedEditor(page, home) {
   await keyboard.press("ControlOrMeta+j");
   await line("after:").waitFor();
 
-  const picker = page.locator(".quick-input-widget");
-  await keyboard.press("F1");
-  await picker.locator("input").first().fill(">View: Split Editor Right");
-  await picker
-    .locator(".monaco-list-row:visible")
-    .filter({ hasText: "Split Editor Right" })
-    .first()
-    .click();
+  await runCommand(page, "View: Split Editor Right");
   await tabs.nth(1).waitFor();
   await line("before:").nth(1).click();
   await keyboard.press("ControlOrMeta+f");
@@ -79,16 +73,7 @@ async function checkSharedUndo(page, line, tabs) {
   const input = picker.locator("input").first();
   const choices = picker.locator(".monaco-list-row:visible");
   async function command(name) {
-    await keyboard.press("F1");
-    await input.fill(">Spook: " + name);
-    await choices
-      .filter({
-        has: page
-          .locator(".label-name")
-          .filter({ hasText: new RegExp("^Spook: " + name + "$") }),
-      })
-      .first()
-      .click();
+    await runCommand(page, "Spook: " + name);
   }
   // Switch to the existing linked tab so a failed open cannot pass by
   // leaving the edited automation in the foreground.

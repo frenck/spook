@@ -33,6 +33,7 @@ import { checkRollbackStartup } from "./rollback.mjs";
 import { checkLauncher } from "./launcher.mjs";
 import { offlineIncludes } from "./offline.mjs";
 import { server } from "./server.mjs";
+import { runCommand } from "../palette.mjs";
 
 const source = resolve(process.env.SPOOK_CODE_SERVER_ROOT);
 const rootfs = resolve(process.argv[2], "rootfs");
@@ -271,14 +272,7 @@ try {
         .first();
       await restricted.waitFor();
       await (await workbench.frameElement()).focus();
-      await page.keyboard.press("F1");
-      const picker = workbench.locator(".quick-input-widget");
-      await picker.locator("input").first().fill(">Spook: Open Local Draft");
-      await picker
-        .locator(".monaco-list-row:visible")
-        .filter({ hasText: "Open Local Draft" })
-        .first()
-        .click();
+      await runCommand(page, "Spook: Open Local Draft", { workbench });
       await workbench
         .getByText("No local drafts in this workspace.", { exact: true })
         .first()

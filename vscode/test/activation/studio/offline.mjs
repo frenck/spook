@@ -1,11 +1,10 @@
 import { renameView } from "../rename-view.mjs";
+import { openFile, revertFile, runCommand } from "../palette.mjs";
 
 // Exercise local configuration editing in a fresh, trusted code-server folder.
 export async function offline(page) {
-  const { input, rows, lines, picker } = await offlineIncludes(page);
-  await page.keyboard.press("ControlOrMeta+p");
-  await input.fill("porch-template.yaml");
-  await rows.filter({ hasText: "porch-template.yaml" }).first().click();
+  const { rows, lines, picker } = await offlineIncludes(page);
+  await openFile(page, "porch-template.yaml");
   const sensor = lines.filter({ hasText: "name: Porch temperature" }).first();
   await sensor.click();
   await command("Spook", "Generate ID");
@@ -27,9 +26,7 @@ export async function offline(page) {
     .filter({ hasText: "porch-template.yaml" })
     .waitFor();
   console.log("Generated a template entity ID once and undid the edit offline");
-  await page.keyboard.press("ControlOrMeta+p");
-  await input.fill("configuration.yaml");
-  await rows.filter({ hasText: "configuration.yaml" }).first().click();
+  await openFile(page, "configuration.yaml");
   await lines.filter({ hasText: "automations.yaml" }).first().click();
 
   // Go to Definition should follow !include without a connected home.
@@ -41,21 +38,8 @@ export async function offline(page) {
     .first()
     .waitFor();
 
-  // The palette snapshots context keys. F12 can finish before the project scan.
   async function command(category, name) {
-    const row = rows.filter({ hasText: name }).first();
-    for (let attempt = 0; ; attempt++) {
-      await page.keyboard.press("F1");
-      await input.fill(">" + category + ": " + name);
-      try {
-        await row.waitFor({ timeout: 750 });
-        break;
-      } catch (error) {
-        if (attempt === 5 || error.name !== "TimeoutError") throw error;
-        await page.keyboard.press("Escape");
-      }
-    }
-    await row.click();
+    await runCommand(page, category + ": " + name);
   }
 
   // Use Spook explicitly so a default YAML formatter cannot satisfy the test.
@@ -119,8 +103,7 @@ export async function offline(page) {
     .filter({ hasText: /Ln 1, Col 48\b/ })
     .first()
     .waitFor();
-  await command("File", "Revert File");
-  await tab(":not(.dirty)").waitFor();
+  await revertFile(page, "automations.yaml");
   await lines.filter({ hasText: "triggers: []" }).first().waitFor();
   console.log(
     "Completed and followed a trigger ID from the unsaved automation in Jinja offline",
@@ -159,9 +142,7 @@ export async function offline(page) {
     .waitFor();
   console.log("Selected the Evening script's shared include from both parents");
 
-  await page.keyboard.press("ControlOrMeta+p");
-  await input.fill("arrival.yaml");
-  await rows.filter({ hasText: "arrival.yaml" }).first().click();
+  await openFile(page, "arrival.yaml");
   await lines.filter({ hasText: "seconds: 5" }).first().click();
   await page.keyboard.press("Home");
   // Start before the key so the existing prefix doesn't filter out other units.
@@ -225,7 +206,7 @@ export async function offline(page) {
   await requestSuggestions(page, casual);
   await casual.click();
   await lines.filter({ hasText: "greeting: casual" }).first().waitFor();
-  await command("File", "Revert File");
+  await revertFile(page, "arrival.yaml");
   await lines.filter({ hasText: "room: kitchen" }).first().click();
   await page.keyboard.press("Home");
   await page.keyboard.press("ArrowRight");
@@ -247,9 +228,7 @@ export async function offline(page) {
 
   // The target dashboard has never been opened. Completion and definition
   // must find its second view through the local dashboard declarations.
-  await page.keyboard.press("ControlOrMeta+p");
-  await input.fill("entry.yaml");
-  await rows.filter({ hasText: "entry.yaml" }).first().click();
+  await openFile(page, "entry.yaml");
   await lines.filter({ hasText: "navigation_path:" }).first().click();
   await page.keyboard.press("End");
   for (let i = 0; i < "tchen".length; i++)
@@ -385,11 +364,8 @@ async function requestSuggestions(page, suggestion) {
 
 export async function offlineIncludes(page, workbench = page) {
   const picker = workbench.locator(".quick-input-widget");
-  const input = picker.locator("input").first();
   const rows = picker.locator(".monaco-list-row:visible");
-  await page.keyboard.press("ControlOrMeta+p");
-  await input.fill("configuration.yaml");
-  await rows.filter({ hasText: "configuration.yaml" }).first().click();
+  await openFile(page, "configuration.yaml", { workbench });
 
   // Request tag completions before the path, leaving the include intact.
   const lines = workbench.locator(".monaco-editor .view-line:visible");
@@ -406,5 +382,5 @@ export async function offlineIncludes(page, workbench = page) {
   );
   await page.keyboard.press("Escape");
 
-  return { input, rows, lines, picker };
+  return { rows, lines, picker };
 }

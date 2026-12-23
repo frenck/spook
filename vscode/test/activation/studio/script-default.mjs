@@ -1,12 +1,7 @@
+import { openFile } from "../palette.mjs";
+
 export async function checkScriptDefault(page) {
-  const picker = page.locator(".quick-input-widget");
-  await page.keyboard.press("ControlOrMeta+p");
-  await picker.locator("input").first().fill("scripts/example.yaml");
-  await picker
-    .locator(".monaco-list-row:visible")
-    .filter({ hasText: "example.yaml" })
-    .first()
-    .click();
+  await openFile(page, "example.yaml", { path: "scripts/example.yaml" });
 
   const tab = page.locator(".tab.active").filter({ hasText: "example.yaml" });
   await tab.waitFor();

@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { expect } from "playwright/test";
 import { mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
+import { openFile, revertFile, runCommand } from "../palette.mjs";
 
 // Only the package file belongs to Home Assistant. The others use the same
 // YAML language, so Spook must leave them alone in the editor menu.
@@ -85,13 +86,7 @@ export async function checkMixed(page, project, home) {
   const lines = page.locator(".monaco-editor .view-line:visible");
 
   async function open(name, path = name) {
-    await page.keyboard.press("ControlOrMeta+p");
-    await picker.locator("input").first().fill(path);
-    await picker
-      .locator(".monaco-list-row:visible")
-      .filter({ hasText: name })
-      .first()
-      .click();
+    await openFile(page, name, { path });
   }
 
   const toolbar = page.locator(
@@ -151,13 +146,7 @@ export async function checkMixed(page, project, home) {
     origin: new URL(page.url()).origin,
   });
   try {
-    await page.keyboard.press("F1");
-    await picker.locator("input").first().fill(">Spook: Copy YAML Path");
-    await picker
-      .locator(".monaco-list-row:visible")
-      .filter({ hasText: "Copy YAML Path" })
-      .first()
-      .click();
+    await runCommand(page, "Spook: Copy YAML Path");
     await page.waitForFunction(
       async (expected) => (await navigator.clipboard.readText()) === expected,
       "data['input_boolean']['porch_light_away']['name']",
@@ -166,11 +155,7 @@ export async function checkMixed(page, project, home) {
 
     // The clipboard still contains the YAML path. Wait for a new report
     // and inspect it outside the browser so the credential stays in Node.
-    await page.keyboard.press("F1");
-    const input = picker.locator("input").first();
-    await input.fill(">Spook: Connection Details");
-    const choices = picker.locator(".monaco-list-row:visible");
-    await choices.filter({ hasText: "Connection Details" }).first().click();
+    await runCommand(page, "Spook: Connection Details");
     const details = page
       .frameLocator("iframe.webview:visible")
       .frameLocator("iframe#active-frame");
@@ -217,16 +202,7 @@ export async function checkMixed(page, project, home) {
     .first()
     .waitFor();
   async function liveCommand(title) {
-    await page.keyboard.press("F1");
-    await picker
-      .locator("input")
-      .first()
-      .fill(">Spook: " + title);
-    await picker
-      .locator(".monaco-list-row:visible")
-      .filter({ hasText: title })
-      .first()
-      .click();
+    await runCommand(page, "Spook: " + title);
   }
   // The snapshot may open before the first verdict arrives. Normal themes
   // show the result as a gutter icon, so inspect its keyboard equivalent.
@@ -265,16 +241,7 @@ export async function checkMixed(page, project, home) {
     .click();
   await lines.filter({ hasText: 'initial: "on"' }).first().waitFor();
 
-  await page.keyboard.press("F1");
-  await picker
-    .locator("input")
-    .first()
-    .fill(">Spook: Format Home Assistant YAML");
-  await picker
-    .locator(".monaco-list-row:visible")
-    .filter({ hasText: "Format Home Assistant YAML" })
-    .first()
-    .click();
+  await runCommand(page, "Spook: Format Home Assistant YAML");
   await lines
     .filter({ hasText: /name:\s!secret\sporch_name/ })
     .first()
@@ -352,18 +319,7 @@ export async function checkMixed(page, project, home) {
       "Home Assistant secret suggested in " + name,
     );
     await page.keyboard.press("Escape");
-    await page.keyboard.press("F1");
-    await picker.locator("input").first().fill(">File: Revert File");
-    await picker
-      .locator(".monaco-list-row:visible")
-      .filter({ hasText: "Revert File" })
-      .first()
-      .click();
-    await page
-      .locator(".tab.active:not(.dirty)")
-      .filter({ hasText: name })
-      .first()
-      .waitFor();
+    await revertFile(page, name);
   }
 
   console.log(

@@ -1,5 +1,6 @@
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
+import { runCommand } from "../palette.mjs";
 
 // Install once in the disposable user profile, outside the app's built-ins.
 export function installProfileExtension(extensions) {
@@ -39,12 +40,7 @@ exports.activate = (context) => {
     await (await workbench.frameElement()).focus();
     const picker = workbench.locator(".quick-input-widget");
     const rows = picker.locator(".monaco-list-row:visible");
-    await page.keyboard.press("F1");
-    await picker
-      .locator("input")
-      .first()
-      .fill(">" + title);
-    await rows.filter({ hasText: title }).first().click();
+    await runCommand(page, title);
     await rows
       .getByText("Keep my settings · " + host, { exact: true })
       .waitFor();

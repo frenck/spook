@@ -20,6 +20,7 @@ import { installHallway } from "../hallway/hallway-fixture.mjs";
 import { assistant } from "../web/home/assistant.mjs";
 import { install } from "./install.mjs";
 import { server } from "./server.mjs";
+import { openFile, runCommand } from "../palette.mjs";
 
 // Exercise the actual target domain rather than padding unrelated registry
 // entries. The extra template lights neither poll nor control any devices.
@@ -129,30 +130,14 @@ async function measure(page, root, traffic, lightCount, home) {
       .filter({ hasText: text })
       .first();
   const keyboard = page.keyboard;
-  const command = async (name) => {
-    await keyboard.press("F1");
-    await picker
-      .locator("input")
-      .first()
-      .fill(">Spook: " + name);
-    const item = rows.filter({ hasText: name }).first();
-    await item.waitFor();
-    const start = performance.now();
-    await item.click();
-    return start;
-  };
+  const command = (name) => runCommand(page, "Spook: " + name);
   await page
     .locator(".statusbar-item")
     .filter({ hasText: "Test Home" })
     .first()
     .waitFor();
   if (load) {
-    await keyboard.press("F1");
-    await picker
-      .locator("input")
-      .first()
-      .fill(">Home Assistant: Focus on Home View");
-    await rows.filter({ hasText: "Focus on Home View" }).first().click();
+    await runCommand(page, "Home Assistant: Focus on Home View");
     await page
       .getByRole("treeitem", { name: /^Automations\b/ })
       .first()
@@ -381,9 +366,7 @@ async function measure(page, root, traffic, lightCount, home) {
   for (let i = 0; i < 500 && !existsSync(traffic + ".offline"); i++)
     await delay(20);
   assert.ok(existsSync(traffic + ".offline"));
-  await keyboard.press("ControlOrMeta+p");
-  await picker.locator("input").first().fill("configuration.yaml");
-  await rows.filter({ hasText: "configuration.yaml" }).first().click();
+  await openFile(page, "configuration.yaml");
   await line("automations.yaml").click();
   await keyboard.press("End");
   for (const _ of " automations.yaml") await keyboard.press("ArrowLeft");

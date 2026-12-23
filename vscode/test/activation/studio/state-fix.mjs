@@ -1,4 +1,5 @@
 import { expect } from "playwright/test";
+import { runCommand } from "../palette.mjs";
 
 // A template check may suggest a state, but it never publishes an edit.
 export async function checkStateFix(page) {
@@ -6,12 +7,7 @@ export async function checkStateFix(page) {
   const picker = page.locator(".quick-input-widget");
   const rows = picker.locator(".monaco-list-row:visible");
   async function command(name) {
-    await keyboard.press("F1");
-    await picker
-      .locator("input")
-      .first()
-      .fill(">Spook: " + name);
-    await rows.filter({ hasText: name }).first().click();
+    await runCommand(page, "Spook: " + name);
   }
   await command("Open Script");
   await rows

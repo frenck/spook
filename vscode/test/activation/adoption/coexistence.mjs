@@ -16,6 +16,7 @@ import { install } from "../studio/install.mjs";
 import { server } from "../studio/server.mjs";
 import { checkFormatters } from "./formatters.mjs";
 import { managedCoexistence } from "./managed.mjs";
+import { openFile, runCommand } from "../palette.mjs";
 
 const required = new Set([
   "redhat.vscode-yaml",
@@ -65,19 +66,7 @@ async function check(page) {
     .evaluate((el) => getComputedStyle(el, "::before").backgroundImage);
   assert.match(decodeURIComponent(icon), /material-icon-theme/i);
   console.log("Material Icon Theme rendered the YAML tab icon");
-  const picker = page.locator(".quick-input-widget");
-  const input = picker.locator("input").first();
-  async function choose(label, command = false) {
-    await page.keyboard.press(command ? "F1" : "ControlOrMeta+p");
-    await input.fill((command ? ">" : "") + label);
-    await picker
-      .locator(".monaco-list-row:visible")
-      .filter({ hasText: label })
-      .first()
-      .click();
-    await picker.waitFor({ state: "hidden" });
-  }
-  await choose("porch-node.yaml");
+  await openFile(page, "porch-node.yaml");
   await page
     .locator(".statusbar-item")
     .filter({ hasText: "ESPHome" })
@@ -101,7 +90,7 @@ async function check(page) {
   );
   await page.keyboard.press("Escape");
   console.log("ESPHome owns firmware covered by a directory include");
-  await choose("configuration.yaml");
+  await openFile(page, "configuration.yaml");
   await page
     .locator(".monaco-editor .view-line:visible")
     .filter({ hasText: "automations.yaml" })
@@ -142,14 +131,14 @@ async function check(page) {
   await expectMessage("Include target", /Lens Spook/);
   checkIsolation();
   assert.equal(readFileSync(settings, "utf8"), initialSettings);
-  await choose("Error Lens: Toggle Inline Message", true);
+  await runCommand(page, "Error Lens: Toggle Inline Message");
   await expectMessage("Include target", /(Warning|Error) · Include target/);
-  await choose("Error Lens: Toggle Inline Message", true);
+  await runCommand(page, "Error Lens: Toggle Inline Message");
   await expectMessage("Include target", /Lens Spook/);
   console.log(
     "One inline diagnostic before, during and after disabling Error Lens messages",
   );
-  await choose("duplicate.yaml");
+  await openFile(page, "duplicate.yaml");
   await expectMessage("unique", /Lens YAML/);
   console.log("Red Hat YAML reported the duplicate key through Error Lens");
 }

@@ -97,6 +97,7 @@ import { chromium } from "playwright";
 import { assistant } from "../web/home/assistant.mjs";
 import { offline } from "./offline.mjs";
 import { install } from "./install.mjs";
+import { runCommand } from "../palette.mjs";
 
 if (!process.env.SPOOK_CODE_SERVER_ROOT)
   throw new Error(
@@ -164,10 +165,8 @@ async function managed(page, home, rollback = false) {
     await checkDiagnostics(page, join(root, "home/configuration.yaml"));
   }
   const picker = page.locator(".quick-input-widget");
-  await page.keyboard.press("F1");
-  await picker.locator("input").first().fill(">Spook: Open Automation");
+  await runCommand(page, "Spook: Open Automation");
   const rows = picker.locator(".monaco-list-row:visible");
-  await rows.filter({ hasText: "Open Automation" }).first().click();
   const open = () => rows.filter({ hasText: "Browser smoke" }).first().click();
   if (rollback) {
     await open();

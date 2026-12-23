@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { expect } from "playwright/test";
+import { openFile, revertFile } from "../palette.mjs";
 
 export async function checkCompeting(page, home) {
   const tabs = page.locator(".tab");
@@ -20,17 +21,7 @@ export async function checkCompeting(page, home) {
     await line(to).waitFor();
   }
 
-  await page.keyboard.press("ControlOrMeta+p");
-  const picker = page.locator(".quick-input-widget");
-  await picker.locator("input").first().fill("automations.yaml");
-  // Recent entries move while Quick Open filters. Wait for the intended
-  // file to lead the results before accepting the keyboard selection.
-  await picker
-    .locator(".monaco-list-row:visible")
-    .first()
-    .filter({ hasText: "automations.yaml" })
-    .waitFor();
-  await page.keyboard.press("Enter");
+  await openFile(page, "automations.yaml");
   await page
     .locator(".tab.active")
     .filter({ hasText: "automations.yaml" })
@@ -62,14 +53,7 @@ export async function checkCompeting(page, home) {
     .first()
     .waitFor();
   await line(marker).click();
-  await page.keyboard.press("F1");
-  await picker.locator("input").first().fill(">File: Revert File");
-  await picker
-    .locator(".monaco-list-row:visible")
-    .filter({ hasText: "Revert File" })
-    .first()
-    .click();
-  await linked.and(page.locator(".active:not(.dirty)")).waitFor();
+  await revertFile(page, "automations.yaml");
   await line(marker).waitFor({ state: "hidden" });
 
   // Poll the disposable home itself. A locally staged buffer also looks clean.

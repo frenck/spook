@@ -1,5 +1,6 @@
 import { writeFileSync } from "node:fs";
 import { join } from "node:path";
+import { openFile, runCommand } from "../palette.mjs";
 
 const receiver = "porch_receiver.yaml";
 const caller = "porch_launch.yaml";
@@ -37,18 +38,13 @@ sequence: []
 }
 
 async function openCaller(page) {
-  const picker = page.locator(".quick-input-widget");
-  const input = picker.locator("input").first();
-  const choices = picker.locator(".monaco-list-row:visible");
   const lines = page.locator(".monaco-editor .view-line:visible");
   const tab = (name) =>
     page.locator(".tab.active:not(.dirty)").filter({ hasText: name });
 
-  await page.keyboard.press("ControlOrMeta+p");
-  await input.fill(caller);
-  await choices.filter({ hasText: caller }).first().click();
+  await openFile(page, caller);
   await tab(caller).waitFor();
-  return { input, choices, lines, tab };
+  return { lines, tab };
 }
 
 export async function checkScriptEntity(page) {
@@ -70,7 +66,7 @@ export async function checkScriptEntity(page) {
 
 export async function checkScriptLaunch(page) {
   await checkScriptEntity(page);
-  const { input, choices, lines, tab } = await openCaller(page);
+  const { lines, tab } = await openCaller(page);
   await lines.filter({ hasText: "old_room: patio" }).click();
   await page.keyboard.press("Home");
   await page.keyboard.press("ArrowRight");
@@ -83,9 +79,7 @@ export async function checkScriptLaunch(page) {
     .first()
     .waitFor();
 
-  await page.keyboard.press("F1");
-  await input.fill(">Peek References");
-  await choices.filter({ hasText: "Peek References" }).first().click();
+  await runCommand(page, "Peek References");
   const peek = page.locator(".peekview-widget:visible");
   await peek.filter({ hasText: caller }).waitFor();
   const rows = peek.locator(".monaco-list-row:visible");

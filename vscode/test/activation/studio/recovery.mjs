@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { dirname, join } from "node:path";
 import { mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { expect } from "playwright/test";
+import { runCommand } from "../palette.mjs";
 
 function controls(page) {
   const picker = page.locator(".quick-input-widget");
@@ -15,12 +16,7 @@ function controls(page) {
   const status = (hasText) =>
     page.locator(".statusbar-item:visible").filter({ hasText }).first();
   const command = async (name, category = "Spook") => {
-    await page.keyboard.press("F1");
-    await picker
-      .locator("input")
-      .first()
-      .fill(">" + category + ": " + name);
-    await rows.filter({ hasText: name }).first().click();
+    await runCommand(page, category + ": " + name);
   };
   return { rows, line, status, command };
 }

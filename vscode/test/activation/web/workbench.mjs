@@ -6,11 +6,13 @@ import { join } from "node:path";
 
 import { open } from "@vscode/test-web";
 import { chromium } from "playwright";
+import { captureFailure } from "../failure.mjs";
+import { runCommand } from "../palette.mjs";
 
 const origin = "http://localhost:19397";
 export async function workbench(start, run, language) {
   const root = mkdtempSync(join(tmpdir(), "spook-sign-in-"));
-  let browser, server, home;
+  let browser, server, home, page;
   try {
     execFileSync("unzip", ["-q", "dist/spook.vsix", "extension/*", "-d", root]);
     server = await open({
@@ -25,7 +27,7 @@ export async function workbench(start, run, language) {
     home = await start(root);
     browser = await chromium.launch({ headless: true });
     const context = await browser.newContext();
-    const page = await context.newPage();
+    page = await context.newPage();
     page.setDefaultTimeout(15000);
     // test-web serves /callback but omits its route from the workbench settings.
     await page.addInitScript(() => {
@@ -54,25 +56,8 @@ export async function workbench(start, run, language) {
     await page.goto(origin);
     await page.locator(".monaco-workbench").waitFor();
     const picker = page.locator(".quick-input-widget");
-    const input = picker.locator("input").first();
     async function command(name, prefix = "Spook: ") {
-      const row = picker
-        .locator(".monaco-list-row")
-        .filter({ hasText: name })
-        .first();
-      for (let attempt = 0; ; attempt++) {
-        // A view that takes the focus closes the picker again. Start over then.
-        const timeout = attempt === 2 ? undefined : 5000;
-        try {
-          await page.keyboard.press("F1");
-          await input.fill(">" + prefix + name, { timeout });
-          await row.waitFor({ timeout });
-          break;
-        } catch (error) {
-          if (attempt === 2 || error.name !== "TimeoutError") throw error;
-        }
-      }
-      await input.press("Enter");
+      await runCommand(page, prefix + name);
     }
     const status = (name) =>
       page
@@ -81,6 +66,9 @@ export async function workbench(start, run, language) {
         .first()
         .waitFor();
     await run({ home, page, command, status, picker });
+  } catch (error) {
+    await captureFailure(page, "web");
+    throw error;
   } finally {
     await browser?.close();
     server?.dispose();

@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { runCommand } from "../palette.mjs";
 
 export async function checkComparedInputs(page, home) {
   assert.match(home.url, /^http:\/\/127\.0\.0\.1:\d+$/);
@@ -29,12 +30,7 @@ export async function checkComparedInputs(page, home) {
   const picker = page.locator(".quick-input-widget");
   const rows = picker.locator(".monaco-list-row:visible");
   async function command(name, category = "Spook") {
-    await page.keyboard.press("F1");
-    await picker
-      .locator("input")
-      .first()
-      .fill(">" + category + ": " + name);
-    await rows.filter({ hasText: name }).first().click();
+    await runCommand(page, category + ": " + name);
   }
   await command("Open Script");
   await rows.filter({ hasText: "Input example" }).first().click();

@@ -19,6 +19,7 @@ import { withSocket } from "../web/home/dashboard.mjs";
 import { install } from "./install.mjs";
 import { shots } from "./screenshot-names.mjs";
 import { server } from "./server.mjs";
+import { runCommand } from "../palette.mjs";
 
 const directory = resolve(process.env.SPOOK_CODE_SERVER_ROOT);
 const locales = {
@@ -274,12 +275,7 @@ async function screenshots(language) {
           .waitFor();
         const picker = page.locator(".quick-input-widget");
         const rows = picker.locator(".monaco-list-row:visible");
-        await page.keyboard.press("F1");
-        await picker
-          .locator("input")
-          .first()
-          .fill(">Spook: " + command);
-        await rows.filter({ hasText: command }).first().click();
+        await runCommand(page, "Spook: " + command);
         await rows.filter({ hasText: alias }).first().click();
         const editor = page.locator(".monaco-editor:visible").first();
         await editor
@@ -378,12 +374,7 @@ async function screenshots(language) {
           throw new Error("No webview shows " + text);
         }
         async function run(title) {
-          await page.keyboard.press("F1");
-          await picker
-            .locator("input")
-            .first()
-            .fill(">Spook: " + title);
-          await rows.filter({ hasText: title }).first().click();
+          await runCommand(page, "Spook: " + title);
         }
         async function shot(key, token, label, reading) {
           const target = editor
@@ -447,15 +438,7 @@ async function screenshots(language) {
         // Type part of a name where the light goes, and let Spook find it.
         // Without the side bar, the details of a suggestion fit beside it.
         await editor.click();
-        await page.keyboard.press("F1");
-        await picker
-          .locator("input")
-          .first()
-          .fill(">View: Close Primary Side Bar");
-        await rows
-          .filter({ hasText: "Close Primary Side Bar" })
-          .first()
-          .click();
+        await runCommand(page, "View: Close Primary Side Bar");
         await page.locator(".part.sidebar").waitFor({ state: "hidden" });
         const light = "light.hallway";
         await editor
@@ -500,15 +483,7 @@ async function screenshots(language) {
         const editors = page.locator(".monaco-workbench .part.editor");
         // A command of VS Code itself, which stays in English.
         async function core(title) {
-          await page.keyboard.press("F1");
-          await picker
-            .locator("input")
-            .first()
-            .fill(">" + title);
-          await rows
-            .filter({ hasText: title.split(": ")[1] })
-            .first()
-            .click();
+          await runCommand(page, title);
         }
         async function closeEditors() {
           await core("Notifications: Clear All Notifications");

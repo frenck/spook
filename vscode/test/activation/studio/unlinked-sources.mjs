@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { withSocket } from "../web/home/dashboard.mjs";
+import { runCommand } from "../palette.mjs";
 
 export async function checkUnlinkedSources(page, home, config) {
   // Read the home directly. A cached picker could hide a new dashboard,
@@ -32,15 +33,7 @@ export async function checkUnlinkedSources(page, home, config) {
     ["Script", "script.porch_wait"],
     ["Dashboard", "rooms-board"],
   ]) {
-    await page.keyboard.press("F1");
-    await picker
-      .locator("input")
-      .first()
-      .fill(">Spook: Open " + kind);
-    await rows
-      .filter({ hasText: "Open " + kind })
-      .first()
-      .click();
+    await runCommand(page, "Spook: Open " + kind);
     await picker.getByText(`Open ${kind} · Test Home`).first().waitFor();
     await picker.locator("input").first().fill(id);
     await rows

@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { expect } from "playwright/test";
 import { browserDashboard, dashboard } from "../web/home/dashboard.mjs";
+import { runCommand } from "../palette.mjs";
 
 const drafts = [
   {
@@ -29,12 +30,7 @@ function controls(page, workbench, home) {
   const status = (hasText) =>
     workbench.locator(".statusbar-item:visible").filter({ hasText }).first();
   async function command(name, category = "Spook") {
-    await keyboard.press("F1");
-    await workbench
-      .locator(".quick-input-widget input")
-      .first()
-      .fill(">" + category + ": " + name);
-    await rows().filter({ hasText: name }).first().click();
+    await runCommand(page, category + ": " + name, { workbench });
   }
   async function unchanged() {
     for (const { kind } of drafts)
@@ -76,7 +72,7 @@ export async function stagePreviewDrafts(
     }
   }
   // VS Code's Save All stages both drafts locally. The Spook shortcut publishes.
-  if (!autoSave) await command("Save All", "File");
+  if (!autoSave) await command("Save All Files", "File");
   await workbench.locator(".tab.dirty").first().waitFor({ state: "hidden" });
   await status("Local draft").waitFor();
   await command("Close All Editors", "View");

@@ -1,5 +1,6 @@
 import { writeFileSync } from "node:fs";
 import { join } from "node:path";
+import { openFile, revertFile, runCommand } from "../palette.mjs";
 
 export function installScriptBack(project) {
   writeFileSync(
@@ -34,7 +35,6 @@ sequence:
 }
 
 export async function checkScriptBack(page) {
-  const picker = page.locator(".quick-input-widget");
   const lines = page.locator(".monaco-editor .view-line:visible");
   const tab = (file, state = "") =>
     page.locator(".tab.active" + state).filter({ hasText: file });
@@ -43,15 +43,6 @@ export async function checkScriptBack(page) {
       .locator(".statusbar-item:visible")
       .filter({ hasText: position })
       .first();
-  async function pick(shortcut, query, label) {
-    await page.keyboard.press(shortcut);
-    await picker.locator("input").first().fill(query);
-    await picker
-      .locator(".monaco-list-row:visible")
-      .filter({ hasText: label })
-      .first()
-      .click();
-  }
   async function hint(name) {
     await page.keyboard.press("ControlOrMeta+k");
     await page.keyboard.press("ControlOrMeta+i");
@@ -67,7 +58,7 @@ export async function checkScriptBack(page) {
 
   const caller = "porch-caller.yaml";
   const script = "porch_notice.yaml";
-  await pick("ControlOrMeta+p", caller, caller);
+  await openFile(page, caller);
   await tab(caller).waitFor();
   // Two calls share this key. Returning only to the same file is insufficient.
   await lines.filter({ hasText: "greeting: Second visit" }).click();
@@ -84,7 +75,7 @@ export async function checkScriptBack(page) {
   await page.keyboard.press("End");
   await page.keyboard.insertText(" at dusk");
   await tab(script, ".dirty").waitFor();
-  await pick("F1", ">Go Back", "Go Back");
+  await runCommand(page, "Go Back");
   await tab(caller).waitFor();
   await callSite.waitFor();
   await hint("Porch greeting at dusk");
@@ -93,11 +84,10 @@ export async function checkScriptBack(page) {
   await page.locator(".tab.dirty").filter({ hasText: script }).click();
   await tab(script, ".dirty").waitFor();
   await lines.filter({ hasText: "Porch greeting at dusk" }).click();
-  await pick("F1", ">File: Revert File", "Revert File");
+  await revertFile(page, script);
   await lines
     .filter({ hasText: "Porch greeting at dusk" })
     .waitFor({ state: "hidden" });
-  await tab(script, ":not(.dirty)").waitFor();
   await page.keyboard.press("ControlOrMeta+w");
   await tab(script).waitFor({ state: "hidden" });
   console.log(

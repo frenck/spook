@@ -2,11 +2,11 @@ import assert from "node:assert/strict";
 import { execFileSync, spawn } from "node:child_process";
 import { randomBytes } from "node:crypto";
 import { once } from "node:events";
-import { mkdirSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { createServer } from "node:net";
 import { join } from "node:path";
 import { setTimeout as delay } from "node:timers/promises";
-import { dashboard } from "./dashboard.mjs";
+import { dashboard, withSocket } from "./dashboard.mjs";
 import { onboard } from "./onboard.mjs";
 
 export async function availablePort() {
@@ -192,6 +192,18 @@ function documents(url, token) {
   };
 }
 
+// A home that stops during a test only shows up as a refused connection, and its
+// log is gone with the folder. Say what happened while it is still there.
+function reportExit(config, reason) {
+  console.error("Home Assistant stopped by itself:", reason);
+  try {
+    const log = readFileSync(join(config, "home-assistant.log"), "utf8");
+    console.error(log.split("\n").slice(-30).join("\n"));
+  } catch (error) {
+    console.error("It left no log:", error.code);
+  }
+}
+
 export async function assistant(
   root,
   customize,
@@ -205,7 +217,9 @@ export async function assistant(
   mkdirSync(join(config, "www"));
   let child;
   let exited;
+  let closing = false;
   async function close() {
+    closing = true;
     const running = child;
     if (running?.pid && running.exitCode === null && !running.signalCode) {
       running.kill();
@@ -232,7 +246,13 @@ export async function assistant(
       ],
       { stdio: "ignore" },
     );
-    exited = once(child, "close").catch(() => undefined);
+    closing = false;
+    exited = once(child, "close").then(
+      ([code, signal]) => {
+        if (!closing) reportExit(config, signal ?? code);
+      },
+      () => undefined,
+    );
     const deadline = Date.now() + 45000;
     while (Date.now() < deadline) {
       if (!child.pid || child.exitCode !== null || child.signalCode) break;
@@ -258,6 +278,9 @@ export async function assistant(
     const username = "editor";
     const password = randomBytes(24).toString("hex");
     const token = await onboard(url, username, password, remember);
+    // Home Assistant tries new HTTP settings for five minutes. Unless somebody
+    // confirms them, it restarts itself in the middle of a longer test.
+    await withSocket(url, token, (command) => command("http/config/promote"));
     await dashboard(url, token, true);
     const docs = documents(url, token);
 

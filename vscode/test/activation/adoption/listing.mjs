@@ -1,5 +1,6 @@
 import { readFileSync } from "node:fs";
 import { expect } from "playwright/test";
+import { runCommand } from "../palette.mjs";
 
 export async function checkListing(page, version) {
   await page.setViewportSize({ width: 1600, height: 1000 });
@@ -92,12 +93,8 @@ export async function checkListing(page, version) {
 
 async function checkWalkthrough(page) {
   const picker = page.locator(".quick-input-widget");
-  const input = picker.locator("input").first();
   const rows = picker.locator(".monaco-list-row:visible");
-  await page.keyboard.press("F1");
-  await input.fill(">Welcome: Open Walkthrough");
-  await rows.filter({ hasText: "Open Walkthrough" }).first().waitFor();
-  await page.keyboard.press("Enter");
+  await runCommand(page, "Welcome: Open Walkthrough");
   await rows.filter({ hasText: "Get started with Spook" }).first().click();
   const heading = async (name) => {
     await expect

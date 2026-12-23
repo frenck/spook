@@ -1,5 +1,6 @@
 import { menuAction } from "../keyboard.mjs";
 import { readFileSync, writeFileSync } from "node:fs";
+import { runCommand } from "../palette.mjs";
 
 // A failed check logs the server's reported line. Keep the local copy valid.
 export async function checkDiagnostics(page, serverConfig) {
@@ -9,18 +10,8 @@ export async function checkDiagnostics(page, serverConfig) {
       serverConfig,
       saved.replace("name: Test Home", "name: Test Home\n  bogus: true"),
     );
-    const picker = page.locator(".quick-input-widget");
     const command = "Check Home Assistant Configuration";
-    await page.keyboard.press("F1");
-    await picker
-      .locator("input")
-      .first()
-      .fill(">Spook: " + command);
-    await picker
-      .locator(".monaco-list-row:visible")
-      .filter({ hasText: command })
-      .first()
-      .click();
+    await runCommand(page, "Spook: " + command);
     await page
       .getByRole("button", { name: "Show Repairs and Logs", exact: true })
       .click();

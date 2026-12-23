@@ -1,10 +1,9 @@
 import assert from "node:assert/strict";
+import { runCommand } from "../palette.mjs";
 
 export async function checkPaste(page) {
   const { keyboard } = page;
   const context = page.context();
-  const picker = page.locator(".quick-input-widget");
-  const rows = picker.locator(".monaco-list-row:visible");
   const lines = page.locator(".monaco-editor .view-line:visible");
   const clean = page
     .locator(".tab.active:not(.dirty):visible")
@@ -31,9 +30,7 @@ export async function checkPaste(page) {
         "light.hallway\nlight.porch\nlight.hallway",
       ),
     );
-    await keyboard.press("F1");
-    await picker.locator("input").first().fill(">Spook: Paste Entity IDs");
-    await rows.filter({ hasText: "Spook: Paste Entity IDs" }).first().click();
+    await runCommand(page, "Spook: Paste Entity IDs");
 
     // Plain paste cannot produce indented list markers or remove duplicates.
     const ids = lines.filter({ hasText: /light\.(hallway|porch)/ });

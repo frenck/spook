@@ -1,6 +1,7 @@
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { server } from "./server.mjs";
+import { runCommand } from "../palette.mjs";
 
 const placeholder = "Typ de naam van een opdracht om uit te voeren.";
 
@@ -52,9 +53,8 @@ async function checkDutchEntity(page) {
     .waitFor();
   await keyboard.press("F1");
   await picker.getByPlaceholder(placeholder, { exact: true }).waitFor();
-  await input.fill(">Spook: Entiteit zoeken…");
-  await rows.filter({ hasText: "Entiteit zoeken…" }).first().waitFor();
-  await keyboard.press("Enter");
+  await keyboard.press("Escape");
+  await runCommand(page, "Spook: Entiteit zoeken…");
   await picker
     .getByText("Entiteit zoeken · Test Home", { exact: true })
     .waitFor();

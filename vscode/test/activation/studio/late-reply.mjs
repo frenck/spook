@@ -1,5 +1,6 @@
 import { appendFileSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { expect } from "playwright/test";
+import { runCommand } from "../palette.mjs";
 
 // Browser smoke is open after checkEditors. Leave it open, with its original
 // description restored, for checkLostReply and the rollback checks.
@@ -14,15 +15,7 @@ export async function checkLateReply(page, home, journal) {
   const submitted = "Late save reply";
 
   async function command(name) {
-    await page.keyboard.press("F1");
-    await picker
-      .locator("input")
-      .first()
-      .fill(">" + name);
-    await rows
-      .filter({ hasText: name.split(": ")[1] })
-      .first()
-      .click();
+    await runCommand(page, name);
   }
   async function reopen(expected) {
     await command("Spook: Open Automation");

@@ -8,6 +8,7 @@ import {
   checkTriggered,
   checkTemplate,
 } from "./hallway-marks.mjs";
+import { runCommand } from "../palette.mjs";
 
 export async function checkHallway(page, home) {
   await page
@@ -23,9 +24,7 @@ export async function checkHallway(page, home) {
   const brightness = lines.filter({ hasText: "brightness_pct:" }).first();
 
   async function command(name) {
-    await page.keyboard.press("F1");
-    await input.fill(">Spook: " + name);
-    await rows.filter({ hasText: name }).first().click();
+    await runCommand(page, "Spook: " + name);
   }
   async function open(expected) {
     await command("Open Automation");
@@ -94,9 +93,7 @@ export async function checkHallway(page, home) {
     });
     console.log("Jumped to the failed numeric condition from Show Live Checks");
     console.log("Motion at 30 lx failed the condition without a light request");
-    await page.keyboard.press("F1");
-    await input.fill(">View: Close Editor");
-    await rows.filter({ hasText: "Close Editor" }).first().click();
+    await runCommand(page, "View: Close Editor");
     await brightness.waitFor({ state: "hidden" });
     await open(10);
     await checkCondition(page, false);
