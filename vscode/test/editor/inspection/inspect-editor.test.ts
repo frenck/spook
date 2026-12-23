@@ -34,6 +34,7 @@ hooks.deregister();
 function host(key = "hall") {
   const internal: string[] = [];
   const external: string[] = [];
+  const contexts: unknown[] = [];
   const state = {
     stops: 0,
     session: "",
@@ -50,7 +51,8 @@ function host(key = "hall") {
     { kind: "automation", id: "automation.hall" },
     item,
   );
-  const doc = { isClosed: false } as TextDocument;
+  const uri = { toString: () => "spook://hall" };
+  const doc = { uri, isClosed: false } as TextDocument;
   window.activeTextEditor = { document: doc };
   window.visibleTextEditors = [];
   workspace.getConfiguration = () => ({
@@ -58,8 +60,13 @@ function host(key = "hall") {
   });
   const browser = "workbench.action.browser.open";
   commands.getCommands = async () => [browser];
-  commands.executeCommand = async (name: string, options: { url: string }) => {
-    if (name !== browser) return;
+  commands.executeCommand = async (
+    name: string,
+    options: { url: string } | string,
+    value?: unknown,
+  ) => {
+    if (options === "spook.inspecting") contexts.push(value);
+    if (name !== browser || typeof options === "string") return;
     internal.push(options.url);
     throw new Error("Unsupported browser");
   };
@@ -86,6 +93,7 @@ function host(key = "hall") {
     state,
     internal,
     external,
+    contexts,
     start: () => inspection.start(doc, draft),
     stop: inspection.stop,
   };
@@ -103,6 +111,14 @@ test("a failed integrated browser opens the same paired Studio URL externally", 
   assert.equal(h.state.stops, 0);
   h.stop();
   assert.equal(h.state.stops, 1);
+});
+
+test("the menus know which document is being inspected", async () => {
+  const h = host();
+  await h.start();
+  assert.deepEqual(h.contexts, [false, ["spook://hall"]]);
+  h.stop();
+  assert.equal(h.contexts.at(-1), false);
 });
 
 test("a stopped inspection or changed connection cancels browser fallback", async () => {

@@ -489,9 +489,6 @@ export function registerEntities(
   }
 
   context.subscriptions.push(
-    command("showEntities", async () =>
-      commands.executeCommand("spook.entities.focus"),
-    ),
     command("createFloor", () => organizeHome(tree, current, "floor")),
     command("createArea", (_, node) =>
       organizeHome(tree, current, "area", node),

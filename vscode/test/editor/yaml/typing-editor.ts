@@ -87,6 +87,12 @@ export function openEditor(
     positionAt,
     offsetAt,
   };
+  // What VS Code reports about a change, in terms of the text before it.
+  function reported(range: Record<string, Position>, value: string) {
+    const rangeOffset = offsetAt(range.start);
+    const rangeLength = offsetAt(range.end) - rangeOffset;
+    return { text: value, range, rangeOffset, rangeLength };
+  }
   function replace({ start, end }: Record<string, Position>, value: string) {
     text = text.slice(0, offsetAt(start)) + value + text.slice(offsetAt(end));
     document.version++;
@@ -121,7 +127,9 @@ export function openEditor(
         delete: (range: Record<string, Position>) => edits.push([range, ""]),
       });
       edits.sort(([a], [b]) => offsetAt(b.start) - offsetAt(a.start));
+      const contentChanges = edits.map((edit) => reported(...edit));
       for (const [range, value] of edits) replace(range, value);
+      void vscode.listeners[0]({ document, contentChanges });
       return true;
     },
     // The text shows where the cursor ends up with ¦.
@@ -144,11 +152,9 @@ export function openEditor(
     // Change something else while the code under test is still looking.
     replace(from: number, to: number, value: string) {
       const range = new vscode.Range(positionAt(from), positionAt(to));
+      const contentChanges = [reported(range, value)];
       replace(range, value);
-      void vscode.listeners[0]({
-        document,
-        contentChanges: [{ text: value, range }],
-      });
+      void vscode.listeners[0]({ document, contentChanges });
     },
     // Report what was typed at this offset. It is in the text already, unless
     // insert puts it there first.
@@ -163,9 +169,7 @@ export function openEditor(
       await vscode.listeners[0]({
         document,
         reason,
-        contentChanges: [
-          { text: value, range: new vscode.Range(start, start) },
-        ],
+        contentChanges: [reported(new vscode.Range(start, start), value)],
       });
     },
   };

@@ -127,7 +127,10 @@ export function registerInspection(
       return;
     }
     dispose = release;
-    void commands.executeCommand("setContext", "spook.inspecting", true);
+    // The menus compare this with their own document: it stays on this one.
+    void commands.executeCommand("setContext", "spook.inspecting", [
+      doc.uri.toString(),
+    ]);
     try {
       const browser = "workbench.action.browser.open";
       let opened = false;

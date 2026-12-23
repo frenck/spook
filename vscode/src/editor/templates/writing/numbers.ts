@@ -1,5 +1,5 @@
 import type { CompletionSource } from "../../completion/source.ts";
-import { templatePosition } from "../source.ts";
+import { templatePosition, templateText } from "../source.ts";
 
 export type NumberEdit = { start: number; end: number; text: string };
 
@@ -8,12 +8,26 @@ const state = String.raw`states\(\s*${quote}[a-z0-9_]+\.[a-z0-9_]+${quote}\s*\)`
 const operator = String.raw`(?:[<>]=?|[!=]=)`;
 const number = String.raw`-?\d+(?:\.\d+)?(?![\w.])`;
 const compared = new RegExp(
-  String.raw`(?<![\w.])(?:(${state})(?=\s*${operator}\s*${number})|(${number}\s*${operator}\s*)(${state})(?!\s*[|.\[]))`,
+  String.raw`(?<![\w.])(${number}\s*${operator}\s*)?(${state})(\s*${operator}\s*${number})?`,
   "g",
 );
 
+// What can stand right before and after a whole comparison. With anything else
+// there, like in '1' ~ states('sensor.a') > 5, the state is only a part of what
+// gets compared, and a filter would change what the template means.
+const opening =
+  /(?:\{\{[-+]?|[([{,:]|(?<![=!<>])=|\b(?:and|or|not|if|elif|else))\s*$/;
+const closing = /^\s*(?:[-+]?[%}]\}|[)\]},:]|(?:and|or|if|else)\b|$)/;
+
+function comparisons(line: string) {
+  if (!line.includes("states(")) return [];
+  return [...line.matchAll(compared)].filter(
+    ([, before, , after]) => before || after,
+  );
+}
+
 export function comparesNumber(line: string) {
-  return line.includes("states(") && line.search(compared) >= 0;
+  return comparisons(line).length > 0;
 }
 
 // A state is always text, and Jinja does not compare text with a number.
@@ -23,9 +37,10 @@ export function numberComparisons(
 ): NumberEdit[] {
   const line = source.text.slice(span.start, span.end);
   const edits: NumberEdit[] = [];
-  for (const match of line.matchAll(compared)) {
-    const [whole, , before = ""] = match;
-    const start = span.start + match.index + before.length;
+  for (const match of comparisons(line)) {
+    const [whole, before = "", value] = match;
+    const from = span.start + match.index;
+    const start = from + before.length;
     const position = templatePosition(source, start);
     if (
       !position ||
@@ -36,7 +51,19 @@ export function numberComparisons(
       position.locals?.has("states")
     )
       continue;
-    const end = span.start + match.index + whole.length;
+
+    // The template can go on over more lines.
+    const first = templateText(source, from);
+    const last = templateText(source, from + whole.length);
+    if (
+      !first ||
+      !last ||
+      !opening.test(first.source.slice(0, first.at)) ||
+      !closing.test(last.source.slice(last.at))
+    )
+      continue;
+
+    const end = start + value.length;
     edits.push({ start: end, end, text: " | float" });
   }
   return edits;

@@ -88,18 +88,14 @@ export function registerInlineDiagnostics(): Disposable {
       if (changed && !changed.has(key)) continue;
       let marks = cache.get(doc);
       if (!marks) {
-        const settings = workspace.getConfiguration("spook", doc);
-        const mode = settings.get<string>("inlineDiagnostics", "auto");
+        const shown = workspace
+          .getConfiguration("spook.checks", doc)
+          .get<string>("besideLine", "all");
         const enabled =
-          mode === "always" ||
-          (mode === "auto" && (!installed || !errorLensMessages(doc)));
+          shown !== "off" && (!installed || !errorLensMessages(doc));
         marks =
           enabled && !doc.isClosed && !pending.has(key)
-            ? messages(
-                doc,
-                settings.get<string>("inlineDiagnosticsSeverity", "all") ===
-                  "errors",
-              )
+            ? messages(doc, shown === "errors")
             : [];
         cache.set(doc, marks);
       }
@@ -121,8 +117,7 @@ export function registerInlineDiagnostics(): Disposable {
     extensions.onDidChange(() => refresh()),
     workspace.onDidChangeConfiguration((event) => {
       if (
-        event.affectsConfiguration("spook.inlineDiagnostics") ||
-        event.affectsConfiguration("spook.inlineDiagnosticsSeverity") ||
+        event.affectsConfiguration("spook.checks.besideLine") ||
         event.affectsConfiguration("errorLens.enabled") ||
         event.affectsConfiguration("errorLens.messageEnabled")
       )

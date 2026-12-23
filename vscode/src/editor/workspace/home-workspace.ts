@@ -217,7 +217,7 @@ async function offerSetup(
   // A project may have opened since Connect. Let the manual command offer
   // the normal window choices instead of replacing that project.
   if (choice === retry) await commands.executeCommand("spook.openWorkspace");
-  if (choice === browse) await commands.executeCommand("spook.showExplorer");
+  if (choice === browse) await commands.executeCommand("spook.home.focus");
 }
 
 export async function chooseHomeWorkspace(

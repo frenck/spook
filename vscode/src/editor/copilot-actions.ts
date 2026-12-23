@@ -53,7 +53,7 @@ export function registerCopilotActions(
   function stagingEnabled() {
     return (
       editor.tools.has("spook_stage_proposal") &&
-      workspace.getConfiguration("spook.copilot").get("editorTools", true)
+      workspace.getConfiguration("spook.ai").get("editorTools", true)
     );
   }
   async function ask(uri?: Uri, issue?: Issue) {
@@ -152,7 +152,7 @@ export function registerCopilotActions(
         (draft?.kind === "automation" || topics.includes("automation"))
       ) {
         options.push({
-          label: t("Explore Automation Timeline…"),
+          label: t("Simulate a Restart, Reload or Second Trigger…"),
           timeline: true,
           tools: [],
         });
@@ -201,9 +201,7 @@ export function registerCopilotActions(
         : line === end
           ? t("Line {0}", line)
           : t("Lines {0}–{1}", line, end);
-    const refs = workspace
-      .getConfiguration("spook.copilot")
-      .get("editorTools", true)
+    const refs = workspace.getConfiguration("spook.ai").get("editorTools", true)
       ? context.extension.packageJSON.contributes.languageModelTools
           .filter(
             (tool: { name: string; toolReferenceName: string }) =>

@@ -1,5 +1,6 @@
 import { t } from "../../i18n.ts";
 import {
+  commands,
   window,
   workspace,
   StatusBarAlignment,
@@ -70,9 +71,22 @@ export function documentSync(
     status.command = "spook.saveDocument";
   }
 
+  // Menus only offer the previous revision when there is one to go back to.
+  let previousRevision = false;
+  function showPrevious(available: boolean) {
+    if (available === previousRevision) return;
+    previousRevision = available;
+    void commands.executeCommand(
+      "setContext",
+      "spook.previousRevision",
+      available,
+    );
+  }
+
   function display() {
     const doc = window.activeTextEditor?.document;
     const draft = doc && !doc.isClosed ? lookup(doc.uri) : undefined;
+    showPrevious(!!draft?.hasPrevious);
     if (draft?.isNew) {
       const host = homeHost(draft.home);
       if (draft.revision === "creating") {
@@ -144,7 +158,7 @@ export function documentSync(
       status.command =
         draft.original === undefined
           ? "spook.localDrafts"
-          : "spook.compareOriginal";
+          : "spook.compareDocument";
     } else if (
       draft?.kind === "dashboard" &&
       draft.home === remote?.home &&

@@ -491,12 +491,12 @@ async function checkCleanup(doc) {
     });
   }
   await checkFix();
-  const settings = workspace.getConfiguration("spook.cleanup", doc.uri);
+  const settings = workspace.getConfiguration("spook.checks", doc.uri);
   const set = (key, value) =>
     settings.update(key, value, ConfigurationTarget.Workspace);
   const previous = (key) => settings.inspect(key)?.workspaceValue;
   const oldDevice = previous("deviceTriggers");
-  const oldLegacy = previous("legacySyntax");
+  const oldSyntax = previous("oldSyntax");
   try {
     await set("deviceTriggers", false);
     await eventually(
@@ -505,9 +505,9 @@ async function checkCleanup(doc) {
     );
     await set("deviceTriggers", oldDevice);
     await eventually("Device warning did not return", device);
-    await set("legacySyntax", false);
+    await set("oldSyntax", false);
     await eventually(
-      "Legacy setting affected device diagnostics",
+      "Old syntax setting affected device diagnostics",
       () => device() && !legacy(),
     );
     await checkFix();
@@ -517,7 +517,7 @@ async function checkCleanup(doc) {
     );
   } finally {
     await set("deviceTriggers", oldDevice);
-    await set("legacySyntax", oldLegacy);
+    await set("oldSyntax", oldSyntax);
   }
   await eventually(
     "Cleanup diagnostics did not return",

@@ -13,9 +13,7 @@ export function registerClosingTags(resolve: ResolveSource) {
     const line = finishedLine(event);
     if (line === undefined || !startsBlock(doc.lineAt(line).text)) return;
     if (
-      !workspace
-        .getConfiguration("spook.templates", doc.uri)
-        .get("closeBlocks", true)
+      !workspace.getConfiguration("spook.typing", doc.uri).get("newLines", true)
     )
       return;
     if (!(await hasUnsavedText(doc))) return;

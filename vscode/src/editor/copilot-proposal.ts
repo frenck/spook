@@ -47,9 +47,7 @@ export function registerProposalReview(
     return (
       !disposed &&
       vscode.workspace.isTrusted &&
-      vscode.workspace
-        .getConfiguration("spook.copilot")
-        .get("editorTools", true) &&
+      vscode.workspace.getConfiguration("spook.ai").get("editorTools", true) &&
       !vscode.workspace.getConfiguration("chat").get("disableAIFeatures", false)
     );
   }
@@ -323,11 +321,10 @@ export function registerProposalReview(
     timer = setInterval(() => {
       if (pending && !pending.valid()) clear();
     }, 1000);
-    void vscode.commands.executeCommand(
-      "setContext",
-      "spook.proposalReady",
-      true,
-    );
+    // The menus compare this with their own document: it stays on this one.
+    void vscode.commands.executeCommand("setContext", "spook.proposalReady", [
+      doc.uri.toString(),
+    ]);
     notify(id);
     return {
       status: "staged",
@@ -335,7 +332,7 @@ export function registerProposalReview(
       version: doc.version,
       target,
       expiresInSeconds: 600,
-      next: "No edit or save. The user can choose Review or run Spook: Review Staged YAML Proposal… while this editor and selection remain unchanged. Do not execute the command for them.",
+      next: "No edit or save. The user can choose Review or run Spook: Review Suggested Change… while this editor and selection remain unchanged. Do not execute the command for them.",
     };
   };
 }

@@ -44,9 +44,10 @@ test("clipboard accepts a single YAML block, preserving indentation and secret r
 
 const before = "alias: Window\ntriggers: []\nactions: []\nmode: single\n";
 const after = before.replace("single", "restart");
+const address = "spook://hall/automation.yaml";
 async function host(scheme = "spook") {
   const doc = {
-    uri: { scheme, path: "/automation.yaml" },
+    uri: { scheme, path: "/automation.yaml", toString: () => address },
     version: 1,
     isClosed: false,
     getText: () => before,
@@ -112,11 +113,15 @@ async function host(scheme = "spook") {
       return state.text;
     },
   };
-  const ready: boolean[] = [];
+  const ready: (string[] | false)[] = [];
   workspace.getConfiguration = () => ({
     get: (_key: string, fallback: boolean) => fallback,
   });
-  commands.executeCommand = (command: string, key: string, value: boolean) => {
+  commands.executeCommand = (
+    command: string,
+    key: string,
+    value: string[] | false,
+  ) => {
     assert.equal(command, "setContext");
     assert.equal(key, "spook.proposalReady");
     ready.push(value);
@@ -261,12 +266,12 @@ test("staging never reads the clipboard or opens a diff until the user chooses r
   await consume();
   window.activeTextEditor = { ...active };
   await consume();
-  assert.deepEqual(ready, [true]);
+  assert.deepEqual(ready, [[address]]);
   window.activeTextEditor = active;
   await consume();
   assert.equal(state.preview, after);
   assert.deepEqual(state.edits, [after]);
-  assert.deepEqual(ready, [true, false]);
+  assert.deepEqual(ready, [[address], false]);
   await consume();
   assert.deepEqual(state.edits, [after]);
   assert.equal(state.reads, 0);
@@ -316,7 +321,7 @@ test("dismissal, stale source, editor tool opt-out or disposal never apply a sta
     await consume();
     assert.equal(state.preview, why === "cancel" ? after : "");
     assert.deepEqual(state.edits, []);
-    assert.deepEqual(ready, [true, false]);
+    assert.deepEqual(ready, [[address], false]);
   }
 });
 test("a stale notification cannot consume a newer proposal", async () => {
@@ -343,7 +348,7 @@ test("the Review notification opens a diff but never approves it", async () => {
     button;
   stage({ yaml: after });
   await new Promise((resolve) => setImmediate(resolve));
-  assert.deepEqual(ready, [true, false]);
+  assert.deepEqual(ready, [[address], false]);
   assert.equal(state.preview, after);
   assert.deepEqual(state.edits, []);
 });
@@ -356,7 +361,7 @@ test("expired proposals are discarded even if the timer was suspended", async (t
   assert.equal(result.expiresInSeconds, 600);
   t.mock.method(Date, "now", () => now + 601000);
   await consume();
-  assert.deepEqual(ready, [true, false]);
+  assert.deepEqual(ready, [[address], false]);
   assert.equal(state.preview, "");
   assert.deepEqual(state.edits, []);
 });
@@ -374,7 +379,7 @@ test("staging checks the submitted revision before offering the user a review", 
   assert.equal(valid.status, "staged");
   assert.ok("validation" in valid);
   assert.equal(valid.validation?.total, 0);
-  assert.deepEqual(ready, [true]);
+  assert.deepEqual(ready, [[address]]);
   assert.deepEqual(state.edits, []);
   dispose();
 });

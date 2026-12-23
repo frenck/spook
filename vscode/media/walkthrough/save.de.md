@@ -12,4 +12,4 @@
 
 In vertrauenswürdigen Arbeitsbereichen sind Validierung und Template-Prüfungen standardmäßig automatisch aktiv. Spook sendet ungespeicherte Änderungen zur Prüfung an dein verbundenes Zuhause. Template-Prüfungen umfassen auch Kommentare im verwalteten Entwurf oder in den unterstützten Automations- und Skriptabschnitten verknüpfter oder entfernter Dateien. Dabei wird nichts gespeichert und keine Aktion ausgeführt.
 
-Für manuelle Prüfungen suche in den Einstellungen nach `@ext:frenck.spook checkOnEdit`. Deaktiviere `spook.validation.checkOnEdit` und `spook.templates.checkOnEdit`.
+Für manuelle Prüfungen deaktiviere in den Einstellungen `spook.checks.askHome`.

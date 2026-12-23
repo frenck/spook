@@ -6,6 +6,7 @@ import {
   clockTime,
   mayChange,
   quotedStates,
+  WrittenQuotes,
   type Edit,
 } from "../../../../src/editor/yaml/line-end/values.ts";
 
@@ -29,7 +30,8 @@ function finish(
   return text;
 }
 
-const quote: Read = (document, line) => quotedStates(document, line, new Set());
+const quote: Read = (document, line) =>
+  quotedStates(document, line, () => false);
 
 const trigger = "triggers:\n  - trigger: state\n    ";
 
@@ -79,19 +81,42 @@ test("conditions, steps, cards and scenes have states too", () => {
 });
 
 test("a state that turns out to be an attribute gets its type back", () => {
-  const remembered = new Set<string>();
-  const read: Read = (document, line) =>
-    quotedStates(document, line, remembered);
-  const quoted = finish(trigger + "to: 5¦", read);
-  assert.equal(quoted, trigger + 'to: "5"');
-  const attribute = "\n    attribute: brightness";
-  assert.equal(
-    finish(quoted + attribute + "¦", read),
-    trigger + "to: 5" + attribute,
-  );
+  const text = trigger + 'to: "5"\n    attribute: brightness';
+  const reading =
+    (ours: boolean): Read =>
+    (document, line) =>
+      quotedStates(document, line, ({ start, end }) => {
+        assert.equal(text.slice(start, end), '"5"');
+        return ours;
+      });
+  assert.equal(finish(text + "¦", reading(true)), text.replace('"5"', "5"));
   // Quotes that someone typed stay.
-  const own = trigger + 'to: "6"' + attribute;
-  assert.equal(finish(own + "¦", read), own);
+  assert.equal(finish(text + "¦", reading(false)), text);
+});
+
+test("the quotes Spook wrote are followed through other changes", () => {
+  const change = (start: number, end: number, text: string) => ({
+    rangeOffset: start,
+    rangeLength: end - start,
+    text,
+  });
+  const quotes = new WrittenQuotes();
+  quotes.expect([{ start: 10, end: 11, text: '"5"' }]);
+  quotes.follow([change(10, 11, '"5"')]);
+  quotes.expect([]);
+  assert.ok(quotes.has({ start: 10, end: 13 }));
+
+  // The same text somewhere else is not ours.
+  quotes.follow([change(20, 21, '"5"')]);
+  assert.ok(!quotes.has({ start: 20, end: 23 }));
+
+  // Something typed above it moves it, something typed below it does not.
+  quotes.follow([change(2, 4, "abcd"), change(30, 30, "x")]);
+  assert.ok(quotes.has({ start: 12, end: 15 }));
+
+  // Editing the value itself makes it theirs.
+  quotes.follow([change(13, 14, "6")]);
+  assert.ok(!quotes.has({ start: 12, end: 15 }));
 });
 
 for (const [spoken, time] of [

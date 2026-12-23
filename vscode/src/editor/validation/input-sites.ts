@@ -14,7 +14,7 @@ import { platformRows } from "../automations/automation-rows.ts";
 import { common, usesOptions } from "./required-fields.ts";
 import type { Scope } from "../home/platform-data.ts";
 import { actionName, actionSteps } from "../completion/action-position.ts";
-export type Mode = "all" | "values" | "keys";
+export type Mode = "all" | "keys";
 
 type Literal = {
   field: string;
@@ -116,7 +116,7 @@ export function literalInputs(
       return group;
     };
     const existing = new Map<string, number>();
-    if (mode !== "values" && checkRequired) {
+    if (checkRequired) {
       const owner = section && row.has(section) ? section : discriminator;
       const key = row.items.find(
         ({ key }) => isScalar(key) && key.value === owner,
@@ -144,13 +144,7 @@ export function literalInputs(
       if (!isScalar(key) || typeof key.value !== "string") continue;
       if (classic && scope !== "action" && common[scope].has(key.value))
         continue;
-      if (
-        mode !== "values" &&
-        key.range &&
-        !key.anchor &&
-        !key.tag &&
-        inputKey(key.value)
-      ) {
+      if (key.range && !key.anchor && !key.tag && inputKey(key.value)) {
         existing.set(key.value, key.range[0] + base);
         const [start, end] = key.range;
         const raw = text.slice(start, end);

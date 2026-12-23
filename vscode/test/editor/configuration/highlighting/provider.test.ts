@@ -122,7 +122,7 @@ test("the setting releases both providers and re-enables each once without reloa
   } as ConfigurationFile);
   try {
     assert.equal(providers.size, 0);
-    workspace.set(true, "spook.templates.preview");
+    workspace.set(true, "spook.yaml.showNames");
     assert.equal(providers.size, 0);
     workspace.set(true);
     workspace.set(true);

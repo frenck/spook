@@ -409,7 +409,7 @@ async function screenshots(language) {
         await page.keyboard.press("Escape");
 
         // The house sidebar, with the automation listed beside its draft.
-        await run(titles["command.spook.showExplorer"]);
+        await run(titles["command.spook.showPanel"]);
         const sidebar = page.locator(".part.sidebar");
         const folder = sidebar
           .locator(".monaco-list-row")
@@ -511,7 +511,7 @@ async function screenshots(language) {
 
         // The whole window, for the home page: the house sidebar next to
         // the welcome page.
-        await run(titles["command.spook.showExplorer"]);
+        await run(titles["command.spook.showPanel"]);
         await page
           .locator(".part.sidebar .monaco-list-row")
           .filter({ hasText: messages["Automations"] })

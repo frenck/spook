@@ -54,7 +54,13 @@ function fixture(scheme: string, text: string) {
   workspace.isTrusted = true;
   window.activeTextEditor = editor;
   window.showInformationMessage = (message: string) => messages.push(message);
-  const state = { recognized: true, current: true, reads: 0, included: false };
+  const state = {
+    recognized: true,
+    current: true,
+    reads: 0,
+    included: false,
+    format: "all",
+  };
   const projects = {
     async get(target: unknown) {
       assert.equal(target, doc);
@@ -217,10 +223,16 @@ function linked(scheme: string, text: string, area = "root") {
     async () => (active ? { current: () => active } : undefined),
     () => remote,
   ] as unknown as Parameters<typeof registerConfigurationFormatting>;
-  workspace.getConfiguration = () => ({ get: () => true });
+  workspace.getConfiguration = (section: string) => ({
+    get(key: string) {
+      assert.equal(section + "." + key, "spook.yaml.format");
+      return state.format;
+    },
+  });
   registerConfigurationFormatting(...args);
   return {
     sent,
+    state,
     unlink: () => {
       active = false;
     },
@@ -273,6 +285,22 @@ other:
     assert.deepEqual(await h.whole(), []);
     assert.deepEqual(h.sent, []);
   }
+});
+
+test("without templates the YAML is still formatted and nothing is sent", async () => {
+  const text = `script:
+  hallway:
+    alias:   Hall
+    sequence:
+      - action: light.turn_on
+        data:
+          brightness: "{{a}}"
+`;
+  const h = linked("file", text);
+  h.state.format = "yaml";
+  const [{ text: formatted }] = await h.whole();
+  assert.equal(formatted, text.replace("alias:   Hall", "alias: Hall"));
+  assert.deepEqual(h.sent, []);
 });
 
 test("template formatting discards a late result after unlink", async () => {

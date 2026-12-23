@@ -193,8 +193,6 @@ export function registerLocalDrafts(
   async function open(
     row: Row | undefined,
     action?:
-      | "askCopilot"
-      | "compareOriginal"
       | "revertLocal"
       | "compareDocument"
       | "resolveChanges"
@@ -205,8 +203,7 @@ export function registerLocalDrafts(
       const { entry } = row;
       if (action === "duplicateDocument" && entry.key.startsWith("new:"))
         return;
-      const remoteAction =
-        action === "compareDocument" || action === "resolveChanges";
+      const remoteAction = action === "resolveChanges";
       const remote = current();
       if (
         remoteAction &&
@@ -262,9 +259,6 @@ export function registerLocalDrafts(
       await commands.executeCommand("spook.localChanges.focus");
     }),
     commands.registerCommand("spook.checkDraftRevisions", check),
-    commands.registerCommand("spook.compareRemoteDraft", (row: Row) =>
-      open(row, "compareDocument"),
-    ),
     commands.registerCommand("spook.resolveLocalDraft", (row: Row) =>
       open(row, "resolveChanges"),
     ),
@@ -276,15 +270,8 @@ export function registerLocalDrafts(
     commands.registerCommand("spook.reopenLocal", (handle: number) =>
       open(rows.get(handle)),
     ),
-    commands.registerCommand("spook.askAboutLocalDraft", (row: Row) => {
-      if (
-        workspace.isTrusted &&
-        !workspace.getConfiguration("chat").get("disableAIFeatures", false)
-      )
-        return open(row, "askCopilot");
-    }),
     commands.registerCommand("spook.compareLocalDraft", (row: Row) =>
-      open(row, "compareOriginal"),
+      open(row, "compareDocument"),
     ),
     commands.registerCommand("spook.duplicateLocalDraft", (row: Row) =>
       open(row, "duplicateDocument"),

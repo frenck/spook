@@ -172,7 +172,7 @@ test("only registered tools for the current editing mode are listed", async () =
   await open();
   assert.equal(row("tools").description, "Unavailable");
   assert.deepEqual(calls, [
-    ["workbench.action.openSettings", "spook.copilot.editorTools"],
+    ["workbench.action.openSettings", "spook.ai.editorTools"],
   ]);
 });
 test("MCP is offered independently of document instructions and a switched account invalidates selection", async () => {

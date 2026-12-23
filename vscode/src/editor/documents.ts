@@ -45,7 +45,6 @@ import { openReportedLocation } from "./configuration/reported-location.ts";
 import { registerDiagnostics } from "./diagnostics/diagnostics.ts";
 import { registerOutline } from "./outline/outline.ts";
 import { revealEvidence } from "./explore/xray/reveal.ts";
-import { registerIntegrations } from "./explore/integrations.ts";
 import { registerEntities } from "./explore/entity-editor.ts";
 import { inspectAttributes } from "./explore/inspection/inspector.ts";
 import { attributeTarget } from "./hover/attribute-link.ts";
@@ -68,7 +67,6 @@ import type { ResolveSource } from "./completion/source.ts";
 import { registerConfiguration } from "./configuration/configuration-editor.ts";
 import { registerBlueprintPreview } from "./blueprints/preview/command.ts";
 import { sharedBlueprint } from "./blueprints/preview/source.ts";
-import { registerBlueprintBrowser } from "./blueprints/browser.ts";
 import { registerBlueprintEditing } from "./blueprints/edit.ts";
 import { renderInputTarget } from "./blueprints/input-hover.ts";
 import { sourceEntity } from "./explore/entity-at.ts";
@@ -238,8 +236,6 @@ export function registerDocuments(
     linked.linked,
     files,
   );
-  registerIntegrations(context, current);
-  registerBlueprintBrowser(context, current);
   registerBlueprintLinks(context, projects, linked.linked, lookup, current);
   const targets = registerTargetProblems(
     context,
@@ -595,7 +591,7 @@ export function registerDocuments(
     return () => showYamlDashboard(destination, projects, linked, current);
   }
 
-  const command = documentCommands(
+  const { command, onDraft } = documentCommands(
     files,
     current,
     (remote, ref, renameTarget) =>
@@ -607,6 +603,7 @@ export function registerDocuments(
         !renameTarget,
       ),
     sync.display,
+    linked.activeConfiguration,
   );
   const recovery = draftRecovery(files, inspection.changed);
   const { depart, writing } = draftDeparture(files, recovery.pick);
@@ -614,7 +611,7 @@ export function registerDocuments(
     command(name, (doc, draft) =>
       writing(draft.home, () => action(doc, draft)),
     );
-  const revisions = previousRevisions(lookup);
+  const revisions = previousRevisions(lookup, sync.display);
   context.subscriptions.push(revisions);
   const { save, compare, reload, restorePrevious } = draftEdits({
     keepPrevious: revisions.keepPrevious,
@@ -638,6 +635,7 @@ export function registerDocuments(
     paint: live.paint,
     rejected: validation.rejected,
     beforeWrite: competing.beforeWrite,
+    compareOriginal: recovery.compareOriginal,
   });
   const navigation = draftRoutes(files);
   const inputEntity: ResolveInput = async (doc, position, source, valid) => {
@@ -763,7 +761,19 @@ export function registerDocuments(
       void commands.executeCommand("spook.refreshExplorer");
     },
   );
-  registerIconChange(context, current, lookup, () => data, refreshExplorer);
+  registerIconChange(
+    context,
+    current,
+    lookup,
+    () => data,
+    // A dashboard keeps its icon with the dashboard itself.
+    onDraft("changeIcon", (doc, draft) =>
+      writing(draft.home, () =>
+        pickDashboardIcon(doc, draft, current, () => data, refreshExplorer),
+      ),
+    ),
+    refreshExplorer,
+  );
   const investigate = registerEntityInvestigation(
     context,
     current,
@@ -956,7 +966,6 @@ export function registerDocuments(
       },
     },
     openCommand("localDrafts", recovery.pick),
-    command("compareOriginal", recovery.compareOriginal),
     command("revertLocal", recovery.revertLocal),
     openCommand("openDocument", open),
     openCommand("openAutomation", () => open("automation")),
@@ -968,9 +977,6 @@ export function registerDocuments(
         throw new Error(t("Connect to the home that owns this draft first."));
       await search.findUses(connected, draft.ref);
     }),
-    writeCommand("changeDashboardIcon", (doc, draft) =>
-      pickDashboardIcon(doc, draft, current, () => data, refreshExplorer),
-    ),
     writeCommand("renameDocument", async (doc, draft) => {
       await rename(doc, draft);
       refreshExplorer();
@@ -982,16 +988,17 @@ export function registerDocuments(
     command("runHistory", recordings.history),
     command("inspect", inspection.start),
     command("previewCard", inspection.preview),
-    openCommand("viewYamlDashboard", yamlDashboard("beside")),
-    openCommand("openYamlDashboardExternal", yamlDashboard("external")),
-    openCommand("copyYamlDashboardLink", yamlDashboard("copy")),
-    command("viewDashboard", dashboard("beside")),
-    command("openDashboardExternal", dashboard("external")),
-    command("copyDashboardLink", dashboard("copy")),
+    command("viewDashboard", dashboard("beside"), yamlDashboard("beside")),
+    command(
+      "openDashboardExternal",
+      dashboard("external"),
+      yamlDashboard("external"),
+    ),
+    command("copyDashboardLink", dashboard("copy"), yamlDashboard("copy")),
     command("duplicateDocument", duplicate),
     command("compareDocument", compare),
     command("resolveChanges", resolveChanges),
-    command("validateDraft", validation.manual),
+    command("validateDraft", validation.manual, fileValidation.manual),
     writeCommand("saveDocument", save),
     command("reloadDocument", reload),
     writeCommand("restorePrevious", restorePrevious),

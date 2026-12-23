@@ -35,7 +35,7 @@ export type ConfigurationFile = {
 };
 
 // A disabled provider must be unregistered so VS Code can offer another
-// formatter. Each recognized file follows its own folder's setting.
+// formatter.
 function fileFormatter(
   local: ConfigurationFile,
   live: BlueprintHome,
@@ -44,10 +44,10 @@ function fileFormatter(
   const { doc } = local;
   let formatter: Disposable | undefined;
   function refresh() {
-    const enabled = workspace
-      .getConfiguration("spook.yaml", doc.uri)
-      .get("registerFileFormatter", true);
-    if (enabled && !doc.isClosed) {
+    const format = workspace
+      .getConfiguration("spook.yaml")
+      .get<string>("format", "all");
+    if (format !== "off" && !doc.isClosed) {
       formatter ??= registerConfigurationFormatting(local, live, current);
     } else {
       formatter?.dispose();
@@ -57,10 +57,7 @@ function fileFormatter(
   refresh();
   return Disposable.from(
     workspace.onDidChangeConfiguration((event) => {
-      if (
-        event.affectsConfiguration("spook.yaml.registerFileFormatter", doc.uri)
-      )
-        refresh();
+      if (event.affectsConfiguration("spook.yaml.format")) refresh();
     }),
     new Disposable(() => formatter?.dispose()),
   );

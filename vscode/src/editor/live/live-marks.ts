@@ -1,8 +1,9 @@
 import { t } from "../../i18n.ts";
 import type { Indicator } from "./live-draft.ts";
 
-// How much live feedback the editor shows. `results` hides the marks that only
-// say a subscription is still connecting or waiting, `off` stops observing.
+// How much live feedback the editor shows. `results` keeps marks that only say a
+// subscription is still connecting or waiting off the line, and in the hover.
+// `off` stops observing.
 export type LiveFeedback = "all" | "results" | "off";
 
 export type LiveMarkOptions = {
@@ -39,7 +40,7 @@ export type TemplateMark = {
 };
 
 export function liveFeedback(value: unknown): LiveFeedback {
-  return value === "results" || value === "off" ? value : "all";
+  return value === "all" || value === "off" ? value : "results";
 }
 
 export function liveMarks(
@@ -51,11 +52,10 @@ export function liveMarks(
   if (options.feedback === "off") return { lines, templates };
 
   for (const indicator of indicators) {
-    if (options.feedback === "results" && indicator.pending) continue;
-
     const { line, endLine, templateRange, tone, text, kind } = indicator;
+    const quiet = options.feedback === "results" && indicator.pending;
     if (kind === "template") {
-      if (!templateRange) continue;
+      if (!templateRange || quiet) continue;
       const [start, end] = templateRange;
       templates.push({ start, end, value: text });
       continue;
@@ -87,7 +87,7 @@ export function liveMarks(
       line,
       endLine,
       kind,
-      label: text ? draft + text : undefined,
+      label: text && !quiet ? draft + text : undefined,
       rule: indicator.rule,
       color: tone,
       highlight: tone === "flash" && options.reduceMotion === "off",

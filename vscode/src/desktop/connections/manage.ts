@@ -152,13 +152,13 @@ export async function signOutHome(
     // Finish removing the revoked login even if another home was selected
     // in flight.
     if (!(await removeHome(deps, saved))) return;
-    if (!revoked)
+    if (revoked) deps.ui.info(t("Signed out of {0}.", saved.home));
+    else
       deps.ui.warn(
         t(
           "Signed out locally. Revoke the session in your Home Assistant profile.",
         ),
       );
-    deps.ui.info(t("Signed out of {0}.", saved.home));
   });
 }
 

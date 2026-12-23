@@ -44,10 +44,6 @@ test("flag only zaphot in the hallway automation, on edit and before publish", a
   assert.equal(example.slice(issue.start, issue.end), "zaphot");
   assert.match(issue.message, /zaphot.*light.turn_on/);
   assert.deepEqual(issue.replacements, []);
-  assert.deepEqual(
-    await inputProblems(example, schema, active, undefined, false),
-    [],
-  );
 });
 
 test("check the key independently of the shape or contents of its value", async () => {

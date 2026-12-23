@@ -12,4 +12,4 @@
 
 En espacios de trabajo de confianza, la validación y la comprobación de plantillas son automáticas por defecto. Spook envía los cambios sin guardar a tu casa conectada para validarlos. La comprobación de plantillas incluye los comentarios del borrador gestionado o de las secciones compatibles de automatizaciones y scripts de archivos vinculados o remotos. Estas comprobaciones no guardan tu trabajo ni ejecutan acciones.
 
-Para pasar a comprobaciones manuales, busca `@ext:frenck.spook checkOnEdit` en Configuración. Desactiva `spook.validation.checkOnEdit` y `spook.templates.checkOnEdit`.
+Para pasar a comprobaciones manuales, desactiva `spook.checks.askHome` en Configuración.

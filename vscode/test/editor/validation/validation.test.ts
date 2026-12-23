@@ -8,6 +8,7 @@ const draft = {
   home: "https://one.test",
   kind: "script" as const,
   key: "hidden_key",
+  isNew: false,
 };
 const text =
   "alias: 💡\r\nsequence:\r\n  - delay: {hours: bad}\r\n  - service: light.turn_on\r\n";
@@ -17,7 +18,7 @@ const issue = {
   severity: "error",
   message: "expected integer",
 };
-function home(result: unknown) {
+function home(result: unknown, key: string | undefined = draft.key) {
   return {
     home: draft.home,
     client: {
@@ -26,7 +27,7 @@ function home(result: unknown) {
         assert.equal(type, "spook/editor/validate");
         assert.deepEqual(payload, {
           kind: "script",
-          key: draft.key,
+          ...(key && { key }),
           config: {
             alias: "💡",
             sequence: [
@@ -57,6 +58,15 @@ test("validation sends structured config without a write, maps errors to values 
     result.findings.map(({ span }) => text.slice(span.start, span.end)),
     ["bad", "service"],
   );
+});
+test("a new draft is checked without the key Spook made up for it", async () => {
+  const fresh = { ...draft, key: "new:4f0c", isNew: true };
+  const { findings } = await validateDraft(
+    home({ issues: [], truncated: false }, ""),
+    fresh,
+    text,
+  );
+  assert.deepEqual(findings, []);
 });
 test("missing required fields locate the owning mapping or list entry", () => {
   const locate = validationLocations(text);

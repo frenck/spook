@@ -5,12 +5,10 @@ import type { DraftFiles } from "../workspace/draft-files.ts";
 import {
   commands,
   Selection,
-  Uri,
   window,
   type ExtensionContext,
   type TextDocument,
 } from "vscode";
-import { workspaceHome, relativePath } from "../workspace/home-workspace.ts";
 import type {
   ExplorerCategory,
   ExplorerFolder,
@@ -21,7 +19,7 @@ import type { Draft, DocumentKind, PendingCategory } from "./draft.ts";
 import { canCreate } from "./create.ts";
 import { starter } from "./starter.ts";
 
-type Target = ExplorerFolder | ExplorerCategory | Uri;
+type Target = ExplorerFolder | ExplorerCategory;
 
 export function registerCreation(
   context: ExtensionContext,
@@ -128,15 +126,7 @@ export function registerCreation(
       context.subscriptions.push(
         commands.registerCommand(id, async (folder?: Target) => {
           let category: PendingCategory | undefined;
-          if (folder instanceof Uri) {
-            const mounted = workspaceHome(context);
-            if (
-              !mounted ||
-              current()?.home !== mounted.home ||
-              relativePath(mounted, folder) !== "/" + kind + "s"
-            )
-              return;
-          } else if (folder) {
+          if (folder) {
             const remote = current();
             if (!remote || folder.remote !== remote) return;
             if (folder.kind === "category") {

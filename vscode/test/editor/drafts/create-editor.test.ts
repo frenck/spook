@@ -13,7 +13,6 @@ const stub =
   "data:text/javascript," +
   encodeURIComponent(`
   export const commands={}, window={}, workspace={}, FileSystemError={};
-  export class Uri {}
   export class Selection {constructor(start,end){this.start=start;this.end=end}}
 `);
 const { commands, window } = await import(stub);

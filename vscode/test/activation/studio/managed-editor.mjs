@@ -98,7 +98,7 @@ async function checkSharedUndo(page, line, tabs) {
   await keyboard.press("s");
   await line(marker).waitFor();
   await switchAway();
-  await command("Open…");
+  await command("Open by Name…");
   await choices
     .filter({ hasText: "automation.browser_smoke" })
     .first()
@@ -113,7 +113,7 @@ async function checkSharedUndo(page, line, tabs) {
   await line(marker).waitFor();
 
   await switchAway();
-  await command("Show Home Assistant Documents");
+  await runCommand(page, "Home Assistant: Focus on Home View");
   const rows = page.locator(".sidebar .monaco-list-row:visible");
   const folder = rows.filter({ hasText: /^Automations/ }).first();
   await folder.waitFor();

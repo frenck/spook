@@ -12,4 +12,4 @@ Il **salvataggio manuale o automatico** scrive direttamente nel file. In un’ar
 
 In un’area di lavoro attendibile, la convalida e i controlli dei modelli sono automatici per impostazione predefinita. Spook invia le modifiche non salvate alla casa connessa per la convalida. I controlli dei modelli includono i commenti nella bozza gestita o nelle sezioni supportate di automazioni e script dei file collegati o remoti. Questi controlli non salvano il lavoro né eseguono azioni.
 
-Per passare ai controlli manuali, cerca `@ext:frenck.spook checkOnEdit` nelle impostazioni. Disattiva `spook.validation.checkOnEdit` e `spook.templates.checkOnEdit`.
+Per passare ai controlli manuali, disattiva `spook.checks.askHome` nelle impostazioni.

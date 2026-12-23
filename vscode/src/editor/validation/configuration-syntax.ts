@@ -18,11 +18,11 @@ export function configurationSyntaxIssues(
   doc: TextDocument,
   domain?: string,
 ): Diagnostic[] {
-  const settings = workspace.getConfiguration("spook.cleanup", doc.uri);
+  const settings = workspace.getConfiguration("spook.checks", doc.uri);
   return cleanupProblems(
     doc,
     domain,
-    settings.get("legacySyntax", true),
+    settings.get("oldSyntax", true),
     settings.get("deviceTriggers", true),
   ).map(({ message, code, start, end }) => {
     const item = new Diagnostic(

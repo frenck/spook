@@ -28,6 +28,7 @@ function host(
   limited = false,
   initial = house,
   mounted?: WorkspaceFolder,
+  path = "file.yaml",
 ) {
   commands.executeCommand = async () => {};
   const handlers = new Map<string, () => Promise<void>>();
@@ -37,17 +38,17 @@ function host(
   const status = { detail: "", command: { command: "" } };
   const capabilities = ["target.registry"];
   let remote = { ...initial, client: { result: { capabilities } } } as Remote;
-  let checkOnEdit = true;
+  let checksNames = true;
   let configurationChanged: (event: {
     affectsConfiguration: (key: string) => boolean;
   }) => void;
   const source = (root: WorkspaceFolder) =>
     ({
       folder: root,
-      path: "file.yaml",
+      path,
       data: {
         area: () => area,
-        domain: () => undefined,
+        domain: () => (path === "file.yaml" ? undefined : "automation"),
         limited,
         dashboardRoutes: () => [{ file: "file.yaml", start: 0, end: 0 }],
       },
@@ -64,8 +65,8 @@ function host(
     isTrusted: true,
     getConfiguration: (section: string) => ({
       get: (name: string) => {
-        assert.equal(section + "." + name, "spook.targets.checkOnEdit");
-        return checkOnEdit;
+        assert.equal(section + "." + name, "spook.checks.namesAndFields");
+        return checksNames;
       },
     }),
     onDidChangeConfiguration: (handler: typeof configurationChanged) => {
@@ -102,10 +103,10 @@ function host(
   return {
     state,
     capabilities,
-    async setCheckOnEdit(enabled: boolean) {
-      checkOnEdit = enabled;
+    async setChecksNames(enabled: boolean) {
+      checksNames = enabled;
       configurationChanged({
-        affectsConfiguration: (key) => key === "spook.targets.checkOnEdit",
+        affectsConfiguration: (key) => key === "spook.checks.namesAndFields",
       });
       await new Promise((resolve) => setImmediate(resolve));
     },
@@ -314,10 +315,10 @@ test("linked target status follows automatic checks and the home’s registry ca
   window.activeTextEditor = { document: doc };
   await h.binding.refresh();
   assert.match(h.status.detail, /target checks/);
-  await h.setCheckOnEdit(false);
+  await h.setChecksNames(false);
   assert.doesNotMatch(h.status.detail, /target checks/);
   assert.match(h.status.detail, /Suggestions from/);
-  await h.setCheckOnEdit(true);
+  await h.setChecksNames(true);
   assert.match(h.status.detail, /target checks/);
   h.capabilities.length = 0;
   await h.binding.refresh();
@@ -392,4 +393,29 @@ test("instruction context changes only on section transitions and clears on stal
   doc.version++;
   h.binding.updateTopics();
   assert.deepEqual(topics, ["packages automation", "packages script", ""]);
+});
+
+test("checks for flows are offered on linked flows and not on blueprints", async () => {
+  const flow = "- triggers: []\n  actions: []\n";
+  const blueprint =
+    "blueprint: {name: Hall, domain: automation}\ntriggers: []\nactions: []\n";
+  for (const [path, text, offered] of [
+    ["automations.yaml", flow, true],
+    ["blueprints/automation/hall.yaml", blueprint, false],
+  ] as const) {
+    const h = host("automation", false, house, undefined, path);
+    h.state.set(key(first), house.home);
+    const contexts = new Map<string, unknown>();
+    commands.executeCommand = async (
+      _command: string,
+      name: string,
+      value: unknown,
+    ) => {
+      contexts.set(name, value);
+    };
+    window.activeTextEditor = { document: { ...first, getText: () => text } };
+    await h.binding.refresh();
+    assert.equal(contexts.get("spook.linkedEditor"), true, path);
+    assert.equal(contexts.get("spook.linkedFlows"), offered, path);
+  }
 });

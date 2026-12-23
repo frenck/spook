@@ -62,7 +62,7 @@ function enabled() {
       .getConfiguration("chat")
       .get("disableAIFeatures", false) &&
     vscode.workspace
-      .getConfiguration("spook.copilot")
+      .getConfiguration("spook.ai")
       .get<boolean>("editorTools", true)
   );
 }

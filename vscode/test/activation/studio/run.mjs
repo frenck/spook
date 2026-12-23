@@ -30,7 +30,7 @@ import { checkUpgrade } from "../adoption/upgrade.mjs";
 import { checkUnrelated } from "./unrelated.mjs";
 import { checkMount } from "./mount.mjs";
 import { checkGit } from "./git.mjs";
-import { checkBrowse } from "./browse.mjs";
+import { checkDetails, checkStudioSignIn } from "./browse.mjs";
 import { checkWelcome, checkOrganize } from "./sidebar-review.mjs";
 import { checkLayout, layoutKeys } from "./layout.mjs";
 import { checkLegacyUpgrade } from "./legacy.mjs";
@@ -123,6 +123,9 @@ const preferences = {
   "editor.fontSize": 15,
   "files.associations": { "*.yaml": "spook-yaml" },
   "[spook-yaml]": { "editor.defaultFormatter": "frenck.spook" },
+  // Shows on the line which triggers listen, for the checks that follow them.
+  "spook.live.feedback": "all",
+  "spook.typing.addFloat": true,
 };
 
 let installed;
@@ -151,7 +154,8 @@ async function managed(page, home, rollback = false) {
     .waitFor();
   console.log("Connected automatically to the disposable home");
   if (!rollback) {
-    await checkBrowse(page);
+    await checkStudioSignIn(page);
+    await checkDetails(page);
     await checkFindEntity(page, home);
     await checkUnlinkedSources(page, home, join(root, "home"));
     await checkLive(page);
@@ -434,10 +438,7 @@ automation yard:
   mkdirSync(join(referenceProfile, "User"), { recursive: true });
   writeFileSync(
     join(referenceProfile, "User/settings.json"),
-    JSON.stringify({
-      ...preferences,
-      "spook.references.includeManaged": true,
-    }),
+    JSON.stringify(preferences),
   );
   writeFileSync(
     join(referenceProfile, "User/keybindings.json"),
@@ -498,7 +499,6 @@ mqtt:
     settings,
     JSON.stringify({
       ...preferences,
-      "spook.drafts.keepPreviousRevision": true,
       "files.autoSave": "afterDelay",
       "files.autoSaveDelay": 200,
     }),

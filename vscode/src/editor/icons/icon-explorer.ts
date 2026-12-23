@@ -268,9 +268,6 @@ export function registerIconExplorer(
       );
       tab = mount(panel, true);
     }),
-    commands.registerCommand("spook.showIcons", () =>
-      commands.executeCommand("spook.icons.focus"),
-    ),
     commands.registerCommand("spook.filterIcons", async () => {
       focus = true;
       await commands.executeCommand("spook.icons.focus");

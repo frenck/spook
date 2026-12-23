@@ -52,6 +52,16 @@ export function checkPassed(remote: Remote, unsaved: number): Notice {
   };
 }
 
+export function checkCancelled(remote: Remote): Notice {
+  return {
+    level: "info",
+    message: t(
+      "Stopped waiting. {0} may still finish checking its configuration.",
+      remote.name,
+    ),
+  };
+}
+
 export function reloadConfirmation(
   remote: Remote,
   target: ReloadTarget,
@@ -91,6 +101,17 @@ export function reloadDone(remote: Remote, target: ReloadTarget): Notice {
       "Home Assistant finished reloading {0} on {1}. Problems in the files are logged, not reported here. Check the logs if something is missing.",
       target.label.toLowerCase(),
       remote.name,
+    ),
+  };
+}
+
+export function reloadCancelled(remote: Remote, target: ReloadTarget): Notice {
+  return {
+    level: "info",
+    message: t(
+      "Stopped waiting. {0} was asked to reload {1} and may still finish.",
+      remote.name,
+      target.label.toLowerCase(),
     ),
   };
 }

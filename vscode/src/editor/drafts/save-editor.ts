@@ -18,7 +18,13 @@ import type { HomeData } from "../home/home-data.ts";
 import { schemasFor, fieldProblems } from "../validation/input-problems.ts";
 import { homeHost } from "../../connection/home.ts";
 import type { Remote } from "../../connection/session.ts";
-import { render, type Draft, type EditorAPI } from "./draft.ts";
+import { accessIssue } from "./incoming.ts";
+import {
+  render,
+  type Draft,
+  type EditorAPI,
+  type ManagedDocument,
+} from "./draft.ts";
 import type { DraftFiles } from "../workspace/draft-files.ts";
 
 type Options = {
@@ -42,6 +48,7 @@ type Options = {
   adopted: () => void;
   paint: (doc: TextDocument) => void;
   beforeWrite?: (draft: Draft) => void;
+  compareOriginal: (doc: TextDocument, draft: Draft) => Promise<void>;
   rejected: (doc: TextDocument, draft: Draft) => Promise<unknown>;
 };
 
@@ -58,6 +65,7 @@ export function draftEdits({
   paint,
   rejected,
   beforeWrite,
+  compareOriginal,
 }: Options) {
   const { persist, comparison, lookup } = files;
   const roundTrip = roundTripGuard({
@@ -96,10 +104,53 @@ export function draftEdits({
     return check;
   }
 
+  // The home changed after the draft started, so there are two answers.
+  async function chooseOriginal(draft: Draft) {
+    const choice = await window.showQuickPick(
+      [
+        {
+          label: t("Compare with Saved"),
+          detail: t("What Home Assistant has now."),
+          original: false,
+        },
+        {
+          label: t("Compare with Original"),
+          detail: t("What Home Assistant had when you started this draft."),
+          original: true,
+        },
+      ],
+      {
+        title: `${draft.ref.id} · ${homeHost(draft.home)}`,
+        placeHolder: t(
+          "Home Assistant changed since you started this draft. Choose what to compare it with.",
+        ),
+      },
+    );
+    return choice?.original;
+  }
+
   async function compare(doc: TextDocument, draft: Draft) {
+    if (current()?.home !== draft.home) return compareOriginal(doc, draft);
+
     const check = readGuard(doc, draft);
-    const item = await draft.remote(api);
+    let item: ManagedDocument;
+    try {
+      item = await draft.remote(api);
+    } catch (error) {
+      // Without a saved version, what the draft started from is all there is.
+      if (draft.original === undefined || !accessIssue(error)) throw error;
+      check();
+      return compareOriginal(doc, draft);
+    }
     check();
+
+    if (draft.original !== undefined && item.revision !== draft.revision) {
+      const original = await chooseOriginal(draft);
+      if (original === undefined) return;
+      check();
+      if (original) return compareOriginal(doc, draft);
+    }
+
     const uri = comparison(doc.uri, item);
     await commands.executeCommand(
       "vscode.diff",

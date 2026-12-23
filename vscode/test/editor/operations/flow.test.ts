@@ -27,6 +27,7 @@ function person(
     pick?: (targets: ReloadTarget[]) => ReloadTarget | undefined;
     confirm?: boolean | (() => boolean);
     unsaved?: number;
+    cancel?: AbortController;
   } = {},
 ) {
   const seen = {
@@ -49,7 +50,7 @@ function person(
     },
     progress: (_title, task) =>
       task({
-        signal: new AbortController().signal,
+        signal: (answers.cancel ?? new AbortController()).signal,
         update: (message) => seen.updates.push(message),
       }),
     notify: (notice) => seen.notices.push(notice),
@@ -270,4 +271,44 @@ test("a timeout with no disconnect never implies restart acceptance", async () =
     seen.notices[0].message,
     /never confirmed.*connection stayed open/,
   );
+});
+
+for (const [operation, expected] of [
+  ["checkServerConfig", /may still finish checking its configuration/],
+  ["reloadHome", /was asked to reload .* and may still finish/],
+  ["restartHome", /was asked to restart and may still be restarting/],
+] as const) {
+  test(`cancelling ${operation} stops waiting for a home that does not answer`, async () => {
+    const cancel = new AbortController();
+    const { remote } = fakeRemote(({ type }) => {
+      if (type === "get_services") return services;
+      setImmediate(() => cancel.abort());
+      return new Promise(() => {});
+    });
+    const { ui, seen } = person({
+      pick: pickTarget("reload"),
+      confirm: true,
+      cancel,
+    });
+
+    await createOperations(() => remote, ui, instantClock)[operation]();
+    assert.equal(seen.notices.length, 1);
+    assert.equal(seen.notices[0].level, "info");
+    assert.match(seen.notices[0].message, /^Stopped waiting/);
+    assert.match(seen.notices[0].message, expected);
+  });
+}
+
+test("an answer that fails after cancelling is not reported on top of it", async () => {
+  const cancel = new AbortController();
+  const { remote } = fakeRemote(async () => {
+    cancel.abort();
+    await new Promise((resolve) => setImmediate(resolve));
+    throw codedError("error");
+  });
+  const { ui, seen } = person({ cancel });
+  await createOperations(() => remote, ui, instantClock).checkServerConfig();
+  await new Promise((resolve) => setImmediate(resolve));
+  assert.equal(seen.notices.length, 1);
+  assert.match(seen.notices[0].message, /^Stopped waiting/);
 });

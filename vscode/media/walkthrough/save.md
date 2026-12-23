@@ -12,4 +12,4 @@
 
 In a trusted workspace, automatic validation and template checks are on by default. Spook sends unsaved edits to your connected home for validation. Template checks include comments in the managed draft or the eligible automation and script sections of a linked or remote file. These checks do not save your work or run actions.
 
-To switch to manual checks, open Settings and search for `@ext:frenck.spook checkOnEdit`. Turn off `spook.validation.checkOnEdit` and `spook.templates.checkOnEdit`.
+To switch to manual checks, open Settings and turn off `spook.checks.askHome`.

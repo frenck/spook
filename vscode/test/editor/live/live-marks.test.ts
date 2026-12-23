@@ -83,12 +83,20 @@ test("reduced motion keeps the trigger reading but drops the flash", () => {
   }
 });
 
-test("results hide pending marks and off hides everything", () => {
+test("results keep pending marks for the hover and off hides everything", () => {
   const all = [listening, fired, passes, template];
   const results = liveMarks(all, { ...options, feedback: "results" });
   assert.deepEqual(
-    results.lines.map(({ line }) => line),
-    [4, 7],
+    results.lines.map(({ line, label, description }) => [
+      line,
+      label,
+      description,
+    ]),
+    [
+      [1, undefined, "Trigger listening for changes"],
+      [4, "Triggered at 10:00", "Trigger fired at 10:00"],
+      [7, undefined, "Condition passes"],
+    ],
   );
   assert.equal(results.templates.length, 1);
   const waiting = { ...template, pending: true, text: "Waiting…" };
@@ -96,15 +104,16 @@ test("results hide pending marks and off hides everything", () => {
     liveMarks([waiting], { ...options, feedback: "results" }).templates,
     [],
   );
+  assert.equal(liveMarks([waiting], options).templates.length, 1);
   assert.deepEqual(liveMarks(all, { ...options, feedback: "off" }), {
     lines: [],
     templates: [],
   });
 });
 
-test("an unknown feedback setting falls back to all", () => {
-  assert.equal(liveFeedback("results"), "results");
+test("an unknown feedback setting falls back to results", () => {
+  assert.equal(liveFeedback("all"), "all");
   assert.equal(liveFeedback("off"), "off");
-  assert.equal(liveFeedback("loud"), "all");
-  assert.equal(liveFeedback(undefined), "all");
+  assert.equal(liveFeedback("loud"), "results");
+  assert.equal(liveFeedback(undefined), "results");
 });

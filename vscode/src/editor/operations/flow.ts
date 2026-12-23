@@ -1,6 +1,7 @@
 import { t } from "../../i18n.ts";
 import type { Remote } from "../../connection/session.ts";
 import {
+  checkCancelled,
   checkPassed,
   checkStarted,
   errorCode,
@@ -8,6 +9,7 @@ import {
   homeChanged,
   noHome,
   noReloads,
+  reloadCancelled,
   reloadConfirmation,
   reloadDone,
   reloadStarted,
@@ -79,6 +81,17 @@ function answerLost(error: unknown) {
   return code === "disconnected" || code === "timeout";
 }
 
+// Home Assistant cannot take back a call it already received. Cancelling ends
+// the waiting, not the work. False when the person stopped waiting.
+function answered(signal: AbortSignal, call: Promise<unknown>) {
+  const cancelled = new Promise<boolean>((resolve) => {
+    if (signal.aborted) resolve(false);
+    signal.addEventListener("abort", () => resolve(false), { once: true });
+  });
+
+  return Promise.race([call.then(() => true), cancelled]);
+}
+
 export function createOperations(
   current: () => Remote | undefined,
   ui: Interaction,
@@ -128,8 +141,12 @@ export function createOperations(
   function checkServerConfig() {
     return operate("check", async (remote) => {
       const unsaved = ui.unsavedEditors();
-      await ui.progress(checkStarted(remote), () => checkConfiguration(remote));
-      ui.notify(checkPassed(remote, unsaved));
+      const finished = await ui.progress(checkStarted(remote), ({ signal }) =>
+        answered(signal, checkConfiguration(remote)),
+      );
+      ui.notify(
+        finished ? checkPassed(remote, unsaved) : checkCancelled(remote),
+      );
     });
   }
 
@@ -156,11 +173,16 @@ export function createOperations(
       if (!(await confirmed(remote, reloadConfirmation(remote, target))))
         return;
 
-      await ui.progress(reloadStarted(remote, target), () => {
-        checkChoice();
-        return reload(remote, target);
-      });
-      ui.notify(reloadDone(remote, target));
+      const finished = await ui.progress(
+        reloadStarted(remote, target),
+        ({ signal }) => {
+          checkChoice();
+          return answered(signal, reload(remote, target));
+        },
+      );
+      ui.notify(
+        finished ? reloadDone(remote, target) : reloadCancelled(remote, target),
+      );
     });
   }
 
@@ -175,7 +197,8 @@ export function createOperations(
           sameHome(remote);
           let acknowledged = true;
           try {
-            await restart(remote);
+            if (!(await answered(signal, restart(remote))))
+              return { outcome: "cancelled" as const, acknowledged: false };
           } catch (error) {
             // Anything else means Home Assistant refused and kept running.
             if (!answerLost(error)) throw error;

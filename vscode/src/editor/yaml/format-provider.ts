@@ -124,7 +124,8 @@ export function registerFormatting(
       remote.home === draft.home &&
       remote.client.result.capabilities.includes("template.format") &&
       workspace.isTrusted &&
-      workspace.getConfiguration("spook.templates").get("format", true)
+      workspace.getConfiguration("spook.yaml").get<string>("format", "all") ===
+        "all"
     ) {
       // A slow home should not hold up local formatting or format-on-save.
       let timer: ReturnType<typeof setTimeout> | undefined;
@@ -263,7 +264,8 @@ export function registerConfigurationFormatting(
     let input = text;
     const enabled = () =>
       workspace.isTrusted &&
-      workspace.getConfiguration("spook.templates").get("format", true);
+      workspace.getConfiguration("spook.yaml").get<string>("format", "all") ===
+        "all";
     if (
       remote &&
       live &&

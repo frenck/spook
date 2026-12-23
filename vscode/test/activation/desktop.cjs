@@ -14,10 +14,11 @@ exports.run = async () => {
   assert.equal(vscode.env.uiKind, vscode.UIKind.Desktop);
   const settings = vscode.workspace.getConfiguration("spook");
   for (const key of [
-    "validation.checkOnEdit",
-    "templates.checkOnEdit",
+    "checks.askHome",
+    "checks.namesAndFields",
     "sidebar.alwaysShow",
-    "templates.preview",
+    "typing.newLines",
+    "drafts.undoSave",
     "debug.enabled",
   ]) {
     assert.equal(settings.get(key), true, key);

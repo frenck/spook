@@ -55,8 +55,7 @@ export function impactLocations(
     changed,
     lenses,
     workspace.onDidChangeConfiguration((event) => {
-      if (event.affectsConfiguration("spook.references.includeManaged"))
-        clear(true);
+      if (event.affectsConfiguration("spook.checks.askHome")) clear(true);
     }),
     workspace.registerTextDocumentContentProvider(scheme, {
       onDidChange: changed.event,

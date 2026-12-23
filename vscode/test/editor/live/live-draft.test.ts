@@ -159,23 +159,6 @@ test("template hovers stay on their YAML values while waiting, rendering or unav
   live.dispose();
 });
 
-test("turning off template preview keeps the state observers", async () => {
-  const { live, calls } = fixture();
-  const draft =
-    text +
-    "\nactions:\n  - action: notify.send_message\n    data:\n      message: \"{{ states('sensor.room') }}\"";
-  live.update(draft);
-  await Promise.resolve();
-  live.update(draft, false);
-  assert.deepEqual(
-    calls.map((call) => call.stopped),
-    [false, false, true],
-  );
-  live.update(draft, true);
-  assert.equal(calls.length, 4);
-  live.dispose();
-});
-
 test("pending readings say so and results describe what they observe", async () => {
   const { live, calls } = fixture();
   live.update(text);
@@ -276,7 +259,7 @@ actions:
   assert.deepEqual(live.indicators, []);
 });
 
-test("disabling previews keeps linked verdicts and hover notes without sending action data", () => {
+test("linked verdicts and hover notes stay without sending templates that need variables", () => {
   const requests: unknown[] = [];
   const live = new LiveDraft(
     {
@@ -294,12 +277,12 @@ test("disabling previews keeps linked verdicts and hover notes without sending a
 actions:
   - action: notify.send_message
     data:
-      message: "{{ states('sensor.private') }}"`.replaceAll("\n", "\r\n");
+      message: "{{ private_message }}"`.replaceAll("\n", "\r\n");
   for (const [line, start] of [
     [9, 120],
     [23, 389],
   ]) {
-    live.updateLinked({ text: yaml, line, start }, false);
+    live.updateLinked({ text: yaml, line, start });
     assert.deepEqual(
       live.indicators.map((i) => [i.line, i.endLine, i.tone]),
       [
@@ -481,8 +464,6 @@ test("linked template results follow the file offset and stop when previews are 
     187 + yaml.indexOf('"{{'),
     187 + yaml.length,
   ]);
-  live.updateLinked(section, false);
-  assert.equal(calls[0].stopped, true);
-  assert.deepEqual(live.indicators, []);
   live.dispose();
+  assert.equal(calls[0].stopped, true);
 });

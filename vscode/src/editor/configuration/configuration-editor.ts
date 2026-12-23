@@ -446,7 +446,7 @@ export function registerConfiguration(
       refresh();
     }),
     workspace.onDidChangeConfiguration((event) => {
-      if (event.affectsConfiguration("spook.cleanup")) refresh();
+      if (event.affectsConfiguration("spook.checks")) refresh();
     }),
     workspace.onDidOpenTextDocument((doc) => {
       if (doc.isDirty) buffers.edit(doc);

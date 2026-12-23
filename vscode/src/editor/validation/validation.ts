@@ -41,12 +41,15 @@ function issue(raw: unknown): Issue {
 
 export async function validateDraft(
   remote: Remote,
-  draft: Pick<Draft, "home" | "kind" | "key">,
+  draft: Pick<Draft, "home" | "kind" | "key" | "isNew">,
   text: string,
 ) {
   if (remote.home !== draft.home)
     throw new Error(t("Connect to the home that owns this draft first."));
-  const { kind, key } = draft;
+  // A new draft has no ID yet, only a key of our own that Home Assistant would
+  // refuse. Without one, Spook checks it under the ID it would be saved with.
+  const { kind } = draft;
+  const key = draft.isNew ? undefined : draft.key;
   return validateConfig(remote, kind, key, text, parseDraft(text, kind));
 }
 
@@ -71,7 +74,7 @@ export function validateSection(
 async function validateConfig(
   remote: Remote,
   kind: Draft["kind"],
-  key: string,
+  key: string | undefined,
   text: string,
   config: Record<string, unknown>,
 ) {
@@ -83,7 +86,7 @@ async function validateConfig(
     );
   const result = await remote.client.request<unknown>("spook/editor/validate", {
     kind,
-    key,
+    ...(key !== undefined && { key }),
     config,
   });
   if (

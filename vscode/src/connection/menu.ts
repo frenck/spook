@@ -18,8 +18,8 @@ export async function homeMenu(
     items.push({ label: `$(${icon}) ${t(title)}`, command: "spook." + name });
   }
   section("Edit");
-  add("openDocument", "go-to-file", "Open…");
-  add("showExplorer", "files", "Show Home Assistant Documents");
+  add("openDocument", "go-to-file", "Open by Name…");
+  add("showPanel", "layout-sidebar-left", "Show Home Assistant Sidebar");
   if (!mounted) {
     if (
       desktop &&
@@ -34,11 +34,11 @@ export async function homeMenu(
     add("openScene", "symbol-color", "Open Scene…");
   section("Explore");
   add("findEntity", "search", "Find Entity…");
-  add("showEntities", "list-tree", "Browse Entities");
-  add("showAutomationRuns", "history", "Automation Runs");
-  add("showActions", "list-tree", "Browse Actions");
-  add("showIcons", "symbol-color", "Browse Icons");
-  add("showDiagnostics", "warning", "Repairs and Logs");
+  add("entities.focus", "list-tree", "Devices and Entities");
+  add("automationRuns.focus", "history", "Automation Runs");
+  add("actions.focus", "list-tree", "Catalog");
+  add("icons.focus", "symbol-color", "Icons");
+  add("diagnostics.focus", "warning", "Repairs and Logs");
   section("Home Assistant");
   add("openHome", "link-external", "Open Home Assistant");
   add("checkServerConfig", "check", "Check Configuration…");

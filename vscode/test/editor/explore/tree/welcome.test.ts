@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { registerHooks } from "node:module";
 import test, { type TestContext } from "node:test";
 import type { Disposable, ExtensionContext } from "vscode";
-import manifest from "../../../../package.json" with { type: "json" };
+import { settings } from "../../../settings.ts";
 
 const api =
   "data:text/javascript,export const commands={},workspace={},window={}";
@@ -100,9 +100,8 @@ test("connections, dirty editors in any group and disposal suppress automatic we
 });
 
 test("the application setting takes effect immediately and preserves manual access", async (t) => {
-  const setting =
-    manifest.contributes.configuration.properties["spook.sidebar.showWelcome"];
-  assert.equal(setting.default, true);
+  const setting = settings["spook.sidebar.showWelcome"];
+  assert.equal(setting?.default, true);
   assert.equal(setting.scope, "application");
   const { calls, state, visible, wait, manual } = host(t);
   visible(true);

@@ -18,8 +18,6 @@ import {
 } from "./value.ts";
 
 type Rule = {
-  section: string;
-  setting: string;
   // What one key press inserts, brackets VS Code closes by itself included.
   typed: RegExp;
   // The line up to and including the typed character, from the value on.
@@ -30,32 +28,24 @@ type Rule = {
 
 const rules: Rule[] = [
   {
-    section: "spook.templates",
-    setting: "startOnNewLine",
     typed: /^(?:\{\}?|%|#)$/,
     before: /\{[{%#]$/,
     after: /^\}*\s*$/,
     move: templateMove,
   },
   {
-    section: "spook.yaml",
-    setting: "startListOnNewLine",
     typed: /^[- ]$/,
     before: /(?<=: +)- ?$/,
     after: /^\s*$/,
     move: listMove,
   },
   {
-    section: "spook.yaml",
-    setting: "startTextOnNewLine",
     typed: /^[|>]$/,
     before: /(?<=: +|^ *(?:- +)+)[|>]$/,
     after: /^\s*$/,
     move: textMove,
   },
   {
-    section: "spook.yaml",
-    setting: "startListOnComma",
     typed: /^,$/,
     before:
       /(?<=^ *(?:- +)*(?:\w+: +)?)(?:"[^"]*"|'[^']*'|-?\w[\w.-]*(?: [\w.-]+)*),$/,
@@ -192,8 +182,8 @@ export function registerNewLines(
     const { rule, start } = value;
     if (
       !workspace
-        .getConfiguration(rule.section, doc.uri)
-        .get(rule.setting, true) ||
+        .getConfiguration("spook.typing", doc.uri)
+        .get("newLines", true) ||
       !(await recognized(doc))
     )
       return;

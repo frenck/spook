@@ -9,11 +9,12 @@ import type { Draft } from "./draft.ts";
 
 // VS Code can cache a document after closing its last editor. Only retain a
 // successful save's predecessor while the draft itself has an open tab.
-export function previousRevisions(lookup: (uri: Uri) => Draft | undefined) {
+export function previousRevisions(
+  lookup: (uri: Uri) => Draft | undefined,
+  changed: () => void,
+) {
   function enabled() {
-    return workspace
-      .getConfiguration("spook")
-      .get("drafts.keepPreviousRevision", false);
+    return workspace.getConfiguration("spook").get("drafts.undoSave", true);
   }
   function open(uri: Uri) {
     return window.tabGroups.all.some((group) =>
@@ -29,11 +30,10 @@ export function previousRevisions(lookup: (uri: Uri) => Draft | undefined) {
       if (uri.scheme === "spook") lookup(uri)?.forgetSuccessfulRevision();
   }
   const settings = workspace.onDidChangeConfiguration((event) => {
-    if (
-      event.affectsConfiguration("spook.drafts.keepPreviousRevision") &&
-      !enabled()
-    )
+    if (event.affectsConfiguration("spook.drafts.undoSave") && !enabled()) {
       clear();
+      changed();
+    }
   });
   const tabs = window.tabGroups.onDidChangeTabs(({ closed }) => {
     for (const { input } of closed) {

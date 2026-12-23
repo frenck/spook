@@ -14,7 +14,7 @@ export async function checkOverlay(page) {
     .filter({ hasText: "numeric_state" });
   await command("View: Split Editor Right");
   await conditions.nth(1).click();
-  await command("Spook: Show Recorded Runs");
+  await command("Spook: Show Recorded Runs (Traces)");
   await rows.filter({ hasText: "Finished" }).first().click();
   const recorded = page
     .locator(".statusbar-item:visible")

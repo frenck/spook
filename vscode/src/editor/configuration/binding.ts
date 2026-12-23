@@ -170,7 +170,9 @@ export function registerBindings(
     const remote = current();
     const active = home && remote?.home === home;
     const sections = documentSections(doc, flowContext(source));
-    setLinked(!!active, sections.length > 0);
+    // A blueprint has no flow of its own to check, only what its inputs make of it.
+    const flows = sections.length > 0 && !blueprintDomain(source.path);
+    setLinked(!!active, flows);
     const yaml = configurationYaml(doc);
     const broken = yaml.errors.length > 0;
     const views =
@@ -187,7 +189,7 @@ export function registerBindings(
           views.items.some((view) => isMap(view) && !view.has("strategy"))
         : sections.length > 0) &&
       remote.client.result.capabilities.includes("target.registry") &&
-      workspace.getConfiguration("spook.targets").get("checkOnEdit", true);
+      workspace.getConfiguration("spook.checks").get("namesAndFields", true);
     const scope = broken
       ? t("Fix YAML syntax errors to enable structural checks.")
       : localChecks(
@@ -425,7 +427,7 @@ export function registerBindings(
       },
     },
     workspace.onDidChangeConfiguration((event) => {
-      if (event.affectsConfiguration("spook.targets.checkOnEdit"))
+      if (event.affectsConfiguration("spook.checks.namesAndFields"))
         void refresh();
     }),
     window.onDidChangeActiveTextEditor(() => {

@@ -74,7 +74,7 @@ test("the setting, Undo and a reverted file keep blocks open", async () => {
   const text = "x: >\n  {% if a %}¦\n";
   assert.ok(!(await enter(text, { reason: 1 })).includes("endif"));
   assert.ok(!(await enter(text, { saved: true })).includes("endif"));
-  settings.set("spook.templates.closeBlocks", false);
+  settings.set("spook.typing.newLines", false);
   assert.ok(!(await enter(text)).includes("endif"));
   settings.clear();
 });

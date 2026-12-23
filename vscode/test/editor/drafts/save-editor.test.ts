@@ -106,7 +106,7 @@ function fixture(
       });
     },
   };
-  let remote = { home };
+  let remote: { home: string } | undefined = { home };
   let attached: Draft | undefined = draft;
   workspace.applyEdit = async (edit: { text: string }) => {
     calls.push("edit");
@@ -151,6 +151,9 @@ function fixture(
     refreshExplorer: () => {},
     stopInspection: () => {},
     paint: () => {},
+    compareOriginal: async () => {
+      calls.push("original");
+    },
   };
   const edits = draftEdits(
     options as unknown as Parameters<typeof draftEdits>[0],
@@ -162,6 +165,9 @@ function fixture(
     compare: () => edits.compare(doc as unknown as TextDocument, draft),
     reconnect: () => {
       remote = { home };
+    },
+    disconnect: () => {
+      remote = undefined;
     },
     detach: () => {
       attached = undefined;
@@ -440,6 +446,79 @@ test("comparison opens a diff without editing or publishing", async () => {
   const f = fixture();
   await f.compare();
   assert.deepEqual(f.calls, ["comparison", "diff"]);
+});
+
+function comparable() {
+  const f = fixture();
+  Object.defineProperty(f.draft, "original", { value: "alias: Before\n" });
+  const saved = { key: "hall", config: { alias: "Hall" } };
+  f.api.open = async () => ({ ...saved, revision: "new" });
+  return f;
+}
+
+test("offline, a draft is compared with what it started from", async () => {
+  const f = comparable();
+  f.api.open = () => assert.fail("no home to ask");
+  f.disconnect();
+  await f.compare();
+  assert.deepEqual(f.calls, ["original"]);
+});
+
+test("a changed home lets people choose what to compare the draft with", async () => {
+  for (const [label, expected] of [
+    ["Compare with Saved", ["comparison", "diff"]],
+    ["Compare with Original", ["original"]],
+    [undefined, []],
+  ] as const) {
+    const f = comparable();
+    window.showQuickPick = (items: { label: string }[]) =>
+      items.find((item) => item.label === label);
+    await f.compare();
+    assert.deepEqual(f.calls, expected);
+  }
+
+  const f = comparable();
+  window.showQuickPick = (items: unknown[]) => {
+    f.reconnect();
+    return items[0];
+  };
+  await assert.rejects(f.compare(), /connection changed/);
+  assert.deepEqual(f.calls, []);
+});
+
+test("an unchanged home, or a draft without an original, is not asked about", async () => {
+  window.showQuickPick = () => assert.fail("nothing to choose");
+  const same = comparable();
+  same.draft.revision = "new";
+  await same.compare();
+  assert.deepEqual(same.calls, ["comparison", "diff"]);
+
+  const recovered = fixture();
+  const open = recovered.api.open;
+  recovered.api.open = async () => ({ ...(await open()), revision: "new" });
+  await recovered.compare();
+  assert.deepEqual(recovered.calls, ["comparison", "diff"]);
+});
+
+test("an item that left the home is compared with what the draft started from", async () => {
+  const gone = Object.assign(new Error("gone"), { code: "not_found" });
+  const f = comparable();
+  f.api.open = async () => {
+    throw gone;
+  };
+  await f.compare();
+  assert.deepEqual(f.calls, ["original"]);
+
+  const recovered = fixture();
+  recovered.api.open = f.api.open;
+  await assert.rejects(recovered.compare(), gone);
+
+  const slow = comparable();
+  slow.api.open = async () => {
+    throw new Error("timeout");
+  };
+  await assert.rejects(slow.compare(), /timeout/);
+  assert.deepEqual([...recovered.calls, ...slow.calls], []);
 });
 
 for (const confirmed of [true, false]) {
@@ -749,6 +828,10 @@ test("save, comparison and recovery show the host without its private proxy path
     revision: "next",
     config: { alias: "Changed", sequence: [] },
   });
+  window.showQuickPick = (items: unknown[], options: { title: string }) => {
+    record(options.title);
+    return items[0];
+  };
   await f.compare();
   await f.reload();
   await f.restore();

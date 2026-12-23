@@ -57,7 +57,7 @@ const text = `actions:
     target: {entity_id: script.greet}
   - action: script.other`;
 
-function fixture(legacySyntax = true) {
+function fixture(oldSyntax = true) {
   const draft = {
     home: "https://one.test",
     kind: "automation",
@@ -127,8 +127,8 @@ function fixture(legacySyntax = true) {
     getConfiguration(section: string) {
       return {
         get: (name: string, fallback: boolean) =>
-          section === "spook.cleanup" && name === "legacySyntax"
-            ? legacySyntax
+          section === "spook.checks" && name === "oldSyntax"
+            ? oldSyntax
             : fallback,
       };
     },

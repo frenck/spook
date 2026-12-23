@@ -13,7 +13,6 @@ import {
 import type { Remote } from "../../connection/session.ts";
 import { checkSections } from "../configuration/check-sections.ts";
 import type { Section } from "../configuration/sections.ts";
-import { openCommand } from "../workspace/document-commands.ts";
 import { legacyKey } from "./modern-syntax.ts";
 import { syntaxCode } from "./syntax-code.ts";
 import { validateSection } from "./validation.ts";
@@ -128,15 +127,6 @@ export function registerFileValidation(
   }
 
   context.subscriptions.push(
-    openCommand("validateFileSection", async () => {
-      const editor = window.activeTextEditor;
-      if (editor)
-        await check(
-          editor.document,
-          editor.document.offsetAt(editor.selection.active),
-          true,
-        );
-    }),
     workspace.onDidChangeTextDocument(({ document: doc, contentChanges }) => {
       if (!contentChanges.length || doc.uri.scheme === "spook") return;
       clear(doc);
@@ -146,7 +136,7 @@ export function registerFileValidation(
         !home?.client.result.capabilities.includes("editor.validate") ||
         !/\.ya?ml$/i.test(doc.uri.path) ||
         window.activeTextEditor?.document !== doc ||
-        !workspace.getConfiguration("spook.validation").get("checkOnEdit", true)
+        !workspace.getConfiguration("spook.checks").get("askHome", true)
       )
         return;
       const offset = contentChanges[0].rangeOffset;
@@ -161,13 +151,22 @@ export function registerFileValidation(
     }),
     workspace.onDidCloseTextDocument(clear),
     workspace.onDidChangeConfiguration((event) => {
-      if (event.affectsConfiguration("spook.validation.checkOnEdit")) reset();
+      if (event.affectsConfiguration("spook.checks.askHome")) reset();
     }),
     { dispose: reset },
     issues,
   );
   return {
     reset,
+    async manual() {
+      const editor = window.activeTextEditor;
+      if (editor)
+        await check(
+          editor.document,
+          editor.document.offsetAt(editor.selection.active),
+          true,
+        );
+    },
     refresh() {
       for (const [doc, request] of checks) if (!request.current()) clear(doc);
     },

@@ -46,7 +46,7 @@ const decode = new TextDecoder("utf-8", { fatal: true });
 function readonlyOperation(): never {
   throw FileSystemError.NoPermissions(
     t(
-      "Use the Spook actions in the Explorer context menu to manage Home Assistant documents.",
+      "Use the Home view in the Home Assistant sidebar to manage these documents.",
     ),
   );
 }

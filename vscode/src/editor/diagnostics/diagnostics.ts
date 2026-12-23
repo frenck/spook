@@ -422,7 +422,7 @@ export function registerDiagnostics(
     if (!leaf?.row) {
       void window.showInformationMessage(
         t(
-          "This item is no longer in the list. Refresh Diagnostics to see what is current.",
+          "This item is no longer in the list. Use Refresh Repairs and Logs to see what is current.",
         ),
       );
       return;
@@ -465,7 +465,7 @@ export function registerDiagnostics(
         if (!live) {
           void window.showInformationMessage(
             t(
-              "This item is no longer in the list. Refresh Diagnostics to see what is current.",
+              "This item is no longer in the list. Use Refresh Repairs and Logs to see what is current.",
             ),
           );
           return;
@@ -510,7 +510,7 @@ export function registerDiagnostics(
             if (JSON.stringify(live.row) !== JSON.stringify(row)) {
               void window.showInformationMessage(
                 t(
-                  "This item is no longer in the list. Refresh Diagnostics to see what is current.",
+                  "This item is no longer in the list. Use Refresh Repairs and Logs to see what is current.",
                 ),
               );
               return;
@@ -895,7 +895,6 @@ export function registerDiagnostics(
     }),
     commands.registerCommand("spook.refreshDiagnostics", refreshCommand),
     commands.registerCommand("spook.filterDiagnostics", filter),
-    commands.registerCommand("spook.filterDiagnosticsByTime", filterByTime),
     commands.registerCommand("spook.showDiagnostic", show),
     commands.registerCommand("spook.openReportedYaml", openYaml),
     commands.registerCommand("spook.askAboutDiagnostic", (element?: Node) => {

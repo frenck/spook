@@ -9,6 +9,7 @@ const stub =
   "data:text/javascript," +
   encodeURIComponent(`
   export const StatusBarAlignment={Left:1};
+  export const commands={executeCommand(){}};
   export const status={show(){this.visible=true},hide(){this.visible=false}};
   export const window={
     createStatusBarItem:()=>status,visibleTextEditors:[],
@@ -21,7 +22,7 @@ const stub =
     onDidChangeTextDocument(fn){this.change=fn}
   };
 `);
-const { window, status, workspace } = await import(stub);
+const { commands, window, status, workspace } = await import(stub);
 const hooks = registerHooks({
   resolve(name, ctx, next) {
     return name === "vscode"
@@ -41,6 +42,36 @@ function connected(
 ) {
   return { home, client: { result: { capabilities } } } as Remote;
 }
+
+test("menus know whether the draft in the editor has a previous revision", (t) => {
+  const contexts: unknown[][] = [];
+  const { executeCommand } = commands;
+  commands.executeCommand = (...args: unknown[]) => contexts.push(args);
+  t.after(() => {
+    commands.executeCommand = executeCommand;
+    window.activeTextEditor = undefined;
+  });
+  const draft = { hasPrevious: false, kind: "automation" };
+  const sync = documentSync(
+    { subscriptions: [] } as unknown as ExtensionContext,
+    {} as EditorAPI,
+    () => draft as Draft,
+    () => {},
+    () => {},
+  );
+  const shown = () => {
+    sync.display();
+    return contexts.splice(0);
+  };
+
+  window.activeTextEditor = { document: { uri: {}, isClosed: false } };
+  assert.deepEqual(shown(), []);
+  draft.hasPrevious = true;
+  assert.deepEqual(shown(), [["setContext", "spook.previousRevision", true]]);
+  assert.deepEqual(shown(), []);
+  window.activeTextEditor = undefined;
+  assert.deepEqual(shown(), [["setContext", "spook.previousRevision", false]]);
+});
 
 test("a new draft offers creation only on its own home, even after a local save", () => {
   const home = "https://home.example/";
@@ -329,7 +360,7 @@ test("offer the saved dashboard only while clean and connected to its own home",
   document.isDirty = false;
   workspace.save(document);
   assert.equal(status.text, "$(edit) Local draft");
-  assert.equal(status.command, "spook.compareOriginal");
+  assert.equal(status.command, "spook.compareDocument");
   const saved = {
     ...item,
     revision: "v2",

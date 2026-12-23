@@ -38,7 +38,7 @@ export async function checkComparedInputs(page, home) {
     .locator(".tab.active")
     .filter({ hasText: "input_example.yaml" });
   await draft.waitFor();
-  await command("Show Recorded Runs");
+  await command("Show Recorded Runs (Traces)");
   const finished = rows.filter({ hasText: "Finished" });
   await finished.nth(1).waitFor();
   await finished.first().click();

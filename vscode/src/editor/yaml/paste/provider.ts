@@ -23,8 +23,8 @@ export function registerYamlPaste(resolve: ResolveSource) {
           ranges.length !== 1 ||
           (context.only && !context.only.contains(kind)) ||
           !workspace
-            .getConfiguration("spook.yaml", doc.uri)
-            .get("adjustPastedYaml", true)
+            .getConfiguration("spook.typing", doc.uri)
+            .get("fitPastedYaml", true)
         )
           return;
         const [range] = ranges;

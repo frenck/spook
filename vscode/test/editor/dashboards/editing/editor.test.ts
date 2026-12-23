@@ -6,15 +6,6 @@ const api =
   "data:text/javascript," +
   encodeURIComponent(`
   export const registered = {};
-  export const workspace = {
-    getConfiguration(section) {
-      return { get(key, fallback) {
-        return section === "spook.dashboards" && key === "reviewCardEdits"
-          ? registered.review ?? fallback
-          : fallback;
-      }};
-    }
-  };
   export const window = {showInformationMessage() {}};
   export const env = {clipboard:{writeText(value){registered.clipboard=value}}};
   export const commands = {registerCommand(id,fn){registered[id]=fn}};
@@ -194,95 +185,30 @@ test("reviewing a transfer changes only the original dashboard after approval", 
   assert.equal(edits[1].split("light.hall").length, 3);
 });
 
-const tile = "  - type: tile # first";
-const button = "  - type: button";
-const pair = tile + "\n" + button;
-const swapped = button + "\n" + tile;
-
-for (const [command, selected, before, replacement] of [
-  ["duplicateDashboardCard", "tile", tile, tile + "\n" + tile],
-  ["moveDashboardCardDown", "tile", pair, swapped],
-  ["moveDashboardCardUp", "button", pair, swapped],
-]) {
-  test(
-    command +
-      " previews the full dashboard and only applies the approved range",
-    async (t) => {
-      const commands = vscode.registered;
-      commands.review = true;
-      t.after(() => {
-        delete commands.review;
-      });
-      const prefix = "# linked dashboard\n";
-      const dashboard = "views:\n- cards:\n" + pair + "\n  - type: markdown\n";
-      const text = prefix + dashboard + "# keep this too\n";
-      const offset = text.indexOf(selected);
-      const document = {
-        version: 1,
-        uri: { scheme: "file" },
-        offsetAt: Number,
-        positionAt: Number,
-        getText: () => text,
-      };
-      const edits: { start: number; end: number; value: string }[] = [];
-      const editor = (vscode.window.activeTextEditor = {
-        document,
-        selection: { active: offset },
-        revealRange() {},
-        edit(fn: Function) {
-          fn({
-            replace(
-              { start, end }: { start: number; end: number },
-              value: string,
-            ) {
-              edits.push({ start, end, value });
-            },
-          });
-          return true;
-        },
-      });
-      let current = true;
-      let approve = false;
-      let during = () => {};
-      const previews: string[] = [];
-      registerDashboardEditing(
-        async () => ({
-          kind: "dashboard",
-          text: dashboard,
-          start: prefix.length,
-          current: () => current,
-        }),
-        async (target, _, next) => {
-          assert.equal(target, editor);
-          previews.push(next);
-          during();
-          return approve;
-        },
-      );
-      const run = () => commands["spook." + command]();
-      const expected = text.replace(before, replacement);
-      await run();
-      assert.deepEqual(previews, [expected]);
-      assert.deepEqual(edits, []);
-      approve = true;
-      during = () => {
-        current = false;
-      };
-      await run();
-      current = true;
-      during = () => {
-        vscode.window.activeTextEditor = undefined;
-      };
-      await run();
-      assert.deepEqual(edits, []);
-      vscode.window.activeTextEditor = editor;
-      during = () => {};
-      await run();
-      assert.deepEqual(previews, Array(4).fill(expected));
-      const start = text.indexOf(before);
-      assert.deepEqual(edits, [
-        { start, end: start + before.length, value: replacement },
-      ]);
-    },
+test("every card command without a palette entry is offered as a refactoring", async () => {
+  const text =
+    "views:\n- title: One\n  cards:\n  - type: tile\n  - type: button\n  - type: tile\n- title: Two\n  cards:\n  - type: tile\n";
+  registerDashboardEditing(
+    async () => ({ kind: "dashboard", text, start: 0, current: () => true }),
+    async () => assert.fail("Unexpected review"),
   );
-}
+  const offered = await vscode.registered.actions(
+    { version: 1, uri: { scheme: "file" }, offsetAt: Number },
+    { start: text.indexOf("button") },
+    {},
+    {},
+  );
+  assert.deepEqual(
+    offered
+      .map((item: { command: { command: string } }) => item.command.command)
+      .sort(),
+    [
+      "spook.copyDashboardCardTo",
+      "spook.copyDashboardCardYaml",
+      "spook.duplicateDashboardCard",
+      "spook.moveDashboardCardDown",
+      "spook.moveDashboardCardTo",
+      "spook.moveDashboardCardUp",
+    ],
+  );
+});

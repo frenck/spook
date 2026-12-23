@@ -9,7 +9,6 @@ import {
   Range,
   Selection,
   window,
-  workspace,
   type TextDocument,
 } from "vscode";
 import { cardTransfer } from "./transfer.ts";
@@ -119,12 +118,6 @@ export function registerDashboardEditing(
       }
     } else if (operation !== "copy") {
       change = card.edit(operation);
-      if (
-        workspace
-          .getConfiguration("spook.dashboards")
-          .get("reviewCardEdits", false)
-      )
-        title = t(actions[operation][1]);
     }
     if (change) {
       const { start, end, text, cursor } = change;

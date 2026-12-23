@@ -38,7 +38,7 @@ function host(id = "light.hall") {
   workspace.isTrusted = true;
   window.activeTextEditor = undefined;
   const state = {
-    includeManaged: undefined as boolean | undefined,
+    askHome: undefined as boolean | undefined,
     queries: [] as string[],
     searchRequests: [] as object[],
     registry: undefined as
@@ -70,10 +70,9 @@ function host(id = "light.hall") {
   };
   workspace.getConfiguration = (section: string) => ({
     get(key: string, fallback: boolean) {
-      assert.equal(section, "spook");
-      assert.equal(key, "references.includeManaged");
-      assert.equal(fallback, false);
-      return state.includeManaged ?? fallback;
+      assert.equal(section + "." + key, "spook.checks.askHome");
+      assert.equal(fallback, true);
+      return state.askHome ?? fallback;
     },
   });
   const linkedDoc = {
@@ -532,9 +531,8 @@ test("failed blueprint metadata keeps mentions and stale metadata never opens a 
   assert.deepEqual(stale.titles, []);
 });
 
-test("linked Find All References adds managed and X-ray impact locations after opting in", async () => {
+test("linked Find All References adds managed and X-ray impact locations by default", async () => {
   const h = host();
-  h.state.includeManaged = true;
   let collected = false;
   h.state.afterRead = () => {
     collected = true;
@@ -590,16 +588,10 @@ test("Find All References reports partial results when impact returns fewer loca
   ]);
 });
 
-test("linked provider skips network reads by default, on opt-out and without trust", async () => {
-  for (const mode of [
-    "default",
-    "disabled",
-    "untrusted",
-    "cancelled",
-    "managed",
-  ]) {
+test("linked provider skips network reads when the home is not asked and without trust", async () => {
+  for (const mode of ["disabled", "untrusted", "cancelled", "managed"]) {
     const h = host();
-    if (mode !== "default") h.state.includeManaged = mode !== "disabled";
+    if (mode === "disabled") h.state.askHome = false;
     if (mode === "untrusted") workspace.isTrusted = false;
     if (mode === "cancelled") h.input.cancelled = true;
     if (mode === "managed") h.linkedDoc.uri.scheme = "spook";
@@ -621,11 +613,10 @@ test("linked provider never searches for unrecognized IDs or from stale catalog 
     "trust",
   ]) {
     const h = host();
-    h.state.includeManaged = true;
     if (change === "unknown") h.state.catalog = ["light.other"];
     if (change === "offline") h.state.catalogFailure = true;
     h.state.afterCatalog = () => {
-      if (change === "opt-out") h.state.includeManaged = false;
+      if (change === "opt-out") h.state.askHome = false;
       if (change === "source") h.state.linked = false;
       if (change === "home") h.switchHome();
       if (change === "cancelled") h.input.cancelled = true;
@@ -643,7 +634,6 @@ test("linked provider never searches for unrecognized IDs or from stale catalog 
 test("linked provider drops managed results if the link or document changes during search", async () => {
   for (const change of ["source", "version"]) {
     const h = host();
-    h.state.includeManaged = true;
     h.state.afterSearch = () => {
       if (change === "source") h.state.linked = false;
       else h.linkedDoc.version++;
@@ -660,7 +650,6 @@ test("linked provider drops managed results if the link or document changes duri
 test("linked blueprint lookups require a selector-confirmed entity at the cursor", async () => {
   for (const start of [undefined, 28, 14]) {
     const h = host();
-    h.state.includeManaged = true;
     h.state.blueprintInput = true;
     // The ordinary document index reports this ID even for a text input.
     if (start !== undefined) h.state.blueprintEntities.push({ id, start });
@@ -722,7 +711,7 @@ test("managed search only advertises scenes when it requests them from a capable
       prompt: string;
       title: string;
     }) => {
-      assert.equal(title, "Search managed YAML · House");
+      assert.equal(title, "Search Text in Home Files · House");
       assert.equal(prompt.includes("scenes"), supported);
       return "wake";
     };

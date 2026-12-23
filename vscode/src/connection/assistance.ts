@@ -93,9 +93,7 @@ export async function showAssistance(
     .get("disableAIFeatures", false);
   const enabled =
     !aiDisabled &&
-    workspace
-      .getConfiguration("spook.copilot")
-      .get<boolean>("editorTools", true);
+    workspace.getConfiguration("spook.ai").get<boolean>("editorTools", true);
   const { contributes } = context.extension.packageJSON;
   const names = contributes.languageModelTools
     .filter(({ name }: { name: string }) => {
@@ -341,7 +339,7 @@ export async function showAssistance(
         }
         await commands.executeCommand(
           "workbench.action.openSettings",
-          aiDisabled ? "chat.disableAIFeatures" : "spook.copilot.editorTools",
+          aiDisabled ? "chat.disableAIFeatures" : "spook.ai.editorTools",
         );
         return;
       case "trust":

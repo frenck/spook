@@ -181,7 +181,7 @@ export function registerYamlEditor(
       capabilities.set(doc);
       if (
         !source.readScript ||
-        !checkActionsOnEdit() ||
+        !checksNamesAndFields() ||
         !source.sections.some((section) => section.text.includes("script."))
       )
         return;
@@ -314,7 +314,7 @@ export function registerYamlEditor(
     workspace.onDidChangeConfiguration((event) => {
       if (
         event.affectsConfiguration("spook.cleanup") ||
-        event.affectsConfiguration("spook.actions.checkOnEdit")
+        event.affectsConfiguration("spook.checks")
       )
         refreshActions();
     }),
@@ -345,8 +345,8 @@ export function registerYamlEditor(
   };
 }
 
-function checkActionsOnEdit() {
-  return workspace.getConfiguration("spook.actions").get("checkOnEdit", true);
+function checksNamesAndFields() {
+  return workspace.getConfiguration("spook.checks").get("namesAndFields", true);
 }
 
 async function liveDiagnostics(
@@ -356,9 +356,13 @@ async function liveDiagnostics(
   cancelled: () => boolean,
   observe?: (entities: Entity[]) => void,
 ) {
+  if (!checksNamesAndFields()) {
+    observe?.([]);
+    return [];
+  }
+
   const schema = schemasFor(data);
   const local = Array.isArray(source);
-  const enabled = checkActionsOnEdit();
   let watched: Entity[] = [];
   const sections = local ? source : [source];
   const [blueprint, values, actions, support, calls, scripts] =
@@ -369,24 +373,14 @@ async function liveDiagnostics(
       !data.supportsSchemas && !data.supportsPlatforms
         ? []
         : local
-          ? configurationInputProblems(
-              source,
-              schema,
-              cancelled,
-              undefined,
-              enabled,
-            )
-          : inputProblems(source.text, schema, cancelled, undefined, enabled),
-      enabled ? checkActions(sections, data, cancelled) : [],
-      enabled
-        ? checkCapabilities(sections, data, cancelled, (entities) => {
-            watched = entities;
-          }).catch(() => [])
-        : [],
+          ? configurationInputProblems(source, schema, cancelled)
+          : inputProblems(source.text, schema, cancelled),
+      checkActions(sections, data, cancelled),
+      checkCapabilities(sections, data, cancelled, (entities) => {
+        watched = entities;
+      }).catch(() => []),
       callProblems(sections, data, cancelled).catch(() => []),
-      enabled
-        ? scriptInputProblems(sections, data, cancelled).catch(() => [])
-        : [],
+      scriptInputProblems(sections, data, cancelled).catch(() => []),
     ]);
   if (cancelled()) return [];
   observe?.(watched);

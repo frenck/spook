@@ -122,15 +122,11 @@ export class LiveDraft {
     this.changed = changed;
   }
 
-  update(text: string, previewTemplates = true) {
-    this.observe({ text, start: 0, line: 0 }, previewTemplates);
+  update(text: string) {
+    this.updateLinked({ text, start: 0, line: 0 });
   }
 
-  updateLinked(section: Section, previewTemplates = true) {
-    this.observe(section, previewTemplates);
-  }
-
-  private observe(section: Section, previewTemplates: boolean) {
+  updateLinked(section: Section) {
     function position({
       line,
       endLine,
@@ -186,7 +182,6 @@ export class LiveDraft {
       .filter((note) => !ambiguous(note))
       .map((note) => ({ ...note, ...position(note) }));
     for (const observer of observations) {
-      if (!previewTemplates && observer.type === "render_template") continue;
       if (ambiguous(observer)) continue;
       const key = JSON.stringify([observer.type, observer.fields]);
       const match = wanted.get(key);

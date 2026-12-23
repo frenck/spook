@@ -193,7 +193,7 @@ test("old snapshots and commands expire on loss of trust, session replacement, c
   }
 });
 
-test("revoking linked references removes only linked reports even for identical evidence", async () => {
+test("no longer asking the home removes only linked reports even for identical evidence", async () => {
   const h = host();
   const [{ uri: managed }] = h.report();
   const [{ uri: linked }] = h.report(target, true);
@@ -204,7 +204,7 @@ test("revoking linked references removes only linked reports even for identical 
   assert.equal(h.read(linked), h.read(managed));
   workspace.changed({
     affectsConfiguration: (setting: string) =>
-      setting === "spook.references.includeManaged",
+      setting === "spook.checks.askHome",
   });
   assert.equal(h.read(linked), "");
   assert.deepEqual(h.lenses(linked), []);

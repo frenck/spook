@@ -43,10 +43,13 @@ test("typing on before the edit lands does not lose the move", async () => {
   assert.equal(await type("a: {¦{}}", { refuse }), "a: >\n  {{ st}}");
 });
 
-test("the setting turns it off", async () => {
-  settings.set("spook.templates.startOnNewLine", false);
+test("one setting turns every new line off", async () => {
+  settings.set("spook.typing.newLines", false);
   try {
     assert.equal(await type("a: {¦{}}"), "a: {{}}");
+    assert.equal(await type("to: ¦-", { typed: "-" }), "to: -");
+    assert.equal(await type("to: home¦,", { typed: "," }), "to: home,");
+    assert.equal(await type("a: ¦|", { typed: "|" }), "a: |");
   } finally {
     settings.clear();
   }
@@ -91,16 +94,6 @@ test("a space typed before the edit lands moves along", async () => {
   assert.deepEqual(executed, ["editor.action.triggerSuggest"]);
 });
 
-test("lists and templates have their own setting", async () => {
-  settings.set("spook.yaml.startListOnNewLine", false);
-  try {
-    assert.equal(await type("to: ¦-", { typed: "-" }), "to: -");
-    assert.equal(await type("a: {¦{}}"), moved);
-  } finally {
-    settings.clear();
-  }
-});
-
 test("a comma behind a value makes it a list, with suggestions", async () => {
   assert.equal(
     await type("entity_id: light.one¦,", { typed: "," }),
@@ -126,15 +119,6 @@ test("the space people type behind a comma is not doubled", async () => {
   // Only that first one.
   await editor.typed(" ", list.length, true);
   assert.equal(editor.text(), list + " ");
-});
-
-test("the comma has its own setting", async () => {
-  settings.set("spook.yaml.startListOnComma", false);
-  try {
-    assert.equal(await type("to: home¦,", { typed: "," }), "to: home,");
-  } finally {
-    settings.clear();
-  }
 });
 
 for (const [marked, result] of [
@@ -187,13 +171,7 @@ test("what people type behind | still ends up right", async () => {
   assert.equal(list.text(), "a: |\n  - ");
 });
 
-test("the text has its own setting, and keeps a sign typed fast", async () => {
+test("a text keeps a sign typed fast", async () => {
   const refuse = (text: string) => text + "-";
   assert.equal(await type("a: ¦|", { typed: "|", refuse }), "a: |-\n  ");
-  settings.set("spook.yaml.startTextOnNewLine", false);
-  try {
-    assert.equal(await type("a: ¦|", { typed: "|" }), "a: |");
-  } finally {
-    settings.clear();
-  }
 });

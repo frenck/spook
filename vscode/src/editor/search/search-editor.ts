@@ -441,7 +441,7 @@ export function registerSearch(
         : "";
     const query = (
       await window.showInputBox({
-        title: t("Search managed YAML") + " · " + remote.name,
+        title: t("Search Text in Home Files") + " · " + remote.name,
         prompt: remote.client.result.capabilities.includes(
           "editor.search_scenes",
         )
@@ -531,12 +531,10 @@ export function registerSearch(
     return locations;
   }
 
-  function optedIn() {
+  function asksHome() {
     return (
       workspace.isTrusted &&
-      workspace
-        .getConfiguration("spook")
-        .get<boolean>("references.includeManaged", false) === true
+      workspace.getConfiguration("spook.checks").get("askHome", true)
     );
   }
 
@@ -593,7 +591,7 @@ export function registerSearch(
           !doc.isClosed &&
           doc.version === version &&
           current() === remote &&
-          optedIn();
+          asksHome();
         if (!active()) return;
         const offset = doc.offsetAt(position);
         const source = await sources.linked.at(doc, offset);

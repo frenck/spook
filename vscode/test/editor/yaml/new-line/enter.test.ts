@@ -159,9 +159,9 @@ test("a list goes on with the next item, until one stays empty", async () => {
   // The first item is not there yet.
   assert.equal(await enter("a:\n  - ¦\n"), "a:\n  - \n  \n");
 
-  settings.set("spook.yaml.continueLists", false);
+  settings.set("spook.typing.newLines", false);
   assert.equal(await enter(list), list.replace("¦", "\n    "));
-  settings.delete("spook.yaml.continueLists");
+  settings.delete("spook.typing.newLines");
 });
 
 // Type a dash at ¦.

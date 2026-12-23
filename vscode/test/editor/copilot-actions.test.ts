@@ -263,7 +263,7 @@ test("offer a checked proposal from a diagnostic or the editor without sending t
 });
 test("an automation timeline opens locally, without a chat request", async () => {
   const { state, ask } = host();
-  state.choice = "Explore Automation Timeline";
+  state.choice = "Simulate a Restart, Reload or Second Trigger";
   const executed: string[] = [];
   commands.executeCommand = (name: string) => executed.push(name);
   await ask();

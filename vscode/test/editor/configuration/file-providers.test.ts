@@ -47,7 +47,7 @@ hooks.deregister();
 
 function host() {
   const events = new Set<(event: unknown) => void>();
-  const settings = new Map<string, boolean>();
+  let format = "all";
   const selected: string[] = [];
   const optOut = new Set<string>();
   const associations = new Map<string, Record<string, string>>();
@@ -68,25 +68,24 @@ function host() {
   const active = new Set<string>();
   const history: string[] = [];
   workspace.getConfiguration = (section: string, uri: { path: string }) => ({
-    get(key: string, fallback: boolean) {
+    get(key: string, fallback: unknown) {
       if (section === "files" && key === "associations")
         return associations.get(uri.path) ?? fallback;
       if (section === "spook.yaml" && key === "autoSelectLanguage")
         return !optOut.has(uri.path);
-      assert.equal(section + "." + key, "spook.yaml.registerFileFormatter");
-      return settings.get(uri.path) ?? fallback;
+      assert.equal(section + "." + key, "spook.yaml.format");
+      return format;
     },
   });
   workspace.onDidChangeConfiguration = (listener: (event: unknown) => void) => {
     events.add(listener);
     return { dispose: () => events.delete(listener) };
   };
-  function change(path: string, enabled: boolean) {
-    settings.set(path, enabled);
+  function change(value: string) {
+    format = value;
     for (const event of events)
       event({
-        affectsConfiguration: (key: string, uri: { path: string }) =>
-          key === "spook.yaml.registerFileFormatter" && uri.path === path,
+        affectsConfiguration: (key: string) => key === "spook.yaml.format",
       });
   }
   for (const kind of ["Document", "DocumentRange"]) {
@@ -131,7 +130,7 @@ function host() {
   };
 }
 
-test("folder settings toggle both local formatters without touching managed drafts", () => {
+test("the setting toggles both local formatters without touching managed drafts", () => {
   const { providers, history, active, events, change, open } = host();
   const registered = new Set<string>();
   commands.registerCommand = (id: string) => {
@@ -143,9 +142,7 @@ test("folder settings toggle both local formatters without touching managed draf
     () => undefined,
     {} as Parameters<typeof registerFormatting>[2],
   );
-  change("two", false);
   const { doc, source } = open("one");
-  open("two");
   assert.deepEqual(
     [...active],
     [
@@ -156,21 +153,15 @@ test("folder settings toggle both local formatters without touching managed draf
     ],
   );
   providers.update(doc, source);
-  change("one", true);
+  // Without templates it is still a formatter.
+  change("yaml");
   assert.equal(history.length, 4);
-  change("two", true);
-  change("one", false);
-  assert.deepEqual(
-    [...active],
-    [
-      "spook/Document",
-      "spook/DocumentRange",
-      "two/Document",
-      "two/DocumentRange",
-    ],
-  );
+  change("off");
+  assert.deepEqual([...active], ["spook/Document", "spook/DocumentRange"]);
+  change("all");
+  assert.equal(active.size, 4);
   providers.remove(doc);
-  change("one", true);
+  change("yaml");
   assert.equal(history.length, 6);
   providers.dispose();
   assert.equal(events.size, 0);
@@ -186,7 +177,7 @@ test("folder refresh can reuse the provider set and stop tracking unrecognized f
   open("old");
   providers.dispose();
   const { doc } = open("new");
-  change("old", true);
+  change("yaml");
   assert.deepEqual([...active], ["new/Document", "new/DocumentRange"]);
   providers.update(doc, undefined);
   assert.equal(active.size, 0);
@@ -195,7 +186,7 @@ test("folder refresh can reuse the provider set and stop tracking unrecognized f
 
 test("recognized files default to Home Assistant YAML once per document independently of the formatter", () => {
   const { providers, open, selected, change } = host();
-  change("configuration.yaml", false);
+  change("off");
   const { doc, source } = open("configuration.yaml");
   providers.remove(doc);
   providers.update(doc, source);

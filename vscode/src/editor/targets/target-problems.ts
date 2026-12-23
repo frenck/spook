@@ -162,7 +162,7 @@ export function registerTargetProblems(
   }
   function schedule(doc: TextDocument) {
     clear(doc);
-    if (!workspace.getConfiguration("spook.targets").get("checkOnEdit", true))
+    if (!workspace.getConfiguration("spook.checks").get("namesAndFields", true))
       return;
     timers.set(
       doc,
@@ -230,7 +230,7 @@ export function registerTargetProblems(
       if (contentChanges.length) draftChanged(document);
     }),
     workspace.onDidChangeConfiguration((event) => {
-      if (event.affectsConfiguration("spook.targets.checkOnEdit")) refresh();
+      if (event.affectsConfiguration("spook.checks.namesAndFields")) refresh();
     }),
     window.onDidChangeWindowState((state) => {
       if (state.focused) refresh();

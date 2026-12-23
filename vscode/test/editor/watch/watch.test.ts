@@ -10,7 +10,8 @@ import type { HomeData } from "../../../src/editor/home/home-data.ts";
 const api =
   "data:text/javascript," +
   encodeURIComponent(`
-  export const window={}, commands={}, workspace={}, languages={}, env={}, Uri={}, ColorThemeKind={}, TreeItemCollapsibleState={};
+  export const window={}, commands={}, workspace={}, languages={}, env={}, ColorThemeKind={}, TreeItemCollapsibleState={};
+  export class Uri {}
   export class ThemeIcon {}
   export class DocumentDropEdit {}
   export class DataTransferItem {}
@@ -25,7 +26,7 @@ const api =
     dispose(){}
   }
 `);
-const { window, commands, workspace } = await import(api);
+const { window, commands, workspace, Uri } = await import(api);
 const hooks = registerHooks({
   resolve(specifier, ctx, next) {
     return specifier === "vscode"
@@ -345,6 +346,25 @@ test("watch decodes the whole scalar at a linked cursor and preserves explicit f
     })),
   );
   assert.equal(h.storage.size, 0);
+});
+
+test("the right-click menu watches the template in its own file only", async () => {
+  const text = "message: '{{ 1 }}'";
+  const h = host(text, 80);
+  h.visible(true);
+  window.activeTextEditor.selection = selection(80 + text.indexOf("{{"));
+  const file = (address: string) =>
+    Object.assign(new Uri(), { toString: () => address });
+
+  const add = h.handlers["spook.watchTemplate"];
+  await add(file("file:///other.yaml"));
+  assert.equal(h.feeds.length, 0);
+
+  await add(file("file:///test.yaml"));
+  assert.deepEqual(
+    h.feeds.map((feed) => feed.fields),
+    [{ template: "{{ 1 }}", strict: true, report_errors: true, timeout: 1 }],
+  );
 });
 
 test("reject malformed and stale watch actions before asking to send", async () => {

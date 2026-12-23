@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { registerHooks } from "node:module";
 import test from "node:test";
 import type { ExtensionContext, LanguageModelTool } from "vscode";
+import { settings } from "../settings.ts";
 import manifest from "../../package.json" with { type: "json" };
 
 const api =
@@ -159,7 +160,7 @@ const yaml =
   "- triggers: []\n  actions:\n    - action: light.turn_on\n      target:\n        entity_id: light.private";
 test("editor tools default on in trusted contexts and request confirmation", async () => {
   const { tools, subscriptions } = await host(yaml);
-  const { languageModelTools: entries, configuration } = manifest.contributes;
+  const { languageModelTools: entries } = manifest.contributes;
   assert.deepEqual(
     [...tools.keys()],
     entries.map((e) => e.name),
@@ -167,7 +168,7 @@ test("editor tools default on in trusted contexts and request confirmation", asy
   for (const entry of entries) {
     assert.match(
       entry.when,
-      /^isWorkspaceTrusted && !config\.chat\.disableAIFeatures && config\.spook\.copilot\.editorTools && /,
+      /^isWorkspaceTrusted && !config\.chat\.disableAIFeatures && config\.spook\.ai\.editorTools && /,
     );
     assert.equal(entry.inputSchema.additionalProperties, false);
     if (
@@ -184,8 +185,8 @@ test("editor tools default on in trusted contexts and request confirmation", asy
     );
     assert.ok(prepared?.confirmationMessages);
   }
-  const setting = configuration.properties["spook.copilot.editorTools"];
-  assert.equal(setting.default, true);
+  const setting = settings["spook.ai.editorTools"];
+  assert.equal(setting?.default, true);
   assert.equal(setting.scope, "application");
   subscriptions.forEach((d) => d.dispose());
   assert.equal(tools.size, 0);

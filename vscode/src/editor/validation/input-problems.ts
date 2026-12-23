@@ -53,15 +53,8 @@ export function inputProblems(
   schema: Schema,
   cancelled: () => boolean,
   offset?: number,
-  checkKeys = true,
 ) {
-  return checkInputs(
-    text,
-    schema,
-    cancelled,
-    checkKeys ? "all" : "values",
-    offset,
-  );
+  return checkInputs(text, schema, cancelled, "all", offset);
 }
 
 export function configurationInputProblems(
@@ -69,15 +62,8 @@ export function configurationInputProblems(
   schema: Schema,
   cancelled: () => boolean,
   offset?: number,
-  checkKeys = true,
 ) {
-  return checkInputs(
-    sections,
-    schema,
-    cancelled,
-    checkKeys ? "all" : "values",
-    offset,
-  );
+  return checkInputs(sections, schema, cancelled, "all", offset);
 }
 
 async function checkInputs(

@@ -46,7 +46,6 @@ actions:
 
 test("value checks ignore invalid drafts, dynamic values, non-action mappings and blueprints", async () => {
   const step = "{action: light.turn_on, data: {brightness_pct: 101}}";
-  let requests = 0;
   for (const text of [
     `sequence: [${step}`,
     `variables: ${step}`,
@@ -57,21 +56,8 @@ test("value checks ignore invalid drafts, dynamic values, non-action mappings an
       (value) => `action: ${step.replace("101", value)}`,
     ),
   ]) {
-    assert.deepEqual(
-      await inputProblems(
-        text,
-        async () => {
-          requests++;
-          return fields;
-        },
-        active,
-        undefined,
-        false,
-      ),
-      [],
-    );
+    assert.deepEqual(await inputProblems(text, async () => fields, active), []);
   }
-  assert.equal(requests, 0);
 });
 
 function script(count: number) {

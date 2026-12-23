@@ -57,7 +57,7 @@ async function copyLink(page, home, prompt) {
   });
   try {
     await page.evaluate(() => navigator.clipboard.writeText(""));
-    await runCommand(page, "Spook: Copy YAML Dashboard Link");
+    await runCommand(page, "Spook: Copy Saved Dashboard Link");
     if (prompt) {
       await picker
         .getByText(/Enter the Home Assistant address/)

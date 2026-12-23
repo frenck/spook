@@ -141,7 +141,6 @@ export function register(context: ExtensionContext, host: ConnectionHost) {
     ].join("\n");
   }
 
-  let openedDocuments = false;
   let firstConnection = true;
   function display(remote?: Remote) {
     updateDetails(remote);
@@ -224,25 +223,7 @@ export function register(context: ExtensionContext, host: ConnectionHost) {
     if (folder?.root.scheme === "spook-config" && remote?.home === folder.home)
       status.hide();
     else status.show();
-    const ready = commands.executeCommand(
-      "setContext",
-      "spook.connected",
-      !!remote,
-    );
-    // Reveal Documents once. Reconnecting should preserve the active view.
-    if (remote && remote.home !== folder?.home && !openedDocuments) {
-      void Promise.resolve(ready)
-        .then(async () => {
-          if (openedDocuments || session.current !== remote) return;
-          openedDocuments = true;
-          await commands.executeCommand("spook.home.focus", {
-            preserveFocus: true,
-          });
-        })
-        .catch(() => {
-          openedDocuments = false;
-        });
-    }
+    void commands.executeCommand("setContext", "spook.connected", !!remote);
   }
 
   async function choose(kind?: DocumentKind) {
@@ -370,15 +351,8 @@ export function register(context: ExtensionContext, host: ConnectionHost) {
         session.current ? "spook.home.focus" : "spook.entities.focus",
       );
     }),
-    ...Object.entries({
-      showAutomationRuns: "automationRuns",
-      showDiagnostics: "diagnostics",
-      showOutline: "documentOutline",
-      showActions: "actions",
-    }).map(([command, view]) =>
-      commands.registerCommand("spook." + command, () =>
-        commands.executeCommand("spook." + view + ".focus"),
-      ),
+    commands.registerCommand("spook.showOutline", () =>
+      commands.executeCommand("spook.documentOutline.focus"),
     ),
     commands.registerCommand("spook.openHomeTab", () => {
       if (session.current)
@@ -409,13 +383,6 @@ export function register(context: ExtensionContext, host: ConnectionHost) {
     }),
     commands.registerCommand("spook.connect", () => connect()),
     commands.registerCommand("spook.disconnect", () => disconnect()),
-    commands.registerCommand("spook.checkCompatibility", async () => {
-      const remote = await select();
-      if (remote)
-        void window.showInformationMessage(
-          t("Compatible · {0}", details(remote).replaceAll("\n", " · ")),
-        );
-    }),
   );
   const { updateLiveHome, depart, hasDrafts, assistanceContext } =
     registerDocuments(

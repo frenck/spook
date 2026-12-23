@@ -27,10 +27,12 @@ await workbench(testHome, async ({ home, page, command, status, picker }) => {
   await status("Test Home");
 
   // A device can be searchable even when the home exposes no entity for it.
-  await command("Search Home Assistant");
+  await command("Search Devices, Areas and Entities");
   const input = picker.locator("input").first();
   await picker
-    .getByText("Search Home Assistant · Test Home", { exact: true })
+    .getByText("Search Devices, Areas and Entities · Test Home", {
+      exact: true,
+    })
     .waitFor();
   await input.fill("Empty hub");
   await input.press("Enter");

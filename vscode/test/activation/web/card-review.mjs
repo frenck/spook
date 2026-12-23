@@ -1,8 +1,9 @@
 import assert from "node:assert/strict";
 import { expect } from "playwright/test";
+import { chooseFix } from "../review.mjs";
 import { browserDashboard, dashboard } from "./home/dashboard.mjs";
 
-export async function checkCardReview(page, command, picker, home) {
+export async function checkCardReview(page, picker, home) {
   const lines = page.locator(".monaco-editor .view-line:visible");
   const name = "name: Open kitchen";
   const card = lines.filter({ hasText: name });
@@ -15,7 +16,7 @@ export async function checkCardReview(page, command, picker, home) {
 
   for (const answer of ["Cancel", "Apply"]) {
     await card.click();
-    await command("Copy Dashboard Card To…");
+    await chooseFix(page, "Copy Card To…");
     await picker
       .locator(".monaco-list-row:visible")
       .filter({ hasText: "Garden" })

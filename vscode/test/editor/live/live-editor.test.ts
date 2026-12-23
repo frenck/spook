@@ -313,25 +313,28 @@ actions:
   return { left, right, show, live, connect };
 }
 
-test("results-only Live Checks announces pending subscriptions but not notes or template previews", async () => {
+test("results-only Live Checks lists what is still waiting and notes but not template previews", async () => {
   const { left, live, connect } = splitAutomation("results");
   window.activeTextEditor = left;
   const messages: string[] = [];
   window.showInformationMessage = (message: string) => messages.push(message);
-  const waiting = "Waiting for live trigger or condition results.";
+  const rows: string[] = [];
+  window.showQuickPick = (items: { label: string }[]) => {
+    rows.push(...items.map(({ label }) => label));
+  };
   const empty = "No live trigger or condition checks to show here.";
   for (const [text, expected] of [
     [
       "triggers:\n  - trigger: state\n    entity_id: binary_sensor.hall",
-      waiting,
+      "Line 2 · Trigger listening for changes",
     ],
     [
       "conditions:\n  - condition: state\n    entity_id: sensor.mode\n    state: night",
-      waiting,
+      "Line 2 · Condition waiting for a result",
     ],
     [
       'conditions:\n  - condition: template\n    value_template: "{{ private_variable }}"',
-      empty,
+      "Line 2 · No live verdict",
     ],
     [
       `actions:\n  - action: light.turn_on\n    data:\n      brightness_pct: "{{ states('sensor.lux') }}"`,
@@ -343,7 +346,11 @@ test("results-only Live Checks announces pending subscriptions but not notes or 
     connect();
     await Promise.resolve();
     await commands["spook.showLiveChecks"]();
-    assert.deepEqual(messages.splice(0), [expected], text);
+    assert.deepEqual(
+      [...rows.splice(0), ...messages.splice(0)],
+      [expected],
+      text,
+    );
     live.changeHome();
   }
 });

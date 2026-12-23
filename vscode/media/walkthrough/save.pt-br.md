@@ -12,4 +12,4 @@ O **salvamento manual ou automático** grava diretamente no arquivo. Em um espa�
 
 Em um espaço de trabalho confiável, a validação e as verificações de templates são automáticas por padrão. O Spook envia as edições não salvas à casa conectada para validação. As verificações de templates incluem comentários no rascunho gerenciado ou nas seções compatíveis de automações e scripts de arquivos vinculados ou remotos. Essas verificações não salvam seu trabalho nem executam ações.
 
-Para mudar para verificações manuais, procure `@ext:frenck.spook checkOnEdit` nas configurações. Desative `spook.validation.checkOnEdit` e `spook.templates.checkOnEdit`.
+Para mudar para verificações manuais, desative `spook.checks.askHome` nas configurações.

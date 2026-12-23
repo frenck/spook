@@ -80,7 +80,6 @@ function host(home = "https://home.example/", desktop = true, saved = true) {
     responses,
     state,
     show: handlers.get("spook.details")!,
-    testConnection: handlers.get("spook.testConnection")!,
   };
 }
 
@@ -118,14 +117,14 @@ test("retesting reports reduced access without raw failures or stale identity", 
   const h = host(studioHome);
   h.responses["auth/current_user"] = { name: "Lee", is_admin: false };
   delete h.responses.get_config;
-  await h.testConnection();
+  await h.show();
   assert.match(h.html(), /Not an administrator/);
   assert.match(h.html(), /Connection test failed/);
   assert.doesNotMatch(h.html(), /private|signOut|studio-code-server.invalid/);
   await h.send("signOut");
   assert.deepEqual(h.executed, []);
   delete h.responses["auth/current_user"];
-  await h.testConnection();
+  await h.send("test");
   assert.match(h.html(), /Permissions unverified/);
   assert.doesNotMatch(h.html(), /Lee|private/);
 });

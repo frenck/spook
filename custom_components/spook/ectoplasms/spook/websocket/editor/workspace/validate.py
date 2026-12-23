@@ -17,7 +17,7 @@ from homeassistant.helpers.validation_errors import (
 
 from ......base.websocket import AbstractSpookWebSocketCommand
 from ......dashboards.lifecycle import check_config
-from ......writing.config_views import async_check_config
+from ......writing.config_views import async_check_config, draft_key
 from ......writing.editor_lint import editor_lint
 from ....editor.session import VALIDATE, editor_request
 
@@ -100,7 +100,8 @@ class SpookWebSocketCommand(AbstractSpookWebSocketCommand):
     admin_only = True
     schema = {
         vol.Required("kind"): vol.In(("automation", "script", "dashboard", "scene")),
-        vol.Required("key"): vol.All(str, vol.Length(min=1)),
+        # Left out for a new draft, which has no ID until it is saved.
+        vol.Optional("key"): vol.All(str, vol.Length(min=1)),
         vol.Required("config"): dict,
     }
 
@@ -114,7 +115,9 @@ class SpookWebSocketCommand(AbstractSpookWebSocketCommand):
         """Recheck the session after Home Assistant has finished validating."""
         with editor_request(hass, connection, msg["id"]) as check:
             check()
-            issues = await _issues(hass, msg["kind"], msg["key"], msg["config"])
+            kind, config = msg["kind"], msg["config"]
+            key = msg.get("key") or draft_key(kind, config)
+            issues = await _issues(hass, kind, key, config)
             check()
             result = [
                 {

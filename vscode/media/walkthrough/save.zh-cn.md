@@ -12,4 +12,4 @@
 
 在受信任的工作区中，默认启用自动验证和模板检查。Spook 会将未保存的编辑内容发送到已连接的家庭进行验证。模板检查包括受管理草稿中的注释，以及已关联文件或远程文件中受支持的自动化和脚本部分中的注释。这些检查不会保存你的工作，也不会执行动作。
 
-若要改为手动检查，请在设置中搜索 `@ext:frenck.spook checkOnEdit`，关闭 `spook.validation.checkOnEdit` 和 `spook.templates.checkOnEdit`。
+若要改为手动检查，请在设置中关闭 `spook.checks.askHome`。

@@ -119,8 +119,15 @@ export function registerIconChange(
   current: () => Remote | undefined,
   lookup: (uri: Uri) => Draft | undefined,
   homeData: () => HomeData | undefined,
+  changeDashboard: (source?: ExplorerFile | Uri) => Promise<void>,
   refresh?: () => void,
 ) {
+  function isDashboard(source?: ExplorerFile | Uri) {
+    if (source && "ref" in source) return source.ref.kind === "dashboard";
+    const uri = source ?? window.activeTextEditor?.document.uri;
+    return !!uri && lookup(uri)?.kind === "dashboard";
+  }
+
   async function change(source?: ExplorerFile | Uri) {
     const remote = current();
     if (!remote?.client.result.capabilities.includes("editor.change_icon")) {
@@ -183,6 +190,7 @@ export function registerIconChange(
     commands.registerCommand(
       "spook.changeIcon",
       async (source?: ExplorerFile | Uri) => {
+        if (isDashboard(source)) return changeDashboard(source);
         try {
           return await change(source);
         } catch (error) {

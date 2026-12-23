@@ -267,27 +267,16 @@ test("hosts ignoring the prompt still support cancellation and discard stale cre
   assert.deepEqual(executed, []);
 });
 
-for (const folders of [undefined, [{ name: "configuration" }]]) {
-  test(`Explorer opens Home Assistant once ${folders ? "with" : "without"} local files`, async (t) => {
-    workspace.workspaceFolders = folders;
-    t.after(() => {
-      delete workspace.workspaceFolders;
-    });
-    const { explorer } = start();
-    await Promise.resolve();
-    assert.deepEqual(explorer, [{ preserveFocus: true }]);
-    session.display(undefined);
-    session.display(session.current);
-    await Promise.resolve();
-    assert.deepEqual(explorer, [{ preserveFocus: true }]);
-  });
-}
-
-test("a connection that disappeared before Explorer became available leaves the sidebar alone", async () => {
+test("the sidebar only opens when asked, not after connecting", async () => {
   const { explorer } = start();
-  session.current = undefined;
-  await Promise.resolve();
-  assert.deepEqual(explorer, []);
+  session.display(undefined);
+  session.display(session.current);
+  await commands.executeCommand("spook.connect");
+  await new Promise((resolve) => setImmediate(resolve));
+  assert.equal(explorer.length, 0);
+
+  await commands.executeCommand("spook.showPanel");
+  assert.equal(explorer.length, 1);
 });
 
 test("only explicit Connect enters the workspace, once per concurrent selection", async () => {

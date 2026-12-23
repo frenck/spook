@@ -11,7 +11,7 @@ Already use YAML files? Link your configuration folder to edit the original file
 
 ## Get started
 
-1. Open the Command Palette with **Ctrl+Shift+P** or **⇧⌘P** on macOS and run **Spook: Open…**.
+1. Open the Command Palette with **Ctrl+Shift+P** or **⇧⌘P** on macOS and run **Spook: Open by Name…**.
 2. Enter your Home Assistant address and sign in as an administrator. Connected editing requires the Spook integration. If it’s missing, Spook can guide you through setup.
 3. Pick an automation, script, scene or dashboard by name. Edit your draft, then use **Spook: Compare with Saved** to review the changes. **Ctrl+S** or **⌘S** saves to Home Assistant. Auto Save keeps your draft local.
 
@@ -37,9 +37,9 @@ Open a repair or log entry and choose **Fix with Copilot…** to put an editable
 
 For a proposed edit, choose **Spook: Ask Copilot…** → **Propose a fix for review**. Select the range to replace first, or leave the selection empty for a whole document. When Copilot uses `#spookStageProposal`, choose **Review** to compare the diff and local findings before applying. For a code block in Chat, use **Spook: Review YAML Proposal from Clipboard…**. Remote configuration files are preview-only.
 
-To explore what happens if Home Assistant restarts during a delay, place the cursor in an automation and run **Spook: Explore Automation Timeline…**. This works locally without Copilot.
+To explore what happens if Home Assistant restarts during a delay, place the cursor in an automation and run **Spook: Simulate a Restart, Reload or Second Trigger…**. This works locally without Copilot.
 
-Editor tools are enabled by default in trusted workspaces. Spook requests confirmation through VS Code before sharing a summary. Turn off `spook.copilot.editorTools` in User Settings to disable them. Try “Check this proposed change without editing the file” with `#spookValidateProposal`, or open a recorded run and ask “Where did this stop?” with `#spookTrace`.
+Editor tools are enabled by default in trusted workspaces. Spook requests confirmation through VS Code before sharing a summary. Turn off `spook.ai.editorTools` in User Settings to disable them. Try “Check this proposed change without editing the file” with `#spookValidateProposal`, or open a recorded run and ask “Where did this stop?” with `#spookTrace`.
 
 In sessions that support subagents, Copilot can ask **Home Assistant by Spook** for an independent review of a complex change or failure. You can also select the specialist directly in the agent picker. Run **Spook: AI Assistance…** to preview workflows such as `/spook-review`, check tool availability or set up live access through MCP. With a home connected, choose **Spook agent tools** to inspect what that home permits. MCP settings and Copilot tool selection can narrow the list further.
 

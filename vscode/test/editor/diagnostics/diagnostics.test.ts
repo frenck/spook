@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { registerHooks } from "node:module";
 import test, { mock } from "node:test";
 import type { ExtensionContext, TreeItem } from "vscode";
+import titles from "../../../package.nls.json" with { type: "json" };
 import type { Remote } from "../../../src/connection/session.ts";
 import { useDutch } from "../../dutch.ts";
 import { issues, logs, translations } from "./fixtures.ts";
@@ -67,6 +68,18 @@ function gate<T>() {
   let release!: (value: T) => void;
   const promise = new Promise<T>((resolve) => (release = resolve));
   return { promise, release };
+}
+
+// The time ranges are behind a row of the filter list.
+function filterByTime(
+  h: ReturnType<typeof host>,
+  choose = vscode.window.showQuickPick,
+) {
+  vscode.window.showQuickPick = async (choices: { action: string }[]) => {
+    vscode.window.showQuickPick = choose;
+    return choices.find((choice) => choice.action === "time");
+  };
+  return h.command("spook.filterDiagnostics")();
 }
 
 function host(
@@ -481,6 +494,9 @@ test("click commands from before a home switch do nothing", async () => {
   await h.command("spook.showDiagnostic")(generation, kind, id);
   assert.deepEqual(h.opened, []);
   assert.match(h.messages[0], /no longer in the list/);
+  // The message sends people to a command, so that command has to exist.
+  const refresh = titles["command.spook.refreshDiagnostics"];
+  assert.ok(h.messages[0].includes(`Use ${refresh} to`), h.messages[0]);
 
   await h.command("spook.copyDiagnostic")(row);
   assert.deepEqual(h.clipboard, []);
@@ -724,10 +740,10 @@ test("logs filter by when they last happened, and the period survives other filt
 
     // Cancelling keeps the period, choosing any time drops it.
     h.picks.push(undefined);
-    await h.command("spook.filterDiagnosticsByTime")();
+    await filterByTime(h);
     assert.equal(logsSummary(), "Nothing matches");
     h.picks.push("Any time");
-    await h.command("spook.filterDiagnosticsByTime")();
+    await filterByTime(h);
     assert.equal(logsSummary(), "1 of 2");
     assert.equal(h.view.message, "Filtered: warnings hidden");
   } finally {
@@ -741,8 +757,8 @@ test("a time filter picked for the previous home is not applied to the next", as
   h.show(true);
   await h.settle();
   const choose = gate<{ label: string } | undefined>();
-  vscode.window.showQuickPick = async () => choose.promise;
-  const pending = h.command("spook.filterDiagnosticsByTime")();
+  const pending = filterByTime(h, async () => choose.promise);
+  await h.settle();
   h.update(h.remote("two"));
   await h.settle();
   choose.release({ label: "Last hour", period: "1h" } as { label: string });
@@ -937,7 +953,7 @@ async function nearExpiry() {
   h.show(true);
   await h.settle();
   h.picks.push("Last 15 minutes");
-  await h.command("spook.filterDiagnosticsByTime")();
+  await filterByTime(h);
   return h;
 }
 
@@ -1001,7 +1017,7 @@ test("switching homes, clearing the time range and disposal stop local expiratio
     if (action === "dispose") h.dispose();
     if (action === "clear") {
       h.picks.push("Any time");
-      await h.command("spook.filterDiagnosticsByTime")();
+      await filterByTime(h);
     }
     await h.settle();
     const changes = h.changes.length;
@@ -1164,7 +1180,7 @@ test("time picker previews matching log entries with other filters and no new re
   h.picks.push("Hide warnings");
   await h.command("spook.filterDiagnostics")();
   t.mock.timers.tick(2001);
-  vscode.window.showQuickPick = async (choices: { description?: string }[]) => {
+  await filterByTime(h, async (choices: { description?: string }[]) => {
     assert.deepEqual(
       choices.map((choice) => choice.description),
       [
@@ -1176,8 +1192,7 @@ test("time picker previews matching log entries with other filters and no new re
       ],
     );
     return choices[2];
-  };
-  await h.command("spook.filterDiagnosticsByTime")();
+  });
   assert.equal(h.rows(h.roots()[1]).length, 1);
   assert.equal(h.requests.length, requests);
 });
@@ -1188,13 +1203,12 @@ test("an unavailable log list does not imply zero matches in the time picker", a
   h.update(h.remote("one"));
   h.show(true);
   await h.settle();
-  vscode.window.showQuickPick = async (choices: { description?: string }[]) => {
+  await filterByTime(h, async (choices: { description?: string }[]) => {
     assert.deepEqual(
       choices.map((choice) => choice.description),
       ["Current", undefined, undefined, undefined, undefined],
     );
-  };
-  await h.command("spook.filterDiagnosticsByTime")();
+  });
 });
 
 test("opening a repair keeps its title in the status bar and out of the browser URL", async () => {

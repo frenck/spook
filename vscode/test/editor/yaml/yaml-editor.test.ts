@@ -1,0 +1,112 @@
+import assert from "node:assert/strict";
+import { registerHooks } from "node:module";
+import test from "node:test";
+import type { TextDocument } from "vscode";
+import { homeData } from "../../../src/editor/home/home-data.ts";
+
+// The checks reach many modules, and each of them loads something from VS Code.
+const unused = [
+  ..."CodeAction CodeActionKind CodeActionTriggerKind Color".split(" "),
+  ..."ColorInformation ColorPresentation ColorThemeKind".split(" "),
+  ..."CompletionItem CompletionItemKind CompletionList".split(" "),
+  ..."Disposable DocumentSymbol FileSystemError FileType Hover".split(" "),
+  ..."Location MarkdownString ProgressLocation Selection".split(" "),
+  ..."SelectionRange SemanticTokensBuilder SemanticTokensLegend".split(" "),
+  ..."SnippetString SnippetTextEdit SymbolKind TabInputText".split(" "),
+  ..."TabInputTextDiff TextEdit Uri WorkspaceEdit env".split(" "),
+];
+const api =
+  "data:text/javascript," +
+  encodeURIComponent(`
+  const idle = () => ({dispose() {}});
+  const quiet = (own) => new Proxy(own, {get: (all, name) => all[name] ?? idle});
+  export const DiagnosticSeverity = {Error: 0, Warning: 1, Information: 2};
+  export class Range {constructor(start, end) {this.start = start; this.end = end}}
+  export class Diagnostic {
+    constructor(range, message, severity) {
+      Object.assign(this, {range, message, severity});
+    }
+  }
+  export const published = new Map();
+  export const languages = quiet({
+    createDiagnosticCollection: (name) => ({
+      set: (uri, issues) => published.set(name, issues),
+      delete() {}, clear() {}, dispose() {},
+    }),
+  });
+  export const commands = quiet({});
+  export const window = quiet({visibleTextEditors: [], tabGroups: quiet({all: []})});
+  export const workspace = quiet({textDocuments: []});
+  ${unused.map((name) => `export class ${name} {static from() {}}`).join("\n")}
+`);
+const { published, workspace } = await import(api);
+const hooks = registerHooks({
+  resolve: (name, context, next) =>
+    name === "vscode" ? { url: api, shortCircuit: true } : next(name, context),
+});
+const { registerYamlEditor } =
+  await import("../../../src/editor/yaml/yaml-editor.ts");
+hooks.deregister();
+
+test("with the check of names and fields off, values are not checked either", async () => {
+  const text = `sequence:
+  - action: light.turn_on
+    data: {brightness_pct: 101, brightnes: 1}`;
+  const doc = {
+    uri: { scheme: "spook", toString: () => "spook:/script" },
+    version: 1,
+    isClosed: false,
+    getText: () => text,
+    positionAt: Number,
+  } as unknown as TextDocument;
+  const data = homeData({ request: async <T>() => ({}) as T }, []);
+  let requests = 0;
+  Object.defineProperties(data, {
+    supportsSchemas: { value: true },
+    schema: {
+      value: async () => {
+        requests++;
+        const range = { required: false, minimum: 0, maximum: 100 };
+        return new Map([["brightness_pct", range]]);
+      },
+    },
+  });
+
+  let enabled = true;
+  workspace.getConfiguration = (section: string) => ({
+    get: (key: string, fallback: unknown) =>
+      section + "." + key === "spook.checks.namesAndFields"
+        ? enabled
+        : fallback,
+  });
+  let open!: (doc: TextDocument) => void;
+  workspace.onDidOpenTextDocument = (listener: typeof open) => {
+    open = listener;
+  };
+  registerYamlEditor(
+    { subscriptions: [] } as unknown as Parameters<
+      typeof registerYamlEditor
+    >[0],
+    () =>
+      ({ kind: "script" }) as ReturnType<
+        Parameters<typeof registerYamlEditor>[1]
+      >,
+    () => data,
+    async () => undefined,
+    async () => undefined,
+    {} as Parameters<typeof registerYamlEditor>[5],
+  );
+  async function messages() {
+    published.clear();
+    open(doc);
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    return [...published.values()].flat().map(({ message }) => message);
+  }
+
+  assert.match((await messages()).join("\n"), /brightness_pct.*0.*100/);
+  assert.ok(requests);
+  requests = 0;
+  enabled = false;
+  assert.deepEqual(await messages(), []);
+  assert.equal(requests, 0);
+});

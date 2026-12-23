@@ -161,6 +161,7 @@ export async function checkRestart(run, browser, home, journal) {
         .locator(".editor-actions:visible [aria-label^='Compare with Saved']")
         .first()
         .click();
+      await rows.filter({ hasText: "What Home Assistant has now." }).click();
       await page
         .locator(".tab.active")
         .filter({ hasText: "Saved ↔ Draft" })

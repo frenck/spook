@@ -19,7 +19,7 @@ Saving a file there writes to the filesystem.
 **Open something you created in Home Assistant**
 
 1. Open the Command Palette with **Ctrl+Shift+P** or **⇧⌘P** on macOS and
-   run **Spook: Open…**. You can start in an empty window.
+   run **Spook: Open by Name…**. You can start in an empty window.
 2. Select your home or enter its address. Sign in as a Home Assistant
    administrator in your browser. The document picker opens after sign-in.
 3. Search by name, entity ID or dashboard path. Pick an automation, script
@@ -106,7 +106,7 @@ Opening vscode.dev sends it no ticket, home address or YAML.
 ## Browse Home Assistant documents
 
 Select the house in the Activity Bar or run **Spook: Show Home Assistant
-Documents**. The first pane shows the name of your connected home, such as
+Sidebar**. The first pane shows the name of your connected home, such as
 **Canal House**, or **Home** if no name is available. It lists items managed in Home Assistant whether
 you have a folder open or not. Explorer (⌘⇧E or Ctrl+Shift+E) shows the
 files in your local or remote configuration folder.
@@ -115,7 +115,7 @@ Browse Automations, Scripts, Dashboards and Scenes to edit managed documents.
 Each managed document shows its name and YAML filename. Click to open the same editor
 used by the commands. Use **+** on a folder to create an item, or right-click
 an item to duplicate, rename or delete it. The view can be moved or hidden
-like any other view. **Spook: Show Home Assistant Documents** brings it back.
+like any other view. **Home Assistant: Focus on Home View** brings it back.
 
 Under **Scenes**, select a **Managed** scene to edit its YAML draft, or use
 **Spook: New Scene…** and enter a name and the desired entity states.
@@ -156,7 +156,7 @@ labels. Labels with the same name share a folder. Files without labels stay
 at the top level. Use **Change Labels…** to edit membership. Switch back to
 **Categories** to move files by dragging them.
 
-Search by category name in **Spook: Open…**, **Spook: Open Automation** or
+Search by category name in **Spook: Open by Name…**, **Spook: Open Automation** or
 **Spook: Open Script**. Each picker lists pinned files first, followed by
 up to ten recent files. Names come from the connected home.
 
@@ -233,8 +233,8 @@ automation runs, watch live values or browse the catalog and icons.
 Select the house to edit documents, explore devices and entities, navigate
 the current document and recover local drafts.
 
-The house appears before you connect. Turn off `spook.sidebar.alwaysShow`
-to hide it until needed. Use **Spook: Show Home Assistant Sidebar** to reveal it.
+The house and the ghost appear before you connect. Turn off
+`spook.sidebar.alwaysShow` to hide them until needed. Use **Spook: Show Home Assistant Sidebar** to reveal it.
 You can move any view to another sidebar, hide it, or use its command
 from the keyboard.
 
@@ -246,17 +246,17 @@ For example, run **Home Assistant: Focus on Local Drafts View**, then press **F1
 and choose **Spook: Refresh Local Drafts**. With a draft selected, press
 **Shift+F10** to compare it with the original or resolve a conflict.
 
-| View             | What you can do                                                                                                                                                                                                                           |
-| ---------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Home (your home’s name) | Edit managed automations, scripts, dashboards and scenes. |
-| Devices and Entities | Browse the house, inspect an entity or watch it change.                                                                                                                                                                                   |
-| In This Document | Jump to YAML, check problems, explore targets and open recent runs. Pin the document while working in another editor.                                                                                                                     |
-| Local Drafts     | Open, compare or discard unpublished edits grouped by home, even while disconnected.                                                                                                                                                      |
-| Watch            | Follow pinned entities and selected Jinja templates.                                                                                                                                                                                      |
-| Automation Runs  | Expand an automation to see up to 25 recent runs. Open a trace or use the pencil to edit the automation.                                                                                                                                  |
-| Catalog          | Search triggers, conditions and actions together. Expand a section to browse by integration. Inspect inputs, open documentation, copy an ID or insert a snippet on a matching blank row or empty list. Inserting a snippet never runs it. |
-| Icons            | Search by name or keyword and filter by icon set. Select an icon to preview it, copy its ID or insert it into YAML.                                                                                                                       |
-| Repairs and Logs | Inspect current issues and recent log entries, filter by text or severity, and open Home Assistant for the full details.                                                                                                                  |
+| View                    | What you can do                                                                                                                                                                                                                           |
+| ----------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Home (your home’s name) | Edit managed automations, scripts, dashboards and scenes.                                                                                                                                                                                 |
+| Devices and Entities    | Browse the house, inspect an entity or watch it change.                                                                                                                                                                                   |
+| In This Document        | Jump to YAML, check problems, explore targets and open recent runs. Pin the outline while working in another editor.                                                                                                                     |
+| Local Drafts            | Open, compare or discard unpublished edits grouped by home, even while disconnected.                                                                                                                                                      |
+| Watch                   | Follow pinned entities and selected Jinja templates.                                                                                                                                                                                      |
+| Automation Runs         | Expand an automation to see up to 25 recent runs. Open a trace or use the pencil to edit the automation.                                                                                                                                  |
+| Catalog                 | Search triggers, conditions and actions together. Expand a section to browse by integration. Inspect inputs, open documentation, copy an ID or insert a snippet on a matching blank row or empty list. Inserting a snippet never runs it. |
+| Icons                   | Search by name or keyword and filter by icon set. Select an icon to preview it, copy its ID or insert it into YAML.                                                                                                                       |
+| Repairs and Logs        | Inspect current issues and recent log entries, filter by text or severity, and open Home Assistant for the full details.                                                                                                                  |
 
 **In This Document** shows up to 50 problems for the current document or
 linked section. Select a problem to jump to the exact YAML. For managed
@@ -312,9 +312,10 @@ or runs an action.
 Open Repairs or Logs in the integrated browser using your Spook sign-in.
 Switching homes closes the detail view.
 
-**Filter Logs by Time…** narrows the log to the last 15 minutes,
-hour, six hours or day. Repairs stay visible regardless of age. When the
-source is known, right-click a row to open its integration in Home Assistant.
+Choose **Filter Repairs and Logs…** → **Filter logs by time…** to narrow the
+log to the last 15 minutes, hour, six hours or day. Repairs stay visible
+regardless of age. When the source is known, right-click a row to open its
+integration in Home Assistant.
 When Home Assistant reports a YAML file and line, choose **Open Reported YAML**
 on the row or in the details editor. Spook checks the folders linked to this
 home and opens the line only when one project matches. Without a linked
@@ -384,7 +385,7 @@ Press Enter to inspect the selected entity. Use the buttons on a result
 to open its definition, find references or look it up in Home Assistant.
 The buttons depend on the connected home's capabilities and linked folders.
 
-**Spook: Search Home Assistant…** also finds devices, areas, floors and
+**Spook: Search Devices, Areas and Entities…** also finds floors and
 labels. Type a phrase such as `hallway lamp` and press Enter to send it to
 Spook on the selected home. Spook searches names, aliases, locations and
 synonyms, and can match minor spelling mistakes. It returns up to 100 results
@@ -988,8 +989,8 @@ Offline editing continues to work.
 - Use **Quick Fix** on an unknown action such as `light.turn_onn` to see
   close matches registered on this home. Spook skips templates and
   `script.*` calls because local scripts may be waiting for a reload.
-  Turn off `spook.actions.checkOnEdit` to disable these warnings in linked
-  files and managed drafts.
+  Turn off `spook.checks.namesAndFields` to disable these warnings, and the
+  ones below about values and targets, in linked files and managed drafts.
 - Check literal values against the home’s action, trigger and condition
   schemas. **Quick Fix** can correct a numeric limit or a likely spelling
   mistake. On an action, trigger or condition, use **Quick Fix** to insert
@@ -1007,7 +1008,6 @@ Offline editing continues to work.
 - Check **Problems** for broken targets in visible automations and scripts.
   Use **Quick Fix** to replace one occurrence or all matching targets in
   the file. Comments, template strings and tagged inputs are left alone.
-  Turn off `spook.targets.checkOnEdit` to disable these warnings.
 
 Spook downloads catalogs and requests details for known actions, platforms
 and icons. Live checks send supported triggers, conditions and template expressions,
@@ -1054,9 +1054,9 @@ locally, including on managed drafts. It leaves template formatting to
 
 If your formatter only supports ordinary YAML, turn off
 **Spook › YAML: Auto Select Language** in that folder. To remove Spook
-from the list of file formatters too, turn off **Spook › YAML: Register
-File Formatter**. Managed drafts
-still have the Spook formatter. Spook leaves your file associations,
+from the list of file formatters too, set `spook.yaml.format` to `off` in
+your user settings. Managed drafts
+still have the Spook formatter, without templates. Spook leaves your file associations,
 default formatter and other extensions' settings alone.
 
 Managed drafts and recognized local configuration files default to
@@ -1162,7 +1162,7 @@ leaves the enclosing template block’s identifier alone.
 ## Search a home
 
 Select the magnifying glass in the home view or run
-**Spook: Search Home YAML…**. Enter a word, entity ID or field such as
+**Spook: Search Text in Home Files…**. Enter a word, entity ID or field such as
 `mode: queued`. Select a result to open the file at the match. You can
 also select text in a draft and right-click to search for it.
 
@@ -1189,13 +1189,14 @@ Filter by file, role or target. Press **Shift+F12** in a managed draft for
 the native references view with managed and linked YAML locations. When
 available, read-only X-ray results group direct, possible and indirect
 uses. Select a result and use its CodeLens to inspect the consumer. In a
-local file, **Shift+F12** searches the configuration project by default.
+local file, **Shift+F12** searches the configuration project. In a trusted,
+linked file it also searches the managed automations, scripts and dashboards
+of your home.
 
-Enable **Spook › References: Include Managed** in user settings to also search
-managed automations, scripts and dashboards from trusted, linked YAML files.
 Reference requests, including those made by other extensions, send the entity
 ID only if the connected Home Assistant recognizes it. File contents stay
-local. A workspace cannot enable this setting.
+local. Turn off `spook.checks.askHome` in user settings to search only your
+files. A workspace cannot change this setting.
 
 Right-click
 an item in the home view and choose **Find Uses of This Document** to look for
@@ -1215,11 +1216,6 @@ target and run **Spook: Paste Entity IDs** from the Command Palette.
 Editors that support **Paste As…** can also offer it there. Spook
 removes duplicates and preserves YAML indentation. A single ID works too.
 Use ordinary paste to keep the original text.
-
-From the Home Assistant view menu, use **Browse Loaded Integrations…**
-to search by name, domain or loaded platform. Enter opens the Integrations
-page in Home Assistant. **Browse Installed Blueprints…** lists automation
-and script blueprints. Select one to inspect its inputs without creating a draft.
 
 Run **Spook: Check Home Targets** from the Command Palette or the
 Home Assistant view menu. Spook checks managed automations, scripts and
@@ -1250,7 +1246,7 @@ Computed IDs, shadowed helpers and ambiguous expressions are skipped.
 A direct script action keeps its action name when the entity ID changes.
 
 The edit is undoable. Save to publish it. Turn off
-`spook.targets.checkOnEdit` to hide automatic target warnings.
+`spook.checks.namesAndFields` to hide automatic target warnings.
 
 Checks cover literal entity, device, area, floor and label IDs in supported
 fields. They skip templates, blueprints and custom card configuration.
@@ -1317,7 +1313,7 @@ Run **Spook: Show Local Drafts** to see unpublished work in the sidebar.
 Expand a home and select a draft to reopen it. **Unsaved changes** means
 the latest edit is in the editor buffer. **Saved locally** means VS Code
 keeps a recovery copy. Neither status confirms a save to Home Assistant.
-Use the diff icon to compare with the original, or right-click to discard
+Use the diff icon to compare with the saved version, or right-click to discard
 changes after confirmation. A draft marked **Creation unconfirmed** may
 already exist on the home. Check there before creating another copy.
 
@@ -1366,19 +1362,20 @@ lists the missing copy. On desktop, check your keychain. Choose **Retry**. Choos
 the local recovery link and leaves Home Assistant unchanged. For a new draft,
 check whether it already exists in Home Assistant before creating it again.
 
-Select **Local draft** in the status bar or run **Spook: Compare with Original**
-to review changes against the exact text you started with, even offline.
+Select **Local draft** in the status bar or run **Spook: Compare with Saved**
+to review your changes. Offline, Spook compares with the exact text you
+started with. If Home Assistant changed since then, choose between what it
+has now and what you started with.
 **Spook: Revert Local Changes…** asks before restoring that text in the
 editor. It never writes to Home Assistant. Older recovery copies without
 an original still support **Compare with Saved** and **Reload from Home Assistant**
 when connected.
 
-To undo a successful save, enable `spook.drafts.keepPreviousRevision`
-before saving. This is off by default. Spook keeps one previous configuration
+You can undo a successful save. Spook keeps one previous configuration
 per open managed draft in memory. It contains the values stored in Home
 Assistant and may include sensitive data. Closing the last draft tab,
-disconnecting or turning off the setting clears this history. Close any
-open comparison tabs separately.
+disconnecting or turning off `spook.drafts.undoSave` clears this history.
+Close any open comparison tabs separately.
 
 Run **Spook: Review Previous Revision** to compare the saved configuration
 with its predecessor. Choose **Restore Locally** to bring it back as a
@@ -1406,12 +1403,13 @@ asking.
 ## Inline diagnostics
 
 Spook shows one message beside each affected line. Errors take priority over
-warnings. Open **Problems** for the full list. With `spook.inlineDiagnostics`
-set to `auto`, Spook leaves inline messages to Error Lens when installed.
+warnings. Open **Problems** for the full list. Spook leaves inline messages
+to Error Lens when installed.
 If you disable Error Lens or turn off its inline messages, Spook resumes
 showing its own diagnostics.
-Choose `off` to hide Spook’s inline messages or `always` to show them even
-alongside Error Lens. Squiggles and quick fixes remain available.
+Set `spook.checks.besideLine` to `errors` to keep warnings out of the line,
+or to `off` to hide Spook’s inline messages. Squiggles and quick fixes remain
+available.
 
 ## Editing a linked file and a managed draft
 
@@ -1451,7 +1449,7 @@ publish. If either version changes during review, start again from the draft.
 
 Use **New** in the home view or the Open list, or run **Spook: New Automation**,
 **Spook: New Script** or **Spook: New Dashboard**. Spook opens a local YAML
-draft. Type over the selected name or view title. **Duplicate Current Draft**
+draft. Type over the selected name or view title. **Duplicate as New Draft**
 starts a separate local copy, including unsaved edits.
 
 Auto Save keeps the draft local. **Save to Home Assistant** (⌘S or Ctrl+S)
@@ -1512,7 +1510,7 @@ for selects and climate modes. Choose **Review** to see the edit first.
 Device capabilities can change, so these warnings never block a save.
 Spook watches up to 100 known targets across visible editors and skips
 these checks for templates, indirect targets and incomplete evidence.
-Turn off `spook.actions.checkOnEdit` to disable these checks.
+Turn off `spook.checks.namesAndFields` to disable these checks.
 
 A missing required input is marked on `data` or `options`, or on the action,
 trigger or condition key when there is no such mapping. Use **Quick Fix**
@@ -1539,6 +1537,7 @@ provide enough schema information for this check.
 - Auto Save, Save All and the standard File menu save keep a local draft
   in VS Code SecretStorage. Reopen through Spook to recover it.
 - **Spook: Compare with Saved** shows the current Home Assistant version beside your draft.
+  Offline, it shows the version your draft started from.
 - **Spook: Reload from Home Assistant** asks before discarding your draft.
 
 The editor shows a YAML representation of the stored object. Comments and layout
@@ -1546,7 +1545,7 @@ may change after reopening. Automations in hand-written packages are read-only.
 
 ## Validate before saving
 
-Select the checklist in the editor toolbar or run **Spook: Validate Draft in Home Assistant**.
+Run **Spook: Validate in Home Assistant**, or choose it in the right-click menu of the editor.
 Spook sends the parsed configuration, including unsaved values, to its own Home Assistant instance
 without saving, reloading or running it. Automations and scripts go through
 Home Assistant’s editor validators. Dashboard validation checks the
@@ -1554,9 +1553,9 @@ structure accepted by Spook’s storage editor. Custom card settings may
 still fail in the browser.
 
 For a linked local file or a remote file, place the cursor inside an
-automation or script and choose **Spook: Validate Automation or Script in
-Home Assistant**. Spook checks that item only. By default, an edit in the active file checks the
-edited item after a one-second pause. A new check replaces the previous
+automation or script and run the same command. Spook checks that item only.
+By default, an edit in the active file checks the edited item after a
+one-second pause. A new check replaces the previous
 validation findings for that file. Sections with tags such as `!secret`,
 anchors, aliases, merges, blueprint instances or apparent credentials are
 skipped. Validate the full configuration in Home Assistant before reloading.
@@ -1590,20 +1589,38 @@ opens this preview.
   the device, check whether a state or event trigger would work instead.
   Spook never converts a device trigger to another trigger type.
 
-Search Settings for `@ext:frenck.spook` to adjust the feedback.
+Search Settings for `@ext:frenck.spook` to adjust Spook. The settings have the
+same order there.
 
-| Setting                                | Default | What you can change                                                                 |
-| -------------------------------------- | ------- | ----------------------------------------------------------------------------------- |
-| `spook.cleanup.deviceTriggers`         | On      | Hide device trigger warnings independently.                                         |
-| `spook.cleanup.legacySyntax`           | On      | Hide legacy key warnings while keeping quick fixes.                                 |
-| `spook.cleanup.managedComments`        | On      | Hide comment warnings during editing. Save review still checks for lost comments.   |
-| `spook.colors.preview`                 | On      | Hide Spook’s YAML color swatches and color picker.                                  |
-| `spook.inlineDiagnosticsSeverity`      | `all`   | Set to `errors` to keep warnings in Problems without printing them beside the line. |
-| `spook.icons.preview`                  | On      | Hide inline icon previews while keeping hover and completion.                       |
-| `spook.templates.semanticHighlighting` | On      | Toggle semantic highlighting for Jinja and embedded Markdown in YAML.                |
-| `spook.yaml.autoSelectLanguage`        | On      | Choose Home Assistant YAML when opening recognized local files.                      |
-| `spook.inlineDiagnostics`              | `auto`  | Leave inline messages to Error Lens or switch them off.                             |
-| `spook.live.feedback`                  | `all`   | Show only results or stop live checks.                                              |
+| Setting                                | Default   | What you can change                                                               |
+| -------------------------------------- | --------- | --------------------------------------------------------------------------------- |
+| `spook.sidebar.alwaysShow`             | On        | Show the house and the ghost before connecting.                                   |
+| `spook.sidebar.showWelcome`            | On        | Show the welcome page in a sidebar without a connection.                          |
+| `spook.browser.openOnConnect`          | On        | Open Home Assistant in VS Code when connecting from an empty window.              |
+| `spook.documentation.openIn`           | `beside`  | Open documentation beside the editor or in your usual browser.                    |
+| `spook.studio.browserUrl`              | Empty     | The address Studio Code Server uses for links to Home Assistant.                  |
+| `spook.live.feedback`                  | `results` | Also show on the line what is listening or waiting, or stop live checks.          |
+| `spook.typing.newLines`                | On        | Keep templates, texts, lists and blocks where you type them.                      |
+| `spook.typing.fixValues`               | On        | Keep states and durations as you type them.                                       |
+| `spook.typing.addFloat`                | Off       | Add `float` to a state that a template compares with a number.                    |
+| `spook.typing.fitPastedYaml`           | On        | Paste YAML as you copied it.                                                      |
+| `spook.icons.preview`                  | On        | Hide inline icon previews while keeping hover and completion.                     |
+| `spook.colors.preview`                 | On        | Hide Spook’s YAML color swatches and color picker.                                |
+| `spook.yaml.showNames`                 | On        | Hide the names behind IDs.                                                        |
+| `spook.templates.semanticHighlighting` | On        | Toggle semantic highlighting for Jinja and embedded Markdown in YAML.             |
+| `spook.checks.askHome`                 | On        | Send drafts and files to your home only when you ask for it.                      |
+| `spook.checks.namesAndFields`          | On        | Hide warnings about names, fields, targets and values.                            |
+| `spook.checks.oldSyntax`               | On        | Hide legacy key warnings while keeping quick fixes.                               |
+| `spook.checks.deviceTriggers`          | On        | Hide device trigger warnings independently.                                       |
+| `spook.cleanup.managedComments`        | On        | Hide comment warnings during editing. Save review still checks for lost comments. |
+| `spook.checks.besideLine`              | `all`     | Show only errors beside the line, or nothing.                                     |
+| `spook.yaml.autoSelectLanguage`        | On        | Choose Home Assistant YAML when opening recognized local files.                   |
+| `spook.yaml.format`                    | `all`     | Format only the YAML, or leave files to another formatter.                        |
+| `spook.debug.enabled`                  | On        | Turn off live debugging.                                                          |
+| `spook.drafts.undoSave`                | On        | Do not remember what was there before a save.                                     |
+| `spook.ai.editorTools`                 | On        | Keep AI tools away from editor summaries and proposals.                           |
+| `spook.mcp.enabled`                    | On        | Do not offer the MCP server of your home.                                         |
+| `spook.reviews.enabled`                | On        | Skip the invitation to write a review.                                            |
 
 Dashboard gesture cleanup is available after validation. The action
 name and associated fields change together.
@@ -1613,7 +1630,7 @@ one at a time. Running the command again during a check leaves the current
 batch running. Spook skips busy or changed drafts. Closing a tab, editing it
 or switching homes invalidates pending findings. In a trusted workspace, Spook automatically sends unsaved edits to the
 connected home for validation after a one-second pause. Turn off
-`spook.validation.checkOnEdit` to validate manually. Remote checks
+`spook.checks.askHome` to validate manually. Remote checks
 require the `editor.validate` capability and show up to 100 findings
 per draft.
 
@@ -1737,23 +1754,21 @@ as you type. If a signature is unavailable, only the name is suggested.
 
 Start a value with `{{`, `{%` or `{#` and Spook moves the template to its own
 line, below a `>`. It then needs no quotes. Undo once to keep it on the line
-of its key, or turn off `spook.templates.startOnNewLine`. This also works
+of its key, or turn off `spook.typing.newLines`. This also works
 without a connection. Quoted text, lists in brackets and existing blocks stay
 as you type them.
 
 Lists work the same way. Type `-` behind a key that takes a list, such as
 `entity_id:` or `conditions:`, and Spook moves the dash below the key. Behind
 any other key it waits for the space after the dash, so `offset: -5` stays a
-number. Turn off `spook.yaml.startListOnNewLine` to keep typing lists yourself.
+number.
 
 Type a comma behind a single value, such as `entity_id: light.hall,` or
-`to: home,`, and it becomes a list with the cursor at the next item. Turn off
-`spook.yaml.startListOnComma` to keep your comma.
+`to: home,`, and it becomes a list with the cursor at the next item.
 
 Type `|` or `>` as a value, and the cursor goes to the next line, where the text
 starts. A `-` or `+` right behind it still becomes `|-` or `|+`, and an Enter
-out of habit adds no empty line. Turn off `spook.yaml.startTextOnNewLine` to
-press Enter yourself.
+out of habit adds no empty line.
 
 When you press Enter, Spook finishes the line you leave. A state that YAML
 would read as something else, such as `on` or `5`, gets quotes. This covers
@@ -1762,8 +1777,7 @@ conditions, dashboard conditions, and scenes. An attribute keeps its own type:
 rows with `attribute` are left alone, and quotes Spook added are removed again
 when you add `attribute` later. `to: null` stays as it is. A duration such as
 `5m`, `1h30m` or `10 minutes` becomes a time behind `for`, `delay` and
-`timeout`. Turn off `spook.yaml.quoteStates` or `spook.yaml.convertDurations`
-to leave them as typed.
+`timeout`. Turn off `spook.typing.fixValues` to leave them as typed.
 
 Enter also puts the cursor where the next line goes. Behind
 `- action: light.turn_on` that is below `action`, not below the dash. Behind
@@ -1772,8 +1786,9 @@ below a finished step, and it moves back to the list of steps. Set
 `editor.autoIndent` to `none` to do the indentation yourself.
 
 Behind an item of a list, such as an entity ID, Enter starts the next item.
-Press Enter again on the empty item to end the list. Turn off
-`spook.yaml.continueLists` to type every dash yourself.
+Press Enter again on the empty item to end the list. Turning off
+`spook.typing.newLines` stops this, and everything else that moves what you
+type to a new line.
 
 Press Ctrl+. (Cmd+. on macOS) on a value to write it in another way:
 
@@ -1790,7 +1805,7 @@ Paste steps, triggers, conditions, cards, sections or views on an empty line,
 and Spook gives them the indentation and dashes they need there. Old names such as `service` and
 `platform` become `action` and `trigger`. Pasting a whole automation or script
 over a draft also removes its `id`. The paste menu of VS Code still has the
-plain text. Turn off `spook.yaml.adjustPastedYaml` to always paste plain text.
+plain text. Turn off `spook.typing.fitPastedYaml` to always paste plain text.
 
 In an empty row, type the name of an entity and what you mean by it. The
 suggestions insert the whole row. This needs a connected home, except for
@@ -1817,11 +1832,13 @@ times.
   `{{ minutes since hall motion` says how long ago something changed.
 
 Press Enter after a line with only `{% if … %}`, `{% for … %}` or another
-block, and Spook writes the closing tag, unless it is there already. A state
-that a template compares with a number, such as `states('sensor.hall') > 5`,
-gets `| float`. Spook adds no default, so an unavailable sensor never counts as
-zero. Turn off `spook.templates.closeBlocks` or
-`spook.templates.compareNumbers` to write both yourself.
+block, and Spook writes the closing tag, unless it is there already. This
+belongs to `spook.typing.newLines` too.
+
+Turn on `spook.typing.addFloat` to have Enter add `| float` to a state that a
+template compares with a number, such as `states('sensor.hall') > 5`. Spook adds
+no default, so an unavailable sensor never counts as zero. A state inside a
+larger expression, such as `'1' ~ states('sensor.hall') > 5`, stays as it is.
 
 Press **Ctrl+/** (**Cmd+/** on macOS) in a `|` or `>` template to comment the
 selected lines with `{# … #}`, and again to take that away. A `#` would end up
@@ -1876,7 +1893,7 @@ Between the last two quotes you can pick an attribute. For `is_state`,
 suggestions include the current state and available options.
 
 Template checks run automatically in trusted workspaces. Turn off
-`spook.templates.checkOnEdit` to run them manually with **Spook: Check Templates in Home Assistant**.
+`spook.checks.askHome` to run them manually with **Spook: Check Templates in Home Assistant**.
 Automatic validation and template checks skip managed drafts containing apparent credentials.
 Both template check modes send the YAML of the managed
 draft or up to 24 eligible automation and script sections containing Jinja
@@ -1896,21 +1913,15 @@ For `script.turn_on` inputs and built-in Markdown card content in
 dashboards, the whole value must be a single Jinja expression. Only decoded
 template values are sent. Partial selections within a value, ambiguous
 multiline blocks and custom card settings are left alone.
-The local YAML pass still works offline or in Restricted Mode.
-
-| Setting                       | Default | Effect                                                                                                  |
-| ----------------------------- | ------- | ------------------------------------------------------------------------------------------------------- |
-| `spook.templates.checkOnEdit` | On      | Check managed drafts and visible linked or remote files with templates in trusted workspaces. |
-| `spook.templates.format`      | On      | Include supported Jinja values when formatting YAML.                                                    |
-| `spook.templates.preview`     | On      | Subscribe to supported template results for hover previews.                                      |
-| `spook.templates.startOnNewLine` | On      | Move a template you type as a value to its own line, below a `>`.                                       |
+The local YAML pass still works offline or in Restricted Mode. Set
+`spook.yaml.format` to `yaml` to format only the YAML and send no templates.
 
 ## Recorded runs
 
 On VS Code 1.145 or newer, open a saved Home Assistant automation or
 script and expand **Timeline** in Explorer. **Home Assistant Runs** lists
 recorded outcomes. Select one to inspect that run. Refresh Timeline to
-check for new runs. **Spook: Show Recorded Runs** works on older editors too.
+check for new runs. **Spook: Show Recorded Runs (Traces)…** works on older editors too.
 
 A failed run opens on the first failed step. Select **Failed here** to
 locate it in the draft or compare changed YAML. On a step that called a
@@ -1936,7 +1947,7 @@ Select a match to open its recorded YAML.
 Indirect targets and expired traces may be missing. Spook flags partial
 results when it cannot check every retained run.
 
-Open an automation or script and choose **Spook: Show Recorded Runs**.
+Open an automation or script and choose **Spook: Show Recorded Runs (Traces)…**.
 Select a run by time, trigger or outcome. Spook opens a read-only YAML
 snapshot of the configuration Home Assistant recorded for that run.
 The first failed step is selected when available. Otherwise the editor
@@ -2111,8 +2122,7 @@ whether they have a saved configuration. Spook checks when you open one.
 Place the cursor on a card in a managed dashboard or a YAML dashboard
 declared in your configuration and use **Refactor…** to move it within
 the list, duplicate it or copy its YAML. This also works offline for
-declared files in a trusted workspace. Enable `spook.dashboards.reviewCardEdits`
-to see the whole dashboard diff before duplicating or reordering a card.
+declared files in a trusted workspace.
 A panel view can hold only one top-level card, so you can copy that card
 elsewhere but cannot duplicate it in place.
 
@@ -2161,21 +2171,20 @@ saved dashboard in Home Assistant for exact styling and visibility rules.
 
 After saving, select **View Saved Dashboard** in the status bar to open
 the saved view beside your YAML when VS Code has an integrated browser.
-The **View Saved Dashboard in Home Assistant** toolbar action also works
-while you have local edits.
+**View Saved Dashboard in Home Assistant**, in the **...** menu of the editor
+toolbar, also works while you have local edits.
 Put the cursor anywhere inside a view, including its cards. Spook checks the
 saved configuration first. If it cannot match the view, or the home is
 disconnected, the link opens the dashboard root. Local edits stay private.
 The browser may ask you to sign in separately.
 
-Use **Open Saved Dashboard in External Browser** to use your usual browser,
-or **Copy Saved Dashboard Link** to copy the same destination. Hosts without
+Run **Spook: Open Saved Dashboard in External Browser** to use your usual browser,
+or **Spook: Copy Saved Dashboard Link** to copy the same destination. Hosts without
 an integrated browser open the link externally by default.
 
-For a linked YAML dashboard, use **View YAML Dashboard in Home Assistant**,
-**Open YAML Dashboard in External Browser** or **Copy YAML Dashboard Link**.
-Spook matches the file to a single declaration in `configuration.yaml` and
-checks that the connected home lists that path in YAML mode. A saved file
+The same three commands work in a linked YAML dashboard. Spook matches the
+file to a single declaration in `configuration.yaml` and checks that the
+connected home lists that path in YAML mode. A saved file
 can link directly to a named view under the cursor. Unsaved edits, unnamed
 views and ambiguous view paths open the dashboard root. Home Assistant may
 still need to reload your changes. Spook sends no file contents for this check.
@@ -2524,7 +2533,7 @@ A **Local script** warning flags a missing required input or a likely typo.
 Use **Quick Fix** to add the missing keys or correct the spelling. The check
 uses unsaved declarations in other files and refreshes visible callers as
 you edit. It checks up to 32 distinct scripts per document. Turn off
-`spook.actions.checkOnEdit` to disable these checks.
+`spook.checks.namesAndFields` to disable these checks.
 
 Hover over the action to see whether the caller waits. A direct call such as
 `script.welcome` waits for completion and receives errors. With
@@ -2609,8 +2618,10 @@ Checks follow the active file and stop when you unlink or disconnect.
 Choose **Spook: Stop Live Checks in File** to pause that file until you
 close it or choose **Spook: Start Live Checks in File**.
 
-Set `spook.live.feedback` to `results` to hide waiting indicators or
-`off` to stop observing drafts and files. The default is `all`. Use **Show or
+By default, a mark on the line shows a result. A trigger that is listening, or
+a condition that waits for its first verdict, says so on hover. Set
+`spook.live.feedback` to `all` to see those on the line too, or to
+`off` to stop observing drafts and files. Use **Show or
 Focus Hover** for a text description of a mark. High contrast themes
 also show pass and fail labels. A trigger shows its last firing time.
 Set `workbench.reduceMotion` to `off` to also flash the trigger block.
@@ -2649,8 +2660,7 @@ Spook follows literal entity IDs in state and attribute lookups, comparisons
 and conditional expressions. A preview shows the current value, even if a
 trigger has never fired. Expressions that need run variables, loops or custom
 functions are skipped. Use **Render Template** for a one-time evaluation
-or open a recorded run for values that depend on the run. Turn off
-`spook.templates.preview` to keep other live checks without template previews.
+or open a recorded run for values that depend on the run.
 
 **Draft** labels describe local edits. Observing a draft never calls its
 actions. Unsupported steps are left unmarked. Invalid YAML, hiding the last
@@ -2809,13 +2819,13 @@ choose a matching workflow automatically when your session supports skills.
 To choose one yourself, type `/spook-` and select a command. For a dedicated
 read-only session, select **Home Assistant by Spook** from the agent picker.
 
-| Command | Example request |
-| --- | --- |
-| `/spook-design` | Turn on the hall light after dark and turn it off after five clear minutes. |
-| `/spook-review` | Could renewed motion interrupt this automation? |
-| `/spook-diagnose` | The 19:00 trace shows 12 lux and a threshold of 10. Why was the alert skipped? |
-| `/spook-migrate` | Replace a watt sensor with one that reports kilowatts. What else must change? |
-| `/spook-dashboard` | Why does this card load on my computer but fail on my phone? |
+| Command            | Example request                                                                |
+| ------------------ | ------------------------------------------------------------------------------ |
+| `/spook-design`    | Turn on the hall light after dark and turn it off after five clear minutes.    |
+| `/spook-review`    | Could renewed motion interrupt this automation?                                |
+| `/spook-diagnose`  | The 19:00 trace shows 12 lux and a threshold of 10. Why was the alert skipped? |
+| `/spook-migrate`   | Replace a watt sensor with one that reports kilowatts. What else must change?  |
+| `/spook-dashboard` | Why does this card load on my computer but fail on my phone?                   |
 
 In sessions that support custom subagents, Copilot can ask **Home Assistant
 by Spook** for an independent review without switching your main agent.
@@ -2843,21 +2853,20 @@ the active revision and `#spookValidateProposal` for a suggested change.
 
 ### Ask Copilot from Spook
 
-In a trusted workspace, choose **Spook: Ask Copilot…** from the editor toolbar,
-the editor context menu or the Command Palette. Select a question if prompted.
+In a trusted workspace, choose **Spook: Ask Copilot…** from the editor
+context menu or the Command Palette. Select a question if prompted.
 Review the draft and the context in Chat, add any relevant redacted details,
 then send it yourself. If the chat command fails, Spook shows the question
 in a text box for copying.
 
-| Where | What you can ask about |
-| --- | --- |
-| YAML editor | Review selected lines, explain a template, troubleshoot a dashboard or check uses of the entity at the cursor. |
-| Quick Fix | Choose **Explain with Copilot…** for a Spook or Home Assistant diagnostic. The question identifies the line. |
-| Local Changes | Right-click a draft to reopen it and review unpublished changes when a local base is available. |
-| Recorded run | Choose **Explain with Copilot…** above a failure or unmet condition. For repeated visits, Spook selects the first failure on that line or the first unmet condition. |
-| Diagnostics | Right-click a repair or log entry. The draft includes severity and, when available, the occurrence count or whether Home Assistant offers a fix. |
-| Entity inspector | Ask how to use this entity type in an automation. The question includes its domain and relevant availability flags. |
-| X-ray | Ask about dependency risks using the counts for the displayed relationship groups. |
+| Where            | What you can ask about                                                                                                                                               |
+| ---------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| YAML editor      | Review selected lines, explain a template, troubleshoot a dashboard or check uses of the entity at the cursor.                                                       |
+| Quick Fix        | Choose **Explain with Copilot…** for a Spook or Home Assistant diagnostic. The question identifies the line.                                                         |
+| Recorded run     | Choose **Explain with Copilot…** above a failure or unmet condition. For repeated visits, Spook selects the first failure on that line or the first unmet condition. |
+| Diagnostics      | Right-click a repair or log entry. The draft includes severity and, when available, the occurrence count or whether Home Assistant offers a fix.                     |
+| Entity inspector | Ask how to use this entity type in an automation. The question includes its domain and relevant availability flags.                                                  |
+| X-ray            | Ask about dependency risks using the counts for the displayed relationship groups.                                                                                   |
 
 These shortcuts add relevant tool names when enabled. They leave out YAML, log messages,
 file names and entity IDs. Spook skips secret files and blocks editor prompts
@@ -2881,7 +2890,7 @@ to see what Home Assistant reports after a change.
    the question before sending. With editor tools enabled, Copilot can use
    `#spookStageProposal` to check the replacement and hold it in memory.
    Spook keeps only the latest staged proposal for up to ten minutes.
-3. Choose **Review** or run **Spook: Review Staged YAML Proposal…** in the
+3. Choose **Review** or run **Spook: Review Suggested Change…** in the
    original editor. Keep the source and selected range unchanged. Compare
    both sides of the diff, the findings and any automation changes.
    If you received a code block instead, copy plain YAML or one fenced
@@ -2900,7 +2909,7 @@ proposal is safe to run or accepted by your Home Assistant version.
 ### Explore an automation timeline
 
 Place the cursor in an automation with a single enabled trigger and
-run **Spook: Explore Automation Timeline…**. Choose a restart, reload or
+run **Spook: Simulate a Restart, Reload or Second Trigger…**. Choose a restart, reload or
 second trigger. Move the slider with the arrow keys to see which step
 would be active and how the event could affect it.
 
@@ -2911,8 +2920,7 @@ seven days. It never runs actions. Editing the source closes the timeline.
 ### Optional editor tools
 
 Editor tools are enabled by default in trusted workspaces.
-To opt out, turn off `spook.copilot.editorTools` in User Settings. An existing
-explicit `false` setting stays in effect after an update.
+To opt out, turn off `spook.ai.editorTools` in User Settings.
 
 Open a recognized configuration YAML file or a managed draft. In Copilot Chat,
 check the tools picker and try one of these prompts.
@@ -3051,6 +3059,8 @@ home, even if you are editing just one package. Reload uses files already
 on the server. It does not upload local edits. Check the home and scope in
 the confirmation before continuing.
 Review **Repairs and Logs** for problems after a reload.
+**Cancel** stops waiting for a check, reload or restart. Home Assistant may
+still finish what it was asked to do.
 
 **Spook: Restart Home Assistant…** asks for confirmation, then waits for
 the same home to return. It restarts Home Assistant only. If the connection

@@ -63,13 +63,18 @@ test("splitting a line leaves both halves alone", async () => {
   assert.equal(editor.text(), text);
 });
 
-test("both have their own setting", async () => {
+test("one setting turns off both, and adding float is off until turned on", async () => {
+  const compared = "value_template: \"{{ states('sensor.a') > 5 }}\"";
   try {
-    settings.set("spook.yaml.quoteStates", false);
+    assert.equal(await finish(compared), compared + enter);
+    settings.set("spook.typing.fixValues", false);
     assert.equal(await finish("to: on"), "to: on" + enter);
-    assert.equal(await finish("for: 5m"), 'for: "00:05:00"' + enter);
-    settings.set("spook.yaml.convertDurations", false);
     assert.equal(await finish("for: 5m"), "for: 5m" + enter);
+    settings.set("spook.typing.addFloat", true);
+    assert.equal(
+      await finish(compared),
+      compared.replace(" >", " | float >") + enter,
+    );
   } finally {
     settings.clear();
   }
@@ -84,4 +89,16 @@ test("an attribute typed later gives a state its type back", async () => {
   await editor.typed(rest, editor.text().length, true);
   await editor.typed(enter, editor.text().length, true);
   assert.equal(editor.text(), row + "to: 5" + enter + rest + enter);
+});
+
+test("quotes that someone typed stay, also when Spook quoted the same value", async () => {
+  const first = row + "to: 5" + enter;
+  const editor = openEditor(first, () => registerLineEnds(resolve));
+  await editor.typed(enter, first.length - enter.length);
+  const second = '\n  - trigger: state\n    to: "5"' + enter;
+  await editor.typed(second, editor.text().length, true);
+  const rest = "attribute: brightness";
+  await editor.typed(rest, editor.text().length, true);
+  await editor.typed(enter, editor.text().length, true);
+  assert.equal(editor.text(), row + 'to: "5"' + enter + second + rest + enter);
 });

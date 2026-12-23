@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { settings } from "../../../settings.ts";
 import { templateTokens } from "../../../../src/editor/configuration/highlighting/tokens.ts";
 
 function tokens(text: string, domain?: string) {
@@ -153,12 +154,8 @@ test("every embedded Markdown style has a theme scope and is enabled by default"
   });
   const { markdownTypes } =
     await import("../../../../src/editor/configuration/highlighting/markdown.ts");
-  const { semanticTokenTypes, semanticTokenScopes, configuration } =
-    manifest.contributes;
-  assert.equal(
-    configuration.properties["spook.templates.semanticHighlighting"].default,
-    true,
-  );
+  const { semanticTokenTypes, semanticTokenScopes } = manifest.contributes;
+  assert.equal(settings["spook.templates.semanticHighlighting"]?.default, true);
   for (const name of markdownTypes) {
     assert.ok(semanticTokenTypes.some(({ id }) => id === name));
     assert.ok(

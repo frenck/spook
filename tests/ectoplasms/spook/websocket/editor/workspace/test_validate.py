@@ -143,3 +143,25 @@ async def test_validator_that_crashes(
     result = (await ask(client, {**VALIDATE, "config": config}))["result"]
     assert [issue["code"] for issue in result["issues"]] == ["invalid_config"]
     assert "could not check" in result["issues"][0]["message"]
+
+
+@pytest.mark.parametrize(
+    ("alias", "codes"),
+    [("Good night", []), ("Reload", ["invalid_config"])],
+)
+async def test_new_script(
+    hass: HomeAssistant,
+    hass_ws_client: WebSocketGenerator,
+    alias: str,
+    codes: list[str],
+) -> None:
+    """A new script has no ID yet, and is checked under the one it would get."""
+    client = await hass_ws_client(hass)
+    await ask(client, CHECK)
+    request = {
+        "type": VALIDATE["type"],
+        "kind": "script",
+        "config": {**CREATE_SCRIPT["config"], "alias": alias},
+    }
+    result = (await ask(client, request))["result"]
+    assert [issue["code"] for issue in result["issues"]] == codes

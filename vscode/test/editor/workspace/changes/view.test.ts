@@ -125,7 +125,7 @@ test("open, compare and discard use the selected document and existing command g
   await command("discardLocalDraft", row);
   assert.equal(state.opened, 3);
   assert.deepEqual(calls, [
-    ["spook.compareOriginal", "spook://test"],
+    ["spook.compareDocument", "spook://test"],
     ["spook.revertLocal", "spook://test"],
   ]);
 });
@@ -192,7 +192,7 @@ test("an explicit check refreshes the list without opening or writing, and resol
     item.accessibilityInformation.label,
     "Greeting, script.greet, Changed in Home Assistant, Unsaved changes, Script",
   );
-  await command("compareRemoteDraft", row);
+  await command("compareLocalDraft", row);
   await command("resolveLocalDraft", row);
   assert.deepEqual(calls, [
     ["spook.compareDocument", "spook://test"],
@@ -200,7 +200,7 @@ test("an explicit check refreshes the list without opening or writing, and resol
   ]);
 });
 
-test("replaced and inaccessible originals allow local duplication but no remote comparison or resolution", async () => {
+test("replaced and inaccessible originals allow local comparison and duplication but no resolution", async () => {
   for (const accessIssue of ["replaced", "inaccessible"] as const) {
     for (const hasOriginal of [true, false]) {
       const { item, row, calls, state, command } = await host({
@@ -211,11 +211,14 @@ test("replaced and inaccessible originals allow local duplication but no remote 
         item.contextValue,
         hasOriginal ? "spook.changedLocal" : "spook.recoveredLocal",
       );
-      await command("compareRemoteDraft", row);
       await command("resolveLocalDraft", row);
       assert.equal(state.opened, 0);
+      await command("compareLocalDraft", row);
       await command("duplicateLocalDraft", row);
-      assert.deepEqual(calls, [["spook.duplicateDocument", "spook://test"]]);
+      assert.deepEqual(calls, [
+        ["spook.compareDocument", "spook://test"],
+        ["spook.duplicateDocument", "spook://test"],
+      ]);
     }
   }
 });
@@ -243,16 +246,4 @@ test("an explicit revision check never prevents duplicating an existing draft", 
     await command("duplicateLocalDraft", row);
     assert.deepEqual(calls, [["spook.duplicateDocument", "spook://test"]]);
   }
-});
-
-test("ask about the selected draft only after opening the matching local document", async () => {
-  const { command, row, calls, state } = await host();
-  workspace.getConfiguration = () => ({ get: () => false });
-  workspace.isTrusted = false;
-  await command("askAboutLocalDraft", row);
-  assert.equal(state.opened, 0);
-  workspace.isTrusted = true;
-  await command("askAboutLocalDraft", { ...row });
-  await command("askAboutLocalDraft", row);
-  assert.deepEqual(calls, [["spook.askCopilot", "spook://test"]]);
 });

@@ -124,8 +124,8 @@ export function registerEnter(
       return;
     if (!(await hasUnsavedText(doc)) || !(await recognized(doc))) return;
     const continues = workspace
-      .getConfiguration("spook.yaml", doc.uri)
-      .get("continueLists", true);
+      .getConfiguration("spook.typing", doc.uri)
+      .get("newLines", true);
 
     // Someone typing on makes the edit out of date. Look again when it does.
     // Behind a dash, the whole row and its Enter can be there by then.

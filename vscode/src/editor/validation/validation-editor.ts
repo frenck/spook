@@ -268,8 +268,8 @@ export function registerValidation(
       const showLegacy =
         !legacy ||
         workspace
-          .getConfiguration("spook.cleanup", doc.uri)
-          .get("legacySyntax", true);
+          .getConfiguration("spook.checks", doc.uri)
+          .get("oldSyntax", true);
       if (legacy && showLegacy)
         for (const fix of localFixes(doc, draft.kind))
           for (const { span, code } of fix.findings) keys.set(span.start, code);
@@ -372,7 +372,7 @@ export function registerValidation(
       draft.home !== remote.home ||
       !workspace.isTrusted ||
       !remote.client.result.capabilities.includes("editor.validate") ||
-      !workspace.getConfiguration("spook.validation").get("checkOnEdit", true)
+      !workspace.getConfiguration("spook.checks").get("askHome", true)
     )
       return;
     pending.set(
@@ -431,7 +431,7 @@ export function registerValidation(
       refreshScriptNotes();
     }),
     workspace.onDidChangeConfiguration((event) => {
-      if (event.affectsConfiguration("spook.validation.checkOnEdit")) refresh();
+      if (event.affectsConfiguration("spook.checks.askHome")) refresh();
     }),
     {
       dispose() {

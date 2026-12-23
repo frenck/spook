@@ -77,7 +77,7 @@ export function registerLiveEditor(
     readings.follow(remote?.client, conditions);
   }
   function update(doc: TextDocument, live: LiveDraft) {
-    live.update(doc.getText(), previews());
+    live.update(doc.getText());
     followConditions();
   }
 
@@ -122,19 +122,8 @@ export function registerLiveEditor(
         line: mark.line,
       }));
     if (!rows.length) {
-      // Explanatory notes without a subscription are also marked pending,
-      // but have no inline text. Template previews aren't part of this list.
-      const waiting = view.live.indicators.some(
-        (item) =>
-          item.kind !== "template" &&
-          item.pending &&
-          item.text &&
-          item.endLine < doc.lineCount,
-      );
       void window.showInformationMessage(
-        waiting
-          ? t("Waiting for live trigger or condition results.")
-          : t("No live trigger or condition checks to show here."),
+        t("No live trigger or condition checks to show here."),
       );
       return;
     }
@@ -274,9 +263,6 @@ export function registerLiveEditor(
     followConditions();
   }
 
-  const previews = () =>
-    workspace.getConfiguration("spook.templates").get("preview", true);
-
   const files = registerLinkedLive(
     context,
     () => remote,
@@ -288,7 +274,7 @@ export function registerLiveEditor(
       };
       views.set(doc, view);
       view.paused = false;
-      view.live.updateLinked(section, previews());
+      view.live.updateLinked(section);
       followConditions();
     },
     remove,
@@ -329,7 +315,7 @@ export function registerLiveEditor(
       }
       const live = new LiveDraft(remote.client, () => paint(doc));
       views.set(doc, { live });
-      live.update(doc.getText(), previews());
+      live.update(doc.getText());
     }
     followConditions();
   }
@@ -355,11 +341,6 @@ export function registerLiveEditor(
         event.affectsConfiguration("workbench.reduceMotion")
       )
         sync();
-      if (event.affectsConfiguration("spook.templates.preview")) {
-        files.refresh();
-        for (const [doc, view] of views)
-          if (doc.uri.scheme === "spook") update(doc, view.live);
-      }
     }),
     workspace.onDidSaveTextDocument((doc) => {
       if (views.has(doc)) paint(doc);

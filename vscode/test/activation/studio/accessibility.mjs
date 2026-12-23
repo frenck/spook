@@ -175,8 +175,8 @@ export async function checkAccessibleChecks(page) {
   await keyboard.press("ArrowDown");
   await waitForActiveOption(draft);
   // Use the focused tree row to review the local edit without publishing it.
-  await menuAction(page, "Compare with Original");
-  const comparison = tab.filter({ hasText: "Original ↔ Draft" });
+  await menuAction(page, "Compare with Saved");
+  const comparison = tab.filter({ hasText: "Saved ↔ Draft" });
   await comparison.waitFor();
   await page.locator(".monaco-diff-editor:visible").waitFor();
   await keyboard.press("ControlOrMeta+w");

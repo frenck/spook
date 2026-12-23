@@ -12,7 +12,13 @@ import {
   comparesNumber,
   numberComparisons,
 } from "../../templates/writing/numbers.ts";
-import { clockDurations, mayChange, quotedStates } from "./values.ts";
+import {
+  clockDurations,
+  mayChange,
+  quotedStates,
+  WrittenQuotes,
+  type Edit,
+} from "./values.ts";
 
 // The line someone just finished with Enter. Enter halfway a line splits it,
 // and then neither half is finished.
@@ -47,28 +53,28 @@ export async function hasUnsavedText(doc: TextDocument) {
 // Write what Home Assistant expects once a line is done. Doing it any earlier
 // would get in the way of someone still typing.
 export function registerLineEnds(resolve: ResolveSource) {
-  const remembered = new WeakMap<TextDocument, Set<string>>();
+  const written = new WeakMap<TextDocument, WrittenQuotes>();
 
   return workspace.onDidChangeTextDocument(async (event) => {
     const { document: doc } = event;
+    written.get(doc)?.follow(event.contentChanges);
+
     const editor = window.activeTextEditor;
     if (editor?.document !== doc || editor.selections.length !== 1) return;
     const line = finishedLine(event);
     if (line === undefined) return;
 
     const { text } = doc.lineAt(line);
-    const settings = workspace.getConfiguration("spook", doc.uri);
+    const settings = workspace.getConfiguration("spook.typing", doc.uri);
     // Quotes and durations are about YAML.
     const values = !isJinjaFile(doc.uri.path) && mayChange(text);
-    const quote = values && settings.get("yaml.quoteStates", true);
-    const convert = values && settings.get("yaml.convertDurations", true);
-    const compare =
-      comparesNumber(text) && settings.get("templates.compareNumbers", true);
-    if (!quote && !convert && !compare) return;
+    const fix = values && settings.get("fixValues", true);
+    const compare = comparesNumber(text) && settings.get("addFloat", false);
+    if (!fix && !compare) return;
     if (!(await hasUnsavedText(doc))) return;
 
-    const known = remembered.get(doc) ?? new Set<string>();
-    remembered.set(doc, known);
+    const quotes = written.get(doc) ?? new WrittenQuotes();
+    written.set(doc, quotes);
 
     // Someone typing on makes the edit out of date. Look again when it does.
     for (let attempt = 0; attempt < 10; attempt++) {
@@ -83,12 +89,25 @@ export function registerLineEnds(resolve: ResolveSource) {
         start: doc.offsetAt(doc.lineAt(line).range.start) - source.start,
         end: end - source.start,
       };
+      const shifted = ({ start, end }: Pick<Edit, "start" | "end">) => ({
+        start: source.start + start,
+        end: source.start + end,
+      });
+      const quoted = fix
+        ? quotedStates(source, span, (value) => quotes.has(shifted(value)))
+        : [];
       const edits = [
-        ...(quote ? quotedStates(source, span, known) : []),
-        ...(convert ? clockDurations(source, span) : []),
+        ...quoted,
+        ...(fix ? clockDurations(source, span) : []),
         ...(compare ? numberComparisons(source, span) : []),
       ];
       if (!edits.length) return;
+
+      quotes.expect(
+        quoted
+          .filter(({ text }) => text.startsWith('"'))
+          .map((edit) => ({ ...shifted(edit), text: edit.text })),
+      );
 
       const applied = await editor.edit((builder) => {
         for (const edit of edits)
@@ -100,6 +119,7 @@ export function registerLineEnds(resolve: ResolveSource) {
             edit.text,
           );
       });
+      quotes.expect([]);
       if (applied) return;
     }
   });

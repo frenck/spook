@@ -49,7 +49,7 @@ export async function checkRuns(page, home) {
   await cursor.filter({ hasText: /Ln 2, Col 1\b/ }).waitFor();
   const dirty = draft.and(page.locator(".dirty"));
   await dirty.waitFor();
-  await command("Show Recorded Runs");
+  await command("Show Recorded Runs (Traces)");
   await rows.filter({ hasText: "Finished" }).first().click();
   const status = page
     .locator(".statusbar-item:visible")

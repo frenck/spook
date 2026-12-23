@@ -209,7 +209,7 @@ await workbench(testHome, async ({ home, page, command, status, picker }) => {
   }
   const verifyRelease = watchRelease(page, home.url);
   async function signIn(disabled = false) {
-    await command("Open…");
+    await command("Open by Name…");
     await page.getByPlaceholder("https://home.example.com").fill(home.url);
     const [login] = await Promise.all([
       page.context().waitForEvent("page", { timeout: 30000 }),
@@ -303,9 +303,11 @@ await workbench(testHome, async ({ home, page, command, status, picker }) => {
   await status("Test Home");
   const restored = nextConnection();
   await checkFindEntity(page, home);
-  await command("Search Home Assistant…");
+  await command("Search Devices, Areas and Entities…");
   await picker
-    .getByText("Search Home Assistant · Test Home", { exact: true })
+    .getByText("Search Devices, Areas and Entities · Test Home", {
+      exact: true,
+    })
     .waitFor();
   await picker.locator("input").first().fill(label);
   await page.keyboard.press("Enter");
@@ -364,15 +366,6 @@ await workbench(testHome, async ({ home, page, command, status, picker }) => {
     const line = page.locator(".monaco-editor .view-line:visible");
     if (kind === "Automation") {
       const hover = page.locator(".monaco-hover:visible");
-      // VS Code draws after-text using a CSS pseudo-element.
-      await page.waitForFunction(() =>
-        [...document.querySelectorAll(".monaco-editor .view-line span")].some(
-          (element) =>
-            /Listening|Triggered at/.test(
-              getComputedStyle(element, "::after").content,
-            ),
-        ),
-      );
       await line
         .filter({ hasText: "minutes:" })
         .first()
@@ -380,6 +373,26 @@ await workbench(testHome, async ({ home, page, command, status, picker }) => {
         .getByText(/^minutes:?$/)
         .first()
         .hover();
+      // A trigger that only listens says so here, not on its line. VS Code
+      // writes the spaces of a hover as non-breaking ones.
+      await hover
+        .filter({
+          hasText: /Trigger\slistening\sfor\schanges|Trigger\sfired\sat/,
+        })
+        .first()
+        .waitFor();
+      assert.equal(
+        await page.evaluate(() =>
+          [...document.querySelectorAll(".monaco-editor .view-line span")].some(
+            // VS Code draws after-text using a CSS pseudo-element.
+            (element) =>
+              getComputedStyle(element, "::after").content.includes(
+                "Listening",
+              ),
+          ),
+        ),
+        false,
+      );
       await hover
         .filter({ hasText: "Fires every 15 minutes." })
         .first()
@@ -598,7 +611,7 @@ await workbench(testHome, async ({ home, page, command, status, picker }) => {
         .filter({ hasText: "View Saved Dashboard" })
         .waitFor({ state: "hidden" });
       await replaceEnd("Kitchen", "Open kitchen");
-      await checkCardReview(page, command, picker, home);
+      await checkCardReview(page, picker, home);
       await line
         .filter({ hasText: "mdi:door" })
         .first()
@@ -776,6 +789,11 @@ await workbench(testHome, async ({ home, page, command, status, picker }) => {
         await local.waitFor();
         assert.deepEqual(await dashboard(home.url, home.token), edited);
         await compare.click();
+        // Home Assistant changed too, so there are two versions to compare with.
+        await picker
+          .locator(".monaco-list-row")
+          .filter({ hasText: "What Home Assistant has now." })
+          .click();
         const diff = page
           .locator(".tab.active")
           .filter({ hasText: "Saved ↔ Draft" });
@@ -801,7 +819,7 @@ await workbench(testHome, async ({ home, page, command, status, picker }) => {
     }
     if (kind === "Automation") {
       await command("Pin Home File");
-      await command("Show Home Assistant Documents");
+      await command("Focus on Home View", "Home Assistant: ");
       await page
         .locator(".monaco-list-row:visible")
         .filter({ hasText: /^Pinned/ })
@@ -846,7 +864,7 @@ await workbench(testHome, async ({ home, page, command, status, picker }) => {
   await matches.filter({ hasText: "Pinned" }).first().waitFor();
   assert.equal(await matches.count(), 1);
   await page.keyboard.press("Escape");
-  await command("Show Home Assistant Documents");
+  await command("Focus on Home View", "Home Assistant: ");
   const homeRows = page.locator(".monaco-list-row:visible");
   const pinned = homeRows.filter({ hasText: /^Pinned/ }).first();
   await pinned.waitFor();
@@ -897,7 +915,7 @@ await workbench(testHome, async ({ home, page, command, status, picker }) => {
   }
   await watchAction(watched, "Remove from Watch");
   await watched.waitFor({ state: "hidden" });
-  await command("Show Home Assistant Documents");
+  await command("Focus on Home View", "Home Assistant: ");
   await pinned.waitFor();
   console.log(
     "Watched a pinned automation, reopened its definition and removed only the watch",

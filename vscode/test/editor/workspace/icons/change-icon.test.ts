@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { registerHooks } from "node:module";
 import test from "node:test";
-import type { ExtensionContext, TextDocument } from "vscode";
+import type { ExtensionContext, TextDocument, Uri } from "vscode";
 import type { Remote } from "../../../../src/connection/session.ts";
 import type { HomeData } from "../../../../src/editor/home/home-data.ts";
 import { Draft } from "../../../../src/editor/drafts/draft.ts";
@@ -31,6 +31,8 @@ const expected = {
   current: "mdi:moon",
 };
 const ref = { kind: "script", id: expected.entity_id };
+const dashboardUri = {} as Uri;
+const dashboard = { kind: "dashboard" } as Draft;
 
 function fixture() {
   let run!: (source?: unknown) => Promise<boolean | undefined>;
@@ -72,11 +74,13 @@ function fixture() {
   window.setStatusBarMessage = (message: string) => statuses.push(message);
   const data = {} as HomeData;
   window.pick = () => "mdi:sun";
+  const dashboards: unknown[] = [];
   registerIconChange(
     { subscriptions: [] } as unknown as ExtensionContext,
     () => active,
-    () => draft,
+    (uri) => (uri === dashboardUri ? dashboard : draft),
     () => data,
+    async (source) => void dashboards.push(source),
   );
   return {
     run,
@@ -87,6 +91,7 @@ function fixture() {
     errors,
     statuses,
     data,
+    dashboards,
     disconnect() {
       active = undefined;
     },
@@ -187,12 +192,28 @@ test("a switch or save invalidates an open picker", async () => {
 test("reject another home's Explorer node and unsupported connections locally", async () => {
   const { run, remote, calls, disconnect } = fixture();
   await run({ ref, remote: { ...remote } });
-  await run({ ref: { kind: "dashboard", id: "home" }, remote });
   remote.client.result.capabilities.length = 0;
   await run();
   disconnect();
   await run();
   assert.deepEqual(calls, []);
+});
+
+test("dashboards take their own route, from the tree, a menu and the active editor", async () => {
+  const { run, remote, dashboards, calls, errors } = fixture();
+  const row = { ref: { kind: "dashboard", id: "home" }, remote };
+  await run(row);
+  await run(dashboardUri);
+  window.activeTextEditor = { document: { uri: dashboardUri } };
+  await run();
+  assert.deepEqual(dashboards, [row, dashboardUri, undefined]);
+  assert.deepEqual(calls, []);
+  assert.deepEqual(errors, []);
+
+  // An automation or script in the tree is not about the open dashboard.
+  await run({ ref, remote, traceKey: expected.key });
+  assert.equal(dashboards.length, 3);
+  assert.equal(calls.length, 2);
 });
 
 test("no success or retry on conflict, interrupted write or unexpected assignment", async () => {

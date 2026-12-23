@@ -595,7 +595,6 @@ export function registerExplorer(
         }
       },
     ),
-    commands.registerCommand("spook.showExplorer", () => focusDocuments()),
     commands.registerCommand("spook.groupHomeFiles", async () => {
       if (!view.visible) await focusDocuments();
       const remote = current;

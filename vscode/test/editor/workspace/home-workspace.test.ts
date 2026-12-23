@@ -337,7 +337,7 @@ test("an empty sharing list can reveal managed items without mounting a folder",
   };
   await h.choose();
   assert.match(message, /shares no files or folders/);
-  assert.deepEqual(calls, ["spook.showExplorer"]);
+  assert.deepEqual(calls, ["spook.home.focus"]);
   assert.equal(h.writes(), 0);
 });
 

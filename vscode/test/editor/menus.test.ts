@@ -2,7 +2,9 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import manifest from "../../package.json" with { type: "json" };
 
+import { settings } from "../settings.ts";
 import messages from "../../package.nls.json" with { type: "json" };
+import { applies, type Context } from "./when.ts";
 
 function english(value: string) {
   return messages[value.slice(1, -1) as keyof typeof messages];
@@ -80,6 +82,21 @@ test("every inline tree action has a matching keyboard context menu entry", () =
   }
 });
 
+// Refactor and Quick Fix offer these. The tests of the three providers show it.
+const codeActions = [
+  "spook.duplicateDashboardCard",
+  "spook.moveDashboardCardUp",
+  "spook.moveDashboardCardDown",
+  "spook.moveDashboardCardTo",
+  "spook.copyDashboardCardTo",
+  "spook.editBlueprintInput",
+  "spook.decodeTemplate",
+];
+
+test("code actions stay out of the palette", () => {
+  for (const command of codeActions) expectPalette(command, "false");
+});
+
 test("each host has a keyboard route to every supported command", () => {
   const { commands, keybindings, views } = manifest.contributes;
   const ids = new Set(
@@ -96,11 +113,12 @@ test("each host has a keyboard route to every supported command", () => {
   for (const web of [false, true]) {
     const available = (when: string) =>
       when !== "false" && !(web && when.includes("!isWeb"));
-    const reachable = new Set(
-      keybindings
+    const reachable = new Set([
+      ...codeActions,
+      ...keybindings
         .filter(({ key, when }) => key.trim() && available(when))
         .map(({ command }) => command),
-    );
+    ]);
     for (const [menu, items] of Object.entries(menus)) {
       // The remote picker is also reachable via the Open a Remote Window command.
       if (!menu.endsWith("/context") && menu !== "statusBar/remoteIndicator")
@@ -130,14 +148,13 @@ test("each host has a keyboard route to every supported command", () => {
 });
 
 test("fresh installs show the home and run application-scoped checks by default", () => {
-  const { properties } = manifest.contributes.configuration;
   for (const name of [
-    "spook.validation.checkOnEdit",
-    "spook.templates.checkOnEdit",
+    "spook.checks.askHome",
+    "spook.checks.namesAndFields",
     "spook.sidebar.alwaysShow",
     "spook.browser.openOnConnect",
-  ] as const) {
-    const setting = properties[name];
+  ]) {
+    const setting = settings[name];
     assert.ok(setting, name);
     assert.equal(setting.default, true, name);
     assert.equal(setting.scope, "application", name);
@@ -158,12 +175,58 @@ test("Home Assistant checks say so in their titles", () => {
   }
 });
 
-test("keeping the previous revision stays off by default and application scoped", () => {
-  const { properties } = manifest.contributes.configuration;
-  const setting = properties["spook.drafts.keepPreviousRevision"];
-  assert.ok(setting, "spook.drafts.keepPreviousRevision");
-  assert.equal(setting.default, false);
+test("undoing a save is on by default and application scoped", () => {
+  const setting = settings["spook.drafts.undoSave"];
+  assert.equal(setting?.default, true);
   assert.equal(setting.scope, "application");
+});
+
+test("a folder from somebody else cannot turn on what leaves the editor", () => {
+  // Formatting sends templates, live feedback observes and checking asks.
+  for (const [name, value] of [
+    ["spook.yaml.format", "all"],
+    ["spook.live.feedback", "results"],
+    ["spook.checks.askHome", true],
+  ] as const) {
+    const setting = settings[name];
+    assert.equal(setting?.default, value, name);
+    assert.equal(setting.scope, "application", name);
+  }
+});
+
+test("the settings page has chapters, and every setting has its place", () => {
+  const chapters = manifest.contributes.configuration;
+  assert.deepEqual(
+    chapters.map(({ title }) => english(title)),
+    [
+      "Connection",
+      "While you type",
+      "Checks",
+      "Files",
+      "Runs",
+      "Drafts",
+      "AI",
+      "Other",
+    ],
+  );
+  for (const [index, { order, properties }] of chapters.entries()) {
+    assert.equal(order, index + 1);
+    assert.deepEqual(
+      Object.values(properties).map((setting) => setting.order),
+      Object.keys(properties).map((_, at) => at + 1),
+    );
+  }
+});
+
+test("hiding the welcome does not hide Repairs and Logs", () => {
+  const { spook, spookHomeAssistant } = manifest.contributes.views;
+  const when = (views: typeof spook, id: string) =>
+    views.find((view) => view.id === id)?.when;
+  const diagnostics = when(spook, "spook.diagnostics");
+  assert.ok(diagnostics);
+  assert.doesNotMatch(diagnostics, /showWelcome/);
+  // Both sidebars show and hide together.
+  assert.equal(diagnostics, when(spookHomeAssistant, "spook.entities"));
 });
 
 test("restore previous revision is titled for review", () => {
@@ -174,15 +237,13 @@ test("restore previous revision is titled for review", () => {
   assert.equal(english(entry.title), "Review Previous Revision");
 });
 
-test("restore previous revision is only offered in the palette for spook documents", () => {
-  const palette = menus.commandPalette.filter(
-    (item) => item.command === "spook.restorePrevious",
-  );
-  assert.equal(palette.length, 1);
-  assert.ok(
-    palette[0].when.includes("resourceScheme == spook"),
-    palette[0].when,
-  );
+test("the previous revision is only offered when there is one", () => {
+  const saved = draft("/Home/automations/hall.yaml");
+  const back = { ...saved, "spook.previousRevision": true };
+  for (const menu of ["commandPalette", "editor/title"] as const) {
+    assert.ok(offers(menu, "restorePrevious", back), menu);
+    assert.ok(!offers(menu, "restorePrevious", saved), menu);
+  }
 });
 
 function expectPalette(command: string, when: string, enablement?: string) {
@@ -203,6 +264,28 @@ function expectPalette(command: string, when: string, enablement?: string) {
     command,
   );
 }
+
+test("one command serves a draft and the file on disk it belongs to", () => {
+  const dashboard =
+    "(isWorkspaceTrusted && spook.fileDashboard && spook.linkedEditor) || (!spook.newDraft && (resourceScheme == spook && resourcePath =~ /\\/dashboards\\/[^\\/]+[.]yaml$/))";
+  for (const command of [
+    "spook.viewDashboard",
+    "spook.openDashboardExternal",
+    "spook.copyDashboardLink",
+  ])
+    expectPalette(command, dashboard);
+  expectPalette(
+    "spook.validateDraft",
+    "spook.connected && ((isWorkspaceTrusted && spook.linkedFlows) || resourceScheme == spook)",
+  );
+});
+
+test("Compare with Saved is offered offline", () => {
+  expectPalette(
+    "spook.compareDocument",
+    "!spook.newDraft && (resourceScheme == spook)",
+  );
+});
 
 test("desktop home commands stay available offline and hidden on the web", () => {
   expectPalette("spook.manageHomes", "!isWeb");
@@ -230,7 +313,7 @@ test("trusted folders retain formatting and link management without a connection
 
 test("disconnected homes hide remote checks and Explorer actions", () => {
   expectPalette("spook.validateOpen", "spook.connected");
-  expectPalette("spook.showExplorer", "spook.connected");
+  expectPalette("spook.filterExplorer", "spook.connected");
   expectPalette("spook.disconnect", "spook.connected || spook.reconnecting");
 });
 
@@ -256,12 +339,7 @@ test("Home Assistant owns editing and Spook owns diagnostics, leaving Explorer f
         index === 0 || view.id === "spook.entities" ? "visible" : "collapsed",
       );
   }
-  for (const name of [
-    "showExplorer",
-    "groupHomeFiles",
-    "filterExplorer",
-    "refreshExplorer",
-  ])
+  for (const name of ["groupHomeFiles", "filterExplorer", "refreshExplorer"])
     expectPalette("spook." + name, "spook.connected");
   assert.doesNotMatch(JSON.stringify(menus), /spook\.homeMirror/);
 });
@@ -373,4 +451,184 @@ test("the direct terminal shortcut only applies to dedicated desktop configurati
     menus["view/title"].find((item) => item.command === command)?.when ?? "",
     /view == spook.home/,
   );
+});
+
+type Menu = keyof typeof menus;
+
+function draft(path: string, more: Context = {}): Context {
+  return {
+    resourceScheme: "spook",
+    resource: "spook://draft" + path,
+    resourcePath: path,
+    isWorkspaceTrusted: true,
+    "spook.connected": true,
+    ...more,
+  };
+}
+
+function shown(menu: Menu, context: Context) {
+  return menus[menu]
+    .filter((item) => applies(item.when, context))
+    .map((item) => ({
+      command: item.command.replace("spook.", ""),
+      group: "group" in item ? String(item.group) : "",
+    }));
+}
+
+function offers(menu: Menu, command: string, context: Context) {
+  return shown(menu, context).some((item) => item.command === command);
+}
+
+// The icons beside the tabs, from left to right.
+function toolbar(context: Context) {
+  const position = (group: string) => Number(group.split("@")[1] ?? 0);
+  return shown("editor/title", context)
+    .filter((item) => item.group.startsWith("navigation"))
+    .sort((a, b) => position(a.group) - position(b.group))
+    .map((item) => item.command);
+}
+
+test("the toolbar of a draft holds only what people reach for all day", () => {
+  for (const kind of ["automations", "scripts"])
+    assert.deepEqual(toolbar(draft(`/Home/${kind}/hall.yaml`)), [
+      "runHistory",
+      "compareDocument",
+      "saveDocument",
+    ]);
+  assert.deepEqual(toolbar(draft("/Home/dashboards/hall.yaml")), [
+    "previewDashboard",
+    "compareDocument",
+    "saveDocument",
+  ]);
+});
+
+test("what left the toolbar is still in its menu, the right-click menu or the palette", () => {
+  const dashboard = draft("/Home/dashboards/hall.yaml");
+  for (const command of ["inspect", "previewCard"])
+    assert.ok(offers("editor/title", command, dashboard), command);
+  for (const command of ["openDashboardExternal", "copyDashboardLink"]) {
+    assert.ok(!offers("editor/title", command, dashboard), command);
+    assert.ok(offers("commandPalette", command, dashboard), command);
+  }
+  for (const command of ["askCopilot", "validateDraft"]) {
+    assert.ok(!offers("editor/title", command, dashboard), command);
+    assert.ok(offers("editor/context", command, dashboard), command);
+    assert.ok(offers("commandPalette", command, dashboard), command);
+  }
+});
+
+test("a recorded run keeps both comparisons in the menu of its toolbar", () => {
+  const run = { resourceScheme: "spook-trace", resource: "spook-trace://run" };
+  assert.deepEqual(toolbar(run), [
+    "previousTraceStep",
+    "traceSteps",
+    "nextTraceStep",
+    "openTraceStep",
+  ]);
+  for (const command of ["compareTrace", "compareRuns"])
+    assert.ok(offers("editor/title", command, run), command);
+  for (const command of ["previousRunIssue", "nextRunIssue"]) {
+    assert.ok(offers("editor/title", command, run), command);
+    assert.ok(!offers("editor/context", command, run), command);
+  }
+});
+
+test("right-click in the text is about the text, not about managing the document", () => {
+  const document = draft("/Home/automations/hall.yaml", {
+    "spook.canCategorize": true,
+    "spook.canLabel": true,
+    "spook.canChangeIcon": true,
+  });
+  for (const command of [
+    "renameDocument",
+    "deleteDocument",
+    "duplicateDocument",
+    "changeCategory",
+    "changeLabels",
+    "changeIcon",
+  ]) {
+    assert.ok(!offers("editor/context", command, document), command);
+    assert.ok(offers("commandPalette", command, document), command);
+  }
+  assert.ok(offers("editor/context", "findUses", document));
+});
+
+test("Devices and Entities leaves the connection to the Home view, and VS Code its own Explorer", () => {
+  const entities = shown("view/title", {
+    view: "spook.entities",
+    isWorkspaceTrusted: true,
+    "spook.connected": true,
+  }).map((item) => item.command);
+  for (const command of [
+    "openDocument",
+    "showExplorer",
+    "openHome",
+    "connect",
+    "details",
+    "disconnect",
+  ])
+    assert.ok(!entities.includes(command), command);
+  assert.ok(entities.includes("findEntity"));
+  assert.ok(!("explorer/context" in menus));
+});
+
+test("no menu lists the same entry twice", () => {
+  for (const [menu, items] of Object.entries(menus)) {
+    const entries = items.map((item) => JSON.stringify(item));
+    assert.deepEqual(
+      entries.filter((entry, i) => entries.indexOf(entry) !== i),
+      [],
+      menu,
+    );
+  }
+});
+
+test("Stop Inspecting and a waiting proposal stay on the document they belong to", () => {
+  const hall = draft("/Home/automations/hall.yaml", {
+    "config.spook.ai.editorTools": true,
+  });
+  const elsewhere = draft("/Home/automations/attic.yaml", hall);
+  elsewhere.resource = "spook://draft/Home/automations/attic.yaml";
+  for (const [command, key] of [
+    ["stopInspection", "spook.inspecting"],
+    ["reviewStagedProposal", "spook.proposalReady"],
+  ]) {
+    const waiting = { [key]: [hall.resource] };
+    assert.ok(toolbar({ ...hall, ...waiting }).includes(command), command);
+    assert.ok(
+      !offers("editor/title", command, { ...elsewhere, ...waiting }),
+      command,
+    );
+    assert.ok(!offers("editor/title", command, { ...hall, [key]: false }));
+  }
+});
+
+test("a home called scripts or automations offers runs on no dashboard", () => {
+  for (const home of ["scripts", "automations"]) {
+    const dashboard = draft(`/${home}/dashboards/hall.yaml`);
+    assert.ok(!offers("editor/title", "runHistory", dashboard), home);
+    assert.ok(!offers("commandPalette", "runHistory", dashboard), home);
+    assert.ok(!offers("commandPalette", "watchDocument", dashboard), home);
+
+    const scene = draft(`/${home}/scenes/movie.yaml`);
+    assert.ok(!offers("editor/title", "inspect", scene), home);
+    assert.ok(!offers("commandPalette", "inspect", scene), home);
+  }
+});
+
+test("a linked blueprint offers an explanation, and no check it has to refuse", () => {
+  const blueprint = {
+    resourceScheme: "file",
+    resourcePath: "/config/blueprints/automation/hall.yaml",
+    isWorkspaceTrusted: true,
+    "spook.connected": true,
+    "spook.configurationFile": true,
+    "spook.linkedEditor": true,
+    "spook.linkedFlows": false,
+  };
+  assert.deepEqual(toolbar(blueprint), []);
+  for (const command of ["startFileChecks", "validateFileSection"])
+    assert.ok(!offers("commandPalette", command, blueprint), command);
+  for (const menu of ["commandPalette", "editor/context"] as const)
+    assert.ok(offers(menu, "explainTarget", blueprint), menu);
 });

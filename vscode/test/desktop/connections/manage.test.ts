@@ -109,10 +109,11 @@ test("sign out revokes, disconnects and forgets", async () => {
   assert.equal(values.get("spook.draft.one"), "{}");
 });
 
-test("sign out still forgets when revoking fails, and says so", async () => {
+test("sign out still forgets when revoking fails, and says only that", async () => {
   const { deps, homes, log } = await setup({ revokeFails: true });
   await signOutHome(deps);
   assert.equal(await homes.get(address), undefined);
+  assert.equal(log.length, 1);
   assert.match(log[0], /^warn: Signed out locally/);
 });
 

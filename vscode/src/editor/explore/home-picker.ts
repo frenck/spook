@@ -53,7 +53,8 @@ export async function searchHome(
     iconPath: new ThemeIcon("link-external"),
     tooltip: t("Open device in Home Assistant"),
   };
-  picker.title = t("Search Home Assistant") + " · " + display(remote.name);
+  picker.title =
+    t("Search Devices, Areas and Entities") + " · " + display(remote.name);
   picker.placeholder = t(
     "Enter a phrase to send to this home, such as hallway lamp",
   );

@@ -20,10 +20,14 @@ export const workspace={isTrusted:true,
   onDidCloseTextDocument(fn){this.close=fn},
   registerTextDocumentContentProvider(_,provider){this.provider=provider}
 };
-export const Uri={from:({authority})=>authority, parse:s=>s}, ViewColumn={Beside:2};
+export class Uri {
+  static from({authority}){return authority}
+  static parse(value){return Object.assign(new Uri(),{toString:()=>value})}
+}
+export const ViewColumn={Beside:2};
 export class EventEmitter {fire(){}}
 `);
-const { commands, window, workspace } = await import(api);
+const { commands, Uri, window, workspace } = await import(api);
 const hooks = registerHooks({
   resolve(name, ctx, next) {
     return name === "vscode"
@@ -188,6 +192,30 @@ test("an old refactor or changed document cannot send a different expression", a
   h.document.version++;
   await result;
   assert.equal(h.subscriptions.length, 0);
+});
+
+test("the right-click menu renders the template in its own file only", async () => {
+  const h = host();
+  await h.render(Uri.parse("spook://other"));
+  assert.equal(h.subscriptions.length, 0);
+
+  const pending = h.render(Uri.parse("spook://test"));
+  await Promise.resolve();
+  h.subscriptions[0]({ result: "1" });
+  await pending;
+  assert.equal(h.opened.length, 1);
+
+  let panels = 0;
+  window.createWebviewPanel = () => {
+    panels++;
+    return {
+      webview: { html: "", onDidReceiveMessage() {} },
+      onDidDispose() {},
+      dispose() {},
+    };
+  };
+  await commands["spook.renderTemplateWithInputs"](Uri.parse("spook://test"));
+  assert.equal(panels, 1);
 });
 
 test("inspect and render use the actual line break between linked sections", async () => {

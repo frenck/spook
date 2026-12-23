@@ -233,7 +233,7 @@ export function registerTemplateChecks(
       !workspace.isTrusted ||
       !remote ||
       (file(doc) && !visible(doc)) ||
-      !workspace.getConfiguration("spook.templates").get("checkOnEdit", true)
+      !workspace.getConfiguration("spook.checks").get("askHome", true)
     )
       return;
     pending.set(
@@ -364,7 +364,7 @@ export function registerTemplateChecks(
       if (doc.uri.scheme === "spook" || file(doc)) forget(doc);
     }),
     workspace.onDidChangeConfiguration((event) => {
-      if (event.affectsConfiguration("spook.templates.checkOnEdit")) refresh();
+      if (event.affectsConfiguration("spook.checks.askHome")) refresh();
     }),
     workspace.onDidGrantWorkspaceTrust(refresh),
     {

@@ -33,6 +33,7 @@ function fixture() {
   const other = { input: new TabInputText("spook://home/other.yaml") };
   let enabled = false;
   let forgotten = 0;
+  let changes = 0;
   const draft = {
     forgetSuccessfulRevision() {
       forgotten++;
@@ -45,8 +46,8 @@ function fixture() {
     assert.equal(scope, "spook");
     return {
       get(key: string, fallback: boolean) {
-        assert.equal(key, "drafts.keepPreviousRevision");
-        assert.equal(fallback, false);
+        assert.equal(key, "drafts.undoSave");
+        assert.equal(fallback, true);
         return enabled;
       },
     };
@@ -70,18 +71,19 @@ function fixture() {
       };
     },
   };
-  const history = previousRevisions((target) =>
-    target.toString() === doc.uri.toString() ? draft : undefined,
+  const history = previousRevisions(
+    (target) => (target.toString() === doc.uri.toString() ? draft : undefined),
+    () => changes++,
   );
   return {
     history,
     doc,
     forgotten: () => forgotten,
+    changes: () => changes,
     enable(value: boolean) {
       enabled = value;
       change?.({
-        affectsConfiguration: (key: string) =>
-          key === "spook.drafts.keepPreviousRevision",
+        affectsConfiguration: (key: string) => key === "spook.drafts.undoSave",
       });
     },
     close(index: number) {
@@ -95,7 +97,7 @@ function fixture() {
   };
 }
 
-test("only the last split closing drops the opted-in previous revision", () => {
+test("only the last split closing drops the previous revision", () => {
   const { history, doc, enable, close, forgotten } = fixture();
   assert.equal(history.keepPrevious(doc), false);
   enable(true);
@@ -111,12 +113,14 @@ test("only the last split closing drops the opted-in previous revision", () => {
 });
 
 test("disabling history and disconnecting clear revisions in open tabs", () => {
-  const { history, doc, enable, forgotten, assertDisposed } = fixture();
+  const { history, doc, enable, forgotten, changes, assertDisposed } =
+    fixture();
   enable(true);
   assert.equal(history.keepPrevious(doc), true);
   enable(false);
   assert.equal(history.keepPrevious(doc), false);
   assert.equal(forgotten(), 1);
+  assert.equal(changes(), 1);
   enable(true);
   assert.equal(history.keepPrevious(doc), true);
   history.clear();

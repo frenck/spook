@@ -14,6 +14,7 @@ import type { CompletionSource } from "../../completion/source.ts";
 export type Edit = { start: number; end: number; text: string };
 type Document = Pick<CompletionSource, "text" | "kind">;
 type Line = { start: number; end: number };
+type TextChange = { rangeOffset: number; rangeLength: number; text: string };
 
 // Home Assistant reads these as a boolean, a number, a time or a date. Null is
 // not one of them: to: null has a meaning of its own.
@@ -75,7 +76,7 @@ function values(node: unknown): unknown[] {
   return isSeq(node) && !node.tag ? node.items : [node];
 }
 
-type StateField = { row?: YAMLMap; field: string; value: unknown };
+type StateField = { row?: YAMLMap; value: unknown };
 
 function* stateRows(root: YAMLMap, kind: Document["kind"]) {
   if (kind === "automation" || kind === "script") {
@@ -104,17 +105,14 @@ function* states(root: YAMLMap, kind: Document["kind"]): Generator<StateField> {
   if (kind === "scene") {
     const entities = root.get("entities", true);
     if (!isMap(entities)) return;
-    for (const { key, value } of entities.items)
-      yield {
-        field: String(key),
-        value: isMap(value) ? value.get("state", true) : value,
-      };
+    for (const { value } of entities.items)
+      yield { value: isMap(value) ? value.get("state", true) : value };
     return;
   }
 
   for (const row of stateRows(root, kind))
     for (const field of stateFields)
-      if (row.has(field)) yield { row, field, value: row.get(field, true) };
+      if (row.has(field)) yield { row, value: row.get(field, true) };
 }
 
 function touches(node: unknown, { start, end }: Line) {
@@ -122,12 +120,65 @@ function touches(node: unknown, { start, end }: Line) {
   return !!node.range && node.range[0] <= end && node.range[1] >= start;
 }
 
-// The states on this line that Home Assistant would not read as text. The ones
-// quoted here are remembered, for when they turn out to be an attribute.
+// Where Spook wrote quotes in a document. The places move along with what
+// changes around them, and one that somebody edits is no longer ours.
+export class WrittenQuotes {
+  private places: Line[] = [];
+  private writing: Edit[] = [];
+
+  // The next change that is exactly one of these edits is ours.
+  expect(edits: Edit[]) {
+    this.writing = edits;
+  }
+
+  has({ start, end }: Line) {
+    return this.places.some(
+      (place) => place.start === start && place.end === end,
+    );
+  }
+
+  // All changes of one event refer to the text before it.
+  follow(changes: readonly TextChange[]) {
+    const moved = (offset: number) =>
+      changes.reduce(
+        (sum, { rangeOffset, rangeLength, text }) =>
+          rangeOffset + rangeLength <= offset
+            ? sum + text.length - rangeLength
+            : sum,
+        offset,
+      );
+    const kept = this.places
+      .filter(({ start, end }) =>
+        changes.every(
+          ({ rangeOffset, rangeLength }) =>
+            rangeOffset + rangeLength <= start || rangeOffset >= end,
+        ),
+      )
+      .map(({ start, end }) => {
+        const from = moved(start);
+        return { start: from, end: from + end - start };
+      });
+    const written = changes.flatMap(({ rangeOffset, rangeLength, text }) => {
+      const own = this.writing.some(
+        (edit) =>
+          edit.start === rangeOffset &&
+          edit.end === rangeOffset + rangeLength &&
+          edit.text === text,
+      );
+      if (!own) return [];
+      const end = moved(rangeOffset + rangeLength);
+      return [{ start: end - text.length, end }];
+    });
+    this.places = [...kept, ...written];
+  }
+}
+
+// The states on this line that Home Assistant would not read as text. When they
+// turn out to be an attribute, the quotes Spook wrote around them go away again.
 export function quotedStates(
   { text, kind }: Document,
   line: Line,
-  remembered: Set<string>,
+  ours: (value: Line) => boolean,
 ): Edit[] {
   const source = text.slice(line.start, line.end);
   const attribute = /^ *(?:- +)*attribute *: *\S/.test(source);
@@ -135,10 +186,10 @@ export function quotedStates(
   if (!root) return [];
 
   const edits: Edit[] = [];
-  for (const { row, field, value } of states(root, kind)) {
+  for (const { row, value } of states(root, kind)) {
     if (row?.has("attribute")) {
       if (attribute && touches(row.get("attribute", true), line))
-        edits.push(...nativeAgain(field, value, remembered));
+        edits.push(...nativeAgain(value, ours));
       continue;
     }
     if (isAlias(value) || !touches(value, line)) continue;
@@ -146,7 +197,6 @@ export function quotedStates(
       if (!plain(node) || !native.test(node.source)) continue;
       const [start, end] = node.range!;
       edits.push({ start, end, text: JSON.stringify(node.source) });
-      remembered.add(field + ":" + node.source);
     }
   }
   return edits.sort((a, b) => a.start - b.start);
@@ -154,18 +204,13 @@ export function quotedStates(
 
 // An attribute keeps its own type, so 5 and "5" are not the same there. Only
 // take away quotes that nobody typed.
-function nativeAgain(
-  field: string,
-  value: unknown,
-  remembered: ReadonlySet<string>,
-): Edit[] {
+function nativeAgain(value: unknown, ours: (value: Line) => boolean): Edit[] {
   return values(value).flatMap((node) => {
     if (!isScalar(node) || node.type !== "QUOTE_DOUBLE" || !node.range)
       return [];
-    const source = String(node.value);
-    if (!remembered.has(field + ":" + source)) return [];
     const [start, end] = node.range;
-    return [{ start, end, text: source }];
+    if (!ours({ start, end })) return [];
+    return [{ start, end, text: String(node.value) }];
   });
 }
 

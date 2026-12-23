@@ -81,9 +81,11 @@ export async function checkFindEntity(page, home) {
   console.log(
     "Watched hallway illuminance change in Find Entity and opened its inspector",
   );
-  await runCommand(page, "Spook: Search Home Assistant…");
+  await runCommand(page, "Spook: Search Devices, Areas and Entities…");
   await picker
-    .getByText("Search Home Assistant · Test Home", { exact: true })
+    .getByText("Search Devices, Areas and Entities · Test Home", {
+      exact: true,
+    })
     .waitFor();
   await input.fill("hallway lamp");
   await page.keyboard.press("Enter");

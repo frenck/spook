@@ -120,7 +120,6 @@ export function registerConnectionDetails(
   context.subscriptions.push(
     { dispose: () => changed() },
     commands.registerCommand("spook.details", show),
-    commands.registerCommand("spook.testConnection", show),
   );
   return changed;
 }

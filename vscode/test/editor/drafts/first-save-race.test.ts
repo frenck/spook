@@ -120,6 +120,7 @@ function setup() {
       adopted() {},
       paint() {},
       rejected: async () => {},
+      compareOriginal: async () => {},
     });
     return { files, save };
   };

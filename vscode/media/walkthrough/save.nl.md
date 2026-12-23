@@ -12,4 +12,4 @@
 
 In een vertrouwde werkruimte staan automatische validatie en templatecontroles standaard aan. Spook stuurt niet-opgeslagen wijzigingen ter controle naar je verbonden huis. De templatecontroles omvatten ook opmerkingen in het beheerde concept of in de ondersteunde delen voor automatiseringen en scripts van een gekoppeld of extern bestand. Deze controles slaan je werk niet op en voeren geen acties uit.
 
-Wil je handmatig controleren? Zoek in de instellingen naar `@ext:frenck.spook checkOnEdit`. Schakel `spook.validation.checkOnEdit` en `spook.templates.checkOnEdit` uit.
+Wil je handmatig controleren? Schakel in de instellingen `spook.checks.askHome` uit.

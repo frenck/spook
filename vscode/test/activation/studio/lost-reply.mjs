@@ -90,6 +90,11 @@ export async function checkLostReply(page, home, journal, kind) {
     if (!(await compare.isVisible()))
       await command("Notifications: Show Notifications");
     await compare.click();
+    // The lost save changed the home, so there are two versions to compare with.
+    await page
+      .locator(".quick-input-widget .monaco-list-row")
+      .filter({ hasText: "What Home Assistant has now." })
+      .click();
     const diff = page
       .locator(".tab.active")
       .filter({ hasText: "Saved ↔ Draft" });
