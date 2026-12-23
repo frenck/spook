@@ -31,7 +31,7 @@ from .trace_errors import safe_error_message
 from .why import as_time
 
 if TYPE_CHECKING:
-    from homeassistant.components.trace.models import BaseTrace
+    from homeassistant.components.trace.models import BaseTrace, TraceData
     from homeassistant.core import HomeAssistant, ServiceCall, ServiceResponse
     from homeassistant.util.json import JsonObjectType
 
@@ -195,14 +195,10 @@ def stored_traces(entity: Entity) -> int:
     return int(trace_config.get("stored_traces", DEFAULT_STORED_TRACES))
 
 
-async def async_kept_runs(
-    hass: HomeAssistant, domain: str, item_id: str
-) -> list[BaseTrace] | None:
-    """Return the runs Home Assistant kept a trace of, the newest first.
+async def async_restored_traces(hass: HomeAssistant) -> TraceData | None:
+    """Return every trace Home Assistant keeps, the ones from disk included.
 
-    None when Home Assistant's traces are not loaded at all. A trace of a
-    trigger that looked at a change and did not fire is not a run, so it
-    is left out.
+    None when Home Assistant's traces are not loaded at all.
     """
     if DATA_TRACE not in hass.data:
         return None
@@ -214,7 +210,21 @@ async def async_kept_runs(
     # automations reads for all of them at once. The lock makes those wait.
     async with hass.data.setdefault(_RESTORE_LOCK, asyncio.Lock()):
         await async_restore_traces(hass)
-    buckets = hass.data[DATA_TRACE].get(f"{domain}.{item_id}")
+    return hass.data[DATA_TRACE]
+
+
+async def async_kept_runs(
+    hass: HomeAssistant, domain: str, item_id: str
+) -> list[BaseTrace] | None:
+    """Return the runs Home Assistant kept a trace of, the newest first.
+
+    None when Home Assistant's traces are not loaded at all. A trace of a
+    trigger that looked at a change and did not fire is not a run, so it
+    is left out.
+    """
+    if (kept := await async_restored_traces(hass)) is None:
+        return None
+    buckets = kept.get(f"{domain}.{item_id}")
 
     # Home Assistant 2027.1 keeps the runs in a bucket per way they ended
     # (home-assistant/core#179608), where 2026.12 has one `runs` bucket.

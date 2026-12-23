@@ -1,5 +1,5 @@
 import { countText, t } from "../../i18n.ts";
-import { outcomeLabel } from "./presentation.ts";
+import { stepOutcome } from "./presentation.ts";
 import { inputDiff } from "./input-diff.ts";
 import { clip, redact } from "../diagnostics/redaction.ts";
 import type { Recording } from "./trace-viewer.ts";
@@ -32,7 +32,7 @@ function annotation(step: Step, includePath: boolean) {
   const outcome =
     wait && ["Recorded", "Timed out"].includes(step.outcome)
       ? undefined
-      : outcomeLabel(step.outcome);
+      : stepOutcome(step);
   return [includePath && step.path, outcome, wait && t(wait)]
     .filter(Boolean)
     .join(" · ")
@@ -123,6 +123,7 @@ export function comparisonPair(older: Side, newer: Side) {
       const after = waitStatus(other);
       if (
         step.outcome !== other.outcome ||
+        step.asked !== other.asked ||
         (before && after && before !== after)
       )
         decision ??= id;

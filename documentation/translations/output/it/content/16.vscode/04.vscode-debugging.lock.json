@@ -27,8 +27,8 @@
     },
     {
       "id": "opening-a-run",
-      "hash": "d838097b63f885f7",
-      "source": "fba19acae4f8c272",
+      "hash": "813cd8fc476fa4b0",
+      "source": "36923688dc338f2b",
       "glossary": {
         "Timeline": "Sequenza temporale",
         "action": "azione",
@@ -43,14 +43,44 @@
       "date": "2026-12-23"
     },
     {
-      "id": "going-through-it",
-      "hash": "10330ec0a425080c",
-      "source": "6276fb93f9abde75",
+      "id": "no-runs",
+      "hash": "94b566b592fbbe66",
+      "source": "fd004d1849b96d8f",
       "glossary": {
+        "automation": "automazione"
+      },
+      "model": "manual",
+      "date": "2026-12-23"
+    },
+    {
+      "id": "keeping-more-runs",
+      "hash": "0aa536b53d9f157f",
+      "source": "db42893b1b1d6ad2",
+      "glossary": {
+        "automation": "automazione",
+        "script": "script"
+      },
+      "model": "manual",
+      "date": "2026-12-23"
+    },
+    {
+      "id": "going-through-it",
+      "hash": "11a1553fa195ff10",
+      "source": "b30ad135e73a7129",
+      "glossary": {
+        "action": "azione",
         "condition": "condizione"
       },
-      "model": "claude-opus-5-5 (manual)",
-      "date": "2026-12-21"
+      "model": "manual",
+      "date": "2026-12-23"
+    },
+    {
+      "id": "reading-the-error",
+      "hash": "0c3c1f70a4a6ab3f",
+      "source": "ae0ac45b669ad80c",
+      "glossary": {},
+      "model": "manual",
+      "date": "2026-12-23"
     },
     {
       "id": "following-a-call",
@@ -72,9 +102,39 @@
       "date": "2026-12-21"
     },
     {
+      "id": "why-is-this-on",
+      "hash": "604f702f306fe81e",
+      "source": "387ff84099bbab6e",
+      "glossary": {
+        "action": "azione",
+        "automation": "automazione",
+        "condition": "condizione",
+        "device": "dispositivo",
+        "entity": "entità",
+        "entity ID": "ID entità",
+        "integration": "integrazione",
+        "trigger": "attivazione"
+      },
+      "model": "manual",
+      "date": "2026-12-23"
+    },
+    {
+      "id": "why-did-this-not-run",
+      "hash": "d5a88eec65956355",
+      "source": "fc0f30363599b496",
+      "glossary": {
+        "automation": "automazione",
+        "condition": "condizione",
+        "entity": "entità",
+        "trigger": "attivazione"
+      },
+      "model": "manual",
+      "date": "2026-12-23"
+    },
+    {
       "id": "which-run-touched-this-light",
-      "hash": "08a971c49bb97998",
-      "source": "4b6982657ad77cb6",
+      "hash": "1ddc6f4bec33d056",
+      "source": "adc1e990923f5f82",
       "glossary": {
         "action": "azione",
         "automation": "automazione",

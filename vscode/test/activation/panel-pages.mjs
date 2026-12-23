@@ -11,6 +11,7 @@ import { graphHtml } from "../../src/editor/explore/xray/graph/layout.ts";
 import { iconPage } from "../../src/editor/icons/icon-page.ts";
 import { inputPage } from "../../src/editor/templates/input-page.ts";
 import { previewPage } from "../../src/editor/dashboards/preview-page.ts";
+import { whyPage } from "../../src/editor/why/page.ts";
 import {
   activityGroups,
   subscriptionGroups,
@@ -342,8 +343,70 @@ export async function fullPages(bundle) {
     coverage: "partial",
     retry: true,
   });
+  const named = { id: "automation.hallway", name: longName, target: 0 };
+  const button = (label) => ({ label, target: 1, describe: label });
+  const reason = (key, more) => ({
+    // The name in the middle of the sentence is a button of its own.
+    text: text(key, "|", "9,999 lx")
+      .split("|")
+      .flatMap((part, i) => (i ? [named, part] : [part])),
+    more: [],
+    rows: [],
+    buttons: [],
+    ...more,
+  });
+  const answered = {
+    version: 1,
+    focus: false,
+    heading: text("{0} is on, since {1}", longName, "23:14"),
+    question: text("Why Is This On?"),
+    ordered: true,
+    rows: [
+      reason("Turned on by the automation {0}.", {
+        more: [[text("The steps of that run are not kept.")]],
+        buttons: [button(text("Show Line")), button(text("Open Run"))],
+      }),
+      reason("{0} asked for it."),
+    ],
+    notes: [
+      text("The recorder keeps {0} days.", 10),
+      text("Times are those of your home, {0}.", "Europe/Amsterdam"),
+    ],
+    status: text("Asked at {0}", "23:40"),
+    about: text("Around {0}", "2026-12-20 23:14"),
+    time: text("Another Moment…"),
+    back: true,
+    other: true,
+    asking: false,
+    offline: false,
+  };
 
   return {
+    why: { html: whyPage(longName), messages: [answered] },
+    whyNot: {
+      html: whyPage(longName),
+      messages: [
+        {
+          ...answered,
+          ordered: false,
+          heading: longName,
+          rows: [
+            reason("None of its triggers started it.", {
+              source: text("Worked out from the history"),
+              rows: [
+                reason("{0} did not go above {1}.", {
+                  buttons: [button(text("Show Line"))],
+                }),
+              ],
+            }),
+          ],
+          status: [text("Disconnected"), text("Asked at {0}", "23:40")].join(
+            " · ",
+          ),
+          offline: true,
+        },
+      ],
+    },
     connection: {
       html: detailsPage(busy, await connectionReport(busy), true, "7.0", true),
       messages: [],

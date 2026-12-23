@@ -27,8 +27,8 @@
     },
     {
       "id": "opening-a-run",
-      "hash": "4bae71a68169b9f3",
-      "source": "fba19acae4f8c272",
+      "hash": "8b1d6e2eab963ea7",
+      "source": "36923688dc338f2b",
       "glossary": {
         "Timeline": "时间线",
         "action": "动作",
@@ -43,14 +43,44 @@
       "date": "2026-12-23"
     },
     {
-      "id": "going-through-it",
-      "hash": "74ff89b43753a20c",
-      "source": "6276fb93f9abde75",
+      "id": "no-runs",
+      "hash": "de601345da8f5fb5",
+      "source": "fd004d1849b96d8f",
       "glossary": {
+        "automation": "自动化"
+      },
+      "model": "manual",
+      "date": "2026-12-23"
+    },
+    {
+      "id": "keeping-more-runs",
+      "hash": "fc6a26adae1de9f8",
+      "source": "db42893b1b1d6ad2",
+      "glossary": {
+        "automation": "自动化",
+        "script": "脚本"
+      },
+      "model": "manual",
+      "date": "2026-12-23"
+    },
+    {
+      "id": "going-through-it",
+      "hash": "9d2ee0026b53e0f8",
+      "source": "b30ad135e73a7129",
+      "glossary": {
+        "action": "动作",
         "condition": "条件"
       },
-      "model": "claude-opus-5-5 (manual)",
-      "date": "2026-12-21"
+      "model": "manual",
+      "date": "2026-12-23"
+    },
+    {
+      "id": "reading-the-error",
+      "hash": "0c3c1f70a4a6ab3f",
+      "source": "ae0ac45b669ad80c",
+      "glossary": {},
+      "model": "manual",
+      "date": "2026-12-23"
     },
     {
       "id": "following-a-call",
@@ -72,9 +102,39 @@
       "date": "2026-12-21"
     },
     {
+      "id": "why-is-this-on",
+      "hash": "186a5049f6ca1cf4",
+      "source": "387ff84099bbab6e",
+      "glossary": {
+        "action": "动作",
+        "automation": "自动化",
+        "condition": "条件",
+        "device": "设备",
+        "entity": "实体",
+        "entity ID": "实体标识符",
+        "integration": "集成",
+        "trigger": "触发条件"
+      },
+      "model": "manual",
+      "date": "2026-12-23"
+    },
+    {
+      "id": "why-did-this-not-run",
+      "hash": "a904122a23a90689",
+      "source": "fc0f30363599b496",
+      "glossary": {
+        "automation": "自动化",
+        "condition": "条件",
+        "entity": "实体",
+        "trigger": "触发条件"
+      },
+      "model": "manual",
+      "date": "2026-12-23"
+    },
+    {
       "id": "which-run-touched-this-light",
-      "hash": "797fb419b013292b",
-      "source": "4b6982657ad77cb6",
+      "hash": "d6da72d958e86054",
+      "source": "adc1e990923f5f82",
       "glossary": {
         "action": "动作",
         "automation": "自动化",

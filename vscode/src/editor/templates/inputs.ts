@@ -7,7 +7,7 @@ import type { Recording } from "../runs/trace-viewer.ts";
 import { runTimestamp } from "../runs/trace-data.ts";
 import { renderOnce, renderedText } from "./render.ts";
 
-type Sample = Pick<Recording, "inputs" | "domain" | "run">;
+type Sample = Pick<Recording, "inputs" | "domain" | "run" | "clock">;
 export type PickInputs = (
   remote: Remote,
   doc: TextDocument,
@@ -95,7 +95,7 @@ export function inputPanel(
             t("Recorded inputs are too large. Enter a smaller sample."),
           );
         return void post(
-          runTimestamp(sample.run) +
+          runTimestamp(sample.clock, sample.run) +
             " · " +
             (automation
               ? t(

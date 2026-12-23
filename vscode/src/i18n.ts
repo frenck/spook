@@ -93,12 +93,14 @@ export function listText(items: string[]) {
   return new Intl.ListFormat(locale).format(items);
 }
 
-// Say from what moment something is. Only another day needs its date.
-export function momentText(at: number, now = Date.now()) {
-  const day = (time: number) => new Date(time).toDateString();
+// Say from what moment something is. Only another day needs its date. Without
+// a time zone this is the clock of this computer.
+export function momentText(at: number, now = Date.now(), timeZone?: string) {
+  const day = new Intl.DateTimeFormat("en", { dateStyle: "short", timeZone });
   return new Intl.DateTimeFormat(locale, {
     timeStyle: "short",
-    ...(day(at) !== day(now) && { dateStyle: "medium" }),
+    ...(day.format(at) !== day.format(now) && { dateStyle: "medium" }),
+    timeZone,
   }).format(at);
 }
 

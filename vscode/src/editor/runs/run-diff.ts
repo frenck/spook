@@ -10,8 +10,8 @@ import { comparisonPair } from "./trace-comparison.ts";
 import { runTimestamp } from "./trace-data.ts";
 import type { Recording } from "./trace-viewer.ts";
 
-function label({ run }: Recording) {
-  return runTimestamp(run) + " · " + t(run.outcome);
+function label({ clock, run }: Recording) {
+  return runTimestamp(clock, run) + " · " + t(run.outcome);
 }
 
 export function registerRunDiff(context: ExtensionContext) {

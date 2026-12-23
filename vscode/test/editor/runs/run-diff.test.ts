@@ -36,6 +36,8 @@ function recording(start: number, outcome: string): Recording {
     steps: [],
     labels: new Map(),
     ranges: new Map(),
+    clock: {},
+    story: { endedItself: false, replaced: false, conditions: 1 },
     run: { id: String(start), start, outcome, failed: false },
   };
 }

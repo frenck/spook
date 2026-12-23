@@ -8,7 +8,10 @@ import { Draft } from "../../../src/editor/drafts/draft.ts";
 const stub =
   "data:text/javascript," +
   encodeURIComponent(`
-  export const workspace={}, window={}, QuickPickItemKind={};
+  export const workspace={}, window={}, QuickPickItemKind={}, ProgressLocation={};
+  export class Uri {}
+  export class Selection {}
+  export class WorkspaceEdit {}
   export const commands={registerCommand(id,fn){this[id]=fn;return {dispose(){}};}};
   export class EventEmitter {
     event=listener=>{this.listener=listener;};
@@ -62,6 +65,7 @@ function setup(domain: "automation" | "script" | "dashboard" = "script") {
   let remote = {
     home,
     client: {
+      result: { capabilities: [] },
       async request(type: string, fields: { run_id?: string }) {
         calls.push([type, fields]);
         state.afterRead();
@@ -91,7 +95,10 @@ function setup(domain: "automation" | "script" | "dashboard" = "script") {
       state.afterUri();
       return uri;
     },
-    () => true,
+    () => undefined,
+    { saved: async () => undefined } as unknown as Parameters<
+      typeof registerHistory
+    >[5],
   );
   workspace.registerTimelineProvider = (
     id: string,

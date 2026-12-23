@@ -21,13 +21,14 @@ AI can write your automations. Spook shows whether they are right: in your home,
 
 No home at hand? Run **Spook: Try the Hallway** to find the mistake in a practice automation, with a live check and a recorded run. It connects to nothing and saves nothing.
 
-Already in Home Assistant? Choose **Open in VS Code** in the full YAML editor to jump straight to the saved item.
+Already in Home Assistant? Choose **Open in VS Code** in the full YAML editor, on a finding of Spook or on the X-ray of an automation or script, to jump straight to the saved item. **Open in Home Assistant** takes you back.
 
 ## Why did the hallway light turn on?
 
 Follow a recorded run to the exact line where a condition passed or stopped the automation. Hover over the light sensor to see its current reading. At 12 lx, the hallway is below the 20 lx threshold. Preview the brightness template to see how bright the light would be without turning it on.
 
 - **Find entities by name.** Type a friendly name and let Spook fill in the entity ID.
+- **Ask why.** Right-click an entity and choose **Why Is It Like This?**, or an automation and choose **Why Did This Not Run?**. The answer comes from the records of your home, with **Show Line** to the action, trigger or condition.
 - **Follow a script call.** Jump from an automation to the script it runs and check the inputs it expects.
 - **See what a restart does.** Place the cursor in an automation and run **Spook: Simulate a Restart, Reload or Second Trigger…** to explore what happens halfway through a delay. Nothing runs.
 - **Edit a dashboard.** Get suggestions for cards and review fixes for misspelled fields and broken view links.

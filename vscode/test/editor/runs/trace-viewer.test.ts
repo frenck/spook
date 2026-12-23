@@ -28,7 +28,7 @@ const stub =
  };
  export const OverviewRulerLane={Left:1};
  export const Uri={joinPath:(_,dir,name)=>dir+"/"+name,from:parts=>({...parts,toString:()=>parts.authority})};
- export const env={},ColorThemeKind={},StatusBarAlignment={},TextEditorRevealType={};
+ export const env={clipboard:{async writeText(text){env.copied=text}}},ColorThemeKind={},StatusBarAlignment={},TextEditorRevealType={};
  export class EventEmitter {fire(){languages.refreshes=(languages.refreshes??0)+1} event=()=>{}}
  export class Range {constructor(start,end){this.start=start;this.end=end}}
  export class Selection extends Range {}
@@ -40,7 +40,7 @@ const stub =
    appendMarkdown(){return this}
  }
 `);
-const { commands, languages, window, workspace } = await import(stub);
+const { commands, env, languages, window, workspace } = await import(stub);
 const hooks = registerHooks({
   resolve(name, ctx, next) {
     return name === "vscode"
@@ -52,6 +52,12 @@ const { registerTraceViewer } =
   await import("../../../src/editor/runs/trace-viewer.ts");
 hooks.deregister();
 
+// What a lens says of the whole run has tests of its own.
+const stepLenses = (doc: unknown): import("vscode").CodeLens[] =>
+  languages
+    .lenses(doc)
+    .filter((lens: import("vscode").CodeLens) => lens.command?.command);
+
 async function viewer(
   steps: Step[],
   current?: () =>
@@ -60,6 +66,7 @@ async function viewer(
   choose?: Parameters<typeof registerTraceViewer>[2],
   changes?: Recording["changes"],
   home = "home",
+  more: Partial<Recording> = {},
 ) {
   type Marker = { gutterIconPath?: string };
   const decorated = new Map<Marker, string[]>();
@@ -69,6 +76,7 @@ async function viewer(
       mark.gutterIconPath === icon ? values : [],
     );
   }
+  const ends: string[] = [];
   const messages: string[] = [];
   const lines: number[] = [];
   window.showInformationMessage = (message: string) => messages.push(message);
@@ -77,10 +85,18 @@ async function viewer(
       document,
       setDecorations(
         mark: Marker,
-        options: { hoverMessage: { value: string } }[],
+        options: {
+          hoverMessage: { value: string };
+          renderOptions: { after: { contentText: string } };
+        }[],
       ) {
         if (mark.gutterIconPath) {
           repainted.push(mark.gutterIconPath);
+          ends.push(
+            ...options.map(
+              ({ renderOptions }) => renderOptions.after.contentText,
+            ),
+          );
           decorated.set(
             mark,
             options.map((option) => option.hoverMessage.value),
@@ -109,17 +125,21 @@ async function viewer(
     text: "actions: []",
     run: { id: "run", outcome: "Finished", start: 0, failed: false },
     labels: new Map(),
+    clock: { timeZone: "UTC" },
+    story: { endedItself: false, replaced: false, conditions: 1 },
     changes,
     steps,
     ranges: new Map([
       ["condition/0", { start: 1, end: 2 }],
       ["action/0", { start: 3, end: 4 }],
     ]),
+    ...more,
   } as unknown as Recording;
   await show(recording, visit);
   return {
     recording,
     show,
+    ends,
     repainted,
     hovers,
     lines,
@@ -285,7 +305,7 @@ test("repeat lenses count failures, unmet conditions and calls independently", a
     {
       ...step,
       time: 5,
-      outcome: "Action reached",
+      outcome: "Asked",
       child: { ...child, runId: "latest" },
     },
     { ...step, time: 6 },
@@ -293,10 +313,10 @@ test("repeat lenses count failures, unmet conditions and calls independently", a
     { ...step, time: 8, path: "condition/1" },
   ]);
   const doc = window.activeTextEditor.document;
-  const lenses = languages.lenses(doc);
+  const lenses = stepLenses(doc);
   const uri = doc.uri.toString();
   assert.deepEqual(
-    lenses.map((lens: import("vscode").CodeLens) => [
+    lenses.map((lens) => [
       lens.range.start.line,
       lens.command?.title,
       lens.command?.command,
@@ -321,6 +341,7 @@ test("repeat lenses count failures, unmet conditions and calls independently", a
         "spook.traceStepLens",
         [uri, 1, "source"],
       ],
+      [3, "Show Full Error", "spook.traceStepLens", [uri, 1, "error"]],
       [
         1,
         "Condition not met · Open in draft",
@@ -337,7 +358,7 @@ test("lenses omit passing branches and steps without source ranges", async () =>
     { path: "action/1", time: 1, failed: true, outcome: "Failed" },
     { path: "condition/2", time: 2, failed: false, outcome: "Not passed" },
   ]);
-  assert.deepEqual(languages.lenses(window.activeTextEditor.document), []);
+  assert.deepEqual(stepLenses(window.activeTextEditor.document), []);
 });
 
 test("status announces recorded step position and missing source without raw trace content", async () => {
@@ -351,7 +372,12 @@ test("status announces recorded step position and missing source without raw tra
       detail: "private detail",
     },
   ]);
-  const label = () => window.status.accessibilityInformation.label;
+  // Ends with the run in one sentence, for who does not see its first line.
+  const label = () =>
+    window.status.accessibilityInformation.label.replace(
+      /, Started at Jan 1, 1970, 12:00\sAM, finished\.$/,
+      "",
+    );
   assert.equal(window.status.name, "Spook recorded run");
   assert.equal(
     label(),
@@ -568,5 +594,164 @@ test("refresh preserves a working trace on failure and invalidates obsolete lens
   } finally {
     workspace.openTextDocument = open;
     workspace.textDocuments = [];
+  }
+});
+
+type Lens = import("vscode").CodeLens;
+const failure = { path: "action/0", time: 1, failed: true, outcome: "Failed" };
+const headed = () =>
+  languages
+    .lenses(window.activeTextEditor.document)
+    .filter(({ range }: Lens) => range.start.line === 0)
+    .map(({ command }: Lens) => [
+      command!.title.replace(/\s/g, " "),
+      command!.command,
+    ]);
+
+test("the first line tells the run, and what somebody has to know before reading on", async () => {
+  const says = "Started at Jan 1, 1970, 12:00 AM, finished.";
+  await viewer([]);
+  assert.deepEqual(headed()[0], [says, ""]);
+  assert.ok(window.status.tooltip.replace(/\s/g, " ").startsWith(says));
+
+  const zone = { clock: { timeZone: "Pacific/Chatham" } };
+  const args = [undefined, undefined, undefined, undefined, "home"] as const;
+  await viewer([], ...args, { ...zone, older: true });
+  assert.deepEqual(headed().slice(1), [
+    ["This run is from before your last save.", ""],
+    ["Compare with Draft", "spook.compareTrace"],
+    ["Times are those of your home, Pacific/Chatham.", ""],
+  ]);
+});
+
+test("the line that failed says why in one line, and the hover has all of it", async () => {
+  const around = { ...failure, path: "action", time: 0 };
+  const long = "Unknown entity light.hall. " + "And more. ".repeat(20);
+  const h = await viewer(
+    [around, failure],
+    undefined,
+    undefined,
+    undefined,
+    undefined,
+    "home",
+    {
+      errors: new Map([
+        [around, long],
+        [failure, long],
+      ]),
+      ranges: new Map([
+        ["action", { start: 2, end: 9 }],
+        ["action/0", { start: 3, end: 4 }],
+      ]),
+    },
+  );
+  assert.equal(h.ends[0], "Failed");
+  assert.match(h.ends[1], /^Failed here: Unknown entity light\.hall\. .*…$/);
+  assert.ok(h.ends[1].length < 120);
+  const [outer, inner] = h.hovers("media/fail.svg");
+  assert.ok(inner.includes(long));
+  assert.ok(inner.includes("Show Full Error"));
+  assert.ok(!outer.includes("Unknown entity"));
+
+  // An older Spook in Home Assistant. The line is as it was.
+  const old = await viewer([failure]);
+  assert.deepEqual(old.ends, ["Failed"]);
+});
+
+test("the full error is read when somebody asks, with a warning, and copied only on request", async () => {
+  const at = "1970-01-01T00:00:00.001Z";
+  let answer: unknown = {
+    trace: { "action/0": [{ timestamp: at, error: "token hunter2" }] },
+  };
+  const calls: string[] = [];
+  const remote = {
+    home: "home",
+    client: {
+      async request(type: string) {
+        calls.push(type);
+        return answer;
+      },
+    },
+  } as unknown as import("../../../src/connection/session.ts").Remote;
+  let connected: typeof remote | undefined = remote;
+  const h = await viewer([failure], () => connected);
+  assert.deepEqual(calls, [], "Nobody asked yet.");
+
+  const shown: { message: string; detail?: string }[] = [];
+  let choice: string | undefined;
+  window.showInformationMessage = async (
+    message: string,
+    options?: { modal: boolean; detail: string },
+  ) => {
+    shown.push({ message, detail: options?.detail });
+    return choice;
+  };
+  const lens = stepLenses(window.activeTextEditor.document).find(
+    ({ command }) => command!.title === "Show Full Error",
+  )!;
+  await commands["spook.traceStepLens"](...lens.command!.arguments!);
+  assert.match(shown[0].detail!, /can hold a code or a token/);
+  assert.match(shown[0].detail!, /token hunter2$/);
+  assert.equal(env.copied, undefined);
+  assert.ok(
+    !JSON.stringify(
+      h.show.snapshot(window.activeTextEditor.document.uri),
+    ).includes("hunter2"),
+  );
+
+  choice = "Copy";
+  await commands["spook.showFullError"]();
+  assert.equal(env.copied, "token hunter2");
+
+  answer = { trace: {} };
+  await commands["spook.showFullError"]();
+  assert.match(shown.at(-1)!.message, /recorded no error/);
+  answer = undefined;
+  await commands["spook.showFullError"]();
+  assert.match(shown.at(-1)!.message, /may have removed it/);
+
+  connected = undefined;
+  const count = calls.length;
+  await commands["spook.showFullError"]();
+  assert.match(shown.at(-1)!.message, /original home/);
+  assert.equal(calls.length, count);
+
+  // A link in a hover from before a refresh leads nowhere.
+  const before = shown.length;
+  await commands["spook.showFullError"](
+    window.activeTextEditor.document.uri.toString(),
+    0,
+    -1,
+  );
+  assert.equal(shown.length, before);
+});
+
+test("an error that no step holds still has a way to read it", async () => {
+  const story = {
+    endedItself: false,
+    replaced: false,
+    conditions: 1,
+    error: "Went wrong.",
+  };
+  await viewer([], undefined, undefined, undefined, undefined, "home", {
+    story,
+    run: { id: "run", outcome: "Failed", start: 0, failed: true },
+  });
+  assert.match(headed()[0][0], /failed: Went wrong\.$/);
+  assert.deepEqual(headed()[1], ["Show Full Error", "spook.showFullError"]);
+});
+
+test("an action says what was asked, never what came of it", async () => {
+  const step = { ...failure, failed: false, outcome: "Asked" };
+  for (const [asked, expected] of [
+    ["light.turn_on", "Asked to turn on"],
+    ["light.turn_off", "Asked to turn off"],
+    ["light.toggle", "Asked to toggle"],
+    ["notify.send_message", "Asked for notify.send_message"],
+    [undefined, "Asked"],
+  ] as const) {
+    const h = await viewer([{ ...step, asked }]);
+    assert.deepEqual(h.ends, [expected]);
+    assert.ok(window.status.text.includes(expected));
   }
 });

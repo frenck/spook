@@ -30,6 +30,8 @@ import type { HappinessThing } from "@spook/shared/websocket/happiness-list-thin
 import type { Inventory } from "@spook/shared/websocket/inventory-list";
 import type { XrayUsageCounts } from "@spook/shared/websocket/xray-usage-counts";
 import type { XrayImpact } from "@spook/shared/websocket/xray-impact";
+import type { SpookHandoffAnswer } from "@spook/shared/websocket/editor-handoff";
+import type { SpookSavedDocument } from "@spook/shared/websocket/editor-saved-documents";
 import type { SpookIssueOwner } from "@spook/shared/websocket/issues-owners";
 import type { IconUsages } from "@spook/shared/websocket/icons-usages";
 import type { LocalIconsInspected } from "@spook/shared/websocket/local-icons-inspect";
@@ -370,6 +372,17 @@ export const homeAssistant = (
     owners: {} as Record<string, SpookIssueOwner>,
     /** Set to make `spook/issues/owners` fail with this error. */
     refuseOwners: undefined as { code: string; message: string } | undefined,
+    /** What `spook/editor/saved_documents` can answer, by what it is asked. */
+    savedDocuments: {} as Record<string, SpookSavedDocument>,
+    /** Set to make `spook/editor/saved_documents` fail with this error. */
+    refuseSavedDocuments: undefined as
+      { code: string; message: string } | undefined,
+    /** What `spook/editor/handoff` answers. */
+    handoff: { ticket: "0123456789abcdef".repeat(3) } as SpookHandoffAnswer,
+    /** Set to make `spook/editor/handoff` fail with this error. */
+    refuseHandoff: undefined as { code: string; message: string } | undefined,
+    /** Set to make `spook/editor/web_send` fail with this error. */
+    refuseWebSend: undefined as { code: string; message: string } | undefined,
     /** Spook's own settings, as `spook/settings/subscribe` sends them. */
     settings: {
       low_battery_level: 20,
@@ -920,6 +933,29 @@ export const homeAssistant = (
           throw state.refuseMoves;
         }
         return { moves: structuredClone(state.moves) };
+      case "spook/editor/saved_documents": {
+        if (state.refuseSavedDocuments) {
+          throw state.refuseSavedDocuments;
+        }
+        const ids = message.ids as string[];
+        return {
+          documents: Object.fromEntries(
+            Object.entries(state.savedDocuments).filter(([id]) =>
+              ids.includes(id),
+            ),
+          ),
+        };
+      }
+      case "spook/editor/handoff":
+        if (state.refuseHandoff) {
+          throw state.refuseHandoff;
+        }
+        return { ...state.handoff };
+      case "spook/editor/web_send":
+        if (state.refuseWebSend) {
+          throw state.refuseWebSend;
+        }
+        return null;
       case "spook/issues/owners":
         if (state.refuseOwners) {
           throw state.refuseOwners;

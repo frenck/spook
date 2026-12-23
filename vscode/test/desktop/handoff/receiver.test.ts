@@ -2,7 +2,10 @@ import assert from "node:assert/strict";
 import { registerHooks } from "node:module";
 import test, { type TestContext } from "node:test";
 import type { ExtensionContext } from "vscode";
-import type { HandoffConnection } from "../../../src/connection/handoff.ts";
+import type {
+  HandoffConnection,
+  SavedPlace,
+} from "../../../src/connection/handoff.ts";
 import type { Remote } from "../../../src/connection/session.ts";
 import type { DocumentRef } from "../../../src/editor/drafts/draft.ts";
 
@@ -62,7 +65,12 @@ const ticket = "0123456789abcdef0123456789abcdef0123456789abcdef";
 const storageKey = "storage-key-7f3a9c";
 const capability = "editor.handoff";
 
-type Opened = { remote: Remote; ref: DocumentRef; key: string };
+type Opened = {
+  remote: Remote;
+  ref: DocumentRef;
+  key: string;
+  place?: SavedPlace;
+};
 
 type UriParts = {
   scheme?: string;
@@ -182,8 +190,8 @@ function setup(
   registerHandoff(
     context,
     () => state.current,
-    async (home, ref, key) => {
-      opened.push({ remote: home, ref, key });
+    async (home, ref, key, place) => {
+      opened.push({ remote: home, ref, key, ...(place && { place }) });
     },
     connection,
   );
@@ -316,6 +324,47 @@ test("opens a dashboard without asking first", async (t) => {
   assertNothingLeaked(output, ticket, storageKey);
 });
 
+const porch = {
+  kind: "automation",
+  id: "automation.porch_lights",
+  key: storageKey,
+};
+
+test("opens at the place Home Assistant gives", async (t) => {
+  const place = { path: ["triggers", 0, "entity_id"], text: "light.porch" };
+  const house = remote("House", () => ({ ...porch, place }));
+  const output = setup(t, house.home);
+
+  await deliver(uri());
+
+  assert.deepEqual(output.opened[0].place, place);
+});
+
+test("a place that makes no sense still opens the item", async (t) => {
+  const path = ["triggers"];
+  const text = "light.porch";
+  for (const place of [
+    "triggers",
+    { path },
+    { text },
+    { path, text: "" },
+    { path, text: "x".repeat(256) },
+    { path: "triggers", text },
+    { path: ["triggers", -1], text },
+    { path: ["triggers", 0.5], text },
+    { path: ["triggers", null], text },
+    { path: Array(65).fill("triggers"), text },
+  ]) {
+    const house = remote("House", () => ({ ...porch, place }));
+    const output = setup(t, house.home);
+
+    await deliver(uri());
+
+    assert.equal(output.opened.length, 1);
+    assert.ok(!output.opened[0].place);
+  }
+});
+
 test("each valid handoff redeems its own ticket once", async (t) => {
   const second = "fedcba9876543210fedcba9876543210fedcba9876543210";
   const house = remote("House", (fields) => ({
@@ -415,12 +464,6 @@ test("rejects a URI given as a bare string or an empty object", async (t) => {
   assert.deepEqual(output.opened, []);
   assertNoPrompt();
 });
-
-const porch = {
-  kind: "automation",
-  id: "automation.porch_lights",
-  key: storageKey,
-};
 
 test("connects first, then opens that one item once", async (t) => {
   const house = remote("House", () => porch);

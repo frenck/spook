@@ -215,7 +215,7 @@ async function treeItem(
   }
   const { activity } = node;
   const status = activity
-    ? activityText(node.ref.kind, activity, !!away)
+    ? activityText(node.remote, node.ref.kind, activity, !!away)
     : node.status && wasState(node.status, !!away);
   item.id =
     (shortcut
@@ -261,7 +261,7 @@ async function treeItem(
     node.ref.id,
     !node.generated && node.filename,
     node.status && wasState(node.status, !!away),
-    activity && lastRunText(activity, !!away),
+    activity && lastRunText(node.remote, activity, !!away),
     node.labels?.join(", "),
   ]
     .filter(Boolean)
@@ -394,9 +394,9 @@ export function registerExplorer(
   }
 
   // Everything about a row that changes while somebody looks at it.
-  function reading({ ref, activity }: ExplorerFile) {
+  function reading({ remote, ref, activity }: ExplorerFile) {
     return activity
-      ? activity.state + " " + activityText(ref.kind, activity)
+      ? activity.state + " " + activityText(remote, ref.kind, activity)
       : "";
   }
 

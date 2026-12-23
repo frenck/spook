@@ -139,7 +139,14 @@ function record() {
           path: "trigger/0",
           timestamp: at(1),
           changed_variables: {
-            trigger: { idx: "0", platform: "state", entity_id: motion },
+            trigger: {
+              idx: "0",
+              platform: "state",
+              entity_id: motion,
+              to_state: {
+                attributes: { friendly_name: states[motion].name() },
+              },
+            },
           },
         },
       ],

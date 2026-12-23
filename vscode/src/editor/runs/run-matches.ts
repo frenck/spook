@@ -122,8 +122,12 @@ export function entityRuns(value: unknown) {
   });
 }
 
+export function runMatches(value: unknown) {
+  return search<RunMatch>(value, (match) => match);
+}
+
 export function childSummary(value: unknown, step: Step) {
-  const { matches, limited } = search(value, (match) => match);
+  const { matches, limited } = runMatches(value);
   if (limited || matches.length !== 1) return;
   const link: LinkedRun = {
     ...matches[0],

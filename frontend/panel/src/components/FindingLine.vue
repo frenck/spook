@@ -23,10 +23,13 @@ const props = defineProps<{
   checks?: readonly HappinessThingCheck[];
   /** Back from X-ray: the line it was opened from. */
   cameBack?: boolean;
+  /** Whether VS Code can open what it is about. */
+  inVscode?: boolean;
 }>();
 const emit = defineEmits<{
   ignore: [];
   undo: [];
+  openInVscode: [];
 }>();
 
 const hass = useHass();
@@ -44,8 +47,13 @@ const age = computed(() =>
 const menu = computed(() =>
   issueMenu(
     props.issue,
-    { ignore: t("repairs.ignore"), learnMore: t("repairs.learn_more") },
+    {
+      ignore: t("repairs.ignore"),
+      learnMore: t("repairs.learn_more"),
+      vscode: t("code_editor.vscode.label"),
+    },
     () => emit("ignore"),
+    props.inVscode ? () => emit("openInVscode") : undefined,
   ),
 );
 

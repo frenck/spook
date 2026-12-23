@@ -15,7 +15,7 @@ const { menus } = manifest.contributes;
 test("view actions keep their title conditions in the visible view's command palette", () => {
   for (const name of [
     "refreshEntities",
-    "refreshAutomationRuns",
+    "refreshRecentRuns",
     "refreshDiagnostics",
     "refreshOutline",
     "pinOutline",
@@ -313,6 +313,36 @@ test("earlier versions are in the menus, but never on the toolbar", () => {
   assert.doesNotMatch(sidebar[0].when, /connected/);
 });
 
+test("the way back to Home Assistant is in the menus, for what is there to edit", () => {
+  const command = "openInHomeAssistant";
+  for (const kind of ["automations", "scripts"]) {
+    // Also without a connection: the address does not need one.
+    const saved = draft(`/Home/${kind}/hall.yaml`);
+    assert.ok(offers("editor/title", command, saved), kind);
+    assert.ok(offers("commandPalette", command, saved), kind);
+    assert.ok(!toolbar(saved).includes(command), kind);
+
+    const fresh = { ...saved, "spook.newDraft": true };
+    assert.ok(!offers("editor/title", command, fresh), kind);
+    assert.ok(!offers("commandPalette", command, fresh), kind);
+  }
+  for (const other of [
+    draft("/Home/dashboards/hall.yaml"),
+    draft("/Home/scenes/hall.yaml"),
+    { "spook.hasHome": true },
+  ]) {
+    assert.ok(!offers("editor/title", command, other));
+    assert.ok(!offers("commandPalette", command, other));
+  }
+
+  const row = (viewItem: string) =>
+    offers("view/item/context", command, { view: "spook.home", viewItem });
+  assert.ok(row("spook.document"));
+  assert.ok(row("spook.document.pinned.off"));
+  assert.ok(!row("spook.dashboardDocument"));
+  assert.ok(!row("spook.sceneDocument"));
+});
+
 function expectPalette(command: string, when: string, enablement?: string) {
   const entry = manifest.contributes.commands.find(
     (item) => item.command === command,
@@ -398,7 +428,7 @@ test("Home Assistant owns editing and Spook owns diagnostics, leaving Explorer f
   );
   assert.deepEqual(
     views.spook.map((view) => english(view.name)),
-    ["Repairs and Logs", "Automation Runs", "Watch", "Catalog", "Icons"],
+    ["Repairs and Logs", "Recent Runs", "Watch", "Catalog", "Icons"],
   );
   for (const group of Object.values(views)) {
     for (const [index, view] of group.entries())
@@ -420,7 +450,7 @@ test("the views stay while the home is away, and only a goodbye takes them away"
     [
       "spook.home",
       "spook.documentOutline",
-      "spook.automationRuns",
+      "spook.recentRuns",
       "spook.watch",
       "spook.actions",
       "spook.icons",
@@ -788,6 +818,80 @@ test("a row offers what changes its automation, and keeps its other actions", ()
     "spook.turnOnAutomation",
     "spook.connected && spook.automationState == off",
   );
+});
+
+test("the runs of an automation or script are right below its switch", () => {
+  const items = menus["view/item/context"];
+  const group = items.filter(({ group }) => group?.startsWith("0_state"));
+  assert.deepEqual(
+    group.map(({ command, group }) => [command, group]),
+    [
+      ["spook.turnOnAutomation", "0_state"],
+      ["spook.turnOffAutomation", "0_state"],
+      ["spook.showItemRuns", "0_state@2"],
+      ["spook.whyNotRun", "0_state@8"],
+      ["spook.whyState", "0_state@9"],
+    ],
+  );
+  const [, , runs] = group;
+  for (const [viewItem, offered] of [
+    ["spook.document", true],
+    ["spook.document.pinned.off", true],
+    ["spook.dashboardDocument", false],
+    ["spook.sceneDocument", false],
+  ] as const)
+    assert.equal(
+      applies(runs.when, {
+        view: "spook.home",
+        viewItem,
+        "spook.connected": true,
+      }),
+      offered,
+    );
+
+  // The palette has the same command under its long name.
+  expectPalette("spook.showItemRuns", "false");
+  assert.equal(english("%command.spook.showItemRuns%"), "Show Runs…");
+});
+
+test("why is only asked where the home can answer, and an automation can say why not", () => {
+  const offered = (view: string, viewItem: string, context = {}) =>
+    menus["view/item/context"]
+      .filter(({ when }) =>
+        applies(when, {
+          view,
+          viewItem,
+          "spook.connected": true,
+          "spook.canAskWhy": true,
+          "spook.canAskWhyNot": true,
+          ...context,
+        }),
+      )
+      .map(({ command }) => command)
+      .filter((command) => /^spook\.why/.test(command));
+
+  for (const [view, rows] of [
+    ["spook.entities", ["entity", "watched.managed", "entity.yaml"]],
+    ["spook.watch", ["watchPin", "watchPin.managed", "watchPin.yaml"]],
+  ] as const)
+    for (const row of rows) {
+      assert.deepEqual(offered(view, "spook." + row), ["spook.whyState"]);
+      assert.deepEqual(
+        offered(view, "spook." + row, { "spook.canAskWhy": false }),
+        [],
+      );
+    }
+  for (const row of ["document.on", "document.pinned.off"])
+    assert.deepEqual(offered("spook.home", "spook." + row), [
+      "spook.whyNotRun",
+      "spook.whyState",
+    ]);
+  assert.deepEqual(offered("spook.home", "spook.document"), []);
+  assert.deepEqual(offered("spook.watch", "spook.watchTemplate"), []);
+  assert.deepEqual(offered("spook.entities", "spook.device"), []);
+
+  expectPalette("spook.whyState", "spook.connected && spook.canAskWhy");
+  expectPalette("spook.whyNotRun", "spook.connected && spook.canAskWhyNot");
 });
 
 test("an icon means one thing, wherever a command shows it", () => {

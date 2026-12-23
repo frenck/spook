@@ -5,11 +5,16 @@ from __future__ import annotations
 from dataclasses import dataclass, replace
 import secrets
 from time import monotonic
-from typing import TYPE_CHECKING, Final
+from typing import TYPE_CHECKING, Any, Final
 
+from homeassistant.core import callback
+from homeassistant.helpers import issue_registry as ir
 from homeassistant.util.hass_dict import HassKey
 
+from ....const import DOMAIN
 from ....dashboards.editor import DASHBOARDS
+from ....issues.exclusions import async_get_issue_owners
+from ....references.finding_places import find_place
 from ....writing.config_writing import ConfigConflictError, ConfigStorageError
 from ....writing.managed_editor import (
     AUTOMATIONS,
@@ -21,6 +26,18 @@ from ....writing.managed_editor import (
 if TYPE_CHECKING:
     from homeassistant.core import HomeAssistant
 
+    from ....references.finding_places import Place
+
+
+@dataclass(frozen=True, slots=True)
+class SavedDocument:
+    """A document as Home Assistant has it saved, and what it calls it."""
+
+    kind: str
+    key: str
+    document_id: str
+    config: dict[str, Any]
+
 
 @dataclass(frozen=True, slots=True)
 class _Ticket:
@@ -31,6 +48,7 @@ class _Ticket:
     key: str
     document_id: str
     expires: float
+    place: Place | None = None
     dispatched: bool = False
 
 
@@ -39,27 +57,96 @@ _LIMIT: Final = 64
 _LIFETIME: Final = 60
 
 
-async def saved_id(hass: HomeAssistant, kind: str, key: str) -> str | None:
+async def saved_document(
+    hass: HomeAssistant, kind: str, key: str
+) -> SavedDocument | None:
     """Match the exact storage key in the requested editor's file index."""
     try:
         if kind == "dashboard":
             if key not in DASHBOARDS.paths(hass):
                 return None
-            await DASHBOARDS.async_open(hass, key)
-            return key
+            dashboard = await DASHBOARDS.async_open(hass, key)
+            return SavedDocument(kind, key, key, dashboard.config)
         editor = {"automation": AUTOMATIONS, "script": SCRIPTS}.get(kind)
         if editor is not None:
             files = await editor.async_files(hass)
-            for entity_id, (stored_key, _) in files.items():
+            for entity_id, (stored_key, config) in files.items():
                 if stored_key == key:
-                    return entity_id
+                    return SavedDocument(kind, key, entity_id, config)
     except ConfigConflictError, ConfigStorageError, InvalidDraftError, NotEditableError:
         return None
     return None
 
 
+async def saved_id(hass: HomeAssistant, kind: str, key: str) -> str | None:
+    """Return what Home Assistant calls the document saved under this key."""
+    document = await saved_document(hass, kind, key)
+    return document.document_id if document else None
+
+
+async def saved_documents(
+    hass: HomeAssistant, ids: list[str]
+) -> dict[str, dict[str, str]]:
+    """Return which of these entities and dashboards an editor can open, and how.
+
+    What is made in YAML, is in a package, or is not there is left out.
+    """
+    documents: dict[str, dict[str, str]] = {}
+
+    for kind, editor in (("automation", AUTOMATIONS), ("script", SCRIPTS)):
+        entity_ids = [item for item in ids if item.startswith(f"{kind}.")]
+        if not entity_ids:
+            continue
+
+        try:
+            files = await editor.async_files(hass)
+        except ConfigStorageError, InvalidDraftError, NotEditableError:
+            continue
+
+        for entity_id in entity_ids:
+            if entity_id in files:
+                documents[entity_id] = {"kind": kind, "key": files[entity_id][0]}
+
+    for path in set(ids).intersection(DASHBOARDS.paths(hass)):
+        if await saved_document(hass, "dashboard", path):
+            documents[path] = {"kind": "dashboard", "key": path}
+
+    return documents
+
+
+@callback
+def finding_place(
+    hass: HomeAssistant, document: SavedDocument, issue_id: str
+) -> Place | None:
+    """Return where in its document an issue of Spook is about, if that is known.
+
+    Only for an issue that is up, and about this document.
+    """
+    is_dashboard = document.kind == "dashboard"
+    issue_entry = ir.async_get(hass).async_get_issue(DOMAIN, issue_id)
+    owner = async_get_issue_owners(hass).get(issue_id)
+    if (
+        issue_entry is None
+        or not issue_entry.active
+        or owner is None
+        or owner.kind != ("dashboard" if is_dashboard else "entity")
+        or owner.thing_id != document.document_id
+    ):
+        return None
+
+    return find_place(
+        document.config,
+        owner.findings,
+        owner.findings_kind,
+        has_steps=not is_dashboard,
+    )
+
+
 def issue(
-    hass: HomeAssistant, user_id: str, kind: str, key: str, document_id: str
+    hass: HomeAssistant,
+    user_id: str,
+    document: SavedDocument,
+    place: Place | None = None,
 ) -> str:
     """Keep a bounded set of short-lived tickets in this home only."""
     tickets = hass.data.setdefault(_TICKETS, {})
@@ -70,7 +157,14 @@ def issue(
             break
         del tickets[oldest]
     token = secrets.token_hex(24)
-    tickets[token] = _Ticket(user_id, kind, key, document_id, now + _LIFETIME)
+    tickets[token] = _Ticket(
+        user_id,
+        document.kind,
+        document.key,
+        document.document_id,
+        now + _LIFETIME,
+        place,
+    )
     return token
 
 
@@ -91,7 +185,7 @@ def claim_dispatch(hass: HomeAssistant, user_id: str, token: str) -> bool:
 
 async def redeem(
     hass: HomeAssistant, user_id: str, token: str
-) -> dict[str, str] | None:
+) -> dict[str, Any] | None:
     """Consume before awaiting storage so concurrent redemptions cannot race."""
     tickets = hass.data.get(_TICKETS, {})
     ticket = tickets.get(token)
@@ -103,4 +197,15 @@ async def redeem(
     current = await saved_id(hass, ticket.kind, ticket.key)
     if current != ticket.document_id or ticket.expires <= monotonic():
         return None
-    return {"kind": ticket.kind, "id": current, "key": ticket.key}
+
+    document: dict[str, Any] = {
+        "kind": ticket.kind,
+        "id": current,
+        "key": ticket.key,
+    }
+    if ticket.place is not None:
+        document["place"] = {
+            "path": list(ticket.place.path),
+            "text": ticket.place.text,
+        }
+    return document

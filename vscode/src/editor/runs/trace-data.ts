@@ -1,8 +1,8 @@
-import { locale } from "../../i18n.ts";
 import { durationLabel } from "./presentation.ts";
 import { waitDetail } from "./wait-detail.ts";
 import { elapsedDuration } from "./elapsed.ts";
 import { mapping } from "../../protocol/values.ts";
+import { homeFormat, type HomeClock } from "../home-time.ts";
 
 export type Run = {
   id: string;
@@ -20,8 +20,8 @@ export function runDuration(run: Run): string | undefined {
   return duration && durationLabel(duration);
 }
 
-export function runTimestamp(run: Run) {
-  return new Date(run.start).toLocaleString(locale, {
+export function runTimestamp(home: HomeClock, run: Run) {
+  return homeFormat(home, {
     year: "numeric",
     month: "short",
     day: "numeric",
@@ -29,7 +29,7 @@ export function runTimestamp(run: Run) {
     minute: "2-digit",
     second: "2-digit",
     fractionalSecondDigits: 3,
-  });
+  }).format(run.start);
 }
 
 export type RecordedVisit = { path: string; time: number };
@@ -57,6 +57,9 @@ export type Step = RecordedVisit & {
   child?: RunId;
   detail?: string;
   outcome: string;
+  // The action Home Assistant was asked for. Whether it did anything is not in
+  // the recording.
+  asked?: string;
   failed: boolean;
 };
 
@@ -86,11 +89,42 @@ export function timestamp(value: unknown) {
     return ms + Number("0." + (match[1]?.slice(3, 6) || "0"));
 }
 
+// A step that ended the run and a condition in the actions that did not pass
+// both end a run as aborted. A step keeps its error, a condition clears it.
+function abortedBy(trace: Data) {
+  const ran = Object.entries(trace)
+    .flatMap(([path, entries]) =>
+      (Array.isArray(entries) ? entries : []).filter(mapping).map((entry) => ({
+        path,
+        time: timestamp(entry.timestamp) ?? 0,
+        error: typeof entry.error === "string",
+      })),
+    )
+    .sort((a, b) => a.time - b.time);
+  const last = ran.at(-1);
+  if (!last) return;
+
+  // Branches that run at the same time wait for each other. The error is on the
+  // step around them then.
+  return last.error ||
+    ran.some(({ path, error }) => error && last.path.startsWith(path + "/"))
+    ? "error"
+    : "condition";
+}
+
 function status(run: Data) {
-  if (typeof run.error === "string" || run.script_execution === "error")
-    return { outcome: "Failed", failed: true };
   if (run.not_triggered === true)
     return { outcome: "Not triggered", failed: false };
+  // Spook says this of a run from before Home Assistant started.
+  if (run.cut_off === true) return { outcome: "Cut off", failed: false };
+  if (run.script_execution === "disallowed_recursion_detected")
+    return { outcome: "Recursion blocked", failed: true };
+  if (
+    typeof run.error === "string" ||
+    run.failed === true ||
+    run.script_execution === "error"
+  )
+    return { outcome: "Failed", failed: true };
   if (run.state === "running") return { outcome: "Running", failed: false };
   switch (run.script_execution) {
     case "finished":
@@ -101,14 +135,21 @@ function status(run: Data) {
       return { outcome: "Not triggered", failed: false };
     case "cancelled":
       return { outcome: "Cancelled", failed: false };
-    case "aborted":
-      return { outcome: "Aborted", failed: false };
+    case "aborted": {
+      const by =
+        run.by_condition === true
+          ? "condition"
+          : mapping(run.trace) && abortedBy(run.trace);
+      if (by === "error") return { outcome: "Failed", failed: true };
+      return {
+        outcome: by ? "Stopped by a condition" : "Aborted",
+        failed: false,
+      };
+    }
     case "failed_single":
       return { outcome: "Skipped · already running", failed: false };
     case "failed_max_runs":
       return { outcome: "Skipped · run limit reached", failed: false };
-    case "disallowed_recursion_detected":
-      return { outcome: "Recursion blocked", failed: true };
     default:
       return { outcome: "Unknown outcome", failed: false };
   }
@@ -181,8 +222,15 @@ function decision(entry: Data): string {
     return result.result ? "Passed" : "Not passed";
   if (typeof entry.path === "string" && /^trigger\/\d+$/.test(entry.path))
     return "Triggered";
-  if (mapping(result.params)) return "Action reached";
+  if (mapping(result.params)) return "Asked";
   return "Recorded";
+}
+
+function askedFor(result: unknown) {
+  const params = mapping(result) && result.params;
+  if (!mapping(params)) return;
+  const name = [params.domain, params.service].join(".");
+  if (/^[a-z0-9_]+\.[a-z0-9_]+$/.test(name)) return name;
 }
 
 function comparison(value: unknown, path: string) {
@@ -258,12 +306,14 @@ export function recordedRun(
       const outcome = decision(entry);
       const detail = waitDetail(entry.result) ?? comparison(entry.result, path);
       const child = childRun(entry.child_id);
+      const asked = outcome === "Asked" && askedFor(entry.result);
       const step = {
         path,
         time,
         outcome,
         ...(detail && { detail }),
         ...(child && { child }),
+        ...(asked && { asked }),
         failed: outcome === "Failed" || outcome === "Template error",
       };
       steps.push(step);

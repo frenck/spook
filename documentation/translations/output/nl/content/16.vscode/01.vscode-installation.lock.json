@@ -88,11 +88,13 @@
     },
     {
       "id": "opening-it-from-home-assistant",
-      "hash": "ea547508286f5074",
-      "source": "be3d99f234ad1542",
+      "hash": "0e69710a19cfdccb",
+      "source": "7f6930bc419c79cc",
       "glossary": {
+        "Repairs": "Reparaties",
         "automation": "automatisering",
         "dashboard": "dashboard",
+        "repair": "reparatie",
         "script": "script"
       },
       "model": "manual",

@@ -279,6 +279,14 @@ export function register(context: ExtensionContext, host: ConnectionHost) {
       !!remote?.client.result.capabilities.includes("entity.runs"),
     );
     setContext(
+      "spook.canAskWhy",
+      !!remote?.client.result.capabilities.includes("entity.why"),
+    );
+    setContext(
+      "spook.canAskWhyNot",
+      !!remote?.client.result.capabilities.includes("automation.why_not"),
+    );
+    setContext(
       "spook.canFindHome",
       !!remote?.client.result.capabilities.includes("editor.find"),
     );

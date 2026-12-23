@@ -9,7 +9,7 @@ import voluptuous as vol
 from homeassistant.exceptions import Unauthorized
 
 from ......base.websocket import AbstractSpookWebSocketCommand
-from ....editor.handoff import issue, saved_id
+from ....editor.handoff import finding_place, issue, saved_document
 from ....editor.session import HANDOFF
 from ....editor.web_handoff import sessions
 
@@ -27,6 +27,7 @@ class SpookWebSocketCommand(AbstractSpookWebSocketCommand):
     schema = {
         vol.Required("kind"): vol.In(("automation", "script", "dashboard")),
         vol.Required("key"): str,
+        vol.Optional("issue_id"): str,
     }
 
     @override
@@ -36,17 +37,25 @@ class SpookWebSocketCommand(AbstractSpookWebSocketCommand):
         connection: ActiveConnection,
         msg: dict[str, Any],
     ) -> None:
-        """Return only an opaque ticket for a saved document."""
+        """Return only an opaque ticket for a saved document.
+
+        With an issue of Spook, the ticket also remembers where in the
+        document that is about. Only whoever redeems it gets to know.
+        """
         if not connection.user.is_admin:
             raise Unauthorized
-        kind, key = msg["kind"], msg["key"]
-        document_id = await saved_id(hass, kind, key)
+        document = await saved_document(hass, msg["kind"], msg["key"])
         if not connection.user.is_admin:
             raise Unauthorized
-        if document_id is None:
+        if document is None:
             connection.send_error(msg["id"], "not_found", "Document unavailable.")
             return
-        token = issue(hass, connection.user.id, kind, key, document_id)
+
+        place = None
+        if issue_id := msg.get("issue_id"):
+            place = finding_place(hass, document, issue_id)
+
+        token = issue(hass, connection.user.id, document, place)
         result: dict[str, Any] = {"ticket": token}
         if recipients := sessions(hass, connection.user.id):
             result["sessions"] = recipients

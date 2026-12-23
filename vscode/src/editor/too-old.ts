@@ -27,7 +27,10 @@ const features = {
   xray: "X-ray",
   esphome: "finding ESPHome devices",
   entityRuns: "finding runs that used an entity",
+  recentRuns: "listing the runs of your home",
   linkedRuns: "following a run to another run",
+  why: "finding out why an entity changed",
+  whyNot: "finding out why an automation did not run",
 };
 export type Feature = keyof typeof features;
 

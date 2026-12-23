@@ -92,6 +92,7 @@ function host(
     }),
     async () => ({
       domain: "automation",
+      clock: {},
       inputs: new Map([["trigger.platform", "state"]]),
       run: { start: 0, id: "run", outcome: "Finished", failed: false },
     }),

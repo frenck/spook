@@ -6,6 +6,7 @@ import type { Remote } from "../../connection/session.ts";
 import { display } from "../explore/inspection/attributes.ts";
 import type { Entity } from "../home/entities.ts";
 import { entityRuns, type EntityMatch, type RunMatch } from "./run-matches.ts";
+import { homeFormat, type HomeClock } from "../home-time.ts";
 import { runTimestamp, runDuration, type RecordedVisit } from "./trace-data.ts";
 
 function evidence(kind: EntityMatch["evidence"]) {
@@ -19,8 +20,8 @@ function evidence(kind: EntityMatch["evidence"]) {
   }
 }
 
-function visitChoices(visits: RecordedVisit[]) {
-  const clock = new Intl.DateTimeFormat(locale, {
+function visitChoices(home: HomeClock, visits: RecordedVisit[]) {
+  const clock = homeFormat(home, {
     hour: "2-digit",
     minute: "2-digit",
     second: "2-digit",
@@ -110,7 +111,7 @@ export function registerEntityInvestigation(
         return {
           label: evidence(match.evidence) + (name ? " · " + display(name) : ""),
           description,
-          detail: match.id + " · " + runTimestamp(match.run),
+          detail: match.id + " · " + runTimestamp(remote, match.run),
           match,
         };
       }),
@@ -128,7 +129,7 @@ export function registerEntityInvestigation(
     const { match } = picked;
     const visits = match.visits;
     if (visits && visits.length > 1) {
-      const choice = await window.showQuickPick(visitChoices(visits), {
+      const choice = await window.showQuickPick(visitChoices(remote, visits), {
         title: id + " · " + match.id,
         placeHolder: match.visitsLimited
           ? t(

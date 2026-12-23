@@ -89,11 +89,13 @@
     },
     {
       "id": "opening-it-from-home-assistant",
-      "hash": "c768da8659d182e1",
-      "source": "be3d99f234ad1542",
+      "hash": "4e6cae73b06c24c8",
+      "source": "7f6930bc419c79cc",
       "glossary": {
+        "Repairs": "Reparaciones",
         "automation": "automatización",
         "dashboard": "panel de control",
+        "repair": "reparación",
         "script": "script"
       },
       "model": "manual",

@@ -100,7 +100,7 @@ export function notesMarkdown(
   return content;
 }
 
-function aliasPlace(
+export function aliasPlace(
   text: string,
   offset: number,
   draft: Draft,

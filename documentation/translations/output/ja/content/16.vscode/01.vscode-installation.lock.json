@@ -89,11 +89,13 @@
     },
     {
       "id": "opening-it-from-home-assistant",
-      "hash": "9e870418e7bae66f",
-      "source": "be3d99f234ad1542",
+      "hash": "d382d90ffe06ec7f",
+      "source": "7f6930bc419c79cc",
       "glossary": {
+        "Repairs": "修復",
         "automation": "オートメーション",
         "dashboard": "ダッシュボード",
+        "repair": "修復",
         "script": "スクリプト"
       },
       "model": "manual",

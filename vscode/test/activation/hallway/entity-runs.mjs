@@ -33,7 +33,7 @@ export async function checkEntityRuns(page) {
 
   const recorded = page
     .locator(".statusbar-item:visible")
-    .filter({ hasText: /Finished.*\d+\/\d+.*Action reached/ })
+    .filter({ hasText: /Finished.*\d+\/\d+.*Asked/ })
     .filter({ hasNotText: "No source" });
   await recorded.waitFor();
   await lines
@@ -69,7 +69,7 @@ export async function checkRepeatVisits(page, home) {
   const rows = picker.locator(".monaco-list-row:visible");
   const step = page
     .locator(".statusbar-item:visible")
-    .filter({ hasText: /Finished.*\d+\/\d+.*Action reached/ });
+    .filter({ hasText: /Finished.*\d+\/\d+.*Asked/ });
   let previous;
   for (const visit of [1, 2]) {
     await runCommand(page, "Spook: Find Runs That Used This Entity (Traces)");

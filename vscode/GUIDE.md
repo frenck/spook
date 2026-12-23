@@ -98,6 +98,10 @@ one changes VS Code only. No connection is needed.
 
 In Home Assistant, open the full YAML editor for a saved automation, script
 or storage dashboard. Choose **Open in VS Code** on the editor toolbar.
+Spook's own panel has it too: in the menu of a finding about one of those, and
+on the X-ray of an automation or script. From a finding, VS Code goes to the
+line it is about when Spook knows that line for sure and your draft still says
+the same there.
 If VS Code is not connected, it asks you to connect first and then opens the
 item. Use the same home and the same administrator account.
 
@@ -113,6 +117,14 @@ A single-use ticket expires after one minute. If signing in took longer, choose
 **Open in VS Code** again. The ticket cannot choose a home, change the connected
 home or save anything. Web handoffs travel over the authenticated connection.
 Opening vscode.dev sends it no ticket, home address or YAML.
+
+Already have the item open? Then you go to that tab, and your changes in it stay.
+
+For the way back, run **Spook: Open in Home Assistant**. It is in the menu with
+the three dots of the editor too, and in the right-click menu of an automation or
+script in **Home**. Your browser opens the editor of Home Assistant for it, with
+what is saved. Changes in your draft stay in VS Code, and Spook says so when there
+are any. A new draft has to be saved first.
 
 ## Browse Home Assistant documents
 
@@ -260,7 +272,7 @@ again after making changes. Includes, secrets and aliases are unsupported.
 ## Explore the Spook sidebar
 
 Select the ghost in the Activity Bar to investigate repairs, logs and
-automation runs, watch live values or browse the catalog and icons.
+recent runs, watch live values or browse the catalog and icons.
 Select the house to edit items, explore devices and entities, navigate
 the current document and recover local drafts.
 
@@ -284,7 +296,7 @@ and choose **Spook: Refresh Local Drafts**. With a draft selected, press
 | In This Document        | Jump to YAML, check problems, explore targets and open recent runs. Pin the outline while working in another editor.                                                                                                                      |
 | Local Drafts            | Open, compare or discard unpublished edits grouped by home, even while disconnected.                                                                                                                                                      |
 | Watch                   | Follow pinned entities and selected Jinja templates.                                                                                                                                                                                      |
-| Automation Runs         | Expand an automation to see up to 25 recent runs. Open a trace or use the pencil to edit the automation.                                                                                                                                  |
+| Recent Runs             | The last runs of all automations and scripts, newest first. Open a run, or use the pencil to edit the automation or script.                                                                                                               |
 | Catalog                 | Search triggers, conditions and actions together. Expand a section to browse by integration. Inspect inputs, open documentation, copy an ID or insert a snippet on a matching blank row or empty list. Inserting a snippet never runs it. |
 | Icons                   | Search by name or keyword and filter by icon set. Select an icon to preview it, copy its ID or insert it into YAML.                                                                                                                       |
 | Repairs and Logs        | Inspect current issues and recent log entries, filter by text or severity, and open Home Assistant for the full details.                                                                                                                  |
@@ -1262,7 +1274,7 @@ local. Turn off `spook.checks.askHome` in user settings to search only your
 files. A workspace cannot change this setting.
 
 Right-click
-an item in **Home** and choose **Find Where This Is Used** to look for
+an item in **Home** and choose **Find What Uses This Item** to look for
 its entity ID or dashboard path.
 
 Text search ignores case. Entity references use exact IDs and skip YAML
@@ -2123,9 +2135,16 @@ On VS Code 1.145 or newer, open a saved Home Assistant automation or
 script and expand **Timeline** in Explorer. **Home Assistant Runs** lists
 recorded outcomes. Select one to inspect that run. Refresh Timeline to
 check for new runs. **Spook: Show Recorded Runs (Traces)…** works on older editors too.
+**Show Runs…** in the right-click menu of an automation or script in the Home
+view opens the same list, without opening the item first.
 
-A failed run opens on the first failed step. Select **Failed here** to
-locate it in the draft or compare changed YAML. On a step that called a
+A failed run opens on the first failed step. The line itself shows
+**Failed here:** with the first part of the error. Select **Failed here**
+above it to locate the step in the draft or compare changed YAML. **Show Full
+Error**, above the line, in the hover and in the editor menu, reads the whole
+error from Home Assistant again and shows it. It can hold a code or a token, so
+read it before you share it. Spook does not keep, log or copy it by itself, and
+never gives it to Copilot. Only the **Copy** button copies it. On a step that called a
 script or automation, **Follow called run** opens the linked recording
 when Home Assistant still has it.
 
@@ -2154,13 +2173,38 @@ Open an automation or script and choose **Spook: Show Recorded Runs (Traces)…*
 Select a run by time, trigger or outcome. Spook opens a read-only YAML
 snapshot of the configuration Home Assistant recorded for that run.
 The first failed step is selected when available. Otherwise the editor
-opens at the last recorded step. Runs are grouped by day in local time.
+opens at the last recorded step. Runs are grouped by day.
 
-Use the filter in **Automation Runs** to focus on an outcome, such as
-errors, skipped runs or conditions that did not pass. Expanded histories
-refresh when an automation triggers. While the view is visible, Spook
-also checks up to five expanded histories every 30 seconds in rotation
-to pick up failed conditions and runs that have finished.
+One sentence above the first line says what started the run, when, and how it
+ended. **This run is from before your last save.** means the YAML that ran
+is not the YAML that is saved now. **Compare with Draft** shows the difference.
+
+Runs, their steps and Timeline use the time zone of your home. Spook says
+so when your computer is in another one.
+
+An action shows what was asked, such as **Asked to turn on**. The recording
+does not know whether the device did it.
+
+Without runs, Spook says why when Home Assistant knows: the automation is off,
+the item could not be loaded, it has no `id:`, it keeps no runs, or it has not
+run since Home Assistant started. Otherwise Spook says it cannot tell.
+
+Home Assistant keeps the last 5 runs unless the YAML says otherwise. Choose
+**Keep More Runs…** below the oldest run to keep 20, 50 or 100. Spook writes
+`stored_traces` under `trace:` in the draft, shows the change and leaves saving
+to you. Runs that are gone do not come back. For an item from a YAML file,
+**Open YAML File** opens the file it comes from.
+
+**Recent Runs** in the Spook sidebar has the runs of all automations and
+scripts, newest first, up to 250. The list says so when it stops there. Several
+runs of one item fold into one line. Runs that failed or are still going keep a
+line of their own. The filter shows everything, only errors, or only runs a
+condition stopped.
+
+The list does not move while you look at it. **Refresh for newer runs** next to its title
+says there is more, and **Refresh Recent Runs** gets it. While the view is visible,
+Spook looks at up to five unfinished runs every 30 seconds, to say on their own
+line how they ended.
 
 In a recorded run,
 choose **Next Failed Step or Unmet Condition** or **Previous Failed Step
@@ -2216,6 +2260,38 @@ a debugger or changes the draft. A running trace is a snapshot at the time
 you open it. Missing source locations stay visible in the step list. Raw
 runtime variables and action payloads are omitted from the annotations.
 The recorded configuration can still contain sensitive YAML.
+
+### Ask why something is the way it is
+
+Right-click an entity in **Devices and Entities** or **Watch** and choose
+**Why Is It Like This?**, or select the question in the hover of an entity
+ID. There it follows the state: **Why Is This On?**, **Why Is This Open?**
+or, for a measured value, **Why Did This Change?**. The answer is a short
+chain, newest first: the action or person that changed it, the automation
+behind that, and what started the automation. Where the records stop, the
+answer says so and stops.
+
+Right-click an automation in the **Home** view and choose **Why Did This Not
+Run?**, or select it in the hover of the `alias:` at the top. Spook looks at
+the last 24 hours and names what stopped it: turned off or not loaded, no
+trigger, a condition with the value it saw, or a run that was still going.
+Did it run after all, then **Open Run** opens that run. The same reason is
+one line with a count. Each reason says whether it comes from a kept run,
+from the history, or from how it is now. Choose another period or a moment
+with the button that names the period. An automation that is not loaded has
+no such entry in the **Home** view: use the Command Palette or its `alias:`.
+
+Both answers open in one tab beside your editor. **Show Line** opens the
+automation or script with the cursor on the step, and says so when it was
+saved after that run. Select a name to ask about that entity, and **Back** to
+return. **Ask Again** asks your home once more. After a lost connection the
+last answer stays, with the time it was asked. Connecting to another home or
+signing out closes the tab.
+
+The questions only read. Spook uses the recorder and the kept runs of your
+home, and says what is missing when the recorder is off or leaves an entity
+out. Times are those of the home. The answer stays in memory. A Spook in
+Home Assistant that cannot answer yet does not show the questions.
 
 <a id="live-debugger-experimental"></a>
 
@@ -3862,7 +3938,7 @@ a separate responsibility.
 | Read repairs and logs, check configuration or reload              | `diagnostics/`, `operations/`                                                                         |
 | Jump to definitions or search across files                        | `navigation/`, `search/`                                                                              |
 | Edit automations and dashboards or inspect the corresponding UI   | `automations/`, `dashboards/`, `inspection/`                                                          |
-| Show live feedback or investigate a recorded run                  | `live/`, `runs/`                                                                                      |
+| Show live feedback or investigate a recorded run                  | `live/`, `runs/`, `why/`                                                                              |
 
 For example, follow the **Save** command from `documents.ts` to
 `workspace/document-commands.ts` to see how Spook selects the draft.

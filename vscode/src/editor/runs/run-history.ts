@@ -3,17 +3,28 @@ import {
   summarizeChanges,
   type ChangeRow,
 } from "./step-changes.ts";
-import { locale, t } from "../../i18n.ts";
+import { t } from "../../i18n.ts";
 import {
+  commands,
   QuickPickItemKind,
+  Uri,
   window,
   type QuickPickItem,
   type ExtensionContext,
   type TextDocument,
-  type Uri,
 } from "vscode";
 import type { Remote } from "../../connection/session.ts";
 import { render, type Draft } from "../drafts/draft.ts";
+import { homeClockNotice, homeFormat, type HomeClock } from "../home-time.ts";
+import { showFailure } from "../open-update.ts";
+import { takingItsTime } from "../taking-its-time.ts";
+import type { ExplorerFile } from "../workspace/explorer-model.ts";
+import { documentOwnership } from "../workspace/ownership.ts";
+import { canKeepMore, keepsSource, keepsText } from "./keep-more-runs.ts";
+import { tellNoRuns } from "./no-runs.ts";
+import { itemRuns, limitedText, runIcon, type RunItem } from "./run-list.ts";
+import { runEnding, runStory, settledRun, stepError } from "./run-story.ts";
+import { anotherVersion } from "./run-version.ts";
 import {
   recordedRun,
   runs,
@@ -35,27 +46,75 @@ import {
   type Recording,
 } from "./trace-viewer.ts";
 
-function description(run: Run) {
-  return [runTimestamp(run), runDuration(run)].filter(Boolean).join(" · ");
+type Item = RunItem & { home: string; key?: string };
+
+// What the rest of the editor does for a run.
+type Host = {
+  matches: MatchesDraft;
+  nameOf: (id: string) => string | undefined;
+  // What is saved now. A home that does not say has no answer.
+  saved: (
+    home: string,
+    ref: RunRef,
+  ) => Promise<{ key: string; config: Record<string, unknown> } | undefined>;
+  edit: (remote: Remote, item: RunItem, inFile: boolean) => Promise<unknown>;
+  keepMore: (
+    remote: Remote,
+    item: RunItem,
+    key: string,
+    keeps: number,
+  ) => Promise<void>;
+};
+type RunRef = { kind: "automation" | "script"; id: string };
+
+type Choice = QuickPickItem & { match?: RunMatch; keeps?: true };
+
+function description(home: HomeClock, run: Run) {
+  return [runTimestamp(home, run), runDuration(run)]
+    .filter(Boolean)
+    .join(" · ");
 }
 
-function choices(history: Run[]) {
-  const day = new Intl.DateTimeFormat(locale, { dateStyle: "full" });
-  const items: (QuickPickItem & { run?: Run })[] = [];
+function choices(home: HomeClock, matches: RunMatch[]) {
+  const day = homeFormat(home, { dateStyle: "full" });
+  const items: Choice[] = [];
   let previous: string | undefined;
-  for (const run of history) {
+  for (const match of matches) {
+    const { run } = match;
     const label = day.format(run.start);
     if (label !== previous) {
       items.push({ label, kind: QuickPickItemKind.Separator });
       previous = label;
     }
     items.push({
-      label: (run.failed ? "$(error) " : "$(history) ") + t(run.outcome),
-      description: description(run),
+      label: `$(${runIcon(match)}) ` + t(run.outcome),
+      description: description(home, run),
       detail: run.trigger,
-      run,
+      match,
     });
   }
+  return items;
+}
+
+// What goes below the oldest run.
+function below(domain: Item["domain"], keeps: number, managed: boolean) {
+  const kept = keepsText(domain, keeps);
+  const items: Choice[] = [
+    { label: "", kind: QuickPickItemKind.Separator },
+    managed
+      ? {
+          label: "$(add) " + t("Keep More Runs…"),
+          detail: kept,
+          keeps: true,
+          alwaysShow: true,
+        }
+      : {
+          label: "$(go-to-file) " + t("Open YAML File"),
+          detail: kept + " " + keepsSource(),
+          keeps: true,
+          alwaysShow: true,
+        },
+  ];
   return items;
 }
 
@@ -64,38 +123,118 @@ export function registerHistory(
   // The connected home, or the one a recorded run belongs to.
   current: (home: string) => Remote | undefined,
   reopen: ReopenDraft,
-  sourceUri: (
-    home: string,
-    ref: { kind: "automation" | "script"; id: string },
-    key: string,
-  ) => Promise<Uri>,
-  matches: MatchesDraft,
+  sourceUri: (home: string, ref: RunRef, key: string) => Promise<Uri>,
+  lookup: (uri: Uri) => Draft | undefined,
+  host: Host,
 ) {
+  async function isManaged(remote: Remote, { id }: RunItem) {
+    const owned = (await documentOwnership(remote)).get(id);
+    return owned && owned.source === "managed";
+  }
+
+  function connected(home: string, domain: Item["domain"]) {
+    const remote = current(home);
+    if (!remote || remote.home !== home)
+      throw new Error(
+        t("Connect to the home that owns this {0} first.", t(domain)),
+      );
+    return remote;
+  }
+
+  // Everything there is of one item, and what somebody can do about it.
+  async function browse(item: Item, valid: () => boolean) {
+    const { home, domain, id, key } = item;
+    const remote = connected(home, domain);
+    const stale = () => !valid() || current(home) !== remote;
+    const list = await takingItsTime(itemRuns(remote, item, key)).catch(
+      (error) => {
+        if (!stale()) throw error;
+      },
+    );
+    if (!list || stale()) return;
+    if (!list.matches.length) {
+      const managed = await isManaged(remote, item);
+      if (stale()) return;
+      return tellNoRuns(list.why, item, managed, {
+        turnOn: () =>
+          commands.executeCommand("spook.turnOnAutomation", {
+            remote,
+            ref: { kind: domain, id },
+          }),
+        check: () =>
+          commands.executeCommand("spook.validateDraft", {
+            remote,
+            ref: { kind: domain, id },
+          }),
+        openFile: () => host.edit(remote, item, true),
+        ...(key && {
+          keepMore: () => host.keepMore(remote, item, key, 0),
+        }),
+      });
+    }
+
+    const { keeps, limited } = list;
+    // The oldest one in a list that was cut off is not the oldest there is.
+    const more = keeps !== undefined && !limited && canKeepMore(keeps);
+    const managed = more ? await isManaged(remote, item) : undefined;
+    if (stale()) return;
+    const picked = await pick(remote, id, list.matches, limited, {
+      title: t("Recorded runs"),
+      placeHolder: t("Choose a run to inspect its recorded YAML"),
+      last: more && managed !== undefined ? below(domain, keeps, managed) : [],
+    });
+    if (!picked || stale()) return;
+    if (picked.keeps) {
+      if (!managed) return host.edit(remote, item, true);
+      return host.keepMore(remote, item, list.matches[0].key, keeps!);
+    }
+    await open(remote, picked.match!, undefined, valid);
+  }
+
+  function pick(
+    remote: Remote,
+    id: string,
+    matches: RunMatch[],
+    limited: boolean,
+    texts: { title: string; placeHolder: string; last?: Choice[] },
+  ) {
+    const end: Choice[] = limited
+      ? [
+          {
+            label: limitedText(matches.length),
+            kind: QuickPickItemKind.Separator,
+          },
+        ]
+      : [];
+    return window.showQuickPick(
+      [...choices(remote, matches), ...end, ...(texts.last ?? [])],
+      {
+        title: texts.title + " · " + id,
+        placeHolder: [texts.placeHolder, homeClockNotice(remote)]
+          .filter(Boolean)
+          .join(" · "),
+        matchOnDescription: true,
+        matchOnDetail: true,
+      },
+    );
+  }
+
   async function choose(
     doc: TextDocument,
     target: RunSource,
     exclude?: Run,
     purpose = "Choose a run to inspect its recorded YAML",
   ): Promise<Recording | undefined> {
-    const remote = current(target.home);
-    if (!remote || remote.home !== target.home)
-      throw new Error(
-        t("Connect to the home that owns this {0} first.", t(target.domain)),
-      );
-    const { domain, key } = target;
-    const fields = { domain, item_id: key };
-    const stale = () => doc.isClosed || current(target.home) !== remote;
+    const { domain, id, key, home } = target;
+    const remote = connected(home, domain);
+    const stale = () => doc.isClosed || current(home) !== remote;
     if (stale()) return;
-    const result = await remote.client
-      .request("trace/list", fields)
-      .catch((error) => {
-        if (!stale()) throw error;
-      });
-    if (stale()) return;
-    const history = runs(result, domain, key).filter(
-      (run) => run.id !== exclude?.id,
-    );
-    if (!history.length) {
+    const list = await itemRuns(remote, { domain, id }, key).catch((error) => {
+      if (!stale()) throw error;
+    });
+    if (!list || stale()) return;
+    const matches = list.matches.filter(({ run }) => run.id !== exclude?.id);
+    if (!matches.length) {
       void window.showInformationMessage(
         exclude
           ? t("There are no other recorded runs for this {0}.", t(domain))
@@ -103,21 +242,16 @@ export function registerHistory(
       );
       return;
     }
-    const picked = await window.showQuickPick(choices(history), {
-      title:
-        (exclude ? t("Compare recorded runs") : t("Recorded runs")) +
-        " · " +
-        target.id,
+    const picked = await pick(remote, id, matches, list.limited, {
+      title: exclude ? t("Compare recorded runs") : t("Recorded runs"),
       placeHolder: exclude
-        ? t("Compare with {0}", description(exclude)) +
+        ? t("Compare with {0}", description(remote, exclude)) +
           " · " +
           t(exclude.outcome)
         : t(purpose),
-      matchOnDescription: true,
-      matchOnDetail: true,
     });
-    if (!picked?.run || stale()) return;
-    return load(remote, target, picked.run, stale);
+    if (!picked?.match || stale()) return;
+    return load(remote, target, picked.match.run, stale);
   }
 
   async function load(
@@ -126,18 +260,22 @@ export function registerHistory(
     run: Run,
     stale: () => boolean,
   ) {
-    const { domain, key } = target;
-    const fields = { domain, item_id: key };
-    const value = await remote.client
-      .request("trace/get", { ...fields, run_id: run.id })
-      .catch(() => {
-        if (!stale())
-          throw new Error(
-            t(
-              "Could not load this run. Home Assistant may have removed it from history.",
-            ),
-          );
-      });
+    const { domain, key, id, home } = target;
+    const [value, ending, saved] = await Promise.all([
+      remote.client
+        .request("trace/get", { domain, item_id: key, run_id: run.id })
+        .catch(() => {
+          if (!stale())
+            throw new Error(
+              t(
+                "Could not load this run. Home Assistant may have removed it from history.",
+              ),
+            );
+        }),
+      runEnding(remote, { domain, key, runId: run.id }),
+      // Only to tell whether the run is from before the last save.
+      host.saved(home, { kind: domain, id }).catch(() => undefined),
+    ]);
     if (stale()) return;
     // Bound the hover cache across the entire run. Never retain the raw trace.
     const changes = new Map<Step, ChangeRow[]>();
@@ -163,19 +301,28 @@ export function registerHistory(
     const paths = steps.map((step) => step.path);
     const ranges = traceRanges(text, domain, paths);
     const labels = stepLabels(trace.config, paths);
+    const errors = new Map<Step, string>();
+    for (const step of steps) {
+      const error = step.failed && stepError(ending, step);
+      if (error) errors.set(step, error);
+    }
     return {
       source: target.source,
       domain,
       key,
-      id: target.id,
-      home: target.home,
+      id,
+      home,
+      clock: { timeZone: remote.timeZone },
       text,
       changes,
+      errors,
       inputs: recordedInputs(value, domain, trace.config, steps[0]),
       steps,
       ranges,
       labels,
-      run: runs([value], domain, key)[0] ?? run,
+      run: settledRun(runs([value], domain, key)[0] ?? run, ending),
+      story: runStory(value, trace.config, steps, labels, ending, host.nameOf),
+      older: saved?.key === key && anotherVersion(value, saved.config),
     };
   }
 
@@ -202,19 +349,47 @@ export function registerHistory(
         throw new Error(t("The recorded call is no longer available."));
       await show(recording, link.relation === "caller" ? link.call : undefined);
     },
-    matches,
+    host.matches,
     current,
   );
-  async function history(doc: TextDocument, draft: Draft) {
-    if (draft.kind === "dashboard" || draft.kind === "scene") return;
-    const recording = await choose(doc, {
-      source: doc.uri,
-      domain: draft.kind,
-      key: draft.key,
-      id: draft.ref.id,
-      home: draft.home,
-    });
-    if (recording) await show(recording);
+  // The editor in front, or what somebody selected in the Home view.
+  function selected(target?: Uri | ExplorerFile) {
+    if (target && !(target instanceof Uri)) {
+      const { remote, ref, savedKey, traceKey } = target;
+      const { kind, id } = ref;
+      if (kind !== "automation" && kind !== "script") return;
+      return {
+        item: {
+          home: remote.home,
+          domain: kind,
+          id,
+          key: savedKey ?? traceKey,
+        },
+        valid: () => true,
+      };
+    }
+
+    const doc = window.activeTextEditor?.document;
+    const draft = doc && lookup(doc.uri);
+    if (!draft || (target && target.toString() !== doc.uri.toString()))
+      throw new Error(t("Select a Spook draft first."));
+    const { kind, home, key, ref } = draft;
+    if (kind !== "automation" && kind !== "script") return;
+    if (draft.isNew)
+      throw new Error(t("Save this draft to Home Assistant first."));
+    return {
+      item: { home, domain: kind, id: ref.id, key },
+      valid: () => !doc.isClosed,
+    };
+  }
+
+  async function history(target?: Uri | ExplorerFile) {
+    try {
+      const found = selected(target);
+      if (found) await browse(found.item, found.valid);
+    } catch (error) {
+      showFailure(error, t("Could not load the runs."));
+    }
   }
 
   async function loadMatch(
@@ -242,5 +417,10 @@ export function registerHistory(
     if (recording && remote === current(remote.home) && valid())
       await show(recording, visit);
   }
-  return { history, open, choose, snapshot: show.snapshot };
+  // One command with two names. A menu says what it does in fewer words.
+  context.subscriptions.push(
+    commands.registerCommand("spook.runHistory", history),
+    commands.registerCommand("spook.showItemRuns", history),
+  );
+  return { open, choose, snapshot: show.snapshot };
 }

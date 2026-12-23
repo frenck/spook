@@ -19,9 +19,10 @@ import {
   type TextEditor,
   type TextEditorDecorationType,
 } from "vscode";
-import { outcomeLabel, detailLabel } from "./presentation.ts";
+import { outcomeLabel, stepOutcome, detailLabel } from "./presentation.ts";
 import { accessible } from "../accessibility.ts";
 import { firstOf } from "../first-of.ts";
+import { homeClockNotice, homeFormat, type HomeClock } from "../home-time.ts";
 import {
   registerTraceNavigation,
   type MatchesDraft,
@@ -32,10 +33,19 @@ import { practiceHome } from "../practice/hallway.ts";
 import { stepChanges, type ChangeRow } from "./step-changes.ts";
 import type { RecordedInputs } from "./input-diff.ts";
 import { registerRunDiff } from "./run-diff.ts";
+import {
+  failedHere,
+  fatalStep,
+  fullError,
+  runSentence,
+  type Story,
+} from "./run-story.ts";
+import { showFullError } from "./full-error.ts";
 import { cardMarkdown } from "../hover/hover-markdown.ts";
 import type { traceRanges } from "./trace-paths.ts";
 import {
   initialStep,
+  runTimestamp,
   type Run,
   type Step,
   type RecordedVisit,
@@ -52,6 +62,12 @@ export type RunSource = {
 export type Recording = RunSource & {
   inputs?: RecordedInputs;
   changes?: ReadonlyMap<Step, ChangeRow[]>;
+  // Cleaned by Spook in Home Assistant. An older one does not have these.
+  errors?: ReadonlyMap<Step, string>;
+  clock: HomeClock;
+  story: Story;
+  // From before what is saved now, and it did something else.
+  older?: boolean;
   text: string;
   run: Run;
   steps: Step[];
@@ -71,9 +87,40 @@ function stepName(recording: Recording, step: Step) {
   return recording.labels.get(step.path) ?? step.path;
 }
 
+// One line, however much there is to say. The hover has the rest.
+function onOneLine(text: string) {
+  return text.length > 100 ? text.slice(0, 99) + "…" : text;
+}
+
+function errorHere({ steps, errors }: Recording, step: Step) {
+  return failedHere(steps, step) ? errors?.get(step) : undefined;
+}
+
+function lineLabel(recording: Recording, step: Step) {
+  const error = errorHere(recording, step);
+  if (!error) return stepOutcome(step);
+  return step.outcome === "Failed"
+    ? t("Failed here: {0}", onOneLine(error))
+    : outcomeLabel(step.outcome) + ": " + onOneLine(error);
+}
+
 function stepIcon(step: Step) {
   if (step.failed) return "$(error) ";
   return step.child ? "$(call-outgoing) " : "";
+}
+
+// A step without a line of its own is part of the step around it.
+function lineOf(doc: TextEditor["document"], { ranges }: Recording) {
+  return ({ path }: Step) => {
+    for (
+      let at = path;
+      at;
+      at = at.slice(0, Math.max(0, at.lastIndexOf("/")))
+    ) {
+      const span = ranges.get(at);
+      if (span) return doc.positionAt(span.start).line + 1;
+    }
+  };
 }
 
 export function registerTraceViewer(
@@ -136,7 +183,11 @@ export function registerTraceViewer(
   status.command = "spook.traceSteps";
 
   function annotate(editor: TextEditor, snapshot: Snapshot) {
-    const { steps, ranges, run } = snapshot;
+    const { steps, ranges, run, clock } = snapshot;
+    const moment = homeFormat(clock, {
+      dateStyle: "medium",
+      timeStyle: "medium",
+    });
     const lines = new Map<number, Step[]>();
     // Keep earlier changes separate. A loop or parallel branch can have
     // different locals, so only cite earlier top-level steps by source line.
@@ -172,12 +223,29 @@ export function registerTraceViewer(
               : icons.recorded;
       const hover = cardMarkdown({
         kind: "history",
-        title: outcomeLabel(step.outcome) + " · " + stepName(snapshot, step),
+        title: stepOutcome(step) + " · " + stepName(snapshot, step),
         value: elapsed(step, run),
         id: step.path,
         description: detailLabel(step.detail),
-        location: new Date(step.time).toLocaleString(locale),
+        location: moment.format(step.time),
       });
+      const error = errorHere(snapshot, step);
+      if (error) hover.appendMarkdown("\n\n").appendText(error);
+      if (failedHere(steps, step)) {
+        const target = encodeURIComponent(
+          JSON.stringify([
+            editor.document.uri.toString(),
+            steps.indexOf(step),
+            snapshot.generation,
+          ]),
+        );
+        // Everything somebody else wrote in here is plain text.
+        hover.isTrusted = { enabledCommands: ["spook.showFullError"] };
+        hover
+          .appendMarkdown("\n\n[")
+          .appendText(t("Show Full Error"))
+          .appendMarkdown(`](command:spook.showFullError?${target})`);
+      }
       if (visits.length > 1)
         hover
           .appendMarkdown("  \n")
@@ -227,7 +295,7 @@ export function registerTraceViewer(
         hoverMessage: hover,
         renderOptions: {
           after: {
-            contentText: outcomeLabel(step.outcome) + count,
+            contentText: lineLabel(snapshot, step) + count,
             margin: "0 0 0 2em",
             color: new ThemeColor(
               step.failed ? "editorError.foreground" : "descriptionForeground",
@@ -331,7 +399,7 @@ export function registerTraceViewer(
           "/" +
           steps.length +
           " · " +
-          outcomeLabel(step.outcome) +
+          stepOutcome(step) +
           (range ? "" : " · " + t("No source"))
         : " · " + t("No steps"));
     status.accessibilityInformation = accessible(
@@ -340,12 +408,14 @@ export function registerTraceViewer(
       step
         ? t("Step {0} of {1}", index + 1, steps.length)
         : t("No recorded steps"),
-      step && outcomeLabel(step.outcome),
+      step && stepOutcome(step),
       step && !range && t("Source unavailable"),
       step && t("Browse recorded steps"),
+      runSentence(snapshot, lineOf(editor.document, snapshot)),
     );
     status.tooltip = [
-      new Date(run.start).toLocaleString(locale),
+      runSentence(snapshot, lineOf(editor.document, snapshot)),
+      runTimestamp(snapshot.clock, run),
       step && stepName(snapshot, step),
       step?.path,
       detailLabel(step?.detail),
@@ -383,12 +453,41 @@ export function registerTraceViewer(
     );
   }
 
+  // What the first line of a run says about all of it.
+  function heading(doc: TextEditor["document"], snapshot: Snapshot) {
+    const at = doc.lineAt(0).range;
+    // Without a command, a lens is only text.
+    const says = (title: string) => new CodeLens(at, { title, command: "" });
+    const result = [says(runSentence(snapshot, lineOf(doc, snapshot)))];
+    const { steps, story, older, clock } = snapshot;
+    if (story.error && !steps.some((step) => failedHere(steps, step)))
+      result.push(
+        new CodeLens(at, {
+          title: t("Show Full Error"),
+          command: "spook.showFullError",
+          arguments: [doc.uri.toString(), -1, snapshot.generation],
+        }),
+      );
+    if (older)
+      result.push(
+        says(t("This run is from before your last save.")),
+        new CodeLens(at, {
+          title: t("Compare with Draft"),
+          command: "spook.compareTrace",
+        }),
+      );
+    const notice = homeClockNotice(clock);
+    if (notice) result.push(says(notice));
+    return result;
+  }
+
   // One lens per line and kind: a repeat can visit the same step many times.
   function lenses(doc: TextEditor["document"], snapshot: Snapshot) {
     const uri = doc.uri.toString();
     const titles = {
       follow: "$(call-outgoing) " + t("Follow called run"),
       failure: "$(error) " + t("Failed here · Open in draft"),
+      error: t("Show Full Error"),
       condition: t("Condition not met · Open in draft"),
     };
     type Kind = keyof typeof titles;
@@ -413,23 +512,29 @@ export function registerTraceViewer(
       if (!span) return;
       const line = doc.positionAt(span.start).line;
       if (step.child) record(line, "follow", index);
-      if (step.failed) record(line, "failure", index);
-      else if (step.outcome === "Not passed") record(line, "condition", index);
+      if (step.failed) {
+        record(line, "failure", index);
+        if (failedHere(snapshot.steps, step)) record(line, "error", index);
+      } else if (step.outcome === "Not passed")
+        record(line, "condition", index);
     });
-    const result = Array.from(
+    const onLines = Array.from(
       found.values(),
       ({ line, kind, index, visits }) =>
         new CodeLens(doc.lineAt(line).range, {
-          title: titles[kind] + (visits > 1 ? " ×" + visits : ""),
+          title:
+            titles[kind] +
+            (visits > 1 && kind !== "error" ? " ×" + visits : ""),
           command: "spook.traceStepLens",
           arguments: [
             uri,
             index,
-            kind === "follow" ? "follow" : "source",
+            kind === "follow" || kind === "error" ? kind : "source",
             snapshot.generation,
           ],
         }),
     );
+    const result = [...heading(doc, snapshot), ...onLines];
     // Copilot reads a run through the connected home, which this is not.
     if (
       snapshot.home !== practiceHome &&
@@ -451,6 +556,41 @@ export function registerTraceViewer(
         );
     }
     return result;
+  }
+
+  // Read again for this one time. Nothing of it stays behind.
+  async function tellError(editor: TextEditor, s: Snapshot, index?: number) {
+    const remote = current(s.home);
+    if (!remote || remote.home !== s.home)
+      return void window.showInformationMessage(
+        t("Connect to the original home to see the full error."),
+      );
+    const selected = s.steps[index ?? s.index];
+    const step = selected?.failed ? selected : fatalStep(s.steps);
+    const value = await remote.client
+      .request("trace/get", {
+        domain: s.domain,
+        item_id: s.key,
+        run_id: s.run.id,
+      })
+      .catch(() => undefined);
+    if (
+      remote !== current(s.home) ||
+      window.activeTextEditor !== editor ||
+      snapshots.get(editor.document.uri.toString()) !== s
+    )
+      return;
+    if (!value)
+      return void window.showInformationMessage(
+        t(
+          "Could not load this run. Home Assistant may have removed it from history.",
+        ),
+      );
+    const error = fullError(value, step);
+    if (error) return showFullError(error);
+    void window.showInformationMessage(
+      t("Home Assistant recorded no error for this run."),
+    );
   }
 
   function activate(editor?: TextEditor) {
@@ -492,6 +632,19 @@ export function registerTraceViewer(
     ),
     command("nextTraceStep", (editor, s) =>
       select(editor, s, Math.max(0, Math.min(s.steps.length - 1, s.index + 1))),
+    ),
+    // From the hover with the step it is about, or for the selected step.
+    commands.registerCommand(
+      "spook.showFullError",
+      (uri?: unknown, index?: unknown, expected?: unknown) => {
+        const editor = window.activeTextEditor;
+        const key = editor?.document.uri.toString();
+        const snapshot = key && snapshots.get(key);
+        if (!editor || !snapshot) return;
+        if (typeof uri !== "string") return tellError(editor, snapshot);
+        if (uri !== key || snapshot.generation !== expected) return;
+        return tellError(editor, snapshot, Number(index));
+      },
     ),
     command("previousRunIssue", (editor, s) => jumpToIssue(editor, s, -1)),
     command("nextRunIssue", (editor, s) => jumpToIssue(editor, s, 1)),
@@ -553,11 +706,11 @@ export function registerTraceViewer(
       const pick = await window.showQuickPick(
         s.steps.map((step, index) => ({
           label: index + 1 + ". " + stepIcon(step) + stepName(s, step),
-          description:
-            outcomeLabel(step.outcome) + " · " + elapsed(step, s.run),
+          description: stepOutcome(step) + " · " + elapsed(step, s.run),
           detail: [
             step.path,
             !s.ranges.has(step.path) && "No source",
+            errorHere(s, step),
             step.child
               ? t("Show Linked Runs to follow this call")
               : detailLabel(step.detail),
@@ -591,7 +744,7 @@ export function registerTraceViewer(
       async (
         uri: string,
         index: number,
-        action: "follow" | "source" | "explain",
+        action: "follow" | "source" | "explain" | "error",
         expected: number,
       ) => {
         const editor = window.activeTextEditor;
@@ -611,6 +764,7 @@ export function registerTraceViewer(
             "spook.askCopilot",
             editor.document.uri,
           );
+        if (action === "error") return tellError(editor, snapshot, index);
         if (action === "source")
           return navigate(editor, snapshot, snapshot.steps[index].path);
         try {
@@ -689,12 +843,12 @@ export function registerTraceViewer(
         saved.text === recording.text
       );
     });
-    const stamp = new Date(run.start).toLocaleTimeString(locale, {
+    const stamp = homeFormat(recording.clock, {
       hour: "2-digit",
       minute: "2-digit",
       second: "2-digit",
       fractionalSecondDigits: 3,
-    });
+    }).format(run.start);
     const uri =
       previous?.uri ??
       Uri.from({

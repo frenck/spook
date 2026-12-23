@@ -43,7 +43,9 @@ import { registerSharedBrowser } from "./shared-files/browser.ts";
 import { registerDashboardNavigation } from "./dashboards/navigation.ts";
 import type { recentDocuments } from "./workspace/recent.ts";
 import { registerActionBrowser } from "./actions/action-browser.ts";
-import { registerAutomationRuns } from "./runs/automation-runs.ts";
+import { registerRecentRuns } from "./runs/recent-runs.ts";
+import { keepMoreRuns } from "./runs/keep-more-runs.ts";
+import type { RunItem } from "./runs/run-list.ts";
 import { registerIconExplorer } from "./icons/icon-explorer.ts";
 import { folderOfHome } from "./operations/home-folder.ts";
 import { registerOperations } from "./operations/operations.ts";
@@ -67,6 +69,7 @@ import {
   type TextDocument,
 } from "vscode";
 import { followTour } from "../connection/tour.ts";
+import type { SavedPlace } from "../connection/handoff.ts";
 import type { Remote } from "../connection/session.ts";
 import { registerRecipes } from "./automations/recipe-editor.ts";
 import { configurationProjects, folderOf } from "./configuration/workspace.ts";
@@ -94,6 +97,7 @@ import {
 import { registerCreation } from "./drafts/create-editor.ts";
 import { documentSync } from "./drafts/document-sync.ts";
 import {
+  entityReference,
   type DocumentKind,
   type DocumentRef,
   type Draft,
@@ -116,6 +120,7 @@ import { registerInspection } from "./inspection/inspect-editor.ts";
 import { registerLiveEditor } from "./live/live-editor.ts";
 import { lineEnds } from "./live/line-ends.ts";
 import { registerDefinitions } from "./navigation/definitions.ts";
+import { showSaved } from "./navigation/saved-place.ts";
 import { registerEntityInvestigation } from "./runs/entity-investigation.ts";
 import { registerRunTimeline } from "./runs/timeline.ts";
 import { registerHistory } from "./runs/run-history.ts";
@@ -143,11 +148,17 @@ import { registerTargetInsertion } from "./target-insertion/target-editor.ts";
 import { registerTemplateInspection } from "./templates/inspect.ts";
 import { registerFileValidation } from "./validation/file-validation.ts";
 import { registerValidation } from "./validation/validation-editor.ts";
+import { registerAliasHover } from "./why/alias-hover.ts";
+import { showLine } from "./why/line.ts";
+import { registerWhy } from "./why/register.ts";
+import type { Place } from "./why/story.ts";
+import { documentOwnership } from "./workspace/ownership.ts";
 import {
   documentCommands,
   openCommand,
 } from "./workspace/document-commands.ts";
 import { registerFiles } from "./workspace/draft-files.ts";
+import { openInHomeAssistant } from "./workspace/open-in-home-assistant.ts";
 import { registerAutomationSwitch } from "./workspace/switch-automation.ts";
 import { registerExplorer } from "./workspace/home-explorer.ts";
 import { finishesLines } from "./yaml/line-end/typing.ts";
@@ -282,6 +293,7 @@ export function registerDocuments(
   );
   // Before the other hovers: what comes first here goes below them.
   context.subscriptions.push(registerNoteHover(targets.resolve, lookup));
+  registerAliasHover(context, targets.resolve, lookup);
   const ends = lineEnds();
   const names = registerTargetNames(targets.resolve, ends);
   registerRecipes(context, async (doc, forId) => {
@@ -323,7 +335,7 @@ export function registerDocuments(
 
   function refreshExplorer() {
     updateTree(connected, data?.icons, away);
-    updateRuns(data?.icons, away);
+    updateRuns(away);
     mounted.update(connected);
   }
 
@@ -502,21 +514,51 @@ export function registerDocuments(
         : reopenDraft(recording),
     async (home, ref, key) =>
       home === practiceHome ? practiceUri() : sourceUri(home, ref, key),
-    (doc, recording) => {
-      if (recording.home === practiceHome)
-        return doc.uri.toString() === recording.source.toString();
-      const draft = lookup(doc.uri);
-      return (
-        !!draft &&
-        !draft.isNew &&
-        !draft.accessIssue &&
-        draft.home === recording.home &&
-        draft.kind === recording.domain &&
-        draft.key === recording.key &&
-        draft.ref.id === recording.id
-      );
+    lookup,
+    {
+      matches: (doc, recording) => {
+        if (recording.home === practiceHome)
+          return doc.uri.toString() === recording.source.toString();
+        const draft = lookup(doc.uri);
+        return (
+          !!draft &&
+          !draft.isNew &&
+          !draft.accessIssue &&
+          draft.home === recording.home &&
+          draft.kind === recording.domain &&
+          draft.key === recording.key &&
+          draft.ref.id === recording.id
+        );
+      },
+      nameOf: (id) => entities.nameOf(id),
+      saved: async (home, ref) =>
+        home === practiceHome ? undefined : api.open(home, ref),
+      edit: editItem,
+      keepMore,
     },
   );
+
+  // What Home Assistant loads from a file is changed in that file.
+  function editItem(remote: Remote, { domain, id }: RunItem, inFile: boolean) {
+    const ref = { kind: domain, id };
+    return inFile
+      ? openSelection({ home: remote.home, ref, file: {} })
+      : openReference(remote, ref);
+  }
+
+  function keepMore(
+    remote: Remote,
+    { domain, id }: RunItem,
+    key: string,
+    keeps: number,
+  ) {
+    return keepMoreRuns(
+      { domain, id, keeps },
+      () => openReference(remote, { kind: domain, id }, key, undefined, false),
+      (doc) => lookup(doc.uri),
+    );
+  }
+
   const practice = registerPractice(
     context,
     current,
@@ -596,10 +638,21 @@ export function registerDocuments(
       await commands.executeCommand("spook.linkConfiguration");
   }
 
-  const updateHandoff = handoff?.(context, current, openReference, {
+  const updateHandoff = handoff?.(context, current, openSaved, {
     startup,
     connect: select,
   });
+
+  // Somebody selected Open in VS Code in Home Assistant.
+  async function openSaved(
+    remote: Remote,
+    ref: DocumentRef,
+    key: string,
+    place?: SavedPlace,
+  ) {
+    const doc = await openReference(remote, ref, key, undefined, false);
+    if (doc) await showSaved(doc, place);
+  }
 
   async function openReference(
     remote: Remote,
@@ -831,11 +884,13 @@ export function registerDocuments(
     lookup,
     members: (node) => entities.sceneMembers(node),
   });
-  const updateRuns = registerAutomationRuns(
+  const updateRuns = registerRecentRuns(
     context,
     current,
-    openReference,
+    (id) => entities.nameOf(id),
+    editItem,
     recordings.open,
+    keepMore,
   );
   const actions = registerActionBrowser(
     context,
@@ -931,6 +986,22 @@ export function registerDocuments(
     selectedEntity,
     (id) => entities.nameOf(id),
   );
+  // The way the Home view opens it. Gives the draft, or nothing when it went to
+  // YAML in a file.
+  async function openWritten(remote: Remote, { id, key }: Place) {
+    const ref = entityReference(id);
+    const owner = (await documentOwnership(remote)).get(id);
+    if (current() !== remote) return;
+    if (owner?.source !== "file") return openReference(remote, ref);
+    const file = { key: ref.kind === "script" ? owner.scriptKey : key };
+    await openSelection({ home: remote.home, ref, file });
+  }
+  const why = registerWhy(current, {
+    data: () => data,
+    line: (remote, place, valid) =>
+      showLine(remote, place, valid, openWritten, (doc) => lookup(doc.uri)),
+    open: recordings.open,
+  });
   const summary = registerEntitySummary(context, current, (remote, id) =>
     entities.inspectReference(remote, id),
   );
@@ -963,6 +1034,12 @@ export function registerDocuments(
     },
     original: (uri) => lookup(uri)?.original,
     runs: investigate,
+    why: why.ask,
+    whyNot: why.askNot,
+    automation(uri) {
+      const draft = lookup(uri);
+      if (draft?.kind === "automation" && !draft.isNew) return draft.ref.id;
+    },
     references: search.references,
     open: openReference,
     hasFolders: linked.hasFolders,
@@ -1075,6 +1152,7 @@ export function registerDocuments(
     registerActionCompletion(lookup, resolveSource, navigation),
     registerRequiredInputs(resolveSource),
     own,
+    why,
     registerNewLines(recognized, own),
     lines,
     registerAfterEnter(own, [
@@ -1146,9 +1224,9 @@ export function registerDocuments(
       await remove(doc, draft);
       refreshExplorer();
     }),
-    command("runHistory", recordings.history),
     command("inspect", inspection.start),
     command("previewCard", inspection.preview),
+    openInHomeAssistant(api, files),
     command("viewDashboard", dashboard("beside"), yamlDashboard("beside")),
     command(
       "openDashboardExternal",
@@ -1236,6 +1314,7 @@ export function registerDocuments(
     // A home that dropped out keeps its panels. Signing out or choosing another
     // home clears them at once.
     updateSimulation(next);
+    why.changeHome(remote, next);
     updateDashboardPreview(next);
     linked.changeHome(data);
     recheckFiles?.();

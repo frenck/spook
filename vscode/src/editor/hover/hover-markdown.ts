@@ -125,8 +125,9 @@ export function registerDocumentation() {
 
 // One quiet row with what else there is to know about an entity. A link that
 // this home cannot answer is not there.
-function entityLinks(home: HomeData, handle: string) {
+function entityLinks(home: HomeData, handle: string, question?: string) {
   const known: [label: string, command: string, supported: boolean][] = [
+    [question ?? "", "spook.whyState", !!question && home.answersWhy],
     [t("Where Used"), "spook.entityReferences", home.supportsSearch],
     [t("Runs"), "spook.entityRuns", home.supportsEntityRuns],
   ];
@@ -155,6 +156,7 @@ export function hoverContents(
   const links: MarkdownString[] = [];
   if (home && card.kind === "entity") {
     const handle = attributeHandle(home, card.id ?? card.title);
+    if (handle) links.push(...entityLinks(home, handle, card.question));
     if (handle && card.inspectAttributes) {
       const args = encodeURIComponent(JSON.stringify([handle]));
       const link = new MarkdownString("$(list-tree) [", true)
@@ -163,7 +165,6 @@ export function hoverContents(
       link.isTrusted = { enabledCommands: ["spook.inspectHoverAttributes"] };
       links.push(link);
     }
-    if (handle) links.push(...entityLinks(home, handle));
   }
   const path = card.docs;
   if (!path || !documentationUrl(path))

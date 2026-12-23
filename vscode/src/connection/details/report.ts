@@ -163,7 +163,14 @@ const features = {
     "target.registry",
   ],
   Icons: ["icons.catalog", "mdi.paths"],
-  Investigation: ["entity.runs", "linked.runs", "xray.browse", "editor.notes"],
+  Investigation: [
+    "entity.runs",
+    "linked.runs",
+    "entity.why",
+    "automation.why_not",
+    "xray.browse",
+    "editor.notes",
+  ],
 };
 
 const names: Record<string, string> = {
@@ -190,6 +197,8 @@ const names: Record<string, string> = {
   "mdi.paths": "Material Design Icons",
   "entity.runs": "entity runs",
   "linked.runs": "linked runs",
+  "entity.why": "why an entity changed",
+  "automation.why_not": "why an automation did not run",
   "xray.browse": "X-Ray",
   "editor.notes": "read Spook notes",
 };

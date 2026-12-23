@@ -27,8 +27,8 @@
     },
     {
       "id": "opening-a-run",
-      "hash": "71a9fec3bed2395d",
-      "source": "fba19acae4f8c272",
+      "hash": "73bc67b9b457a889",
+      "source": "36923688dc338f2b",
       "glossary": {
         "Timeline": "タイムライン",
         "action": "アクション",
@@ -43,14 +43,44 @@
       "date": "2026-12-23"
     },
     {
-      "id": "going-through-it",
-      "hash": "74ff89b43753a20c",
-      "source": "6276fb93f9abde75",
+      "id": "no-runs",
+      "hash": "40e587fe50fd5949",
+      "source": "fd004d1849b96d8f",
       "glossary": {
+        "automation": "オートメーション"
+      },
+      "model": "manual",
+      "date": "2026-12-23"
+    },
+    {
+      "id": "keeping-more-runs",
+      "hash": "6512f3d53b2dc76f",
+      "source": "db42893b1b1d6ad2",
+      "glossary": {
+        "automation": "オートメーション",
+        "script": "スクリプト"
+      },
+      "model": "manual",
+      "date": "2026-12-23"
+    },
+    {
+      "id": "going-through-it",
+      "hash": "3ed3aa2ce3090075",
+      "source": "b30ad135e73a7129",
+      "glossary": {
+        "action": "アクション",
         "condition": "条件"
       },
-      "model": "claude-opus-5-5 (manual)",
-      "date": "2026-12-21"
+      "model": "manual",
+      "date": "2026-12-23"
+    },
+    {
+      "id": "reading-the-error",
+      "hash": "0c3c1f70a4a6ab3f",
+      "source": "ae0ac45b669ad80c",
+      "glossary": {},
+      "model": "manual",
+      "date": "2026-12-23"
     },
     {
       "id": "following-a-call",
@@ -72,9 +102,39 @@
       "date": "2026-12-21"
     },
     {
+      "id": "why-is-this-on",
+      "hash": "3943954377813a22",
+      "source": "387ff84099bbab6e",
+      "glossary": {
+        "action": "アクション",
+        "automation": "オートメーション",
+        "condition": "条件",
+        "device": "デバイス",
+        "entity": "エンティティ",
+        "entity ID": "エンティティ ID",
+        "integration": "統合",
+        "trigger": "トリガー"
+      },
+      "model": "manual",
+      "date": "2026-12-23"
+    },
+    {
+      "id": "why-did-this-not-run",
+      "hash": "9f06ccc230619ffb",
+      "source": "fc0f30363599b496",
+      "glossary": {
+        "automation": "オートメーション",
+        "condition": "条件",
+        "entity": "エンティティ",
+        "trigger": "トリガー"
+      },
+      "model": "manual",
+      "date": "2026-12-23"
+    },
+    {
       "id": "which-run-touched-this-light",
-      "hash": "2ee49bf21e091329",
-      "source": "4b6982657ad77cb6",
+      "hash": "5f2e138ab7dc6304",
+      "source": "adc1e990923f5f82",
       "glossary": {
         "action": "アクション",
         "automation": "オートメーション",

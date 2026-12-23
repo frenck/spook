@@ -1,4 +1,5 @@
-import { agoText, momentText, t } from "../../i18n.ts";
+import { agoText, t } from "../../i18n.ts";
+import { homeMoment, type HomeClock } from "../home-time.ts";
 import { wasState } from "../../connection/away.ts";
 import { mapping } from "../../protocol/values.ts";
 import type { DocumentKind } from "../drafts/draft.ts";
@@ -41,6 +42,7 @@ function lastRun({ ran }: Activity, now: number) {
 
 // What a row says. `away` when this is from before a lost connection.
 export function activityText(
+  home: HomeClock,
   kind: DocumentKind,
   activity: Activity,
   away = false,
@@ -51,12 +53,13 @@ export function activityText(
 
   const at = lastRun(activity, now);
   return at === undefined || away
-    ? lastRunText(activity, away, now)
+    ? lastRunText(home, activity, away, now)
     : agoText(at, now);
 }
 
 // The moment itself. Unlike how long ago it was, this stays true.
 export function lastRunText(
+  home: HomeClock,
   activity: Activity,
   away = false,
   now = Date.now(),
@@ -66,7 +69,6 @@ export function lastRunText(
     return activity.ran === null && !away ? t("Never ran") : undefined;
 
   // It may have run since the home went away, but it did run then.
-  return away
-    ? t("Ran {0}", momentText(at, now))
-    : t("Last ran: {0}", momentText(at, now));
+  const moment = homeMoment(home, at, now);
+  return away ? t("Ran {0}", moment) : t("Last ran: {0}", moment);
 }

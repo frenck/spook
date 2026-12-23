@@ -19,11 +19,10 @@
     },
     {
       "id": "intro",
-      "hash": "34a3deb8bb60741e",
-      "source": "4342e87d37e90c97",
+      "hash": "ff4abb6c7d45709b",
+      "source": "e67f305931f23e81",
       "glossary": {
         "action": "ação",
-        "automation": "automação",
         "condition": "condição",
         "device": "dispositivo",
         "icon": "ícone",
@@ -31,8 +30,8 @@
         "repair": "reparo",
         "trigger": "gatilho"
       },
-      "model": "claude-opus-5-5 (manual)",
-      "date": "2026-12-21"
+      "model": "manual",
+      "date": "2026-12-23"
     },
     {
       "id": "the-house",
@@ -53,8 +52,8 @@
     },
     {
       "id": "the-ghost",
-      "hash": "86398b0b22775d1c",
-      "source": "ffc412cc99e3c1ea",
+      "hash": "a72405f1f3283198",
+      "source": "54805833941bbbe9",
       "glossary": {
         "Icons": "Ícones",
         "action": "ação",
@@ -76,8 +75,8 @@
     },
     {
       "id": "devices-and-entities",
-      "hash": "662628e67b5d110c",
-      "source": "af138180c8bd28c2",
+      "hash": "0873d098ebcfed19",
+      "source": "e6754af4ae90b753",
       "glossary": {
         "area": "área",
         "attribute": "atributo",
@@ -95,14 +94,15 @@
     },
     {
       "id": "finding-things",
-      "hash": "e7949810a7856cbe",
-      "source": "00b59dc6c2889e17",
+      "hash": "8e47491a0b2a2cd9",
+      "source": "a95bc6d793a853f9",
       "glossary": {
         "area": "área",
         "automation": "automação",
         "dashboard": "dashboard",
         "device": "dispositivo",
         "entity": "entidade",
+        "entity ID": "ID da entidade",
         "floor": "andar",
         "label": "etiqueta",
         "script": "script",

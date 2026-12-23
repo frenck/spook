@@ -75,6 +75,9 @@ const categories = {
     "history/",
     "spook/editor/entity_runs",
     "spook/editor/linked_runs",
+    "spook/editor/recent_runs",
+    "spook/editor/run_ending",
+    "spook/editor/why",
   ],
   "Home data": [
     "get_",

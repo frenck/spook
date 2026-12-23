@@ -200,12 +200,71 @@ test("label triggers and action calls without retaining service arguments", () =
         result: { params: { message: "private" } },
       },
     ],
+    "action/1": [
+      {
+        path: "action/1",
+        timestamp: finish,
+        result: {
+          params: {
+            domain: "light",
+            service: "turn_on",
+            service_data: { message: "private" },
+          },
+        },
+      },
+    ],
   })?.steps;
   assert.deepEqual(
     steps?.map((step) => step.outcome),
-    ["Triggered", "Action reached"],
+    ["Triggered", "Asked", "Asked"],
+  );
+  assert.deepEqual(
+    steps?.map((step) => step.asked),
+    [undefined, undefined, "light.turn_on"],
   );
   assert.ok(!JSON.stringify(steps).includes("private"));
+});
+
+test("an aborted run says whether an error or a condition ended it", () => {
+  const step = (path: string, timestamp: string, more: object) => ({
+    [path]: [{ path, timestamp, ...more }],
+  });
+  const refused = { result: { result: false } };
+  const error = { error: "private" };
+  for (const [trace, outcome] of [
+    [step("action/0", start, error), "Failed"],
+    [step("action/0", start, refused), "Stopped by a condition"],
+    // It went on after the error, and a condition stopped it later.
+    [
+      {
+        ...step("action/0", start, error),
+        ...step("action/1", finish, refused),
+      },
+      "Stopped by a condition",
+    ],
+    // The step around parallel branches has the error of one of them.
+    [
+      {
+        ...step("action/0", start, error),
+        ...step("action/0/parallel/1/sequence/0", finish, { result: {} }),
+      },
+      "Failed",
+    ],
+    [{}, "Aborted"],
+  ] as const) {
+    const [read] = runs(
+      [{ ...run, script_execution: "aborted", trace }],
+      "automation",
+      "42",
+    );
+    assert.equal(read.outcome, outcome);
+  }
+  const [listed] = runs(
+    [{ ...run, script_execution: "aborted" }],
+    "automation",
+    "42",
+  );
+  assert.equal(listed.outcome, "Aborted", "A list cannot tell.");
 });
 
 test("show short and long recorded durations without inventing an end time", () => {

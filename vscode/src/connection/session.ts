@@ -14,6 +14,8 @@ export type Remote = {
   repairRequest?: RepairRequest;
   mcpServer?: boolean;
   supervisor?: boolean;
+  // Where the home keeps its time. Not there when it did not say.
+  timeZone?: string;
   // Home Assistant accepts connections before all its integrations run.
   starting?: boolean;
   detachDebuggers?: Set<() => Promise<void>>;
@@ -73,6 +75,7 @@ export async function connectSocket(
     const config = await client.request<{
       components?: unknown;
       state?: unknown;
+      time_zone?: unknown;
     }>("get_config");
     const mcpServer =
       Array.isArray(config?.components) &&
@@ -85,6 +88,7 @@ export async function connectSocket(
       name: remoteName(config, home),
       mcpServer,
       supervisor,
+      timeZone: knownZone(config?.time_zone),
       starting: isStarting(config),
     };
   } catch (error) {
@@ -218,6 +222,18 @@ export class Session {
 
 export function isStarting(config: { state?: unknown } | undefined) {
   return config?.state === "NOT_RUNNING" || config?.state === "STARTING";
+}
+
+// This computer has a list of its own, and a name that is not on it would stop
+// every text with a time in it.
+function knownZone(timeZone: unknown) {
+  if (typeof timeZone !== "string" || !timeZone) return;
+  try {
+    new Intl.DateTimeFormat("en", { timeZone });
+    return timeZone;
+  } catch {
+    return;
+  }
 }
 
 function remoteName(config: unknown, home: string) {

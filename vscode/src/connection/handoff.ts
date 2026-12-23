@@ -4,10 +4,13 @@ import type { Remote } from "./session.ts";
 import type { DocumentRef } from "../editor/drafts/draft.ts";
 import { mapping } from "../protocol/values.ts";
 
+// Where in the saved configuration something is written, and how.
+export type SavedPlace = { path: (string | number)[]; text: string };
 export type OpenSaved = (
   remote: Remote,
   ref: DocumentRef,
   key: string,
+  place?: SavedPlace,
 ) => Promise<unknown>;
 export type HandoffConnection = {
   // Settles when connecting by itself has worked or stopped making sense.
@@ -21,9 +24,29 @@ export type RegisterHandoff = (
   connection: HandoffConnection,
 ) => void | ((remote?: Remote) => void);
 
+// A place that makes no sense is no reason not to open the document.
+function savedPlace(value: unknown): SavedPlace | undefined {
+  if (!mapping(value)) return;
+  const { path, text } = value;
+  if (
+    typeof text !== "string" ||
+    !text ||
+    text.length > 255 ||
+    !Array.isArray(path) ||
+    path.length > 64 ||
+    !path.every(
+      (part) =>
+        typeof part === "string" ||
+        (Number.isSafeInteger(part) && Number(part) >= 0),
+    )
+  )
+    return;
+  return { path, text };
+}
+
 function destination(value: unknown) {
   if (!mapping(value)) return;
-  const { kind, id, key } = value;
+  const { kind, id, key, place } = value;
   if (
     typeof id !== "string" ||
     typeof key !== "string" ||
@@ -43,7 +66,7 @@ function destination(value: unknown) {
       return;
   } else return;
   const ref: DocumentRef = { kind, id };
-  return { ref, key };
+  return { ref, key, place: savedPlace(place) };
 }
 
 export async function redeem(
@@ -60,7 +83,7 @@ export async function redeem(
     if (!current()) return;
     const item = destination(result);
     if (item) {
-      await open(remote, item.ref, item.key);
+      await open(remote, item.ref, item.key, item.place);
       return;
     }
   } catch {

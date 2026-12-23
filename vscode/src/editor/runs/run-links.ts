@@ -82,7 +82,7 @@ export async function chooseLinkedRun(
       detail: [
         here && t("Selected step"),
         link.call.path,
-        runTimestamp(link.run),
+        runTimestamp(remote, link.run),
       ]
         .filter(Boolean)
         .join(" · "),

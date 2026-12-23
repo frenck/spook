@@ -1,5 +1,13 @@
-import { referralLink } from "@spook/shared/referral";
 import type { HomeAssistant, LocalizeFunc } from "@spook/shared/hass";
+import {
+  askForVSCode,
+  isExpired,
+  openVSCodeForTheWeb,
+  VSCODE_APPS,
+  vscodeAddress,
+} from "@spook/shared/vscode";
+import type { SpookSavedDocument } from "@spook/shared/websocket/editor-saved-documents";
+import { sendSpookHandoff } from "@spook/shared/websocket/editor-web-send";
 import type { FormattableEditor, ToolbarItem } from "./format-button";
 
 const ID = "spook-open-vscode";
@@ -15,7 +23,7 @@ function host(element: Element) {
 
 // Only the full YAML editor. A condition, card or template edited on the
 // very same page has a different host. Never inspect the text of the draft.
-function saved(editor: FormattableEditor) {
+function saved(editor: FormattableEditor): SpookSavedDocument | undefined {
   if (
     !editor.isConnected ||
     editor.mode !== "yaml" ||
@@ -48,7 +56,8 @@ function saved(editor: FormattableEditor) {
       location.pathname,
     );
   if (!route) return;
-  const [, kind, key] = route;
+  const kind = route[1] as "automation" | "script";
+  const key = route[2];
   if (
     owner?.localName === `ha-${kind}-editor` &&
     key === (kind === "automation" ? owner.automationId : owner.scriptId)
@@ -133,20 +142,11 @@ export async function keepVSCodeButton(
     // A second, explicit click keeps the external protocol launch inside
     // a user gesture even when the websocket takes a while to answer.
     try {
-      const expires = Date.now() + 60_000;
-      const { ticket, sessions } = await hass.callWS<{
-        ticket: unknown;
-        sessions?: unknown;
-      }>({
-        type: "spook/editor/handoff",
-        ...target,
-      });
+      const handoff = await askForVSCode(hass, target);
       if (!current() || !dialog.open) {
         dialog.close();
         return;
       }
-      if (typeof ticket !== "string" || !/^[a-f0-9]{48}$/.test(ticket))
-        throw new Error("Invalid ticket");
       const choices = document.createElement("div");
       close.before(choices);
       const choice = (label: string, select: () => void) => {
@@ -162,7 +162,7 @@ export async function keepVSCodeButton(
           }
           // Consume the choice before a send can yield to another click.
           choices.remove();
-          if (Date.now() >= expires) {
+          if (isExpired(handoff)) {
             message.textContent = translate(strings + "error");
             return;
           }
@@ -170,45 +170,34 @@ export async function keepVSCodeButton(
         };
         choices.append(button);
       };
-      for (const scheme of ["vscode", "vscode-insiders"]) {
+      for (const app of VSCODE_APPS) {
         const label =
-          scheme === "vscode" ? item.label : translate(strings + "insiders");
+          app === "vscode" ? item.label : translate(strings + "insiders");
         choice(label, () => {
           dialog.close();
-          location.assign(`${scheme}://frenck.spook/open?ticket=${ticket}`);
+          location.assign(vscodeAddress(app, handoff));
         });
       }
-      const windows = new Set<string>();
-      if (Array.isArray(sessions)) {
-        for (const code of sessions) {
-          if (typeof code === "string" && /^[a-f0-9]{12}$/.test(code))
-            windows.add(code);
-        }
-      }
       const web = translate(strings + "web");
-      if (!windows.size) {
+      if (!handoff.windows.length) {
         const hint = document.createElement("p");
         hint.textContent = translate(strings + "web_hint");
         choices.append(hint);
         choice(web, () => {
           dialog.close();
-          window.open(
-            referralLink("https://vscode.dev/"),
-            "_blank",
-            "noopener,noreferrer",
-          );
+          openVSCodeForTheWeb();
         });
         return;
       }
       const send = async (session: string) => {
         try {
-          await hass.callWS({ type: "spook/editor/web_send", session, ticket });
+          await sendSpookHandoff(hass, session, handoff.ticket);
           message.textContent = translate(strings + "sent");
         } catch {
           message.textContent = translate(strings + "error");
         }
       };
-      for (const session of windows)
+      for (const session of handoff.windows)
         choice(`${web} (${session})`, () => void send(session));
     } catch {
       message.textContent = translate(strings + "error");

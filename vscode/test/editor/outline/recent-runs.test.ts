@@ -23,6 +23,7 @@ function fixture(result: unknown) {
   const remote = {
     home: "home",
     client: {
+      result: { capabilities: [] },
       async request(type: string, fields: unknown) {
         calls.push([type, fields]);
         if (result instanceof Error) throw result;
@@ -63,7 +64,7 @@ test("only the five newest distinct runs of the managed automation appear", asyn
   const [first] = rows;
   assert.equal(first.label, "Finished");
   assert.equal(first.icon, "pass");
-  assert.equal(first.description, runTimestamp(first.match.run));
+  assert.equal(first.description, runTimestamp({}, first.match.run));
   assert.equal(first.match.id, "automation.hall");
   assert.equal(first.match.key, "77");
   assert.equal(first.match.domain, "automation");
@@ -126,6 +127,7 @@ function watcher(
   const remote = {
     home: "home",
     client: {
+      result: { capabilities: [] },
       request,
       async subscribe(type: string, fields: unknown, listener: typeof send) {
         subscription = [type, fields];
@@ -239,6 +241,6 @@ test("show the recorded duration and trigger without raw event data", async () =
   const [first] = await recentRuns(remote, draft("automation"));
   assert.equal(
     first.description,
-    runTimestamp(first.match.run) + " · 1.5 s · time pattern",
+    runTimestamp({}, first.match.run) + " · 1.5 s · time pattern",
   );
 });

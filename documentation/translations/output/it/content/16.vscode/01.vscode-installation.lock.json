@@ -89,11 +89,13 @@
     },
     {
       "id": "opening-it-from-home-assistant",
-      "hash": "880cfd5d12a25b92",
-      "source": "be3d99f234ad1542",
+      "hash": "22c592ea3f7ef436",
+      "source": "7f6930bc419c79cc",
       "glossary": {
+        "Repairs": "Riparazioni",
         "automation": "automazione",
         "dashboard": "plancia",
+        "repair": "riparazione",
         "script": "script"
       },
       "model": "manual",

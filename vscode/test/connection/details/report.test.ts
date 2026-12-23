@@ -1,6 +1,10 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { activityRows } from "../../../src/connection/details/report.ts";
+import {
+  activityRows,
+  featureGroups,
+} from "../../../src/connection/details/report.ts";
+import { useDutch } from "../../dutch.ts";
 
 test("activityRows lists confirmed subscription groups and leaves out unknown names", () => {
   const rows = activityRows({
@@ -121,4 +125,15 @@ test("invalid category measurements fall back to the validated count", () => {
       activityRows({ ...snapshot, groups: [{ ...valid, ...invalid }] }),
       activityRows(snapshot),
     );
+});
+
+test("what a home can look up reads in another language too", (context) => {
+  useDutch(context);
+  const asked = ["entity.why", "automation.why_not"];
+  assert.deepEqual(
+    featureGroups(asked, true, true).map(({ description }) => description),
+    [
+      "waarom een entiteit veranderde, waarom een automatisering niet is uitgevoerd",
+    ],
+  );
 });

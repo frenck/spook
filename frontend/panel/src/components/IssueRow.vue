@@ -22,6 +22,8 @@ const props = defineProps<{
   keeping?: boolean;
   /** Where X-ray shows it, for a repair X-ray has a page for. */
   xray?: string;
+  /** Whether VS Code can open what it is about. */
+  inVscode?: boolean;
   /** Back from X-ray: the row it was opened from. */
   cameBack?: boolean;
 }>();
@@ -30,6 +32,7 @@ const emit = defineEmits<{
   undo: [];
   keepOut: [];
   letBackIn: [];
+  openInVscode: [];
 }>();
 
 const hass = useHass();
@@ -109,6 +112,17 @@ useIntoViewWhenCameBack(row, () => props.cameBack);
         icon="i-mdi-book-open-variant"
         :aria-label="t('repairs.learn_more')"
         :title="t('repairs.learn_more')"
+      />
+      <UButton
+        v-if="inVscode && !keptOut && !issue.ignored"
+        size="xs"
+        variant="ghost"
+        color="neutral"
+        icon="i-mdi-microsoft-visual-studio-code"
+        :aria-label="t('code_editor.vscode.label')"
+        :title="t('code_editor.vscode.label')"
+        data-issue-in-vscode
+        @click="emit('openInVscode')"
       />
       <template v-if="keptOut">
         <span class="me-1 self-center text-xs text-muted" data-kept-out>{{

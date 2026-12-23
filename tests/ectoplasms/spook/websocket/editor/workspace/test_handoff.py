@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import re
 from types import SimpleNamespace
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Any
 from unittest.mock import Mock, patch
 
 from aiohttp import web
@@ -12,9 +12,14 @@ import pytest
 
 from homeassistant.auth.const import GROUP_ID_ADMIN
 from homeassistant.components.lovelace.dashboard import LovelaceStorage
-from homeassistant.helpers import entity_registry as er
+from homeassistant.helpers import entity_registry as er, issue_registry as ir
 
+from custom_components.spook.const import DOMAIN
 from custom_components.spook.ectoplasms.spook.editor import handoff
+from custom_components.spook.issues.exclusions import (
+    IssueOwner,
+    async_get_issue_owners,
+)
 
 from tests.ectoplasms.spook.websocket.editor.requests import CHECK, ask
 
@@ -30,10 +35,13 @@ HANDOFF = {"type": "spook/editor/handoff", "kind": "automation", "key": "hall"}
 
 
 async def _issue(
-    browser: MockHAClientWebSocket, kind: str = "automation", key: str = "hall"
+    browser: MockHAClientWebSocket,
+    kind: str = "automation",
+    key: str = "hall",
+    **about: str,
 ) -> dict[str, str]:
     """Request a ticket without negotiating editor access."""
-    response = await ask(browser, {**HANDOFF, "kind": kind, "key": key})
+    response = await ask(browser, {**HANDOFF, "kind": kind, "key": key, **about})
     assert response["success"]
     assert response["result"].keys() == {"ticket"}
     ticket = response["result"]["ticket"]
@@ -181,3 +189,103 @@ async def test_ticket_limit(
     assert (await ask(editor, tickets[0]))["error"]["code"] == "not_found"
     assert (await ask(editor, tickets[1]))["success"]
     assert (await ask(editor, tickets[-1]))["success"]
+
+
+def _file_issue(hass: HomeAssistant, issue_id: str, owner: IssueOwner) -> None:
+    """File an issue the way a repair does, with what it is about."""
+    ir.async_get(hass)
+    ir.async_create_issue(
+        hass,
+        DOMAIN,
+        issue_id,
+        is_fixable=False,
+        severity=ir.IssueSeverity.WARNING,
+        translation_key="mock",
+    )
+    async_get_issue_owners(hass)[issue_id] = owner
+
+
+async def test_place_of_a_finding(
+    hass: HomeAssistant, hass_ws_client: WebSocketGenerator
+) -> None:
+    """An issue about the document says where to open it, after redeeming."""
+    _file_issue(
+        hass,
+        "gone_hallway",
+        IssueOwner("entity", "automation.hallway", ("light.hall",), "entity"),
+    )
+    browser = await hass_ws_client(hass)
+    editor = await hass_ws_client(hass)
+    await ask(editor, CHECK)
+
+    redeem = await _issue(browser, issue_id="gone_hallway")
+
+    assert (await ask(editor, redeem))["result"] == {
+        "kind": "automation",
+        "key": "hall",
+        "id": "automation.hallway",
+        "place": {"path": ["triggers", 0, "entity_id"], "text": "light.hall"},
+    }
+
+
+async def test_place_in_a_dashboard(
+    hass: HomeAssistant, hass_ws_client: WebSocketGenerator
+) -> None:
+    """An issue about a dashboard is filed under its path."""
+    saved = LovelaceStorage(hass, {"id": "home", "url_path": "dash-home"})
+    await saved.async_save({"views": [{"cards": [{"entity": "light.gone"}]}]})
+    hass.data["lovelace"] = SimpleNamespace(dashboards={"dash-home": saved})
+    _file_issue(
+        hass,
+        "gone_dash",
+        IssueOwner("dashboard", "dash-home", ("light.gone",), "entity"),
+    )
+    browser = await hass_ws_client(hass)
+    editor = await hass_ws_client(hass)
+    await ask(editor, CHECK)
+
+    redeem = await _issue(browser, "dashboard", "dash-home", issue_id="gone_dash")
+
+    assert (await ask(editor, redeem))["result"]["place"] == {
+        "path": ["views", 0, "cards", 0, "entity"],
+        "text": "light.gone",
+    }
+
+
+@pytest.mark.parametrize(
+    "owner",
+    [
+        # About another document.
+        IssueOwner("entity", "script.hall", ("light.hall",), "entity"),
+        IssueOwner("dashboard", "automation.hallway", ("light.hall",), "entity"),
+        # Not written anywhere in this one.
+        IssueOwner("entity", "automation.hallway", ("light.gone",), "entity"),
+        # About the thing itself.
+        IssueOwner("entity", "automation.hallway"),
+        # Taken down since the page was read.
+        None,
+    ],
+)
+async def test_no_place(
+    hass: HomeAssistant, hass_ws_client: WebSocketGenerator, owner: IssueOwner | None
+) -> None:
+    """Without a certain place the document still opens, and nothing is claimed."""
+    if owner:
+        _file_issue(hass, "mock_issue", owner)
+    else:
+        async_get_issue_owners(hass)["mock_issue"] = IssueOwner(
+            "entity", "automation.hallway", ("light.hall",), "entity"
+        )
+    browser = await hass_ws_client(hass)
+    editor = await hass_ws_client(hass)
+    await ask(editor, CHECK)
+
+    result: dict[str, Any] = (
+        await ask(editor, await _issue(browser, issue_id="mock_issue"))
+    )["result"]
+
+    assert result == {
+        "kind": "automation",
+        "key": "hall",
+        "id": "automation.hallway",
+    }

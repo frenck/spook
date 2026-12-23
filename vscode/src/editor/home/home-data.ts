@@ -121,6 +121,8 @@ export function homeData(
     ...migrationImports(client),
     // Shared by linked and managed document views of this session.
     attributeLinks: new Map<string, string>(),
+    answersWhy: capabilities.includes("entity.why"),
+    answersWhyNot: capabilities.includes("automation.why_not"),
     blueprints: (kind: BlueprintKind) => installed[kind](),
     stateLabels: stateLabels(client, language),
     domainTitles: translations(client, language ?? "en", "title"),

@@ -9380,7 +9380,7 @@
         "title": "Code editor",
         "help": {
           "name": "Spook in the code editor",
-          "description": "Where you write a template, like in the template tool or the YAML of a card, I point out what can be written better, with a button that does it for you. A template gets a button that formats it in one tidy style, and a button lists every problem in the editor. What I say carries my ghost. Switched off, the code editor is all Home Assistant's own again. It holds for you, in every browser you sign in with."
+          "description": "Where you write a template, like in the template tool or the YAML of a card, I point out what can be written better, with a button that does it for you. A template gets a button that formats it in one tidy style, and a button lists every problem in the editor. What I say carries my ghost. Switched off, the code editor is all Home Assistant's own again, and Open in VS Code goes too. It holds for you, in every browser you sign in with."
         },
         "theme": {
           "name": "Editor theme",
@@ -9501,6 +9501,7 @@
         "label": "Open in VS Code",
         "insiders": "Open in VS Code Insiders",
         "tooltip": "Open the saved version in VS Code. Unsaved YAML stays here.",
+        "saved": "This opens the version saved in Home Assistant.",
         "web": "VS Code for the Web",
         "web_hint": "Connect Spook to this home in vscode.dev with the same account, then try again here.",
         "sent": "Sent to VS Code for the Web. Switch to that tab to continue.",

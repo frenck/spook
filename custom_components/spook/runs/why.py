@@ -18,7 +18,7 @@ from dataclasses import dataclass, field
 from datetime import datetime, timedelta
 import json
 import re
-from typing import TYPE_CHECKING, Any, Final
+from typing import TYPE_CHECKING, Any, Final, override
 
 import probatio
 from sqlalchemy import and_, or_, select
@@ -216,7 +216,15 @@ BACK_FROM_UNAVAILABLE: Final = (
 
 
 class WhyError(Exception):
-    """Raised when there is nothing to explain. The message is for a model."""
+    """Raised when there is nothing to explain. The message is for a model.
+
+    The reason is the same in one word, for who words it in another language.
+    """
+
+    def __init__(self, message: str, reason: str) -> None:
+        """Keep the reason next to the message."""
+        super().__init__(message)
+        self.reason = reason
 
 
 def entity_id_argument(value: str) -> str:
@@ -790,6 +798,11 @@ async def _async_traces(hass: HomeAssistant) -> dict[str, list[BaseTrace]]:
     }
 
 
+def _told(trace: BaseTrace) -> tuple[dict[str, Any], bool]:
+    """Return a trace as JSON would hold it, and whether nothing triggered."""
+    return _plain(trace.as_extended_dict()), trace.not_triggered
+
+
 def _trace_entity_id(hass: HomeAssistant, key: str) -> str | None:
     """Return the automation or script a trace is of."""
     domain, _, item_id = key.partition(".")
@@ -1164,13 +1177,21 @@ class _Investigation:
         """Start, with or without a recorder to ask."""
         self.hass = hass
         self.notes: list[str] = []
+        # The same as the notes, each in one word.
+        self.limits: list[str] = []
         self.recorder = recorder_can_answer(hass)
         self.traces: dict[str, list[BaseTrace]] = {}
         if not self.recorder:
-            self.notes.append(
+            self.note(
+                "no_recorder",
                 "The recorder is not loaded, or busy: only the state now and "
-                "the stored traces were read."
+                "the stored traces were read.",
             )
+
+    def note(self, limit: str, words: str) -> None:
+        """Note what the answer could not take in, or is unsure about."""
+        self.limits.append(limit)
+        self.notes.append(words)
 
     async def async_start(self) -> None:
         """Read the traces."""
@@ -1188,9 +1209,10 @@ class _Investigation:
         except SQLAlchemyError, RecorderDidNotAnswer:
             LOGGER.debug("Spook could not ask the recorder why", exc_info=True)
             self.recorder = False
-            self.notes.append(
+            self.note(
+                "recorder_silent",
                 "The recorder did not answer: from there on, only the state "
-                "now and the stored traces were read."
+                "now and the stored traces were read.",
             )
             return None
 
@@ -1223,10 +1245,11 @@ class _Why(_Investigation):
                 )
             ) is not None:
                 return change
-            self.notes.append(
+            self.note(
+                "attributes_only",
                 "An attribute changed after the state did, and without the "
                 "recorder the state change itself cannot be read. What is "
-                "explained here is that later attribute change."
+                "explained here is that later attribute change.",
             )
             return _change_from_state(state, FROM_LIVE_STATE, attributes_only=True)
 
@@ -1249,19 +1272,19 @@ class _Why(_Investigation):
                 f"{entity_id} has no state now, and without the recorder "
                 "there is no earlier one to read."
             )
-            raise WhyError(msg)
+            raise WhyError(msg, "no_state")
         if not self.recorder:
             msg = (
                 f"Without the recorder, only the last change of {entity_id} "
                 "can be explained, and that is after the moment asked about."
             )
-            raise WhyError(msg)
+            raise WhyError(msg, "only_the_last_change")
         msg = (
             f"The recorder has no state change of {entity_id} at or before "
             f"{as_time(moment)}. It keeps {self.keep_days} days, and what it "
             "does not keep cannot be explained."
         )
-        raise WhyError(msg)
+        raise WhyError(msg, "not_on_record")
 
     async def async_facts(self, context: _Context, hint: Any = None) -> _Facts:
         """Gather what the recorder, the states and the traces hold of a context."""
@@ -1498,9 +1521,10 @@ class _Why(_Investigation):
             return change
         known, undecided = _record_of(facts.changes, change)
         if undecided or change in facts.undecided:
-            self.notes.append(
+            self.note(
+                "written_twice",
                 f"{change.entity_id} was written more than once within a "
-                "millisecond, and the records do not tell which write this is."
+                "millisecond, and the records do not tell which write this is.",
             )
         return change if undecided or change in facts.undecided else known or change
 
@@ -2354,28 +2378,54 @@ def _number(value: Any) -> float | None:
         return None
 
 
-class _WhyNot(_Investigation):
-    """Looks at the automations that could have acted on an entity."""
+class _AutomationsInWindow(_Investigation):
+    """Looks at what automations did in a window, and what stopped them.
 
-    def __init__(
-        self, hass: HomeAssistant, entity_id: str, start: datetime, end: datetime
-    ) -> None:
-        """Start, for an entity and a window."""
+    Whoever asks says what a run that went ahead means to them: `why_not`
+    asks what it did to one entity.
+    """
+
+    def __init__(self, hass: HomeAssistant, start: datetime, end: datetime) -> None:
+        """Start, for a window."""
         super().__init__(hass)
-        self.entity_id = entity_id
         self.start = start
         self.end = end
         self.histories: dict[str, _History] = {}
         self.runs: dict[str, list[_RecordedRun]] | None = None
         self.runs_complete = True
 
-    async def async_read(self, automations: list[tuple[Any, str | None]]) -> None:
+    def keep_to_what_is_kept(self) -> None:
+        """Start the window where the recorder starts, when it asks for more.
+
+        Raises when nothing of the window is left then.
+        """
+        if (keep_days := self.keep_days) is None or self.start >= (
+            kept_from := dt_util.utcnow() - timedelta(days=keep_days)
+        ):
+            return
+
+        if self.end <= kept_from:
+            msg = (
+                f"The recorder keeps {keep_days} days, from {as_time(kept_from)}. "
+                "The whole window is before that, and what it does not keep "
+                "cannot be looked at."
+            )
+            raise WhyError(msg, "not_kept")
+
+        self.start = kept_from
+        self.note(
+            "window_cut",
+            f"The recorder keeps {keep_days} days, so the window starts at "
+            f"{as_time(kept_from)}.",
+        )
+
+    async def async_read(self, automations: list[Any], *also: str) -> None:
         """Read the histories and the runs in the window, all in one go."""
         await self.async_start()
 
         watched: set[str] = set()
-        for automation, _via in automations:
-            for trigger in _triggers(automation):
+        for automation in automations:
+            for trigger in self.triggers_of(automation):
                 if _platform(trigger) in ("state", "numeric_state"):
                     watched.update(
                         entity
@@ -2383,10 +2433,10 @@ class _WhyNot(_Investigation):
                         if isinstance(entity, str) and valid_entity_id(entity)
                     )
 
-        automation_ids = [automation.entity_id for automation, _via in automations]
+        automation_ids = [automation.entity_id for automation in automations]
         answer = await self.async_ask(
             _read_window,
-            sorted({self.entity_id, *automation_ids, *watched}),
+            sorted({*also, *automation_ids, *watched}),
             automation_ids,
             self.start.timestamp(),
             self.end.timestamp(),
@@ -2394,17 +2444,26 @@ class _WhyNot(_Investigation):
         if answer is not None:
             self.histories, (self.runs, self.runs_complete) = answer
 
-    def analyze(self, automation: Any, via: str | None) -> JsonObjectType:
+    def triggers_of(self, automation: Any) -> list[dict[str, Any]]:
+        """Return the triggers of an automation, as written."""
+        return _triggers(automation)
+
+    def traces_of(self, automation: Any) -> list[BaseTrace]:
+        """Return the stored traces of an automation, in any order."""
+        return self.traces.get(f"{AUTOMATION_DOMAIN}.{automation.unique_id}", [])
+
+    def analyze_traces(
+        self,
+        automation: Any,
+        traces: list[tuple[dict[str, Any], bool]],
+        via: str | None = None,
+    ) -> JsonObjectType:
         """Return what the records say about one automation in the window."""
         findings: list[JsonObjectType] = []
         findings.extend(self._on_or_off(automation))
 
-        key = f"{AUTOMATION_DOMAIN}.{automation.unique_id}"
         traces = sorted(
-            (
-                (_plain(trace.as_extended_dict()), trace.not_triggered)
-                for trace in self.traces.get(key, [])
-            ),
+            traces,
             key=lambda found: str(found[0]["timestamp"]["start"]),
             reverse=True,
         )
@@ -2459,7 +2518,6 @@ class _WhyNot(_Investigation):
             # More runs were in the window than were read: a lower bound.
             row["runs_incomplete"] = True
         row["findings"] = findings
-        row["verdict"] = _verdict(row)
         return row
 
     @staticmethod
@@ -2468,8 +2526,8 @@ class _WhyNot(_Investigation):
         traces: list[tuple[dict[str, Any], bool]],
         *,
         covered: bool,
-    ) -> int:
-        """Return how many recorded runs have no trace, past what retention drops.
+    ) -> list[_RecordedRun]:
+        """Return the recorded runs without a trace, past what retention drops.
 
         Matched by the run each trace is of, not by there being a trace in
         the window: a later run its conditions turned down keeps a trace
@@ -2478,29 +2536,32 @@ class _WhyNot(_Investigation):
         finding already.
         """
         if not runs:
-            return 0
+            return []
 
         traced = {extended.get("run_id") for extended, _not_triggered in traces}
         oldest = None if covered else min(_kept_starts(traces), default=None)
-        return sum(
-            1
+        return [
+            run
             for run in runs
             if (run.run_id is None or run.run_id not in traced)
             and (oldest is None or run.when >= oldest)
-        )
+        ]
 
-    def _ran_without_trace(self, runs: int) -> JsonObjectType:
+    def _ran_without_trace(self, runs: list[_RecordedRun]) -> JsonObjectType:
         """Return a finding for runs the recorder saw and no trace keeps."""
-        times = "once" if runs == 1 else f"{runs} times"
+        times = "once" if len(runs) == 1 else f"{len(runs)} times"
         if not self.runs_complete:
             times = f"at least {times}"
         return _finding(
             "ran_without_trace",
             f"It started its actions {times} in the window, and no trace of "
-            f"those runs is kept, so what they did to "
-            f"{_name(self.hass, self.entity_id)} is not known.",
+            f"those runs is kept, so what they did{self._to_whom()} is not known.",
             {FROM_RECORDER_EVENT, FROM_TRACE},
         )
+
+    def _to_whom(self) -> str:
+        """Return what the runs are asked about, as the end of a sentence."""
+        return ""
 
     def _on_or_off(self, automation: Any) -> list[JsonObjectType]:
         """Return when the automation was off in the window."""
@@ -2608,7 +2669,7 @@ class _WhyNot(_Investigation):
 
         return self._ran(steps, when, trace_id, execution, extended.get("config"))
 
-    def _ran(
+    def _ran(  # pylint: disable=too-many-arguments,too-many-positional-arguments
         self,
         steps: list[dict[str, Any]],
         when: str,
@@ -2616,61 +2677,8 @@ class _WhyNot(_Investigation):
         execution: str | None,
         config: Any,
     ) -> JsonObjectType:
-        """Return what a run that went ahead did to the entity."""
-        acted = acting_steps(
-            self.hass, steps, self.entity_id, self.traces, config=config
-        )
-        if acted:
-            path, action, moment = acted[0]
-            target = self.histories.get(self.entity_id)
-            state = (
-                None if target is None or moment is None else target.state_at(moment)
-            )
-            if state in _UNAVAILABLE:
-                return _finding(
-                    "target_unavailable",
-                    f"It ran and called {action} at {path}, but "
-                    f"{_name(self.hass, self.entity_id)} was {state} then.",
-                    {FROM_TRACE, FROM_RECORDER_STATE},
-                    when=when,
-                    action=action,
-                    at_step=path,
-                    trace_id=trace_id,
-                )
-            detail = f"It ran and called {action} at {path}"
-            detail += (
-                f", and {_name(self.hass, self.entity_id)} was {state} right before."
-                if state is not None
-                else "."
-            )
-            return _finding(
-                "acted",
-                detail,
-                {FROM_TRACE} | ({FROM_RECORDER_STATE} if state is not None else set()),
-                when=when,
-                action=action,
-                at_step=path,
-                trace_id=trace_id,
-            )
-
-        choices = [
-            {"at_step": step.get("path"), "choice": step["result"]["choice"]}
-            for step in steps
-            if isinstance(step.get("result"), dict) and "choice" in step["result"]
-        ]
-        detail = f"It ran, but called nothing on {_name(self.hass, self.entity_id)}"
-        detail += ": it took another branch." if choices else "."
-        if execution not in (None, "finished"):
-            detail += f" The run ended as {execution}."
-        return _finding(
-            "other_branch" if choices else "did_not_act",
-            detail,
-            {FROM_TRACE},
-            when=when,
-            branches=choices,
-            last_step=steps[-1].get("path") if steps else None,
-            trace_id=trace_id,
-        )
+        """Return what a run that went ahead means to whoever asks."""
+        raise NotImplementedError
 
     def _covered(self, stored: int, traces: list[tuple[dict[str, Any], bool]]) -> bool:
         """Return whether the stored traces cover the whole window.
@@ -2726,7 +2734,7 @@ class _WhyNot(_Investigation):
         follows when its traces cover the window: a run its conditions turned
         down starts no actions, and only a trace keeps it.
         """
-        triggers = _triggers(automation)
+        triggers = self.triggers_of(automation)
         waits_for = [describe_trigger(self.hass, trigger) for trigger in triggers]
 
         if runs is None or not self.runs_complete:
@@ -2814,6 +2822,94 @@ class _WhyNot(_Investigation):
             summaries.append(summary)
         return summaries
 
+
+class _WhyNot(_AutomationsInWindow):
+    """Looks at the automations that could have acted on an entity."""
+
+    def __init__(
+        self, hass: HomeAssistant, entity_id: str, start: datetime, end: datetime
+    ) -> None:
+        """Start, for an entity and a window."""
+        super().__init__(hass, start, end)
+        self.entity_id = entity_id
+
+    def analyze(self, automation: Any, via: str | None) -> JsonObjectType:
+        """Return what the records say about one automation, and what that means."""
+        traces = [_told(trace) for trace in self.traces_of(automation)]
+        row = self.analyze_traces(automation, traces, via)
+        row["verdict"] = _verdict(row)
+        return row
+
+    @override
+    def _to_whom(self) -> str:
+        """Return the entity asked about, as the end of a sentence."""
+        return f" to {_name(self.hass, self.entity_id)}"
+
+    @override
+    def _ran(
+        self,
+        steps: list[dict[str, Any]],
+        when: str,
+        trace_id: str,
+        execution: str | None,
+        config: Any,
+    ) -> JsonObjectType:
+        """Return what a run that went ahead did to the entity."""
+        acted = acting_steps(
+            self.hass, steps, self.entity_id, self.traces, config=config
+        )
+        if acted:
+            path, action, moment = acted[0]
+            target = self.histories.get(self.entity_id)
+            state = (
+                None if target is None or moment is None else target.state_at(moment)
+            )
+            if state in _UNAVAILABLE:
+                return _finding(
+                    "target_unavailable",
+                    f"It ran and called {action} at {path}, but "
+                    f"{_name(self.hass, self.entity_id)} was {state} then.",
+                    {FROM_TRACE, FROM_RECORDER_STATE},
+                    when=when,
+                    action=action,
+                    at_step=path,
+                    trace_id=trace_id,
+                )
+            detail = f"It ran and called {action} at {path}"
+            detail += (
+                f", and {_name(self.hass, self.entity_id)} was {state} right before."
+                if state is not None
+                else "."
+            )
+            return _finding(
+                "acted",
+                detail,
+                {FROM_TRACE} | ({FROM_RECORDER_STATE} if state is not None else set()),
+                when=when,
+                action=action,
+                at_step=path,
+                trace_id=trace_id,
+            )
+
+        choices = [
+            {"at_step": step.get("path"), "choice": step["result"]["choice"]}
+            for step in steps
+            if isinstance(step.get("result"), dict) and "choice" in step["result"]
+        ]
+        detail = f"It ran, but called nothing on {_name(self.hass, self.entity_id)}"
+        detail += ": it took another branch." if choices else "."
+        if execution not in (None, "finished"):
+            detail += f" The run ended as {execution}."
+        return _finding(
+            "other_branch" if choices else "did_not_act",
+            detail,
+            {FROM_TRACE},
+            when=when,
+            branches=choices,
+            last_step=steps[-1].get("path") if steps else None,
+            trace_id=trace_id,
+        )
+
     def target_changes(
         self,
     ) -> tuple[bool | None, list[tuple[datetime, str | None]], bool]:
@@ -2850,6 +2946,62 @@ class _WhyNot(_Investigation):
         ]
 
 
+def _missed(
+    trigger: dict[str, Any],
+    before: str | None,
+    states: list[str | None],
+    *,
+    complete: bool = True,
+) -> dict[str, Any] | None:
+    """Return what a trigger waited for that a watched entity never did.
+
+    The states it did not get to, or the limit it did not pass. Only for
+    what can be read without running anything: a template or another entity
+    as a limit is left alone. So is a trigger on an attribute, or on what a
+    template makes of the state: the history holds the state only. And a
+    "never" needs all of the window read.
+    """
+    if not complete or "attribute" in trigger or "value_template" in trigger:
+        return None
+    if _platform(trigger) == "state":
+        return _missed_state(trigger, states)
+    return _missed_limit(trigger, _numbers_of([before, *states]))
+
+
+def _missed_state(
+    trigger: dict[str, Any], states: list[str | None]
+) -> dict[str, Any] | None:
+    """Return the states a state trigger waits for, when none was reached."""
+    wanted = [str(to) for to in _list(trigger.get("to"))]
+    # A template says what it waits for only once it renders.
+    if (
+        not wanted
+        or any(is_template_string(to) for to in wanted)
+        or any(state in wanted for state in states)
+    ):
+        return None
+    return {"to": wanted}
+
+
+def _missed_limit(
+    trigger: dict[str, Any], numbers: list[float]
+) -> dict[str, Any] | None:
+    """Return the limit a numeric state trigger waits for, when never passed."""
+    if not numbers:
+        return None
+    above, below = _number(trigger.get("above")), _number(trigger.get("below"))
+    if above is not None and max(numbers) <= above:
+        return {"above": trigger["above"]}
+    if below is not None and min(numbers) >= below:
+        return {"below": trigger["below"]}
+    return None
+
+
+def _numbers_of(states: list[str | None]) -> list[float]:
+    """Return the states that are numbers."""
+    return [number for state in states if (number := _number(state)) is not None]
+
+
 def _reached(
     trigger: dict[str, Any],
     name: str,
@@ -2858,39 +3010,24 @@ def _reached(
     *,
     complete: bool = True,
 ) -> JsonObjectType:
-    """Return whether a watched entity got where a state trigger waits for it.
+    """Return whether a watched entity got where a state trigger waits for it."""
+    reached: JsonObjectType = {}
+    if (
+        complete
+        and "attribute" not in trigger
+        and "value_template" not in trigger
+        and _platform(trigger) != "state"
+        and (numbers := _numbers_of([before, *states]))
+    ):
+        reached |= {"lowest": min(numbers), "highest": max(numbers)}
 
-    Only for what can be read without running anything: the states a state
-    trigger waits for, and the numbers a numeric state trigger compares to.
-    A template or another entity as a limit is left alone. So is a trigger
-    on an attribute, or on what a template makes of the state: the history
-    holds the state only. And a "never" needs all of the window read.
-    """
-    if not complete or "attribute" in trigger or "value_template" in trigger:
-        return {}
-
-    if _platform(trigger) == "state":
-        wanted = [str(to) for to in _list(trigger.get("to"))]
-        # A template says what it waits for only once it renders.
-        if any(is_template_string(to) for to in wanted):
-            return {}
-        if wanted and not any(state in wanted for state in states):
-            return {"deduction": f"{name} never became {' or '.join(wanted)}"}
-        return {}
-
-    numbers = [
-        number for state in [before, *states] if (number := _number(state)) is not None
-    ]
-    if not numbers:
-        return {}
-
-    reached: JsonObjectType = {"lowest": min(numbers), "highest": max(numbers)}
-    above, below = _number(trigger.get("above")), _number(trigger.get("below"))
-    if above is not None and max(numbers) <= above:
-        reached["deduction"] = f"{name} never went above {trigger['above']}"
-    elif below is not None and min(numbers) >= below:
-        reached["deduction"] = f"{name} never went below {trigger['below']}"
-    return reached
+    missed = _missed(trigger, before, states, complete=complete)
+    if missed is None:
+        return reached
+    if "to" in missed:
+        return {"deduction": f"{name} never became {' or '.join(missed['to'])}"}
+    [(side, limit)] = missed.items()
+    return {**reached, "deduction": f"{name} never went {side} {limit}"}
 
 
 def _said(value: Any) -> str:
@@ -2984,34 +3121,46 @@ def describe_condition(hass: HomeAssistant, condition: Any) -> str:
     return words(hass, condition)
 
 
-def _observed(
-    hass: HomeAssistant, condition: Any, steps: list[dict[str, Any]], index: int
-) -> str | None:
-    """Return what a condition saw when it said no, if its trace kept that."""
+def _seen(
+    condition: Any, steps: list[dict[str, Any]], path: str
+) -> dict[str, Any] | None:
+    """Return what a condition saw when it said no, if its trace kept that.
+
+    The entity and the state it had then, or the time it was. The path is
+    where the condition itself is in the trace.
+    """
     if not isinstance(condition, dict):
         return None
 
     entity_ids = _list(condition.get(ATTR_ENTITY_ID))
     for step in steps:
-        path = str(step.get("path", ""))
+        at = str(step.get("path", ""))
         result = step.get("result") or {}
-        if (
-            not path.startswith(f"condition/{index}")
-            or result.get("result") is not False
-        ):
+        if not at.startswith(path) or result.get("result") is not False:
             continue
         if (
             "state" in result
-            and (matched := re.search(r"/entity_id/(\d+)$", path)) is not None
+            and (matched := re.search(r"/entity_id/(\d+)$", at)) is not None
         ):
             position = int(matched.group(1))
             if position < len(entity_ids) and not is_template_string(
                 str(entity_ids[position])
             ):
-                return f"{_name(hass, entity_ids[position])} was {result['state']}"
+                return {ATTR_ENTITY_ID: entity_ids[position], "state": result["state"]}
         if "now_time" in result:
-            return f"it was {_clock(result['now_time'])}"
+            return {"time": _clock(result["now_time"])}
     return None
+
+
+def _observed(
+    hass: HomeAssistant, condition: Any, steps: list[dict[str, Any]], index: int
+) -> str | None:
+    """Return what a condition saw when it said no, in words."""
+    if (seen := _seen(condition, steps, f"condition/{index}")) is None:
+        return None
+    if "time" in seen:
+        return f"it was {seen['time']}"
+    return f"{_name(hass, seen[ATTR_ENTITY_ID])} was {seen['state']}"
 
 
 def _condition_said_no(
@@ -3298,34 +3447,22 @@ async def async_why_not(
     start = start or end - DEFAULT_WINDOW
     if start >= end:
         msg = "The start of the window has to be before its end."
-        raise WhyError(msg)
+        raise WhyError(msg, "no_window")
 
     why_not = _WhyNot(hass, entity_id, start, end)
-    if (keep_days := why_not.keep_days) is not None and start < (
-        kept_from := dt_util.utcnow() - timedelta(days=keep_days)
-    ):
-        if end <= kept_from:
-            msg = (
-                f"The recorder keeps {keep_days} days, from {as_time(kept_from)}. "
-                "The whole window is before that, and what it does not keep "
-                "cannot be looked at."
-            )
-            raise WhyError(msg)
-        why_not.start = start = kept_from
-        why_not.notes.append(
-            f"The recorder keeps {keep_days} days, so the window starts at "
-            f"{as_time(start)}."
-        )
+    why_not.keep_to_what_is_kept()
 
     name = _name(hass, entity_id)
     answer: JsonObjectType = {
         ATTR_ENTITY_ID: entity_id,
         "name": name,
-        "window": {"start": as_time(start), "end": as_time(end)},
+        "window": {"start": as_time(why_not.start), "end": as_time(end)},
     }
 
     automations = automations_acting_on(hass, entity_id)
-    await why_not.async_read(automations)
+    await why_not.async_read(
+        [automation for automation, _via in automations], entity_id
+    )
 
     # First whether it changed at all: then the question may be another.
     changed, changed_summary = _entity_changed(why_not, name)

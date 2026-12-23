@@ -19,11 +19,10 @@
     },
     {
       "id": "intro",
-      "hash": "b70abb7145f528c8",
-      "source": "4342e87d37e90c97",
+      "hash": "669016e94eedb891",
+      "source": "e67f305931f23e81",
       "glossary": {
         "action": "azione",
-        "automation": "automazione",
         "condition": "condizione",
         "device": "dispositivo",
         "icon": "icona",
@@ -31,8 +30,8 @@
         "repair": "riparazione",
         "trigger": "attivazione"
       },
-      "model": "claude-opus-5-5 (manual)",
-      "date": "2026-12-21"
+      "model": "manual",
+      "date": "2026-12-23"
     },
     {
       "id": "the-house",
@@ -53,8 +52,8 @@
     },
     {
       "id": "the-ghost",
-      "hash": "0edc5d2beeb491d1",
-      "source": "ffc412cc99e3c1ea",
+      "hash": "d6897987f50a0848",
+      "source": "54805833941bbbe9",
       "glossary": {
         "Icons": "Icone",
         "action": "azione",
@@ -76,8 +75,8 @@
     },
     {
       "id": "devices-and-entities",
-      "hash": "b3b84326eaca8c49",
-      "source": "af138180c8bd28c2",
+      "hash": "7a2e460edf37b45e",
+      "source": "e6754af4ae90b753",
       "glossary": {
         "area": "area",
         "attribute": "attributo",
@@ -96,14 +95,15 @@
     },
     {
       "id": "finding-things",
-      "hash": "fdcc9758f2aeb6d0",
-      "source": "00b59dc6c2889e17",
+      "hash": "5c2105071e2b6624",
+      "source": "a95bc6d793a853f9",
       "glossary": {
         "area": "area",
         "automation": "automazione",
         "dashboard": "plancia",
         "device": "dispositivo",
         "entity": "entità",
+        "entity ID": "ID entità",
         "floor": "piano",
         "label": "etichetta",
         "script": "script",

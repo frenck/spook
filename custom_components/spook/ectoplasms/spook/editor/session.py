@@ -63,6 +63,10 @@ RENAME_DASHBOARD: Final = "spook/editor/rename_dashboard"
 DELETE_DASHBOARD: Final = "spook/editor/delete_dashboard"
 LINKED_RUNS: Final = "spook/editor/linked_runs"
 ENTITY_RUNS: Final = "spook/editor/entity_runs"
+RECENT_RUNS: Final = "spook/editor/recent_runs"
+RUN_ENDING: Final = "spook/editor/run_ending"
+WHY: Final = "spook/editor/why"
+WHY_NOT: Final = "spook/editor/why_not"
 FIND_HOME: Final = "spook/editor/find"
 ESPHOME_NODES: Final = "spook/editor/esphome_nodes"
 DEBUG_SCOPE: Final = "spook/editor/debug_scope"
@@ -150,6 +154,10 @@ def negotiate(
             (ENTITY_RUNS, "entity.runs"),
             (LINKED_RUNS, "linked.runs"),
             (LINKED_RUNS, "linked.run_summary"),
+            (RECENT_RUNS, "recent.runs"),
+            (RUN_ENDING, "run.ending"),
+            (WHY, "entity.why"),
+            (WHY_NOT, "automation.why_not"),
             (FIND_HOME, "editor.find"),
             (ESPHOME_NODES, "editor.esphome"),
             (DEBUG_SCOPE, "debug.scope"),

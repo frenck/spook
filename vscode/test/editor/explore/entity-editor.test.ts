@@ -23,16 +23,20 @@ const api =
   export const registerGraph = () => graph;
   export const told = [], graph = {changeHome(remote, home){told.push(home ?? "nobody")}, async open(){}};
   export const tellAway = async ({ name }) => { told.push(name) };
+  export const picker = {};
+  export const pickEntity = (...args) => picker.pick(...args);
   function idle() {}
   export function registerWatch() { return { refreshLinks: idle, update: idle }; }
   export {
     idle as organizeHome, idle as firmwareNavigation, idle as devices,
     idle as browseXray, idle as sourceEntity, idle as registerEntityDrop, idle as registerEntityPaste, idle as registerPasteCommand,
-    idle as pickEntity, idle as inspectEntity,
+    idle as inspectEntity,
     idle as pickDocumentEntity, idle as pickEntityUse, idle as connectionLost
   };
 `);
-const { commands, env, workspace, tree, told, window } = await import(api);
+const { commands, env, workspace, tree, told, window, picker } = await import(
+  api
+);
 const hooks = registerHooks({
   resolve(name, context, next) {
     return name === "vscode" ||
@@ -41,6 +45,9 @@ const hooks = registerHooks({
         name !== "../../i18n.ts" &&
         name !== "./targets/explain.ts" &&
         name !== "../copilot-chat.ts" &&
+        name !== "../too-old.ts" &&
+        name !== "../hover/attribute-link.ts" &&
+        name !== "../../protocol/values.ts" &&
         name !== "../scripts/identities.ts" &&
         name !== "../workspace/ownership.ts" &&
         name !== "../drafts/draft.ts")
@@ -411,4 +418,105 @@ test("Open Definition respects ownership, renamed scripts and changes of home", 
     "local script.new_title script.key",
     "managed script.new_title",
   ]);
+});
+
+const draft = {
+  document: { uri: "draft", offsetAt: () => 0 },
+  selection: {},
+};
+function asking(capabilities = ["entity.why", "automation.why_not"]) {
+  const calls = new Map<string, (...args: unknown[]) => Promise<void>>();
+  commands.registerCommand = (
+    id: string,
+    run: (...args: unknown[]) => Promise<void>,
+  ) => calls.set(id, run);
+  const entities = new Map(
+    ["light.hall", "automation.hall", "automation.other"].map((id) => [
+      id,
+      { id, name: "Name of " + id },
+    ]),
+  );
+  tree.selected = (row: unknown) => (row === "row" ? "light.hall" : undefined);
+  tree.leaf = (id: string) => entities.get(id);
+  tree.load = async () => ({ entities });
+  window.activeTextEditor = undefined;
+  const wrong: string[] = [];
+  window.showErrorMessage = (message: string) => wrong.push(message);
+  const offered: string[][] = [];
+  picker.pick = async (_name: string, leaves: Iterable<{ id: string }>) => {
+    offered.push([...leaves].map(({ id }) => id));
+    return undefined;
+  };
+  const asked: string[] = [];
+  const remote = { client: { result: { capabilities } } } as unknown as Remote;
+  const data = {
+    attributeLinks: new Map([["handle", "automation.hall"]]),
+  } as unknown as HomeData;
+  registerEntities(
+    { subscriptions: [] } as unknown as ExtensionContext,
+    () => remote,
+    async () => undefined,
+    {
+      data: () => data,
+      automation: (uri: unknown) =>
+        uri === "draft" ? "automation.hall" : undefined,
+      why: (_: Remote, id: string, leaf?: { name: string }) =>
+        asked.push("why " + id + ", " + leaf?.name),
+      whyNot: (_: Remote, id: string) => asked.push("why not " + id),
+    } as unknown as Parameters<typeof registerEntities>[3],
+  );
+  return {
+    asked,
+    offered,
+    wrong,
+    why: (...args: unknown[]) => calls.get("spook.whyState")!(...args),
+    whyNot: (...args: unknown[]) => calls.get("spook.whyNotRun")!(...args),
+  };
+}
+
+test("why is asked about the row or the hover it came from", async () => {
+  const h = asking();
+  await h.why("row");
+  await h.why("handle");
+  await h.whyNot({ home: "", ref: { id: "automation.other" } });
+  await h.whyNot("handle");
+  assert.deepEqual(h.asked, [
+    "why light.hall, Name of light.hall",
+    "why automation.hall, Name of automation.hall",
+    "why not automation.other",
+    "why not automation.hall",
+  ]);
+  assert.deepEqual(h.offered, []);
+});
+
+test("a hover or row that is gone asks nothing, and never something else", async () => {
+  const h = asking();
+  window.activeTextEditor = draft;
+  await h.why("an old handle");
+  await h.whyNot({ ref: { id: "../other" } });
+  await h.whyNot(null);
+  assert.deepEqual([h.asked, h.offered, h.wrong], [[], [], []]);
+});
+
+test("from the palette, an open automation is the one that is asked about", async () => {
+  const h = asking();
+  await h.whyNot();
+  assert.deepEqual(h.offered, [["automation.hall", "automation.other"]]);
+  await h.why();
+  assert.equal(h.offered[1].length, 3, "any entity can be asked about");
+  window.activeTextEditor = draft;
+  await h.whyNot();
+  assert.deepEqual(h.asked, ["why not automation.hall"]);
+  assert.equal(h.offered.length, 2);
+});
+
+test("a Spook that cannot answer says it needs a newer one", async () => {
+  const h = asking([]);
+  await h.why("row");
+  await h.whyNot("handle");
+  assert.deepEqual(h.wrong, [
+    "This needs a newer Spook in Home Assistant: finding out why an entity changed.",
+    "This needs a newer Spook in Home Assistant: finding out why an automation did not run.",
+  ]);
+  assert.deepEqual(h.asked, []);
 });

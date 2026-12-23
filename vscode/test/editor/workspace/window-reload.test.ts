@@ -187,6 +187,25 @@ test("unsaved typing in a managed draft can still be saved after a window reload
   assert.equal((await files.localChanges()).found.length, 1);
 });
 
+test("opening it again from Home Assistant keeps the typing and the tab", async () => {
+  const house = setup();
+  const { files } = house.start();
+  const uri = await files.attach(home, ref, house.saved());
+  const doc = await workspace.openTextDocument(uri);
+  const typed = doc.getText().replace("Hall", "My edit");
+  doc.type(typed);
+
+  // Also when somebody saved another version in the meantime.
+  house.remoteEdit({ alias: "Theirs", triggers: [] });
+  const again = await files.attach(home, ref, house.saved());
+
+  assert.equal(again.toString(), uri.toString());
+  assert.equal(await files.openRegistered(again), doc);
+  assert.equal(doc.getText(), typed);
+  assert.ok(doc.isDirty);
+  assert.equal(files.lookup(uri)?.revision, "r1");
+});
+
 test("saving right after the reload waits for the draft", async () => {
   const house = setup();
   const { uri, backup } = await typedThenReloaded(house);

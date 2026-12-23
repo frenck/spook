@@ -9,14 +9,16 @@
  */
 import { issueTitle, type RepairsIssue } from "@spook/shared/repairs";
 import { fetchHappinessThings } from "@spook/shared/websocket/happiness-list-things";
+import type { SpookSavedDocument } from "@spook/shared/websocket/editor-saved-documents";
 import type { SpookIssueOwner } from "@spook/shared/websocket/issues-owners";
-import { computed, onScopeDispose, ref, watch } from "vue";
+import { computed, onScopeDispose, ref, shallowRef, watch } from "vue";
 import { useRoute, useRouter } from "vue-router";
 import EmptyState from "../components/EmptyState.vue";
 import FindingGroup from "../components/FindingGroup.vue";
 import FindingsByRoom from "../components/FindingsByRoom.vue";
 import IssueRow from "../components/IssueRow.vue";
 import OnlyRuleBar from "../components/OnlyRuleBar.vue";
+import OpenInVSCode from "../components/OpenInVSCode.vue";
 import QuietSection from "../components/QuietSection.vue";
 import SpookGhost from "../components/SpookGhost.vue";
 import XrayRepairPaths from "../components/xray/XrayRepairPaths.vue";
@@ -24,6 +26,7 @@ import { useAskedWithHappiness } from "../composables/asked-with-happiness";
 import { SETTLE_FOR } from "../composables/exclusions";
 import { useSpookHappiness } from "../composables/happiness";
 import { useSpookIssues } from "../composables/issues";
+import { useSavedDocuments } from "../composables/saved-documents";
 import { useStrings } from "../composables/strings";
 import {
   FROM_REPAIR,
@@ -37,6 +40,7 @@ import {
   groupFindings,
   isUrgent,
   issuesGain,
+  mayHaveDocument,
   ownerKey,
   thingsByOwner,
   VIEW,
@@ -189,6 +193,35 @@ const grouped = (issues: RepairsIssue[]) =>
   });
 const groups = computed(() => grouped(open.value));
 const ignoredGroups = computed(() => grouped(ignored.value));
+
+// What VS Code can open of all this, asked once for the page.
+const { documentOf } = useSavedDocuments(() => [
+  ...new Set(
+    allOpen.value.flatMap((issue) => {
+      const owner = ownerOf(issue);
+      return owner && mayHaveDocument(owner) ? [owner.thing_id] : [];
+    }),
+  ),
+]);
+const savedOf = (owner: SpookIssueOwner | undefined) =>
+  owner && mayHaveDocument(owner) ? documentOf(owner.thing_id) : undefined;
+
+// What the dialog opens, and the finding to land on.
+const vscode = shallowRef<{
+  document: SpookSavedDocument;
+  issueId?: string;
+}>();
+const vscodeOpen = ref(false);
+const openInVSCode = (
+  owner: SpookIssueOwner | undefined,
+  issue?: RepairsIssue,
+) => {
+  const document = savedOf(owner);
+  if (document) {
+    vscode.value = { document, issueId: issue?.issue_id };
+    vscodeOpen.value = true;
+  }
+};
 
 const summary = computed(() => {
   const thingCount = groups.value.filter((group) => group.owner).length;
@@ -440,12 +473,14 @@ const changeAll = async (issues: RepairsIssue[], ignore: boolean) => {
                     view,
                   )
                 "
+                :in-vscode="savedOf(group.owner) !== undefined"
                 :kept-out="isKeptOut(group.issues[0]!)"
                 :keeping="keepingOf(group.owner)"
                 @ignore="change($event, true)"
                 @ignore-all="changeAll(group.issues, true)"
                 @keep-out="keep(group.owner)"
                 @let-back-in="backIn(group.owner!, true)"
+                @open-in-vscode="openInVSCode(group.owner, $event)"
               />
             </template>
             <template v-else>
@@ -458,7 +493,9 @@ const changeAll = async (issues: RepairsIssue[], ignore: boolean) => {
                 :keeping="keepingOf(ownerOf(issue))"
                 :xray="withFromView(pathFor(issue), view)"
                 :came-back="cameBack(issue)"
+                :in-vscode="savedOf(ownerOf(issue)) !== undefined"
                 @ignore="change(issue, true)"
+                @open-in-vscode="openInVSCode(ownerOf(issue), issue)"
                 @keep-out="keep(ownerOf(issue))"
                 @let-back-in="backIn(ownerOf(issue)!, true)"
               />
@@ -518,5 +555,11 @@ const changeAll = async (issues: RepairsIssue[], ignore: boolean) => {
         </template>
       </QuietSection>
     </template>
+
+    <OpenInVSCode
+      v-model:open="vscodeOpen"
+      :document="vscode?.document"
+      :issue-id="vscode?.issueId"
+    />
   </div>
 </template>

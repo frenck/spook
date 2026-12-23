@@ -3,7 +3,8 @@ import type { Remote } from "../../connection/session.ts";
 import { mapping } from "../../protocol/values.ts";
 import type { Draft } from "../drafts/draft.ts";
 import type { RunMatch } from "../runs/run-matches.ts";
-import { runs, runDuration, runTimestamp } from "../runs/trace-data.ts";
+import { itemRuns, runIcon } from "../runs/run-list.ts";
+import { runDuration, runTimestamp } from "../runs/trace-data.ts";
 
 export type RecentRun = {
   id: string;
@@ -34,35 +35,23 @@ export async function recentRuns(
   const { key } = draft;
 
   // Home Assistant indexes recordings by storage key, even after a rename.
-  const raw = await remote.client
-    .request("trace/list", { domain, item_id: key })
-    .catch(() => undefined);
-  if (!Array.isArray(raw)) throw new Error(t("Could not load recorded runs."));
-
-  const rows: RecentRun[] = [];
-  const seen = new Set<string>();
-  for (const run of runs(raw, domain, key)) {
-    if (seen.has(run.id)) continue;
-    seen.add(run.id);
-    rows.push({
+  const { id } = draft.ref;
+  const list = await itemRuns(remote, { domain, id }, key).catch(() => {
+    throw new Error(t("Could not load recorded runs."));
+  });
+  return list.matches.slice(0, 5).map((match) => {
+    const { run } = match;
+    return {
       id: "runs/" + run.id,
       label: t(run.outcome),
-      description: [runTimestamp(run), runDuration(run), run.trigger]
+      description: [runTimestamp(remote, run), runDuration(run), run.trigger]
         .filter(Boolean)
         .join(" · "),
-      icon: run.failed
-        ? "error"
-        : run.outcome === "Finished"
-          ? "pass"
-          : run.outcome === "Running"
-            ? "play-circle"
-            : "history",
-      match: { domain, key, id: draft.ref.id, run },
+      icon: runIcon(match),
+      match: { domain, key, id, run },
       children: [],
-    });
-    if (rows.length === 5) break;
-  }
-  return rows;
+    };
+  });
 }
 
 // Start events do not report completion. Recheck running entries for up to

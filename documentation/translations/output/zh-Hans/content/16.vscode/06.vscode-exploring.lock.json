@@ -19,11 +19,10 @@
     },
     {
       "id": "intro",
-      "hash": "e9aa6983ba49db92",
-      "source": "4342e87d37e90c97",
+      "hash": "1f42c139b5653eea",
+      "source": "e67f305931f23e81",
       "glossary": {
         "action": "动作",
-        "automation": "自动化",
         "condition": "条件",
         "device": "设备",
         "icon": "图标",
@@ -31,8 +30,8 @@
         "repair": "修复",
         "trigger": "触发条件"
       },
-      "model": "claude-opus-5-5 (manual)",
-      "date": "2026-12-21"
+      "model": "manual",
+      "date": "2026-12-23"
     },
     {
       "id": "the-house",
@@ -53,8 +52,8 @@
     },
     {
       "id": "the-ghost",
-      "hash": "acaf56eb1f5f5529",
-      "source": "ffc412cc99e3c1ea",
+      "hash": "7705eac06856372b",
+      "source": "54805833941bbbe9",
       "glossary": {
         "Icons": "图标",
         "action": "动作",
@@ -76,8 +75,8 @@
     },
     {
       "id": "devices-and-entities",
-      "hash": "d83c122500fbc516",
-      "source": "af138180c8bd28c2",
+      "hash": "c51639ada1dd891b",
+      "source": "e6754af4ae90b753",
       "glossary": {
         "area": "区域",
         "attribute": "属性",
@@ -96,14 +95,15 @@
     },
     {
       "id": "finding-things",
-      "hash": "953fdccbece80b3e",
-      "source": "00b59dc6c2889e17",
+      "hash": "a77bd92104f3cb7a",
+      "source": "a95bc6d793a853f9",
       "glossary": {
         "area": "区域",
         "automation": "自动化",
         "dashboard": "仪表盘",
         "device": "设备",
         "entity": "实体",
+        "entity ID": "实体标识符",
         "floor": "楼层",
         "label": "标签",
         "script": "脚本",

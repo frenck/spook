@@ -8,7 +8,7 @@ const api =
   "data:text/javascript," +
   encodeURIComponent(`
  export const commands={},window={},workspace={};
- export class EventEmitter{fire(){this.fired=(this.fired??0)+1}}
+ export class EventEmitter{constructor(){this.event=this}fire(rows){this.last=rows}}
  export class ThemeIcon{}
  export class TreeItem{constructor(label){this.label=label}}
  export const TreeItemCollapsibleState={Expanded:2};
@@ -263,6 +263,25 @@ test("a selection still counts when the list was made again in the meantime", as
   await command("reopenLocal", ...item.command.arguments);
   assert.equal(state.opened, 2);
   assert.deepEqual(calls, [["spook.compareDocument", "spook://test"]]);
+});
+
+test("a menu that is open keeps its row while the list says something new", async () => {
+  const { row, item, view, house, shown, command } = await host();
+  const list = view.provider.onDidChangeTreeData;
+  assert.match(item.contextValue, /connected$/);
+
+  await command("checkDraftRevisions");
+  await tick();
+  assert.deepEqual(list.last, [row], "Only the row is drawn again");
+  assert.equal(list.last[0], row);
+  assert.match(shown().description, /^Changed in Home Assistant/);
+
+  // Another list has other rows, and so does another connection.
+  house.remote = undefined;
+  await command("refreshLocalChanges");
+  await tick();
+  assert.equal(list.last, undefined);
+  assert.doesNotMatch(shown().contextValue, /connected|conflict/);
 });
 
 test("an explicit check refreshes the list without opening or writing, and resolves only on request", async () => {

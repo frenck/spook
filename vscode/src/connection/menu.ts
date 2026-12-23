@@ -35,7 +35,7 @@ export async function homeMenu(
   section("Explore");
   add("findEntity", "search", "Find Entity…");
   add("entities.focus", "list-tree", "Devices and Entities");
-  add("automationRuns.focus", "history", "Automation Runs");
+  add("recentRuns.focus", "history", "Recent Runs");
   add("actions.focus", "list-tree", "Catalog");
   add("icons.focus", "symbol-color", "Icons");
   add("diagnostics.focus", "warning", "Repairs and Logs");

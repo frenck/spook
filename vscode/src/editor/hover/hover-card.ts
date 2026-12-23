@@ -1,5 +1,6 @@
 import { locale, t } from "../../i18n.ts";
 import type { Entity } from "../home/entities.ts";
+import { whyQuestion } from "../why/question.ts";
 import type { Target, TargetKind } from "../targets/target-registry.ts";
 
 const symbols = {
@@ -35,6 +36,8 @@ export type HoverCard = {
   updated?: string;
   facts?: { label: string; value: string; kind?: "choices" }[];
   inspectAttributes?: boolean;
+  // What somebody would ask about how it is now.
+  question?: string;
   docs?: string;
   description?: string;
 };
@@ -239,6 +242,10 @@ export function targetCard(
       kind === "entity" &&
       !target.disabled &&
       entity?.attributeNames?.some((key) => !metadata.has(key)),
+    question:
+      kind === "entity" && entity && !target.disabled
+        ? whyQuestion(entity)
+        : undefined,
     icon: entity?.icon ?? (bounds ? "mdi:tune-variant" : undefined),
   };
 }

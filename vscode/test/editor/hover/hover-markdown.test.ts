@@ -46,6 +46,44 @@ test("a hover answers first, then says why, and ends with the details", () => {
   assert.match(rest.at(-1)!, /Live check/);
 });
 
+test("an entity asks its own question first, only where the home can answer", () => {
+  const [entity] = entityCatalog([
+    {
+      entity_id: "light.hall",
+      state: "on",
+      attributes: { friendly_name: "Private room", effect: "none" },
+    },
+  ]);
+  const card = targetCard("entity", { id: entity.id }, entity);
+  const home = {
+    attributeLinks: new Map<string, string>(),
+    answersWhy: true,
+  } as HomeData;
+  const [, why] = [hoverContents(card, undefined, home)].flat();
+  assert.match(why.value, /Why Is This On\?/);
+  assert.deepEqual(why.isTrusted, { enabledCommands: ["spook.whyState"] });
+  assert.doesNotMatch(why.value, /light\.hall|Private room/);
+  const [handle] = JSON.parse(
+    decodeURIComponent(/whyState\?([^)]+)/.exec(why.value)![1]),
+  );
+  assert.equal(attributeTarget(handle, home), "light.hall");
+
+  const texts = (home?: HomeData, disabled = false) =>
+    [
+      hoverContents(
+        targetCard("entity", { id: entity.id, disabled }, entity),
+        undefined,
+        home,
+      ),
+    ]
+      .flat()
+      .map(({ value }) => value)
+      .join();
+  assert.doesNotMatch(texts(), /Why Is/);
+  assert.doesNotMatch(texts(home, true), /Why Is/);
+  assert.doesNotMatch(texts({ ...home, answersWhy: false }), /Why Is/);
+});
+
 test("entity hovers isolate the inspection command from home-supplied content", () => {
   function card(attributes: object, disabled = false) {
     const [entity] = entityCatalog([

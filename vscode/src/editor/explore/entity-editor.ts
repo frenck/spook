@@ -31,6 +31,9 @@ import { xrayLink } from "../../connection/panel-link.ts";
 import type { Away } from "../../connection/away.ts";
 import type { Remote } from "../../connection/session.ts";
 import { tellAway } from "../away-notice.ts";
+import { requireSpook } from "../too-old.ts";
+import { attributeTarget } from "../hover/attribute-link.ts";
+import { mapping } from "../../protocol/values.ts";
 import type { ResolveSource } from "../completion/source.ts";
 import { entityReference, type DocumentRef } from "../drafts/draft.ts";
 import { sourceEntity } from "./entity-at.ts";
@@ -73,6 +76,10 @@ type Actions = {
   runs: (remote: Remote, id: string) => Promise<void>;
   references: (remote: Remote, id: string) => Promise<void>;
   open: (remote: Remote, ref: DocumentRef) => Promise<unknown>;
+  why: (remote: Remote, id: string, leaf?: Leaf) => void;
+  whyNot: (remote: Remote, id: string, leaf?: Leaf) => void;
+  // The automation in an editor, when that is what it holds.
+  automation: (uri: Uri) => string | undefined;
 };
 
 export function registerEntities(
@@ -357,9 +364,21 @@ export function registerEntities(
 
   async function choose(
     remote: Remote,
-    mode: "find" | "search" | "inspect" | "watch" | "xray" | "graph",
+    mode:
+      | "find"
+      | "search"
+      | "inspect"
+      | "watch"
+      | "xray"
+      | "graph"
+      | "why"
+      | "whyNot",
   ) {
     const finding = mode === "find" || mode === "search";
+    const own =
+      mode === "whyNot" && window.activeTextEditor
+        ? actions.automation(window.activeTextEditor.document.uri)
+        : undefined;
     const selected = !finding && (await selection());
     if (remote !== current()) return;
     const catalog = await tree.load();
@@ -388,6 +407,8 @@ export function registerEntities(
       );
       if (!valid()) return;
     }
+    if (mode === "whyNot" && !candidate?.startsWith("automation."))
+      candidate = own;
     let id =
       candidate && catalog.entities.has(candidate) ? candidate : undefined;
     if (!id) {
@@ -403,10 +424,16 @@ export function registerEntities(
             )
           : pickEntity(
               remote.name,
-              catalog.entities.values(),
+              mode === "whyNot"
+                ? [...catalog.entities.values()].filter((leaf) =>
+                    leaf.id.startsWith("automation."),
+                  )
+                : catalog.entities.values(),
               mode === "watch"
                 ? t("Watch or stop watching an entity")
-                : t("Find entity"),
+                : mode === "whyNot"
+                  ? t("Choose an automation")
+                  : t("Find entity"),
               controller.signal,
               mode === "find"
                 ? { remote, local: actions.hasFolders() }
@@ -434,7 +461,25 @@ export function registerEntities(
     }
     if (mode === "graph") return diagram(remote, id);
     if (mode === "xray") return xray(remote, id);
+    if (mode === "why" || mode === "whyNot")
+      return actions[mode](remote, id, tree.leaf(id));
     return mode === "watch" ? toggle(remote, id) : inspect(remote, id);
+  }
+
+  // From a row in Entities, Watch or Home, from a hover, or from the palette.
+  // A row or hover that is no longer there never falls back to the editor.
+  async function ask(remote: Remote, mode: "why" | "whyNot", node: unknown) {
+    requireSpook(
+      remote,
+      mode === "why" ? "entity.why" : "automation.why_not",
+      mode,
+    );
+    if (node === undefined) return choose(remote, mode);
+    const file = mapping(node) && mapping(node.ref) ? node.ref.id : undefined;
+    const id =
+      attributeTarget(node, actions.data()) ?? file ?? tree.selected(node);
+    if (!validLinkId("entity", id)) return;
+    return actions[mode](remote, id, tree.leaf(id));
   }
 
   async function documentEntities(
@@ -627,6 +672,8 @@ export function registerEntities(
       const id = tree.selected(node);
       if (id) return xray(remote, id);
     }),
+    command("whyState", (remote, node) => ask(remote, "why", node)),
+    command("whyNotRun", (remote, node) => ask(remote, "whyNot", node)),
     command("openEntityDefinition", async (remote, node) => {
       const id = tree.selected(node);
       if (id) return openDefinition(remote, id);

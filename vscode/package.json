@@ -510,6 +510,12 @@
         "icon": "$(open-preview)"
       },
       {
+        "command": "spook.openInHomeAssistant",
+        "title": "%command.spook.openInHomeAssistant%",
+        "category": "Spook",
+        "icon": "$(link-external)"
+      },
+      {
         "command": "spook.viewDashboard",
         "title": "%command.spook.viewDashboard%",
         "category": "Spook",
@@ -589,6 +595,12 @@
         "icon": "$(history)"
       },
       {
+        "command": "spook.showItemRuns",
+        "title": "%command.spook.showItemRuns%",
+        "category": "Spook",
+        "icon": "$(history)"
+      },
+      {
         "command": "spook.previousRunIssue",
         "title": "%command.spook.previousRunIssue%",
         "category": "Spook",
@@ -601,8 +613,8 @@
         "icon": "$(arrow-down)"
       },
       {
-        "command": "spook.filterAutomationRuns",
-        "title": "%command.spook.filterAutomationRuns%",
+        "command": "spook.filterRecentRuns",
+        "title": "%command.spook.filterRecentRuns%",
         "category": "Spook",
         "icon": "$(filter)"
       },
@@ -631,6 +643,11 @@
         "icon": "$(symbol-variable)"
       },
       {
+        "command": "spook.showFullError",
+        "title": "%command.spook.showFullError%",
+        "category": "Spook"
+      },
+      {
         "command": "spook.compareTrace",
         "title": "%command.spook.compareTrace%",
         "category": "Spook",
@@ -656,6 +673,16 @@
       {
         "command": "spook.showEntityRuns",
         "title": "%command.spook.showEntityRuns%",
+        "category": "Spook"
+      },
+      {
+        "command": "spook.whyState",
+        "title": "%command.spook.whyState%",
+        "category": "Spook"
+      },
+      {
+        "command": "spook.whyNotRun",
+        "title": "%command.spook.whyNotRun%",
         "category": "Spook"
       },
       {
@@ -983,14 +1010,14 @@
         "icon": "$(refresh)"
       },
       {
-        "command": "spook.refreshAutomationRuns",
-        "title": "%command.spook.refreshAutomationRuns%",
+        "command": "spook.refreshRecentRuns",
+        "title": "%command.spook.refreshRecentRuns%",
         "category": "Spook",
         "icon": "$(refresh)"
       },
       {
-        "command": "spook.editRunAutomation",
-        "title": "%command.spook.editRunAutomation%",
+        "command": "spook.editRunDocument",
+        "title": "%command.spook.editRunDocument%",
         "category": "Spook",
         "icon": "$(edit)"
       },
@@ -1527,6 +1554,10 @@
           "when": "spook.fileDashboard || (resourceScheme == spook && resourcePath =~ /\\/dashboards\\/[^\\/]+[.]yaml$/)"
         },
         {
+          "command": "spook.openInHomeAssistant",
+          "when": "!spook.newDraft && (resourceScheme == spook && resourcePath =~ /\\/(automations|scripts)\\/[^\\/]+[.]yaml$/)"
+        },
+        {
           "command": "spook.viewDashboard",
           "when": "(isWorkspaceTrusted && spook.fileDashboard && spook.linkedEditor) || (!spook.newDraft && (resourceScheme == spook && resourcePath =~ /\\/dashboards\\/[^\\/]+[.]yaml$/))"
         },
@@ -1583,6 +1614,14 @@
           "when": "!spook.newDraft && (resourceScheme == spook && resourcePath =~ /\\/(automations|scripts)\\/[^\\/]+[.]yaml$/)"
         },
         {
+          "command": "spook.showItemRuns",
+          "when": "false"
+        },
+        {
+          "command": "spook.showFullError",
+          "when": "resourceScheme == spook-trace"
+        },
+        {
           "command": "spook.previousRunIssue",
           "when": "resourceScheme == spook-trace"
         },
@@ -1591,8 +1630,8 @@
           "when": "resourceScheme == spook-trace"
         },
         {
-          "command": "spook.filterAutomationRuns",
-          "when": "spook.connected"
+          "command": "spook.filterRecentRuns",
+          "when": "view.spook.recentRuns.visible && spook.connected"
         },
         {
           "command": "spook.previousTraceStep",
@@ -1629,6 +1668,14 @@
         {
           "command": "spook.showEntityRuns",
           "when": "false"
+        },
+        {
+          "command": "spook.whyState",
+          "when": "spook.connected && spook.canAskWhy"
+        },
+        {
+          "command": "spook.whyNotRun",
+          "when": "spook.connected && spook.canAskWhyNot"
         },
         {
           "command": "spook.linkedRuns",
@@ -1855,11 +1902,11 @@
           "when": "view.spook.diagnostics.visible && spook.connected"
         },
         {
-          "command": "spook.refreshAutomationRuns",
-          "when": "view.spook.automationRuns.visible && spook.connected"
+          "command": "spook.refreshRecentRuns",
+          "when": "view.spook.recentRuns.visible && spook.connected"
         },
         {
-          "command": "spook.editRunAutomation",
+          "command": "spook.editRunDocument",
           "when": "false"
         },
         {
@@ -2199,6 +2246,11 @@
           "group": "navigation@5"
         },
         {
+          "command": "spook.openInHomeAssistant",
+          "when": "!spook.newDraft && (resourceScheme == spook && resourcePath =~ /\\/(automations|scripts)\\/[^\\/]+[.]yaml$/)",
+          "group": "1_spook"
+        },
+        {
           "command": "spook.viewDashboard",
           "when": "(isWorkspaceTrusted && spook.fileDashboard && spook.linkedEditor) || (!spook.newDraft && (resourceScheme == spook && resourcePath =~ /\\/dashboards\\/[^\\/]+[.]yaml$/))",
           "group": "1_spook"
@@ -2272,6 +2324,11 @@
           "command": "spook.compareRuns",
           "when": "resourceScheme == spook-trace",
           "group": "1_history@5"
+        },
+        {
+          "command": "spook.showFullError",
+          "when": "resourceScheme == spook-trace",
+          "group": "1_history@6"
         },
         {
           "command": "spook.openTraceStep",
@@ -2474,7 +2531,7 @@
       "view/title": [
         {
           "command": "spook.tryAgain",
-          "when": "view =~ /^spook\\.(home|entities|watch|automationRuns|diagnostics)$/ && spook.notAnswering",
+          "when": "view =~ /^spook\\.(home|entities|watch|recentRuns|diagnostics)$/ && spook.notAnswering",
           "group": "navigation@0"
         },
         {
@@ -2573,13 +2630,13 @@
           "group": "navigation@3"
         },
         {
-          "command": "spook.filterAutomationRuns",
-          "when": "view == spook.automationRuns && spook.connected",
+          "command": "spook.filterRecentRuns",
+          "when": "view == spook.recentRuns && spook.connected",
           "group": "navigation@1"
         },
         {
-          "command": "spook.refreshAutomationRuns",
-          "when": "view == spook.automationRuns && spook.connected",
+          "command": "spook.refreshRecentRuns",
+          "when": "view == spook.recentRuns && spook.connected",
           "group": "navigation"
         },
         {
@@ -2760,6 +2817,21 @@
           "group": "0_state"
         },
         {
+          "command": "spook.showItemRuns",
+          "when": "view == spook.home && spook.connected && viewItem =~ /^spook\\.document(\\.pinned)?(\\.(on|off))?$/",
+          "group": "0_state@2"
+        },
+        {
+          "command": "spook.whyNotRun",
+          "when": "view == spook.home && spook.canAskWhyNot && viewItem =~ /^spook\\.document(\\.pinned)?\\.(on|off)$/",
+          "group": "0_state@8"
+        },
+        {
+          "command": "spook.whyState",
+          "when": "view == spook.home && spook.canAskWhy && viewItem =~ /^spook\\.document(\\.pinned)?\\.(on|off)$/",
+          "group": "0_state@9"
+        },
+        {
           "command": "spook.watchDocument",
           "when": "view == spook.home && viewItem =~ /^spook\\.document(\\.pinned)?(\\.(on|off))?$/",
           "group": "1_pin@2"
@@ -2800,6 +2872,11 @@
           "group": "1_search"
         },
         {
+          "command": "spook.openInHomeAssistant",
+          "when": "view == spook.home && viewItem =~ /^spook\\.document(\\.pinned)?(\\.(on|off))?$/",
+          "group": "1_search@2"
+        },
+        {
           "command": "spook.toggleWatch",
           "when": "view == spook.entities && (viewItem =~ /^spook\\.(entity|watched)(\\.(managed|yaml))?$/)",
           "group": "inline@1"
@@ -2825,6 +2902,11 @@
           "group": "1_entity@4"
         },
         {
+          "command": "spook.whyState",
+          "when": "view == spook.entities && spook.canAskWhy && (viewItem =~ /^spook\\.(entity|watched)(\\.(managed|yaml))?$/)",
+          "group": "1_entity@5"
+        },
+        {
           "command": "spook.entityRuns",
           "when": "spook.canFindEntityRuns && view == spook.entities && (viewItem =~ /^spook\\.(entity|watched)\\.managed$/)",
           "group": "1_entity@4"
@@ -2835,13 +2917,13 @@
           "group": "1_entity@2"
         },
         {
-          "command": "spook.editRunAutomation",
-          "when": "view == spook.automationRuns && spook.connected && (viewItem == spook.runAutomation || viewItem == spook.recordedRun)",
+          "command": "spook.editRunDocument",
+          "when": "view == spook.recentRuns && spook.connected && viewItem =~ /^spook\\.(recordedRun|foldedRuns)$/",
           "group": "inline@1"
         },
         {
-          "command": "spook.editRunAutomation",
-          "when": "view == spook.automationRuns && spook.connected && (viewItem == spook.runAutomation || viewItem == spook.recordedRun)",
+          "command": "spook.editRunDocument",
+          "when": "view == spook.recentRuns && spook.connected && viewItem =~ /^spook\\.(recordedRun|foldedRuns)$/",
           "group": "1_action@1"
         },
         {
@@ -2992,6 +3074,11 @@
         {
           "command": "spook.showEntityRuns",
           "when": "spook.canFindEntityRuns && view == spook.watch && viewItem =~ /^spook\\.watchPin(\\.yaml)?$/",
+          "group": "1_entity@2"
+        },
+        {
+          "command": "spook.whyState",
+          "when": "view == spook.watch && spook.canAskWhy && viewItem =~ /^spook\\.watchPin(\\.(managed|yaml))?$/",
           "group": "1_entity@2"
         },
         {
@@ -3443,8 +3530,8 @@
           "contextualTitle": "Spook"
         },
         {
-          "id": "spook.automationRuns",
-          "name": "%view.spook.automationRuns%",
+          "id": "spook.recentRuns",
+          "name": "%view.spook.recentRuns%",
           "when": "spook.hasHome",
           "visibility": "collapsed",
           "contextualTitle": "Spook"
@@ -3626,7 +3713,7 @@
         "name": "spook_trace",
         "toolReferenceName": "spookTrace",
         "displayName": "%tool.spookTrace%",
-        "modelDescription": "Explain the open Home Assistant run using recorded outcomes and source lines around its selected step. No replay, variables or raw error text.",
+        "modelDescription": "Explain the open Home Assistant run using recorded outcomes and source lines around its selected step. Asked means an action was asked for, not that it had an effect. No replay, variables or raw error text.",
         "canBeReferencedInPrompt": true,
         "when": "isWorkspaceTrusted && !config.chat.disableAIFeatures && config.spook.ai.editorTools && resourceScheme == spook-trace",
         "inputSchema": {

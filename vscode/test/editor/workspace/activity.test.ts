@@ -10,8 +10,8 @@ import {
 
 const now = Date.parse("2025-06-01T12:00:00Z");
 const ago = (minutes: number) => new Date(now - minutes * 60_000).toISOString();
-const says = (activity: Parameters<typeof activityText>[1], away = false) =>
-  activityText("automation", { state: "on", ...activity }, away, now);
+const says = (activity: Parameters<typeof activityText>[2], away = false) =>
+  activityText({}, "automation", { state: "on", ...activity }, away, now);
 
 test("a row says what is going on first, and when it last ran otherwise", () => {
   assert.equal(says({ state: "off", busy: true, ran: ago(12) }), "Off");
@@ -42,7 +42,7 @@ test("a home that is away only has a past", () => {
   assert.equal(says({ busy: true }, true), "Was Running");
   assert.match(says({ ran: ago(12) }, true)!, /^Ran \d/);
   assert.equal(says({ ran: null }, true), undefined);
-  assert.match(lastRunText({ ran: ago(12) }, false, now)!, /^Last ran: \d/);
+  assert.match(lastRunText({}, { ran: ago(12) }, false, now)!, /^Last ran: \d/);
 });
 
 test("only the attributes that are there count", () => {
@@ -57,4 +57,13 @@ test("only the attributes that are there count", () => {
 test("how long ago something ran follows the language", (context) => {
   useDutch(context);
   assert.equal(says({ ran: ago(12) }), "12 min. geleden");
+});
+
+test("when something last ran is on the clock of the home", () => {
+  const home = { timeZone: "Pacific/Auckland" };
+  // Noon in London, and midnight over there.
+  assert.match(
+    lastRunText(home, { ran: ago(0) }, false, now)!,
+    /^Last ran: 12:00\sAM$/,
+  );
 });

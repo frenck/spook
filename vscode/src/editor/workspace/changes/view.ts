@@ -39,7 +39,7 @@ export function registerLocalDrafts(
     keptInBrowser = false,
   }: { away?: () => Away | undefined; keptInBrowser?: boolean } = {},
 ) {
-  const change = new EventEmitter<void>();
+  const change = new EventEmitter<Row[] | undefined>();
   let generation = 0;
   const answers = revisionAnswers();
   const collapsed = new Set<string>();
@@ -47,6 +47,7 @@ export function registerLocalDrafts(
   let missing = false;
   let listed = false;
   let groups: Home[] = [];
+  let layout: string | undefined;
   let cache = new Map<string, LocalDraft | null>();
   let rows = new Map<number, Row>();
   let next = 0;
@@ -172,12 +173,38 @@ export function registerLocalDrafts(
           : undefined;
   }
   function show() {
-    groups = draftGroups(
+    const connected = current()?.home;
+    const fresh = draftGroups(
       found,
       (current() ?? away())?.home,
       answers.about(found),
       !current(),
     );
+    const order = JSON.stringify([
+      connected,
+      fresh.map(({ home, label, children }) => [
+        home,
+        label,
+        children.map(({ entry }) => entry.id),
+      ]),
+    ]);
+
+    // VS Code forgets all rows while it reads a new list, and what somebody
+    // selects in an open menu then does nothing. So the same drafts in the
+    // same order keep their rows, and only what they say changes.
+    if (order === layout) {
+      const kept = groups.flatMap(({ children }) => children);
+      fresh
+        .flatMap(({ children }) => children)
+        .forEach((row, index) =>
+          Object.assign(kept[index]!, { revisionState: undefined }, row),
+        );
+      change.fire(kept);
+      return;
+    }
+
+    layout = order;
+    groups = fresh;
     rows = new Map();
     for (const group of groups)
       for (const row of group.children) {
@@ -186,7 +213,7 @@ export function registerLocalDrafts(
         handles.set(row, handle);
         rows.set(handle, row);
       }
-    change.fire();
+    change.fire(undefined);
   }
   function badge(value: number) {
     if (!value) return;

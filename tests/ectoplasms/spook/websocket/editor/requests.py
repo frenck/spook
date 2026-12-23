@@ -107,6 +107,15 @@ LINKED_RUNS = {
     "run_id": "absent",
 }
 ENTITY_RUNS = {"type": "spook/editor/entity_runs", "entity_id": "light.hall"}
+RECENT_RUNS = {"type": "spook/editor/recent_runs"}
+RUN_ENDING = {
+    "type": "spook/editor/run_ending",
+    "domain": "script",
+    "item_id": "hall",
+    "run_id": "absent",
+}
+WHY = {"type": "spook/editor/why", "entity_id": "light.hall"}
+WHY_NOT = {"type": "spook/editor/why_not", "entity_id": "automation.hallway"}
 TARGET_REGISTRY = {"type": "spook/editor/target_registry"}
 STRUCTURE = {"type": "spook/editor/structure"}
 PLATFORM_SCHEMA = {"type": "spook/editor/platform_schema", "kind": "trigger"}

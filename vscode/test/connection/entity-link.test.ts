@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { entityLink } from "../../src/connection/entity-link.ts";
+import { editorLink, entityLink } from "../../src/connection/entity-link.ts";
 import { studioHome } from "../../src/connection/home.ts";
 
 const base = "https://home.example.test/ha";
@@ -39,4 +39,22 @@ test("reject invalid IDs, credentials and the Studio profile sentinel", () => {
     "file:///tmp/",
   ])
     assert.throws(() => entityLink(home, "entity", "sensor.hall"));
+});
+
+test("the editor of Home Assistant is addressed by the saved key, whatever is in it", () => {
+  assert.equal(
+    editorLink(base, "automation", "1700000000000"),
+    base + "/config/automation/edit/1700000000000",
+  );
+  assert.equal(
+    editorLink(base, "script", "good_night"),
+    base + "/config/script/edit/good_night",
+  );
+  assert.equal(
+    editorLink(base, "automation", "../hall ?#%"),
+    base + "/config/automation/edit/..%2Fhall%20%3F%23%25",
+  );
+  for (const key of ["", " ", ".", ".."])
+    assert.throws(() => editorLink(base, "automation", key));
+  assert.throws(() => editorLink(studioHome, "automation", "hall"));
 });

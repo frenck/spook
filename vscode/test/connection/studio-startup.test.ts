@@ -20,6 +20,7 @@ const app = {
 async function startup(
   t: TestContext,
   failure: "reloading" | "disabled" | "auth_invalid" | "unauthorized",
+  time_zone?: string,
 ) {
   const sockets: Socket[] = [];
   class Socket {
@@ -71,7 +72,11 @@ async function startup(
           version: "6.1.1",
           reason: null,
         },
-        get_config: { location_name: "Kitchen", components: ["spook"] },
+        get_config: {
+          location_name: "Kitchen",
+          components: ["spook"],
+          time_zone,
+        },
       };
       this.receive({ ...reply, success: true, result: results[frame.type] });
     }
@@ -139,3 +144,14 @@ for (const failure of ["disabled", "auth_invalid", "unauthorized"] as const) {
     );
   });
 }
+
+test("a home says what clock it uses, and a clock that nobody knows is left out", async (t) => {
+  for (const [said, known] of [
+    ["Europe/Amsterdam", "Europe/Amsterdam"],
+    ["Mars/Olympus_Mons", undefined],
+    [undefined, undefined],
+  ]) {
+    const { remote } = await startup(t, "reloading", said);
+    assert.equal(remote?.timeZone, known);
+  }
+});

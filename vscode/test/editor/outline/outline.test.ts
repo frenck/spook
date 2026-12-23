@@ -1338,6 +1338,7 @@ test("open the exact recent run, follow a resolved target and discard stale rows
   let stopped = 0;
   Object.assign(h.remote, {
     client: {
+      result: { capabilities: [] },
       async request(type: string) {
         if (type === "trace/list")
           return [

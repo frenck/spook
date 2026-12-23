@@ -15,7 +15,8 @@ import { accessible } from "../accessibility.ts";
 import type { Draft } from "../drafts/draft.ts";
 import type { RunMatch } from "./run-matches.ts";
 import type { registerHistory } from "./run-history.ts";
-import { runs, runTimestamp, runDuration } from "./trace-data.ts";
+import { itemRuns, runIcon } from "./run-list.ts";
+import { runTimestamp, runDuration } from "./trace-data.ts";
 
 // Stable since VS Code 1.145. Older hosts may expose the proposed
 // two-argument API, which this extension must not call.
@@ -97,9 +98,9 @@ export function registerRunTimeline(
     const target = source(uri);
     if (!target || token.isCancellationRequested) return;
     const { remote, domain, key, id, owner } = target;
-    const result = await remote.client
-      .request("trace/list", { domain, item_id: key })
-      .catch(() => undefined);
+    const list = await itemRuns(remote, { domain, id }, key).catch(
+      () => undefined,
+    );
     const latest = source(uri);
     if (
       token.isCancellationRequested ||
@@ -109,26 +110,23 @@ export function registerRunTimeline(
       latest.key !== key
     )
       return;
-    const seen = new Set<string>();
-    const history = runs(result, domain, key).filter((run) => {
-      if (seen.has(run.id)) return false;
-      seen.add(run.id);
-      return true;
-    });
+    const history = list?.matches ?? [];
     const first =
       options.cursor === undefined
         ? 0
-        : history.findIndex((run) => owner + ":" + run.id === options.cursor) +
-          1;
+        : history.findIndex(
+            ({ run }) => owner + ":" + run.id === options.cursor,
+          ) + 1;
     if (options.cursor !== undefined && !first) return;
     const limit = Math.max(1, Math.min(options.limit ?? 50, 100));
-    const items = history.slice(first, first + limit).map((run) => {
+    const items = history.slice(first, first + limit).map((match) => {
+      const { run } = match;
       const handle = {};
-      handles.set(handle, { uri, owner, match: { domain, key, id, run } });
+      handles.set(handle, { uri, owner, match: { ...match, key, id } });
       const description = [runDuration(run), run.trigger]
         .filter(Boolean)
         .join(" · ");
-      const time = runTimestamp(run);
+      const time = runTimestamp(remote, run);
       return {
         id: owner + ":" + run.id,
         timestamp: Math.floor(run.start),
@@ -136,7 +134,7 @@ export function registerRunTimeline(
         description,
         tooltip: [t(run.outcome), time, description].filter(Boolean).join("\n"),
         accessibilityInformation: accessible(t(run.outcome), time, description),
-        iconPath: new ThemeIcon(run.failed ? "error" : "history"),
+        iconPath: new ThemeIcon(runIcon(match)),
         command: {
           command,
           title: t("Open Recorded Run"),
