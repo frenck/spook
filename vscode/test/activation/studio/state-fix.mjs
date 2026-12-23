@@ -1,5 +1,6 @@
 import { expect } from "playwright/test";
 import { runCommand } from "../palette.mjs";
+import { chooseFix } from "../review.mjs";
 
 // A template check may suggest a state, but it never publishes an edit.
 export async function checkStateFix(page) {
@@ -56,13 +57,10 @@ sequence: [{condition: template, value_template: "{{ is_state('input_boolean.sle
     for (let i = 0; i < 9; i++) await keyboard.press("ArrowLeft");
     await command("Check Templates in Home Assistant");
     await finding.waitFor();
-    await keyboard.press("ControlOrMeta+.");
-    await page
-      .locator(".action-widget .monaco-list-row:visible")
-      .filter({
-        hasText: review ? "Review “On” → “on”…" : "Change “On” to “on”",
-      })
-      .click();
+    await chooseFix(
+      page,
+      review ? "Review “On” → “on”…" : "Change “On” to “on”",
+    );
     if (review) {
       const preview = page.locator(".panel:visible");
       const accept = preview

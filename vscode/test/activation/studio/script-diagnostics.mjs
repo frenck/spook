@@ -1,4 +1,4 @@
-import { reviewFix } from "../review.mjs";
+import { chooseFix, reviewFix } from "../review.mjs";
 import { openFile, revertFile } from "../palette.mjs";
 
 export async function checkScriptDiagnostics(page) {
@@ -56,11 +56,7 @@ export async function checkScriptDiagnostics(page) {
     .locator(".monaco-editor .squiggly-warning:visible")
     .first()
     .waitFor();
-  await page.keyboard.press("ControlOrMeta+.");
-  await page
-    .locator(".action-widget .monaco-list-row:visible")
-    .filter({ hasText: "Add script inputs — greeting" })
-    .click();
+  await chooseFix(page, "Add script inputs — greeting");
   await greeting.waitFor();
   await lines.filter({ hasText: "room: kitchen" }).waitFor();
   await revert("arrival.yaml", greeting);

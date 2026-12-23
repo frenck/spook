@@ -1,4 +1,5 @@
 import { openFile } from "../palette.mjs";
+import { chooseFix } from "../review.mjs";
 
 export async function checkScriptSelector(page) {
   await openFile(page, "welcome.yaml");
@@ -39,11 +40,7 @@ export async function checkScriptSelector(page) {
     .first()
     .waitFor();
   await hover("script.selector");
-  await page.keyboard.press("ControlOrMeta+.");
-  await page
-    .locator(".action-widget .monaco-list-row:visible")
-    .filter({ hasText: "Replace “mde” with “mode”" })
-    .click();
+  await chooseFix(page, "Replace “mde” with “mode”");
   await slider.waitFor();
 
   for (const line of [typo, slider, box]) {

@@ -1,7 +1,7 @@
 export async function chooseFix(page, title) {
   const { keyboard } = page;
   const fixes = page.locator(".action-widget .monaco-list-row:visible");
-  const choice = fixes.filter({ hasText: title });
+  const choice = fixes.filter({ hasText: title }).first();
   // The menu lists the problems known when it opens. Spook checks a file again
   // after an edit, so on a slow machine it can open just too early.
   for (let attempt = 0; attempt < 5; attempt++) {

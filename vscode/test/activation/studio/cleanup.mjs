@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { undoTo } from "./undo.mjs";
+import { chooseFix } from "../review.mjs";
 
 export async function checkCleanup(page, home) {
   const original = await home.read("Automation");
@@ -50,11 +51,7 @@ condition: []
   await keyboard.press("ArrowRight");
   await keyboard.press("ArrowRight");
   await keyboard.press("ArrowRight");
-  await keyboard.press("ControlOrMeta+.");
-  await page
-    .locator(".action-widget .monaco-list-row:visible")
-    .filter({ hasText: "Update all 5 legacy syntax uses in this draft" })
-    .click();
+  await chooseFix(page, "Update all 5 legacy syntax uses in this draft");
   const preview = page.locator(".panel:visible");
   const unchecked = preview.locator(
     '[role="checkbox"][aria-checked=false]:visible',

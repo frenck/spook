@@ -1,5 +1,6 @@
 import { renameView } from "../rename-view.mjs";
 import { openFile, revertFile, runCommand } from "../palette.mjs";
+import { chooseFix } from "../review.mjs";
 
 // Exercise local configuration editing in a fresh, trusted code-server folder.
 export async function offline(page) {
@@ -297,15 +298,10 @@ export async function offline(page) {
     .first()
     .waitFor();
   await page.keyboard.press("ArrowLeft");
-  await page.keyboard.press("ControlOrMeta+.");
-  const fix = page
-    .locator(".action-widget .monaco-list-row:visible")
-    .filter({
-      hasText:
-        "Change view link from “/rooms-board/kitche” to “/rooms-board/kitchen”",
-    })
-    .first();
-  await fix.click();
+  await chooseFix(
+    page,
+    "Change view link from “/rooms-board/kitche” to “/rooms-board/kitchen”",
+  );
   await lines.filter({ hasText: "/rooms-board/kitchen" }).first().waitFor();
   await link.click();
   await page.keyboard.press("End");

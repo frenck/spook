@@ -73,12 +73,7 @@ export async function checkLinkedCatalog(page, journal) {
 export async function checkCatalog(page) {
   const { tab, lines, keyboard } = await openCatalog(page, "Offline catalog");
   // Hover before the removal below, because the key is gone once it is applied.
-  await keyboard.press("ControlOrMeta+.");
-  await page
-    .locator(".action-widget .monaco-list-row:visible")
-    .filter({ hasText: "Remove obsolete ecovacs" })
-    .first()
-    .click();
+  await chooseFix(page, "Remove obsolete ecovacs");
   const preview = page.locator(".panel:visible");
   const removal = preview.locator(
     '[role="checkbox"][aria-checked=false]:visible',
