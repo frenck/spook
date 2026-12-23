@@ -1,6 +1,6 @@
 {
   "command.spook.reviewStagedProposal": "审阅建议的更改…",
-  "command.spook.automationTimeline": "模拟重启、重新加载或第二次触发…",
+  "command.spook.automationSimulation": "模拟重启、重新加载或第二次触发…",
   "tool.spookStageProposal": "Spook: 暂存 YAML 提案",
   "command.spook.reviewProposal": "审查剪贴板中的 YAML 提案…",
   "tool.spookImpact": "Spook: 跟踪依赖关系",
@@ -83,6 +83,7 @@
   "command.spook.compareRuns": "比较运行记录",
   "command.spook.openTraceStep": "在草稿中打开已记录的步骤",
   "command.spook.entityRuns": "查找使用过此实体的运行（跟踪）…",
+  "command.spook.showEntityRuns": "显示运行…",
   "command.spook.linkedRuns": "显示关联运行",
   "command.spook.renameDocument": "在 Home Assistant 中重命名…",
   "command.spook.deleteDocument": "从 Home Assistant 删除…",
@@ -99,6 +100,7 @@
   "command.spook.searchHome": "搜索家庭文件中的文本…",
   "command.spook.findUses": "查找其使用位置",
   "command.spook.entityReferences": "查找实体的使用位置…",
+  "command.spook.whereUsed": "使用位置…",
   "command.spook.replaceAcrossFiles": "跨文件替换实体、设备或区域…",
   "command.spook.checkHomeTargets": "查找缺失的实体、设备和区域",
   "command.spook.validateDraft": "在 Home Assistant 中验证",

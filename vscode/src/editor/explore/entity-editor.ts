@@ -27,6 +27,7 @@ import {
   validLinkId,
   type Destination,
 } from "../../connection/entity-link.ts";
+import { xrayLink } from "../../connection/panel-link.ts";
 import type { Away } from "../../connection/away.ts";
 import type { Remote } from "../../connection/session.ts";
 import { tellAway } from "../away-notice.ts";
@@ -202,8 +203,21 @@ export function registerEntities(
       inspect,
       dashboard: (home, dashboard) =>
         actions.open(home, { kind: "dashboard", id: dashboard }),
+      panel: openInPanel,
       source: actions.evidence,
     });
+  }
+
+  async function openInPanel(remote: Remote, focus: Focus) {
+    try {
+      const base = await browserHome(remote.home);
+      if (!base || current() !== remote) return;
+      if (!(await env.openExternal(Uri.parse(xrayLink(base, focus)))))
+        throw new Error(t("Could not open Home Assistant in your browser."));
+    } catch (error) {
+      if (current() === remote && error instanceof Error)
+        void window.showErrorMessage(error.message);
+    }
   }
 
   async function xray(remote: Remote, id: string): Promise<void> {

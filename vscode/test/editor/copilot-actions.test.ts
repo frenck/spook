@@ -261,11 +261,11 @@ test("offer a checked proposal from a diagnostic or the editor without sending t
   await ask();
   assert.equal(calls.length, 2);
 });
-test("an automation timeline opens locally, without a chat request", async () => {
+test("an automation simulation opens locally, without a chat request", async () => {
   const { state, ask } = host();
   state.choice = "Simulate a Restart, Reload or Second Trigger";
   const executed: string[] = [];
   commands.executeCommand = (name: string) => executed.push(name);
   await ask();
-  assert.deepEqual(executed, ["spook.automationTimeline"]);
+  assert.deepEqual(executed, ["spook.automationSimulation"]);
 });

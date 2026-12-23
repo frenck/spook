@@ -53,23 +53,25 @@ test("distinguish consumers that name an entity from those targeting its device 
   const result = await readXray(remote, { kind: "entity", id: lamp });
   assert.deepEqual(calls, [["spook/xray/impact", { entity_id: lamp }]]);
   assert.deepEqual(
-    result.groups.get("Used by")?.map((link) => link.target.id),
+    result.usedBy.groups.get("Used by")?.map((link) => link.target.id),
     [automation, "sensor.first", "sensor.second", "home-main"],
   );
   assert.equal(
-    result.groups.get("Used by")?.[0].evidence,
+    result.usedBy.groups.get("Used by")?.[0].evidence,
     "Trigger, Condition",
   );
   assert.deepEqual(
-    result.groups.get("Indirect consumers")?.map((link) => link.evidence),
+    result.usedBy.groups
+      .get("Indirect consumers")
+      ?.map((link) => link.evidence),
     ["Names the device · Action", "Via area Hall"],
   );
-  assert.deepEqual(result.groups.get("Belongs to")?.[0].target, {
+  assert.deepEqual(result.uses.groups.get("Belongs to")?.[0].target, {
     kind: "device",
     id: bulb,
   });
-  assert.ok(result.notes.length);
-  assert.ok(!JSON.stringify([...result.groups]).includes("private"));
+  assert.ok(result.usedBy.notes.length);
+  assert.ok(!JSON.stringify([...result.usedBy.groups]).includes("private"));
 });
 
 test("show script calls once, preserve missing targets and keep hub dependencies distinct", async () => {
@@ -86,10 +88,11 @@ test("show script calls once, preserve missing targets and keep hub dependencies
     devices: { [bulb]: { how: ["entity"] } },
     hubs: { [hub]: 1 },
   });
-  const { groups, notes } = await readXray(remote, {
+  const { uses, usedBy } = await readXray(remote, {
     kind: "entity",
     id: automation,
   });
+  const { groups } = uses;
   assert.deepEqual(calls.at(-1), ["spook/xray/reach", { place: automation }]);
   assert.deepEqual(
     groups.get("Calls")?.map((link) => link.missing),
@@ -101,10 +104,11 @@ test("show script calls once, preserve missing targets and keep hub dependencies
   );
   assert.ok(!groups.has("Targets devices"));
   assert.equal(groups.get("Depends on hubs")?.[0].target.id, hub);
-  assert.deepEqual(notes, [
-    "Some targets are unresolved.",
-    "Spook could not read what uses this.",
-  ]);
+  // One side can fail while the other has its answer.
+  assert.deepEqual(uses.notes, ["Some targets are unresolved."]);
+  assert.equal(uses.coverage, "partial");
+  assert.deepEqual(usedBy.notes, ["Spook could not read what uses this."]);
+  assert.equal(usedBy.coverage, "failed");
 });
 
 test("device drilldown distinguishes downstream routes and links the device's own entities", async () => {
@@ -120,9 +124,10 @@ test("device drilldown distinguishes downstream routes and links the device's ow
       { id: lamp, device_id: bulb },
     ],
   });
-  const { groups } = await readXray(remote, { kind: "device", id: hub }, {
+  const { usedBy } = await readXray(remote, { kind: "device", id: hub }, {
     targets: async () => registry,
   } as HomeData);
+  const { groups } = usedBy;
   assert.deepEqual(calls, [["spook/xray/impact", { device_id: hub }]]);
   assert.equal(groups.get("Downstream devices")?.[0].name, "Bulb");
   assert.match(groups.get("Downstream devices")![1].evidence, /another route/);
@@ -142,12 +147,13 @@ test("permission failures, invalid responses and cross-entity data never create 
     },
   ]) {
     const { remote } = fixture(payload);
-    const { groups, notes } = await readXray(remote, {
+    const { uses, usedBy } = await readXray(remote, {
       kind: "entity",
       id: lamp,
     });
-    assert.equal(groups.size, 0);
-    assert.deepEqual(notes, ["Spook could not read what uses this."]);
+    assert.equal(uses.groups.size + usedBy.groups.size, 0);
+    assert.deepEqual(uses.notes, ["Spook could not read what this uses."]);
+    assert.deepEqual(usedBy.notes, ["Spook could not read what uses this."]);
   }
   const { remote, calls } = fixture({});
   remote.client.result.capabilities = [];
@@ -194,9 +200,10 @@ test("hub consumers stay indirect unless they also name the hub", async () => {
     },
   });
   const registry = targetRegistry({ devices: [{ id: bulb, name: "Bulb" }] });
-  const { groups } = await readXray(remote, { kind: "device", id: hub }, {
+  const { usedBy } = await readXray(remote, { kind: "device", id: hub }, {
     targets: async () => registry,
   } as HomeData);
+  const { groups } = usedBy;
   const direct = groups.get("Used by")!;
   assert.equal(direct.length, 1);
   assert.equal(direct[0].source, "target");
@@ -241,13 +248,14 @@ test("use registry names for scopes and helper members and keep missing script I
     ],
     areas: [{ id: "hall", name: "Entrance" }],
   });
-  const { groups } = await readXray(
+  const { uses, usedBy } = await readXray(
     remote,
     { kind: "entity", id: automation },
     { targets: async () => registry } as HomeData,
   );
+  const { groups } = uses;
   assert.deepEqual(
-    groups.get("Used by")?.map((link) => link.name),
+    usedBy.groups.get("Used by")?.map((link) => link.name),
     ["First", "Second"],
   );
   assert.equal(groups.get("Calls")?.[0].name, "script.gone");
@@ -265,16 +273,37 @@ test("only a complete answer says that there is nothing", async () => {
   const uses = { thing: { entity_id: lamp }, uses: {} };
   const read = (impact: unknown) =>
     readXray(fixture(impact).remote, { kind: "entity", id: lamp });
-  assert.equal((await read(uses)).coverage, "read");
+  const complete = await read(uses);
+  assert.equal(complete.usedBy.coverage, "read");
+  // Nobody asked what a light needs, so that is never a complete answer.
+  assert.equal(complete.uses.coverage, "limited");
+
   const partial = await read({
     ...uses,
     not_read: { dashboards_not_loaded: ["rooms"] },
   });
-  assert.equal(partial.coverage, "partial");
-  assert.deepEqual(partial.notes, [
+  assert.equal(partial.usedBy.coverage, "partial");
+  assert.deepEqual(partial.usedBy.notes, [
     "Not checked: 1 dashboard that did not load.",
   ]);
-  assert.equal((await read(new Error("lost"))).coverage, "failed");
+  assert.equal((await read(new Error("lost"))).usedBy.coverage, "failed");
+});
+
+test("what an automation uses is complete, or says that it is not", async () => {
+  const impact = { thing: { entity_id: automation }, uses: {} };
+  const read = async (reach: unknown) =>
+    (
+      await readXray(fixture(impact, reach).remote, {
+        kind: "entity",
+        id: automation,
+      })
+    ).uses.coverage;
+  assert.equal(await read({ place: { id: automation } }), "read");
+  assert.equal(
+    await read({ place: { id: automation, unsure: ["template"] } }),
+    "partial",
+  );
+  assert.equal(await read(new Error("lost")), "failed");
 });
 
 test("a device says it when its entities could not be read", async () => {
@@ -282,17 +311,13 @@ test("a device says it when its entities could not be read", async () => {
     thing: { entity_id: null, device_id: hub },
     uses: {},
   });
-  const { coverage, notes } = await readXray(
-    remote,
-    { kind: "device", id: hub },
-    {
-      targets: async () => {
-        throw new Error("lost");
-      },
-    } as unknown as HomeData,
-  );
-  assert.equal(coverage, "failed");
-  assert.deepEqual(notes, [
+  const { usedBy } = await readXray(remote, { kind: "device", id: hub }, {
+    targets: async () => {
+      throw new Error("lost");
+    },
+  } as unknown as HomeData);
+  assert.equal(usedBy.coverage, "failed");
+  assert.deepEqual(usedBy.notes, [
     "Spook could not read which entities this device has.",
   ]);
 });

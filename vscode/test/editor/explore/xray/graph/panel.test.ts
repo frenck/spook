@@ -15,7 +15,10 @@ const api =
     export const Uri = { joinPath: (...parts) => parts.join("/") };
   `);
 
-async function host(impact: (id: string) => unknown) {
+async function host(
+  impact: (id: string) => unknown,
+  reach: (id: string) => unknown = (id) => ({ place: { id } }),
+) {
   const mock = await import(api);
   const hooks = registerHooks({
     resolve(name, context, next) {
@@ -32,6 +35,8 @@ async function host(impact: (id: string) => unknown) {
   const inspected: string[] = [];
   const dashboards: string[] = [];
   const sources: unknown[] = [];
+  const panels: unknown[] = [];
+  let panelThere = true;
   let receive!: (message: unknown) => unknown;
   let closed!: () => void;
   let disposed = false;
@@ -77,7 +82,8 @@ async function host(impact: (id: string) => unknown) {
     client: {
       result: { capabilities: ["xray.browse"] },
       async request(type: string, fields: Record<string, string>) {
-        if (type === "spook/xray/reach") return { place: { id: fields.place } };
+        if (type === "get_panels") return panelThere ? { spook: {} } : {};
+        if (type === "spook/xray/reach") return reach(fields.place);
         calls.push(fields.entity_id ?? fields.device_id);
         return impact(fields.entity_id);
       },
@@ -95,6 +101,8 @@ async function host(impact: (id: string) => unknown) {
     inspected,
     dashboards,
     sources,
+    panels,
+    removePanel: () => (panelThere = false),
     webview,
     created: () => created,
     disposed: () => disposed,
@@ -113,8 +121,10 @@ async function host(impact: (id: string) => unknown) {
         source: async (_remote, owner, { kind, id }) =>
           sources.push([owner, { kind, id }]),
         dashboard: async (_remote, target) => dashboards.push(target),
+        panel: async (_remote, { kind, id }) => panels.push([kind, id]),
       }),
-    send: (action: string, key?: string) => receive({ action, key }),
+    send: (action: string, key?: string, left?: object) =>
+      receive({ action, key, ...left }),
     key() {
       const match = webview.html.match(/data-action="open" data-key="([^"]+)"/);
       assert.ok(match);
@@ -302,4 +312,58 @@ test("a failed refresh keeps the older answer and its time", async () => {
   assert.match(view.webview.html, /This is how it was at/);
   await view.send("open", view.key());
   assert.deepEqual(view.dashboards, ["home-main"]);
+});
+
+test("going back gives the filter, the scroll and the row that was left", async () => {
+  const view = await host((id) => ({
+    thing: { entity_id: id },
+    uses: { automation: [{ id: automation, entities: [lamp] }] },
+  }));
+  await view.open(lamp);
+  const old = view.key();
+  await view.send("open", old, { query: "hall", scroll: 420 });
+  assert.doesNotMatch(view.webview.html, /data-view/);
+
+  await view.send("back");
+  const [, encoded] = view.webview.html.match(/data-view="([^"]+)"/)!;
+  const left = JSON.parse(encoded.replaceAll("&quot;", '"'));
+  assert.deepEqual(left, { query: "hall", scroll: 420, key: view.key() });
+  assert.notEqual(left.key, old, "the row has a new key by now");
+});
+
+test("a side that fails keeps its older answer, the other side is new", async () => {
+  let fail = false;
+  const view = await host(
+    (id) => ({
+      thing: { entity_id: id },
+      uses: fail ? {} : { script: [{ id: "script.dawn", entities: [id] }] },
+    }),
+    (id) => {
+      if (fail) throw new Error("busy");
+      return { place: { id }, entities: [{ entity_id: lamp }] };
+    },
+  );
+  await view.open(automation);
+  fail = true;
+  await view.send("refresh");
+  const [uses, usedBy] = view.webview.html.split("<header>");
+  assert.match(uses, /could not read what this uses\. This is how it was at/);
+  assert.match(uses, /light\.hall/);
+  assert.doesNotMatch(usedBy, /This is how it was at|script\.dawn/);
+  assert.match(usedBy, /No relationships found\./);
+});
+
+test("the same item opens in Spook's panel, unless there is no panel", async () => {
+  const view = await host((id) => ({ thing: { entity_id: id }, uses: {} }));
+  await view.open(lamp);
+  assert.match(view.webview.html, /data-action="panel"/);
+  await view.send("panel");
+  assert.deepEqual(view.panels, [["entity", lamp]]);
+
+  view.removePanel();
+  await view.send("refresh");
+  assert.doesNotMatch(view.webview.html, /data-action="panel"/);
+  view.disconnect();
+  await view.send("panel");
+  assert.equal(view.panels.length, 1);
 });

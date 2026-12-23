@@ -1,6 +1,6 @@
 {
   "command.spook.reviewStagedProposal": "Review Suggested Change…",
-  "command.spook.automationTimeline": "Simulate a Restart, Reload or Second Trigger…",
+  "command.spook.automationSimulation": "Simulate a Restart, Reload or Second Trigger…",
   "tool.spookStageProposal": "Spook: Stage YAML proposal",
   "command.spook.reviewProposal": "Review YAML Proposal from Clipboard…",
   "tool.spookImpact": "Spook: Trace dependencies",
@@ -83,6 +83,7 @@
   "command.spook.compareRuns": "Compare Recorded Runs",
   "command.spook.openTraceStep": "Open Recorded Step in Draft",
   "command.spook.entityRuns": "Find Runs That Used This Entity (Traces)…",
+  "command.spook.showEntityRuns": "Show Runs…",
   "command.spook.linkedRuns": "Show Linked Runs",
   "command.spook.renameDocument": "Rename in Home Assistant…",
   "command.spook.deleteDocument": "Delete from Home Assistant…",
@@ -99,6 +100,7 @@
   "command.spook.searchHome": "Search Text in Home Files…",
   "command.spook.findUses": "Find Where This Is Used",
   "command.spook.entityReferences": "Find Where an Entity Is Used…",
+  "command.spook.whereUsed": "Where Used…",
   "command.spook.replaceAcrossFiles": "Replace an Entity, Device or Area Across Files…",
   "command.spook.checkHomeTargets": "Find Missing Entities, Devices and Areas",
   "command.spook.validateDraft": "Validate in Home Assistant",

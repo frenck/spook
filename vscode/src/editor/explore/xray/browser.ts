@@ -6,9 +6,9 @@ import type { Remote } from "../../../connection/session.ts";
 import type { HomeData } from "../../home/home-data.ts";
 import {
   readXray,
-  type Coverage,
   type Focus,
   type Relationship,
+  type Side,
 } from "./relationships.ts";
 
 type Choice = QuickPickItem & {
@@ -40,11 +40,14 @@ export async function browseXray(
   ];
   while (current()) {
     const focus = path[path.length - 1];
-    const { groups, notes, coverage } = await readXray(remote, focus, data);
+    const { uses, usedBy } = await readXray(remote, focus, data);
     if (!current()) {
       interrupted?.();
       return;
     }
+    // The same order as the columns of the graph, from left to right.
+    const groups = new Map([...uses.groups, ...usedBy.groups]);
+    const notes = [...new Set([...uses.notes, ...usedBy.notes])].join(" ");
     const items: Choice[] = [];
     const previous = path.at(-2);
     if (previous)
@@ -64,10 +67,10 @@ export async function browseXray(
         label: "$(sparkle) " + t("Explain with Copilot…"),
         action: "explain",
       });
-    if (coverage !== "read")
+    if (notes)
       items.push({
         label: "$(refresh) " + t("Try Again"),
-        description: notes.map((note) => t(note)).join(" "),
+        description: notes,
         action: "again",
       });
     for (const [label, links] of groups) {
@@ -89,7 +92,7 @@ export async function browseXray(
     }
     const selected = await window.showQuickPick(items, {
       title: "X-ray · " + focus.label,
-      placeHolder: placeholder(coverage, notes, groups.size > 0),
+      placeHolder: placeholder([uses, usedBy], notes),
       matchOnDescription: true,
     });
     if (!selected || !current()) return;
@@ -135,10 +138,11 @@ export async function browseXray(
   return;
 }
 
-function placeholder(coverage: Coverage, notes: string[], found: boolean) {
-  if (coverage === "failed") return notes.map((note) => t(note)).join(" ");
-  if (found) return t("Follow a relationship or search by name, ID or role");
-  return coverage === "partial"
-    ? t("Nothing found in what Spook could read.")
-    : t("No relationships found");
+function placeholder(sides: Side[], notes: string) {
+  if (sides.some(({ coverage }) => coverage === "failed")) return notes;
+  if (sides.some(({ groups }) => groups.size))
+    return t("Follow a relationship or search by name, ID or role");
+  return sides.every(({ coverage }) => coverage === "read")
+    ? t("No relationships found")
+    : t("Nothing found in what Spook could read.");
 }

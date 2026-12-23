@@ -1,6 +1,6 @@
 {
   "command.spook.reviewStagedProposal": "Voorgestelde wijziging beoordelen…",
-  "command.spook.automationTimeline": "Herstart, herladen of tweede trigger simuleren…",
+  "command.spook.automationSimulation": "Herstart, herladen of tweede trigger simuleren…",
   "tool.spookStageProposal": "Spook: YAML-voorstel klaarzetten",
   "command.spook.reviewProposal": "YAML-voorstel van klembord beoordelen…",
   "tool.spookImpact": "Spook: Afhankelijkheden volgen",
@@ -83,6 +83,7 @@
   "command.spook.compareRuns": "Opgenomen uitvoeringen vergelijken",
   "command.spook.openTraceStep": "Opgenomen stap openen in concept",
   "command.spook.entityRuns": "Uitvoeringen zoeken die deze entiteit gebruikten (traces)…",
+  "command.spook.showEntityRuns": "Uitvoeringen tonen…",
   "command.spook.linkedRuns": "Gekoppelde uitvoeringen tonen",
   "command.spook.renameDocument": "Naam wijzigen in Home Assistant…",
   "command.spook.deleteDocument": "Verwijderen uit Home Assistant…",
@@ -99,6 +100,7 @@
   "command.spook.searchHome": "Tekst zoeken in huisbestanden…",
   "command.spook.findUses": "Zoeken waar dit wordt gebruikt",
   "command.spook.entityReferences": "Zoeken waar een entiteit wordt gebruikt…",
+  "command.spook.whereUsed": "Waar gebruikt…",
   "command.spook.replaceAcrossFiles": "Entiteit, apparaat of ruimte in meerdere bestanden vervangen…",
   "command.spook.checkHomeTargets": "Ontbrekende entiteiten, apparaten en ruimtes zoeken",
   "command.spook.validateDraft": "Valideren in Home Assistant",

@@ -11,8 +11,14 @@ import {
 import { flowContext } from "./configuration/package-scope.ts";
 import type { ConfigurationSource } from "./configuration/workspace.ts";
 import type { Draft } from "./drafts/draft.ts";
-import { followAutomation, sameMoment } from "./automation-timeline-follow.ts";
-import { timelinePage, timelineView } from "./automation-timeline-page.ts";
+import {
+  followAutomation,
+  sameMoment,
+} from "./automation-simulation-follow.ts";
+import {
+  simulationPage,
+  simulationView,
+} from "./automation-simulation-page.ts";
 
 type Editor = {
   current(): Remote | undefined;
@@ -20,7 +26,7 @@ type Editor = {
   source(doc: vscode.TextDocument): Promise<ConfigurationSource | undefined>;
 };
 
-export function registerAutomationTimeline(
+export function registerAutomationSimulation(
   context: vscode.ExtensionContext,
   editor: Editor,
 ) {
@@ -77,8 +83,8 @@ export function registerAutomationTimeline(
 
     panel?.dispose();
     const view = vscode.window.createWebviewPanel(
-      "spook.automationTimeline",
-      t("Automation timeline"),
+      "spook.automationSimulation",
+      t("Automation simulation"),
       vscode.ViewColumn.Beside,
       { enableScripts: true, localResourceRoots: [] },
     );
@@ -104,7 +110,7 @@ export function registerAutomationTimeline(
           ? undefined
           : sameMoment(choice.model, model, event === "retrigger", at);
       void view.webview.postMessage({
-        ...timelineView(model, event, moment),
+        ...simulationView(model, event, moment),
         asked: at,
         note,
       });
@@ -184,7 +190,7 @@ export function registerAutomationTimeline(
       clearTimeout(timer);
       subscriptions.splice(0).forEach((subscription) => subscription.dispose());
     });
-    view.webview.html = timelinePage();
+    view.webview.html = simulationPage();
   }
   context.subscriptions.push(
     {
@@ -192,11 +198,11 @@ export function registerAutomationTimeline(
         panel?.dispose();
       },
     },
-    vscode.commands.registerCommand("spook.automationTimeline", open),
+    vscode.commands.registerCommand("spook.automationSimulation", open),
   );
 
   // Nothing of a home stays on screen after somebody signs out of it. The
-  // timeline of a file on this computer holds nothing of a home.
+  // simulation of a file on this computer holds nothing of a home.
   return function changeHome(home?: string) {
     if (panelHome && panelHome !== home) panel?.dispose();
   };

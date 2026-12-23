@@ -96,10 +96,11 @@ test("browsing offers to try again and only says none after a complete answer", 
   const home = {
     client: {
       result: { capabilities: ["xray.browse"] },
-      async request() {
+      async request(type: string) {
+        if (type === "spook/xray/reach") return { place: { id: automation } };
         const answer = answers.shift();
         if (answer instanceof Error) throw answer;
-        return { thing: { entity_id: lamp }, uses: {}, ...answer };
+        return { thing: { entity_id: automation }, uses: {}, ...answer };
       },
     },
   } as unknown as Remote;
@@ -111,7 +112,7 @@ test("browsing offers to try again and only says none after a complete answer", 
     seen.push(placeHolder);
     return items.find((item) => item.action === "again");
   };
-  await browseXray(home, lamp, () => true);
+  await browseXray(home, automation, () => true);
   assert.deepEqual(seen, [
     "Spook could not read what uses this.",
     "Nothing found in what Spook could read.",
@@ -142,4 +143,46 @@ test("browsing says it when the connection is lost while reading", async () => {
     () => told++,
   );
   assert.equal(told, 1);
+});
+
+test("browsing shows what something uses before what uses it", async () => {
+  const home = {
+    client: {
+      result: { capabilities: ["xray.browse"] },
+      async request(type: string) {
+        return type === "spook/xray/reach"
+          ? { place: { id: automation }, entities: [{ entity_id: lamp }] }
+          : {
+              thing: { entity_id: automation },
+              uses: { script: [{ id: "script.dawn", entities: [automation] }] },
+            };
+      },
+    },
+  } as unknown as Remote;
+  let ids: (string | undefined)[] = [];
+  window.showQuickPick = (items: Item[]) => {
+    ids = items.flatMap(({ link }) => (link ? [link.target.id] : []));
+  };
+  await browseXray(home, automation, () => true);
+  assert.deepEqual(ids, [lamp, "script.dawn"]);
+});
+
+test("browsing does not say that a light needs nothing", async () => {
+  const home = {
+    client: {
+      result: { capabilities: ["xray.browse"] },
+      request: async () => ({ thing: { entity_id: lamp }, uses: {} }),
+    },
+  } as unknown as Remote;
+  let said: string | undefined;
+  window.showQuickPick = (
+    items: Item[],
+    { placeHolder }: { placeHolder: string },
+  ) => {
+    said = placeHolder;
+    // Asking again gives the same answer.
+    assert.ok(!items.some(({ action }) => action === "again"));
+  };
+  await browseXray(home, lamp, () => true);
+  assert.equal(said, "Nothing found in what Spook could read.");
 });

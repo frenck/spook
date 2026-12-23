@@ -123,6 +123,28 @@ export function registerDocumentation() {
   });
 }
 
+// One quiet row with what else there is to know about an entity. A link that
+// this home cannot answer is not there.
+function entityLinks(home: HomeData, handle: string) {
+  const known: [label: string, command: string, supported: boolean][] = [
+    [t("Where Used"), "spook.entityReferences", home.supportsSearch],
+    [t("Runs"), "spook.entityRuns", home.supportsEntityRuns],
+  ];
+  const links = known.filter(([, , supported]) => supported);
+  if (!links.length) return [];
+
+  const args = encodeURIComponent(JSON.stringify([handle]));
+  const row = new MarkdownString();
+  links.forEach(([label, command], index) =>
+    row
+      .appendMarkdown(index ? "  ·  [" : "[")
+      .appendText(label)
+      .appendMarkdown(`](command:${command}?${args})`),
+  );
+  row.isTrusted = { enabledCommands: links.map(([, command]) => command) };
+  return [row];
+}
+
 // Keep home-provided text separate from the only trusted part of the hover.
 export function hoverContents(
   card: HoverCard,
@@ -131,9 +153,9 @@ export function hoverContents(
 ) {
   const body = cardMarkdown(card, image);
   const links: MarkdownString[] = [];
-  if (home && card.kind === "entity" && card.inspectAttributes) {
+  if (home && card.kind === "entity") {
     const handle = attributeHandle(home, card.id ?? card.title);
-    if (handle) {
+    if (handle && card.inspectAttributes) {
       const args = encodeURIComponent(JSON.stringify([handle]));
       const link = new MarkdownString("$(list-tree) [", true)
         .appendText(t("Inspect attributes…"))
@@ -141,6 +163,7 @@ export function hoverContents(
       link.isTrusted = { enabledCommands: ["spook.inspectHoverAttributes"] };
       links.push(link);
     }
+    if (handle) links.push(...entityLinks(home, handle));
   }
   const path = card.docs;
   if (!path || !documentationUrl(path))

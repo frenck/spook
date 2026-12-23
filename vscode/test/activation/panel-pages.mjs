@@ -17,9 +17,9 @@ import {
 } from "../../src/protocol/activity.ts";
 import { scenarioModel } from "../../src/editor/copilot-behavior.ts";
 import {
-  timelinePage,
-  timelineView,
-} from "../../src/editor/automation-timeline-page.ts";
+  simulationPage,
+  simulationView,
+} from "../../src/editor/automation-simulation-page.ts";
 
 import { defaultStyles } from "./panel-themes.mjs";
 
@@ -139,25 +139,29 @@ export async function localizedPages(language) {
       {
         title: "Hallway climate",
         subtitle: "sensor.hallway_temperature",
-        notes: [],
-        coverage: "partial",
-        retry: true,
         back: true,
         inspect: true,
-        groups: [
-          {
-            label: bundle.Automations,
-            rows: [
-              {
-                key: "one",
-                ...sensor,
-                kind: "entity",
-                evidence: "Hallway lighting",
-                missing: false,
-              },
-            ],
-          },
-        ],
+        panel: true,
+        uses: { groups: [], notes: [], coverage: "limited", retry: false },
+        usedBy: {
+          groups: [
+            {
+              label: bundle["Used by"],
+              rows: [
+                {
+                  key: "one",
+                  ...sensor,
+                  kind: "entity",
+                  evidence: "Hallway lighting",
+                  missing: false,
+                },
+              ],
+            },
+          ],
+          notes: [],
+          coverage: "partial",
+          retry: true,
+        },
       },
       "graph",
     ),
@@ -322,16 +326,33 @@ export async function fullPages(bundle) {
     version: 1,
   };
 
+  const side = (...labels) => ({
+    groups: labels.map(text).map((label) => ({
+      label,
+      rows: ["entity", "device", "dashboard"].map((kind, i) => ({
+        key: label + kind,
+        ...sensor,
+        kind,
+        evidence: longName,
+        missing: i === 1,
+        source: true,
+      })),
+    })),
+    notes: [text("Some targets are unresolved.")],
+    coverage: "partial",
+    retry: true,
+  });
+
   return {
     connection: {
       html: detailsPage(busy, await connectionReport(busy), true, "7.0", true),
       messages: [],
     },
     simulation: {
-      html: timelinePage(),
+      html: simulationPage(),
       messages: [
         {
-          ...timelineView(
+          ...simulationView(
             scenarioModel(automation, 0, "automation"),
             "restart",
           ),
@@ -408,22 +429,11 @@ export async function fullPages(bundle) {
         {
           title: longName,
           subtitle: sensor.id,
-          notes: [text("Nothing found in what Spook could read.")],
-          coverage: "partial",
-          retry: true,
           back: true,
           inspect: true,
-          groups: [text("Automations"), text("Dashboards")].map((label) => ({
-            label,
-            rows: ["entity", "device", "dashboard"].map((kind, i) => ({
-              key: label + kind,
-              ...sensor,
-              kind,
-              evidence: longName,
-              missing: i === 1,
-              source: true,
-            })),
-          })),
+          panel: true,
+          uses: side("Uses", "Targets devices"),
+          usedBy: side("Used by", "Entities on this device"),
         },
         "graph",
       ),

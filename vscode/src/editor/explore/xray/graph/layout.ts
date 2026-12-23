@@ -1,8 +1,7 @@
 import { locale, t } from "../../../../i18n.ts";
 import { htmlText, scriptValue } from "../../../../webview-text.ts";
-import type { GraphModel } from "./model.ts";
-
-type Group = GraphModel["groups"][number];
+import type { SideName } from "../relationships.ts";
+import type { GraphModel, GraphRow, GraphSide } from "./model.ts";
 
 function escape(value: string) {
   return value
@@ -13,7 +12,7 @@ function escape(value: string) {
     .replaceAll("'", "&#39;");
 }
 
-function card(row: Group["rows"][number]) {
+function card(row: GraphRow) {
   const name = escape(row.name);
   const key = escape(row.key);
   const action = row.missing
@@ -32,16 +31,53 @@ function card(row: Group["rows"][number]) {
   </li>`;
 }
 
-function branch(group: Group) {
-  return `<section>
-    <h2><span>${escape(group.label)}</span> <small>${group.rows.length}</small></h2>
-    <ul>${group.rows.map(card).join("")}</ul>
+// A side with one group of the same name needs no second heading.
+function group(
+  { label, rows }: GraphSide["groups"][number],
+  heading: { id: string; repeated: boolean },
+) {
+  return `<div class="group" data-label="${escape(label)}">
+    ${heading.repeated ? "" : `<h3><span id="${heading.id}">${escape(label)}</span> <small>${rows.length}</small></h3>`}
+    <ul role="list" aria-labelledby="${heading.id}">${rows.map(card).join("")}</ul>
+  </div>`;
+}
+
+// Nothing there, nothing readable and no answer are three different things.
+function nothing(coverage: GraphSide["coverage"]) {
+  if (coverage === "failed") return "";
+  const text =
+    coverage === "read"
+      ? htmlText("No relationships found.")
+      : htmlText("Nothing found in what Spook could read.");
+  return `<p>${text}</p>`;
+}
+
+function column(name: SideName, title: string, side: GraphSide) {
+  const groups = side.groups.filter(({ rows }) => rows.length);
+  const count = groups.reduce((total, { rows }) => total + rows.length, 0);
+  const counted = groups.length > 0 || side.coverage === "read";
+  return `<section aria-labelledby="${name}">
+    <h2><span id="${name}">${escape(title)}</span>${counted ? ` <small>${count}</small>` : ""}</h2>
+    ${side.notes.length ? `<p class="notes">${side.notes.map(escape).join(" ")}</p>` : ""}
+    ${side.retry ? `<button class="retry" data-action="refresh">${htmlText("Try Again")}</button>` : ""}
+    ${
+      groups.length
+        ? groups
+            .map((item, index) => {
+              const repeated = groups.length === 1 && item.label === title;
+              const id = repeated ? name : `${name}-${index}`;
+              return group(item, { id, repeated });
+            })
+            .join("") +
+          `<p class="none" hidden>${htmlText("No matching relationships.")}</p>`
+        : nothing(side.coverage)
+    }
+    ${side.coverage === "limited" ? `<p class="detail">${htmlText("Spook only knows the full list for automations and scripts.")}</p>` : ""}
   </section>`;
 }
 
 const styles = `
 :root {
-  --line: var(--vscode-contrastBorder, var(--vscode-tree-indentGuidesActiveStroke, currentColor));
   --accent: var(--vscode-textLink-foreground);
   --muted: var(--vscode-descriptionForeground);
 }
@@ -74,9 +110,18 @@ input {
   border-color: var(--vscode-contrastBorder, var(--vscode-input-border, transparent));
 }
 input::placeholder { color: var(--vscode-input-placeholderForeground); }
+.status { min-height: 1.5em; margin: 0 0 .8rem; }
+.status p { margin: 0; }
+.columns {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, .85fr) minmax(0, 1fr);
+  gap: 1rem;
+  align-items: start;
+}
+/* What it is about stays in sight along a long list. */
 header {
-  width: fit-content;
-  max-width: 100%;
+  position: sticky;
+  top: .8rem;
   box-sizing: border-box;
   padding: .7rem 1rem;
   border: 1px solid var(--accent);
@@ -84,14 +129,20 @@ header {
   background: var(--vscode-textBlockQuote-background);
   border-radius: 6px;
 }
-h1, h2 { margin: 0; font-size: 1.25em; font-weight: 600; }
+h1, h2, h3 { margin: 0; font-weight: 600; }
+h1, .subject { font-size: 1.25em; }
+.subject { display: none; margin: 0 0 .4rem; font-weight: 600; }
+.link {
+  margin: .5rem 0 0 -.6rem;
+  text-align: left;
+  color: var(--accent);
+}
 code, .detail { display: block; color: var(--muted); margin-top: .25rem; }
 code { font: .94em var(--vscode-editor-font-family); }
-[aria-disabled=true] { color: var(--vscode-disabledForeground); border-style: dashed; cursor: default; }
 .notes, #connection, strong { color: var(--vscode-editorWarning-foreground); }
-section { margin-left: .75rem; border-left: 1px solid var(--line); padding-top: 1rem; }
-h2 { display: flex; align-items: center; gap: .5rem; font-size: 1.05em; }
-h2::before { content: ""; flex: 0 0 1rem; border-top: 1px solid var(--line); }
+h2, h3 { display: flex; align-items: center; gap: .5rem; }
+h2 { font-size: 1.15em; }
+h3 { font-size: 1em; margin-top: 1.1rem; }
 small {
   color: var(--vscode-badge-foreground);
   background: var(--vscode-badge-background);
@@ -101,19 +152,18 @@ small {
 ul {
   list-style: none;
   padding: 0;
-  margin: .7rem 0 0;
+  margin: .6rem 0 0;
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 19rem), 1fr));
+  gap: .6rem;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 17rem), 1fr));
 }
-li { position: relative; border-top: 1px solid var(--line); padding: .8rem 0 .8rem 1rem; }
-li::before { content: ""; position: absolute; left: 2rem; top: 0; height: .8rem; border-left: 1px solid var(--line); }
 .card {
   display: flex;
   flex-direction: column;
   height: 100%;
   box-sizing: border-box;
   background: var(--vscode-editorWidget-background);
-  border: 1px solid var(--vscode-contrastBorder, var(--vscode-widget-border, var(--line)));
+  border: 1px solid var(--vscode-contrastBorder, var(--vscode-widget-border, currentColor));
   border-radius: 6px;
 }
 .node { flex: 1; text-align: left; padding: .65rem .8rem; border: 0; overflow-wrap: anywhere; }
@@ -122,10 +172,16 @@ li::before { content: ""; position: absolute; left: 2rem; top: 0; height: .8rem;
 .kind { display: block; text-transform: uppercase; letter-spacing: .07em; font-size: .82em; color: var(--accent); margin-bottom: .3rem; }
 .retry { color: var(--vscode-button-secondaryForeground); background: var(--vscode-button-secondaryBackground); }
 .source { color: var(--accent); align-self: start; margin: 0 .2rem .2rem; }
+[aria-disabled=true] { color: var(--vscode-disabledForeground); border-style: dashed; cursor: default; }
+/* Too narrow for three columns: the same order from top to bottom, with the
+   name of what it is about above it. */
+@media (max-width: 600px) {
+  .columns { grid-template-columns: minmax(0, 1fr); gap: 1.4rem; }
+  .subject { display: block; }
+  header { position: static; }
+}
 @media (max-width: 400px) {
   body { padding-inline: .5rem; }
-  section { margin-left: .35rem; }
-  li { padding-left: .65rem; }
 }
 `;
 
@@ -136,8 +192,8 @@ const script = () => `
     const button = event.target.closest("button[data-action]");
     if (!button || button.getAttribute("aria-disabled") === "true") return;
     const { action, key } = button.dataset;
-    remember(action);
-    vscode.postMessage(key === undefined ? { action } : { action, key });
+    const { query, scroll } = remember(action);
+    vscode.postMessage(action === "open" ? { action, key, query, scroll } : { action, key });
   });
 
   // Buttons that need the home stay in place without it, and keep the focus.
@@ -148,52 +204,75 @@ const script = () => `
   });
 
   // Every answer is a new page. Bring back the filter, scroll and focus of the
-  // same subject.
-  const subject = document.body.dataset.subject;
+  // same subject. Going back, the extension knows how it was left.
+  const { subject, view } = document.body.dataset;
   const saved = vscode.getState();
+  const same = saved?.subject === subject;
+  const left = same ? saved : view && JSON.parse(view);
   const search = document.querySelector("input");
-  const remember = pressed =>
-    vscode.setState({ subject, query: search?.value ?? "", scroll: window.scrollY, pressed });
+  function remember(pressed) {
+    const state = { subject, query: search?.value ?? "", scroll: window.scrollY, pressed };
+    vscode.setState(state);
+    return state;
+  }
   function restore() {
-    if (saved?.subject === subject) {
-      window.scrollTo(0, saved.scroll);
-      if (saved.pressed === "refresh") focusRefresh();
-    }
+    if (left) window.scrollTo(0, left.scroll);
+    if (!same && left)
+      focus(document.querySelector('[data-action=open][data-key="' + left.key + '"]') ?? title());
+    else if (!same && saved?.pressed === "open") focus(title());
+    else if (same && saved.pressed === "refresh")
+      focus(document.querySelector("nav [data-action=refresh]"));
+    remember();
     window.addEventListener("scroll", () => remember());
     vscode.postMessage({ action: "ready" });
   }
 
+  // The one that is in sight above the columns or between them.
+  function title() {
+    const above = document.querySelector(".subject");
+    return above.getClientRects().length ? above : document.querySelector("h1");
+  }
+
   // Whoever went back to the editor in the meantime keeps the focus there.
-  function focusRefresh() {
-    remember();
-    const refresh = document.querySelector("nav [data-action=refresh]");
-    const focus = () => refresh.focus({ preventScroll: true });
-    if (document.hasFocus()) focus();
-    else window.addEventListener("focus", focus, { once: true });
+  function focus(target) {
+    const take = () => target.focus({ preventScroll: true });
+    if (document.hasFocus()) take();
+    else window.addEventListener("focus", take, { once: true });
   }
 
   if (!search) return restore();
   const status = document.querySelector("#matches");
-  const branches = Array.from(document.querySelectorAll("section"), section => ({
-    section,
-    label: section.querySelector("h2 span").textContent.toLowerCase(),
-    cards: Array.from(section.querySelectorAll("li"), item => ({
-      item,
-      text: item.querySelector(".node").textContent.toLowerCase(),
+  const columns = Array.from(document.querySelectorAll("section"), section => ({
+    count: section.querySelector("h2 small"),
+    none: section.querySelector(".none"),
+    groups: Array.from(section.querySelectorAll(".group"), group => ({
+      group,
+      label: group.dataset.label.toLowerCase(),
+      count: group.querySelector("h3 small"),
+      cards: Array.from(group.querySelectorAll("li"), item => ({
+        item,
+        text: item.querySelector(".node").textContent.toLowerCase(),
+      })),
     })),
-  }));
+  })).filter(({ groups }) => groups.length);
   function filter() {
     const query = search.value.trim().toLowerCase();
     let matches = 0;
-    for (const { section, label, cards } of branches) {
-      let count = 0;
-      for (const { item, text } of cards) {
-        item.hidden = !label.includes(query) && !text.includes(query);
-        if (!item.hidden) count++;
+    for (const column of columns) {
+      let found = 0;
+      for (const { group, label, count, cards } of column.groups) {
+        let shown = 0;
+        for (const { item, text } of cards) {
+          item.hidden = !label.includes(query) && !text.includes(query);
+          if (!item.hidden) shown++;
+        }
+        group.hidden = !shown;
+        if (count) count.textContent = shown;
+        found += shown;
       }
-      section.hidden = !count;
-      section.querySelector("small").textContent = count;
-      matches += count;
+      column.count.textContent = found;
+      column.none.hidden = found > 0;
+      matches += found;
     }
     status.textContent = !query ? "" : matches === 1 ? ${scriptValue(t("1 match"))} : matches ? ${scriptValue(t("{0} matches", "{0}"))}.replace("{0}", matches) : ${scriptValue(t("No matching relationships."))};
   }
@@ -201,8 +280,8 @@ const script = () => `
     filter();
     remember();
   });
-  if (saved?.subject === subject && saved.query) {
-    search.value = saved.query;
+  if (left?.query) {
+    search.value = left.query;
     filter();
   }
   restore();
@@ -224,17 +303,14 @@ const script = () => `
 })();
 `;
 
-// Nothing there, nothing readable and no answer are three different things.
-function nothing(coverage: GraphModel["coverage"]) {
-  if (coverage === "failed") return "";
-  return coverage === "partial"
-    ? htmlText("Nothing found in what Spook could read.")
-    : htmlText("No relationships found.");
-}
-
 export function graphHtml(model: GraphModel, nonce: string): string {
   const token = escape(nonce);
-  const groups = model.groups.filter((group) => group.rows.length);
+  const filter = [model.uses, model.usedBy].some(({ groups }) =>
+    groups.some(({ rows }) => rows.length),
+  );
+  const view = model.view
+    ? ` data-view="${escape(JSON.stringify(model.view))}"`
+    : "";
   return `<!doctype html>
 <html lang="${escape(locale)}">
 <head>
@@ -244,23 +320,28 @@ export function graphHtml(model: GraphModel, nonce: string): string {
   <title>X-ray · ${escape(model.title)}</title>
   <style nonce="${token}">${styles}</style>
 </head>
-<body data-subject="${escape(model.subtitle)}">
+<body data-subject="${escape(model.subtitle)}"${view}>
   <nav aria-label="X-ray">
     ${model.back ? `<button data-action="back">← ${htmlText("Back")}</button>` : ""}
     <button data-action="refresh">${htmlText("Refresh")}</button>
     ${model.inspect ? `<button data-action="inspect">${htmlText("Inspect entity")}</button>` : ""}
-    ${groups.length ? `<input type="search" aria-label="${htmlText("Filter relationships")}" aria-keyshortcuts="/" placeholder="${htmlText("Filter by name, ID or role (/)")}" />` : ""}
+    ${filter ? `<input type="search" aria-label="${htmlText("Filter relationships")}" aria-keyshortcuts="/" placeholder="${htmlText("Filter by name, ID or role (/)")}" />` : ""}
   </nav>
   <main>
-    <header>
-      <h1>${escape(model.title)}</h1>
-      ${model.subtitle ? `<code>${escape(model.subtitle)}</code>` : ""}
-    </header>
-    <p id="connection" role="status"></p>
-    ${model.notes.length ? `<p class="notes">${model.notes.map(escape).join(" ")}</p>` : ""}
-    ${model.retry ? `<button class="retry" data-action="refresh">${htmlText("Try Again")}</button>` : ""}
-    <div id="matches" role="status">${groups.length ? "" : nothing(model.coverage)}</div>
-    ${groups.map(branch).join("")}
+    <p class="subject" tabindex="-1">${escape(model.title)}</p>
+    <div class="status">
+      <p id="connection" role="status"></p>
+      <p id="matches" role="status"></p>
+    </div>
+    <div class="columns">
+      ${column("uses", t("Uses"), model.uses)}
+      <header>
+        <h1 tabindex="-1">${escape(model.title)}</h1>
+        ${model.subtitle ? `<code>${escape(model.subtitle)}</code>` : ""}
+        ${model.panel ? `<button class="link" data-action="panel">${htmlText("Open in Spook’s X-ray")}</button>` : ""}
+      </header>
+      ${column("usedBy", t("Used by"), model.usedBy)}
+    </div>
   </main>
   <script nonce="${token}">${script()}</script>
 </body>

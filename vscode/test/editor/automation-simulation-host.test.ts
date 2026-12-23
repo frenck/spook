@@ -16,8 +16,8 @@ const hooks = registerHooks({
       : next(name, ctx);
   },
 });
-const { registerAutomationTimeline } =
-  await import("../../src/editor/automation-timeline.ts");
+const { registerAutomationSimulation } =
+  await import("../../src/editor/automation-simulation.ts");
 hooks.deregister();
 
 const home = { home: "https://one.example/" };
@@ -75,7 +75,7 @@ function host(t: TestContext) {
   };
   window.createWebviewPanel = () => panel;
   window.showInformationMessage = () => {};
-  const changeHome = registerAutomationTimeline(
+  const changeHome = registerAutomationSimulation(
     { subscriptions: [] } as unknown as ExtensionContext,
     {
       current: () => home,
@@ -83,10 +83,10 @@ function host(t: TestContext) {
       source: () => {
         throw new Error("No configuration reads expected");
       },
-    } as unknown as Parameters<typeof registerAutomationTimeline>[1],
+    } as unknown as Parameters<typeof registerAutomationSimulation>[1],
   );
   return {
-    open: commands["spook.automationTimeline"],
+    open: commands["spook.automationSimulation"],
     changeHome,
     messages,
     panel,
@@ -104,14 +104,14 @@ function host(t: TestContext) {
   };
 }
 
-test("timeline rejects bad messages and an untrusted workspace cannot open it", async (t) => {
+test("a simulation rejects bad messages and an untrusted workspace cannot open it", async (t) => {
   const h = host(t);
   workspace.isTrusted = false;
   await h.open();
   assert.equal(h.panel.webview.html, "");
   workspace.isTrusted = true;
   await h.open();
-  assert.match(h.panel.webview.html, /Automation timeline/);
+  assert.match(h.panel.webview.html, /Automation simulation/);
   h.send({ event: "reload", at: -1 });
   h.send({ event: "write" });
   assert.equal(h.messages.length, 0);
@@ -119,7 +119,7 @@ test("timeline rejects bad messages and an untrusted workspace cannot open it", 
   assert.equal(h.messages.length, 1);
 });
 
-test("a timeline stays open on the same choice and step while somebody edits", async (t) => {
+test("a simulation stays open on the same choice and step while somebody edits", async (t) => {
   const h = host(t);
   await h.open();
   h.send("ready");
@@ -150,7 +150,7 @@ test("a timeline stays open on the same choice and step while somebody edits", a
   assert.ok(!h.panel.disposed);
 });
 
-test("a hidden timeline comes back with the choice it had", async (t) => {
+test("a hidden simulation comes back with the choice it had", async (t) => {
   const h = host(t);
   await h.open();
   h.send({ event: "reload", at: 12 });
@@ -170,7 +170,7 @@ test("closing the file is said, and opening it again resumes", async (t) => {
   assert.ok(!h.panel.disposed);
 });
 
-test("a save or a lost connection leaves a timeline, another home clears it", async (t) => {
+test("a save or a lost connection leaves a simulation, another home clears it", async (t) => {
   const h = host(t);
   await h.open();
   h.draft.revision = "2";

@@ -276,7 +276,7 @@ export function automationScenario(
   return model.status === "ok" ? projectScenario(model, event, elapsed) : model;
 }
 
-// Compile once for the interactive timeline. Retain only structural timing
+// Compile once for the interactive simulation. Retain only structural timing
 // data, never the source, action arguments, identifiers or parsed YAML.
 export function scenarioModel(text: string, offset: number, domain?: string) {
   const row = automations(text, domain).find(
@@ -443,7 +443,7 @@ export function projectScenario(
       phase: "unknown" as const,
       outcomeCode: "unsupported" as const,
       outcome:
-        "The timeline reaches an unsupported step. The run may or may not still be active.",
+        "The simulation reaches an unsupported step. The run may or may not still be active.",
       ...(event === "retrigger" && { ifActive: concurrency[policy] }),
     };
   return {

@@ -9,6 +9,27 @@ import { notChecked, unreadParts } from "./unread.ts";
 export type Focus = { kind: "entity" | "device"; id: string };
 type Destination = Focus | { kind: "dashboard"; id: string };
 type Registry = Awaited<ReturnType<HomeData["targets"]>>;
+// Which way a relationship points. On the left is what this needs: when that
+// breaks, this breaks too. On the right is what needs this. Also the order in
+// which they are shown.
+const groupsOf = {
+  uses: [
+    "Uses",
+    "Calls",
+    "Targets devices",
+    "Depends on hubs",
+    // An entity needs the device it is on.
+    "Belongs to",
+  ],
+  usedBy: [
+    "Used by",
+    "Indirect consumers",
+    "Entities on this device",
+    "Downstream devices",
+  ],
+} as const;
+export type SideName = keyof typeof groupsOf;
+type Group = (typeof groupsOf)[SideName][number];
 export type Relationship = {
   target: Destination;
   name: string;
@@ -133,7 +154,7 @@ function consumers(
 }
 
 type Add = (
-  group: string,
+  group: Group,
   target: Destination,
   evidence: string,
   options?: {
@@ -257,26 +278,53 @@ function devices(
         add("Entities on this device", { kind: "entity", id }, t("Entity"));
 }
 
-// "read" is the only answer in which no relationships means there are none.
-export type Coverage = "read" | "partial" | "failed";
+// Only after "read", no relationships means that there are none. Spook never
+// reads everything behind a "limited" side, and trying again changes nothing.
+export type Coverage = "read" | "limited" | "partial" | "failed";
+
+export type Side = {
+  groups: Map<string, Relationship[]>;
+  notes: string[];
+  coverage: Coverage;
+};
+export type Xray = Record<SideName, Side>;
+
+function partial(side: Side, note: string) {
+  side.notes.push(note);
+  if (side.coverage !== "failed") side.coverage = "partial";
+}
+
+function failed(side: Side, note: string) {
+  side.notes.push(note);
+  side.coverage = "failed";
+}
+
+function newSide(): Side {
+  return { groups: new Map(), notes: [], coverage: "read" };
+}
+
+export function unreadXray(): Xray {
+  const xray = { uses: newSide(), usedBy: newSide() };
+  failed(xray.uses, t("Spook could not read what this uses."));
+  failed(xray.usedBy, t("Spook could not read what uses this."));
+  return xray;
+}
 
 export async function readXray(
   remote: Remote,
   focus: Focus,
   data?: HomeData,
-): Promise<{
-  groups: Map<string, Relationship[]>;
-  notes: string[];
-  coverage: Coverage;
-}> {
-  const groups = new Map<string, Relationship[]>();
-  const notes: string[] = [];
+): Promise<Xray> {
+  const uses = newSide();
+  const usedBy = newSide();
   const { client } = remote;
   if (
     !validLinkId(focus.kind, focus.id) ||
     !client.result.capabilities.includes("xray.browse")
-  )
-    return { groups, notes: [t("X-ray is unavailable.")], coverage: "failed" };
+  ) {
+    for (const side of [uses, usedBy]) failed(side, t("X-ray is unavailable."));
+    return { uses, usedBy };
+  }
   const outgoing =
     focus.kind === "entity" && /^(automation|script)\./.test(focus.id);
   const [impact, reach, registry] = await Promise.all([
@@ -290,15 +338,7 @@ export async function readXray(
       : undefined,
     data?.targets().catch(() => undefined),
   ]);
-  let coverage: Coverage = "read";
-  const partial = (note: string) => {
-    notes.push(note);
-    if (coverage === "read") coverage = "partial";
-  };
-  const failed = (note: string) => {
-    notes.push(note);
-    coverage = "failed";
-  };
+  const found = new Map<Group, Relationship[]>();
   const seen = new Map<string, Relationship>();
   const add: Add = (
     group,
@@ -326,33 +366,48 @@ export async function readXray(
           label === target.id ? undefined : label,
           displayName(fallback, target.id),
         );
-    const links = groups.get(group) ?? [];
+    const links = found.get(group) ?? [];
     const link = { target, name, evidence, missing, source };
     seen.set(key, link);
     links.push(link);
-    groups.set(group, links);
+    found.set(group, links);
   };
-  if (outgoing) {
-    if (mapping(reach) && mapping(reach.place) && reach.place.id === focus.id) {
-      dependencies(reach, registry, add);
-      if (Array.isArray(reach.place.unsure) && reach.place.unsure.length)
-        partial(t("Some targets are unresolved."));
-    } else failed(t("Spook could not read what this uses."));
-  }
-  if (
+  const answered =
     mapping(impact) &&
     mapping(impact.thing) &&
     impact.thing[focus.kind + "_id"] === focus.id &&
     (focus.kind === "entity" || impact.thing.entity_id === null) &&
-    mapping(impact.uses)
-  ) {
-    consumers(impact.uses, focus, registry, add);
+    mapping(impact.uses);
+
+  if (outgoing) {
+    if (mapping(reach) && mapping(reach.place) && reach.place.id === focus.id) {
+      dependencies(reach, registry, add);
+      if (Array.isArray(reach.place.unsure) && reach.place.unsure.length)
+        partial(uses, t("Some targets are unresolved."));
+    } else failed(uses, t("Spook could not read what this uses."));
+  } else {
+    // What a group, a scene or a template needs is not in any answer. The
+    // device of an entity is, together with what uses it.
+    uses.coverage = "limited";
+    if (focus.kind === "entity" && !answered)
+      failed(uses, t("Spook could not read what this uses."));
+  }
+
+  if (answered) {
+    consumers(impact.uses as Record<string, unknown>, focus, registry, add);
     devices(impact, focus, registry, add);
     const unread = unreadParts(impact.not_read);
-    if (unread.length) partial(notChecked(unread));
-  } else failed(t("Spook could not read what uses this."));
+    if (unread.length) partial(usedBy, notChecked(unread));
+  } else failed(usedBy, t("Spook could not read what uses this."));
   // The entities of a device come from the registry, not from X-ray.
   if (focus.kind === "device" && !registry)
-    failed(t("Spook could not read which entities this device has."));
-  return { groups, notes, coverage };
+    failed(usedBy, t("Spook could not read which entities this device has."));
+
+  const xray: Xray = { uses, usedBy };
+  for (const side of ["uses", "usedBy"] as const)
+    for (const group of groupsOf[side]) {
+      const links = found.get(group);
+      if (links) xray[side].groups.set(group, links);
+    }
+  return xray;
 }

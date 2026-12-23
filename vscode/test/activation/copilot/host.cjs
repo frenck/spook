@@ -165,17 +165,17 @@ exports.run = async () => {
     });
     assert.equal(staged.status, "staged");
     assert.equal(staged.expiresInSeconds, 600);
-    await vscode.commands.executeCommand("spook.automationTimeline");
-    const findTimeline = () =>
+    await vscode.commands.executeCommand("spook.automationSimulation");
+    const findSimulation = () =>
       vscode.window.tabGroups.all
         .flatMap((group) => group.tabs)
         .find((tab) =>
-          tab.input?.viewType?.endsWith("spook.automationTimeline"),
+          tab.input?.viewType?.endsWith("spook.automationSimulation"),
         );
-    for (let i = 0; i < 50 && !findTimeline(); i++) await delay(100);
-    const timeline = findTimeline();
-    assert.ok(timeline);
-    await vscode.window.tabGroups.close(timeline);
+    for (let i = 0; i < 50 && !findSimulation(); i++) await delay(100);
+    const simulation = findSimulation();
+    assert.ok(simulation);
+    await vscode.window.tabGroups.close(simulation);
     await vscode.window.showTextDocument(editor.document);
   }
   assert.equal(editor.document.getText(), original);

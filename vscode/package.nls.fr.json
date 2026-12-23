@@ -1,6 +1,6 @@
 {
   "command.spook.reviewStagedProposal": "Examiner la modification suggérée…",
-  "command.spook.automationTimeline": "Simuler un redémarrage, un rechargement ou un second déclencheur…",
+  "command.spook.automationSimulation": "Simuler un redémarrage, un rechargement ou un second déclencheur…",
   "tool.spookStageProposal": "Spook: Préparer une proposition YAML",
   "command.spook.reviewProposal": "Examiner la proposition YAML du presse-papiers…",
   "tool.spookImpact": "Spook: Suivre les dépendances",
@@ -83,6 +83,7 @@
   "command.spook.compareRuns": "Comparer les exécutions enregistrées",
   "command.spook.openTraceStep": "Ouvrir l’étape enregistrée dans le brouillon",
   "command.spook.entityRuns": "Trouver les exécutions qui ont utilisé cette entité (traces)…",
+  "command.spook.showEntityRuns": "Afficher les exécutions…",
   "command.spook.linkedRuns": "Afficher les exécutions liées",
   "command.spook.renameDocument": "Renommer dans Home Assistant…",
   "command.spook.deleteDocument": "Supprimer de Home Assistant…",
@@ -99,6 +100,7 @@
   "command.spook.searchHome": "Rechercher du texte dans les fichiers du domicile…",
   "command.spook.findUses": "Trouver où ceci est utilisé",
   "command.spook.entityReferences": "Trouver où une entité est utilisée…",
+  "command.spook.whereUsed": "Où c’est utilisé…",
   "command.spook.replaceAcrossFiles": "Remplacer une entité, un appareil ou une pièce dans plusieurs fichiers…",
   "command.spook.checkHomeTargets": "Trouver les entités, appareils et pièces manquants",
   "command.spook.validateDraft": "Valider dans Home Assistant",

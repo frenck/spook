@@ -136,6 +136,8 @@ export function homeData(
     supportsPlatforms: capabilities.includes("platform.schema"),
     supportsSchemas,
     supportsScriptIdentities,
+    supportsSearch: capabilities.includes("editor.search"),
+    supportsEntityRuns: capabilities.includes("entity.runs"),
     async scripts() {
       const current = scripts;
       const result = await current();

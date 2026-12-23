@@ -14,7 +14,7 @@ const api =
   encodeURIComponent(`
   export const commands={}, env={}, window={}, workspace={}, Uri={}, ColorThemeKind={};
   export class MarkdownString {
-    constructor(value){this.value=value}
+    constructor(value = ""){this.value=value}
     appendText(text){this.value+=text;return this}
     appendMarkdown(text){return this.appendText(text)}
   }
@@ -102,4 +102,43 @@ test("entity hovers isolate the inspection command from home-supplied content", 
     assert.ok(!Array.isArray(body));
     assert.doesNotMatch(body.value, /Inspect Entity/);
   }
+});
+
+test("an entity hover links to where it is used and its runs, and trusts nothing else", () => {
+  const [entity] = entityCatalog([
+    { entity_id: "light.hall", state: "on", attributes: {} },
+  ]);
+  const card = targetCard("entity", { id: entity.id }, entity);
+  const links = (supports: Partial<HomeData>) => {
+    const home = {
+      attributeLinks: new Map<string, string>(),
+      ...supports,
+    } as HomeData;
+    const contents = hoverContents(card, undefined, home);
+    return { home, row: Array.isArray(contents) ? contents[1] : undefined };
+  };
+
+  const { home, row } = links({
+    supportsSearch: true,
+    supportsEntityRuns: true,
+  });
+  assert.ok(row);
+  assert.match(row.value, /^\[Where Used\]\(.+\) {2}·  \[Runs\]\(.+\)$/);
+  assert.deepEqual(row.isTrusted, {
+    enabledCommands: ["spook.entityReferences", "spook.entityRuns"],
+  });
+  for (const [, args] of row.value.matchAll(/command:spook\.\w+\?([^)]+)/g)) {
+    const [handle] = JSON.parse(decodeURIComponent(args));
+    assert.equal(attributeTarget(handle, home), "light.hall");
+  }
+
+  // What this home cannot answer is not offered, and not trusted either.
+  const older = links({ supportsSearch: true }).row;
+  assert.doesNotMatch(older!.value, /Runs/);
+  assert.deepEqual(older!.isTrusted, {
+    enabledCommands: ["spook.entityReferences"],
+  });
+  assert.equal(links({}).row, undefined);
+  const offline = hoverContents(card);
+  assert.ok(!Array.isArray(offline));
 });

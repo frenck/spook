@@ -177,7 +177,9 @@ async function verifyKeyboard(tab, view, bundle) {
     await press("ArrowDown");
     assert.ok(await focused("button[data-action=open]"));
     await press("Enter");
-    assert.deepEqual(await lastMessage(), { action: "open", key: "one" });
+    const { scroll, ...opened } = await lastMessage();
+    assert.equal(typeof scroll, "number");
+    assert.deepEqual(opened, { action: "open", key: "one", query: "upstairs" });
   } else if (view === "entity" || view === "device") {
     await tab.locator("#overview-tab").focus();
     await press("ArrowRight");

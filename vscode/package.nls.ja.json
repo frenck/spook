@@ -1,6 +1,6 @@
 {
   "command.spook.reviewStagedProposal": "提案された変更を確認…",
-  "command.spook.automationTimeline": "再起動、再読み込み、2回目のトリガーをシミュレート…",
+  "command.spook.automationSimulation": "再起動、再読み込み、2回目のトリガーをシミュレート…",
   "tool.spookStageProposal": "Spook: YAML 提案を準備",
   "command.spook.reviewProposal": "クリップボードの YAML 案を確認…",
   "tool.spookImpact": "Spook: 依存関係を追跡",
@@ -83,6 +83,7 @@
   "command.spook.compareRuns": "記録済みの実行を比較",
   "command.spook.openTraceStep": "記録済みステップを下書きで開く",
   "command.spook.entityRuns": "このエンティティを使用した実行 (トレース) を検索…",
+  "command.spook.showEntityRuns": "実行を表示…",
   "command.spook.linkedRuns": "関連する実行を表示",
   "command.spook.renameDocument": "Home Assistant で名前を変更…",
   "command.spook.deleteDocument": "Home Assistant から削除…",
@@ -99,6 +100,7 @@
   "command.spook.searchHome": "ホームのファイル内のテキストを検索…",
   "command.spook.findUses": "これの使用箇所を検索",
   "command.spook.entityReferences": "エンティティの使用箇所を検索…",
+  "command.spook.whereUsed": "使用箇所…",
   "command.spook.replaceAcrossFiles": "複数のファイルでエンティティ、デバイス、エリアを置換…",
   "command.spook.checkHomeTargets": "見つからないエンティティ、デバイス、エリアを検索",
   "command.spook.validateDraft": "Home Assistant で検証",

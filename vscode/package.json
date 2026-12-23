@@ -276,8 +276,8 @@
         "icon": "$(diff-added)"
       },
       {
-        "command": "spook.automationTimeline",
-        "title": "%command.spook.automationTimeline%",
+        "command": "spook.automationSimulation",
+        "title": "%command.spook.automationSimulation%",
         "category": "Spook",
         "icon": "$(beaker)"
       },
@@ -654,6 +654,11 @@
         "category": "Spook"
       },
       {
+        "command": "spook.showEntityRuns",
+        "title": "%command.spook.showEntityRuns%",
+        "category": "Spook"
+      },
+      {
         "command": "spook.linkedRuns",
         "title": "%command.spook.linkedRuns%",
         "category": "Spook",
@@ -747,6 +752,11 @@
         "title": "%command.spook.entityReferences%",
         "category": "Spook",
         "icon": "$(references)"
+      },
+      {
+        "command": "spook.whereUsed",
+        "title": "%command.spook.whereUsed%",
+        "category": "Spook"
       },
       {
         "command": "spook.replaceAcrossFiles",
@@ -1457,7 +1467,7 @@
           "when": "isWorkspaceTrusted && resource in spook.proposalReady && config.spook.ai.editorTools && !config.chat.disableAIFeatures"
         },
         {
-          "command": "spook.automationTimeline",
+          "command": "spook.automationSimulation",
           "when": "isWorkspaceTrusted && (spook.configurationFile && spook.fileTopics =~ /automation/ || resourceScheme == spook && spook.draftKind == automation)"
         },
         {
@@ -1617,6 +1627,10 @@
           "when": "spook.connected"
         },
         {
+          "command": "spook.showEntityRuns",
+          "when": "false"
+        },
+        {
           "command": "spook.linkedRuns",
           "when": "resourceScheme == spook-trace"
         },
@@ -1683,6 +1697,10 @@
         {
           "command": "spook.entityReferences",
           "when": "spook.connected"
+        },
+        {
+          "command": "spook.whereUsed",
+          "when": "false"
         },
         {
           "command": "spook.checkHomeTargets",
@@ -2146,7 +2164,7 @@
           "group": "spook@11"
         },
         {
-          "command": "spook.automationTimeline",
+          "command": "spook.automationSimulation",
           "when": "isWorkspaceTrusted && (spook.configurationFile && spook.fileTopics =~ /automation/ || resourceScheme == spook && spook.draftKind == automation)",
           "group": "spook@11"
         },
@@ -2358,7 +2376,7 @@
           "group": "9_cutcopypaste@10"
         },
         {
-          "command": "spook.entityRuns",
+          "command": "spook.showEntityRuns",
           "when": "resourceScheme == spook && spook.connected",
           "group": "navigation@9"
         },
@@ -2378,7 +2396,7 @@
           "group": "navigation@11"
         },
         {
-          "command": "spook.entityReferences",
+          "command": "spook.whereUsed",
           "when": "(resourceScheme == spook || spook.configurationFile) && spook.connected",
           "group": "navigation@9"
         },
@@ -2797,13 +2815,18 @@
           "group": "1_entity@1"
         },
         {
-          "command": "spook.entityReferences",
+          "command": "spook.whereUsed",
           "when": "view == spook.entities && (viewItem =~ /^spook\\.(entity|watched)(\\.(managed|yaml))?$/)",
           "group": "1_entity@3"
         },
         {
+          "command": "spook.showEntityRuns",
+          "when": "spook.canFindEntityRuns && view == spook.entities && (viewItem =~ /^spook\\.(entity|watched)(\\.yaml)?$/)",
+          "group": "1_entity@4"
+        },
+        {
           "command": "spook.entityRuns",
-          "when": "spook.canFindEntityRuns && view == spook.entities && (viewItem =~ /^spook\\.(entity|watched)(\\.(managed|yaml))?$/)",
+          "when": "spook.canFindEntityRuns && view == spook.entities && (viewItem =~ /^spook\\.(entity|watched)\\.managed$/)",
           "group": "1_entity@4"
         },
         {
@@ -2962,13 +2985,18 @@
           "group": "1_entity@1"
         },
         {
-          "command": "spook.entityReferences",
+          "command": "spook.whereUsed",
           "when": "view == spook.watch && viewItem =~ /^spook\\.watchPin(\\.(managed|yaml))?$/",
           "group": "1_entity@2"
         },
         {
+          "command": "spook.showEntityRuns",
+          "when": "spook.canFindEntityRuns && view == spook.watch && viewItem =~ /^spook\\.watchPin(\\.yaml)?$/",
+          "group": "1_entity@2"
+        },
+        {
           "command": "spook.entityRuns",
-          "when": "spook.canFindEntityRuns && view == spook.watch && viewItem =~ /^spook\\.watchPin(\\.(managed|yaml))?$/",
+          "when": "spook.canFindEntityRuns && view == spook.watch && viewItem == spook.watchPin.managed",
           "group": "1_entity@2"
         },
         {

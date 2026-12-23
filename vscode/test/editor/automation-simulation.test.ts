@@ -10,11 +10,11 @@ import {
 import {
   followAutomation,
   sameMoment,
-} from "../../src/editor/automation-timeline-follow.ts";
+} from "../../src/editor/automation-simulation-follow.ts";
 import {
-  timelinePage,
-  timelineView,
-} from "../../src/editor/automation-timeline-page.ts";
+  simulationPage,
+  simulationView,
+} from "../../src/editor/automation-simulation-page.ts";
 
 const yaml = `alias: 'Private </script><script>alert(1)</script>'
 mode: queued
@@ -34,10 +34,10 @@ function compile(text = yaml) {
 }
 test("a restart during the hold or later delay marks only subsequent steps as cancelled", () => {
   const model = compile();
-  const pending = timelineView(model, "restart");
+  const pending = simulationView(model, "restart");
   assert.equal(pending.elapsed, 60);
   assert.match(pending.outcome, /cancelled/);
-  const later = timelineView(model, "reload", 132);
+  const later = simulationView(model, "reload", 132);
   assert.equal(later.rows.filter((x) => x.kind === "cancelled").length, 2);
   assert.match(
     later.rows.find((x) => x.label.includes("Step 3"))!.label,
@@ -48,16 +48,16 @@ test("a restart during the hold or later delay marks only subsequent steps as ca
     "baseline",
   );
   assert.equal(
-    timelineView(model, "restart", 151).outcome,
+    simulationView(model, "restart", 151).outcome,
     "The run has already finished.",
   );
 });
 test("the second trigger uses firing time and shows a conditional queued run", () => {
-  const view = timelineView(compile(), "retrigger", 15);
+  const view = simulationView(compile(), "retrigger", 15);
   assert.equal(view.rows.find((x) => x.kind === "second")?.time, "30 sec");
   assert.equal(view.rows.filter((x) => x.kind === "cancelled").length, 0);
   assert.match(view.outcome, /capacity/);
-  const single = timelineView(
+  const single = simulationView(
     compile(yaml.replace("queued", "single")),
     "retrigger",
     15,
@@ -69,7 +69,7 @@ test("the second trigger uses firing time and shows a conditional queued run", (
   );
 });
 test("opaque steps stop the projection and long durations stay in slider range", () => {
-  const stopped = timelineView(
+  const stopped = simulationView(
     compile(yaml.replace("delay: 30", "choose: []")),
     "retrigger",
     5,
@@ -79,7 +79,7 @@ test("opaque steps stop the projection and long durations stay in slider range",
     stopped.rows.some((x) => x.label.includes("Step 3")),
     false,
   );
-  const long = timelineView(
+  const long = simulationView(
     compile(yaml.replace("delay: 30", "delay: 2000000")),
     "retrigger",
   );
@@ -88,7 +88,8 @@ test("opaque steps stop the projection and long durations stay in slider range",
 });
 test("the model and webview omit user data and do not load external content", () => {
   const model = compile();
-  const html = timelinePage() + JSON.stringify(timelineView(model, "restart"));
+  const html =
+    simulationPage() + JSON.stringify(simulationView(model, "restart"));
   assert.doesNotMatch(
     JSON.stringify(model) + html,
     /private|turn_on|alert\(1\)|binary_sensor/i,
@@ -105,7 +106,7 @@ test("the tool and slider use the same seven-day limit for default event times",
   for (const event of ["restart", "reload", "retrigger"] as const) {
     const tool = automationScenario(long, 0, { event }, "automation");
     assert.equal(tool.status, "ok");
-    const view = timelineView(compile(long), event);
+    const view = simulationView(compile(long), event);
     assert.equal(tool.elapsedSeconds, 604800);
     assert.equal(view.elapsed, tool.elapsedSeconds);
     assert.equal(
@@ -155,7 +156,7 @@ function following(alias: string) {
   };
 }
 
-test("a timeline follows its automation past edits above, inside and around it", () => {
+test("a simulation follows its automation past edits above, inside and around it", () => {
   const two = following("Two");
   two.edit("- id:", "- alias: Zero\n  triggers: []\n  actions: []\n- id:");
   assert.equal(two.alias(), "Two");
@@ -216,7 +217,7 @@ test("the chosen moment stays in its step when the time before it changes", () =
   assert.equal(sameMoment(before, compile(yaml), false, 5), 5);
 });
 
-test("the timeline page keeps its choice and does not repeat what it said", () => {
+test("the simulation page keeps its choice and does not repeat what it said", () => {
   const writes: string[] = [];
   const nodes = new Map<string, any>();
   const node = (query: string) => {
@@ -239,7 +240,7 @@ test("the timeline page keeps its choice and does not repeat what it said", () =
   };
   const messages: unknown[] = [];
   let receive!: (event: { data: unknown }) => void;
-  runInNewContext(pageScript(timelinePage()), {
+  runInNewContext(pageScript(simulationPage()), {
     acquireVsCodeApi: () => ({
       postMessage: (data: unknown) => messages.push(data),
       getState() {},
@@ -257,7 +258,7 @@ test("the timeline page keeps its choice and does not repeat what it said", () =
 
   const model = compile();
   const packet = (at: number, note = "") => ({
-    data: { ...timelineView(model, "retrigger", at), asked: at, note },
+    data: { ...simulationView(model, "retrigger", at), asked: at, note },
   });
   receive(packet(15));
   assert.equal(node("select").value, "retrigger", "a reloaded page catches up");

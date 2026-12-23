@@ -97,6 +97,51 @@ test("code actions stay out of the palette", () => {
   for (const command of codeActions) expectPalette(command, "false");
 });
 
+test("menus have short names, the palette the ones people search for", () => {
+  const { commands } = manifest.contributes;
+  const titleOf = (id: string) =>
+    english(commands.find(({ command }) => command === id)!.title);
+  const pairs = [
+    ["spook.entityReferences", "spook.whereUsed", "Where Used…"],
+    ["spook.entityRuns", "spook.showEntityRuns", "Show Runs…"],
+  ];
+  const contexts = [...menus["editor/context"], ...menus["view/item/context"]];
+  for (const [long, short, title] of pairs) {
+    assert.equal(titleOf(short), title);
+    expectPalette(short, "false");
+    expectPalette(long, "spook.connected");
+    assert.equal(
+      contexts.filter(({ command }) => command === short).length,
+      3,
+      "the editor, Entities and Watch",
+    );
+  }
+
+  // Show Runs… would read as the runs of the automation in that row. These are
+  // the runs that used it as an entity, so the long name stays there.
+  const runs = (viewItem: string, view: string) =>
+    menus["view/item/context"]
+      .filter(
+        ({ command, when }) =>
+          /ntityRuns$/.test(command) &&
+          applies(when, {
+            view,
+            viewItem,
+            "spook.canFindEntityRuns": true,
+          }),
+      )
+      .map(({ command }) => command);
+  for (const [view, row] of [
+    ["spook.entities", "spook.entity"],
+    ["spook.entities", "spook.watched"],
+    ["spook.watch", "spook.watchPin"],
+  ]) {
+    assert.deepEqual(runs(row, view), ["spook.showEntityRuns"]);
+    assert.deepEqual(runs(row + ".yaml", view), ["spook.showEntityRuns"]);
+    assert.deepEqual(runs(row + ".managed", view), ["spook.entityRuns"]);
+  }
+});
+
 test("each host has a keyboard route to every supported command", () => {
   const { commands, keybindings, views } = manifest.contributes;
   const ids = new Set(

@@ -1,6 +1,6 @@
 {
   "command.spook.reviewStagedProposal": "Esamina modifica suggerita…",
-  "command.spook.automationTimeline": "Simula un riavvio, un ricaricamento o un secondo trigger…",
+  "command.spook.automationSimulation": "Simula un riavvio, un ricaricamento o un secondo trigger…",
   "tool.spookStageProposal": "Spook: Prepara proposta YAML",
   "command.spook.reviewProposal": "Esamina proposta YAML dagli appunti…",
   "tool.spookImpact": "Spook: Traccia dipendenze",
@@ -83,6 +83,7 @@
   "command.spook.compareRuns": "Confronta esecuzioni registrate",
   "command.spook.openTraceStep": "Apri passaggio registrato nella bozza",
   "command.spook.entityRuns": "Trova esecuzioni che hanno usato questa entità (tracce)…",
+  "command.spook.showEntityRuns": "Mostra esecuzioni…",
   "command.spook.linkedRuns": "Mostra esecuzioni collegate",
   "command.spook.renameDocument": "Rinomina in Home Assistant…",
   "command.spook.deleteDocument": "Elimina da Home Assistant…",
@@ -99,6 +100,7 @@
   "command.spook.searchHome": "Cerca testo nei file della casa…",
   "command.spook.findUses": "Trova dove viene usato",
   "command.spook.entityReferences": "Trova dove è usata un’entità…",
+  "command.spook.whereUsed": "Dove è usata…",
   "command.spook.replaceAcrossFiles": "Sostituisci un’entità, un dispositivo o un’area in più file…",
   "command.spook.checkHomeTargets": "Trova entità, dispositivi e aree mancanti",
   "command.spook.validateDraft": "Convalida in Home Assistant",

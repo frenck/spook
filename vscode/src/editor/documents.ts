@@ -1,6 +1,6 @@
 import { registerCopilotActions } from "./copilot-actions.ts";
 import { registerStepWrapping } from "./automations/wrap/editor.ts";
-import { registerAutomationTimeline } from "./automation-timeline.ts";
+import { registerAutomationSimulation } from "./automation-simulation.ts";
 import { registerProposalReview } from "./copilot-proposal.ts";
 import { registerEditorTools } from "./copilot.ts";
 import { t } from "../i18n.ts";
@@ -54,6 +54,7 @@ import { revealEvidence } from "./explore/xray/reveal.ts";
 import { registerEntities } from "./explore/entity-editor.ts";
 import { inspectAttributes } from "./explore/inspection/inspector.ts";
 import { attributeTarget } from "./hover/attribute-link.ts";
+import { registerMenuNames } from "./menu-names.ts";
 import { registerDocumentation } from "./hover/hover-markdown.ts";
 import { registerNoteHover } from "./hover/note-hover.ts";
 import {
@@ -241,7 +242,7 @@ export function registerDocuments(
     },
     connectLinked,
   );
-  const updateTimeline = registerAutomationTimeline(context, {
+  const updateSimulation = registerAutomationSimulation(context, {
     current,
     lookup,
     source: projects.get,
@@ -784,6 +785,9 @@ export function registerDocuments(
     if (kind === "dashboard") await openReference(remote, { kind, id });
     else await entities.inspectReference(remote, id);
   }
+  // A row of a view, or a link in a hover.
+  const selectedEntity = (node: unknown) =>
+    entities.selected(node) ?? attributeTarget(node, data);
   const impact = impactLocations(context, current, inspectConsumer);
   const search = registerSearch(
     context,
@@ -798,7 +802,7 @@ export function registerDocuments(
       resolve: resolveSource,
       inputEntity,
       blueprints: async (kind) => data?.blueprints(kind) ?? [],
-      selected: (node) => entities.selected(node),
+      selected: selectedEntity,
       inspect: inspectConsumer,
       impact: impact.locations,
     },
@@ -924,7 +928,7 @@ export function registerDocuments(
     () => data?.entities(),
     (uri) => lookup(uri)?.home,
     recordings.open,
-    (node) => entities.selected(node),
+    selectedEntity,
     (id) => entities.nameOf(id),
   );
   const summary = registerEntitySummary(context, current, (remote, id) =>
@@ -1097,6 +1101,7 @@ export function registerDocuments(
     registerNormalConditions(resolveSource),
     names.disposable,
     registerDocumentation(),
+    registerMenuNames(),
     commands.registerCommand(
       "spook.inspectHoverAttributes",
       async (handle: unknown) => {
@@ -1230,7 +1235,7 @@ export function registerDocuments(
     entities.connect(remote, data, lost);
     // A home that dropped out keeps its panels. Signing out or choosing another
     // home clears them at once.
-    updateTimeline(next);
+    updateSimulation(next);
     updateDashboardPreview(next);
     linked.changeHome(data);
     recheckFiles?.();

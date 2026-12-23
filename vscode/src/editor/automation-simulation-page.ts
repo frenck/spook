@@ -7,7 +7,7 @@ import {
   type ScenarioModel,
 } from "./copilot-behavior.ts";
 
-export function timelineView(
+export function simulationView(
   model: ScenarioModel,
   event: ScenarioEvent,
   at?: number,
@@ -110,7 +110,7 @@ export function timelineView(
   };
 }
 
-export function timelinePage() {
+export function simulationPage() {
   const nonce = crypto.randomUUID();
   return `<!doctype html>
 <html lang="${escape(locale)}"><head><meta charset="utf-8">
@@ -141,7 +141,7 @@ li{display:grid;grid-template-columns:minmax(5em,22%) 1fr;gap:14px}
 @media(forced-colors:active){.step:before{border:1px solid CanvasText}}
 </style></head>
 <body><main>
-<h1>${htmlText("Automation timeline")}</h1>
+<h1>${htmlText("Automation simulation")}</h1>
 <header>${htmlText("Run mode")} · <code></code> · ${htmlText("Actions")} · <span id="actions"></span></header>
 <p id="note" role="status"></p>
 <p>${htmlText("Local simulation. Conditions pass and service calls finish instantly. No actions run.")}</p>
@@ -157,7 +157,7 @@ li{display:grid;grid-template-columns:minmax(5em,22%) 1fr;gap:14px}
 <output for="elapsed"></output>
 </fieldset>
 <aside role="status"></aside>
-<ol aria-label="${htmlText("Automation timeline")}"></ol>
+<ol aria-label="${htmlText("Automation simulation")}"></ol>
 </main><script nonce="${nonce}">
 const api=acquireVsCodeApi(),eventInput=document.querySelector("select"),elapsed=document.querySelector("input"),list=document.querySelector("ol");
 let pending,started=false;

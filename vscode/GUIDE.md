@@ -491,9 +491,13 @@ Use **Explore Dependencies with X-ray…** from an entity to see what
 uses it and which devices it depends on. Follow an automation or script
 to inspect its targets, open a linked dashboard, or go back one step.
 Right-click an entity or a device in the sidebar and choose **Open X-ray
-Dependency Graph** to keep the relationships beside your YAML. Press `/`
-to filter by name, ID or role. Follow a card to explore its connections,
-including devices behind a hub. Use **Back** to retrace your steps.
+Dependency Graph** to keep the relationships beside your YAML. Read it
+from left to right: **Uses** is what the item needs, the item itself is in
+the middle, and **Used by** is what needs it. In a narrow tab the same three
+are below each other. Press `/` to filter by name, ID or role. Select a card
+to put that one in the middle, including devices behind a hub. **Back**
+returns to the card you came from. **Open in Spook’s X-ray** shows the same
+item in the Spook panel of your home, in your browser.
 
 X-ray describes the home’s saved configuration. **Show in YAML** looks
 for the exact reference in the current draft. If several lines match,
@@ -501,8 +505,10 @@ choose one. Edited drafts and indirect relationships may have no literal
 match. **Refresh** reads the latest saved relationships.
 
 When Spook could not read everything, X-ray lists what it did not check
-and offers **Try Again**. Only a complete check says that nothing was
-found. If the connection drops, an open graph and inspector keep what
+and offers **Try Again**. One side can fail while the other is complete.
+Only a complete check says that nothing was found. Spook only knows
+everything an item uses for automations and scripts, and says so for the
+rest. If the connection drops, an open graph and inspector keep what
 they had and say from what time it is. Signing out or changing homes
 clears them.
 
@@ -1222,9 +1228,10 @@ Select the magnifying glass in **Home** or run
 `mode: queued`. Select a result to open the file at the match. You can
 also select text in a draft and right-click to search for it.
 
-Run **Spook: Find Where an Entity Is Used…** from the Command Palette, an editor
-or an entity’s context menu in **Devices and Entities**. Choose an entity by name or ID
-if the cursor is elsewhere. **Blueprint input** marks entity and target
+Run **Spook: Find Where an Entity Is Used…** from the Command Palette. In the
+context menu of an editor or of an entity in **Devices and Entities** it is
+**Where Used…**. Hover over an entity ID in YAML for the same as a link,
+**Where Used**. Choose an entity by name or ID if the cursor is elsewhere. **Blueprint input** marks entity and target
 values confirmed by a blueprint selector, including inputs in separate
 YAML files. The picker groups results by source.
 
@@ -2122,9 +2129,11 @@ locate it in the draft or compare changed YAML. On a step that called a
 script or automation, **Follow called run** opens the linked recording
 when Home Assistant still has it.
 
-Use **Spook: Find Runs That Used This Entity (Traces)…** on an entity ID in a draft
-or right-click a row in **Entities** or **Watch**. Run the command elsewhere
-to pick an entity from the connected home.
+Use **Spook: Find Runs That Used This Entity (Traces)…** on an entity ID in a draft,
+hover over the ID and select **Runs**, or right-click a row in **Entities** or
+**Watch** and choose **Show Runs…**. An automation or a script in those views
+has the long name, because these are the runs that used it, not its own. Run
+the command elsewhere to pick an entity from the connected home.
 Spook searches up to 250 recent automation and script traces on that home.
 Select a match to open its recorded YAML.
 
@@ -3146,16 +3155,16 @@ shape block application. Remote configuration stays preview-only because
 Auto Save can write directly to the home. Local checks cannot prove a
 proposal is safe to run or accepted by your Home Assistant version.
 
-### Explore an automation timeline
+### Simulate an automation
 
 Place the cursor in an automation with a single enabled trigger and
 run **Spook: Simulate a Restart, Reload or Second Trigger…**. Choose a restart, reload or
 second trigger. Move the slider with the arrow keys to see which step
 would be active and how the event could affect it.
 
-The timeline runs locally without Copilot or a Home Assistant connection.
+The simulation runs locally without Copilot or a Home Assistant connection.
 It uses static durations, stops at unsupported steps and covers up to
-seven days. It never runs actions. The timeline stays open while you edit and
+seven days. It never runs actions. The simulation stays open while you edit and
 follows the automation, on the same step and with the same choice. While
 the YAML cannot be read, or when the automation is gone from the text, it
 keeps the last version that worked and says why.
@@ -3221,7 +3230,7 @@ check the tools picker and try one of these prompts.
   It also highlights missing automation IDs, shared notification scripts
   and self-calls for inspection. It does not query live repairs or logs.
 - “Use `#spookScenario` to check a restart five minutes after the window
-  opens.” The hypothetical timeline covers a single trigger, a static hold
+  opens.” The simulation covers a single trigger, a static hold
   and simple delays. Restart and reload count from the qualifying event.
   A second trigger counts from the first firing. Conditions are assumed
   to pass and service calls to succeed instantly. Complex steps can stop
@@ -3252,7 +3261,7 @@ selected APIs and read-only setting in Home Assistant, then the server
 and tool picker in your chat client. If the editor and MCP point to
 different homes, resolve the mismatch before sharing a draft.
 
-For example, use the editor timeline to explore a restart during a delay.
+For example, use the simulation in the editor to explore a restart during a delay.
 For a question about which branch would run with particular sensor states,
 use the connected home's dry run when available and authorized.
 

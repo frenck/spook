@@ -1,6 +1,6 @@
 {
   "command.spook.reviewStagedProposal": "Vorgeschlagene Änderung prüfen…",
-  "command.spook.automationTimeline": "Neustart, Neuladen oder zweiten Auslöser simulieren…",
+  "command.spook.automationSimulation": "Neustart, Neuladen oder zweiten Auslöser simulieren…",
   "tool.spookStageProposal": "Spook: YAML-Vorschlag vormerken",
   "command.spook.reviewProposal": "YAML-Vorschlag aus der Zwischenablage prüfen…",
   "tool.spookImpact": "Spook: Abhängigkeiten verfolgen",
@@ -83,6 +83,7 @@
   "command.spook.compareRuns": "Aufgezeichnete Läufe vergleichen",
   "command.spook.openTraceStep": "Aufgezeichneten Schritt im Entwurf öffnen",
   "command.spook.entityRuns": "Läufe finden, die diese Entität verwendet haben (Traces)…",
+  "command.spook.showEntityRuns": "Läufe anzeigen…",
   "command.spook.linkedRuns": "Verknüpfte Läufe anzeigen",
   "command.spook.renameDocument": "In Home Assistant umbenennen…",
   "command.spook.deleteDocument": "Aus Home Assistant löschen…",
@@ -99,6 +100,7 @@
   "command.spook.searchHome": "Text in Dateien des Zuhauses suchen…",
   "command.spook.findUses": "Finden, wo dies verwendet wird",
   "command.spook.entityReferences": "Finden, wo eine Entität verwendet wird…",
+  "command.spook.whereUsed": "Wo verwendet…",
   "command.spook.replaceAcrossFiles": "Entität, Gerät oder Bereich dateiübergreifend ersetzen…",
   "command.spook.checkHomeTargets": "Fehlende Entitäten, Geräte und Bereiche finden",
   "command.spook.validateDraft": "In Home Assistant validieren",

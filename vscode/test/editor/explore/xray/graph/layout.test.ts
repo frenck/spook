@@ -6,6 +6,7 @@ import { graphHtml } from "../../../../../src/editor/explore/xray/graph/layout.t
 import type {
   GraphModel,
   GraphRow,
+  GraphSide,
 } from "../../../../../src/editor/explore/xray/graph/model.ts";
 
 const lamp: GraphRow = {
@@ -16,37 +17,51 @@ const lamp: GraphRow = {
   missing: false,
   evidence: "Action",
 };
+const side: GraphSide = {
+  groups: [],
+  notes: [],
+  coverage: "read",
+  retry: false,
+};
 const model: GraphModel = {
   title: "Welcome",
   subtitle: "automation.welcome",
   back: false,
   inspect: true,
-  notes: [],
-  coverage: "read",
-  retry: false,
-  groups: [{ label: "Uses", rows: [lamp] }],
+  panel: false,
+  uses: { ...side, groups: [{ label: "Uses", rows: [lamp] }] },
+  usedBy: side,
 };
+
+function columns(html: string) {
+  const [uses, rest] = html.split("<header>");
+  const [middle, usedBy] = rest.split("</header>");
+  return { uses, middle, usedBy };
+}
 
 test("relationships expose evidence and only the available actions", () => {
   const html = graphHtml(
     {
       ...model,
       back: true,
-      groups: [
-        {
-          label: "Uses",
-          rows: [
-            { ...lamp, source: true },
-            {
-              ...lamp,
-              name: "Gone",
-              id: "light.gone",
-              key: "b2",
-              missing: true,
-            },
-          ],
-        },
-      ],
+      uses: {
+        ...side,
+        groups: [
+          {
+            label: "Uses",
+            rows: [
+              { ...lamp, source: true },
+              {
+                ...lamp,
+                name: "Gone",
+                id: "light.gone",
+                key: "b2",
+                missing: true,
+              },
+            ],
+          },
+        ],
+      },
     },
     "abc",
   );
@@ -61,22 +76,62 @@ test("relationships expose evidence and only the available actions", () => {
   assert.doesNotMatch(html, /data-key="b2"/);
 });
 
-test("show notes even when no relationships were returned", () => {
+test("read from left to right: what it uses, itself, what uses it", () => {
+  const html = graphHtml(
+    {
+      ...model,
+      panel: true,
+      uses: {
+        ...side,
+        groups: [
+          { label: "Uses", rows: [lamp] },
+          { label: "Calls", rows: [{ ...lamp, id: "script.dawn" }] },
+        ],
+      },
+      usedBy: {
+        ...side,
+        groups: [{ label: "Used by", rows: [{ ...lamp, id: "scene.dusk" }] }],
+      },
+    },
+    "abc",
+  );
+  const { uses, middle, usedBy } = columns(html);
+  assert.match(uses, /<h2><span id="uses">Uses<\/span> <small>2/);
+  assert.match(uses, /<h3><span id="uses-1">Calls<\/span> <small>1/);
+  assert.match(
+    uses,
+    /<ul role="list" aria-labelledby="uses-1">.*script\.dawn/s,
+  );
+  assert.match(middle, /<h1.*Welcome.*data-action="panel"/s);
+  assert.match(usedBy, /<h2><span id="usedBy">Used by<\/span> <small>1/);
+  assert.match(
+    usedBy,
+    /<ul role="list" aria-labelledby="usedBy">.*scene\.dusk/s,
+  );
+  assert.doesNotMatch(usedBy, /<h3>/, "the column already has that name");
+});
+
+test("a side says it when it could not be read, the other side is not touched", () => {
   const html = graphHtml(
     {
       ...model,
       inspect: false,
-      notes: ["Spook could not read what uses this."],
-      coverage: "failed",
-      retry: true,
-      groups: [{ label: "Used by", rows: [] }],
+      uses: {
+        ...side,
+        notes: ["Spook could not read what this uses."],
+        coverage: "failed",
+        retry: true,
+      },
     },
     "abc",
   );
-  assert.match(html, /could not read what uses this\./);
-  assert.doesNotMatch(html, /No relationships found/);
-  assert.match(html, /data-action="refresh">Try Again/);
-  assert.doesNotMatch(html, /data-action="(?:back|inspect)"|<input|<section>/);
+  const { uses, usedBy } = columns(html);
+  assert.match(uses, /could not read what this uses\./);
+  assert.match(uses, /data-action="refresh">Try Again/);
+  assert.doesNotMatch(uses, /No relationships found|<small>/);
+  assert.match(usedBy, /Used by<\/span> <small>0.*No relationships found\./s);
+  assert.doesNotMatch(usedBy, /Try Again|class="notes"/);
+  assert.doesNotMatch(html, /data-action="(?:back|inspect|panel)"|<input/);
 });
 
 test("treat Home Assistant text as data and allow only nonced styles and script", () => {
@@ -86,22 +141,26 @@ test("treat Home Assistant text as data and allow only nonced styles and script"
       ...model,
       title: payload,
       subtitle: payload,
-      notes: [payload],
-      groups: [
-        {
-          label: payload,
-          rows: [
-            {
-              ...lamp,
-              key: payload,
-              name: payload,
-              evidence: payload,
-              source: true,
-            },
-            { ...lamp, id: payload },
-          ],
-        },
-      ],
+      view: { query: payload, scroll: 0, key: payload },
+      uses: {
+        ...side,
+        notes: [payload],
+        groups: [
+          {
+            label: payload,
+            rows: [
+              {
+                ...lamp,
+                key: payload,
+                name: payload,
+                evidence: payload,
+                source: true,
+              },
+              { ...lamp, id: payload },
+            ],
+          },
+        ],
+      },
     },
     "abc",
   );
@@ -117,68 +176,114 @@ test("treat Home Assistant text as data and allow only nonced styles and script"
   }
 });
 
-test("an empty graph is only empty after a complete answer", () => {
-  const empty = (coverage: GraphModel["coverage"]) =>
-    graphHtml({ ...model, coverage, groups: [] }, "abc");
+test("a side is only empty after a complete answer", () => {
+  const empty = (coverage: GraphSide["coverage"]) =>
+    columns(graphHtml({ ...model, uses: { ...side, coverage } }, "abc")).uses;
   assert.match(empty("read"), /No relationships found\./);
-  assert.doesNotMatch(empty("partial"), /No relationships found/);
-  assert.match(empty("partial"), /Nothing found in what Spook could read\./);
+  for (const coverage of ["partial", "limited"] as const) {
+    assert.doesNotMatch(empty(coverage), /No relationships found|<small>/);
+    assert.match(empty(coverage), /Nothing found in what Spook could read\./);
+  }
+  assert.match(empty("limited"), /only knows the full list for automations/);
+  assert.doesNotMatch(empty("partial"), /only knows the full list/);
 });
 
-test("Refresh keeps the focus, also in the new page that answers it", () => {
-  type Listener = (event?: unknown) => void;
-  let state: unknown;
+type Listener = (event?: unknown) => void;
+type State = Record<string, unknown> | undefined;
 
-  // Every answer replaces the page. Only the state goes along.
-  function answer(subject: string, focused: boolean) {
-    const listeners = new Map<string, Listener>();
-    let returned = 0;
-    const listen = (name: string, handler: Listener) =>
-      listeners.set(name, handler);
-    runInNewContext(pageScript(graphHtml({ ...model, groups: [] }, "abc")), {
-      acquireVsCodeApi: () => ({
-        postMessage() {},
-        getState: () => state,
-        setState: (next: unknown) => (state = next),
+// Runs the script of a page that has no rows to filter.
+function run(
+  state: State,
+  subject: string,
+  { focused = true, view }: { focused?: boolean; view?: object } = {},
+) {
+  const listeners = new Map<string, Listener>();
+  const focus: string[] = [];
+  const scrolls: number[] = [];
+  const posted: Record<string, unknown>[] = [];
+  const listen = (name: string, handler: Listener) =>
+    listeners.set(name, handler);
+  const page = { state };
+  const empty = { ...model, uses: side };
+  runInNewContext(pageScript(graphHtml(empty, "abc")), {
+    acquireVsCodeApi: () => ({
+      postMessage: (message: Record<string, unknown>) => posted.push(message),
+      getState: () => page.state,
+      setState: (next: State) => (page.state = next),
+    }),
+    document: {
+      body: { dataset: { subject, view: view && JSON.stringify(view) } },
+      hasFocus: () => focused,
+      querySelector: (selector: string) =>
+        selector === "input"
+          ? null
+          : {
+              focus: () => focus.push(selector),
+              getClientRects: () => [],
+            },
+      addEventListener: listen,
+    },
+    window: {
+      scrollY: 12,
+      scrollTo: (_: number, top: number) => scrolls.push(top),
+      addEventListener: listen,
+    },
+  });
+  return {
+    page,
+    focus,
+    scrolls,
+    posted,
+    comeBack: () => listeners.get("focus")?.(),
+    press: (action: string, key?: string) =>
+      listeners.get("click")!({
+        target: {
+          closest: () => ({
+            dataset: { action, key },
+            getAttribute: () => null,
+          }),
+        },
       }),
-      document: {
-        body: { dataset: { subject } },
-        hasFocus: () => focused,
-        querySelector: (selector: string) =>
-          selector === "input" ? null : { focus: () => returned++ },
-        addEventListener: listen,
-      },
-      window: { scrollY: 0, scrollTo() {}, addEventListener: listen },
-    });
-    return {
-      returned: () => returned,
-      comeBack: () => listeners.get("focus")?.(),
-      press: (action: string) =>
-        listeners.get("click")!({
-          target: {
-            closest: () => ({ dataset: { action }, getAttribute: () => null }),
-          },
-        }),
-    };
-  }
+  };
+}
 
-  const first = answer("light.hall", true);
-  assert.equal(first.returned(), 0);
+const refresh = "nav [data-action=refresh]";
+
+test("Refresh keeps the focus, also in the new page that answers it", () => {
+  const first = run(undefined, "light.hall");
+  assert.deepEqual(first.focus, []);
   first.press("refresh");
-  const second = answer("light.hall", true);
-  assert.equal(second.returned(), 1);
+  const second = run(first.page.state, "light.hall");
+  assert.deepEqual(second.focus, [refresh]);
+  assert.deepEqual(second.scrolls, [12]);
 
   // A page that comes back without a press leaves the focus alone.
-  assert.equal(answer("light.hall", true).returned(), 0);
+  assert.deepEqual(run(second.page.state, "light.hall").focus, []);
 
   // Somebody typing in the editor by now is not pulled out of it.
   second.press("refresh");
-  const away = answer("light.hall", false);
-  assert.equal(away.returned(), 0);
+  const away = run(second.page.state, "light.hall", { focused: false });
+  assert.deepEqual(away.focus, []);
   away.comeBack();
-  assert.equal(away.returned(), 1);
+  assert.deepEqual(away.focus, [refresh]);
+});
 
-  // Another subject starts at the top.
-  away.press("open");
-  assert.equal(answer("light.kitchen", true).returned(), 0);
+test("a selected item starts at its name, and Back returns to its row", () => {
+  const first = run(undefined, "light.hall");
+  first.press("open", "a1");
+  assert.deepEqual(
+    { ...first.posted.at(-1) },
+    { action: "open", key: "a1", query: "", scroll: 12 },
+  );
+
+  const next = run(first.page.state, "light.kitchen");
+  assert.deepEqual(next.focus, ["h1"]);
+  assert.deepEqual(next.scrolls, []);
+
+  next.press("back");
+  const back = run(next.page.state, "light.hall", {
+    view: { query: "", scroll: 420, key: "b2" },
+  });
+  assert.deepEqual(back.focus, ['[data-action=open][data-key="b2"]']);
+  assert.deepEqual(back.scrolls, [420]);
 });

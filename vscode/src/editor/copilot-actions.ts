@@ -91,7 +91,7 @@ export function registerCopilotActions(
       label: string;
       tools: string[];
       propose?: boolean;
-      timeline?: boolean;
+      simulation?: boolean;
     }[] = [];
     const propose = () =>
       options.push({
@@ -153,7 +153,7 @@ export function registerCopilotActions(
       ) {
         options.push({
           label: t("Simulate a Restart, Reload or Second Trigger…"),
-          timeline: true,
+          simulation: true,
           tools: [],
         });
         add(
@@ -187,8 +187,8 @@ export function registerCopilotActions(
       editor.lookup(doc.uri) !== draft
     )
       return;
-    if (picked.timeline) {
-      await commands.executeCommand("spook.automationTimeline");
+    if (picked.simulation) {
+      await commands.executeCommand("spook.automationSimulation");
       return;
     }
     const line = issue?.line ?? selection.start.line + 1;
