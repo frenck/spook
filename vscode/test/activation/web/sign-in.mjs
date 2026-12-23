@@ -51,19 +51,23 @@ await workbench(testHome, async ({ home, page, command, status, picker }) => {
   await dialog.waitFor({ state: "hidden" });
   console.log("Reached and cancelled the empty device link by keyboard");
 
+  // VS Code shows no popup for a notice that follows others too quickly. The
+  // notification list has them all.
+  const listed = (notice) =>
+    page
+      .locator(".notifications-center .notification-list-item")
+      .filter({ hasText: notice })
+      .first();
+  const showNotices = () => command("Notifications: Show Notifications", "");
+
   async function rejectedReconnect(scenario, notice) {
     home.deny(scenario);
     try {
       await command("Reconnect to Home Assistant");
-      const toast = page
-        .locator(".notification-toast")
-        .filter({ hasText: notice })
-        .first();
-      await toast.waitFor();
-      // Its close button only shows under the mouse, and a notice that is still
-      // sliding in moves away from it.
+      await showNotices();
+      await listed(notice).waitFor();
       await command("Notifications: Clear All Notifications", "");
-      await toast.waitFor({ state: "hidden" });
+      await listed(notice).waitFor({ state: "hidden" });
     } finally {
       home.allow();
     }
@@ -103,10 +107,11 @@ await workbench(testHome, async ({ home, page, command, status, picker }) => {
   await waitFor("handshake", 3);
   await status("Test Home");
   home.expire();
-  const signIn = page
-    .locator(".notification-toast")
-    .filter({ hasText: "Home Assistant rejected this session" })
-    .getByRole("button", { name: "Sign In", exact: true });
+  await showNotices();
+  const signIn = listed("Home Assistant rejected this session").getByRole(
+    "button",
+    { name: "Sign In", exact: true },
+  );
   await signIn.waitFor();
   assert.equal(home.counts.authorize, 1);
   assert.equal(home.counts.handshake, 3);
