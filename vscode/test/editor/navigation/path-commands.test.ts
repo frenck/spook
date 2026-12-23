@@ -26,6 +26,8 @@ function host(text: string, area: string) {
   commands.registerCommand = (name: string, run: typeof jump) => {
     if (name === "spook.goToYamlPath") jump = run;
   };
+  const executed: string[] = [];
+  commands.executeCommand = async (name: string) => executed.push(name);
   const doc = {
     uri: { scheme: "file" },
     version: 1,
@@ -53,7 +55,7 @@ function host(text: string, area: string) {
       data: { domain: () => undefined, area: () => area },
     }),
   } as unknown as Parameters<typeof registerPathCommands>[0]);
-  return { jump, doc, selected, messages };
+  return { jump, doc, selected, messages, executed };
 }
 
 test("relative validation paths follow the cursor in included package mappings", async () => {
@@ -74,6 +76,7 @@ test("relative validation paths follow the cursor in included package mappings",
     await h.jump();
     assert.deepEqual(h.messages, []);
     assert.deepEqual(h.selected, ["script.second"]);
+    assert.deepEqual(h.executed, ["workbench.action.focusActiveEditorGroup"]);
   }
 });
 
@@ -82,6 +85,7 @@ test("do not infer automations inside unrelated fragments or follow stale paths"
   const h = host(text, "group");
   await h.jump();
   assert.deepEqual(h.selected, []);
+  assert.deepEqual(h.executed, []);
   assert.match(h.messages[0], /could not find/i);
   const stale = host(text, "root");
   window.showInputBox = async () => {

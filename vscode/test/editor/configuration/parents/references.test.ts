@@ -87,11 +87,7 @@ function fixture() {
   const projects = configurationProjects();
   registerIncludingFiles(projects);
   const root = doc("/home/configuration.yaml");
-  registerIncludeReferences({
-    selector: "yaml",
-    doc: root,
-    source: projects.get,
-  });
+  registerIncludeReferences({ selector: "yaml", source: projects.get });
   function references(
     document: TextDocument,
     needle: string,
@@ -161,9 +157,16 @@ test("drop cancelled, untrusted or stale requests", async () => {
   workspace.isTrusted = false;
   assert.equal(await references(root, "packages\r"), undefined);
   workspace.isTrusted = true;
+  // Another file changing does not make the request itself stale.
+  const overtaken = references(root, "packages\r");
+  projects.invalidate();
+  assert.equal((await overtaken)?.length, 1);
+
   const pending = references(root, "packages\r");
   projects.invalidate();
+  workspace.isTrusted = false;
   assert.equal(await pending, undefined);
+  workspace.isTrusted = true;
   window.activeTextEditor = { document: root, selection: { active: 1 } };
   const command = commands.run();
   window.activeTextEditor = undefined;

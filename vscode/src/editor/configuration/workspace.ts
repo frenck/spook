@@ -271,6 +271,10 @@ export function configurationProjects() {
   }
 
   async function forFolder(folder: WorkspaceFolder) {
+    return (await scan(folder))?.project;
+  }
+
+  async function scan(folder: WorkspaceFolder) {
     if (
       !workspace.isTrusted ||
       folder.uri.scheme === "spook" ||
@@ -309,16 +313,21 @@ export function configurationProjects() {
       };
       cache.set(key, record);
     }
-    const data = await record.task.catch(() => {
-      // Retry on the next request without evicting a newer scan or edit.
-      if (cache.get(key) === record && !record.controller.signal.aborted)
-        invalidate(folder);
-    });
+    const data = await record.task.catch(() => undefined);
+    const overtaken = record.controller.signal.aborted;
+    // Retry a failure on the next request without evicting a newer scan or edit.
+    if (!data && !overtaken && cache.get(key) === record) invalidate(folder);
     const current = () =>
       !record.controller.signal.aborted &&
       record.sameRoots() &&
       owns(folder, marker);
-    if (data && current()) return { data, current, secrets: record.secrets };
+    return {
+      project:
+        data && current()
+          ? { data, current, secrets: record.secrets }
+          : undefined,
+      overtaken,
+    };
   }
 
   async function get(
@@ -329,7 +338,16 @@ export function configurationProjects() {
     const folder = folderOf(doc.uri);
     if (!folder) return;
     const version = doc.version;
-    const project = await forFolder(folder);
+    let result = await scan(folder);
+    // Another file can change during the scan, while this document is the same.
+    // Without a new scan, a list of suggestions would open without ours.
+    for (
+      let retry = 0;
+      retry < 2 && result?.overtaken && version === doc.version;
+      retry++
+    )
+      result = await scan(folder);
+    const project = result?.project;
     if (!project) return;
     const { data } = project;
     const current = () =>

@@ -26,7 +26,7 @@ import { problemGroup } from "./problems.ts";
 import { watchRuns, type RecentRun } from "./recent-runs.ts";
 import { resolvedTargets } from "./resolved-targets.ts";
 import { indexNodes, outlineNodes, type Node } from "./nodes.ts";
-import { createOutlineView, revealCommand, type Model } from "./view.ts";
+import { createOutlineView, revealCommand } from "./view.ts";
 
 // Typing and moving the cursor settle before the YAML is read again.
 const settle = 300;
@@ -72,7 +72,6 @@ type Following = Target & {
   version: number;
   title?: string;
   source: CompletionSource;
-  model: Model;
   nodes: Node[];
   problems?: Node;
   targets?: Node;
@@ -101,7 +100,6 @@ export function registerOutline(
   let following: Following | undefined;
   let pinned: Pin | undefined;
   let generation = 0;
-  let revision = 0;
   let history:
     | { draft: Draft; remote: Remote; rows?: RecentRun[]; stop: () => void }
     | undefined;
@@ -164,10 +162,9 @@ export function registerOutline(
         icon: "history",
         children: history.rows,
       });
-    shown.model = { generation: ++revision, nodes };
     shown.places = indexNodes(nodes).places;
     view.show(
-      shown.model,
+      { key: shown.key, nodes },
       monitor.states,
       !nodes.length
         ? t(nothingFound)
@@ -342,7 +339,6 @@ export function registerOutline(
       version: doc.version,
       title: content.title,
       source,
-      model: { generation: run, nodes },
       nodes,
       draft: managed?.lookup(doc.uri),
       places,
@@ -412,9 +408,11 @@ export function registerOutline(
     void update(true);
   }
 
-  async function reveal(expected: unknown, id: unknown) {
+  async function reveal(key: unknown, id: unknown, start?: unknown) {
     const shown = following;
-    if (!shown || expected !== shown.model.generation) return;
+    // The outline is also drawn again when states, problems or runs arrive.
+    // A row from just before that still works, as long as the text is the same.
+    if (!shown || key !== shown.key) return;
     const place = typeof id === "string" ? shown.places.get(id) : undefined;
 
     // Offsets belong to the text they were read from. Never guess after an edit.
@@ -445,6 +443,8 @@ export function registerOutline(
       }
       return;
     }
+    // An ID can move on to another place, like the second use of an entity.
+    if (place.start !== start) return;
     try {
       await window.showTextDocument(doc, {
         selection: new Range(

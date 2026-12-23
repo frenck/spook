@@ -36,9 +36,7 @@ function stateLines(choice: SpokenState, role: Role) {
       lines.push("${1|above,below|}: $2");
   } else
     lines.push((role === "trigger" ? "to: " : "state: ") + plainText(value!));
-  // A numeric condition only knows the value right now.
-  if (duration && !(numeric && role === "condition"))
-    lines.push("for: " + JSON.stringify(duration));
+  if (duration) lines.push("for: " + JSON.stringify(duration));
   return lines;
 }
 
@@ -91,7 +89,13 @@ export async function spokenRows(
     if (rowKeys[role].some((key) => key.startsWith(asked))) return [];
   }
 
-  return (await spokenStates(data, about)).map((choice) => {
+  return (await spokenStates(data, about)).map((spoken) => {
+    // A numeric condition only knows the value right now. Do not offer the time
+    // in the label either.
+    const choice =
+      spoken.numeric && role === "condition"
+        ? { ...spoken, duration: undefined }
+        : spoken;
     let lines = stateLines(choice, role);
     if (block) lines = nested(block, lines);
     if (block === "if") lines.push("then:", "  - $0");

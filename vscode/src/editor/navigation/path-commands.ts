@@ -66,6 +66,9 @@ async function goToPath(editor: TextEditor, source?: ConfigurationSource) {
   );
   editor.selection = selection;
   editor.revealRange(selection, TextEditorRevealType.InCenterIfOutsideViewport);
+
+  // Without this, the focus stays in the view or status bar it started from.
+  await commands.executeCommand("workbench.action.focusActiveEditorGroup");
 }
 
 export function registerPathCommands(

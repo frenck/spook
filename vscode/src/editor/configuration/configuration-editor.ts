@@ -67,7 +67,11 @@ import {
 } from "./watchers.ts";
 import { fileProviders } from "./file-providers.ts";
 import { registerGoToIncludingFile } from "./parents/go-to.ts";
-import { registerIncludingFiles } from "./parents/references.ts";
+import {
+  registerIncludeReferences,
+  registerIncludingFiles,
+} from "./parents/references.ts";
+import { registerConfigurationReferences } from "../navigation/configuration-references.ts";
 import { registerPathCommands } from "../navigation/path-commands.ts";
 import { configurationTriggerIssues } from "../automations/trigger-tools.ts";
 import { configurationSyntaxIssues } from "../validation/configuration-syntax.ts";
@@ -419,6 +423,8 @@ export function registerConfiguration(
     registerConfigurationSymbols(projects),
     // F12 and references can arrive before the first debounced file check.
     registerTemplateImports(projects),
+    registerConfigurationReferences({ selector, source: projects.get }),
+    registerIncludeReferences({ selector, source: projects.get }),
     registerScriptNavigation(
       { selector, source: projects.get },
       async (doc) => (await options.live?.(doc))?.data,

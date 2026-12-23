@@ -29,6 +29,9 @@ async function rows(list: string, query: string) {
 const first = async (list: string, query: string) =>
   (await rows(list, query))[0]?.snippet;
 
+const label = async (list: string) =>
+  (await rows(list, "attic above 25 for 5m"))[0].state;
+
 test("suggestions stay while someone types how long", async () => {
   for (const tail of [" f", " for", " for ", " for 5", " 5"])
     assert.match((await first("triggers", "hall motion off" + tail))!, /off/);
@@ -61,7 +64,10 @@ test("a state can be said in the words of the home", async () => {
 for (const [query, limits] of [
   ["attic above 25", "above: 25"],
   ["attic temperature < 18.5", "below: 18.5"],
+  ["attic below 20,5", "below: 20.5"],
+  ["attic below 20,5 °C", "below: 20.5"],
   ["attic between 18 and 21", "above: 18\n    below: 21"],
+  ["attic between 18,5 and 21,25", "above: 18.5\n    below: 21.25"],
   ["attic", "${1|above,below|}: $2"],
 ])
   test("a number gives a range: " + query, async () => {
@@ -73,6 +79,12 @@ for (const [query, limits] of [
     );
   });
 
+// Half a number, or thousands: 1,000 is one or a thousand.
+for (const limit of ["20,", "20.", "1,000", "1.000,5", "20,5,1"])
+  test("an unclear number gives no range: " + limit, async () => {
+    assert.equal(await first("conditions", "attic below " + limit), undefined);
+  });
+
 test("a condition on a number has no duration", async () => {
   assert.doesNotMatch(
     (await first("conditions", "attic above 25 for 5m"))!,
@@ -82,6 +94,9 @@ test("a condition on a number has no duration", async () => {
     (await first("triggers", "attic above 25 for 5m"))!,
     /for: "00:05:00"/,
   );
+  // The label must not promise what the YAML leaves out.
+  assert.doesNotMatch(await label("conditions"), /00:05:00/);
+  assert.match(await label("triggers"), /00:05:00/);
 });
 
 test("steps can wait for a state, or check it", async () => {

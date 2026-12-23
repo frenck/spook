@@ -34,7 +34,9 @@ function includingFiles(source: ConfigurationSource, targets: string[]) {
   return locations;
 }
 
-export function registerIncludeReferences(local: ConfigurationFile) {
+export function registerIncludeReferences(
+  local: Pick<ConfigurationFile, "selector" | "source">,
+) {
   return languages.registerReferenceProvider(local.selector, {
     async provideReferences(doc, position, _context, token) {
       if (token.isCancellationRequested) return;

@@ -227,8 +227,11 @@ conditions:
     assert.doesNotMatch(JSON.stringify(rows), /\$\(|\p{Cf}/u);
     return rows[3];
   };
+  const executed: string[] = [];
+  commands.executeCommand = async (name: string) => executed.push(name);
   await commands["spook.showLiveChecks"]();
   assert.deepEqual(revealed, [10]);
+  assert.deepEqual(executed, ["workbench.action.focusActiveEditorGroup"]);
   assert.deepEqual(
     hoverLocations,
     new Set(["Line 2", "Line 4", "Line 8", "Line 11"]),

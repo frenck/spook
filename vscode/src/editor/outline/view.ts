@@ -14,8 +14,9 @@ export const outlineView = "spook.documentOutline";
 export const revealCommand = "spook.revealOutline";
 
 export type Model = {
-  // Lets a late click on an old row find out that the outline moved on.
-  generation: number;
+  // What was read. Lets a late click on an old row find out that the outline
+  // moved on to something else.
+  key: string;
   nodes: Node[];
 };
 
@@ -97,7 +98,7 @@ export function createOutlineView() {
       item.command = {
         command: revealCommand,
         title: node.match ? t("Open Recorded Run") : t("Show in Document"),
-        arguments: [shown.generation, node.id],
+        arguments: [shown.key, node.id, node.target?.start],
       };
     return item;
   }

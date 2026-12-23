@@ -16,7 +16,9 @@ import {
   type configurationProjects,
 } from "../configuration/workspace.ts";
 
-export function registerConfigurationReferences(local: ConfigurationFile) {
+export function registerConfigurationReferences(
+  local: Pick<ConfigurationFile, "selector" | "source">,
+) {
   return languages.registerReferenceProvider(local.selector, {
     async provideReferences(doc, position, _context, token) {
       const source = await local.source(doc);

@@ -40,16 +40,21 @@ const domainStates: Record<string, string[]> = {
 // These say that something changes, not what it is or what it becomes.
 const fillers = new Set(["when", "is", "turns", "becomes", "goes"]);
 
-const number = String.raw`-?\d+(?:\.\d+)?`;
+// Many languages write 20,5. With three digits it can also mean thousands, and
+// a wrong limit is worse than no suggestion.
+const number = String.raw`-?\d+(?:\.\d+|,\d{1,2})?`;
+const unit = String.raw`(?:[^\s\d.,]\S{0,4})?`;
 const comparison = new RegExp(
-  String.raw`^(.*\S)\s+(?:(above|over|>)|(below|under|<))\s*(${number})?\s*\S{0,5}$`,
+  String.raw`^(.*\S)\s+(?:(above|over|>)|(below|under|<))\s*(${number})?\s*${unit}$`,
 );
 const between = new RegExp(
-  String.raw`^(.*\S)\s+between\s+(${number})\s*\S{0,5}\s+and\s+(${number})\s*\S{0,5}$`,
+  String.raw`^(.*\S)\s+between\s+(${number})\s*${unit}\s+and\s+(${number})\s*${unit}$`,
 );
 
 const unfinished =
-  /(?<=\S)\s+(?:f|fo|for|for\s+\d+|\d+|between(?:\s+-?[\d.]+(?:\s+and)?)?)\s*$/i;
+  /(?<=\S)\s+(?:f|fo|for|for\s+\d+|\d+|between(?:\s+-?[\d.,]+(?:\s+and)?)?)\s*$/i;
+
+const decimal = (value: string) => value.replace(",", ".");
 
 type Parts = Pick<SpokenState, "above" | "below" | "duration"> & {
   text: string;
@@ -71,14 +76,19 @@ export function parts(query: string): Parts {
 
   const range = between.exec(text);
   if (range)
-    return { text: range[1], above: range[2], below: range[3], duration };
+    return {
+      text: range[1],
+      above: decimal(range[2]),
+      below: decimal(range[3]),
+      duration,
+    };
 
   const limit = comparison.exec(text);
   if (!limit) return { text, duration };
   const [, about, above, , value] = limit;
   const found = { text: about, duration, compares: true };
   if (!value) return found;
-  return above ? { ...found, above: value } : { ...found, below: value };
+  return { ...found, [above ? "above" : "below"]: decimal(value) };
 }
 
 export function measures(entity: Entity) {

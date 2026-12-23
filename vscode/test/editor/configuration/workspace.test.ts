@@ -219,6 +219,60 @@ test("closing a dirty include during indexing cannot put discarded text back in 
   projects.dispose();
 });
 
+test("another file changing during indexing does not leave a document without its project", async () => {
+  for (const change of ["edit", "invalidate"] as const) {
+    const { projects, parent, doc } = nested();
+    const { readFile } = workspace.fs;
+    let reads = 0;
+    workspace.fs.readFile = async (uri: Uri) => {
+      if (uri.path === "/home/configuration.yaml" && ++reads === 1)
+        projects[change](parent, projectUri(parent, "scripts.yaml"));
+      return readFile(uri);
+    };
+
+    const source = await projects.get(doc);
+    assert.equal(source?.path, "child/automations.yaml", change);
+    assert.ok(source.current());
+    assert.equal(reads, 2);
+    projects.dispose();
+  }
+});
+
+test("a failed read is not repeated for the same request", async () => {
+  const { projects, doc } = nested();
+  let listings = 0;
+  workspace.fs.readDirectory = async () => {
+    listings++;
+    throw new Error("Unavailable");
+  };
+  assert.equal(await projects.get(doc), undefined);
+  assert.equal(listings, 1);
+  projects.dispose();
+});
+
+test("do not read a project again for a document that changed or keeps being overtaken", async () => {
+  const { projects, parent, doc } = nested();
+  const { readFile } = workspace.fs;
+  let reads = 0;
+  workspace.fs.readFile = async (uri: Uri) => {
+    if (uri.path === "/home/configuration.yaml") {
+      reads++;
+      projects.edit(parent, projectUri(parent, "scripts.yaml"));
+    }
+    return readFile(uri);
+  };
+  assert.equal(await projects.get(doc), undefined);
+  assert.equal(reads, 3);
+
+  reads = 0;
+  const typing = { ...doc } as { version: number } & TextDocument;
+  const pending = projects.get(typing);
+  typing.version++;
+  assert.equal(await pending, undefined);
+  assert.equal(reads, 1);
+  projects.dispose();
+});
+
 test("a document opened while a remote read is pending supplies the indexed YAML", async () => {
   const { projects, doc } = nested();
   const read = workspace.fs.readFile;

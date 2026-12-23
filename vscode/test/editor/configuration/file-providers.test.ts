@@ -23,8 +23,7 @@ const api =
     register as registerConfigurationOutline, register as registerSelection,
     register as registerScriptCompletion, register as registerConfigurationVariables,
     register as registerConfigurationTriggers, register as registerConfigurationSyntax,
-    register as registerCallHierarchy, register as registerConfigurationReferences,
-    register as registerIncludeReferences, register as registerIntegrationFixes,
+    register as registerCallHierarchy, register as registerIntegrationFixes,
     register as registerMigrationFixes,
   };
 `);

@@ -17,8 +17,6 @@ import { registerConfigurationSyntax } from "../validation/configuration-syntax.
 import { registerConfigurationVariables } from "../variables/variable-tools.ts";
 import type { BlueprintHome } from "./blueprints/editor.ts";
 import { registerConfigurationOutline } from "../navigation/outline-provider.ts";
-import { registerIncludeReferences } from "./parents/references.ts";
-import { registerConfigurationReferences } from "../navigation/configuration-references.ts";
 import { registerCallHierarchy } from "../navigation/call-hierarchy.ts";
 import { registerScriptCompletion } from "../navigation/script-navigation.ts";
 import { registerSelection } from "../navigation/selection-provider.ts";
@@ -141,8 +139,6 @@ export function fileProviders(
         registerConfigurationTriggers(local),
         registerConfigurationSyntax(local),
         registerCallHierarchy(local, async (doc) => (await live(doc))?.data),
-        registerConfigurationReferences(local),
-        registerIncludeReferences(local),
       ),
     );
   }

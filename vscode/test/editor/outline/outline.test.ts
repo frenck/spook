@@ -493,6 +493,38 @@ test("a row from an earlier outline does nothing", async (t) => {
   assert.equal(h.shown.length, 0);
 });
 
+test("a row drawn just before a refresh of the same text still works", async (t) => {
+  const h = host(t);
+  const doc = document("/config/arrival.yaml");
+  h.managed(doc);
+  h.activate(doc);
+  await h.ready();
+  const { arguments: args } = h.item(h.find("light.hall")!).command!;
+  const drawn = h.changes.length;
+
+  await h.registered.get("spook.refreshOutline")!();
+  await h.ready();
+  assert.ok(h.changes.length > drawn);
+  await h.registered.get("spook.revealOutline")!(...args);
+
+  assert.equal(h.shown.length, 1);
+  assert.equal(h.shown[0].doc, doc);
+});
+
+test("a row whose ID now stands for another place does nothing", async (t) => {
+  const h = host(t);
+  const doc = document("/config/arrival.yaml");
+  h.managed(doc);
+  h.activate(doc);
+  await h.ready();
+  const { arguments: args } = h.item(h.find("light.hall")!).command!;
+  const [key, id, start] = args as [string, string, number];
+
+  await h.registered.get("spook.revealOutline")!(key, id, start - 1);
+
+  assert.equal(h.shown.length, 0);
+});
+
 test("edits settle before the document is read again", async (t) => {
   const h = host(t);
   const doc = document("/config/arrival.yaml");

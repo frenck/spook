@@ -155,6 +155,9 @@ export function registerLiveEditor(
     const target = doc.lineAt(selected.line).range;
     editor.selection = new Selection(target.start, target.end);
     editor.revealRange(target);
+
+    // Without this, the focus stays in the view or status bar it started from.
+    await commands.executeCommand("workbench.action.focusActiveEditorGroup");
   }
 
   function marksFor(doc: TextDocument, view: View | undefined) {
